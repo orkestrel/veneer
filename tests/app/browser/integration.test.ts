@@ -1,7 +1,17 @@
 import { frameFigure, readPriceFeedback, readPageHeaders } from '../../setupBrowser.js'
 import type { CensusResult, JournalStep } from '@orkestrel/test/browser'
 import type { CapturePlacement, GeometryReading } from '../../setupBrowser.js'
-import { matchesCaptureSelector } from '@orkestrel/capture'
+import {
+	buildCaptureDestinations,
+	buildCaptureRun,
+	buildCaptureTags,
+	buildCaptureTest,
+	collectCaptureAncestors,
+	collectCaptureCases,
+	matchesCaptureSelector,
+	renderCaptureArtifact,
+	requireCaptureCases,
+} from '@orkestrel/capture'
 import {
 	STATECHART_ATTRIBUTES,
 	requireValue,
@@ -103,10 +113,9 @@ import {
 	CAPTURE_SHARED,
 	CAPTURE_TESTS,
 	EXAMPLE_SOURCES,
-	buildCaptureDestinations,
-	buildCaptureRun,
-	createScopedPortfolio,
-	expandScopedCaptures,
+	buildCaptureRules,
+	buildCaptureScope,
+	collectCaptureEmissions,
 	readCaptureName,
 	BOARD_INPUTS,
 	BODY_BACKGROUNDS,
@@ -128,14 +137,9 @@ import {
 	THEME_LABELS,
 	THEME_SCENARIOS,
 	WORKING_EXAMPLES,
-	buildCaseOptions,
 	buildPackedScreens,
-	checkCaptureParking,
-	collectCaptureCases,
 	createRecordedPortfolio,
-	deriveCaptureAncestors,
 	deriveCaptureOwners,
-	deriveCaptureTags,
 	resolveRegistryOwner,
 	resolveCapturePart,
 	applyPack,
@@ -215,7 +219,15 @@ const VARIANT = inject('variant')
 const VARIANTS = inject('variants')
 const CAPTURE = inject('capture')
 const TAGS = inject('tags')
-const SELECTION = inject('selection')
+const SELECTION = inject('request')
+const RULES = buildCaptureRules(GROUPS, {
+	fragments: Object.keys(FRAGMENTS),
+	pages: Object.keys(PAGE_FRAGMENTS),
+	examples: EXAMPLE_SOURCES,
+	shared: CAPTURE_SHARED,
+	tests: CAPTURE_TESTS,
+})
+const SCOPE = buildCaptureScope(GROUPS)
 const OWN = requireValue(VARIANTS.find(({ name }) => name === VARIANT))
 const THEME = requireValue(parseTheme(VARIANT))
 const PACKED = buildPackedScreens(GROUPS)
@@ -417,12 +429,12 @@ const observed: CapturePlacement[] = []
 const DIRECTORY = inject('directory')
 const RECORD = inject('record')
 const PORTFOLIO = createRecordedPortfolio(
-	createScopedPortfolio({
-		groups: GROUPS,
+	createPortfolio({
 		states: STATES,
 		variants: VARIANTS,
 		variant: VARIANT,
 		directory: DIRECTORY,
+		scope: SCOPE,
 		enabled: CAPTURE && (SELECTION?.state === undefined || STATES.includes(SELECTION.state)),
 		...(SELECTION?.state !== undefined && STATES.includes(SELECTION.state)
 			? { state: SELECTION.state }
@@ -433,12 +445,12 @@ const PORTFOLIO = createRecordedPortfolio(
 const DRAWER_PORTFOLIO =
 	OWN.width === 390
 		? createRecordedPortfolio(
-				createScopedPortfolio({
-					groups: GROUPS,
+				createPortfolio({
 					states: ['contents-first-focused'],
 					variants: VARIANTS.filter(({ width }) => width === 390),
 					variant: VARIANT,
 					directory: DIRECTORY,
+					scope: SCOPE,
 					enabled:
 						CAPTURE &&
 						(SELECTION?.state === undefined || SELECTION.state === 'contents-first-focused'),
@@ -482,9 +494,9 @@ for (const declaredVariant of [
 
 // Vitest parses an object pattern here; the lint gate requires a nonempty one.
 it.beforeAll(async ({ constructor: _constructor }, file) => {
-	checkCaptureParking(collectCaptureCases(file), SELECTION, GROUPS)
+	requireCaptureCases(collectCaptureCases(file), RULES, SELECTION)
 	JOURNAL.start()
-	if (!CAPTURE) assert.deepEqual(await commands.showcaseFiles(), [])
+	if (!CAPTURE) assert.deepEqual(await commands.readCaptureFrames(), [])
 })
 afterAll(() => JOURNAL.stop())
 
@@ -550,12 +562,12 @@ afterEach(async ({ task }) => {
 				written.sort(),
 				CAPTURE
 					? [
-							...expandScopedCaptures(
-								GROUPS,
+							...expandCaptures(
 								primary
 									.map(({ state }) => state)
 									.filter((state) => SELECTION?.state === undefined || state === SELECTION.state),
 								[OWN],
+								SCOPE,
 							),
 						].sort()
 					: [],
@@ -579,12 +591,15 @@ afterEach(async ({ task }) => {
 describe('showcase transport', () => {
 	it(
 		'Settings rejects invalid preferences and restores its saved device values',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'settings'),
-			states: ['settings-invalid', 'settings-screen'],
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'settings'),
+				states: ['settings-invalid', 'settings-screen'],
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			const start = JOURNAL.steps.length
 			await buildJourney(OWN, false)
@@ -678,11 +693,14 @@ describe('showcase transport', () => {
 	for (const row of PAGE_SECTIONS) {
 		it.each([row])(
 			"retains '$title' through navigation and resets its session while remembering both theme choices",
-			buildCaseOptions(GROUPS, {
-				owner: resolveRegistryOwner(GROUPS, row.id),
-				variant: VARIANT,
-				timeout: 60_000,
-			}),
+			buildCaptureTest(
+				{
+					owner: resolveRegistryOwner(GROUPS, row.id),
+					variant: VARIANT,
+					timeout: 60_000,
+				},
+				RULES,
+			),
 			async (section) => {
 				await buildJourney(OWN, false, {}, true)
 				await enterPage(section.title)
@@ -783,12 +801,15 @@ describe('showcase transport', () => {
 
 	it(
 		'transports Settings through pending and cancellation without discarding the current draft',
-		buildCaseOptions(GROUPS, {
-			states: ['settings-pending', 'settings-canceled'],
-			owner: resolveRegistryOwner(GROUPS, 'settings'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['settings-pending', 'settings-canceled'],
+				owner: resolveRegistryOwner(GROUPS, 'settings'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			const start = JOURNAL.steps.length
 			await removeDatabase(PREFERENCES_DATABASE)
@@ -883,12 +904,15 @@ describe('showcase transport', () => {
 
 	it(
 		'transports Settings through a real competing revision and explicit reload',
-		buildCaseOptions(GROUPS, {
-			states: ['settings-conflict', 'settings-reloaded'],
-			owner: resolveRegistryOwner(GROUPS, 'settings'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['settings-conflict', 'settings-reloaded'],
+				owner: resolveRegistryOwner(GROUPS, 'settings'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			const start = JOURNAL.steps.length
 			await removeDatabase(PREFERENCES_DATABASE)
@@ -987,11 +1011,14 @@ describe('showcase transport', () => {
 
 	it(
 		'transports unavailable Settings through native editing, save refusal and Retry without losing the draft',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'settings'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'settings'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			await removeDatabase(PREFERENCES_DATABASE)
 			const foreign = await openPreferenceFixture(PREFERENCES_DATABASE, 'id', 2)
@@ -1055,12 +1082,15 @@ describe('showcase transport', () => {
 
 	it(
 		'transports Settings through actual transaction failure and visible Retry',
-		buildCaseOptions(GROUPS, {
-			states: ['settings-error', 'settings-retried'],
-			owner: resolveRegistryOwner(GROUPS, 'settings'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['settings-error', 'settings-retried'],
+				owner: resolveRegistryOwner(GROUPS, 'settings'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			const start = JOURNAL.steps.length
 			await removeDatabase(PREFERENCES_DATABASE)
@@ -1152,12 +1182,15 @@ describe('showcase transport', () => {
 
 	it(
 		'transports Settings through malformed storage and explicit recovery',
-		buildCaseOptions(GROUPS, {
-			states: ['settings-recovery', 'settings-recovered'],
-			owner: resolveRegistryOwner(GROUPS, 'settings'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['settings-recovery', 'settings-recovered'],
+				owner: resolveRegistryOwner(GROUPS, 'settings'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			const start = JOURNAL.steps.length
 			await removeDatabase(PREFERENCES_DATABASE)
@@ -1239,12 +1272,15 @@ describe('showcase transport', () => {
 
 	it(
 		'keeps a Workspace draft when another writer replaces the saved text during Save, and saves it on retry',
-		buildCaseOptions(GROUPS, {
-			states: ['workspace-failed'],
-			owner: resolveRegistryOwner(GROUPS, 'workspace'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['workspace-failed'],
+				owner: resolveRegistryOwner(GROUPS, 'workspace'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			const workspace = await buildContendedWorkspace()
 			try {
@@ -1295,7 +1331,7 @@ describe('showcase transport', () => {
 describe('showcase refusals', () => {
 	it(
 		'refuses Dispatch delivery without a selection and releases it only for selected shipments',
-		buildCaseOptions(GROUPS, { owner: resolveRegistryOwner(GROUPS, 'dispatch'), variant: VARIANT }),
+		buildCaptureTest({ owner: resolveRegistryOwner(GROUPS, 'dispatch'), variant: VARIANT }, RULES),
 		async () => {
 			await buildJourney(OWN, false)
 			await enterPage('Dispatch')
@@ -1323,7 +1359,7 @@ describe('showcase refusals', () => {
 
 	it(
 		'refuses Mail reader actions before selection and withholds Send after Cancel',
-		buildCaseOptions(GROUPS, { owner: resolveRegistryOwner(GROUPS, 'mail'), variant: VARIANT }),
+		buildCaptureTest({ owner: resolveRegistryOwner(GROUPS, 'mail'), variant: VARIANT }, RULES),
 		async () => {
 			await buildJourney(OWN, false)
 			await enterPage('Mail')
@@ -1351,7 +1387,7 @@ describe('showcase refusals', () => {
 
 	it(
 		'refuses Accounts bulk actions without selection and keeps an invalid editor open',
-		buildCaseOptions(GROUPS, { owner: resolveRegistryOwner(GROUPS, 'accounts'), variant: VARIANT }),
+		buildCaptureTest({ owner: resolveRegistryOwner(GROUPS, 'accounts'), variant: VARIANT }, RULES),
 		async () => {
 			await buildJourney(OWN, false)
 			await enterPage('Accounts')
@@ -1379,7 +1415,7 @@ describe('showcase refusals', () => {
 
 	it(
 		'refuses an empty Launch request and withholds its fields after Cancel',
-		buildCaseOptions(GROUPS, { owner: resolveRegistryOwner(GROUPS, 'launch'), variant: VARIANT }),
+		buildCaptureTest({ owner: resolveRegistryOwner(GROUPS, 'launch'), variant: VARIANT }, RULES),
 		async () => {
 			await buildJourney(OWN, false)
 			await enterPage('Launch')
@@ -1408,7 +1444,7 @@ describe('showcase refusals', () => {
 
 	it(
 		'refuses empty Sign in and withholds inactive Create account fields',
-		buildCaseOptions(GROUPS, { owner: resolveRegistryOwner(GROUPS, 'sign-in'), variant: VARIANT }),
+		buildCaptureTest({ owner: resolveRegistryOwner(GROUPS, 'sign-in'), variant: VARIANT }, RULES),
 		async () => {
 			await buildJourney(OWN, false)
 			await enterPage('Sign in')
@@ -1437,7 +1473,7 @@ describe('showcase refusals', () => {
 
 	it(
 		'refuses Article controls after departure and leaves the arriving page reachable',
-		buildCaseOptions(GROUPS, { owner: resolveRegistryOwner(GROUPS, 'article'), variant: VARIANT }),
+		buildCaptureTest({ owner: resolveRegistryOwner(GROUPS, 'article'), variant: VARIANT }, RULES),
 		async () => {
 			await buildJourney(OWN, false)
 			await enterPage('Article')
@@ -1464,11 +1500,14 @@ describe('showcase refusals', () => {
 
 	it(
 		'withholds Save and Discard while clean, arms Discard without dropping an edit, and refuses an invalid price and a duplicate name without changing the saved prices',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'prices'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'prices'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Prices')
@@ -1555,16 +1594,19 @@ describe('showcase refusals', () => {
 		)) {
 		it.each([row])(
 			'reaches every rendered enabled control through its native Tab and pointer routes in %s',
-			buildCaseOptions(GROUPS, {
-				owner: resolveRegistryOwner(
-					GROUPS,
-					requireValue(
-						GROUPS.flatMap(({ sections }) => sections).find(({ title }) => title === row),
-					).id,
-				),
-				variant: VARIANT,
-				timeout: 120_000,
-			}),
+			buildCaptureTest(
+				{
+					owner: resolveRegistryOwner(
+						GROUPS,
+						requireValue(
+							GROUPS.flatMap(({ sections }) => sections).find(({ title }) => title === row),
+						).id,
+					),
+					variant: VARIANT,
+					timeout: 120_000,
+				},
+				RULES,
+			),
 			async (destination) => {
 				await buildJourney(OWN, false)
 				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
@@ -1614,11 +1656,14 @@ describe('showcase refusals', () => {
 
 	it.each(JOURNEY_PLACEMENTS.shared.filter((variant) => variant === VARIANT))(
 		'keeps every shipped disabled engine route unchanged after activation',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'reference'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'reference'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			try {
 				for (const specimen of DISABLED_SPECIMENS) {
@@ -1672,10 +1717,13 @@ describe('showcase refusals', () => {
 	)
 	it(
 		'refuses disabled and aria-disabled controls and the fieldset-disabled form',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'reference'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'reference'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			for (const [role, name] of REFUSED_CONTROLS) {
@@ -1701,11 +1749,14 @@ describe('showcase refusals', () => {
 	// No color mode changes what this reads; each width keeps one reading, in opposite themes.
 	it.each(JOURNEY_PLACEMENTS.shared.filter((variant) => variant === VARIANT))(
 		'leaves every frozen-state specimen where it was drawn when the engine runs',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'state-classes'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'state-classes'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			const frozen = collectFrozenShowcase()
@@ -1792,7 +1843,7 @@ describe('showcase refusals', () => {
 describe('showcase matrix', () => {
 	it(
 		'includes authored captions in contrast while isolating specimen interiors in both looks',
-		buildCaseOptions(GROUPS, { owner: resolveRegistryOwner(GROUPS, 'contrast'), variant: VARIANT }),
+		buildCaptureTest({ owner: resolveRegistryOwner(GROUPS, 'contrast'), variant: VARIANT }, RULES),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Buttons')
@@ -1830,7 +1881,7 @@ describe('showcase matrix', () => {
 
 	it(
 		'compares the One Half reference with the same published theme and detects inherited leaks',
-		buildCaseOptions(GROUPS, { owner: resolveRegistryOwner(GROUPS, 'themes'), variant: VARIANT }),
+		buildCaptureTest({ owner: resolveRegistryOwner(GROUPS, 'themes'), variant: VARIANT }, RULES),
 		async () => {
 			await buildJourney(OWN, false, {}, true)
 			await clickContents('Form controls')
@@ -1855,11 +1906,14 @@ describe('showcase matrix', () => {
 	for (const row of PAGE_SECTIONS) {
 		it.each([row])(
 			"reads '$title' text, state marks, controls, and autocomplete in both looks",
-			buildCaseOptions(GROUPS, {
-				owner: resolveRegistryOwner(GROUPS, row.id),
-				variant: VARIANT,
-				timeout: 60_000,
-			}),
+			buildCaptureTest(
+				{
+					owner: resolveRegistryOwner(GROUPS, row.id),
+					variant: VARIANT,
+					timeout: 60_000,
+				},
+				RULES,
+			),
 			async (section) => {
 				await buildJourney(OWN, false, {}, true)
 				for (const packed of [false, true]) {
@@ -1939,11 +1993,14 @@ describe('showcase matrix', () => {
 
 	it(
 		'reads resolved values, the census, and contrast under its declared variant',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'overview'),
-			variant: VARIANT,
-			timeout: 300_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'overview'),
+				variant: VARIANT,
+				timeout: 300_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, true, {}, true)
 			const variant = OWN
@@ -2083,12 +2140,15 @@ describe('showcase matrix', () => {
 	for (const destination of PACKED.filter(({ id }) => id !== 'dispatch')) {
 		it.each([destination])(
 			"One Half '$id' keeps its destination and contrast",
-			buildCaseOptions(GROUPS, {
-				owner: resolveRegistryOwner(GROUPS, destination.id),
-				states: [destination.state],
-				variant: VARIANT,
-				timeout: 120_000,
-			}),
+			buildCaptureTest(
+				{
+					owner: resolveRegistryOwner(GROUPS, destination.id),
+					states: [destination.state],
+					variant: VARIANT,
+					timeout: 120_000,
+				},
+				RULES,
+			),
 			async (screen) => {
 				await buildJourney(OWN, CAPTURE, {}, true)
 				const theme = THEME
@@ -2150,12 +2210,15 @@ describe('showcase matrix', () => {
 
 	it(
 		'Themes restores Bootstrap and detects insufficient contrast',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'themes'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'themes'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE, {}, true)
 			const theme = THEME
@@ -2222,11 +2285,14 @@ describe('showcase statecharts', () => {
 		].filter((table) => table.variants.includes(VARIANT)),
 	)(
 		"drives the '$family' header table through the header buttons",
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'header'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'header'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async (table) => {
 			const started = performance.now()
 			const timings: Array<{ readonly name: string; readonly started: number }> = []
@@ -2313,12 +2379,15 @@ describe('showcase statecharts', () => {
 	)) {
 		it.each([registration])(
 			"drives the '$family' table through its controls with motion=$motion",
-			buildCaseOptions(GROUPS, {
-				owner: resolveRegistryOwner(GROUPS, registration.section),
-				variant: VARIANT,
-				timeout:
-					10_000 + Math.max(...COMPONENT_TABLES.map(({ scenarios }) => scenarios.length)) * 2500,
-			}),
+			buildCaptureTest(
+				{
+					owner: resolveRegistryOwner(GROUPS, registration.section),
+					variant: VARIANT,
+					timeout:
+						10_000 + Math.max(...COMPONENT_TABLES.map(({ scenarios }) => scenarios.length)) * 2500,
+				},
+				RULES,
+			),
 			async (table) => {
 				const started = performance.now()
 				const timings: Array<{ readonly name: string; readonly started: number }> = []
@@ -2420,11 +2489,14 @@ describe('showcase statecharts', () => {
 describe('getting started journeys', () => {
 	it(
 		'reads the sheets, the layer order, and a later layer winning in Stylesheets',
-		buildCaseOptions(GROUPS, {
-			states: ['stylesheets-rest'],
-			owner: resolveRegistryOwner(GROUPS, 'stylesheets'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['stylesheets-rest'],
+				owner: resolveRegistryOwner(GROUPS, 'stylesheets'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Stylesheets')
@@ -2461,17 +2533,20 @@ describe('getting started journeys', () => {
 
 	it(
 		'adapts the Environments wall to reduced motion, forced colors, a touch pointer, and a short viewport',
-		buildCaseOptions(GROUPS, {
-			states: [
-				'environments-rest',
-				'environments-reduced-motion',
-				'environments-forced',
-				'environments-coarse',
-			],
-			owner: resolveRegistryOwner(GROUPS, 'environments'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: [
+					'environments-rest',
+					'environments-reduced-motion',
+					'environments-forced',
+					'environments-coarse',
+				],
+				owner: resolveRegistryOwner(GROUPS, 'environments'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Environments')
@@ -2664,11 +2739,14 @@ describe('getting started journeys', () => {
 
 	it(
 		'walks the option merge order through the four Options menus',
-		buildCaseOptions(GROUPS, {
-			states: ['options-rest'],
-			owner: resolveRegistryOwner(GROUPS, 'options'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['options-rest'],
+				owner: resolveRegistryOwner(GROUPS, 'options'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Options')
@@ -2718,11 +2796,14 @@ describe('getting started journeys', () => {
 
 	it(
 		'logs the dialog, menu, and tab events in dispatch order and marks a canceled show',
-		buildCaseOptions(GROUPS, {
-			states: ['events-rest', 'events-logged'],
-			owner: resolveRegistryOwner(GROUPS, 'events'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['events-rest', 'events-logged'],
+				owner: resolveRegistryOwner(GROUPS, 'events'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Events')
@@ -2800,11 +2881,14 @@ describe('getting started journeys', () => {
 
 	it(
 		'copies through a command with its target and runs nothing for one whose target is missing',
-		buildCaseOptions(GROUPS, {
-			states: ['commands-rest', 'commands-copied'],
-			owner: resolveRegistryOwner(GROUPS, 'commands'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['commands-rest', 'commands-copied'],
+				owner: resolveRegistryOwner(GROUPS, 'commands'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Commands')
@@ -2837,12 +2921,15 @@ describe('getting started journeys', () => {
 describe('showcase journeys', () => {
 	it(
 		'Mobile actions settings stays reachable',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'settings'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'settings'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Settings')
@@ -2856,12 +2943,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Mobile actions dispatch stays reachable',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'dispatch'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'dispatch'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Dispatch')
@@ -2875,12 +2965,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Mobile actions mail stays reachable',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'mail'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'mail'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Mail')
@@ -2894,12 +2987,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Mobile actions files stays reachable',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'files'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'files'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Files')
@@ -2913,12 +3009,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Mobile actions workspace stays reachable',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'workspace'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'workspace'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Workspace')
@@ -2932,12 +3031,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Mobile actions accounts stays reachable',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'accounts'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'accounts'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Accounts')
@@ -2951,12 +3053,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Mobile actions article stays reachable',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'article'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'article'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Article')
@@ -2970,12 +3075,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Article reaches its comparison',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'article'),
-			states: ['article-comparison'],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'article'),
+				states: ['article-comparison'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Article')
@@ -2997,12 +3105,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Workspace expands and reduces its editor',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'workspace'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'workspace'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Workspace')
@@ -3019,12 +3130,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Dispatch reaches Shipments',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'dispatch'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'dispatch'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Dispatch')
@@ -3042,12 +3156,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Mail composes with one focus ring and cancels',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'mail'),
-			states: ['mail-compose-focus'],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'mail'),
+				states: ['mail-compose-focus'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Mail')
@@ -3085,12 +3202,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Clear button empties destination suggestions',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'clear-button'),
-			states: ['clear-button-filled', 'clear-button-empty'],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'clear-button'),
+				states: ['clear-button-filled', 'clear-button-empty'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Clear button')
@@ -3117,12 +3237,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Log tail follows, holds earlier content, and jumps to newest',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'log-tail'),
-			states: ['log-tail-reading', 'log-tail-streamed'],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'log-tail'),
+				states: ['log-tail-reading', 'log-tail-streamed'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Log tail')
@@ -3204,12 +3327,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'styles2 flush-controls reaches its specimen',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'flush-controls'),
-			states: ['flush-controls-focused'],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'flush-controls'),
+				states: ['flush-controls-focused'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Flush controls')
@@ -3230,12 +3356,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'styles2 details reaches its specimen',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'details'),
-			states: ['details-open'],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'details'),
+				states: ['details-open'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Details')
@@ -3266,12 +3395,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'styles2 meters reaches its specimen',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'meters'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'meters'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Meters')
@@ -3284,12 +3416,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'styles2 steps-timeline reaches its specimen',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'steps-timeline'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'steps-timeline'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Steps and timeline')
@@ -3302,12 +3437,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'styles2 keycaps reaches its specimen',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'keycaps'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'keycaps'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Keycaps')
@@ -3320,12 +3458,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'styles2 button-states reaches its specimen',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'button-states'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'button-states'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Button states')
@@ -3338,12 +3479,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'reads the active breakpoint from the stock display strip as the viewport crosses each minimum width',
-		buildCaseOptions(GROUPS, {
-			states: ['breakpoints-rest'],
-			owner: resolveRegistryOwner(GROUPS, 'breakpoints'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['breakpoints-rest'],
+				owner: resolveRegistryOwner(GROUPS, 'breakpoints'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Breakpoints')
@@ -3381,18 +3525,21 @@ describe('showcase journeys', () => {
 
 	it(
 		'resizes Splitter panes by pointer and keyboard, collapses the list, stacks the route panes, and refuses the disabled separator',
-		buildCaseOptions(GROUPS, {
-			states: [
-				'splitter-rest',
-				'splitter-resizing',
-				'splitter-collapsed',
-				'splitter-vertical',
-				'splitter-disabled',
-			],
-			owner: resolveRegistryOwner(GROUPS, 'splitter'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: [
+					'splitter-rest',
+					'splitter-resizing',
+					'splitter-collapsed',
+					'splitter-vertical',
+					'splitter-disabled',
+				],
+				owner: resolveRegistryOwner(GROUPS, 'splitter'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Splitter')
@@ -3526,12 +3673,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'shows Reboot element defaults and every bare control neutral at rest, invalid after a check, and focused by keyboard',
-		buildCaseOptions(GROUPS, {
-			states: ['reboot-rest', 'reboot-invalid'],
-			owner: resolveRegistryOwner(GROUPS, 'reboot'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['reboot-rest', 'reboot-invalid'],
+				owner: resolveRegistryOwner(GROUPS, 'reboot'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Reboot')
@@ -3562,12 +3712,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'admits files into the File drop by keyboard, paints it under a dragged file, and lists each refusal with its reason',
-		buildCaseOptions(GROUPS, {
-			states: ['file-drop-rest', 'file-drop-over', 'file-drop-accepted', 'file-drop-refused'],
-			owner: resolveRegistryOwner(GROUPS, 'file-drop'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['file-drop-rest', 'file-drop-over', 'file-drop-accepted', 'file-drop-refused'],
+				owner: resolveRegistryOwner(GROUPS, 'file-drop'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('File drop')
@@ -3653,16 +3806,19 @@ describe('showcase journeys', () => {
 
 	it(
 		'replaces a pending directory search and chooses a remote suggestion',
-		buildCaseOptions(GROUPS, {
-			states: [
-				'remote-suggestions-loading',
-				'remote-suggestions-aborted',
-				'remote-suggestions-results',
-				'remote-suggestions-empty',
-			],
-			owner: resolveRegistryOwner(GROUPS, 'remote-suggestions'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: [
+					'remote-suggestions-loading',
+					'remote-suggestions-aborted',
+					'remote-suggestions-results',
+					'remote-suggestions-empty',
+				],
+				owner: resolveRegistryOwner(GROUPS, 'remote-suggestions'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Remote suggestions')
@@ -3721,18 +3877,21 @@ describe('showcase journeys', () => {
 
 	it(
 		'filters, highlights, bounds, flips, and completes the shared suggestion list',
-		buildCaseOptions(GROUPS, {
-			states: [
-				'suggestion-lists-rest',
-				'suggestion-lists-matched',
-				'suggestion-lists-tall',
-				'suggestion-lists-flipped',
-				'suggestion-lists-source',
-			],
-			owner: resolveRegistryOwner(GROUPS, 'suggestion-lists'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: [
+					'suggestion-lists-rest',
+					'suggestion-lists-matched',
+					'suggestion-lists-tall',
+					'suggestion-lists-flipped',
+					'suggestion-lists-source',
+				],
+				owner: resolveRegistryOwner(GROUPS, 'suggestion-lists'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Suggestion lists')
@@ -3824,11 +3983,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'reads every status dot by its word and each mark that stands alone by its name',
-		buildCaseOptions(GROUPS, {
-			states: ['status-dots-rest'],
-			owner: resolveRegistryOwner(GROUPS, 'status-dots'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['status-dots-rest'],
+				owner: resolveRegistryOwner(GROUPS, 'status-dots'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Status dots')
@@ -3859,11 +4021,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'follows the voyage log by keyboard, holds the last stage at its end, and follows a stage link',
-		buildCaseOptions(GROUPS, {
-			states: ['scrollspy-rest', 'scrollspy-end'],
-			owner: resolveRegistryOwner(GROUPS, 'scrollspy'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['scrollspy-rest', 'scrollspy-end'],
+				owner: resolveRegistryOwner(GROUPS, 'scrollspy'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Scrollspy')
@@ -3936,17 +4101,20 @@ describe('showcase journeys', () => {
 
 	it(
 		'opens the toast stack reference and its receipt dialog',
-		buildCaseOptions(GROUPS, {
-			states: [
-				'toast-queue-ready',
-				'toast-queue-queued',
-				'toast-queue-alert',
-				'toast-queue-dialog',
-			],
-			owner: resolveRegistryOwner(GROUPS, 'toast-queue'),
-			variant: VARIANT,
-			timeout: 30_000,
-		}),
+		buildCaptureTest(
+			{
+				states: [
+					'toast-queue-ready',
+					'toast-queue-queued',
+					'toast-queue-alert',
+					'toast-queue-dialog',
+				],
+				owner: resolveRegistryOwner(GROUPS, 'toast-queue'),
+				variant: VARIANT,
+				timeout: 30_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Toast queue')
@@ -4081,11 +4249,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'adds and removes recipients in Tags input and restores them with Reset',
-		buildCaseOptions(GROUPS, {
-			states: ['tags-input-open', 'tags-input-committed', 'tags-input-duplicate'],
-			owner: resolveRegistryOwner(GROUPS, 'tags-input'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['tags-input-open', 'tags-input-committed', 'tags-input-duplicate'],
+				owner: resolveRegistryOwner(GROUPS, 'tags-input'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Tags input')
@@ -4127,11 +4298,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'navigates the Tree folder outline with disclosure keys and typeahead',
-		buildCaseOptions(GROUPS, {
-			states: ['tree-expanded'],
-			owner: resolveRegistryOwner(GROUPS, 'tree'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['tree-expanded'],
+				owner: resolveRegistryOwner(GROUPS, 'tree'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Tree')
@@ -4167,11 +4341,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'opens a lazy folder, reports an offline archive, and reads the outline right to left',
-		buildCaseOptions(GROUPS, {
-			states: ['tree-lazy-loaded', 'tree-lazy-failed'],
-			owner: resolveRegistryOwner(GROUPS, 'tree'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['tree-lazy-loaded', 'tree-lazy-failed'],
+				owner: resolveRegistryOwner(GROUPS, 'tree'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Tree')
@@ -4213,11 +4390,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'refuses a third reviewer in Tags input and words the refusal',
-		buildCaseOptions(GROUPS, {
-			states: ['tags-input-maximum'],
-			owner: resolveRegistryOwner(GROUPS, 'tags-input'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['tags-input-maximum'],
+				owner: resolveRegistryOwner(GROUPS, 'tags-input'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Tags input')
@@ -4249,11 +4429,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'lists a chosen route as Recent when the palette opens again',
-		buildCaseOptions(GROUPS, {
-			states: ['command-palette-recent'],
-			owner: resolveRegistryOwner(GROUPS, 'command-palette'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['command-palette-recent'],
+				owner: resolveRegistryOwner(GROUPS, 'command-palette'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Command palette')
@@ -4295,11 +4478,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'clears a combobox and a plain input and leaves a read-only input alone',
-		buildCaseOptions(GROUPS, {
-			states: ['clear-button-combobox', 'clear-button-guard'],
-			owner: resolveRegistryOwner(GROUPS, 'clear-button'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['clear-button-combobox', 'clear-button-guard'],
+				owner: resolveRegistryOwner(GROUPS, 'clear-button'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Clear button')
@@ -4341,12 +4527,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Autocomplete accepts an accented port and preserves unmatched input',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'autocomplete'),
-			states: ['autocomplete-open', 'autocomplete-folded'],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'autocomplete'),
+				states: ['autocomplete-open', 'autocomplete-folded'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Autocomplete')
@@ -4376,12 +4565,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Combobox opens borrowed options and dismisses them',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'combobox'),
-			states: ['combobox-open'],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'combobox'),
+				states: ['combobox-open'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Combobox')
@@ -4406,12 +4598,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Command palette filters and completes a local action',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'command-palette'),
-			states: ['command-palette-open'],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'command-palette'),
+				states: ['command-palette-open'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Command palette')
@@ -4445,12 +4640,15 @@ describe('showcase journeys', () => {
 	for (const arrival of GEOMETRY_ARRIVALS) {
 		it(
 			`${arrival.name} arrival keeps its intro and window geometry`,
-			buildCaseOptions(GROUPS, {
-				owner: resolveRegistryOwner(GROUPS, arrival.id),
-				states: [arrival.state],
-				variant: VARIANT,
-				timeout: 60_000,
-			}),
+			buildCaptureTest(
+				{
+					owner: resolveRegistryOwner(GROUPS, arrival.id),
+					states: [arrival.state],
+					variant: VARIANT,
+					timeout: 60_000,
+				},
+				RULES,
+			),
 			async () => {
 				await buildJourney(OWN, CAPTURE)
 				await clickContents(arrival.name)
@@ -4483,12 +4681,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'opens the Board disclosure through its summary while preserving the board',
-		buildCaseOptions(GROUPS, {
-			states: ['board-runs-open'],
-			owner: resolveRegistryOwner(GROUPS, 'board'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['board-runs-open'],
+				owner: resolveRegistryOwner(GROUPS, 'board'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Board')
@@ -4514,12 +4715,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'chooses Sortable list through Go to by keyboard in both looks and refuses the open drawer',
-		buildCaseOptions(GROUPS, {
-			states: ['go-to-open', 'go-to-empty', 'go-to-filtered', 'go-to-recent'],
-			owner: resolveRegistryOwner(GROUPS, 'go-to'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['go-to-open', 'go-to-empty', 'go-to-filtered', 'go-to-recent'],
+				owner: resolveRegistryOwner(GROUPS, 'go-to'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			for (const packed of [false, true]) {
@@ -4624,12 +4828,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'reads Launch pricing, refuses an empty request, and sends through Contact sales',
-		buildCaseOptions(GROUPS, {
-			states: ['launch-annual', 'launch-contact-sent'],
-			owner: resolveRegistryOwner(GROUPS, 'launch'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['launch-annual', 'launch-contact-sent'],
+				owner: resolveRegistryOwner(GROUPS, 'launch'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			for (const packed of [false, true]) {
 				await buildJourney(OWN, CAPTURE, {}, true)
@@ -4769,12 +4976,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'reads Article sections, dismisses footnotes, and copies only the requested snippet',
-		buildCaseOptions(GROUPS, {
-			states: ['article-handover', 'article-copied', 'article-end'],
-			owner: resolveRegistryOwner(GROUPS, 'article'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['article-handover', 'article-copied', 'article-end'],
+				owner: resolveRegistryOwner(GROUPS, 'article'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			for (const packed of [false, true]) {
 				await buildJourney(OWN, CAPTURE, {}, true)
@@ -5003,12 +5213,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'refuses incomplete and unknown Sign in, accepts Fill, and creates a session account',
-		buildCaseOptions(GROUPS, {
-			states: ['sign-in-invalid', 'sign-in-refused', 'sign-in-accepted', 'sign-in-created'],
-			owner: resolveRegistryOwner(GROUPS, 'sign-in'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['sign-in-invalid', 'sign-in-refused', 'sign-in-accepted', 'sign-in-created'],
+				owner: resolveRegistryOwner(GROUPS, 'sign-in'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			for (const packed of [false, true]) {
 				await buildJourney(OWN, CAPTURE, {}, true)
@@ -5227,12 +5440,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'filters Accounts, edits through refusal and recovery, and moves only the selected proposal',
-		buildCaseOptions(GROUPS, {
-			states: ['accounts-detail', 'accounts-editor-invalid', 'accounts-saved'],
-			owner: resolveRegistryOwner(GROUPS, 'accounts'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['accounts-detail', 'accounts-editor-invalid', 'accounts-saved'],
+				owner: resolveRegistryOwner(GROUPS, 'accounts'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			for (const packed of [false, true]) {
 				await buildJourney(OWN, CAPTURE, {}, true)
@@ -5427,12 +5643,15 @@ describe('showcase journeys', () => {
 
 	it(
 		"One Half 'dispatch' keeps its destination and contrast",
-		buildCaseOptions(GROUPS, {
-			states: ['one-half-dispatch', 'dispatch-menu', 'dispatch-shipments', 'dispatch-undo'],
-			owner: resolveRegistryOwner(GROUPS, 'dispatch'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['one-half-dispatch', 'dispatch-menu', 'dispatch-shipments', 'dispatch-undo'],
+				owner: resolveRegistryOwner(GROUPS, 'dispatch'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			for (const packed of [false, true]) {
 				await buildJourney(OWN, CAPTURE, {}, true)
@@ -5675,18 +5894,21 @@ describe('showcase journeys', () => {
 
 	it(
 		'reads, archives, undoes, filters, and composes Mail through its visible controls',
-		buildCaseOptions(GROUPS, {
-			states: [
-				'mail-reader',
-				'mail-archived',
-				'mail-empty',
-				'mail-compose-invalid',
-				'mail-compose-suggestions',
-			],
-			owner: resolveRegistryOwner(GROUPS, 'mail'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: [
+					'mail-reader',
+					'mail-archived',
+					'mail-empty',
+					'mail-compose-invalid',
+					'mail-compose-suggestions',
+				],
+				owner: resolveRegistryOwner(GROUPS, 'mail'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			for (const packed of [false, true]) {
 				await buildJourney(OWN, CAPTURE, {}, true)
@@ -6004,12 +6226,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'moves a noncontiguous Board selection in stable order through commands and Alt keys',
-		buildCaseOptions(GROUPS, {
-			states: ['board-selection', 'board-group-moved'],
-			owner: resolveRegistryOwner(GROUPS, 'board'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['board-selection', 'board-group-moved'],
+				owner: resolveRegistryOwner(GROUPS, 'board'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Board')
@@ -6136,11 +6361,14 @@ describe('showcase journeys', () => {
 
 	it.each(BOARD_INPUTS)(
 		'moves a selected Board group to an empty stage through trusted %s input',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'board'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'board'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async (input) => {
 			await buildJourney(OWN, false)
 			await clickContents('Board')
@@ -6226,12 +6454,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'edits Workspace saved text repeatedly and recovers dirty drafts through Save and Discard',
-		buildCaseOptions(GROUPS, {
-			states: ['workspace-expanded', 'workspace-dirty', 'workspace-saved'],
-			owner: resolveRegistryOwner(GROUPS, 'workspace'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['workspace-expanded', 'workspace-dirty', 'workspace-saved'],
+				owner: resolveRegistryOwner(GROUPS, 'workspace'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickNavigationControl('Examples', 'Workspace', 'link')
@@ -6363,12 +6594,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'finds literal saved Workspace text once per document while retaining a filtered editor',
-		buildCaseOptions(GROUPS, {
-			states: ['workspace-search-match', 'workspace-search-empty'],
-			owner: resolveRegistryOwner(GROUPS, 'workspace'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['workspace-search-match', 'workspace-search-empty'],
+				owner: resolveRegistryOwner(GROUPS, 'workspace'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Workspace')
@@ -6446,12 +6680,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'creates and renames Workspace documents without clobbering a collision',
-		buildCaseOptions(GROUPS, {
-			states: ['workspace-rename-collision'],
-			owner: resolveRegistryOwner(GROUPS, 'workspace'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['workspace-rename-collision'],
+				owner: resolveRegistryOwner(GROUPS, 'workspace'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Workspace')
@@ -6586,12 +6823,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'confirms Workspace saved-text removal with a second press and recovers an empty session through New document',
-		buildCaseOptions(GROUPS, {
-			states: ['workspace-remove-confirmation', 'workspace-empty', 'workspace-recovered'],
-			owner: resolveRegistryOwner(GROUPS, 'workspace'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['workspace-remove-confirmation', 'workspace-empty', 'workspace-recovered'],
+				owner: resolveRegistryOwner(GROUPS, 'workspace'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Workspace')
@@ -6759,12 +6999,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'keeps Workspace long names, text, actions, and Board selection usable at wide and narrow widths',
-		buildCaseOptions(GROUPS, {
-			states: ['workspace-long-name'],
-			owner: resolveRegistryOwner(GROUPS, 'workspace'),
-			variant: VARIANT,
-			timeout: 180_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['workspace-long-name'],
+				owner: resolveRegistryOwner(GROUPS, 'workspace'),
+				variant: VARIANT,
+				timeout: 180_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Workspace')
@@ -6930,12 +7173,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Contents filters Form controls and focuses its first result',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'contents'),
-			states: ['contents-filtered', ...(OWN.width === 390 ? ['contents-first-focused'] : [])],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'contents'),
+				states: ['contents-filtered', ...(OWN.width === 390 ? ['contents-first-focused'] : [])],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await openContents()
@@ -6982,12 +7228,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Files discovers and operates its adjustable panes through Contents',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'files'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'files'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			// Each hint repeats the existing Form controls search; synonym matching is not asserted.
@@ -7032,19 +7281,22 @@ describe('showcase journeys', () => {
 
 	it(
 		'Files marks its window under a dragged file, chooses local attachments through the native pointer picker, and resizes the workspace',
-		buildCaseOptions(GROUPS, {
-			states: [
-				'files-over',
-				'files-selected',
-				'files-rejected',
-				'files-collapsed',
-				'files-restored',
-				'files-full',
-			],
-			owner: resolveRegistryOwner(GROUPS, 'files'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: [
+					'files-over',
+					'files-selected',
+					'files-rejected',
+					'files-collapsed',
+					'files-restored',
+					'files-full',
+				],
+				owner: resolveRegistryOwner(GROUPS, 'files'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Files')
@@ -7250,8 +7502,7 @@ describe('showcase journeys', () => {
 			expect(readPerception('File list')).toContain('10 files')
 			await placeShowcaseCapture(PORTFOLIO, 'files-full', CAPTURE)
 			placed.add('files-full')
-			const files = expandScopedCaptures(
-				GROUPS,
+			const files = expandCaptures(
 				[
 					'files-empty',
 					'files-over',
@@ -7262,6 +7513,7 @@ describe('showcase journeys', () => {
 					'files-full',
 				],
 				[OWN],
+				SCOPE,
 			)
 			expect(
 				PORTFOLIO.files.filter(
@@ -7269,7 +7521,7 @@ describe('showcase journeys', () => {
 				),
 			).toEqual(files)
 			if (CAPTURE) {
-				const disk = (await commands.showcaseFiles()).filter(
+				const disk = (await commands.readCaptureFrames()).filter(
 					(name) => name.startsWith('examples/files-') && name.endsWith(`--${VARIANT}.png`),
 				)
 				if (SELECTION?.state === undefined) assert.deepEqual(disk, [...files].sort())
@@ -7308,12 +7560,15 @@ describe('showcase journeys', () => {
 
 	it.each(JOURNEY_PLACEMENTS.shared.filter((variant) => variant === VARIANT))(
 		'Files keeps long names and native controls readable at 320',
-		buildCaseOptions(GROUPS, {
-			states: ['files-reading'],
-			owner: resolveRegistryOwner(GROUPS, 'files'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['files-reading'],
+				owner: resolveRegistryOwner(GROUPS, 'files'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			try {
@@ -7421,11 +7676,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'Files uses the native keyboard chooser, retains its session across navigation, and releases it on destruction',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'files'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'files'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Files')
@@ -7531,20 +7789,23 @@ describe('showcase journeys', () => {
 	for (const id of ['overview-title', 'example-modal', 'board-editor']) {
 		it(
 			`Descendant arrival ${id} keeps native body focus and closed ownership`,
-			buildCaseOptions(GROUPS, {
-				owner: resolveRegistryOwner(
-					GROUPS,
-					id === 'overview-title' ? 'overview' : id === 'example-modal' ? 'javascript' : 'board',
-				),
-				states: [
-					id === 'overview-title'
-						? 'overview-entry'
-						: id === 'example-modal'
-							? 'modal-entry-closed'
-							: 'editor-entry-closed',
-				],
-				variant: VARIANT,
-			}),
+			buildCaptureTest(
+				{
+					owner: resolveRegistryOwner(
+						GROUPS,
+						id === 'overview-title' ? 'overview' : id === 'example-modal' ? 'javascript' : 'board',
+					),
+					states: [
+						id === 'overview-title'
+							? 'overview-entry'
+							: id === 'example-modal'
+								? 'modal-entry-closed'
+								: 'editor-entry-closed',
+					],
+					variant: VARIANT,
+				},
+				RULES,
+			),
 			async () => {
 				await buildJourney(OWN, CAPTURE, {}, true)
 				destroyShowcase()
@@ -7642,12 +7903,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'retains a keyed Board card through editing and repeated destinations',
-		buildCaseOptions(GROUPS, {
-			states: ['card-editor-screen'],
-			owner: resolveRegistryOwner(GROUPS, 'board'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['card-editor-screen'],
+				owner: resolveRegistryOwner(GROUPS, 'board'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Board')
@@ -7730,11 +7994,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'keeps navigation search reversible without changing the Settings draft',
-		buildCaseOptions(GROUPS, {
-			states: ['contents-empty'],
-			owner: resolveRegistryOwner(GROUPS, 'contents'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['contents-empty'],
+				owner: resolveRegistryOwner(GROUPS, 'contents'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Settings')
@@ -7771,12 +8038,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'retains Records details, filter, sort, page size, and selection across destinations',
-		buildCaseOptions(GROUPS, {
-			states: ['records-details'],
-			owner: resolveRegistryOwner(GROUPS, 'records'),
-			variant: VARIANT,
-			timeout: 25_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['records-details'],
+				owner: resolveRegistryOwner(GROUPS, 'records'),
+				variant: VARIANT,
+				timeout: 25_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Records')
@@ -7844,11 +8114,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'completes a pending Settings receipt offscreen without acknowledging newer edits or taking focus',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'settings'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'settings'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			await removeDatabase(PREFERENCES_DATABASE)
 			await buildJourney(OWN, false)
@@ -7913,11 +8186,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'returns confirmation focus to a fallback and holds an escapable hint',
-		buildCaseOptions(GROUPS, {
-			states: ['focus-management-confirmation', 'focus-management-hint'],
-			owner: resolveRegistryOwner(GROUPS, 'focus-management'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['focus-management-confirmation', 'focus-management-hint'],
+				owner: resolveRegistryOwner(GROUPS, 'focus-management'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Focus management')
@@ -7982,12 +8258,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'RF1 dropdowns reaches its option figures',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'dropdowns'),
-			states: ['dropdowns-options'],
-			variant: VARIANT,
-			timeout: 180_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'dropdowns'),
+				states: ['dropdowns-options'],
+				variant: VARIANT,
+				timeout: 180_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Dropdowns')
@@ -8015,12 +8294,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'RF1 offcanvas reaches its option figures',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'offcanvas'),
-			states: ['offcanvas-options'],
-			variant: VARIANT,
-			timeout: 180_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'offcanvas'),
+				states: ['offcanvas-options'],
+				variant: VARIANT,
+				timeout: 180_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Offcanvas')
@@ -8050,12 +8332,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'RF1 carousel reaches its option figures',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'carousel'),
-			states: ['carousel-options'],
-			variant: VARIANT,
-			timeout: 180_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'carousel'),
+				states: ['carousel-options'],
+				variant: VARIANT,
+				timeout: 180_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Carousel')
@@ -8086,12 +8371,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'RF1 modal reaches its option figures',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'modal'),
-			states: ['modal-options'],
-			variant: VARIANT,
-			timeout: 180_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'modal'),
+				states: ['modal-options'],
+				variant: VARIANT,
+				timeout: 180_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Modal')
@@ -8117,12 +8405,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'RF1 tooltips reaches its option figures',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'tooltips'),
-			states: ['tooltips-options'],
-			variant: VARIANT,
-			timeout: 180_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'tooltips'),
+				states: ['tooltips-options'],
+				variant: VARIANT,
+				timeout: 180_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Tooltips')
@@ -8145,12 +8436,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'RF1 popovers reaches its option figures',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'popovers'),
-			states: ['popovers-options'],
-			variant: VARIANT,
-			timeout: 180_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'popovers'),
+				states: ['popovers-options'],
+				variant: VARIANT,
+				timeout: 180_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Popovers')
@@ -8185,12 +8479,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'RF1 focus-management restores, holds, and traps focus',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'focus-management'),
-			states: ['focus-management-menus', 'focus-management-popover', 'focus-management-trap'],
-			variant: VARIANT,
-			timeout: 180_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'focus-management'),
+				states: ['focus-management-menus', 'focus-management-popover', 'focus-management-trap'],
+				variant: VARIANT,
+				timeout: 180_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Focus management')
@@ -8261,12 +8558,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'RF1 navs-tabs reads its current mark',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'navs-tabs'),
-			states: ['navs-tabs-current'],
-			variant: VARIANT,
-			timeout: 180_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'navs-tabs'),
+				states: ['navs-tabs-current'],
+				variant: VARIANT,
+				timeout: 180_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Navs and tabs')
@@ -8293,12 +8593,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'RF1 pagination reads its current mark',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'pagination'),
-			states: ['pagination-current'],
-			variant: VARIANT,
-			timeout: 180_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'pagination'),
+				states: ['pagination-current'],
+				variant: VARIANT,
+				timeout: 180_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Pagination')
@@ -8325,12 +8628,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'RF1 navbar reads its current mark',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'navbar'),
-			states: ['navbar-current'],
-			variant: VARIANT,
-			timeout: 180_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'navbar'),
+				states: ['navbar-current'],
+				variant: VARIANT,
+				timeout: 180_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Navbar')
@@ -8351,12 +8657,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'RF1 list-group reads its current mark',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'list-group'),
-			states: ['list-group-current'],
-			variant: VARIANT,
-			timeout: 180_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'list-group'),
+				states: ['list-group-current'],
+				variant: VARIANT,
+				timeout: 180_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('List group')
@@ -8383,12 +8692,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Reference form-controls isolates its field from app styling',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'form-controls'),
-			states: [],
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'form-controls'),
+				states: [],
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Form controls')
@@ -8420,12 +8732,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Reference buttons isolates its outline button from app styling',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'buttons'),
-			states: [],
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'buttons'),
+				states: [],
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Buttons')
@@ -8440,12 +8755,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Reference tables isolates its cell from app styling',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'tables'),
-			states: [],
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'tables'),
+				states: [],
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Tables')
@@ -8462,12 +8780,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Reference tooltips isolates and preserves its live overlay',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'tooltips'),
-			states: ['overlay-screen'],
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'tooltips'),
+				states: ['overlay-screen'],
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Tooltips')
@@ -8507,7 +8828,7 @@ describe('showcase journeys', () => {
 
 	it(
 		'keeps the restored page interactive until a later departure',
-		buildCaseOptions(GROUPS, { owner: resolveRegistryOwner(GROUPS, 'overview'), variant: VARIANT }),
+		buildCaptureTest({ owner: resolveRegistryOwner(GROUPS, 'overview'), variant: VARIANT }, RULES),
 		async () => {
 			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
 				await page.viewport(OWN.width, OWN.height)
@@ -8565,10 +8886,13 @@ describe('showcase journeys', () => {
 
 	it(
 		'requests the screen wake lock through the switch',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'wake-lock'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'wake-lock'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
 				await page.viewport(OWN.width, OWN.height)
@@ -8616,10 +8940,13 @@ describe('showcase journeys', () => {
 
 	it(
 		'names a missing screen lock and prints the deciding facts when the browser has no wake lock API',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'wake-lock'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'wake-lock'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
 				await page.viewport(OWN.width, OWN.height)
@@ -8676,10 +9003,13 @@ describe('showcase journeys', () => {
 
 	it(
 		'reports a plain refusal and the denied permission when the browser denies the screen lock',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'wake-lock'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'wake-lock'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
 				await page.viewport(OWN.width, OWN.height)
@@ -8736,12 +9066,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'reorders the dispatch table on the first tap of each sortable header, marks the sorted header, and restores its order',
-		buildCaseOptions(GROUPS, {
-			states: ['data-tables-ascending', 'data-tables-descending', 'data-tables-restored'],
-			owner: resolveRegistryOwner(GROUPS, 'data-tables'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['data-tables-ascending', 'data-tables-descending', 'data-tables-restored'],
+				owner: resolveRegistryOwner(GROUPS, 'data-tables'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
 				await page.viewport(OWN.width, OWN.height)
@@ -8846,10 +9179,13 @@ describe('showcase journeys', () => {
 
 	it(
 		'writes relative time on every time host in the page language',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'relative-time'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'relative-time'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
 				await page.viewport(OWN.width, OWN.height)
@@ -8885,11 +9221,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'marks the watched form dirty on an edit and clean after a reset and a submit',
-		buildCaseOptions(GROUPS, {
-			states: ['form-state-dirty'],
-			owner: resolveRegistryOwner(GROUPS, 'form-state'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['form-state-dirty'],
+				owner: resolveRegistryOwner(GROUPS, 'form-state'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
 				await page.viewport(OWN.width, OWN.height)
@@ -8979,11 +9318,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'shows validation feedback on a touched field and clears it when the address is valid',
-		buildCaseOptions(GROUPS, {
-			states: ['form-state-invalid'],
-			owner: resolveRegistryOwner(GROUPS, 'form-state'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['form-state-invalid'],
+				owner: resolveRegistryOwner(GROUPS, 'form-state'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Form state')
@@ -9028,11 +9370,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'selects consignments across a filter and pages, and disables the pager at its bounds',
-		buildCaseOptions(GROUPS, {
-			states: ['data-tables-selected'],
-			owner: resolveRegistryOwner(GROUPS, 'data-tables'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['data-tables-selected'],
+				owner: resolveRegistryOwner(GROUPS, 'data-tables'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Data tables')
@@ -9088,11 +9433,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'moves a parcel inside a colored lane with Alt and an arrow key',
-		buildCaseOptions(GROUPS, {
-			states: ['sortable-list-roles'],
-			owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['sortable-list-roles'],
+				owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Sortable list')
@@ -9114,10 +9462,13 @@ describe('showcase journeys', () => {
 
 	it(
 		'enters and leaves fullscreen through the toggle button',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'fullscreen'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'fullscreen'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
 				await page.viewport(OWN.width, OWN.height)
@@ -9155,10 +9506,13 @@ describe('showcase journeys', () => {
 
 	it(
 		'reorders dispatch priorities by clicking the move buttons only',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Sortable list')
@@ -9212,10 +9566,13 @@ describe('showcase journeys', () => {
 
 	it.each(JOURNEY_PLACEMENTS.shared.filter((variant) => variant === VARIANT))(
 		"paints the returns queue's insertion line in its drag-success class",
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Sortable list')
@@ -9292,12 +9649,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'reorders the native sortable list by pointer and keyboard',
-		buildCaseOptions(GROUPS, {
-			states: ['sortable-list-dragging'],
-			owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['sortable-list-dragging'],
+				owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Sortable list')
@@ -9463,10 +9823,13 @@ describe('showcase journeys', () => {
 
 	it.each(JOURNEY_PLACEMENTS.touch.filter((variant) => variant === VARIANT))(
 		'moves a parcel across the board by touch at phone width',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Sortable list')
@@ -9531,10 +9894,13 @@ describe('showcase journeys', () => {
 
 	it(
 		'moves a parcel across the board by pointer, keyboard, and command',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Sortable list')
@@ -9608,12 +9974,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'copies a text block, an edited field value, and a note through the copy buttons',
-		buildCaseOptions(GROUPS, {
-			states: ['clipboard-copy-copied'],
-			owner: resolveRegistryOwner(GROUPS, 'clipboard-copy'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['clipboard-copy-copied'],
+				owner: resolveRegistryOwner(GROUPS, 'clipboard-copy'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Clipboard copy')
@@ -9688,11 +10057,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'names a missing clipboard API in the copy status when the page also cancels the selection copy',
-		buildCaseOptions(GROUPS, {
-			states: ['clipboard-copy-unavailable'],
-			owner: resolveRegistryOwner(GROUPS, 'clipboard-copy'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['clipboard-copy-unavailable'],
+				owner: resolveRegistryOwner(GROUPS, 'clipboard-copy'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Clipboard copy')
@@ -9740,12 +10112,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'opens each JavaScript card in turn: the details, the popover, and the next slide',
-		buildCaseOptions(GROUPS, {
-			states: ['javascript-disclosure', 'javascript-overlays', 'javascript-motion'],
-			owner: resolveRegistryOwner(GROUPS, 'javascript'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				states: ['javascript-disclosure', 'javascript-overlays', 'javascript-motion'],
+				owner: resolveRegistryOwner(GROUPS, 'javascript'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('JavaScript')
@@ -9806,12 +10181,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'J1 Overview reads its arrival and construction facts',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'overview'),
-			states: ['overview-stack', 'arrival'],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'overview'),
+				states: ['overview-stack', 'arrival'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await buildShowcase()
@@ -9843,12 +10221,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'J1 Header reads its choices and narrow geometry',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'header'),
-			states: [],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'header'),
+				states: [],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE, {}, true)
 			expect(readPerception('Showcase state')).toBe(`${THEME_LABELS[THEME]} color mode`)
@@ -9979,12 +10360,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'J1 Footer names the Bootstrap version',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'footer'),
-			states: ['page-footer'],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'footer'),
+				states: ['page-footer'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			const footer = page.getByRole('contentinfo').element()
@@ -9997,12 +10381,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'J1 Contents opens its collapsed group index',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'contents'),
-			states: ['contents-panel'],
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'contents'),
+				states: ['contents-panel'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			const summary = requireValue(document.querySelector('button[aria-controls="contents-panel"]'))
@@ -10045,12 +10432,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Board moves its session card through both stages',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'board'),
-			states: ['board-screen', 'board'],
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'board'),
+				states: ['board-screen', 'board'],
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			const start = JOURNAL.steps.length
 			await buildJourney(OWN, false)
@@ -10086,18 +10476,21 @@ describe('showcase journeys', () => {
 
 	it(
 		'Records preserves selection, reviews, undoes, and clears an empty filter',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'records'),
-			states: [
-				'records-selected',
-				'records-reviewed',
-				'records-undo',
-				'records-empty',
-				'records-screen',
-			],
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'records'),
+				states: [
+					'records-selected',
+					'records-reviewed',
+					'records-undo',
+					'records-empty',
+					'records-screen',
+				],
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			const start = JOURNAL.steps.length
 			await buildJourney(OWN, false)
@@ -10297,21 +10690,24 @@ describe('showcase journeys', () => {
 
 	it(
 		'edits Prices by keyboard and pointer and keeps its edits across sort, pages, and search until Save',
-		buildCaseOptions(GROUPS, {
-			states: [
-				'prices-screen',
-				'prices-editing',
-				'prices-unsaved',
-				'prices-invalid',
-				'prices-duplicate',
-				'prices-discard',
-				'prices-saved',
-				'prices-empty',
-			],
-			owner: resolveRegistryOwner(GROUPS, 'prices'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				states: [
+					'prices-screen',
+					'prices-editing',
+					'prices-unsaved',
+					'prices-invalid',
+					'prices-duplicate',
+					'prices-discard',
+					'prices-saved',
+					'prices-empty',
+				],
+				owner: resolveRegistryOwner(GROUPS, 'prices'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			const start = JOURNAL.steps.length
 			await buildJourney(OWN, false)
@@ -10531,11 +10927,14 @@ describe('showcase journeys', () => {
 	)
 	it(
 		'reveals the reference skip link by keyboard and records its focused state',
-		buildCaseOptions(GROUPS, {
-			states: ['visually-hidden-specimen-focused'],
-			owner: resolveRegistryOwner(GROUPS, 'visually-hidden'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['visually-hidden-specimen-focused'],
+				owner: resolveRegistryOwner(GROUPS, 'visually-hidden'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Visually hidden')
@@ -10561,11 +10960,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'marks the current reference section in Contents and follows its link',
-		buildCaseOptions(GROUPS, {
-			states: ['contents-current'],
-			owner: resolveRegistryOwner(GROUPS, 'contents'),
-			variant: VARIANT,
-		}),
+		buildCaptureTest(
+			{
+				states: ['contents-current'],
+				owner: resolveRegistryOwner(GROUPS, 'contents'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Buttons')
@@ -10589,12 +10991,15 @@ describe('showcase journeys', () => {
 	// minutes.
 	it(
 		'J2 visually-hidden exposes the focused shell skip link',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'visually-hidden'),
-			states: ['visually-hidden-skip-focused'],
-			variant: VARIANT,
-			timeout: 240_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'visually-hidden'),
+				states: ['visually-hidden-skip-focused'],
+				variant: VARIANT,
+				timeout: 240_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await traverseAccessible('Skip to content')
@@ -10614,12 +11019,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'J2 crosses the shell to Form controls by keyboard',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'overview'),
-			states: [],
-			variant: VARIANT,
-			timeout: 240_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'overview'),
+				states: [],
+				variant: VARIANT,
+				timeout: 240_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await traverseAccessible('Skip to content')
@@ -10690,30 +11098,36 @@ describe('showcase journeys', () => {
 	for (const group of GROUPS.filter(({ area }) => !area)) {
 		describe(
 			`${group.id}`,
-			buildCaseOptions(GROUPS, {
-				owner: requireValue(
-					deriveCaptureAncestors(
-						resolveRegistryOwner(GROUPS, requireValue(group.sections[0]).id),
-					).at(1),
-				),
-				variant: VARIANT,
-			}),
+			buildCaptureTest(
+				{
+					owner: requireValue(
+						collectCaptureAncestors(
+							resolveRegistryOwner(GROUPS, requireValue(group.sections[0]).id),
+						).at(1),
+					),
+					variant: VARIANT,
+				},
+				RULES,
+			),
 			() => {
 				for (const specimen of group.sections) {
 					it.each([specimen])(
 						"J3 browses '$title' through the contents",
-						buildCaseOptions(GROUPS, {
-							owner: resolveRegistryOwner(GROUPS, specimen.id),
-							states: [
-								specimen.id,
-								...(specimen.id === 'focus-ring' ? ['focus-ring-focused'] : []),
-								...(specimen.id === 'borders' ? ['borders-scrolled'] : []),
-								...(specimen.id === 'form-controls' ? ['form-controls-screen'] : []),
-								...(specimen.id === 'buttons' ? ['reference-anchor'] : []),
-							],
-							variant: VARIANT,
-							timeout: 60_000,
-						}),
+						buildCaptureTest(
+							{
+								owner: resolveRegistryOwner(GROUPS, specimen.id),
+								states: [
+									specimen.id,
+									...(specimen.id === 'focus-ring' ? ['focus-ring-focused'] : []),
+									...(specimen.id === 'borders' ? ['borders-scrolled'] : []),
+									...(specimen.id === 'form-controls' ? ['form-controls-screen'] : []),
+									...(specimen.id === 'buttons' ? ['reference-anchor'] : []),
+								],
+								variant: VARIANT,
+								timeout: 60_000,
+							},
+							RULES,
+						),
 						async (section) => {
 							// The last registry section retains the default-motion landing.
 							await buildJourney(
@@ -10901,12 +11315,15 @@ describe('showcase journeys', () => {
 
 	it(
 		'Reference reaches its composition',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'reference'),
-			states: ['reference-composition'],
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'reference'),
+				states: ['reference-composition'],
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Reference')
@@ -10929,11 +11346,14 @@ describe('showcase journeys', () => {
 
 	it(
 		'Contents keeps two visited groups open',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'contents'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'contents'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			const first = requireValue(GROUPS.find((group) => !group.area && group.sections.length > 1))
@@ -10971,7 +11391,7 @@ describe('showcase journeys', () => {
 
 	it(
 		'reads the Customize values that follow the pack and the color mode',
-		buildCaseOptions(GROUPS, { owner: 'reference:customize', variant: VARIANT, timeout: 120_000 }),
+		buildCaptureTest({ owner: 'reference:customize', variant: VARIANT, timeout: 120_000 }, RULES),
 		async () => {
 			await buildJourney(OWN, CAPTURE, {}, true)
 			const other = THEME === 'light' ? 'dark' : 'light'
@@ -11004,7 +11424,7 @@ describe('showcase journeys', () => {
 
 	it(
 		'J6 speaks no engine vocabulary',
-		buildCaseOptions(GROUPS, { owner: resolveRegistryOwner(GROUPS, 'overview'), variant: VARIANT }),
+		buildCaptureTest({ owner: resolveRegistryOwner(GROUPS, 'overview'), variant: VARIANT }, RULES),
 		async () => {
 			await buildJourney(OWN, false)
 			for (const destination of [
@@ -11030,11 +11450,14 @@ describe('showcase journeys', () => {
 	// No color mode changes what this reads; each width keeps one reading, in opposite themes.
 	it.each(JOURNEY_PLACEMENTS.shared.filter((variant) => variant === VARIANT))(
 		'J7 fills, checks, picks, slides, follows, and submits specimen controls with no engine',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'reference'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'reference'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Form controls')
@@ -11095,11 +11518,14 @@ describe('showcase journeys', () => {
 	// No color mode changes what this reads; each width keeps one reading, in opposite themes.
 	it.each(JOURNEY_PLACEMENTS.shared.filter((variant) => variant === VARIANT))(
 		'J8 drives the engine through the component sections and opens nothing on arrival',
-		buildCaseOptions(GROUPS, {
-			owner: resolveRegistryOwner(GROUPS, 'reference'),
-			variant: VARIANT,
-			timeout: 120_000,
-		}),
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'reference'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
 		async () => {
 			await buildJourney(OWN, VARIANT === 'light-390')
 			expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(VARIANT !== 'light-390')
@@ -11300,25 +11726,29 @@ describe('showcase journeys', () => {
 	)
 	it.skipIf(CAPTURE)('writes no capture when the isolated output is disabled', async () => {
 		// A disabled portfolio of its own, so no earlier case's placement decides the outcome.
-		const portfolio = createScopedPortfolio({
-			groups: GROUPS,
+		const portfolio = createPortfolio({
 			states: ['arrival'],
 			variants: VARIANTS,
 			variant: VARIANT,
 			directory: inject('directory'),
+			scope: SCOPE,
 			enabled: false,
 		})
 		expect(await portfolio.place('arrival')).toBeUndefined()
 		await expect(portfolio.place('arrival')).rejects.toThrow(
 			'Capture state "arrival" is already placed',
 		)
+		await expect(portfolio.view('arrival')).rejects.toThrow(
+			'Capture state "arrival" is already placed',
+		)
 		await expect(portfolio.place('unregistered')).rejects.toThrow('is not registered')
+		expect(portfolio.observed).toEqual(['arrival'])
 		expect(portfolio.placements).toEqual([])
-		expect(await commands.showcaseFiles()).toEqual([])
+		expect(await commands.readCaptureFrames()).toEqual([])
 	})
 	it(
 		'places every registered state and writes the variant artifact',
-		buildCaseOptions(GROUPS, { states: [], variant: VARIANT, tags: TAGS }),
+		buildCaptureTest({ states: [], variant: VARIANT, tags: TAGS }, RULES),
 		async ({ task }) => {
 			const cases = collectCaptureCases(task.file)
 			const names = cases.map(({ name }) => name)
@@ -11449,7 +11879,7 @@ describe('showcase journeys', () => {
 					'Complete reference nonmodifier census',
 				)
 			}
-			const definedTags = deriveCaptureTags(GROUPS)
+			const definedTags = buildCaptureTags(RULES.owners)
 			for (const stylesheet of [
 				'dist/src/bootstrap/index.css',
 				'dist/src/styles/index.css',
@@ -11458,6 +11888,10 @@ describe('showcase journeys', () => {
 				expect(inject('inputs')).toContain(stylesheet)
 				expect(CAPTURE_SHARED).toContain(stylesheet)
 			}
+			expect(inject('sources'), 'Wrapper SOURCES mirror').toEqual({
+				shared: CAPTURE_SHARED,
+				tests: CAPTURE_TESTS,
+			})
 			expect(
 				TAGS.filter((tag) => !definedTags.includes(tag)),
 				'Stray OWNERS paths',
@@ -11494,17 +11928,20 @@ describe('showcase journeys', () => {
 					entry.tags.filter((tag) => tag.startsWith('owner:')).sort(),
 					`${entry.name}: owner tags`,
 				).toEqual(
-					deriveCaptureAncestors(owner)
+					collectCaptureAncestors(owner)
 						.map((path) => `owner:${path}`)
 						.sort(),
 				)
 				expect([...entry.tags].sort(), `${entry.name}`).toEqual(
 					[
-						...(buildCaseOptions(GROUPS, {
-							owner,
-							...(entry.meta.states === undefined ? {} : { states: entry.meta.states }),
-							variant: VARIANT,
-						}).tags ?? []),
+						...buildCaptureTest(
+							{
+								owner,
+								...(entry.meta.states === undefined ? {} : { states: entry.meta.states }),
+								variant: VARIANT,
+							},
+							RULES,
+						).tags,
 					].sort(),
 				)
 			}
@@ -11745,7 +12182,7 @@ describe('showcase journeys', () => {
 				observed.filter(({ state }) => state === 'files-reading').map(({ state }) => state),
 			).toEqual(ranStates.filter((state) => state === 'files-reading'))
 			await buildJourney(OWN, false)
-			const files = expandScopedCaptures(GROUPS, STATES, VARIANTS)
+			const files = expandCaptures(STATES, VARIANTS, SCOPE)
 			expect([...PORTFOLIO.files].sort()).toEqual([...files].sort())
 			expect(new Set(files).size).toBe(files.length)
 			expect(files.length).toBe(STATES.length * VARIANTS.length)
@@ -11770,14 +12207,14 @@ describe('showcase journeys', () => {
 			)
 			expect(new Set(written).size).toBe(written.length)
 			expect([...written].sort()).toEqual(
-				CAPTURE ? [...expandScopedCaptures(GROUPS, emittedStates, [OWN])].sort() : [],
+				CAPTURE ? [...expandCaptures(emittedStates, [OWN], SCOPE)].sort() : [],
 			)
-			if (!CAPTURE) assert.deepEqual(await commands.showcaseFiles(), [])
+			if (!CAPTURE) assert.deepEqual(await commands.readCaptureFrames(), [])
 			else {
-				const disk = (await commands.showcaseFiles()).filter((name) =>
+				const disk = (await commands.readCaptureFrames()).filter((name) =>
 					name.endsWith(`--${VARIANT}.png`),
 				)
-				const full = expandScopedCaptures(GROUPS, ownStates, [OWN])
+				const full = expandCaptures(ownStates, [OWN], SCOPE)
 				if (complete && SELECTION?.state === undefined) assert.deepEqual(disk, [...full].sort())
 				else {
 					assert.deepEqual(
@@ -11800,12 +12237,52 @@ describe('showcase journeys', () => {
 					? requireValue(RECORD.split('/').at(-2))
 					: `${SELECTION.id}/${SELECTION.stage}`
 			const artifact = `tmp/journey/runs/${invocation}/${VARIANT}.txt`
+			const registry = buildCaptureDestinations(cases, RULES, {
+				project: `journey:${VARIANT}`,
+				portfolios: [
+					{
+						portfolio: 'states',
+						states: [...STATES, ...(OWN.width === 390 ? ['contents-first-focused'] : [])],
+						variant: VARIANT,
+						directory: 'tmp/captures/states',
+						scoped: true,
+					},
+					{
+						portfolio: 'files-focused',
+						states: auxiliaryStates,
+						variant: `${THEME}-320`,
+						directory: 'tmp/captures/files-focused',
+						scoped: false,
+					},
+				],
+			})
+			const run = buildCaptureRun({
+				cases,
+				registry,
+				observed: observed.map(({ state }) => state),
+				emitted: collectCaptureEmissions(observed),
+				variant: VARIANT,
+				time: new Date().toISOString(),
+				...(SELECTION === undefined ? {} : { request: SELECTION }),
+			})
+			const passedStates = eligible
+				.filter(({ result }) => result?.state === 'pass')
+				.flatMap(({ meta }) => meta.states ?? [])
+			expect(run.complete, 'Record completeness').toBe(complete)
+			expect(run.reference, 'Record reference completeness').toBe(referenceComplete)
+			expect([...run.observed].sort(), 'Record observations').toEqual([...passedStates].sort())
+			expect(run.entries.map(({ state }) => state).sort(), 'Record entries').toEqual(
+				CAPTURE
+					? passedStates
+							.filter((state) => SELECTION?.state === undefined || state === SELECTION.state)
+							.sort()
+					: [],
+			)
 			const journal = [
 				`# ${VARIANT}`,
 				`coverage=${complete ? 'complete' : SELECTION?.case === undefined ? 'scoped' : 'case-scoped'}`,
 				`selection=${SELECTION?.selector ?? 'unrecorded'}`,
 				`case=${SELECTION?.case ?? ''}`,
-				`record=${RECORD}`,
 				`owners=${ranOwners.join(', ')}`,
 				`parts=${ranParts.join(', ')}`,
 				`sections=${ranParts.filter((owner) => owner.startsWith('reference:')).join(', ')}`,
@@ -11821,7 +12298,7 @@ describe('showcase journeys', () => {
 				`reference-visited=${[...referenceVisited].sort().join(', ')}`,
 				`reference-contributors=${[...referenceCensus.keys()].sort().join(', ')}`,
 				`requested-state=${SELECTION?.state ?? 'none'}`,
-				...ran.map(({ name }) => `case-ran=${name}`),
+				...renderCaptureArtifact(RECORD, run),
 				'',
 				'## Accessible tree of the whole screen',
 				describeTree(document.body),
@@ -11851,55 +12328,7 @@ describe('showcase journeys', () => {
 					[...proven].filter((family) => !FAMILIES.has(family)),
 					[],
 				)
-			const registry = buildCaptureDestinations(
-				cases,
-				GROUPS,
-				{
-					fragments: Object.keys(FRAGMENTS),
-					pages: Object.keys(PAGE_FRAGMENTS),
-					examples: EXAMPLE_SOURCES,
-					shared: CAPTURE_SHARED,
-					tests: CAPTURE_TESTS,
-				},
-				`journey:${VARIANT}`,
-				[
-					{
-						portfolio: 'states',
-						states: STATES,
-						variant: VARIANT,
-						directory: 'tmp/captures/states',
-						scoped: true,
-					},
-					{
-						portfolio: 'states',
-						states: OWN.width === 390 ? ['contents-first-focused'] : [],
-						variant: VARIANT,
-						directory: 'tmp/captures/states',
-						scoped: true,
-					},
-					{
-						portfolio: 'files-focused',
-						states: auxiliaryStates,
-						variant: `${THEME}-320`,
-						directory: 'tmp/captures/files-focused',
-						scoped: false,
-					},
-				],
-			)
-			const record = {
-				...buildCaptureRun({
-					cases,
-					registry,
-					observed,
-					variant: VARIANT,
-					time: new Date().toISOString(),
-					enabled: CAPTURE,
-					complete,
-					reference: referenceComplete,
-					...(SELECTION === undefined ? {} : { request: SELECTION }),
-				}),
-				artifact: { file: artifact, digest: hex.join('') },
-			}
+			const record = { ...run, artifact: { file: artifact, digest: hex.join('') } }
 			await commands.writeFile(RECORD, `${JSON.stringify(record)}\n`)
 			console.info(`Capture run record: ${RECORD}`)
 		},

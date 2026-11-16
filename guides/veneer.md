@@ -8017,8 +8017,10 @@ When the portfolio case runs and its placement checks pass, a complete run write
 same bytes to `tmp/journey/runs/<id>/<stage>/<variant>.txt` for a runner request, or to
 `tmp/journey/runs/direct-<uuid>/<variant>.txt` without one. The run record names that
 per-invocation file, so a later run never replaces the artifact a stamp's record names. The
-scoped artifact names the selection, cases, owners, parts, and sections that ran; an exact-case request is labeled
-`case-scoped`, and a run without a selection request names its selection `unrecorded`.
+scoped artifact names the selection and the owners, parts, and sections that ran; an exact-case request is labeled
+`case-scoped`, and a run without a selection request names its selection `unrecorded`. Every
+artifact binds its run record and each case that passed through the `record=` and `case-ran=`
+lines that `renderCaptureArtifact` from `@orkestrel/capture` renders.
 Each artifact holds the accessible tree of the closing screen, the banner's focus order, the
 resolved values and journey journal produced by the cases that ran, their console output and
 uncaught errors, and the names of the primary and drawer captures the run wrote.
@@ -8230,15 +8232,16 @@ case reads the shot's pixels. A whole-page frame starts at the page top at the d
 height, as the
 `frames a whole page from its top at the document height and leaves no frame behind, beside an uncaptured control`
 case reads, and a placement that rejects restores every borrowed style.
-The four Article states frame the viewport a person has: a transparent box fixed over the
-viewport, so the capture stages no taller pane and the page keeps its scroll. A whole-page frame
+The four Article states frame the viewport a person has through the portfolio's `view`, which
+shoots the declared viewport at the scroll the journey reached, so the capture stages no taller
+pane and the page keeps its scroll. A whole-page frame
 restages a viewport as tall as the page at the page top, where the Scrollspy band rereads and the
 contents mark only the first section. The page keeps no spacer after the last section, because the
 Scrollspy `edges` option marks Lessons at the page end; `article-end` frames that viewport after
 the End key, and the journey records the scroll position and document height beside it. The
 viewport frames show the contents mark: Intake on arrival, Handover after following its link,
 Timeline after a copy, and Lessons at the page end. The
-`frames the viewport a person has at the scroll the page keeps and leaves no frame behind, beside a whole-page frame and an uncaptured control`
+`views the viewport a person has at the scroll the page keeps and stages no page frame, beside a whole-page frame and an uncaptured control`
 and
 `stages no taller viewport and keeps the scroll for a viewport frame, beside the whole-page frame that restages both`
 cases read the frame and the staging; see the [setup proofs](../tests/setupBrowser.test.ts).
@@ -8350,7 +8353,12 @@ The capture executable from `@orkestrel/capture` runs every step that follows. T
 `npm run registry`, `npm run journey`, `npm run capture`, `npm run stale`, `npm run preflight`, and
 `npm run sheets` run its `capture registry`, `capture journey`, `capture frames`, `capture stale`,
 `capture preflight`, and `capture sheets` commands and pass on every argument after `--`; see the
-[Capture guide](capture.md) for each command's flags and exit codes.
+[Capture guide](capture.md) for each command's flags and exit codes. `npm run progress` runs
+`capture progress`, which prints the progress of the capture stage that is running or that ran
+last. The journey wrapper mounts the progress plugin from `@orkestrel/test/server`, so
+`npm run test:journey` also writes its progress, to
+`tmp/capture/runs/test-journey/journey.progress.jsonl`, which `capture progress` reads while it is
+the newest progress file.
 
 `npm run registry` rebuilds `tmp/captures/states/registry.json`, the accepted registry, from one
 complete journey run over every producing variant in one stage, so a refresh costs one journey run; a
@@ -8375,10 +8383,13 @@ state lookups and collection receipts to the lookup journal instead.
 
 The closing proof writes one run record per variant:
 `tmp/captures/states/runs/<id>/<stage>/<variant>.json` for a runner stage, and
-`tmp/captures/states/runs/direct-<uuid>/<variant>.json` for a direct Vitest run. The record holds
-the request, whether the run was complete, the observed and passed cases, the path and SHA-256
-digest of the run's journey artifact, and one entry per placed frame with its case, duration, and
-source patterns. The engine refuses a stamp whose artifact digest differs from its record.
+`tmp/captures/states/runs/direct-<uuid>/<variant>.json` for a direct Vitest run. It builds the
+version 2 record with `buildCaptureRun` from `@orkestrel/capture`, from the collected cases, the
+destinations `buildCaptureDestinations` maps, every state the run's portfolios accepted, and the
+state-to-path pair of each frame they wrote. The record holds the request, whether the run was
+complete, the passed cases, the observed states, the path and SHA-256 digest of the run's journey
+artifact, and one entry per written frame with its case, duration, and source patterns. The engine
+refuses a stamp whose artifact digest differs from its record.
 
 Add `--state STATE` to `npm run capture` to write one state's frames. The engine finds the case that
 declares `STATE` and refuses before any Vitest process starts when that evidence is missing, stale,

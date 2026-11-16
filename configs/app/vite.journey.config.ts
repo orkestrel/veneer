@@ -1,15 +1,6 @@
 import type { JourneyVariant } from '@orkestrel/test'
-import { randomUUID } from 'node:crypto'
-import { mkdirSync, readdirSync, rmSync } from 'node:fs'
-import { relative, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import {
-	answerCaptureDiscovery,
-	buildCaptureDiscoveryConfig,
-	readCaptureRequest,
-} from '@orkestrel/capture/server'
+import { buildCaptureWrapper } from '@orkestrel/capture/server'
 import { defineConfig } from 'vitest/config'
-import { WORKSPACE_ROOT } from '../helpers.ts'
 import { appJourney } from '../../vite.config.ts'
 
 // Each variant names the color mode the journeys select through the showcase's Color mode buttons
@@ -156,7 +147,6 @@ const OWNERS: readonly string[] = Object.freeze([
 	'reference:platform:wake-lock',
 ])
 
-const CONFIG = relative(WORKSPACE_ROOT, fileURLToPath(import.meta.url)).replaceAll('\\', '/')
 const ROOT = 'tmp/captures/states'
 const FINAL = 'showcase journeys places every registered state and writes the variant artifact'
 const FIRST = 'light-390'
@@ -179,140 +169,75 @@ const INPUTS = Object.freeze([
 	'tests/setup.ts',
 	'tests/setupBrowser.ts',
 ])
-const TAGS = Object.freeze([
-	...new Set(
-		OWNERS.flatMap((owner) => {
-			const parts = owner.split(':')
-			return [
-				...parts.map((_part, index) => `owner:${parts.slice(0, index + 1).join(':')}`),
-				...parts.slice(0, 2).map((_part, index) => parts.slice(0, index + 1).join(':')),
-			]
-		}),
-	),
-])
-const ANSWERED = await answerCaptureDiscovery({
-	ppid: process.ppid,
-	argv: process.argv.slice(1),
-	config: CONFIG,
-	projects: VARIANTS.map((variant) => ({
-		test: {
-			name: { label: `journey:${variant.name}`, color: 'green' },
-			tags: TAGS.map((name) => ({ name })),
-			provide: {
-				directory: resolve(WORKSPACE_ROOT, ROOT),
-				record: `${ROOT}/runs/discovery/${variant.name}.json`,
-				inputs: INPUTS,
-				variant: variant.name,
-				variants: VARIANTS,
-				final: FINAL,
-				first: FIRST,
-				uniform: UNIFORM,
-				portfolios: PORTFOLIOS,
-			},
-		},
-	})),
+// The wrapper cannot load the browser setup module; the journey proves this mirror of
+// `CAPTURE_SHARED` and `CAPTURE_TESTS` in tests/setupBrowser.ts.
+const SOURCES = Object.freeze({
+	shared: Object.freeze([
+		'src/**',
+		'dist/src/bootstrap/index.css',
+		'dist/src/styles/index.css',
+		'dist/src/styles/themes/index.css',
+		'app/core/**',
+		'app/browser/constants.ts',
+		'app/browser/errors.ts',
+		'app/browser/factories.ts',
+		'app/browser/helpers.ts',
+		'app/browser/templates.ts',
+		'app/browser/types.ts',
+		'app/browser/validators.ts',
+		'app/browser/Showcase.ts',
+		'app/browser/Reference.ts',
+		'app/browser/main.ts',
+		'app/browser/index.ts',
+		'app/browser/index.html',
+		'app/browser/sections/*.ts',
+		'vite.config.ts',
+		'configs/app/vite.journey.config.ts',
+		'package-lock.json',
+	]),
+	tests: Object.freeze([
+		'tests/app/browser/integration.test.ts',
+		'tests/setup.ts',
+		'tests/setupBrowser.ts',
+	]),
 })
-const SELECTION = ANSWERED
-	? undefined
-	: readCaptureRequest({
-			ppid: process.ppid,
-			argv: process.argv.slice(1),
-			config: CONFIG,
-			owners: OWNERS,
-			variants: VARIANTS.map(({ name }) => name),
-		})
-const INVOCATION = ANSWERED
-	? undefined
-	: SELECTION === undefined
-		? `direct-${randomUUID()}`
-		: `${SELECTION.id}/${SELECTION.stage}`
 
-export default ANSWERED
-	? buildCaptureDiscoveryConfig()
-	: defineConfig(({ mode }) => {
-			return {
+// Capture answers discovery, reads the runner's request, provides each variant its record and
+// evidence root, and mounts the progress plugin at the root.
+export default defineConfig(({ mode }) =>
+	buildCaptureWrapper({
+		url: import.meta.url,
+		variants: VARIANTS,
+		owners: OWNERS,
+		first: FIRST,
+		final: FINAL,
+		directory: ROOT,
+		inputs: INPUTS,
+		sources: SOURCES,
+		portfolios: PORTFOLIOS,
+		uniform: UNIFORM,
+		// The root journey factory provides the variants and merges this override last (gap 39c),
+		// concatenating lists, so the override leaves its copy of the variants out.
+		project: (
+			variant,
+			{
 				test: {
-					projects: VARIANTS.map((variant, index) => () => {
-						// The root configuration reads CAPTURE and provides it to every journey project.
-						const capture = appJourney(variant, VARIANTS, mode).test?.provide?.capture === true
-						const directory = capture
-							? resolve(WORKSPACE_ROOT, ROOT)
-							: resolve(WORKSPACE_ROOT, `tmp/captures/no-capture-${variant.name}`)
-						const record = `${ROOT}/runs/${INVOCATION}/${variant.name}.json`
-						if (!capture) {
-							rmSync(directory, { recursive: true, force: true })
-							mkdirSync(directory, { recursive: true })
-						}
-						// The root journey factory merges this override last (gap 39c).
-						return appJourney(variant, VARIANTS, mode, {
-							test: {
-								fileParallelism: true,
-								maxWorkers: VARIANTS.length,
-								tags: TAGS.map((name) => ({ name })),
-								provide: {
-									directory,
-									record,
-									inputs: INPUTS,
-									final: FINAL,
-									first: FIRST,
-									uniform: UNIFORM,
-									portfolios: PORTFOLIOS,
-									tags: TAGS,
-									...(SELECTION === undefined ? {} : { selection: SELECTION }),
-								},
-								browser: {
-									commands: {
-										showcaseFiles: () => {
-											try {
-												return readdirSync(directory, { withFileTypes: true })
-													.flatMap((entry) => {
-														if (!entry.isDirectory())
-															return entry.name.endsWith('.png') ? [entry.name] : []
-														if (entry.name === 'runs') {
-															if (
-																readdirSync(resolve(directory, entry.name), {
-																	recursive: true,
-																	encoding: 'utf8',
-																}).some((name) => name.endsWith('.png'))
-															)
-																throw new Error('Unexpected capture frame under run records')
-															return []
-														}
-														if (!['shell', 'reference', 'examples', 'pages'].includes(entry.name))
-															throw new Error(`Unknown capture directory: ${entry.name}`)
-														return readdirSync(resolve(directory, entry.name), {
-															withFileTypes: true,
-														}).flatMap((file) => {
-															if (file.isDirectory())
-																throw new Error(
-																	`Unknown capture directory: ${entry.name}/${file.name}`,
-																)
-															return file.name.endsWith('.png')
-																? [`${entry.name}/${file.name}`]
-																: []
-														})
-													})
-													.sort()
-											} catch (error) {
-												if (
-													typeof error === 'object' &&
-													error !== null &&
-													'code' in error &&
-													error.code === 'ENOENT' &&
-													'path' in error &&
-													error.path === directory
-												)
-													return []
-												throw error
-											}
-										},
-									},
-								},
-								// Browser projects need their own execution groups to bound simultaneous renderers.
-								sequence: { groupOrder: Math.floor(index / 4) + 1 },
-							},
-						})
-					}),
+					provide: { variants: _variants, ...provide },
+					...test
 				},
-			}
-		})
+			},
+		) =>
+			appJourney(variant, VARIANTS, mode, {
+				test: {
+					...test,
+					fileParallelism: true,
+					maxWorkers: VARIANTS.length,
+					provide: { ...provide, tags: test.tags.map(({ name }) => name) },
+					// Browser projects need their own execution groups to bound simultaneous renderers.
+					sequence: {
+						groupOrder: Math.floor(VARIANTS.findIndex(({ name }) => name === variant.name) / 4) + 1,
+					},
+				},
+			}),
+	}),
+)

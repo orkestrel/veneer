@@ -1,8 +1,8 @@
 import type {
-	CaptureDestination,
-	CaptureRequest,
-	CaptureRun,
-	CaptureSelection,
+	CaptureCase,
+	CaptureMeta,
+	CaptureProvided,
+	CaptureRules,
 	CaptureSources,
 } from '@orkestrel/capture'
 import type { FormInterface } from '@orkestrel/form'
@@ -18,7 +18,6 @@ import {
 	readListboxAnatomy,
 } from '@src/browser'
 import type { GridInterface } from '@orkestrel/table'
-import type { RunnerTask, RunnerTaskResult, TaskMeta, TestOptions } from 'vitest'
 
 import type {
 	BootstrapButtonInterface,
@@ -42,8 +41,8 @@ import type { JourneyVariant, StateScenario, WaitOptions } from '@orkestrel/test
 import type {
 	HarnessInterface,
 	PortfolioInterface,
-	PortfolioOptions,
 	ProtocolPoint,
+	ScopeHandler,
 	parseColor,
 } from '@orkestrel/test/browser'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
@@ -52,7 +51,6 @@ import type { EngineDeparture } from './setup.js'
 import type { VeneerDragSlotInput, VeneerDragSlotResult } from '../src/browser/types.js'
 import { createForm } from '@orkestrel/form'
 import { promisifyRequest, promisifyTransaction } from '@orkestrel/indexeddb'
-import { matchesCaptureSelector } from '@orkestrel/capture'
 import { createGrid } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
 import { collectLeaves, createDepartureFamilies, matchesDepartureProof } from './setup.js'
@@ -78,13 +76,11 @@ import {
 	collectScrollRegions,
 	createKeyboardEvent,
 	createPointerEvent,
-	createPortfolio,
 	describeFocus,
 	describeScrollRegions,
 	describeTree,
 	driveHold,
 	driveTraversal,
-	expandCaptures,
 	hoverAccessible,
 	isOutsideViewport,
 	isReachable,
@@ -184,15 +180,6 @@ export interface CaptureGroup {
 	}>
 }
 
-/** Carries one collected declaration, including tasks excluded by runner filters. */
-export interface CaptureCase {
-	readonly name: string
-	readonly mode: string
-	readonly tags: readonly string[]
-	readonly meta: TaskMeta
-	readonly result?: RunnerTaskResult
-}
-
 /** Carries a settled destination's intro and window reading. */
 export interface GeometryReading {
 	readonly name: string
@@ -201,28 +188,11 @@ export interface GeometryReading {
 	readonly height: number
 }
 
-/** Supplies explicit owner, state, variant, and harness registration metadata. */
-export interface CaptureCaseInput {
-	readonly owner?: string
-	readonly states?: readonly string[]
-	readonly variant: string
-	readonly eligible?: boolean
-	readonly timeout?: number
-	/** Supplies explicit harness tags; owner-bearing cases derive their tags. */
-	readonly tags?: readonly string[]
-}
-
-/** Records a successful placement with its portfolio identity and output variant. */
+/** Records an accepted placement or view with its portfolio identity and output variant. */
 export interface CapturePlacement {
 	readonly state: string
 	readonly portfolio: PortfolioInterface
 	readonly variant: string
-}
-
-/** Configures scope composition and optional state projection over installed portfolios. */
-export interface CapturePortfolioOptions extends PortfolioOptions {
-	readonly groups: readonly CaptureGroup[]
-	readonly state?: string
 }
 
 /** Supplies registry fragment keys and declared attribution tables without loading app values. */
@@ -232,28 +202,6 @@ export interface CaptureSourceOptions {
 	readonly examples: Readonly<Record<string, readonly string[]>>
 	readonly shared: readonly string[]
 	readonly tests: readonly string[]
-}
-
-/** Describes the output mapping supplied by one local portfolio in a producing project. */
-export interface CapturePortfolioMapping {
-	readonly portfolio: string
-	readonly states: readonly string[]
-	readonly variant: string
-	readonly directory: string
-	readonly scoped: boolean
-}
-
-/** Supplies full declarations and real successful placements for one execution record. */
-export interface CaptureRecordOptions {
-	readonly cases: readonly CaptureCase[]
-	readonly registry: readonly CaptureDestination[]
-	readonly observed: readonly CapturePlacement[]
-	readonly variant: string
-	readonly time: string
-	readonly enabled: boolean
-	readonly complete: boolean
-	readonly reference: boolean
-	readonly request?: CaptureRequest
 }
 
 /** Holds a real database transaction until the test releases it. */
@@ -433,6 +381,19 @@ export const CAPTURE_GROUPS: readonly CaptureGroup[] = Object.freeze(
 	),
 )
 
+/** Supplies the attribution tables `CAPTURE_GROUPS` reads in capture rule proofs. */
+export const CAPTURE_SOURCES: CaptureSourceOptions = Object.freeze({
+	fragments: Object.freeze(['buttons']),
+	pages: Object.freeze(['mail']),
+	examples: Object.freeze({
+		board: Object.freeze(['Board.ts']),
+		settings: Object.freeze(['Settings.ts']),
+		files: Object.freeze(['Files.ts']),
+	}),
+	shared: CAPTURE_SHARED,
+	tests: CAPTURE_TESTS,
+})
+
 /** Supplies foreign state names for unconditional owner rejection proofs. */
 export const CAPTURE_FOREIGN_STATES: readonly string[] = Object.freeze([
 	'buttons-rest',
@@ -507,28 +468,41 @@ export function deriveCaptureOwners(groups: readonly CaptureGroup[]): readonly s
 }
 
 /**
- * Expands an owner into its path ancestors.
- * @param owner - A canonical owner path.
- * @returns Prefixes from scope through leaf.
+ * Builds the capture rules the installed case, parking, and destination builders read from the
+ * showcase registry and its attribution tables.
+ * @param groups - The caller's destination registry.
+ * @param sources - The fragment keys and source tables supplied by the caller.
+ * @returns The registry's owners, its state-to-part resolver, and its owner-to-sources resolver.
+ * @example
+ * ```ts
+ * const rules = buildCaptureRules(CAPTURE_GROUPS, CAPTURE_SOURCES)
+ * buildCaptureTest({ owner: 'pages:mail', variant: 'light-390' }, rules).tags
+ * // ['owner:pages', 'owner:pages:mail']
+ * ```
  */
-export function deriveCaptureAncestors(owner: string): readonly string[] {
-	return owner.split(':').map((_part, index, parts) => parts.slice(0, index + 1).join(':'))
+export function buildCaptureRules(
+	groups: readonly CaptureGroup[],
+	sources: CaptureSourceOptions,
+): CaptureRules {
+	return {
+		owners: deriveCaptureOwners(groups),
+		part: (state) => resolveCapturePart(groups, state),
+		sources: (owner) => resolveCaptureSources(groups, owner, sources),
+	}
 }
 
 /**
- * Derives both namespaces exactly as the wrapper expands its owner mirror.
- * @param groups - The caller's registry.
- * @returns Unique owner tags and capture scope/part tags.
+ * Builds the scope handler a portfolio and `expandCaptures` write each state's frame under.
+ * @param groups - The caller's destination registry.
+ * @returns A handler naming the scope segment of each state's owner.
+ * @throws The handler throws, as `resolveCapturePart` does, for a state no destination owns.
+ * @example
+ * ```ts
+ * buildCaptureScope(CAPTURE_GROUPS)('mail-screen') // 'pages'
+ * ```
  */
-export function deriveCaptureTags(groups: readonly CaptureGroup[]): readonly string[] {
-	return [
-		...new Set(
-			deriveCaptureOwners(groups).flatMap((owner) => [
-				...deriveCaptureAncestors(owner).map((path) => `owner:${path}`),
-				...deriveCaptureAncestors(owner).slice(0, 2),
-			]),
-		),
-	]
+export function buildCaptureScope(groups: readonly CaptureGroup[]): ScopeHandler {
+	return (state) => requireValue(resolveCapturePart(groups, state).split(':')[0])
 }
 
 /**
@@ -545,111 +519,20 @@ export function resolveRegistryOwner(groups: readonly CaptureGroup[], id: string
 }
 
 /**
- * Builds the Vitest registration options from explicit capture declarations.
- * @param groups - The caller's registry.
- * @param input - Canonical owner, declared states, project, and optional harness tags.
- * @returns Vitest's options with derived tags and declaration metadata.
- * @throws Thrown for unknown owners, undeclared tags, or any state outside its declared owner.
- */
-export function buildCaseOptions(
-	groups: readonly CaptureGroup[],
-	input: CaptureCaseInput,
-): TestOptions {
-	const defined = deriveCaptureTags(groups)
-	if (input.owner !== undefined && !defined.includes(`owner:${input.owner}`))
-		throw new Error(`Unknown capture owner: ${input.owner}`)
-	if (input.tags?.some((tag) => !tag.startsWith('owner:')) && input.states === undefined)
-		throw new Error('Capture tags require meta.states')
-	if (input.tags?.some((tag) => !defined.includes(tag)))
-		throw new Error(`Unknown capture tags: ${input.tags.join(', ')}`)
-	if (input.owner !== undefined && input.tags !== undefined)
-		throw new Error('Owner-bearing cases derive their tags from owner and states')
-	const owners = (input.states ?? []).map((state) => {
-		const owner = resolveCapturePart(groups, state)
-		if (input.owner !== undefined && !matchesCaptureSelector(owner, input.owner))
-			throw new Error(`Capture case: ${state} belongs to ${owner}, outside owner ${input.owner}`)
-		return owner
-	})
-	return {
-		tags: [
-			...new Set([
-				...(input.owner === undefined
-					? (input.tags ?? [])
-					: deriveCaptureAncestors(input.owner).map((owner) => `owner:${owner}`)),
-				...owners.flatMap((owner) => deriveCaptureAncestors(owner).slice(0, 2)),
-			]),
-		],
-		meta: {
-			...(input.owner === undefined ? {} : { owner: input.owner }),
-			...(input.states === undefined ? {} : { states: [...input.states] }),
-			variant: input.variant,
-			...(input.eligible === undefined ? {} : { eligible: input.eligible }),
-		},
-		...(input.timeout === undefined ? {} : { timeout: input.timeout }),
-	}
-}
-
-/**
- * Projects all collected leaf tasks, retaining filtered declarations and results.
- * @param task - A Vitest file, suite, or case.
- * @param ancestors - Describe titles accumulated by the traversal, excluding the filename.
- * @returns Capture declarations with Vitest's space-separated full names.
- */
-export function collectCaptureCases(
-	task: RunnerTask,
-	ancestors: readonly string[] = [],
-): readonly CaptureCase[] {
-	const names = 'filepath' in task ? ancestors : [...ancestors, task.name]
-	if (task.type === 'suite') return task.tasks.flatMap((child) => collectCaptureCases(child, names))
-	return [
-		{
-			name: names.join(' '),
-			mode: task.mode,
-			tags: task.tags ?? [],
-			meta: task.meta,
-			...(task.result === undefined ? {} : { result: task.result }),
-		},
-	]
-}
-
-/**
- * Refuses a selector whose captures depend on behavior owned outside it.
- * @param cases - All collected declarations, without filtering by runner mode.
- * @param selection - Optional runner request, with an optional exact case name.
- * @param groups - The caller's registry.
- * @throws Thrown with each contributor's full name, owner, and foreign states.
- */
-export function checkCaptureParking(
-	cases: readonly CaptureCase[],
-	selection: CaptureSelection | undefined,
-	groups: readonly CaptureGroup[],
-): void {
-	if (!selection || selection.selector === 'all') return
-	if (!deriveCaptureTags(groups).includes(`owner:${selection.selector}`))
-		throw new Error(`Unknown capture selector: ${selection.selector}`)
-	const parked = cases
-		.filter((entry) => selection.case === undefined || entry.name === selection.case)
-		.flatMap((entry) => {
-			if (
-				entry.meta.owner === undefined ||
-				matchesCaptureSelector(entry.meta.owner, selection.selector)
-			)
-				return []
-			const states = (entry.meta.states ?? []).filter((state) =>
-				matchesCaptureSelector(resolveCapturePart(groups, state), selection.selector),
-			)
-			return states.length
-				? [`${entry.name}: owner ${entry.meta.owner}; foreign states ${states.join(', ')}`]
-				: []
-		})
-	if (parked.length) throw new Error(`Capture selection is parked:\n${parked.join('\n')}`)
-}
-
-/**
- * Records successful placements while forwarding the installed portfolio's live readings.
+ * Records accepted placements and views while forwarding the installed portfolio's live readings.
  * @param portfolio - The real portfolio, whose placement refusals remain authoritative.
- * @param log - The owning journey's append-only observation log.
- * @returns A portfolio whose successful observations identify the returned wrapper.
+ * @param log - The owning journey's append-only observation log, shared across its portfolios.
+ * @returns A portfolio whose accepted `place` and `view` calls identify the returned wrapper.
+ * @remarks The installed portfolio's own `observed` lists the states it accepted; the log adds the
+ * portfolio each state went through and its output variant, in the order across every portfolio a
+ * journey records into. A refused call logs nothing.
+ * @example
+ * ```ts
+ * const log: CapturePlacement[] = []
+ * const portfolio = createRecordedPortfolio(createPortfolio(options), log)
+ * await portfolio.view('article-handover')
+ * log.map(({ state }) => state) // ['article-handover']
+ * ```
  */
 export function createRecordedPortfolio(
 	portfolio: PortfolioInterface,
@@ -658,6 +541,9 @@ export function createRecordedPortfolio(
 	return {
 		get variant() {
 			return portfolio.variant
+		},
+		get observed() {
+			return portfolio.observed
 		},
 		get placements() {
 			return portfolio.placements
@@ -673,7 +559,34 @@ export function createRecordedPortfolio(
 			log.push({ state, portfolio: this, variant: portfolio.variant })
 			return path
 		},
+		async view(state) {
+			const path = await portfolio.view(state)
+			log.push({ state, portfolio: this, variant: portfolio.variant })
+			return path
+		},
 	}
+}
+
+/**
+ * Pairs each logged state a portfolio wrote with the path it wrote, for a run record's `emitted`.
+ * @param log - The journey's observation log, across every portfolio it records into.
+ * @returns The written state-to-path pairs in log order; a state accepted unwritten has none.
+ * @throws Thrown when a portfolio's written states and paths differ in length.
+ * @example
+ * ```ts
+ * buildCaptureRun({ ...options, emitted: collectCaptureEmissions(log) }).entries
+ * ```
+ */
+export function collectCaptureEmissions(
+	log: readonly CapturePlacement[],
+): ReadonlyArray<readonly [state: string, path: string]> {
+	return log.flatMap<readonly [state: string, path: string]>(({ state, portfolio }) => {
+		const { placements, paths } = portfolio
+		if (placements.length !== paths.length)
+			throw new Error('Capture placements differ from written paths')
+		const index = placements.indexOf(state)
+		return index < 0 ? [] : [[state, requireValue(paths[index])]]
+	})
 }
 
 /**
@@ -745,102 +658,6 @@ export function resolveCaptureSources(
 }
 
 /**
- * Composes installed portfolios by scope and projects emitted frames without suppressing calls.
- * @param options - The registry, variants, destination root, output flag, and optional requested state.
- * @returns A portfolio with full scope-qualified files and emitted-only placements and paths.
- * @throws Thrown for an unknown requested state, destination, or installed variant refusal.
- * @remarks Keep the behavioral recorder outside this facade to observe every successful placement.
- */
-export function createScopedPortfolio(options: CapturePortfolioOptions): PortfolioInterface {
-	if (options.state !== undefined && !options.states.includes(options.state))
-		throw new Error(`Capture state "${options.state}" is not registered`)
-	const registry = options.states.map((state) => ({
-		state,
-		scope: requireValue(resolveCapturePart(options.groups, state).split(':')[0]),
-	}))
-	const scopes = [...new Set(registry.map(({ scope }) => scope))].map((scope) => ({
-		scope,
-		states: registry.filter((entry) => entry.scope === scope).map(({ state }) => state),
-	}))
-	const children = scopes.flatMap(({ scope, states }) => {
-		const selected = states.filter(
-			(state) => options.state === undefined || state === options.state,
-		)
-		const suppressed = states.filter(
-			(state) => options.state !== undefined && state !== options.state,
-		)
-		return [
-			{
-				states: selected,
-				portfolio: createPortfolio({
-					...options,
-					states: selected,
-					directory: `${options.directory}/${scope}`,
-				}),
-			},
-			...(suppressed.length
-				? [
-						{
-							states: suppressed,
-							portfolio: createPortfolio({
-								...options,
-								states: suppressed,
-								directory: `${options.directory}/${scope}`,
-								enabled: false,
-							}),
-						},
-					]
-				: []),
-		]
-	})
-	const routes = new Map(
-		children.flatMap(({ states, portfolio }) => states.map((state) => [state, portfolio] as const)),
-	)
-	const refusals = createPortfolio({ ...options, states: [], enabled: false })
-	// Child snapshots cannot recover placement order across interleaved scopes.
-	const emitted = createRecorder<readonly [state: string, path: string]>()
-	const files = scopes.flatMap(({ scope, states }) =>
-		expandCaptures(states, options.variants).map((file) => `${scope}/${file}`),
-	)
-	return {
-		variant: options.variant,
-		get files() {
-			return [...files]
-		},
-		get placements() {
-			return emitted.calls.map(([state]) => state)
-		},
-		get paths() {
-			return emitted.calls.map(([, path]) => path)
-		},
-		async place(state, element) {
-			const path = await (routes.get(state) ?? refusals).place(state, element)
-			if (path !== undefined) emitted.handler(state, path)
-			return path
-		},
-	}
-}
-
-/**
- * Expands declaration states into scope-qualified filenames without projecting their membership.
- * @param groups - The destination registry.
- * @param states - The declared state population.
- * @param variants - The declared output variants.
- * @returns The complete scope-relative filename expansion.
- */
-export function expandScopedCaptures(
-	groups: readonly CaptureGroup[],
-	states: readonly string[],
-	variants: readonly JourneyVariant[],
-): readonly string[] {
-	return states.flatMap((state) =>
-		expandCaptures([state], variants).map(
-			(file) => `${requireValue(resolveCapturePart(groups, state).split(':')[0])}/${file}`,
-		),
-	)
-}
-
-/**
  * Reads a written capture path relative to the supplied physical portfolio root.
  * @param path - The actual written path.
  * @param directory - The physical root supplied to the portfolio.
@@ -853,157 +670,6 @@ export function readCaptureName(path: string, directory: string): string {
 	if (!normalized.startsWith(root))
 		throw new Error(`Capture path is outside its portfolio: ${path}`)
 	return normalized.slice(root.length)
-}
-
-/**
- * Resolves eligible declaration states into their actual producing portfolio and output mapping.
- * @param cases - Every collected case, including filtered and ineligible declarations.
- * @param groups - The live destination registry.
- * @param sources - The supplied product and test attribution inputs.
- * @param project - The actual producing journey project name.
- * @param portfolios - Disjoint local registries with their output variants and physical roots.
- * @returns The required output pairs for this project's eligible declarations.
- * @throws Thrown when ownership or a state-to-portfolio mapping is missing or ambiguous.
- */
-export function buildCaptureDestinations(
-	cases: readonly CaptureCase[],
-	groups: readonly CaptureGroup[],
-	sources: CaptureSourceOptions,
-	project: string,
-	portfolios: readonly CapturePortfolioMapping[],
-): readonly CaptureDestination[] {
-	return cases
-		.filter(({ meta }) => meta.owner !== undefined && meta.eligible !== false)
-		.flatMap((entry) =>
-			(entry.meta.states ?? []).map((state) => {
-				const mappings = portfolios.filter((portfolio) => portfolio.states.includes(state))
-				if (mappings.length !== 1)
-					throw new Error(`Capture portfolio mapping is ambiguous or missing: ${state}`)
-				const mapping = requireValue(mappings[0])
-				const owner = resolveCapturePart(groups, state)
-				if (!matchesCaptureSelector(owner, requireValue(entry.meta.owner)))
-					throw new Error(`Capture declaration owner differs for ${state}`)
-				const [scope, part, section] = owner.split(':')
-				const file = `${state}--${mapping.variant}.png`
-				return {
-					portfolio: mapping.portfolio,
-					state,
-					scope: requireValue(scope),
-					part: requireValue(part),
-					...(section === undefined ? {} : { section }),
-					variant: mapping.variant,
-					project,
-					file: `${mapping.directory}/${mapping.scoped ? `${scope}/` : ''}${file}`,
-					case: entry.name,
-					sources: resolveCaptureSources(groups, owner, sources),
-				}
-			}),
-		)
-}
-
-/**
- * Builds a run record while checking full observations separately from the emitted projection.
- * @param options - Collected cases, output registry, successful observations, and execution context.
- * @returns A protocol record with authorization identity only for a requested runner execution.
- * @throws Thrown for duplicate or missing observations, mappings, declarations, or emitted frames.
- */
-export function buildCaptureRun(options: CaptureRecordOptions): CaptureRun {
-	const cases = options.cases.filter(({ meta }) => meta.owner !== undefined)
-	if (cases.some(({ meta }) => meta.variant !== options.variant))
-		throw new Error('Capture declaration has the wrong producing variant')
-	if (new Set(cases.map(({ name }) => name)).size !== cases.length)
-		throw new Error('Capture declarations have duplicate case names')
-	const declarations = cases.map(({ name, meta }) => ({
-		case: name,
-		owner: requireValue(meta.owner),
-		variant: requireValue(meta.variant),
-		eligible: meta.eligible !== false,
-		states: [...(meta.states ?? [])],
-	}))
-	const declared = declarations.flatMap(({ states }) => states)
-	if (new Set(declared).size !== declared.length)
-		throw new Error('Capture declarations have duplicate states')
-	const eligible = cases.filter(({ meta }) => meta.eligible !== false)
-	if (eligible.some(({ result }) => result?.state === 'fail'))
-		throw new Error('Capture record contains failed behavior')
-	const passed = eligible.filter(({ result }) => result?.state === 'pass')
-	const expected = passed.flatMap(({ meta }) => meta.states ?? [])
-	const observed = options.observed.map(({ state }) => state)
-	if (
-		new Set(observed).size !== observed.length ||
-		[...observed].sort().join('\n') !== [...expected].sort().join('\n')
-	)
-		throw new Error('Capture observations differ from full passed declarations')
-	const identities = options.registry.map(
-		({ scope, state, variant }) => `${scope}/${state}--${variant}.png`,
-	)
-	if (new Set(identities).size !== identities.length)
-		throw new Error('Capture registry has duplicate identities')
-	const required = eligible.flatMap(({ meta }) => meta.states ?? [])
-	if (
-		options.registry.length !== required.length ||
-		required.some((state) => options.registry.filter((entry) => entry.state === state).length !== 1)
-	)
-		throw new Error('Capture registry differs from eligible declarations')
-	if (options.complete !== (eligible.length > 0 && passed.length === eligible.length))
-		throw new Error('Capture completeness differs from passed behavior')
-	if (options.request !== undefined && !options.request.variants.includes(options.variant))
-		throw new Error('Capture request excludes the producing variant')
-	if (options.request?.command === 'journey' && options.enabled)
-		throw new Error('Journey records cannot emit capture entries')
-	const entries = options.observed.flatMap((observation) => {
-		const destination = requireValue(
-			options.registry.find(({ state }) => state === observation.state),
-		)
-		if (observation.variant !== destination.variant)
-			throw new Error(`Capture output variant differs for ${observation.state}`)
-		const placements = observation.portfolio.placements
-		const paths = observation.portfolio.paths
-		if (placements.length !== paths.length)
-			throw new Error('Capture placements differ from written paths')
-		const index = placements.indexOf(observation.state)
-		if (index < 0) return []
-		const path = requireValue(paths[index]).replaceAll('\\', '/')
-		if (path !== destination.file && !path.endsWith(`/${destination.file}`))
-			throw new Error(`Capture output path differs for ${observation.state}`)
-		const producer = requireValue(passed.find(({ name }) => name === destination.case))
-		return [{ ...destination, duration: requireValue(producer.result?.duration) }]
-	})
-	const emitted = options.enabled
-		? expected.filter(
-				(state) => options.request?.state === undefined || state === options.request.state,
-			)
-		: []
-	if (
-		entries
-			.map(({ state }) => state)
-			.sort()
-			.join('\n') !== [...emitted].sort().join('\n')
-	)
-		throw new Error('Capture entries differ from requested output projection')
-	return {
-		version: 1,
-		...(options.request === undefined
-			? {}
-			: {
-					identity: {
-						id: options.request.id,
-						stage: options.request.stage,
-						pid: options.request.pid,
-						config: options.request.config,
-					},
-					request: options.request,
-				}),
-		variant: options.variant,
-		time: options.time,
-		complete: options.complete,
-		reference: options.reference,
-		declarations,
-		registry: [...options.registry],
-		passed: passed.map(({ name }) => name),
-		observed,
-		entries,
-	}
 }
 
 /** Lists ordinary release and a release that throws after unregistering. */
@@ -1659,35 +1325,16 @@ export class PlacementRecorder extends BootstrapPlacement {
 }
 
 declare module 'vitest' {
-	interface TaskMeta {
-		readonly owner?: string
-		readonly states?: readonly string[]
-		readonly variant?: string
-		readonly eligible?: boolean
-	}
-	interface ProvidedContext {
+	interface TaskMeta extends CaptureMeta {}
+	interface ProvidedContext extends CaptureProvided {
+		/** Lists every tag the journey wrapper declares, which the closing case carries. */
 		readonly tags: readonly string[]
-		readonly selection?: CaptureRequest
-		readonly variant: string
-		readonly variants: readonly JourneyVariant[]
-		readonly capture: boolean
-		readonly directory: string
-		readonly record: string
-		readonly inputs: readonly string[]
-		readonly final: string
-		readonly first: string
-		readonly uniform: readonly string[]
-		readonly portfolios: ReadonlyArray<{
-			readonly portfolio: string
-			readonly directory: string
-			readonly scoped: boolean
-		}>
 	}
 }
 
 declare module 'vitest/browser' {
 	interface BrowserCommands {
-		showcaseFiles(): Promise<readonly string[]>
+		readCaptureFrames(): Promise<readonly string[]>
 	}
 }
 
@@ -11970,11 +11617,14 @@ export const VIEWPORT_FRAMES: string = [
 	.join(', ')
 
 /**
- * Creates a portfolio whose placement runs the supplied script, for a proof that drives a capture
+ * Creates a portfolio whose placements run the supplied scripts, for a proof that drives a capture
  * helper without writing an image.
- * @param place - The script that answers each placement: it receives the state name and the framed
+ * @param place - The script that answers each `place`: it receives the state name and the framed
  * element, and returns the written path or `undefined`.
- * @returns A portfolio that accepts every state name, lists no placement, and delegates `place`.
+ * @param view - The script that answers each `view`: it receives the state name alone. Default:
+ * `place`, called with no element.
+ * @returns A portfolio that accepts every state name, lists no observation or placement, and
+ * delegates `place` and `view`.
  * @example
  * ```ts
  * const portfolio = createCapturePortfolio(async () => undefined)
@@ -11983,13 +11633,16 @@ export const VIEWPORT_FRAMES: string = [
  */
 export function createCapturePortfolio(
 	place: (state: string, element?: Element) => Promise<string | undefined>,
+	view: (state: string) => Promise<string | undefined> = place,
 ): PortfolioInterface {
 	return Object.freeze({
 		variant: 'light-1280',
+		observed: Object.freeze([]),
 		placements: Object.freeze([]),
 		paths: Object.freeze([]),
 		files: Object.freeze([]),
 		place,
+		view,
 	})
 }
 
@@ -12125,13 +11778,15 @@ export async function placeShowcaseCapture(
  * @param state - The registered state reached by the journey.
  * @param capture - Whether this run writes images.
  * @returns The existing portfolio's written path, or undefined when disabled.
- * @remarks The frame is a transparent box fixed over the viewport, so the capture stages no taller
- * pane and the page keeps its scroll. A whole-page frame restages the tester at the document's
- * height and the page top: a scroll-driven mark, such as the Scrollspy entry that names the section
- * in view, then reads against that taller viewport and no longer names what a person sees. The box
- * is removed on every path. The placement settles the page through `settleCapture` and
- * logs `describeScrollRegions` of the document, and it leaves every scroll offset as the journey
- * reached it, because the frame pictures what the person sees.
+ * @throws Thrown when the portfolio refuses the state, as an unregistered name or a second
+ * placement with capture on or off, and when the settle or the shot fails.
+ * @remarks The frame is the portfolio's `view`, which shoots the declared viewport at the scroll the
+ * journey reached, so the page keeps its scroll. A whole-page frame restages the tester at the
+ * document's height and the page top: a scroll-driven mark, such as the Scrollspy entry that names
+ * the section in view, then reads against that taller viewport and no longer names what a person
+ * sees. A capturing placement settles the page through `settleCapture` and logs
+ * `describeScrollRegions` of the document, and it leaves every scroll offset as the journey reached
+ * it, because the frame pictures what the person sees.
  * @example
  * ```ts
  * await placeViewportCapture(PORTFOLIO, 'article-handover', CAPTURE)
@@ -12142,21 +11797,14 @@ export async function placeViewportCapture(
 	state: string,
 	capture: boolean,
 ): Promise<string | undefined> {
-	if (!capture) return portfolio.place(state)
+	if (!capture) return portfolio.view(state)
 	console.info(
 		`capture ${state}\n${describeScrollRegions(collectScrollRegions(document.documentElement))}`,
 	)
 	const release = await settleCapture(COMPONENT_WAIT)
-	const sheet = document.createElement('div')
-	sheet.id = 'capture-viewport'
-	sheet.setAttribute('aria-hidden', 'true')
-	sheet.style.cssText =
-		'position:fixed;top:0;left:0;width:100%;height:100%;opacity:0;pointer-events:none'
-	document.body.append(sheet)
 	try {
-		return await portfolio.place(state, sheet)
+		return await portfolio.view(state)
 	} finally {
-		sheet.remove()
 		release()
 	}
 }
