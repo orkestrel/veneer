@@ -144,12 +144,12 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   2. Done 2026-11-16: P1 merged. `test:app` distributes `Showcase.test.ts` and `Mail.test.ts` by top-level `describe` group across 4 processes, and runs `Reference.test.ts` whole for its shared title; run B′ passed 1,278 with none skipped in 751.5 s against A2's 934.2 s (0.804). A failed run no longer poisons the manifest.
   3. Done 2026-11-16: P2 merged. `test:src:styles` runs through the split runner at 4 processes; its balanced run passed 259 in 55.3 s with the sheet build, against 100.7 s unsplit.
   4. Done 2026-11-16: P3 read and P3b merged. `test:setup:browser` runs through the split runner with `setupBrowser.test.ts` distributed by group at 4 processes, in 75.6 s against 216.0 s whole; the runner now sizes its process count from its units after distribution.
-  5. Run `capture registry`, then `capture frames` by group for S10 and S11, then `capture sheets <group> --output …`; run no `journey all` after the registry and no separate preflight after sheets. P1 and P2 land first, because `tests/setup.ts` is a capture input.
+  5. Done 2026-11-16: `capture registry` refreshed 1,232 entries over the four variants at version 2; `capture frames` passed for `reference:utilities`, `reference:helpers`, `reference:layout`, `reference:content`, and `reference:forms`; and their `capture sheets` read every one of 352 frames current, with no warning or issue.
   6. Review the remaining S10 sittings and checkpoints on those frames, then close S10 at its group rung.
   7. Build gap 63 to `designs/changed.md`, with the W1 rule in `@orkestrel/scaffold`'s `.claude/rules/styles.md`, and add the copier sheet reading.
   8. Build the `file-drop` form-submit specimen that closes gap 75; idea 291 is due at that sitting.
   9. Hold the S11 sittings.
-- Next: resume step 5: run `capture registry`, then `capture frames` by group for S10 and S11, then `capture sheets <group> --output …`.
+- Next: resume step 6: show the remaining S10 sittings (`sizing`, `text`, `borders`, `overflow`) and checkpoints on the fresh frames. Gap 63 (step 7) is building, and the `file-drop` specimen (step 8) is with the `planner` for its specification; merging gap 63 makes these frames `stale-shared`, so recapture the S10 groups before any sitting that follows it.
 
 ## Open decisions
 
