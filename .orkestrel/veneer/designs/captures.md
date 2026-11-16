@@ -101,7 +101,7 @@ A source change to that destination makes the frame stale. A pack-sheet change f
 
 - State names stay in the `STATES` list in the journey file, where scaffold `captures.md` § The registry requires them.
 - Scope and part are derived, never declared. The hand-written inputs are the exceptions table, `SHELL_PARTS`, the `section` field of `COMPONENT_TABLES`, and the wrapper's `OWNERS` mirror, and the always-on proof checks each against the registry.
-- Each behavioral case names its registry destination or a group-level interaction and derives its owner tags from that identity through `buildCaseOptions`, even when it places no state.
+- Each behavioral case names its registry destination or a group-level interaction and derives its owner tags from that identity, even when it places no state: through `buildCaseOptions` at S7, superseded on 2026-11-16 by the capture 0.0.10 adoption: through `@orkestrel/capture`'s `buildCaptureTest` under the rules `buildCaptureRules` builds.
 - Each capture case declares the states it places (§ Suite structure) and derives its capture tags from them.
 - Reject a state whose resolved part falls outside its case's owner.
 - Every helper takes the registry by argument: `groups` is `GROUPS`, which embeds `EXAMPLE_SECTIONS` and `PAGE_SECTIONS`, and the journey file passes its static import. `tests/setupBrowser.ts` adds no static import of app constants, because the sheet, `src:browser`, `setup:browser`, and `app:browser` projects load it. No helper calls `inject` at module evaluation, because `setup:browser` provides nothing; `tests/setupBrowser.test.ts` proves each helper over a fixture registry.
@@ -110,7 +110,7 @@ A source change to that destination makes the frame stale. A pack-sheet change f
 
 **Behavior ownership.** Vitest tags carry ownership.
 
-- Every owner-bearing case carries `owner:` plus its owner path and each ancestor of that path: a section case carries `owner:reference`, `owner:reference:<group>`, and `owner:reference:<group>:<section>`, and a group-level case stops at its group. Cases derive their tags in the browser through `buildCaseOptions(GROUPS, …)`; no tag literal appears at a case.
+- Every owner-bearing case carries `owner:` plus its owner path and each ancestor of that path: a section case carries `owner:reference`, `owner:reference:<group>`, and `owner:reference:<group>:<section>`, and a group-level case stops at its group. Cases derive their tags in the browser, through `buildCaseOptions(GROUPS, …)` at S7 and, superseded on 2026-11-16 by the capture 0.0.10 adoption: through `@orkestrel/capture`'s `buildCaptureTest` under the rules `buildCaptureRules` builds; no tag literal appears at a case.
 - A capture case also carries `<scope>` and `<scope>:<part>` for every state in its `meta.states`. A behavior-only case carries owner tags and no capture tag.
 - Define both namespaces in each browser project's `test.tags`. Definition is mandatory: `strictTags` defaults to true, and a filter name must be defined. Derive the live set as destinations land; the tag set is no permission to register an absent destination.
 - The wrapper holds `OWNERS`, one owner path per registered destination, written as a selector names it (`reference:forms:select`, `examples:board`, `pages:mail`, `shell:go-to`). It expands each path inline into both namespaces, defines them in each browser project's `test.tags`, and provides them as `tags`. `OWNERS` is the one hand-kept mirror of the registry: a `configs/app` wrapper imports only the root config and the permitted leaves (scaffold `.claude/rules/workspace.md`), and Node cannot load `app/browser/constants.ts`, which calls `import.meta.glob` (`FRAGMENTS`, `PAGE_FRAGMENTS`). The always-on derivation proof compares `OWNERS` with the destinations of `GROUPS` and `SHELL_PARTS` both ways and names each missing or stray path.
@@ -219,7 +219,7 @@ Selectors resolve from S2's accepted registry, for example `reference:content:da
 
 **The case declares its states and owner.**
 
-- Add `buildCaseOptions(groups, { owner, states, variant, eligible, timeout })` to `tests/setupBrowser.ts`. It returns one `{ tags, meta: { owner, states, variant, eligible }, timeout }` options object, combining the derived owner tags with the capture tags derived through `resolveCapturePart` from every declared state, and it throws for an unknown or obsolete owner path. The journey file passes the current variant, so the runner can attribute each JSON row.
+- Add `buildCaseOptions(groups, { owner, states, variant, eligible, timeout })` to `tests/setupBrowser.ts`. It returns one `{ tags, meta: { owner, states, variant, eligible }, timeout }` options object, combining the derived owner tags with the capture tags derived through `resolveCapturePart` from every declared state, and it throws for an unknown or obsolete owner path. The journey file passes the current variant, so the runner can attribute each JSON row. (superseded on 2026-11-16 by the capture 0.0.10 adoption: `@orkestrel/capture`'s `buildCaptureTest` returns these options under the rules `buildCaptureRules` in `tests/setupBrowser.ts` builds.)
 - For a behavior-only case, pass the owner with the states absent and return the owner tags, `meta.owner`, and `meta.variant` alone. Never manufacture capture tags for an empty declaration.
 - Vitest combines parent and own tags, deduplicates them, validates their definitions, and merges tag, parent, and own metadata in that order; own metadata wins. Keep `states` on the leaf case, keep wrapper tag definitions free of state metadata, and put no capture tag on a `describe` that contains a behavior-only case.
 - `meta.states` is a readonly list evaluated at registration for the current project, derived from the same rows the body iterates. A variant-conditional placement passes a variant-conditional list: `contents-first-focused` is listed only when `OWN.width` equals 390. A case that loops through Bootstrap and One Half declares the deduplicated states the whole case places.
@@ -309,9 +309,9 @@ The group-list assertion already lists the groups in the order `GROUPS` holds; S
 **Directories.** Frames go to `tmp/captures/states/<scope>/<state>--<variant>.png`, inside the `tmp/captures/` home that scaffold `.agents/orchestration.md` § tmp layout names.
 
 - The wrapper provides `directory`: `tmp/captures/states` when capturing, and `tmp/captures/no-capture-<variant>` otherwise.
-- `createScopedPortfolio` in `tests/setupBrowser.ts` composes one installed `createPortfolio` per scope and routes `place` by `resolveCapturePart`. It is a composition and no rename; call sites keep passing `PORTFOLIO`.
+- `createScopedPortfolio` in `tests/setupBrowser.ts` composes one installed `createPortfolio` per scope and routes `place` by `resolveCapturePart`. It is a composition and no rename; call sites keep passing `PORTFOLIO`. (superseded on 2026-11-16 by the capture 0.0.10 adoption: the installed `createPortfolio` takes a `scope` handler, `buildCaptureScope`, and Veneer's local composition is gone.)
 - The drawer portfolio writes under `shell/`.
-- The wrapper's `showcaseFiles` command lists `<scope>/<name>`.
+- The wrapper's `showcaseFiles` command lists `<scope>/<name>`. (superseded on 2026-11-16 by the capture 0.0.10 adoption: `@orkestrel/capture`'s `buildCaptureWrapper` supplies the wrapper, and its `readCaptureFrames` command replaces `showcaseFiles`.)
 
 **Single-state capture.** Keep the declaring case's full `meta.states` and every behavioral assertion; `--state` narrows the emitted frames, never the proof of the flow.
 
