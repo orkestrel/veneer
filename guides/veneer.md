@@ -6278,7 +6278,7 @@ device persistence and acknowledges a receipt only after its readwrite transacti
 uses native required and email controls with named rule messages, and `binding: { defer: true }`
 holds blur feedback through a button press. The
 `lists one summary entry for an invalid email and one for each blank required field` and
-`applies a deferred blur when the arming Discard press ends, clears it on the confirming press, and keeps keyboard blur immediate`
+`holds the deferred blur while the gated Discard press arms, discards it on the confirming reset, and keeps keyboard blur immediate`
 cases prove those paths. Discard, Reload while the draft is `dirty`, and the recovery Reset confirm
 through `createVeneerConfirm` with a second press, and the render that writes every status writes the
 armed Discard's or Reload's consequence, so no later render overwrites it, as the

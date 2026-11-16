@@ -16,6 +16,7 @@ import {
 	traverseAccessible,
 	typeAccessible,
 	waitForAnimations,
+	waitForFrame,
 	walkFocus,
 } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
@@ -473,7 +474,7 @@ describe('Settings', () => {
 		}
 	})
 
-	it('applies a deferred blur when the arming Discard press ends, clears it on the confirming press, and keeps keyboard blur immediate', async () => {
+	it('holds the deferred blur while the gated Discard press arms, discards it on the confirming reset, and keeps keyboard blur immediate', async () => {
 		const database = `settings-${crypto.randomUUID()}`
 		const host = document.createElement('section')
 		document.body.append(host)
@@ -487,17 +488,19 @@ describe('Settings', () => {
 				touches.handler(settings.document?.touched.has('email') === true),
 			)
 			await userEvent.fill(email, 'invalid')
-			// The first press arms Discard and holds its click back, so the press ends without a reset and
-			// the binding applies the blur it deferred; the second press reaches the page and discards.
+			// The first press arms Discard, whose gate prevents and stops the click, so the binding holds the
+			// blur it deferred: the field stays untouched and its feedback hidden while the gate is armed.
 			await userEvent.click(discard)
 			expect(touches.calls).toEqual([])
-			await waitForCondition(
-				'the arming press applies the deferred blur',
-				() => settings.document?.touched.has('email') === true,
-			)
-			expect(email.getAttribute('aria-invalid')).toBe('true')
+			expect(discard.hasAttribute('data-vn-armed')).toBe(true)
+			// The press settles a task after its release; two frames pass that task.
+			await waitForFrame()
+			await waitForFrame()
+			expect(settings.document?.touched.has('email')).toBe(false)
+			expect(email.getAttribute('aria-invalid')).not.toBe('true')
+			// The second press reaches the page and resets, which discards the held touch.
 			await userEvent.click(discard)
-			expect(touches.calls).toEqual([[true]])
+			expect(touches.calls).toEqual([[false]])
 			expect(email.value).toBe('')
 			expect(email.getAttribute('aria-invalid')).not.toBe('true')
 			expect(settings.document?.dirty).toBe(false)
