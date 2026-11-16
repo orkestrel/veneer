@@ -38,8 +38,6 @@ const optimizeDeps = {
 	],
 }
 
-const capture = process.env.CAPTURE === '1'
-
 const applications = {
 	browser: appBrowser,
 }
@@ -398,7 +396,6 @@ export function appShowcase(mode: string, override?: UserConfig): UserConfig {
 // and retain the exclusion of the journey suite.
 export function appJourney(
 	variant: JourneyVariant,
-	variants: readonly JourneyVariant[],
 	mode?: string,
 	override?: UserConfig,
 ): UserConfig {
@@ -411,7 +408,6 @@ export function appJourney(
 			name: { label: `journey:${variant.name}`, color: 'green' },
 			include: [`tests/app/${application}/integration.test.ts`],
 			exclude: [],
-			provide: { variant: variant.name, variants, capture },
 			browser: {
 				...browser.test?.browser,
 				enabled: true,
