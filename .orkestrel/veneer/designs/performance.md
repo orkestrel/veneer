@@ -132,6 +132,8 @@ The file passes the structural check on the migration branch: 294 sites, per-cas
 
 A case that fails only under distribution is an order dependency between groups: revert, and record the case.
 
+**Result.** Landed on 2026-11-16. Run S passed 351 in 216.0 s whole; run T passed 351 with `distributed=1` in 139.0 s, but at 2 processes, because the runner sized its process count from the two listed files before distribution. The fix sizes it from the units the runner partitions, so a distributed file counts once per group; proof e asserts the count, and reverting the fix turns it red. Run T′ passed 351 with none skipped, `distributed=1`, and `processes=4` in 75.6 s, 0.350 × S, with blobs of 70.1, 53.6, 47.1, and 57.7 s. No case failed only under distribution. `test:app`, `test:src`, and `test:src:styles` list more files than 4 processes, so the fix does not move them. The saving rests on one S and T′ pair.
+
 ## 5. Capture: where `stale` stands in, and where it cannot
 
 `capture stale <selector>` reads freshness without a browser. When a frame needs work, it prints `capture frames <selector>` as its next command (`guides/capture.md:596`).
