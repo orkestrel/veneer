@@ -20,33 +20,69 @@ import { splitTableRow } from '@orkestrel/markdown'
 import { collectSelectorClasses, requireValue } from '@orkestrel/test'
 import { escapeRegExp } from '@orkestrel/contract'
 
-/** Describes a file selected from one Vitest project. */
+/** Describes a file selected from one Vitest project, or one `it` site of a distributed file when `line` is set. */
 export interface SplitUnit {
 	readonly file: string
 	readonly project: string
 	readonly size: number
+	readonly line?: number
 }
 
-/** Records a file's summed case duration in milliseconds. */
-export interface SplitDuration {
-	readonly file: string
+/** Records one `it` site's line and its cases' summed duration in milliseconds. */
+export interface SplitSite {
+	readonly line: number
 	readonly duration: number
 }
 
-/** Describes the runner's selection and forwarded Vitest arguments. */
+/** Records a file's summed case duration in milliseconds, and for a named file the content hash its sites were read under. */
+export interface SplitDuration {
+	readonly file: string
+	readonly duration: number
+	readonly hash?: string
+	readonly sites?: readonly SplitSite[]
+}
+
+/** Describes the runner's selection, the files it may distribute by site, and forwarded Vitest arguments. */
 export interface SplitOptions {
 	readonly config: string
 	readonly projects: readonly string[]
+	readonly distribute: readonly string[]
 	readonly processes: number | undefined
 	readonly json: boolean
 	readonly args: readonly string[]
 }
 
-/** Records the outcomes and summed duration of a merged file. */
-export interface SplitFile extends SplitDuration {
+/** Records one merged case's full name, site line, outcome, and duration in milliseconds. */
+export interface SplitCase {
+	readonly name: string
+	readonly line?: number
+	readonly status: 'passed' | 'failed' | 'skipped'
+	readonly duration: number
+}
+
+/** Records the outcomes, summed duration, and cases of one merged file entry. */
+export interface SplitFile {
+	readonly file: string
+	readonly duration: number
 	readonly passed: number
 	readonly failed: number
 	readonly skipped: number
+	readonly cases: readonly SplitCase[]
+}
+
+/** Names a case that no child ran and none left skipped as assigned (`lost`), or that more than one child ran (`doubled`). */
+export interface SplitFault {
+	readonly file: string
+	readonly name: string
+	readonly line?: number
+	readonly fault: 'lost' | 'doubled'
+}
+
+/** Holds the merged report with one entry per file and each case counted once, its faults, and the distributed file count. */
+export interface SplitAudit {
+	readonly report: SplitReport
+	readonly faults: readonly SplitFault[]
+	readonly distributed: number
 }
 
 /** Projects the Vitest JSON reporter's counts and per-file results. */
@@ -104,7 +140,115 @@ it('split unselected configuration', () => { throw new Error('Unselected case ex
 it('split selected composition', () => expect(['left', 'right'].join(':')).toBe('left:right'))
 it('split unselected composition', () => { throw new Error('Unselected case executed') })
 `,
+	'distribute.config.ts': `import { defineConfig } from 'vitest/config'
+export default defineConfig({ test: { projects: [{ test: {
+	name: 'distribute', include: ['distribute/*.test.ts'],
+} }] } })
+`,
+	'distribute/sites.test.ts': `import { appendFileSync } from 'node:fs'
+import { waitForDelay } from '@orkestrel/test'
+import { it } from 'vitest'
+it('first site', async () => {
+	await waitForDelay(20)
+	appendFileSync(new URL('./executions.log', import.meta.url), 'first site\\n')
 })
+it.each(['left', 'right'])('second site %s', async (side) => {
+	await waitForDelay(20)
+	appendFileSync(new URL('./executions.log', import.meta.url), \`second site \${side}\\n\`)
+})
+it('third site', async () => {
+	await waitForDelay(20)
+	appendFileSync(new URL('./executions.log', import.meta.url), 'third site\\n')
+})
+`,
+	'distribute/whole.test.ts': `import { appendFileSync } from 'node:fs'
+import { it } from 'vitest'
+it('whole file', () => appendFileSync(new URL('./executions.log', import.meta.url), 'whole file\\n'))
+`,
+})
+
+/** Records the 2026-11-16 adoption gate's `test:app` case sums in milliseconds: the whole files, the named files' sums by `it` site line, and the performance probe's partition loads in seconds at 4 processes, regenerated from that report by the probe's rule.
+ * @example SPLIT_SITES.distributed.map((entry) => entry.file.split('/').at(-1)) // ['Showcase.test.ts', 'Reference.test.ts', 'Mail.test.ts']
+ */
+export const SPLIT_SITES: {
+	readonly files: readonly number[]
+	readonly distributed: ReadonlyArray<{
+		readonly file: string
+		readonly lines: readonly number[]
+		readonly durations: readonly number[]
+	}>
+	readonly loads: readonly number[]
+} = Object.freeze({
+	files: [
+		2.7, 7019.7, 77066, 116604.7, 41.4, 27038.8, 10441.2, 20999, 177706.4, 81905.3, 108763.4,
+		46407.4, 13637.6, 23, 27.1, 0.4, 54261.7, 143.5, 3740.9, 37023.4, 81017.3, 0.7, 1.5,
+	],
+	distributed: [
+		{
+			file: 'tests/app/browser/Showcase.test.ts',
+			lines: [
+				136, 158, 205, 278, 335, 434, 465, 523, 553, 607, 640, 676, 752, 788, 886, 950, 996, 1031,
+				1055, 1095, 1143, 1192, 1270, 1318, 1398, 1421, 1462, 1520, 1573, 1709, 1756, 1804, 1832,
+				1871, 1971, 2020, 2144, 2257, 2313, 2384, 2477, 2782, 3000, 3071, 3180, 3223, 3294, 3350,
+				3386, 3452, 3554, 3613, 3641, 3667, 3687, 3735, 3761, 3792, 3819, 3838, 3886, 3978, 4045,
+				4099, 4208, 4274, 4383, 4461, 4524, 4568, 4633, 4650, 4692, 4759, 4824, 4925, 4962, 5011,
+				5051, 5074, 5095, 5104, 5129, 5158,
+			],
+			durations: [
+				4575.7, 1170.7, 9554.8, 932.1, 951.1, 666.6, 2074.6, 648.4, 610.9, 889.6, 651.2, 3559,
+				4844.8, 13184.4, 8335.1, 2335.9, 2537.3, 3064, 1470.6, 2192.9, 4325.8, 1969.2, 1213.3,
+				2181.3, 4128.7, 1146.4, 1783.6, 2637.2, 8676.7, 6161, 3347.1, 3219.8, 3773.3, 3659.5,
+				4394.2, 16878.9, 32182.7, 35092.5, 10238.7, 29736.7, 256407, 24842, 3389.8, 19579.9, 1855.2,
+				2671.6, 1576.3, 1847.2, 5335.4, 9560.8, 18177.9, 1444.4, 1948.5, 1348.7, 3969.6, 4084.9,
+				406.4, 1512.8, 845.4, 1229.9, 1464.7, 7676.3, 1787.8, 1808.7, 14746.2, 12553, 5042, 6636.6,
+				3250.4, 2662.6, 1305.3, 1800.8, 11803.5, 5611.3, 62957.1, 638.5, 741.7, 871, 4437.3, 8.8,
+				0.4, 3.6, 565.1, 3.8,
+			],
+		},
+		{
+			file: 'tests/app/browser/Reference.test.ts',
+			lines: [
+				117, 163, 201, 210, 238, 251, 266, 336, 447, 484, 537, 584, 705, 754, 766, 788, 833, 878,
+				921, 972, 1008, 1042, 1110, 1170, 1205, 1245, 1256, 1276, 1308, 1327, 1362, 1384, 1433,
+				1456, 1495, 1553, 1586, 1659, 1678, 1695, 1741, 1777, 1836, 1876, 1902, 1938, 1971, 2015,
+				2046, 2090, 2122, 2161, 2192, 2226, 2259, 2311, 2359, 2381, 2401,
+			],
+			durations: [
+				124111.4, 942.2, 566.1, 1409.2, 1084.7, 971.6, 171740, 2393.5, 2181.3, 3683.5, 2090.5,
+				1837.7, 521.4, 455.9, 2647.1, 5541, 6452.6, 4630.5, 7322.5, 5967.3, 6428.9, 5578.8, 4166.6,
+				3609.4, 3271.6, 1844.3, 1631.9, 1631.3, 3642.9, 1608.2, 1573.2, 1580.2, 1747.9, 6892.7,
+				4364.4, 4517.2, 1957.2, 2099.2, 2503, 5999, 3352.9, 3432.3, 6916.3, 5387.3, 3202.1, 1837.5,
+				2297.7, 2587.2, 1076.6, 905.6, 1018.4, 1132.9, 1859.3, 1793.2, 2055.7, 1966.3, 2836.2,
+				2074.9, 2595.3,
+			],
+		},
+		{
+			file: 'tests/app/browser/Mail.test.ts',
+			lines: [
+				53, 112, 171, 213, 283, 305, 316, 357, 389, 442, 673, 707, 737, 770, 839, 887, 934, 1041,
+				1097, 1135, 1200, 1235, 1295, 1351, 1389, 1427, 1456, 1508, 1548, 1605, 1650, 1689, 1733,
+				1753, 1776, 1823,
+			],
+			durations: [
+				13812, 5027, 3453.8, 20019.6, 1807.2, 2310.6, 9815, 3496.4, 4197.5, 51989.9, 2675.4, 1286.1,
+				1895.6, 2303.6, 2053.3, 3782.7, 5312, 2950.2, 5657.3, 9312.7, 1457.1, 8512.8, 7760.5, 8314,
+				3197.7, 4241.4, 5856, 3947, 7351.5, 12927.9, 4174.1, 11649.4, 3736.8, 4111.4, 6786.4,
+				1687.4,
+			],
+		},
+	],
+	loads: [581.437, 581.487, 581.291, 581.459],
+})
+
+/** Records the 2026-11-16 adoption gate's 49 `test:src` file sums in milliseconds: the good manifest the gate2 replay starts from.
+ * @example SPLIT_MANIFEST.length // 49
+ */
+export const SPLIT_MANIFEST: readonly number[] = Object.freeze([
+	11, 585.2, 32797.3, 8861.3, 33768.3, 11538.3, 54401.8, 7213.7, 17804.1, 15029.2, 11064.1, 37585.1,
+	21967, 17432.5, 2466.8, 36763.2, 4484.2, 348.5, 3030.1, 29485.4, 101.2, 2877.9, 2021.9, 4007.9,
+	1762.1, 7.2, 1510.1, 2, 3.2, 4220.9, 761.8, 348.4, 4.2, 3978, 1434.4, 333.7, 31.2, 829.8, 1836.4,
+	1464.5, 7729.9, 1850.1, 115.7, 67.5, 1991.2, 295.9, 595.2, 741, 95.4,
+])
 
 /** Records the 2026-11-08 browser case sums in milliseconds and their partition loads in seconds.
  * @example SPLIT_MEASUREMENTS.map((measurement) => measurement.name) // ['app', 'src']
@@ -135,7 +279,7 @@ export const SPLIT_MEASUREMENTS: ReadonlyArray<{
 	},
 ])
 
-/** Parses the runner flags, refusing missing values and overrides of its Vitest selection and reporting.
+/** Parses the runner flags, refusing missing values and overrides of its Vitest selection and reporting; `--distribute` repeats.
  * @example parseSplitOptions(['--config', 'vite.config.ts'])?.json // false
  */
 export function parseSplitOptions(args: readonly string[]): SplitOptions | undefined {
@@ -157,7 +301,7 @@ export function parseSplitOptions(args: readonly string[]): SplitOptions | undef
 			entries.push({ name, value: 'true' })
 			continue
 		}
-		if (!['--config', '--project', '--processes'].includes(name)) return undefined
+		if (!['--config', '--project', '--distribute', '--processes'].includes(name)) return undefined
 		const value = iterator.next().value
 		if (value === undefined || value.length === 0 || value.startsWith('-')) return undefined
 		entries.push({ name, value })
@@ -178,6 +322,11 @@ export function parseSplitOptions(args: readonly string[]): SplitOptions | undef
 		projects: [
 			...new Set(entries.filter((entry) => entry.name === '--project').map((entry) => entry.value)),
 		],
+		distribute: [
+			...new Set(
+				entries.filter((entry) => entry.name === '--distribute').map((entry) => entry.value),
+			),
+		],
 		processes,
 		json: entries.some((entry) => entry.name === '--json'),
 		args: tail,
@@ -193,19 +342,62 @@ export function readSplitUnits(value: unknown): readonly SplitUnit[] {
 	return value.map((unit) => ({ file: unit.file, project: unit.projectName, size: 0 }))
 }
 
-/** Reads a duration manifest, refusing duplicate files and negative or non-finite readings.
+/** Reads a duration manifest, refusing duplicate files or site lines, negative or non-finite readings, and a hash without sites or sites without a hash.
  * @example readSplitDurations([]) // []
  */
 export function readSplitDurations(value: unknown): readonly SplitDuration[] {
+	const duration = whereOf(isFiniteNumber, (number) => number >= 0)
 	if (
 		!arrayOf(
-			recordOf({ file: isString, duration: whereOf(isFiniteNumber, (duration) => duration >= 0) }),
-		)(value)
+			recordOf(
+				{
+					file: isString,
+					duration,
+					hash: whereOf(isString, (hash) => hash.length > 0),
+					sites: arrayOf(
+						recordOf({
+							line: whereOf(isFiniteNumber, (line) => Number.isSafeInteger(line) && line > 0),
+							duration,
+						}),
+					),
+				},
+				['hash', 'sites'],
+			),
+		)(value) ||
+		value.some(
+			(entry) =>
+				(entry.hash === undefined) !== (entry.sites === undefined) ||
+				new Set(entry.sites?.map((site) => site.line)).size !== (entry.sites?.length ?? 0),
+		)
 	)
 		throw new Error('Invalid split duration manifest')
 	if (new Set(value.map((entry) => entry.file)).size !== value.length)
 		throw new Error('Duplicate split duration file')
-	return value.map((entry) => ({ ...entry }))
+	return value.map((entry) => ({
+		...entry,
+		...(entry.sites === undefined ? {} : { sites: entry.sites.map((site) => ({ ...site })) }),
+	}))
+}
+
+/** Replaces each named file whose manifest entry holds sites under the file's current hash with one unit per site; every other file stays whole.
+ * @example distributeSplitUnits([{ file: 'a.test.ts', project: 'app', size: 1 }], [], new Map()).length // 1
+ */
+export function distributeSplitUnits(
+	units: readonly SplitUnit[],
+	durations: readonly SplitDuration[],
+	hashes: ReadonlyMap<string, string>,
+): readonly SplitUnit[] {
+	const manifest = new Map(durations.map((entry) => [entry.file, entry]))
+	return units.flatMap((unit) => {
+		const entry = manifest.get(unit.file)
+		const hash = hashes.get(unit.file)
+		return hash !== undefined &&
+			entry?.hash === hash &&
+			entry.sites !== undefined &&
+			entry.sites.length > 0
+			? entry.sites.map((site) => ({ ...unit, line: site.line }))
+			: [unit]
+	})
 }
 
 /** Bounds the requested concurrency by the file population.
@@ -228,7 +420,7 @@ export function resolveSplitProcesses(
 	return units < 2 ? 1 : Math.min(units, requested ?? Math.max(2, Math.floor(available / 4)))
 }
 
-/** Assigns descending case durations to the least-loaded group, using byte size for unrecorded files.
+/** Assigns whole files and sites, longest recorded duration first, to the least-loaded group, using byte size for an unrecorded file and ties by file then line.
  * @example partitionSplitUnits([], [], 2) // []
  */
 export function partitionSplitUnits(
@@ -238,11 +430,21 @@ export function partitionSplitUnits(
 ): ReadonlyArray<readonly SplitUnit[]> {
 	if (!Number.isSafeInteger(processes) || processes < 1)
 		throw new Error('Invalid split process count')
-	const manifest = new Map(durations.map((entry) => [entry.file, entry.duration]))
+	const manifest = new Map(durations.map((entry) => [entry.file, entry]))
 	const ordered = units
-		.map((unit) => ({ unit, weight: manifest.get(unit.file) ?? unit.size }))
+		.map((unit) => ({
+			unit,
+			weight:
+				unit.line === undefined
+					? (manifest.get(unit.file)?.duration ?? unit.size)
+					: (manifest.get(unit.file)?.sites?.find((site) => site.line === unit.line)?.duration ??
+						unit.size),
+		}))
 		.sort(
-			(left, right) => right.weight - left.weight || left.unit.file.localeCompare(right.unit.file),
+			(left, right) =>
+				right.weight - left.weight ||
+				left.unit.file.localeCompare(right.unit.file) ||
+				(left.unit.line ?? 0) - (right.unit.line ?? 0),
 		)
 	const initial: ReadonlyArray<
 		ReadonlyArray<{ readonly unit: SplitUnit; readonly weight: number }>
@@ -257,7 +459,7 @@ export function partitionSplitUnits(
 		.map((group) => group.map((entry) => entry.unit))
 }
 
-/** Reads Vitest's JSON counts and sums each file's case durations, including failed cases.
+/** Reads Vitest's JSON counts and each file entry's cases, summing their durations, including failed cases.
  * @example readSplitReport({ success: true, numPassedTests: 0, numFailedTests: 0, numPendingTests: 0, numTodoTests: 0, testResults: [] }).files // []
  */
 export function readSplitReport(value: unknown): SplitReport {
@@ -275,10 +477,14 @@ export function readSplitReport(value: unknown): SplitReport {
 					assertionResults: arrayOf(
 						objectOf(
 							{
+								fullName: isString,
 								status: isString,
 								duration: whereOf(isFiniteNumber, (number) => number >= 0),
+								location: objectOf({
+									line: whereOf(isFiniteNumber, (line) => Number.isSafeInteger(line) && line > 0),
+								}),
 							},
-							['duration'],
+							['duration', 'location'],
 						),
 					),
 				}),
@@ -302,20 +508,167 @@ export function readSplitReport(value: unknown): SplitReport {
 			skipped: file.assertionResults.filter(
 				(assertion) => !['passed', 'failed'].includes(assertion.status),
 			).length,
+			cases: file.assertionResults.map((assertion) => ({
+				name: assertion.fullName,
+				...(assertion.location === undefined ? {} : { line: assertion.location.line }),
+				status:
+					assertion.status === 'passed' || assertion.status === 'failed'
+						? assertion.status
+						: 'skipped',
+				duration: assertion.duration ?? 0,
+			})),
 		})),
 	}
 }
 
-/** Renders the runner's file, process, case, and elapsed-time readings on one line.
- * @example summarizeSplitReport([], 1, { success: false, passed: 0, failed: 0, skipped: 0, files: [] }, 0) // 'units=0 processes=1 passed=0 failed=0 skipped=0 wallMs=0'
+/** Counts each case once across the children's entries of a file, naming a case that more than one entry ran, and a case that none ran unless every child assigned its file left an entry holding it and its file or line was assigned.
+ * @example auditSplitCases({ success: true, passed: 0, failed: 0, skipped: 0, files: [] }, []).faults // []
+ */
+export function auditSplitCases(
+	report: SplitReport,
+	groups: ReadonlyArray<readonly SplitUnit[]>,
+): SplitAudit {
+	const units = groups.flatMap((group, child) => group.map((unit) => ({ unit, child })))
+	const audited = [...new Set(report.files.map((entry) => entry.file))].map((file) => {
+		const entries = report.files.filter((entry) => entry.file === file)
+		const assigned = units.filter(({ unit }) => unit.file === file)
+		const complete = entries.length === new Set(assigned.map(({ child }) => child)).size
+		// A case is its line, its full name, and its rank among earlier cases sharing both in its entry.
+		const keyed = entries.flatMap((entry) =>
+			entry.cases.map((item, index) => ({
+				key: JSON.stringify([
+					item.line,
+					item.name,
+					entry.cases
+						.slice(0, index)
+						.filter((other) => other.line === item.line && other.name === item.name).length,
+				]),
+				item,
+			})),
+		)
+		const cases = keyed
+			.filter((entry, index) => keyed.findIndex((other) => other.key === entry.key) === index)
+			.map(
+				({
+					key,
+					item,
+				}): { readonly item: SplitCase; readonly fault: SplitFault['fault'] | undefined } => {
+					const copies = keyed.filter((entry) => entry.key === key).map((entry) => entry.item)
+					const ran = copies.filter((copy) => copy.status !== 'skipped')
+					return {
+						item: ran.find((copy) => copy.status === 'failed') ??
+							ran.find((copy) => copy.status === 'passed') ?? {
+								...item,
+								status: 'skipped',
+								duration: 0,
+							},
+						fault:
+							ran.length > 1
+								? 'doubled'
+								: ran.length === 0 &&
+									  !(
+											complete &&
+											copies.length === entries.length &&
+											assigned.some(
+												({ unit }) => unit.line === undefined || unit.line === item.line,
+											)
+									  )
+									? 'lost'
+									: undefined,
+					}
+				},
+			)
+		return {
+			file: {
+				file,
+				duration: cases.reduce((sum, { item }) => sum + item.duration, 0),
+				passed: cases.filter(({ item }) => item.status === 'passed').length,
+				failed: cases.filter(({ item }) => item.status === 'failed').length,
+				skipped: cases.filter(({ item }) => item.status === 'skipped').length,
+				cases: cases.map(({ item }) => item),
+			},
+			faults: cases.flatMap(({ item, fault }) =>
+				fault === undefined
+					? []
+					: [
+							{
+								file,
+								name: item.name,
+								...(item.line === undefined ? {} : { line: item.line }),
+								fault,
+							},
+						],
+			),
+		}
+	})
+	const files = audited.map(({ file }) => file)
+	return {
+		report: {
+			success: report.success,
+			passed: files.reduce((sum, file) => sum + file.passed, 0),
+			failed: files.reduce((sum, file) => sum + file.failed, 0),
+			skipped: files.reduce((sum, file) => sum + file.skipped, 0),
+			files,
+		},
+		faults: audited.flatMap(({ faults }) => faults),
+		distributed: new Set(units.flatMap(({ unit }) => (unit.line === undefined ? [] : [unit.file])))
+			.size,
+	}
+}
+
+/** Writes the next manifest over the listed files: a file with a case run and none failed takes its new sum, plus its sites under its hash when named and every case has a line; any other file keeps its prior entry.
+ * @example recordSplitDurations([{ file: 'a.test.ts', duration: 9 }], [], [{ file: 'a.test.ts', project: 'app', size: 1 }], new Map()) // [{ file: 'a.test.ts', duration: 9 }]
+ */
+export function recordSplitDurations(
+	prior: readonly SplitDuration[],
+	files: readonly SplitFile[],
+	units: readonly SplitUnit[],
+	hashes: ReadonlyMap<string, string>,
+): readonly SplitDuration[] {
+	const previous = new Map(prior.map((entry) => [entry.file, entry]))
+	const current = new Map(files.map((file) => [file.file, file]))
+	return [...new Set(units.map((unit) => unit.file))].flatMap((file): SplitDuration[] => {
+		const result = current.get(file)
+		const entry = previous.get(file)
+		if (result === undefined || result.passed === 0 || result.failed > 0)
+			return entry === undefined ? [] : [entry]
+		const hash = hashes.get(file)
+		return [
+			{
+				file,
+				duration: result.duration,
+				...(hash === undefined || result.cases.some((item) => item.line === undefined)
+					? {}
+					: {
+							hash,
+							sites: [
+								...new Set(
+									result.cases.flatMap((item) => (item.line === undefined ? [] : [item.line])),
+								),
+							]
+								.sort((left, right) => left - right)
+								.map((line) => ({
+									line,
+									duration: result.cases
+										.filter((item) => item.line === line)
+										.reduce((sum, item) => sum + item.duration, 0),
+								})),
+						}),
+			},
+		]
+	})
+}
+
+/** Renders the runner's file, process, distributed-file, case, and elapsed-time readings on one line, counting each case once.
+ * @example summarizeSplitReport([], 1, { report: { success: false, passed: 0, failed: 0, skipped: 0, files: [] }, faults: [], distributed: 0 }, 0) // 'units=0 processes=1 distributed=0 passed=0 failed=0 skipped=0 wallMs=0'
  */
 export function summarizeSplitReport(
 	units: readonly SplitUnit[],
 	processes: number,
-	report: SplitReport,
+	audit: SplitAudit,
 	wall: number,
 ): string {
-	return `units=${units.length} processes=${processes} passed=${report.passed} failed=${report.failed} skipped=${report.skipped} wallMs=${Math.round(wall)}`
+	return `units=${units.length} processes=${processes} distributed=${audit.distributed} passed=${audit.report.passed} failed=${audit.report.failed} skipped=${audit.report.skipped} wallMs=${Math.round(wall)}`
 }
 
 /** Describes one explicit guide capture cell independently of its human framing and case text. */

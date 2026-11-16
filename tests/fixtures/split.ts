@@ -1,4 +1,9 @@
 // Rejects files selected by multiple projects because merged reports omit project identity.
+// A file named by --distribute runs by `it` site across children once the manifest holds its sites
+// under its current content hash; each child carries its own VITEST_BLOB_LABEL, so the merge keeps
+// one entry per child for that file instead of replacing one child's cases with another's.
+// Vitest 5.1.0's browser runner applies a `file:line` filter before it maps task locations to source
+// lines, so a browser file's sites match no test and its children fail; distribute Node files only.
 import type { SplitProcessResult } from '../setup.ts'
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -10,11 +15,14 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { removeTree } from '@orkestrel/test/server'
 import {
+	auditSplitCases,
+	distributeSplitUnits,
 	parseSplitOptions,
 	partitionSplitUnits,
 	readSplitDurations,
 	readSplitReport,
 	readSplitUnits,
+	recordSplitDurations,
 	resolveSplitProcesses,
 	summarizeSplitReport,
 } from '../setup.ts'
@@ -26,7 +34,7 @@ class SplitCommand {
 		const options = parseSplitOptions(process.argv.slice(2))
 		if (options === undefined) {
 			console.error(
-				'Usage: split.ts --config FILE [--project NAME ...] [--processes N] [--json] [-- VITEST_ARGS...]',
+				'Usage: split.ts --config FILE [--project NAME ...] [--distribute FILE ...] [--processes N] [--json] [-- VITEST_ARGS...]',
 			)
 			return 64
 		}
@@ -55,6 +63,22 @@ class SplitCommand {
 			)
 			return 1
 		}
+		const named = options.distribute.map((file) =>
+			relative(this.#root, resolve(this.#root, file)).split('\\').join('/'),
+		)
+		const outside = named.filter((file) => !units.some((unit) => unit.file === file))
+		if (outside.length > 0) {
+			console.error(`split --distribute names a file outside the selection: ${outside.join(', ')}`)
+			return 64
+		}
+		const hashes = new Map(
+			named.map((file) => [
+				file,
+				createHash('sha256')
+					.update(readFileSync(resolve(this.#root, file)))
+					.digest('hex'),
+			]),
+		)
 		const label = createHash('sha256')
 			.update(
 				JSON.stringify([
@@ -73,36 +97,47 @@ class SplitCommand {
 			? readSplitDurations(JSON.parse(readFileSync(manifest, 'utf8')))
 			: []
 		const processes = resolveSplitProcesses(units.length, availableParallelism(), options.processes)
-		const groups = partitionSplitUnits(units, durations, processes)
+		const groups = partitionSplitUnits(
+			distributeSplitUnits(units, durations, hashes),
+			durations,
+			processes,
+		)
 		removeTree(blobs)
 		removeTree(merged)
 		mkdirSync(blobs, { recursive: true })
 		const children = await Promise.all(
 			groups.map(async (group, index) => {
-				const child = await this.#launch([
-					'run',
-					'--config',
-					options.config,
-					...[...new Set(group.map((unit) => unit.project))].flatMap((project) => [
-						'--project',
-						project,
-					]),
-					'--no-cache',
-					'--reporter=blob',
-					`--outputFile.blob=${join(blobs, `${index}.json`)}`,
-					// Vitest file filters match substrings, so exclude every file assigned to another child.
-					...units
-						.filter((unit) => !group.includes(unit))
-						.flatMap((unit) => [
-							'--exclude',
-							resolve(this.#root, unit.file)
-								.split('\\')
-								.join('/')
-								.replace(/[()[\]{}*?!+@|]/gu, '\\$&'),
+				const child = await this.#launch(
+					[
+						'run',
+						'--config',
+						options.config,
+						...[...new Set(group.map((unit) => unit.project))].flatMap((project) => [
+							'--project',
+							project,
 						]),
-					...group.map((unit) => unit.file),
-					...options.args,
-				])
+						'--no-cache',
+						'--reporter=blob',
+						`--outputFile.blob=${join(blobs, `${index}.json`)}`,
+						// A named file's sites are recorded from the task locations its whole run collects.
+						...(group.some((unit) => hashes.has(unit.file)) ? ['--includeTaskLocation'] : []),
+						// Vitest file filters match substrings, so exclude every file this child runs no part of.
+						...units
+							.filter((unit) => !group.some((member) => member.file === unit.file))
+							.flatMap((unit) => [
+								'--exclude',
+								resolve(this.#root, unit.file)
+									.split('\\')
+									.join('/')
+									.replace(/[()[\]{}*?!+@|]/gu, '\\$&'),
+							]),
+						...group.map((unit) =>
+							unit.line === undefined ? unit.file : `${unit.file}:${unit.line}`,
+						),
+						...options.args,
+					],
+					{ ...process.env, VITEST_BLOB_LABEL: String(index) },
+				)
 				if (child.code !== 0 || !child.started)
 					console.error(
 						`split child ${index} failed (exit=${child.code}): ${child.stderr || child.stdout}`,
@@ -132,26 +167,46 @@ class SplitCommand {
 			return 1
 		}
 		const report = readSplitReport(JSON.parse(readFileSync(merged, 'utf8')))
-		const files = report.files.map((file) => ({
-			...file,
-			file: relative(this.#root, resolve(this.#root, file.file)).split('\\').join('/'),
-		}))
-		const missing = units.filter(
-			(unit) => files.filter((file) => file.file === unit.file).length !== 1,
+		const audit = auditSplitCases(
+			{
+				...report,
+				files: report.files.map((file) => ({
+					...file,
+					file: relative(this.#root, resolve(this.#root, file.file)).split('\\').join('/'),
+				})),
+			},
+			groups,
 		)
+		const files = audit.report.files
+		const missing = units.filter((unit) => !files.some((file) => file.file === unit.file))
 		const empty = groups.flatMap((group, index) =>
-			files.some(
-				(file) => group.some((unit) => unit.file === file.file) && file.passed + file.failed > 0,
+			group.some((unit) =>
+				files.some(
+					(file) =>
+						file.file === unit.file &&
+						file.cases.some(
+							(item) =>
+								item.status !== 'skipped' && (unit.line === undefined || item.line === unit.line),
+						),
+				),
 			)
 				? []
 				: [index],
 		)
 		for (const unit of missing) console.error(`split missing unit: ${unit.project} ${unit.file}`)
 		for (const index of empty) console.error(`split child ${index} failed: no cases executed`)
+		for (const fault of audit.faults)
+			console.error(`split ${fault.fault} case: ${fault.file}:${fault.line ?? '?'} ${fault.name}`)
+		// A file with a lost or doubled case keeps its prior entry, as a failed one does.
 		writeFileSync(
 			manifest,
 			`${JSON.stringify(
-				files.map(({ file, duration }) => ({ file, duration })),
+				recordSplitDurations(
+					durations,
+					files.filter((file) => !audit.faults.some((fault) => fault.file === file.file)),
+					units,
+					hashes,
+				),
 				undefined,
 				2,
 			)}\n`,
@@ -163,24 +218,25 @@ class SplitCommand {
 						directory,
 						units: units.length,
 						processes,
-						passed: report.passed,
-						failed: report.failed,
-						skipped: report.skipped,
+						distributed: audit.distributed,
+						passed: audit.report.passed,
+						failed: audit.report.failed,
+						skipped: audit.report.skipped,
 						wallMs: Math.round(wall),
 					})
-				: summarizeSplitReport(units, processes, report, wall),
+				: summarizeSplitReport(units, processes, audit, wall),
 		)
 		return merge.code === 0 &&
 			children.every((child) => child.code === 0) &&
 			report.success &&
 			missing.length === 0 &&
-			files.length === units.length &&
+			audit.faults.length === 0 &&
 			empty.length === 0
 			? 0
 			: 1
 	}
 
-	async #launch(args: readonly string[]): Promise<SplitProcessResult> {
+	async #launch(args: readonly string[], env?: NodeJS.ProcessEnv): Promise<SplitProcessResult> {
 		try {
 			const entry = join(
 				dirname(createRequire(resolve(this.#root, 'package.json')).resolve('vitest/package.json')),
@@ -191,6 +247,7 @@ class SplitCommand {
 				encoding: 'utf8',
 				maxBuffer: 64 * 1024 * 1024,
 				windowsHide: true,
+				...(env === undefined ? {} : { env }),
 			})
 			return { code: 0, started: true, ...result }
 		} catch (error) {

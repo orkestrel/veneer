@@ -41,20 +41,26 @@ import { createVitest } from 'vitest/node'
 import { loadConfigFromFile } from 'vite'
 import { isRecord } from '@orkestrel/contract'
 import { execFile } from 'node:child_process'
-import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { promisify } from 'node:util'
 import { createScratch } from '@orkestrel/test/server'
+import type { SplitCase, SplitFile, SplitUnit } from './setup.js'
 import {
+	auditSplitCases,
+	distributeSplitUnits,
 	parseSplitOptions,
 	partitionSplitUnits,
 	readSplitDurations,
 	readSplitReport,
 	readSplitUnits,
+	recordSplitDurations,
 	resolveSplitProcesses,
 	summarizeSplitReport,
+	SPLIT_MANIFEST,
 	SPLIT_MEASUREMENTS,
 	SPLIT_FIXTURE,
+	SPLIT_SITES,
 } from './setup.js'
 
 describe('split runner', () => {
@@ -101,6 +107,8 @@ describe('split runner', () => {
 				'config',
 				'--project',
 				'integration',
+				'--distribute',
+				'config/index.test.ts',
 				'--processes',
 				'2',
 				'--json',
@@ -111,10 +119,12 @@ describe('split runner', () => {
 		).toEqual({
 			config: 'vite.config.ts',
 			projects: ['config', 'integration'],
+			distribute: ['config/index.test.ts'],
 			processes: 2,
 			json: true,
 			args: ['-t', 'boundary'],
 		})
+		expect(parseSplitOptions(['--config', 'vite.config.ts'])?.distribute).toEqual([])
 		expect(parseSplitOptions([])).toBeUndefined()
 		expect(parseSplitOptions(['--config'])).toBeUndefined()
 		expect(parseSplitOptions(['--config', 'vite.config.ts', '--processes', '0'])).toBeUndefined()
@@ -175,6 +185,36 @@ describe('split runner', () => {
 				{ file: 'small', duration: 2 },
 			]),
 		).toThrow('Duplicate')
+		const sited = {
+			file: 'small',
+			duration: 3,
+			hash: 'abc',
+			sites: [
+				{ line: 4, duration: 1 },
+				{ line: 9, duration: 2 },
+			],
+		}
+		expect(readSplitDurations([sited])).toEqual([sited])
+		for (const malformed of [
+			{ ...sited, hash: '' },
+			{ file: 'small', duration: 3, hash: 'abc' },
+			{ file: 'small', duration: 3, sites: sited.sites },
+			{ ...sited, sites: [{ line: 0, duration: 1 }] },
+			{ ...sited, sites: [{ line: 1.5, duration: 1 }] },
+			{ ...sited, sites: [{ line: 4, duration: -1 }] },
+			{
+				...sited,
+				sites: [
+					{ line: 4, duration: 1 },
+					{ line: 4, duration: 2 },
+				],
+			},
+			{ ...sited, unknown: true },
+		])
+			expect(
+				() => readSplitDurations([malformed]),
+				`malformed ${JSON.stringify(malformed)}`,
+			).toThrow('manifest')
 	})
 
 	it('reads per-file case sums and prints the complete summary', () => {
@@ -188,10 +228,10 @@ describe('split runner', () => {
 				{
 					name: 'case.test.ts',
 					assertionResults: [
-						{ status: 'passed', duration: 12 },
-						{ status: 'failed', duration: 8 },
-						{ status: 'pending' },
-						{ status: 'todo' },
+						{ fullName: 'case passes', status: 'passed', duration: 12, location: { line: 3 } },
+						{ fullName: 'case fails', status: 'failed', duration: 8, location: { line: 5 } },
+						{ fullName: 'case waits', status: 'pending' },
+						{ fullName: 'case plans', status: 'todo', location: { line: 9 } },
 					],
 				},
 			],
@@ -201,12 +241,336 @@ describe('split runner', () => {
 			passed: 1,
 			failed: 1,
 			skipped: 2,
-			files: [{ file: 'case.test.ts', duration: 20, passed: 1, failed: 1, skipped: 2 }],
+			files: [
+				{
+					file: 'case.test.ts',
+					duration: 20,
+					passed: 1,
+					failed: 1,
+					skipped: 2,
+					cases: [
+						{ name: 'case passes', line: 3, status: 'passed', duration: 12 },
+						{ name: 'case fails', line: 5, status: 'failed', duration: 8 },
+						{ name: 'case waits', status: 'skipped', duration: 0 },
+						{ name: 'case plans', line: 9, status: 'skipped', duration: 0 },
+					],
+				},
+			],
 		})
 		expect(
-			summarizeSplitReport([{ file: 'case.test.ts', project: 'config', size: 1 }], 1, report, 30.4),
-		).toBe('units=1 processes=1 passed=1 failed=1 skipped=2 wallMs=30')
+			summarizeSplitReport(
+				[{ file: 'case.test.ts', project: 'config', size: 1 }],
+				1,
+				auditSplitCases(report, [[{ file: 'case.test.ts', project: 'config', size: 1 }]]),
+				30.4,
+			),
+		).toBe('units=1 processes=1 distributed=0 passed=1 failed=1 skipped=2 wallMs=30')
 		expect(() => readSplitReport({ success: true })).toThrow('merged report')
+		expect(() =>
+			readSplitReport({
+				success: true,
+				numPassedTests: 0,
+				numFailedTests: 0,
+				numPendingTests: 0,
+				numTodoTests: 0,
+				testResults: [{ name: 'case.test.ts', assertionResults: [{ status: 'passed' }] }],
+			}),
+		).toThrow('merged report')
+	})
+
+	it('distributes the named test:app files by site and reproduces the probe partition at 4 processes', () => {
+		const named = SPLIT_SITES.distributed.map(({ file, lines, durations }) => ({
+			file,
+			duration: durations.reduce((sum, duration) => sum + duration, 0),
+			hash: 'recorded',
+			sites: lines.map((line, index) => ({
+				line,
+				duration: requireValue(durations[index], 'Missing site duration'),
+			})),
+		}))
+		const whole = SPLIT_SITES.files.map((duration, index) => ({
+			file: `app/${index}.test.ts`,
+			duration,
+		}))
+		const manifest = [...whole, ...named]
+		const groups = partitionSplitUnits(
+			distributeSplitUnits(
+				manifest.map(({ file }) => ({ file, project: 'app:browser', size: 1 })),
+				manifest,
+				new Map(named.map(({ file }) => [file, 'recorded'])),
+			),
+			manifest,
+			4,
+		)
+		expect(
+			groups.map((group) =>
+				Number(
+					(
+						group.reduce(
+							(sum, unit) =>
+								sum +
+								(unit.line === undefined
+									? requireValue(
+											manifest.find((entry) => entry.file === unit.file),
+											'Missing file',
+										).duration
+									: requireValue(
+											named
+												.find((entry) => entry.file === unit.file)
+												?.sites.find((site) => site.line === unit.line),
+											'Missing site',
+										).duration),
+							0,
+						) / 1000
+					).toFixed(3),
+				),
+			),
+		).toEqual(SPLIT_SITES.loads)
+		expect(
+			groups
+				.flat()
+				.flatMap((unit) => (unit.line === undefined ? [] : [`${unit.file}:${unit.line}`]))
+				.sort(),
+		).toEqual(named.flatMap(({ file, sites }) => sites.map(({ line }) => `${file}:${line}`)).sort())
+		expect(
+			groups
+				.flat()
+				.flatMap((unit) => (unit.line === undefined ? [unit.file] : []))
+				.sort(),
+		).toEqual(whole.map(({ file }) => file).sort())
+	})
+
+	it('keeps prior durations through a failed report, so the gate2 replay does not partition 1/1/46/1', () => {
+		const good = SPLIT_MANIFEST.map((duration, index) => ({
+			file: `src/${index}.test.ts`,
+			duration,
+		}))
+		const units = good.map(({ file }) => ({ file, project: 'src:browser', size: 1 }))
+		// The failed run: one file ran clean, one ran with a failure, four failed at import, and the rest ran nothing.
+		const ran: readonly SplitCase[] = [{ name: 'ran', line: 1, status: 'passed', duration: 1 }]
+		const broke: readonly SplitCase[] = [{ name: 'broke', line: 2, status: 'failed', duration: 0 }]
+		const idle: readonly SplitCase[] = [{ name: 'idle', line: 1, status: 'skipped', duration: 0 }]
+		const failed = good.map(({ file }, index): SplitFile => ({
+			file,
+			duration: index < 2 ? 1 : 0,
+			passed: index < 2 ? 1 : 0,
+			failed: index === 1 ? 1 : 0,
+			skipped: index < 6 ? 0 : 1,
+			cases: [...(index < 2 ? ran : []), ...(index === 1 ? broke : []), ...(index < 6 ? [] : idle)],
+		}))
+		expect(
+			partitionSplitUnits(
+				units,
+				failed.map(({ file, duration }) => ({ file, duration })),
+				4,
+			).map((group) => group.length),
+			'a manifest written from every file of the failed report reproduces the incident',
+		).toEqual([1, 1, 46, 1])
+		const recorded = recordSplitDurations(
+			[...good, { file: 'src/removed.test.ts', duration: 5 }],
+			failed,
+			units,
+			new Map(),
+		)
+		expect(recorded).toEqual(
+			good.map((entry, index) => (index === 0 ? { file: entry.file, duration: 1 } : entry)),
+		)
+		expect(partitionSplitUnits(units, recorded, 4).map((group) => group.length)).not.toEqual([
+			1, 1, 46, 1,
+		])
+		expect(
+			recordSplitDurations(
+				[],
+				[
+					{
+						file: 'named.test.ts',
+						duration: 7,
+						passed: 3,
+						failed: 0,
+						skipped: 0,
+						cases: [
+							{ name: 'row a', line: 8, status: 'passed', duration: 2 },
+							{ name: 'first', line: 4, status: 'passed', duration: 1 },
+							{ name: 'row b', line: 8, status: 'passed', duration: 4 },
+						],
+					},
+					{
+						file: 'unlocated.test.ts',
+						duration: 1,
+						passed: 1,
+						failed: 0,
+						skipped: 0,
+						cases: [{ name: 'first', status: 'passed', duration: 1 }],
+					},
+				],
+				[
+					{ file: 'named.test.ts', project: 'app', size: 1 },
+					{ file: 'unlocated.test.ts', project: 'app', size: 1 },
+					{ file: 'unrun.test.ts', project: 'app', size: 1 },
+				],
+				new Map([
+					['named.test.ts', 'now'],
+					['unlocated.test.ts', 'now'],
+				]),
+			),
+		).toEqual([
+			{
+				file: 'named.test.ts',
+				duration: 7,
+				hash: 'now',
+				sites: [
+					{ line: 4, duration: 1 },
+					{ line: 8, duration: 6 },
+				],
+			},
+			{ file: 'unlocated.test.ts', duration: 1 },
+		])
+	})
+
+	it('names a case skipped in every entry and a case run in two, and counts each case once', () => {
+		// lost.test.ts merged to one entry, as an unlabelled merge leaves it; doubled.test.ts line 20 ran in
+		// two children; line 30 and whole.test.ts's second case are filtered out where they were assigned.
+		const groups: ReadonlyArray<readonly SplitUnit[]> = [
+			[
+				{ file: 'lost.test.ts', project: 'app', size: 1, line: 10 },
+				{ file: 'whole.test.ts', project: 'app', size: 1 },
+				{ file: 'clean.test.ts', project: 'app', size: 1, line: 5 },
+			],
+			[
+				{ file: 'lost.test.ts', project: 'app', size: 1, line: 20 },
+				{ file: 'doubled.test.ts', project: 'app', size: 1, line: 10 },
+				{ file: 'clean.test.ts', project: 'app', size: 1, line: 6 },
+			],
+			[
+				{ file: 'doubled.test.ts', project: 'app', size: 1, line: 20 },
+				{ file: 'doubled.test.ts', project: 'app', size: 1, line: 30 },
+			],
+		]
+		const report = readSplitReport({
+			success: true,
+			numPassedTests: 8,
+			numFailedTests: 0,
+			numPendingTests: 8,
+			numTodoTests: 0,
+			testResults: [
+				{
+					name: 'whole.test.ts',
+					assertionResults: [
+						{ fullName: 'whole kept', status: 'passed', duration: 1, location: { line: 3 } },
+						{ fullName: 'whole filtered', status: 'skipped', location: { line: 7 } },
+					],
+				},
+				{
+					name: 'lost.test.ts',
+					assertionResults: [
+						{ fullName: 'lost first', status: 'skipped', location: { line: 10 } },
+						{ fullName: 'lost second', status: 'passed', duration: 2, location: { line: 20 } },
+					],
+				},
+				{
+					name: 'doubled.test.ts',
+					assertionResults: [
+						{ fullName: 'doubled first', status: 'passed', duration: 3, location: { line: 10 } },
+						{ fullName: 'doubled second', status: 'passed', duration: 4, location: { line: 20 } },
+						{ fullName: 'doubled filtered', status: 'skipped', location: { line: 30 } },
+					],
+				},
+				{
+					name: 'doubled.test.ts',
+					assertionResults: [
+						{ fullName: 'doubled first', status: 'skipped', location: { line: 10 } },
+						{ fullName: 'doubled second', status: 'passed', duration: 5, location: { line: 20 } },
+						{ fullName: 'doubled filtered', status: 'skipped', location: { line: 30 } },
+					],
+				},
+				{
+					name: 'clean.test.ts',
+					assertionResults: [
+						{ fullName: 'clean row', status: 'passed', duration: 6, location: { line: 5 } },
+						{ fullName: 'clean row', status: 'passed', duration: 7, location: { line: 5 } },
+						{ fullName: 'clean other', status: 'skipped', location: { line: 6 } },
+					],
+				},
+				{
+					name: 'clean.test.ts',
+					assertionResults: [
+						{ fullName: 'clean row', status: 'skipped', location: { line: 5 } },
+						{ fullName: 'clean row', status: 'skipped', location: { line: 5 } },
+						{ fullName: 'clean other', status: 'passed', duration: 8, location: { line: 6 } },
+					],
+				},
+			],
+		})
+		const audit = auditSplitCases(report, groups)
+		expect(audit.faults).toEqual([
+			{ file: 'lost.test.ts', name: 'lost first', line: 10, fault: 'lost' },
+			{ file: 'doubled.test.ts', name: 'doubled second', line: 20, fault: 'doubled' },
+		])
+		expect(audit.distributed).toBe(3)
+		expect(audit.report).toMatchObject({ success: true, passed: 7, failed: 0, skipped: 3 })
+		expect(
+			audit.report.files.map(({ file, passed, skipped, duration }) => ({
+				file,
+				passed,
+				skipped,
+				duration,
+			})),
+		).toEqual([
+			{ file: 'whole.test.ts', passed: 1, skipped: 1, duration: 1 },
+			{ file: 'lost.test.ts', passed: 1, skipped: 1, duration: 2 },
+			{ file: 'doubled.test.ts', passed: 2, skipped: 1, duration: 7 },
+			{ file: 'clean.test.ts', passed: 3, skipped: 0, duration: 21 },
+		])
+		expect(
+			auditSplitCases(
+				{ ...report, files: report.files.filter((file) => file.file === 'clean.test.ts') },
+				groups,
+			).faults,
+		).toEqual([])
+	})
+
+	it('runs a named file whole unless its manifest holds sites under the current hash', () => {
+		const units: readonly SplitUnit[] = [
+			{ file: 'named.test.ts', project: 'app', size: 9 },
+			{ file: 'other.test.ts', project: 'app', size: 1 },
+		]
+		const manifest = [
+			{
+				file: 'named.test.ts',
+				duration: 30,
+				hash: 'before',
+				sites: [
+					{ line: 4, duration: 10 },
+					{ line: 9, duration: 20 },
+				],
+			},
+			{ file: 'other.test.ts', duration: 5, hash: 'before', sites: [{ line: 2, duration: 5 }] },
+		]
+		const distributed = distributeSplitUnits(
+			units,
+			manifest,
+			new Map([['named.test.ts', 'before']]),
+		)
+		expect(distributed).toEqual([
+			{ file: 'named.test.ts', project: 'app', size: 9, line: 4 },
+			{ file: 'named.test.ts', project: 'app', size: 9, line: 9 },
+			{ file: 'other.test.ts', project: 'app', size: 1 },
+		])
+		expect(
+			partitionSplitUnits(distributed, manifest, 2).map((group) =>
+				group.map((unit) => unit.line ?? unit.file),
+			),
+		).toEqual([[9], [4, 'other.test.ts']])
+		expect(distributeSplitUnits(units, manifest, new Map([['named.test.ts', 'after']]))).toEqual(
+			units,
+		)
+		expect(
+			distributeSplitUnits(
+				units,
+				[{ file: 'named.test.ts', duration: 30 }],
+				new Map([['named.test.ts', 'before']]),
+			),
+		).toEqual(units)
 	})
 
 	it('selects an exact relative file when another project has the same suffix', async () => {
@@ -485,11 +849,14 @@ describe('split runner', () => {
 			)
 			const manifest = join(summary.directory, 'durations.json')
 			expect(statSync(manifest).mtimeMs).toBeGreaterThanOrEqual(started)
-			expect(readSplitDurations(JSON.parse(readFileSync(manifest, 'utf8')))).toEqual(
-				merged.files.map((file) => ({
-					file: relative(scratch.path, file.file).split('\\').join('/'),
-					duration: file.duration,
-				})),
+			const recorded = readSplitDurations(JSON.parse(readFileSync(manifest, 'utf8')))
+			expect([...recorded].sort((left, right) => left.file.localeCompare(right.file))).toEqual(
+				merged.files
+					.map((file) => ({
+						file: relative(scratch.path, file.file).split('\\').join('/'),
+						duration: file.duration,
+					}))
+					.sort((left, right) => left.file.localeCompare(right.file)),
 			)
 			for (const attempt of Array.from({ length: 2 }).keys())
 				await expect(
@@ -526,6 +893,143 @@ describe('split runner', () => {
 			await scratch.destroy()
 		}
 	}, 180000)
+
+	it('distributes a named file by site across labelled children, then runs it whole after an edit', async () => {
+		mkdirSync(join(WORKSPACE_ROOT, 'tmp'), { recursive: true })
+		const scratch = createScratch({ parent: join(WORKSPACE_ROOT, 'tmp'), files: SPLIT_FIXTURE })
+		try {
+			const log = join(scratch.path, 'distribute/executions.log')
+			const source = join(scratch.path, 'distribute/sites.test.ts')
+			const runs: Array<{
+				readonly code: number
+				readonly stderr: string
+				readonly executions: readonly string[]
+				readonly summary: unknown
+				readonly entries: number
+			}> = []
+			// The seed run records the sites, the second distributes them, and the edit shifts every line.
+			for (const edit of [false, false, true]) {
+				if (edit)
+					writeFileSync(
+						source,
+						`// shifts every site down one line\n${readFileSync(source, 'utf8')}`,
+					)
+				writeFileSync(log, '')
+				const result = await promisify(execFile)(
+					process.execPath,
+					[
+						'--experimental-strip-types',
+						join(WORKSPACE_ROOT, 'tests/fixtures/split.ts'),
+						'--config',
+						'distribute.config.ts',
+						'--distribute',
+						'distribute/sites.test.ts',
+						'--processes',
+						'2',
+						'--json',
+					],
+					{ cwd: scratch.path, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
+				).then(
+					(output) => ({ code: 0, stdout: output.stdout, stderr: output.stderr }),
+					(error: unknown) => {
+						if (
+							typeof error !== 'object' ||
+							error === null ||
+							!('code' in error) ||
+							!('stdout' in error) ||
+							!('stderr' in error) ||
+							typeof error.code !== 'number' ||
+							typeof error.stdout !== 'string' ||
+							typeof error.stderr !== 'string'
+						)
+							throw error
+						return { code: error.code, stdout: error.stdout, stderr: error.stderr }
+					},
+				)
+				const summary: unknown = JSON.parse(result.stdout)
+				if (!isRecord(summary) || typeof summary.directory !== 'string')
+					throw new Error(`Missing split output directory: ${result.stderr}`)
+				runs.push({
+					code: result.code,
+					stderr: result.stderr,
+					executions: readFileSync(log, 'utf8').split('\n').filter(Boolean).sort(),
+					summary,
+					entries: readSplitReport(
+						JSON.parse(readFileSync(join(summary.directory, 'merged.json'), 'utf8')),
+					).files.filter(
+						(file) =>
+							relative(scratch.path, file.file).split('\\').join('/') ===
+							'distribute/sites.test.ts',
+					).length,
+				})
+			}
+			for (const [index, run] of runs.entries()) {
+				expect(run.code, `run ${index}: ${run.stderr}`).toBe(0)
+				expect(run.executions, `run ${index} executions`).toEqual([
+					'first site',
+					'second site left',
+					'second site right',
+					'third site',
+					'whole file',
+				])
+			}
+			expect(runs.map((run) => run.summary)).toMatchObject([
+				{ units: 2, processes: 2, distributed: 0, passed: 5, failed: 0, skipped: 0 },
+				{ units: 2, processes: 2, distributed: 1, passed: 5, failed: 0, skipped: 0 },
+				{ units: 2, processes: 2, distributed: 0, passed: 5, failed: 0, skipped: 0 },
+			])
+			expect(runs.map((run) => run.entries)).toEqual([1, 2, 1])
+		} finally {
+			await scratch.destroy()
+		}
+	}, 120000)
+
+	it('refuses --distribute without a value or naming a file outside the selection', async () => {
+		expect(parseSplitOptions(['--config', 'vite.config.ts', '--distribute'])).toBeUndefined()
+		expect(
+			parseSplitOptions(['--config', 'vite.config.ts', '--distribute', '--json']),
+		).toBeUndefined()
+		expect(parseSplitOptions(['--config', 'vite.config.ts', '--distribute', ''])).toBeUndefined()
+		expect(
+			parseSplitOptions([
+				'--config',
+				'vite.config.ts',
+				'--distribute',
+				'config/index.test.ts',
+				'--distribute',
+				'integration/index.test.ts',
+				'--distribute',
+				'config/index.test.ts',
+			])?.distribute,
+		).toEqual(['config/index.test.ts', 'integration/index.test.ts'])
+		mkdirSync(join(WORKSPACE_ROOT, 'tmp'), { recursive: true })
+		const scratch = createScratch({ parent: join(WORKSPACE_ROOT, 'tmp'), files: SPLIT_FIXTURE })
+		try {
+			for (const file of ['integration/index.test.ts', 'config/absent.test.ts'])
+				await expect(
+					promisify(execFile)(
+						process.execPath,
+						[
+							'--experimental-strip-types',
+							join(WORKSPACE_ROOT, 'tests/fixtures/split.ts'),
+							'--config',
+							'vite.config.ts',
+							'--project',
+							'config',
+							'--distribute',
+							file,
+						],
+						{ cwd: scratch.path, encoding: 'utf8', windowsHide: true },
+					),
+					`outside ${file}`,
+				).rejects.toMatchObject({
+					code: 64,
+					stderr: expect.stringContaining(`outside the selection: ${file}`),
+				})
+		} finally {
+			await scratch.destroy()
+		}
+	}, 60000)
 })
 
 describe('journey worker override', () => {
