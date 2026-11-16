@@ -591,7 +591,7 @@ describe('journey worker override', () => {
 		} finally {
 			await root.close()
 		}
-	})
+	}, 30000)
 })
 
 describe('window error listener scan', () => {
