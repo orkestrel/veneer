@@ -426,8 +426,8 @@ export function distributeSplitUnits(
 	})
 }
 
-/** Bounds the requested concurrency by the file population.
- * @remarks The default divisor reflects the 2026-11-08 app run: 4 processes peaked at 80.0% of 16 logical CPUs with 99.6 GiB free.
+/** Bounds the requested concurrency by the unit population.
+ * @remarks The population is the units the runner partitions, so a distributed file counts once per top-level group, not once per file. The default divisor reflects the 2026-11-08 app run: 4 processes peaked at 80.0% of 16 logical CPUs with 99.6 GiB free.
  * @example resolveSplitProcesses(20, 16) // 4
  */
 export function resolveSplitProcesses(

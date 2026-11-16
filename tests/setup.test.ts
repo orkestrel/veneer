@@ -1275,7 +1275,7 @@ describe('split runner', () => {
 						'--distribute',
 						'distribute/groups.test.ts',
 						'--processes',
-						'2',
+						'4',
 						'--json',
 					],
 					{ cwd: scratch.path, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
@@ -1320,12 +1320,14 @@ describe('split runner', () => {
 				['first case', 'row left', 'row right', 'top-level case', 'whole file'],
 				['first case', 'inserted case', 'row left', 'row right', 'top-level case', 'whole file'],
 			])
+			// Four processes are requested for two files: the whole-file runs stay at 2, and the
+			// distributed run sizes by its units, the file's three groups plus the whole file.
 			expect(runs.map((run) => run.summary)).toMatchObject([
 				{ units: 2, processes: 2, distributed: 0, passed: 5, failed: 0, skipped: 0 },
-				{ units: 2, processes: 2, distributed: 1, passed: 5, failed: 0, skipped: 0 },
+				{ units: 2, processes: 4, distributed: 1, passed: 5, failed: 0, skipped: 0 },
 				{ units: 2, processes: 2, distributed: 0, passed: 6, failed: 0, skipped: 0 },
 			])
-			expect(runs.map((run) => run.entries)).toEqual([1, 2, 1])
+			expect(runs.map((run) => run.entries)).toEqual([1, 3, 1])
 		} finally {
 			await scratch.destroy()
 		}

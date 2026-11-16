@@ -99,12 +99,13 @@ class SplitCommand {
 		const durations = existsSync(manifest)
 			? readSplitDurations(JSON.parse(readFileSync(manifest, 'utf8')))
 			: []
-		const processes = resolveSplitProcesses(units.length, availableParallelism(), options.processes)
-		const groups = partitionSplitUnits(
-			distributeSplitUnits(units, durations, hashes),
-			durations,
-			processes,
+		const distributed = distributeSplitUnits(units, durations, hashes)
+		const processes = resolveSplitProcesses(
+			distributed.length,
+			availableParallelism(),
+			options.processes,
 		)
+		const groups = partitionSplitUnits(distributed, durations, processes)
 		const patterns = buildSplitPatterns(groups)
 		removeTree(blobs)
 		removeTree(merged)
