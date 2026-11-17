@@ -265,7 +265,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 | Section | Weight | Gaps and work |
 | --- | --- | --- |
 | `reboot` | Sitting | Gap 30, shared with `display`; element defaults and the display collision. S8: stage B decision D-1 is ruled (§ State); prove a Bootstrap component class left out of the exclusion list reads red, failing first. Reviewed 2026-11-16 on current frames: "Looks good" |
-| `typography` | Sitting | Gap 31 closes on the recorded rule "author `text-body-secondary` on `blockquote-footer`", with its one case and guide sentence; keep gap 15 deferred |
+| `typography` | Sitting | Gap 31 closes on the recorded rule "author `text-body-secondary` on `blockquote-footer`", with its one case and guide sentence; keep gap 15 deferred. Reviewed 2026-11-16 on current frames: "Looks good"; gap 31 closed on the rule, and gap 15 stays deferred |
 | `keycaps` | Sitting | Element treatment |
 | `images`, `tables` | Checkpoint | Stock specimens |
 | `data-tables` | Sitting | Gap 67 in `@orkestrel/table` first, released and re-pinned; then gap 64: the `min-w-max` utility, mechanism proven here, closes at S15; then gap 78 (candidate C11). Gap 63 stays with `flush-controls`. Probe for gap 78: read the Resizer consumers for a column that must not grow, and count the key presses across a column at the default step. Outcome: `max` and `coarse` each need their own consumer, and the sitting builds no option without one; close gap 78 under D4 when neither has one The S11 probe of 2026-11-11 closed gap 78 (candidate C11) under D4: no consumer, idea 297. At 390 the Resizer moves no column in any of the four tables that render one, which this sitting reviews. |
