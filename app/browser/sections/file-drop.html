@@ -78,6 +78,58 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col-12 col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-attach-title">
+			<div class="card-body">
+				<form method="dialog">
+					<div
+						class="drop-zone rounded-3 p-3"
+						data-vn-intake="file-drop-attach-input"
+						data-vn-attach
+						data-vn-limit="5"
+					>
+						<label for="file-drop-attach-input" class="form-label fw-semibold mb-1"
+							>Attach files</label
+						>
+						<p id="file-drop-attach-help" class="small text-body-secondary mb-2">
+							Choose files more than once, or drop them here. PDF, PNG, JPEG, or plain text, up to 5
+							MiB each and 5 in all.
+						</p>
+						<input
+							id="file-drop-attach-input"
+							class="form-control"
+							type="file"
+							name="attachments"
+							accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain"
+							multiple
+							aria-describedby="file-drop-attach-help"
+						/>
+						<p id="file-drop-attach-list-title" class="small fw-semibold mt-3 mb-2">
+							Attached files
+						</p>
+						<ul class="list-group" data-vn-files aria-labelledby="file-drop-attach-list-title"></ul>
+					</div>
+					<output class="d-block small text-body-secondary mt-3" aria-label="Attachment status"
+						>No files attached.</output
+					>
+					<div class="d-flex flex-wrap gap-2 mt-3">
+						<button class="btn btn-primary" type="submit">Submit</button>
+						<button class="btn btn-outline-secondary" type="reset" data-vn-confirm>Reset</button>
+					</div>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="file-drop-attach-title" class="d-block fw-semibold">Attachments form</span>
+				<code>data-vn-attach</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Choose files twice and both visits stay in the list. The list always names the files the
+					form sends: remove one with its button, and Submit reads the form's own data. An intake
+					alone hands each batch to the page and leaves the input empty, so a native form would send
+					nothing.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-events-title">
 			<div class="card-body">
@@ -105,6 +157,16 @@
 							<td><code>files</code>, <code>by</code>, <code>issues</code></td>
 							<td>No</td>
 						</tr>
+						<tr>
+							<td><code>change.vn.attach</code></td>
+							<td><code>files</code></td>
+							<td>No</td>
+						</tr>
+						<tr>
+							<td><code>error.vn.attach</code></td>
+							<td><code>reason</code>, <code>files</code>, <code>error</code></td>
+							<td>No</td>
+						</tr>
 					</tbody>
 				</table>
 			</div>
@@ -112,7 +174,9 @@
 				<span id="file-drop-events-title" class="d-block fw-semibold">Events</span>
 				<span class="d-block text-body-secondary"
 					>A valid batch reports intake, which a handler can prevent, and then accept. A refused
-					batch reports refuse alone. The <code>by</code> value names the picker or the drop.</span
+					batch reports refuse alone. The <code>by</code> value names the picker or the drop. The
+					attachments form reports change after each committed list and error for a refused
+					one.</span
 				>
 			</figcaption>
 		</figure>
@@ -143,7 +207,7 @@
 						<tr>
 							<td><code>payload</code></td>
 							<td>
-								A dropped entry could not be read as a file. Choose files with Add files instead.
+								A dropped entry could not be read as a file. Choose files with CONTROL instead.
 							</td>
 						</tr>
 					</tbody>
@@ -154,7 +218,9 @@
 				<span class="d-block text-body-secondary"
 					>The input's <code>accept</code> list decides the format; a family token such as
 					<code>image/*</code> admits only a well-formed declared type. The size and count limits
-					come from the intake's options, and <code>multiple</code> left off allows one file.</span
+					come from the intake's options, and <code>multiple</code> left off allows one file.
+					CONTROL names the host's file control: Add files in the Drop area and Attach files in the
+					Attachments form.</span
 				>
 			</figcaption>
 		</figure>

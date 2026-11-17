@@ -414,6 +414,8 @@ const STATES: readonly string[] = Object.freeze([
 	'file-drop-over',
 	'file-drop-accepted',
 	'file-drop-refused',
+	'file-drop-attached',
+	'file-drop-submitted',
 	'stylesheets-rest',
 	'environments-rest',
 	'environments-reduced-motion',
@@ -3819,6 +3821,132 @@ describe('showcase journeys', () => {
 			await placeShowcaseCapture(PORTFOLIO, 'file-drop-refused', CAPTURE, figure)
 			placed.add('file-drop-refused')
 			JOURNAL.record('observe', 'File drop accessibility', describeTree(region))
+			proven.add('Journey')
+			proven.add('Refusal')
+		},
+	)
+
+	it(
+		'keeps attached files across two keyboard choices, removes one by keyboard, and submits and resets what the list shows',
+		buildCaptureTest(
+			{
+				states: ['file-drop-attached', 'file-drop-submitted'],
+				owner: resolveRegistryOwner(GROUPS, 'file-drop'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
+		async () => {
+			const long = 'harbor-master-clearance-certificate-for-the-northern-terminal-berth-seven.txt'
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('File drop')
+			const figure = requireValue(document.getElementById('file-drop-attach'))
+			const list = requireValue(figure.querySelector('ul[data-vn-files]'))
+			expect(readPerception('Attachment status')).toBe('No files attached.')
+			await chooseAccessible(
+				'Attach files',
+				[
+					{ name: 'manifest.txt', mime: 'text/plain', bytes: [77, 97, 110] },
+					{ name: 'label.pdf', mime: 'application/pdf', bytes: [37, 80, 68, 70] },
+				],
+				{ keyboard: true },
+			)
+			await waitForText(
+				'Attachments form keeps a keyboard choice',
+				() => readPerception('Attachment status'),
+				'2 files attached.',
+				{ exact: true },
+			)
+			// The second visit starts on the input the first one left focused and reaches it again by Tab.
+			await chooseAccessible('Attach files', [{ name: long, mime: 'text/plain', bytes: [66] }], {
+				keyboard: true,
+			})
+			await waitForText(
+				'Attachments form keeps both keyboard choices',
+				() => readPerception('Attachment status'),
+				'3 files attached.',
+				{ exact: true },
+			)
+			expect(
+				[...list.querySelectorAll<HTMLElement>(':scope > li')].map((row) => row.innerText.trim()),
+			).toStrictEqual(['manifest.txt', 'label.pdf', long])
+			// The long name wraps inside its row, so the page never scrolls sideways and no Remove button
+			// passes the figure's right edge.
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			const removers = [...list.querySelectorAll('button')]
+			expect(removers.map((button) => readName(button))).toStrictEqual([
+				'Remove manifest.txt',
+				'Remove label.pdf',
+				`Remove ${long}`,
+			])
+			const edge = figure.getBoundingClientRect().right
+			expect(
+				removers.filter((button) => button.getBoundingClientRect().right > edge),
+			).toStrictEqual([])
+			await parkPointer()
+			await placeShowcaseCapture(PORTFOLIO, 'file-drop-attached', CAPTURE, figure)
+			placed.add('file-drop-attached')
+			// Enter on a row's button removes that file and hands focus to the next row's button.
+			await traverseAccessible('Remove manifest.txt')
+			await pressKeys('{Enter}')
+			await waitForText(
+				'Attachments form removes a file by keyboard',
+				() => readPerception('Attachment status'),
+				'2 files attached.',
+				{ exact: true },
+			)
+			expect(
+				[...list.querySelectorAll<HTMLElement>(':scope > li')].map((row) => row.innerText.trim()),
+			).toStrictEqual(['label.pdf', long])
+			expect(readName(requireValue(readActiveElement()))).toBe('Remove label.pdf')
+			expect(readRefusal('button', 'Remove manifest.txt')).toBe(
+				'No interactive element has the accessible name "Remove manifest.txt"',
+			)
+			const submit = await traverseAccessible('Submit')
+			await pressKeys('{Enter}')
+			await waitForText(
+				'Attachments form submits what its list shows',
+				() => readPerception('Attachment status'),
+				`Submitted 2 files: label.pdf, ${long}.`,
+				{ exact: true },
+			)
+			expect(readActiveElement()).toBe(submit)
+			await placeShowcaseCapture(PORTFOLIO, 'file-drop-submitted', CAPTURE, figure)
+			placed.add('file-drop-submitted')
+			// Reset drops every attached file, so its first press arms it and names the loss.
+			const reset = await traverseAccessible('Reset')
+			await pressKeys('{Enter}')
+			await waitForText(
+				'Attachments form arms Reset on its first press',
+				() => readPerception('Attachment status'),
+				'Reset removes every attached file. Choose Confirm to reset.',
+				{ exact: true },
+			)
+			expect(reset.innerText.trim()).toBe('Confirm')
+			expect(readName(reset)).toBe('Confirm')
+			expect(list.children).toHaveLength(2)
+			await pressKeys('{Enter}')
+			await waitForText(
+				'Attachments form clears on Confirm',
+				() => readPerception('Attachment status'),
+				'No files attached.',
+				{ exact: true },
+			)
+			expect(list.children).toHaveLength(0)
+			// Focus stays on the disarmed Reset button, which reads Reset again.
+			expect(readActiveElement()).toBe(reset)
+			expect(readName(reset)).toBe('Reset')
+			await pressKeys('{Shift>}{Tab}{/Shift}')
+			expect(readActiveElement()).toBe(submit)
+			await pressKeys('{Enter}')
+			await waitForText(
+				'Attachments form submits no files after Reset',
+				() => readPerception('Attachment status'),
+				'Submitted no files.',
+				{ exact: true },
+			)
+			JOURNAL.record('observe', 'File drop attachments accessibility', describeTree(figure))
 			proven.add('Journey')
 			proven.add('Refusal')
 		},

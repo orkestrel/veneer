@@ -20,6 +20,7 @@ import {
 	readAttachMarkup,
 	readIntakeInput,
 	resolveCollaborator,
+	returnFocus,
 	writeAttachFiles,
 } from './helpers.js'
 import { isBrowserUList, isRealmElement } from './validators.js'
@@ -258,11 +259,13 @@ export class VeneerAttach implements VeneerAttachInterface {
 			)
 			return false
 		}
-		if (
-			removed !== undefined &&
-			this.#rows[removed]?.[1].contains(this.#element.ownerDocument.activeElement)
-		)
-			(this.#rows[removed + 1]?.[1].querySelector('button') ?? input).focus()
+		if (removed !== undefined) {
+			const row = this.#rows[removed]?.[1]
+			if (row?.contains(this.#element.ownerDocument.activeElement))
+				returnFocus(row, this.#rows[removed + 1]?.[1].querySelector('button') ?? undefined, {
+					fallback: [input],
+				})
+		}
 		this.#store(files)
 		return !this.destroyed
 	}

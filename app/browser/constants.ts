@@ -2625,7 +2625,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'file-drop',
 				title: 'File drop',
 				group: 'forms',
-				lead: 'A drop area that admits files by type, size, and count and reports each one it refuses.',
+				lead: 'A drop area that admits files by type, size, and count and reports each one it refuses, and a form that keeps attached files across picker visits.',
 				kind: 'native',
 			}),
 			Object.freeze({

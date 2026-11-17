@@ -490,6 +490,12 @@ describe('Attach', () => {
 			input.focus()
 			expect(attach.remove(requireValue(attach.files[0]))).toBe(true)
 			expect(document.activeElement).toBe(input)
+			// A programmatic removal while no control holds focus leaves focus where it was.
+			dispatchIntakeSelection(input, files)
+			input.blur()
+			expect(document.activeElement).toBe(document.body)
+			expect(attach.remove(requireValue(attach.files[0]))).toBe(true)
+			expect(document.activeElement).toBe(document.body)
 		} finally {
 			attach.destroy()
 			form.remove()

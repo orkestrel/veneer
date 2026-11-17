@@ -110,17 +110,22 @@ export function describeFileSize(size: number): string {
 /** Translates an intake issue into a plain-language refusal.
  * @param issue - Engine-owned validation issue.
  * @param files - Borrowed files aligned with issue indexes; empty when unreadable entries break correspondence.
+ * @param control - Name of the file control a payload refusal sends the person to. Default: `Add files`.
  * @returns A sentence naming the refused constraint.
  * @example
- * describeFileRefusal({ reason: 'count' }, []) // 'Choose up to 5 files per batch.'
+ * describeFileRefusal({ reason: 'payload' }, [], 'Attach files') // 'A dropped entry could not be read as a file. Choose files with Attach files instead.'
  */
-export function describeFileRefusal(issue: VeneerIntakeIssue, files: readonly File[]): string {
+export function describeFileRefusal(
+	issue: VeneerIntakeIssue,
+	files: readonly File[],
+	control = 'Add files',
+): string {
 	const file = issue.index === undefined ? undefined : files[issue.index]
 	const subject = file === undefined ? 'A file' : file.name
 	if (issue.reason === 'count') return 'Choose up to 5 files per batch.'
 	if (issue.reason === 'size') return `${subject} exceeds 5 MiB.`
 	if (issue.reason === 'format') return `${subject} must be PDF, PNG, JPEG, or plain text.`
-	return 'A dropped entry could not be read as a file. Choose files with Add files instead.'
+	return `A dropped entry could not be read as a file. Choose files with ${control} instead.`
 }
 
 /** Translates an intake issue into one row of a refusal list.
