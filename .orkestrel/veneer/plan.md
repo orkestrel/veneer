@@ -264,7 +264,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 
 | Section | Weight | Gaps and work |
 | --- | --- | --- |
-| `reboot` | Sitting | Gap 30, shared with `display`; element defaults and the display collision. S8: stage B decision D-1 is ruled (§ State); prove a Bootstrap component class left out of the exclusion list reads red, failing first |
+| `reboot` | Sitting | Gap 30, shared with `display`; element defaults and the display collision. S8: stage B decision D-1 is ruled (§ State); prove a Bootstrap component class left out of the exclusion list reads red, failing first. Reviewed 2026-11-16 on current frames: "Looks good" |
 | `typography` | Sitting | Gap 31 closes on the recorded rule "author `text-body-secondary` on `blockquote-footer`", with its one case and guide sentence; keep gap 15 deferred |
 | `keycaps` | Sitting | Element treatment |
 | `images`, `tables` | Checkpoint | Stock specimens |
