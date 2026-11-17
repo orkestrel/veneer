@@ -147,10 +147,10 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   4. Done 2026-11-16: P3 read and P3b merged. `test:setup:browser` runs through the split runner with `setupBrowser.test.ts` distributed by group at 4 processes, in 75.6 s against 216.0 s whole; the runner now sizes its process count from its units after distribution.
   5. Done 2026-11-16: `capture registry` refreshed 1,232 entries over the four variants at version 2; `capture frames` passed for `reference:utilities`, `reference:helpers`, `reference:layout`, `reference:content`, and `reference:forms`; and their `capture sheets` read every one of 352 frames current, with no warning or issue.
   6. Done 2026-11-16: S10 reviewed and closed at its group rung.
-  7. Build gap 63 to `designs/changed.md`, with the W1 rule in `@orkestrel/scaffold`'s `.claude/rules/styles.md`, and add the copier sheet reading.
+  7. Done 2026-11-16: gap 63 merged (`412e83b`): `data-vn-changed` on every changed control of a `VeneerForm`, the dashed warning flush edge that yields to focus, validation, read-only, and disabled, the Changed fields specimen saving on Enter, and the copier sheet reading. It closes at S15 with the Prices badge ruling.
   8. Build the `file-drop` Attachments form to `designs/attach.md`, with idea 291's `returnFocus` routing as its first commit; gap 75 closes at the `file-drop` sitting.
   9. Hold the S11 sittings.
-- Next: resume step 9: hold the S11 sittings in table order, starting with `reboot`, on the current `reference:content` and `reference:forms` frames. Gap 63 (step 7) is building, and the `file-drop` Attachments form (step 8, `designs/attach.md`) builds after gap 63 merges; merging either makes the frames `stale-shared`, so run `capture stale` and recapture the S11 groups before the next sitting that follows a merge.
+- Next: refresh `capture registry` and capture `reference:forms`, `examples:prices`, and `reference:customize:contrast` after gap 63's merge, then continue the S11 sittings (`form-controls` awaits the user's ruling; then `validation`). The `file-drop` Attachments form (step 8, `designs/attach.md`) builds now.
 
 ## Open decisions
 
