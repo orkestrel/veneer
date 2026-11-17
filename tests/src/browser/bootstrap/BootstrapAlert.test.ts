@@ -1,4 +1,5 @@
 import { compareAlert, compareAlertErrors } from '../../../setupBrowser.js'
+import type { OracleStep } from '../../../setupBrowser.js'
 import {
 	createBootstrapPlugins,
 	createBootstrapAlertPlugin,
@@ -245,6 +246,129 @@ describe('Alert', () => {
 		)
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
 	})
+	it.each([
+		['area', '<area href="#alert" alt="Dismiss" data-bs-dismiss="alert">', true],
+		['a', '<a href="#alert" data-bs-dismiss="alert">Dismiss</a>', true],
+		['button', '<button type="button" data-bs-dismiss="alert">Dismiss</button>', false],
+	] as const)(
+		'matches the click prevention of a %s dismiss trigger',
+		async (_tag, trigger, prevents) => {
+			const root = render(
+				`<div id="alert" class="alert alert-warning show">Message${trigger}</div>`,
+			)
+			root.id = 'fixture'
+			const oracle = await createOracle({ plugin: 'Alert', markup: root.outerHTML })
+			document.body.append(root)
+			const scope = createVeneer(root, { plugins: [createBootstrapAlertPlugin()] })
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			try {
+				const steps: readonly OracleStep[] = [
+					{
+						action: 'click',
+						selector: '[data-bs-dismiss]',
+						host: '#alert',
+						until: 'closed.bs.alert',
+					},
+				]
+				const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+				const actual = await runSteps({ root, call() {} }, steps)
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				for (const transcript of [expected, actual])
+					expect(transcript[0]?.readings).toContainEqual({
+						path: '$',
+						property: 'prevented',
+						value: String(prevents),
+					})
+				expect(expectedRoot.querySelector('#alert')).toBeNull()
+				expect(root.querySelector('#alert')).toBeNull()
+			} finally {
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
+	it.each([
+		[
+			'an anchor with the disabled class',
+			'<a href="#alert" class="disabled" data-bs-dismiss="alert">Dismiss</a>',
+			true,
+			false,
+		],
+		[
+			'an area with the disabled class',
+			'<area href="#alert" alt="Dismiss" class="disabled" data-bs-dismiss="alert">',
+			true,
+			false,
+		],
+		[
+			'a button with the disabled class',
+			'<button type="button" class="disabled" data-bs-dismiss="alert">Dismiss</button>',
+			false,
+			false,
+		],
+		[
+			'a button with the disabled attribute',
+			'<button type="button" disabled data-bs-dismiss="alert">Dismiss</button>',
+			false,
+			false,
+		],
+		[
+			'a span with the disabled attribute',
+			'<span disabled data-bs-dismiss="alert">Dismiss</span>',
+			false,
+			false,
+		],
+		[
+			'a span with disabled set to false',
+			'<span disabled="false" data-bs-dismiss="alert">Dismiss</span>',
+			false,
+			true,
+		],
+		['an enabled anchor', '<a href="#alert" data-bs-dismiss="alert">Dismiss</a>', true, true],
+	] as const)(
+		'matches the refusal of %s as a dismiss trigger',
+		async (_shape, trigger, prevents, dismisses) => {
+			const root = render(
+				`<div id="alert" class="alert alert-warning show">Message${trigger}</div>`,
+			)
+			root.id = 'fixture'
+			const oracle = await createOracle({ plugin: 'Alert', markup: root.outerHTML })
+			document.body.append(root)
+			const scope = createVeneer(root, { plugins: [createBootstrapAlertPlugin()] })
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			try {
+				const steps: readonly OracleStep[] = [
+					dismisses
+						? {
+								action: 'click',
+								selector: '[data-bs-dismiss]',
+								host: '#alert',
+								until: 'closed.bs.alert',
+							}
+						: { action: 'click', selector: '[data-bs-dismiss]' },
+				]
+				const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+				const actual = await runSteps({ root, call() {} }, steps)
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				for (const transcript of [expected, actual])
+					expect(transcript[0]?.readings).toContainEqual({
+						path: '$',
+						property: 'prevented',
+						value: String(prevents),
+					})
+				// Control: the compared refusal leaves the alert shown in both realms, and an enabled trigger removes it.
+				for (const container of [expectedRoot, root])
+					expect(container.querySelector('#alert')?.classList.contains('show') ?? false).toBe(
+						!dismisses,
+					)
+			} finally {
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
 	it('matches reduced motion emulated by transition none', async () => {
 		const result = await compareAlert(
 			ledger,

@@ -799,12 +799,18 @@ describe('Scrollspy oracle', () => {
 		}
 	})
 
-	it.each(['plain', 'encoded', 'viewport', 'area'])(
+	it.each(['plain', 'encoded', 'viewport', 'area', 'nested'])(
 		'matches smooth click interception and settled position for %s',
 		async (scenario) => {
 			const viewport = scenario === 'viewport'
+			// A click on an icon inside the link names the icon as its target, so no section is read.
+			const nested = scenario === 'nested'
 			const fixture = buildScrollspy(viewport, scenario === 'area')
 			fixture.spy.setAttribute('data-bs-smooth-scroll', 'true')
+			if (nested)
+				requireValue(fixture.navigation.querySelector('#second-link')).append(
+					build('span', { attributes: { id: 'second-icon' }, text: '>' }),
+				)
 			const oracle = await createOracle({
 				plugin: 'ScrollSpy',
 				markup: fixture.element.outerHTML,
@@ -839,12 +845,29 @@ describe('Scrollspy oracle', () => {
 					}
 					transcripts.push(
 						await recordTranscript(root, async (checkpoint) => {
-							const ended = waitForEvent<readonly [Event]>((listener) => {
-								const host = viewport ? root.ownerDocument : spy
-								host.addEventListener('scrollend', listener)
-								return () => host.removeEventListener('scrollend', listener)
-							}, 'smooth scroll completion')
-							const prevented = !link.dispatchEvent(createPointerEvent('click'))
+							// A nested click starts no scroll, so it has no completion to await.
+							const ended = nested
+								? undefined
+								: waitForEvent<readonly [Event]>((listener) => {
+										const host = viewport ? root.ownerDocument : spy
+										host.addEventListener('scrollend', listener)
+										return () => host.removeEventListener('scrollend', listener)
+									}, 'smooth scroll completion')
+							// An unintercepted click would navigate the page, so read the interception, then cancel it.
+							const seen = createRecorder<readonly [boolean]>()
+							if (nested)
+								root.addEventListener(
+									'click',
+									(event) => {
+										seen.handler(event.defaultPrevented)
+										event.preventDefault()
+									},
+									{ once: true },
+								)
+							const dispatched = !requireValue(
+								nested ? link.querySelector('#second-icon') : link,
+							).dispatchEvent(createPointerEvent('click'))
+							const prevented = nested ? requireValue(seen.calls[0])[0] : dispatched
 							await ended
 							await settleScrollspy(spy)
 							checkpoint('scrollspy:smooth', [
@@ -865,20 +888,29 @@ describe('Scrollspy oracle', () => {
 				const expected = requireValue(transcripts[0])
 				const actual = requireValue(transcripts[1])
 				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
-				expect(component.current?.id).toBe(scenario === 'encoded' ? 'last-link' : 'second-link')
-				expect(actual[0]?.readings).toContainEqual({
-					path: '$',
-					property: 'prevented',
-					value: 'true',
-				})
+				expect(component.current?.id).toBe(
+					nested ? 'first-link' : scenario === 'encoded' ? 'last-link' : 'second-link',
+				)
+				for (const transcript of [expected, actual])
+					expect(transcript[0]?.readings).toContainEqual({
+						path: '$',
+						property: 'prevented',
+						value: String(!nested),
+					})
+				// The transcript records a scroll only where it moved, so a nested click leaves none.
 				expect(
 					actual[0]?.readings.some(
 						(reading) =>
 							reading.property === 'scroll' &&
 							reading.value === `${viewport ? 1200 : scenario === 'encoded' ? 800 : 400},0`,
 					),
-				).toBe(true)
-				for (const property of ['prevented', 'scroll']) {
+				).toBe(!nested)
+				expect(
+					[expectedRoot, fixture.element]
+						.filter(() => nested)
+						.map((root) => requireValue(root.querySelector<HTMLElement>('#spy')).scrollTop),
+				).toEqual(nested ? [0, 0] : [])
+				for (const property of nested ? ['prevented'] : ['prevented', 'scroll']) {
 					const corrupted = actual.map((entry) => ({
 						...entry,
 						readings: entry.readings.filter((reading) => reading.property !== property),
