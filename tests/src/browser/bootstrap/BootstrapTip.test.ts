@@ -3727,11 +3727,12 @@ describe('Tip option and trigger oracle', () => {
 				const native = host === root
 				root.style.visibility = native ? 'visible' : 'hidden'
 				// The recorder reads no shadow tree, so a shadowed trigger is read through the checkpoint's own readings.
-				const scope: ParentNode & EventTarget =
+				const shadow =
 					row.shape === 'shadow'
 						? requireValue(host.querySelector('#shadow-host')).attachShadow({ mode: 'open' })
-						: host
-				if (scope instanceof ShadowRoot) scope.innerHTML = triggerMarkup
+						: undefined
+				if (shadow) shadow.innerHTML = triggerMarkup
+				const scope = shadow ?? host
 				const target = requireValue(scope.querySelector<HTMLElement>(`#${fixture.element.id}`))
 				const controller = new AbortController()
 				const shown = createRecorder<readonly [Event]>()
@@ -3824,7 +3825,11 @@ describe('Tip option and trigger oracle', () => {
 							} else if (row.gesture === 'click') target.dispatchEvent(createPointerEvent('click'))
 							else if (native) component?.hide()
 							else oracle.call(target, 'hide')
-							if (row.delayed) checkpoint('leaving')
+							// The shared hide delay of 30 ms outlasts this window, so the tip is still shown at it.
+							if (row.delayed) {
+								await waitForDelay(10)
+								checkpoint('leaving')
+							}
 							if (row.opens)
 								await waitForCondition(
 									'tip removed',
