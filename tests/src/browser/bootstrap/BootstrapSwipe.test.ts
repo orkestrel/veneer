@@ -119,8 +119,6 @@ describe('Swipe', () => {
 	it.each([
 		['touch', 40, false],
 		['touch', 41, true],
-		['pen', -41, true],
-		['mouse', 80, false],
 	] as const)(
 		'recognizes %s displacement %s with a strict threshold',
 		async (pointerType, distance, accepted) => {
@@ -151,6 +149,69 @@ describe('Swipe', () => {
 				expect(calls.count).toBe(accepted ? 2 : 1)
 			} finally {
 				swipe.destroy()
+				await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+			}
+		},
+	)
+	it.each([
+		['pen', -41],
+		['pen', 41],
+		['mouse', 80],
+		['mouse', -80],
+	] as const)(
+		'matches Bootstrap pointer recognition for %s displacement %s',
+		async (pointerType, distance) => {
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+			const host = build('div', { attributes: { id: 'swipe' } })
+			const oracle = await createHelperOracle(host.outerHTML)
+			const expectedHost = requireValue(oracle.root.querySelector<HTMLElement>('#swipe'))
+			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+			document.body.append(host)
+			try {
+				for (const element of [expectedHost, host]) {
+					const calls = createRecorder<readonly [string]>()
+					const teardown = createTeardown()
+					try {
+						transcripts.push(
+							await recordTranscript(element, (checkpoint) => {
+								if (element === expectedHost)
+									oracle.helper('swipe', [
+										element,
+										{
+											leftCallback: () => calls.handler('left'),
+											rightCallback: () => calls.handler('right'),
+											endCallback: () => calls.handler('end'),
+										},
+									])
+								else {
+									const swipe = new BootstrapSwipe(element, {
+										left: () => calls.handler('left'),
+										right: () => calls.handler('right'),
+										end: () => calls.handler('end'),
+									})
+									teardown.add(() => swipe.destroy())
+								}
+								element.dispatchEvent(
+									createPointerEvent('pointerdown', { pointerType, clientX: 100 }),
+								)
+								element.dispatchEvent(
+									createPointerEvent('pointerup', { pointerType, clientX: 100 + distance }),
+								)
+								checkpoint('swipe-recognition', [
+									{ path: '$', property: 'calls', value: JSON.stringify(calls.calls) },
+								])
+							}),
+						)
+					} finally {
+						await teardown.destroy()
+					}
+				}
+				expect(
+					compareTranscripts(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
+				).toEqual({ differences: [], unused: [] })
+			} finally {
+				oracle.destroy()
+				host.remove()
 				await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 			}
 		},
