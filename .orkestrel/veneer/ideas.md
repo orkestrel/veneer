@@ -540,12 +540,15 @@ The `planner`'s ruling of 2026-11-11 (`.orkestrel/veneer/plan.md` § State) reco
 | 400 | Show a refused clone in the Toaster specimen. | the Wave 1 readiness ruling of 2026-11-17 (`.orkestrel/veneer/designs/s12.md` § Sitting order). | scoped-out | The prevented `admit` shows refusal; the engine proves the clone. | A consumer surfaces a clone refusal. | `toast-queue`, S12 |
 | 401 | Register a state for the Scrollspy Nav pills figure. | the Wave 1 readiness ruling of 2026-11-17 (`.orkestrel/veneer/designs/s12.md` § Sitting order). | deferred | The whole-section frame shows it. | A sitting flags the pills figure. | `scrollspy`, S12 |
 
-## S12 Wave 1 sittings of 2026-11-17
+## S12 Wave 1 sittings and rulings of 2026-11-17
 
 | Idea | Subject | Source | Status | Reason | Reopen when | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
 | 402 | Show stock-specimen sections outside the reference root's `contrast-outline` scope. | the stock checkpoint of 2026-11-17, ruled by the `planner` (`.orkestrel/veneer/plan.md` § S12). | follow-up | `createShell` opts the reference root into `contrast-outline` (`app/browser/factories.ts`), so outline buttons in a section the plan calls stock draw the opt-in ink, not Bootstrap's; `button-group` is the visible case. | The `buttons` sitting, which wraps the stock figures in `contrast-none` or records the scoped fidelity line. | `button-group`, `buttons`, S12 |
 | 403 | Compose the `card` overlay and bottom-image figures at 1280. | the stock checkpoint of 2026-11-17, ruled by the `planner` (`.orkestrel/veneer/plan.md` § S12). | deferred | The two images run the full figure width and dominate the page at light and dark 1280; this is stock behavior and composition only, and the 390 frame is fine. | The `card` section next changes, as under idea 83. | `card`, S12 |
+| 404 | Correct `plan.md` § S12's `scrollspy` row, which reads the `event.target` oracle row as held in `scrollspy:smooth`. | the Wave 1 oracle ruling of 2026-11-17 (`.orkestrel/veneer/designs/s12.md` § Sitting order). | follow-up | The checkpoint holds only the direct-target read (audit row S05). | `wave1-oracle` lands S05's nested-child read; correct the wording then. | `scrollspy`, S12 |
+| 405 | Compare Collapse's `toggle()` method on a live instance against Bootstrap's. | the Wave 1 oracle ruling of 2026-11-17 (`.orkestrel/veneer/designs/s12.md` § Sitting order). | deferred | Proved through the click route; the audit marks C06 `proved`. | A Collapse method defect appears, or the `collapse` sitting asks. | `collapse`, S12 |
+| 406 | Rule T54, T55, and T56 per row when `wave1-oracle-tip` reads them red. | the Wave 1 oracle ruling of 2026-11-17 (`.orkestrel/veneer/designs/s12.md` § Sitting order). | conditional | Each may show a real difference: `isConnected` against `findShadowRoot`, fixed positioning under a scroller, and the inline anchor box. | `wave1-oracle-tip` reports a red row; rule a departure row or a defect for it. | `tooltips`, `popovers`, S12 |
 
 ## Engine alternatives
 
