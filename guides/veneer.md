@@ -3960,7 +3960,7 @@ the browser's own menu and opens the Dropdown anchored on its toggle, where the 
 places it; F10 alone opens nothing. A disabled toggle leaves the browser's own menu. The origin is
 the element inside the target that held focus at the request, or else the target. A target that
 holds the toggle or the menu also hears requests from inside them, and such a request keeps the
-open menu's origin, as the
+open menu's origin, or takes the target while the menu is closed, as the
 `keeps the session origin when a target that holds its toggle and menu is invoked again from inside the open menu`
 case reads. Chromium reports
 a key request with `button` −1 and a secondary click with `button` 2. After a key request focus
