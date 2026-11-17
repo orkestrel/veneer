@@ -40,12 +40,14 @@ describe('body scrollbar lock', () => {
 	it('matches Bootstrap full-width checks after hiding overflow', async () => {
 		const markup = `<style>
 body { min-height: 2600px; padding-right: 3px }
-.fixed-top, .sticky-top { padding-right: 7px; margin-right: 9px }
+.fixed-top, .fixed-bottom, .is-fixed, .sticky-top { padding-right: 7px; margin-right: 9px }
 </style>
 <div id="fixed" class="fixed-top" style="width:calc(100vw - 5px)">Fixed</div>
 <div id="sticky" class="sticky-top" style="width:calc(100vw - 5px)">Sticky</div>
 <div id="full-fixed" class="fixed-top" style="width:100vw">Full fixed</div>
-<div id="full-sticky" class="sticky-top" style="width:100vw">Full sticky</div>`
+<div id="full-sticky" class="sticky-top" style="width:100vw">Full sticky</div>
+<div id="full-bottom" class="fixed-bottom" style="width:100vw">Full bottom</div>
+<div id="full-flagged" class="is-fixed" style="width:100vw">Full flagged</div>`
 		const oracle = await createHelperOracle(markup)
 		const engine = await createOracle({ plugin: 'Modal', markup })
 		const lock = new BootstrapLock(engine.document)
@@ -57,13 +59,48 @@ body { min-height: 2600px; padding-right: 3px }
 			scrollbar.call('hide')
 			lock.acquire()
 			expect(scrollbar.call('getWidth')).toBe(0)
+			// `readLockStyles` reads `.fixed-top` and `.sticky-top` only, so the other two fixed-content selectors are read here.
+			const [expectedExtras, actualExtras] = [oracle.document, engine.document].map((document) =>
+				['full-bottom', 'full-flagged'].flatMap((id) => {
+					const element = requireValue(document.getElementById(id))
+					return [
+						{ path: id, property: 'padding-right.inline', value: element.style.paddingRight },
+						{
+							path: id,
+							property: 'padding-right.computed',
+							value: requireValue(document.defaultView)
+								.getComputedStyle(element)
+								.getPropertyValue('padding-right'),
+						},
+						{
+							path: id,
+							property: 'data-bs-padding-right',
+							value: element.getAttribute('data-bs-padding-right') ?? undefined,
+						},
+					]
+				}),
+			)
 			expect(
 				compareTranscripts(
-					[{ label: 'locked', readings: readLockStyles(oracle.document) }],
-					[{ label: 'locked', readings: readLockStyles(engine.document) }],
+					[
+						{
+							label: 'locked',
+							readings: [...readLockStyles(oracle.document), ...requireValue(expectedExtras)],
+						},
+					],
+					[
+						{
+							label: 'locked',
+							readings: [...readLockStyles(engine.document), ...requireValue(actualExtras)],
+						},
+					],
 					[],
 				),
 			).toEqual({ differences: [], unused: [] })
+			for (const id of ['full-bottom', 'full-flagged'])
+				expect(requireValue(engine.document.getElementById(id)).style.paddingRight).toBe(
+					`${7 + width}px`,
+				)
 			for (const id of ['fixed', 'sticky']) {
 				const element = requireValue(engine.document.getElementById(id))
 				expect(element.style.paddingRight).toBe('')

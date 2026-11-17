@@ -827,6 +827,8 @@ describe('modal', () => {
 		'saved overflow',
 		'fixed and sticky',
 		'destroy opening',
+		'destroy hidden',
+		'destroy shown',
 		'trap',
 	])('matches Bootstrap for %s', async (scenario) => {
 		const fixture = buildModal({ fade: scenario !== 'methods' })
@@ -900,9 +902,16 @@ describe('modal', () => {
 				{ action: 'click', selector: '#next', until: 'shown.bs.modal' },
 				{ action: 'call', selector: '#sibling', method: 'hide', until: 'hidden.bs.modal' },
 			)
-		else if (scenario === 'destroy opening')
+		else if (
+			scenario === 'destroy opening' ||
+			scenario === 'destroy hidden' ||
+			scenario === 'destroy shown'
+		) {
+			// A settled modal is hidden through its own transition before the hidden scenario destroys it.
+			if (scenario === 'destroy hidden')
+				steps.push({ action: 'call', selector: '#modal', method: 'hide', until: 'hidden.bs.modal' })
 			steps.push({ action: 'call', selector: '#modal', method: 'dispose' })
-		else if (scenario !== 'show veto')
+		} else if (scenario !== 'show veto')
 			steps.push({
 				action: 'call',
 				selector: '#modal',
