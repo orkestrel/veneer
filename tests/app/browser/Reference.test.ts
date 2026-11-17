@@ -14,6 +14,7 @@ import {
 	createVeneerWakePlugin,
 	createVeneerFullscreen,
 	createVeneerFormPlugin,
+	createVeneerIntake,
 	VENEER_LISTBOX_SETTLE,
 	VENEER_SPLITTER_EVENTS,
 	Veneer,
@@ -2482,9 +2483,131 @@ describe('reference foundations', () => {
 			const field = requireValue(bare.querySelector('input'))
 			if (!(field instanceof HTMLInputElement)) throw new Error('Missing native input')
 			dispatchIntakeSelection(field, [manifest])
-			expect([...bare.querySelectorAll('ul')].map((list) => list.textContent.trim())).toStrictEqual(
-				['None yet', 'None yet'],
-			)
+			expect(
+				[...bare.querySelectorAll('figure[aria-labelledby="file-drop-area-title"] ul')].map(
+					(list) => list.textContent.trim(),
+				),
+			).toStrictEqual(['None yet', 'None yet'])
+		} finally {
+			bare.remove()
+		}
+	})
+
+	it('keeps attached files across picker visits in the Attachments form, words each refusal, and submits and resets what its list shows', async () => {
+		await buildShowcase()
+		await clickContents('File drop')
+		const input = requireValue(document.getElementById('file-drop-attach-input'))
+		if (!(input instanceof HTMLInputElement) || input.form === null)
+			throw new Error('Missing attachments input')
+		const form = input.form
+		const list = requireValue(form.querySelector('ul[data-vn-files]'))
+		const manifest = new File(['manifest'], 'manifest.txt', { type: 'text/plain' })
+		const label = new File([new Uint8Array(2048)], 'label.pdf', { type: 'application/pdf' })
+		const packing = new File(['packing'], 'packing.txt', { type: 'text/plain' })
+		expect(readPerception('Attachment status')).toBe('No files attached.')
+		// P1: two visits keep every file, in order, and Submit reads the form's own data.
+		dispatchIntakeSelection(input, [manifest, label])
+		expect(readPerception('Attachment status')).toBe('2 files attached.')
+		dispatchIntakeSelection(input, [packing])
+		expect([...list.children].map((row) => row.textContent.trim())).toStrictEqual([
+			'manifest.txt',
+			'label.pdf',
+			'packing.txt',
+		])
+		expect(readPerception('Attachment status')).toBe('3 files attached.')
+		await clickAccessible('button', 'Submit')
+		expect(readPerception('Attachment status')).toBe(
+			'Submitted 3 files: manifest.txt, label.pdf, packing.txt.',
+		)
+		// P3: a refused visit and a visit past the limit each word the refusal and change nothing.
+		dispatchIntakeSelection(input, [
+			new File(['program'], 'unaccepted.exe', { type: 'application/octet-stream' }),
+		])
+		expect(readPerception('Attachment status')).toBe(
+			'Nothing attached. unaccepted.exe must be PDF, PNG, JPEG, or plain text.',
+		)
+		expect([...list.children].map((row) => row.textContent.trim())).toStrictEqual([
+			'manifest.txt',
+			'label.pdf',
+			'packing.txt',
+		])
+		expect(
+			new FormData(form)
+				.getAll('attachments')
+				.flatMap((entry) => (entry instanceof File && entry.name !== '' ? [entry.name] : [])),
+		).toStrictEqual(['manifest.txt', 'label.pdf', 'packing.txt'])
+		dispatchIntakeSelection(
+			input,
+			['crew.txt', 'route.txt', 'berth.txt'].map(
+				(name) => new File([name], name, { type: 'text/plain' }),
+			),
+		)
+		expect(readPerception('Attachment status')).toBe(
+			'Nothing attached. This form holds up to 5 files; remove one to attach another.',
+		)
+		expect([...list.children].map((row) => row.textContent.trim())).toStrictEqual([
+			'manifest.txt',
+			'label.pdf',
+			'packing.txt',
+		])
+		expect(
+			new FormData(form)
+				.getAll('attachments')
+				.flatMap((entry) => (entry instanceof File && entry.name !== '' ? [entry.name] : [])),
+		).toStrictEqual(['manifest.txt', 'label.pdf', 'packing.txt'])
+		// P4: a row's button removes its file from the next submission, and Reset clears on Confirm.
+		await clickAccessible('button', 'Remove label.pdf')
+		expect([...list.children].map((row) => row.textContent.trim())).toStrictEqual([
+			'manifest.txt',
+			'packing.txt',
+		])
+		expect(readPerception('Attachment status')).toBe('2 files attached.')
+		await clickAccessible('button', 'Submit')
+		expect(readPerception('Attachment status')).toBe(
+			'Submitted 2 files: manifest.txt, packing.txt.',
+		)
+		const reset = requireValue(form.querySelector('button[type="reset"]'))
+		await clickAccessible('button', 'Reset')
+		expect(reset.hasAttribute('data-vn-armed')).toBe(true)
+		expect(readPerception('Attachment status')).toBe(
+			'Reset removes every attached file. Choose Confirm to reset.',
+		)
+		expect(input.files).toHaveLength(2)
+		expect(list.children).toHaveLength(2)
+		await clickAccessible('button', 'Confirm')
+		await waitForCondition(
+			'Reset clears the attached files',
+			() => list.children.length === 0 && input.files?.length === 0,
+		)
+		expect(readPerception('Attachment status')).toBe('No files attached.')
+		await clickAccessible('button', 'Submit')
+		expect(readPerception('Attachment status')).toBe('Submitted no files.')
+		// P2, control: an intake alone empties its picker after an accepted visit, so the form sends no
+		// named file, and with no engine a second visit replaces the first.
+		const bare = render(requireValue(FRAGMENTS['file-drop']))
+		const accepts = createRecorder<readonly [Event]>()
+		try {
+			const field = requireValue(bare.querySelector('#file-drop-attach-input'))
+			const host = requireValue(field.closest<HTMLElement>('[data-vn-attach]'))
+			if (!(field instanceof HTMLInputElement) || field.form === null)
+				throw new Error('Missing control input')
+			host.removeAttribute('data-vn-attach')
+			const intake = createVeneerIntake(host, field, { on: { accept: accepts.handler } })
+			try {
+				dispatchIntakeSelection(field, [manifest])
+				expect(accepts.count).toBe(1)
+				expect(field.files).toHaveLength(0)
+				expect(
+					new FormData(field.form)
+						.getAll('attachments')
+						.flatMap((entry) => (entry instanceof File && entry.name !== '' ? [entry.name] : [])),
+				).toStrictEqual([])
+			} finally {
+				intake.destroy()
+			}
+			dispatchIntakeSelection(field, [manifest, label])
+			dispatchIntakeSelection(field, [packing])
+			expect(Array.from(field.files ?? [], ({ name }) => name)).toStrictEqual(['packing.txt'])
 		} finally {
 			bare.remove()
 		}

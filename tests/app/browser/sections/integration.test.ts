@@ -35,6 +35,7 @@ import {
 	traverseAccessible,
 } from '@orkestrel/test/browser'
 import {
+	VENEER_ATTACH_EVENTS,
 	VENEER_INTAKE_EVENTS,
 	VENEER_SPLITTER_EVENTS,
 	UNDECLARED_CLASS_NAMES,
@@ -841,7 +842,12 @@ describe('reference foundations', () => {
 
 	it.each([
 		['Splitter', 'splitter', '#splitter-events', VENEER_SPLITTER_EVENTS],
-		['File drop', 'file-drop', '#file-drop-events', VENEER_INTAKE_EVENTS],
+		[
+			'File drop',
+			'file-drop',
+			'#file-drop-events',
+			{ ...VENEER_INTAKE_EVENTS, ...VENEER_ATTACH_EVENTS },
+		],
 	] as const)('lists every %s event in the order of its map', (_title, id, selector, events) => {
 		const element = readSection(id, createSection, SECTIONS, FAMILIES)
 		const rows = readTableCells(element, selector)

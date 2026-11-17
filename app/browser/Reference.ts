@@ -35,8 +35,10 @@ import {
 	createBootstrapScrollspyPlugin,
 	createVeneerTreePlugin,
 	createBootstrapScrollspy,
+	createVeneerAttachPlugin,
 	createVeneerIntakePlugin,
 	createVeneerSplitterPlugin,
+	readAttachMarkup,
 	VENEER_SPLITTER_EVENTS,
 	createBootstrapDropdown,
 	createBootstrapModal,
@@ -202,6 +204,28 @@ export class Reference {
 						refuse: (event) => {
 							if (event.target instanceof HTMLElement)
 								this.#settle(event.target, event.detail, event.detail.issues)
+						},
+					},
+				}),
+				// The Attachments form's status sits beside its host, so each hook writes to its form's output.
+				createVeneerAttachPlugin({
+					on: {
+						change: (event) => {
+							const output =
+								event.target instanceof HTMLElement
+									? event.target.closest('form')?.querySelector('output')
+									: undefined
+							if (output !== null && output !== undefined)
+								this.#attached(output, event.detail.files.length)
+						},
+						error: (event) => {
+							const host = event.target instanceof HTMLElement ? event.target : undefined
+							const output = host?.closest('form')?.querySelector('output')
+							if (host === undefined || output === null || output === undefined) return
+							output.value =
+								event.detail.reason === 'limit'
+									? `Nothing attached. This form holds up to ${readAttachMarkup(host).limit} files; remove one to attach another.`
+									: 'Nothing changed. The browser refused the new file list.'
 						},
 					},
 				}),
@@ -738,6 +762,41 @@ export class Reference {
 				lifetime.signal.addEventListener('abort', () => modal.destroy(), { once: true })
 			}
 		}
+		// The Attachments form's Submit reads the form's own data, so it names exactly the files the
+		// form sends. An empty file input sends one unnamed entry, which names no file.
+		for (const form of root.querySelectorAll<HTMLFormElement>('#file-drop form')) {
+			const input = form.querySelector<HTMLInputElement>('input[type="file"]')
+			const output = form.querySelector('output')
+			const reset = form.querySelector<HTMLButtonElement>('button[type="reset"]')
+			if (input === null || output === null || reset === null) continue
+			form.addEventListener(
+				'submit',
+				() => {
+					const names = new FormData(form)
+						.getAll(input.name)
+						.flatMap((entry) => (entry instanceof File && entry.name !== '' ? [entry.name] : []))
+					output.value =
+						names.length === 0
+							? 'Submitted no files.'
+							: `Submitted ${names.length} ${names.length === 1 ? 'file' : 'files'}: ${names.join(', ')}.`
+				},
+				{ signal: lifetime.signal },
+			)
+			// Reset drops every attached file, so it arms while the input holds one.
+			const warning = 'Reset removes every attached file. Choose Confirm to reset.'
+			const confirm = createVeneerConfirm(reset, {
+				when: () => (input.files?.length ?? 0) > 0,
+				on: {
+					arm: () => {
+						output.value = warning
+					},
+					disarm: () => {
+						if (output.value === warning) this.#attached(output, input.files?.length ?? 0)
+					},
+				},
+			})
+			lifetime.signal.addEventListener('abort', () => confirm.destroy(), { once: true })
+		}
 		lifetime.signal.addEventListener('abort', () => createVeneer(root).destroy(), {
 			once: true,
 		})
@@ -758,7 +817,8 @@ export class Reference {
 		}
 	}
 
-	/** Reports one batch a reference intake settled: its status, then its files or its reasons.
+	/** Reports one batch a reference intake settled: its status, then its files or its reasons. An
+	 * Attachments form host reports only a refusal, in its form's status.
 	 * @param host - The intake host that reported the batch.
 	 * @param batch - The batch's files and the path they arrived by.
 	 * @param issues - The refusal's issues; absent for an accepted batch.
@@ -769,6 +829,23 @@ export class Reference {
 		issues?: readonly VeneerIntakeIssue[],
 	): void {
 		const document = host.ownerDocument
+		// An unreadable dropped entry breaks the match between issue indexes and files, so no reason
+		// names a file then.
+		const files = issues?.some((issue) => issue.reason === 'payload' && issue.index !== undefined)
+			? []
+			: batch.files
+		// The Attachments form reports a refused batch in its own status; its change hook reports an
+		// accepted one.
+		const form = host.closest('#file-drop form')
+		if (form !== null) {
+			const output = form.querySelector('output')
+			if (output !== null && issues !== undefined)
+				output.value = [
+					'Nothing attached.',
+					...issues.map((issue) => describeFileRefusal(issue, files)),
+				].join(' ')
+			return
+		}
 		const status = host.querySelector('output')
 		const accepted = host.querySelector('#file-drop-accepted')
 		const refused = host.querySelector('#file-drop-refused')
@@ -779,11 +856,6 @@ export class Reference {
 			issues === undefined
 				? `${count} ${count === 1 ? 'file' : 'files'} accepted from ${source}.`
 				: `No files accepted from ${source}.`
-		// An unreadable dropped entry breaks the match between issue indexes and files, so no reason
-		// names a file then.
-		const files = issues?.some((issue) => issue.reason === 'payload' && issue.index !== undefined)
-			? []
-			: batch.files
 		const rows =
 			issues === undefined
 				? batch.files.map((file) => {
@@ -884,6 +956,12 @@ export class Reference {
 		}
 		this.#lifetime.abort()
 		this.#cycling.clear()
+	}
+
+	// Writes the Attachments form's count sentence: how many files its list and its input hold.
+	#attached(output: HTMLOutputElement, count: number): void {
+		output.value =
+			count === 0 ? 'No files attached.' : `${count} ${count === 1 ? 'file' : 'files'} attached.`
 	}
 
 	// Counts one more event for the host and answers how many it has now seen.
