@@ -1,12 +1,13 @@
 import { build, createKeyboardEvent, render } from '@orkestrel/test/browser'
 import { requireValue } from '@orkestrel/test'
-import { BootstrapTrap } from '@src/browser'
+import { BootstrapTrap, isBrowserElement } from '@src/browser'
 import {
 	buildModal,
 	createOracle,
 	createHelperOracle,
 	compareTranscripts,
 	runSteps,
+	type OracleStep,
 } from '../../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
 
@@ -82,8 +83,8 @@ describe('focus trap', () => {
 	})
 	it('matches Bootstrap focus wrapping through the shared step runner', async () => {
 		const fixture = buildModal()
-		const first = build('button', { text: 'First' })
-		const last = build('button', { text: 'Last' })
+		const first = build('button', { attributes: { id: 'first' }, text: 'First' })
+		const last = build('button', { attributes: { id: 'last' }, text: 'Last' })
 		const outside = build('button', { attributes: { id: 'outside' }, text: 'Outside' })
 		requireValue(fixture.element.querySelector('.modal-content')).replaceChildren(first, last)
 		const root = build('section')
@@ -92,18 +93,34 @@ describe('focus trap', () => {
 		fixture.element.style.display = 'block'
 		document.body.append(root)
 		const trap = new BootstrapTrap(fixture.element)
+		// A forward focus from outside, the keydown a backward Tab sends, then the same outside focus.
+		const steps: readonly OracleStep[] = [
+			{ action: 'focus', selector: '#outside' },
+			{ action: 'call', selector: '#first', method: 'shift-tab' },
+			{ action: 'focus', selector: '#outside' },
+		]
 		try {
 			oracle.call(requireValue(oracle.root.querySelector('.modal')), 'show')
 			trap.activate()
-			const expected = await runSteps(oracle, [{ action: 'focus', selector: '#outside' }])
+			const expected = await runSteps(
+				{
+					root: oracle.root,
+					call(element, method) {
+						if (method !== 'shift-tab') throw new Error('Focus proof uses no other driver method')
+						element.dispatchEvent(createKeyboardEvent('keydown', { key: 'Tab', shiftKey: true }))
+					},
+				},
+				steps,
+			)
 			const actual = await runSteps(
 				{
 					root,
-					call() {
-						throw new Error('Focus proof uses no driver method')
+					call(element, method) {
+						if (method !== 'shift-tab') throw new Error('Focus proof uses no other driver method')
+						element.dispatchEvent(createKeyboardEvent('keydown', { key: 'Tab', shiftKey: true }))
 					},
 				},
-				[{ action: 'focus', selector: '#outside' }],
+				steps,
 			)
 			const comparison = compareTranscripts(
 				expected.map((checkpoint) => ({
@@ -117,13 +134,141 @@ describe('focus trap', () => {
 				[],
 			)
 			expect(comparison.differences).toEqual([])
-			expect(document.activeElement).toBe(first)
+			const focus = actual.map(
+				(checkpoint) => checkpoint.readings.find((reading) => reading.property === 'focus')?.value,
+			)
+			expect(focus[1]).toBe(focus[0])
+			expect(focus[2]).not.toBe(focus[0])
+			expect(document.activeElement).toBe(last)
 		} finally {
 			trap.destroy()
 			oracle.destroy()
 			root.remove()
 		}
 	})
+	it.each(['empty trap', 'empty trap without autofocus', 'second activation', 'focusable set'])(
+		'matches Bootstrap trap focus for %s',
+		async (scenario) => {
+			const eligible = [
+				'on-anchor',
+				'on-button',
+				'on-input',
+				'on-textarea',
+				'on-select',
+				'on-details',
+				'on-tabindex',
+				'on-editable',
+			]
+			const contents =
+				scenario === 'focusable set'
+					? [
+							'<button id="off-disabled" disabled>Disabled</button>',
+							'<a id="on-anchor" href="#anchor">Anchor</a>',
+							'<button id="on-button">Button</button>',
+							'<button id="off-negative" tabindex="-1">Negative</button>',
+							'<input id="on-input">',
+							'<textarea id="on-textarea"></textarea>',
+							'<button id="off-hidden" hidden>Hidden</button>',
+							'<select id="on-select"><option>One</option></select>',
+							'<details id="on-details"><summary>Details</summary>Body</details>',
+							'<div id="on-tabindex" tabindex="0">Tabindex</div>',
+							'<div id="on-editable" contenteditable="true">Editable</div>',
+							'<input id="off-disabled-input" disabled>',
+							'<button id="off-invisible" style="visibility:hidden">Invisible</button>',
+						].join('')
+					: scenario === 'second activation'
+						? '<button id="inside">Inside</button>'
+						: ''
+			const markup = `<button id="outside">Outside</button><div id="trap" tabindex="-1">${contents}</div>`
+			const autofocus = scenario === 'empty trap' || scenario === 'second activation'
+			const steps: readonly OracleStep[] =
+				scenario === 'focusable set'
+					? [
+							{ action: 'call', selector: '#trap', method: 'activate' },
+							// Each pass focuses from outside to read the first eligible child, then removes it.
+							...[...eligible, undefined].flatMap((id): OracleStep[] => [
+								{ action: 'call', selector: '#outside', method: 'blur' },
+								{ action: 'focus', selector: '#outside' },
+								...(id === undefined
+									? []
+									: [{ action: 'call', selector: `#${id}`, method: 'remove' } as const]),
+							]),
+						]
+					: scenario === 'second activation'
+						? [
+								{ action: 'call', selector: '#trap', method: 'activate' },
+								{ action: 'focus', selector: '#inside' },
+								{ action: 'call', selector: '#trap', method: 'activate' },
+								{ action: 'focus', selector: '#outside' },
+							]
+						: [
+								{ action: 'focus', selector: '#outside' },
+								{ action: 'call', selector: '#trap', method: 'activate' },
+								{ action: 'call', selector: '#outside', method: 'blur' },
+								{ action: 'focus', selector: '#outside' },
+							]
+			const oracle = await createHelperOracle(markup)
+			const engine = await createOracle({ plugin: 'Modal', markup })
+			const expected = oracle.utility('FocusTrap', {
+				trapElement: requireValue(oracle.document.getElementById('trap')),
+				autofocus,
+			})
+			const trap = new BootstrapTrap(requireValue(engine.document.getElementById('trap')), {
+				autofocus,
+			})
+			try {
+				// Bootstrap's own list of the trap's focusable children is the declared set.
+				const listed = oracle.helper('focusable', [oracle.document.getElementById('trap')])
+				expect(
+					Array.isArray(listed)
+						? listed.map((candidate: unknown) =>
+								isBrowserElement(candidate) ? candidate.id : undefined,
+							)
+						: listed,
+				).toEqual(
+					scenario === 'focusable set'
+						? eligible
+						: scenario === 'second activation'
+							? ['inside']
+							: [],
+				)
+				const bootstrap = await runSteps(
+					{
+						root: oracle.root,
+						call(element, method) {
+							if (method === 'activate') expected.call('activate')
+							else if (method === 'blur' && isBrowserElement(element)) element.blur()
+							else if (method === 'remove') element.remove()
+							else throw new Error(`Unknown trap step ${method}`)
+						},
+					},
+					steps,
+				)
+				const actual = await runSteps(
+					{
+						root: engine.root,
+						call(element, method) {
+							if (method === 'activate') trap.activate()
+							else if (method === 'blur' && isBrowserElement(element)) element.blur()
+							else if (method === 'remove') element.remove()
+							else throw new Error(`Unknown trap step ${method}`)
+						},
+					},
+					steps,
+				)
+				expect(compareTranscripts(bootstrap, actual, [])).toEqual({ differences: [], unused: [] })
+				expect(engine.document.activeElement?.id).toBe(
+					scenario === 'second activation' ? 'inside' : 'trap',
+				)
+				expect(trap.active).toBe(true)
+			} finally {
+				trap.destroy()
+				expected.call('deactivate')
+				engine.destroy()
+				oracle.destroy()
+			}
+		},
+	)
 	it('wraps forward and backward focus and leaves the deactivated control free', () => {
 		const { element } = buildModal()
 		element.style.display = 'block'
