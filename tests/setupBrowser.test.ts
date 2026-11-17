@@ -561,7 +561,7 @@ describe('capture namespaces', () => {
 			]),
 		)
 		expect(tags).not.toContain('reference:components:buttons')
-		expect(tags).not.toContain('owner:reference:components:avatars')
+		expect(tags).not.toContain('owner:reference:components:timeline')
 		expect(new Set(tags).size).toBe(tags.length)
 	})
 	it('renames a fixture destination in both namespaces and refuses the obsolete path', () => {

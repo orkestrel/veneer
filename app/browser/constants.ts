@@ -2771,6 +2771,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
+				id: 'avatars',
+				title: 'Avatars',
+				group: 'components',
+				lead: 'Round identity marks that give an image, initials, or an icon one equal square, sized by the text around them.',
+				kind: 'veneer-class',
+			}),
+			Object.freeze({
 				id: 'badge',
 				title: 'Badge',
 				group: 'components',
@@ -3289,6 +3296,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'steps', section: 'steps-timeline' }),
 	Object.freeze({ prefix: 'timeline', section: 'steps-timeline' }),
 	Object.freeze({ prefix: 'status-dot', section: 'status-dots' }),
+	Object.freeze({ prefix: 'avatar', section: 'avatars' }),
 	Object.freeze({ prefix: 'keycap', section: 'keycaps' }),
 	Object.freeze({ prefix: 'chip', section: 'tags-input' }),
 	Object.freeze({ prefix: 'tags', section: 'tags-input' }),

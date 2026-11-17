@@ -128,6 +128,15 @@ describe('styles entry', () => {
 				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
 					{ selector: '[data-vn-autocomplete]', context: '', layer: 'surfaces' },
 				])
+			// The avatar declares its size on itself, so the square follows its own font size.
+			for (const name of Object.values(TOKEN_NAMES.veneer.avatar))
+				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
+					{
+						selector: `.${CLASS_NAMES.veneer.components.avatar}`,
+						context: '',
+						layer: 'components',
+					},
+				])
 			const paint = collectLeaves(TOKEN_NAMES.veneer)
 				.filter(([path]) => ['btn', 'carousel', 'form', 'navbar', 'table'].includes(path[0] ?? ''))
 				.map(([, name]) => name)

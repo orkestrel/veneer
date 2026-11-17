@@ -405,6 +405,7 @@ const STATES: readonly string[] = Object.freeze([
 	'suggestion-lists-flipped',
 	'suggestion-lists-source',
 	'status-dots-rest',
+	'avatars-rest',
 	'scrollspy-rest',
 	'scrollspy-end',
 	'breakpoints-rest',
@@ -4255,6 +4256,69 @@ describe('showcase journeys', () => {
 			await parkPointer()
 			await placeShowcaseCapture(PORTFOLIO, 'status-dots-rest', CAPTURE, figure)
 			placed.add('status-dots-rest')
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'reads every avatar by its name, one square per form at each size, and the size an avatar sets on itself',
+		buildCaptureTest(
+			{
+				states: ['avatars-rest'],
+				owner: resolveRegistryOwner(GROUPS, 'avatars'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Avatars')
+			expect(document.title).toBe(`Avatars · ${TITLE}`)
+			const forms = page.getByRole('figure', { name: 'Identity forms', exact: true })
+			const override = page.getByRole('figure', { name: 'Size override', exact: true })
+			const bands = [
+				...forms.getByRole('group').elements(),
+				...override.getByRole('group').elements(),
+			]
+			expect(bands.map(readName)).toEqual([
+				'35 px in small text',
+				'40 px in body text',
+				'50 px in fs-5 text',
+				'60 px in fs-4 text from 1200 px wide',
+				'35 px from small text alone',
+				'48 px from --vn-avatar-size: 3rem in small text',
+			])
+			const people = [
+				'Ines Duarte',
+				'Tomas Berg',
+				'Lena Moss',
+				'Kai Ito',
+				'Maya Wren',
+				'Unknown sender',
+			]
+			const sides = bands.map((band, index) => {
+				const marks = page.elementLocator(band).getByRole('img').elements()
+				expect(marks.map(readName)).toEqual(
+					index < 4 ? people : ['Ines Duarte', 'Maya Wren', 'Unknown sender'],
+				)
+				const boxes = marks.map((mark) => mark.getBoundingClientRect())
+				for (const box of boxes) {
+					assert.equal(box.width, box.height)
+					assert.equal(box.width, requireValue(boxes[0]).width)
+				}
+				return requireValue(boxes[0]).width
+			})
+			const [small, body, larger, largest, alone, sized] = sides
+			expect([small, body, larger, alone, sized]).toEqual([35, 40, 50, 35, 48])
+			// Bootstrap's responsive fs-4 reaches 1.5rem from 1200 px and stays above fs-5 below it.
+			const [low, high] = OWN.width >= 1200 ? [60, 60] : [50.5, 59.5]
+			assert.isAtLeast(requireValue(largest), low)
+			assert.isAtMost(requireValue(largest), high)
+			// The rows wrap inside the page, so nothing scrolls sideways at this variant.
+			assert.isAtMost(document.documentElement.scrollWidth, innerWidth)
+			await parkPointer()
+			await placeShowcaseCapture(PORTFOLIO, 'avatars-rest', CAPTURE, forms.element())
+			placed.add('avatars-rest')
 			proven.add('Journey')
 		},
 	)

@@ -94,6 +94,9 @@ export class Reference {
 		this.#root = root
 		const document = root.ownerDocument
 		const lifetime = this.#lifetime
+		// The Avatars override row sets each avatar's own size, as a page sets a component variable.
+		for (const avatar of root.querySelectorAll<HTMLElement>('#avatars-override-sized > .avatar'))
+			avatar.style.setProperty(TOKEN_NAMES.veneer.avatar.size, '3rem')
 		for (const section of root.querySelectorAll<HTMLElement>('#tokens')) this.#catalog(section)
 		this.#read(root)
 		// A color mode or a pack changes what every reading resolves, so each change rereads them.

@@ -2071,6 +2071,73 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 		}
 	})
 
+	it.each([
+		[1280, 'light'],
+		[390, 'light'],
+		[390, 'dark'],
+	] as const)(
+		'gives each Avatars row one round square per identity form, holds the 3rem override, and wraps every row inside its card with no sideways scroll at %s in %s',
+		async (width, mode) => {
+			await page.viewport(width, 844)
+			try {
+				await buildShowcase()
+				await applyTheme(`${mode}-${width}`)
+				await enterShowcaseRegion('Avatars')
+				const section = requireValue(document.getElementById('avatars'))
+				const groups = [...section.querySelectorAll<HTMLElement>('[role="group"]')]
+				expect(groups.map(readName)).toStrictEqual([
+					'35 px in small text',
+					'40 px in body text',
+					'50 px in fs-5 text',
+					'60 px in fs-4 text from 1200 px wide',
+					'35 px from small text alone',
+					'48 px from --vn-avatar-size: 3rem in small text',
+				])
+				const sizes = groups.map((group) => {
+					const row = requireValue(group.querySelector<HTMLElement>(':scope > div'))
+					const avatars = [...row.querySelectorAll<HTMLElement>(':scope > .avatar')]
+					const frame = row.getBoundingClientRect()
+					const boxes = avatars.map((avatar) => avatar.getBoundingClientRect())
+					expect(boxes.length, `${readName(group)}`).toBeGreaterThanOrEqual(3)
+					// Every square sits inside its row, and no two squares overlap.
+					for (const [index, box] of boxes.entries()) {
+						expect(box.width, `${readName(group)}`).toBe(box.height)
+						expect(box.width, `${readName(group)}`).toBe(requireValue(boxes[0]).width)
+						expect(box.left).toBeGreaterThanOrEqual(frame.left - 0.5)
+						expect(box.right).toBeLessThanOrEqual(frame.right + 0.5)
+						for (const other of boxes.slice(index + 1))
+							expect(
+								box.right <= other.left + 0.5 ||
+									other.right <= box.left + 0.5 ||
+									box.bottom <= other.top + 0.5 ||
+									other.bottom <= box.top + 0.5,
+								`${readName(group)} squares overlap`,
+							).toBe(true)
+					}
+					for (const avatar of avatars.filter((entry) => !(entry instanceof HTMLImageElement))) {
+						expect(avatar.scrollWidth).toBeLessThanOrEqual(avatar.clientWidth)
+						expect(avatar.scrollHeight).toBeLessThanOrEqual(avatar.clientHeight)
+						expect(
+							readColorContrast(avatar, readStyle(avatar, 'color')),
+							`${mode} ${readName(avatar)} ink`,
+						).toBeGreaterThanOrEqual(4.5)
+					}
+					return requireValue(boxes[0]).width
+				})
+				const [small, body, larger, largest, alone, sized] = sizes
+				expect([small, body, larger, alone, sized]).toStrictEqual([35, 40, 50, 35, 48])
+				// Bootstrap's responsive fs-4 reaches 1.5rem from 1200 px and stays above fs-5 below it.
+				const [low, high] = width === 1280 ? [60, 60] : [50.5, 59.5]
+				expect(largest).toBeGreaterThanOrEqual(low)
+				expect(largest).toBeLessThanOrEqual(high)
+				scrollTo(0, scrollY)
+				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			} finally {
+				await page.viewport(VIEWPORT.width, VIEWPORT.height)
+			}
+		},
+	)
+
 	it('marks the voyage stage in view, holds the last stage at the region end, follows a stage link, and reports each mark', async () => {
 		await page.viewport(1280, 800)
 		try {
