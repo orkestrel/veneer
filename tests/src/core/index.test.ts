@@ -155,6 +155,7 @@ describe('src core entry', () => {
 			'--vn-btn-warning-hover-border',
 			'--vn-carousel-opacity',
 			'--vn-drag-color',
+			'--vn-drag-empty',
 			'--vn-drag-opacity',
 			'--vn-drag-size',
 			'--vn-form-floating-label-opacity',
@@ -328,7 +329,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(91)
+		expect(leaves).toHaveLength(100)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['keycap'], 'keycap'],
 			[['steps'], 'steps'],
@@ -340,7 +341,9 @@ describe('src core entry', () => {
 			[['tags', 'input'], 'tags-input'],
 			[['drop', 'zone'], 'drop-zone'],
 			[['form', 'control', 'flush'], 'form-control-flush'],
+			[['list', 'group', 'rows'], 'list-group-rows'],
 			[['navbar', 'nav'], 'navbar-nav'],
+			[['offcanvas', 'titled'], 'offcanvas-titled'],
 		])
 		expect(paths.get('btn.close')).toBeUndefined()
 		expect(Object.keys(CLASS_NAMES.bootstrap).sort()).toStrictEqual([
@@ -407,7 +410,10 @@ describe('src core entry', () => {
 			dragging: 'data-vn-dragging',
 			over: 'data-vn-over',
 			insert: 'data-vn-insert',
+			hint: 'data-vn-hint',
 		})
+		// The hint is authored, and Listbox keeps `data-vn-empty` alone.
+		expect(ATTRIBUTE_NAMES.veneer.drag.hint).not.toBe(ATTRIBUTE_NAMES.veneer.listbox.empty)
 		expect(ATTRIBUTE_NAMES.veneer.splitter).toStrictEqual({
 			host: 'data-vn-splitter',
 			pane: 'data-vn-pane',
@@ -438,7 +444,7 @@ describe('src core entry', () => {
 			changed: 'data-vn-changed',
 		})
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
-		expect(leaves).toHaveLength(70)
+		expect(leaves).toHaveLength(71)
 		for (const [path, name] of leaves) {
 			expect(path).toHaveLength(3)
 			expect(name.startsWith(path[0] === 'veneer' ? 'data-vn-' : 'data-bs-')).toBe(true)

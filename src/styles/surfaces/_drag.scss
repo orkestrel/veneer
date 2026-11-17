@@ -1,4 +1,12 @@
 @layer surfaces {
+	// One list-group item's content height, the drop area an empty grouped host keeps by default.
+	$empty: calc(var(--bs-list-group-item-padding-y, 0px) * 2 + 1lh);
+
+	// The height of a grouped host's empty drop area; a page sets its own value on the host.
+	[data-vn-drag]:not([data-vn-drag='']) {
+		--vn-drag-empty: #{$empty};
+	}
+
 	[data-vn-drag] > [draggable='true'],
 	[data-vn-drag] > * [draggable='true'] {
 		cursor: grab;
@@ -11,9 +19,9 @@
 		cursor: default;
 	}
 
-	// A grouped host receives items from its group, so an empty one keeps one item's content height
-	// as its drop area.
+	// A grouped host receives items from its group, so an empty one keeps a drop area: one item's
+	// content height, or the `--vn-drag-empty` size set on the host.
 	[data-vn-drag]:not([data-vn-drag='']):not(:has(> *)) {
-		min-block-size: calc(var(--bs-list-group-item-padding-y, 0px) * 2 + 1lh);
+		min-block-size: var(--vn-drag-empty, #{$empty});
 	}
 }

@@ -1,0 +1,23 @@
+@use '../../bootstrap/maps';
+
+// From its breakpoint, a responsive panel sits inline and Bootstrap hides its header. The opt-in
+// class keeps the header and its title, sets the title flush with the body, whose padding Bootstrap
+// zeroes from the same breakpoint, and hides the dismiss button of a panel that is no longer a drawer.
+// Below the breakpoint the panel is a stock drawer.
+@layer components {
+	@each $breakpoint, $width in maps.$grid-breakpoints {
+		@if $width != 0 {
+			@media (min-width: $width) {
+				.offcanvas-#{$breakpoint}.offcanvas-titled .offcanvas-header {
+					display: flex;
+					padding-inline: 0;
+					padding-top: 0;
+				}
+
+				.offcanvas-#{$breakpoint}.offcanvas-titled .offcanvas-header .btn-close {
+					display: none;
+				}
+			}
+		}
+	}
+}

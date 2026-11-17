@@ -740,6 +740,8 @@ export interface BootstrapOffcanvasInterface extends ComponentInterface {
 	readonly visible: boolean
 	/** Reports the panel's transition phase. */
 	readonly phase: VisibilityPhase
+	/** If `true`, the panel presents as a drawer: its computed `position`, read from the owning window, is `fixed`. It reports neither visibility, `aria-modal`, the backdrop, nor the focus trap, and a detached panel or one in a document without a window reports `false`. */
+	readonly modal: boolean
 	/**
 	 * Opens the panel with an optional Element related target.
 	 *

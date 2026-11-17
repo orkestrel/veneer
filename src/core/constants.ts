@@ -1187,6 +1187,7 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 			color: '--vn-drag-color' as const,
 			size: '--vn-drag-size' as const,
 			opacity: '--vn-drag-opacity' as const,
+			empty: '--vn-drag-empty' as const,
 		} as const),
 		form: /* @__PURE__ */ Object.freeze({
 			focus: /* @__PURE__ */ Object.freeze({
@@ -4414,7 +4415,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			list: /* @__PURE__ */ Object.freeze({
 				group: /* @__PURE__ */ Object.freeze({
 					base: 'list-group' as const,
+					flush: 'list-group-flush' as const,
 					numbered: 'list-group-numbered' as const,
+					rows: 'list-group-rows' as const,
 					horizontal: /* @__PURE__ */ Object.freeze({
 						base: 'list-group-horizontal' as const,
 						sm: 'list-group-horizontal-sm' as const,
@@ -4441,6 +4444,15 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				toggler: /* @__PURE__ */ Object.freeze({
 					base: 'navbar-toggler' as const,
 				}),
+			}),
+			offcanvas: /* @__PURE__ */ Object.freeze({
+				header: 'offcanvas-header' as const,
+				titled: 'offcanvas-titled' as const,
+				sm: 'offcanvas-sm' as const,
+				md: 'offcanvas-md' as const,
+				lg: 'offcanvas-lg' as const,
+				xl: 'offcanvas-xl' as const,
+				xxl: 'offcanvas-xxl' as const,
 			}),
 			page: /* @__PURE__ */ Object.freeze({
 				link: 'page-link' as const,
@@ -4804,6 +4816,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			dragging: 'data-vn-dragging' as const,
 			over: 'data-vn-over' as const,
 			insert: 'data-vn-insert' as const,
+			hint: 'data-vn-hint' as const,
 		}),
 		resizer: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-resizer' as const,

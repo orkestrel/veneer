@@ -13,14 +13,8 @@
 			flex: 1 1 0;
 		}
 
-		// The current step takes Bootstrap's `list-group-item-primary` triad, over the solid paint a
-		// current link takes, at semibold weight.
-		> li[aria-current='step'] {
-			font-weight: 600;
-			color: var(--bs-primary-text-emphasis);
-			background-color: var(--bs-primary-bg-subtle);
-			border-color: var(--bs-primary-border-subtle);
-		}
+		// The current step takes the solid current paint of `components/_current.scss`, the paint
+		// Bootstrap's `.active` draws.
 
 		// A step before the current one keeps body ink and ends in a check; its authored hidden text
 		// says Completed to assistive technology.

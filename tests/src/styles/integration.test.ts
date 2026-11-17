@@ -952,13 +952,15 @@ describe('style additions in the published cascade', () => {
 		const doneItem = requireValue(done)
 		const currentItem = requireValue(current)
 		const futureItem = requireValue(future)
-		// The current step takes the primary subtle triad at weight 600.
-		expect(matchesTokenColor(currentItem, 'color', '--bs-primary-text-emphasis')).toBe(true)
-		expect(matchesTokenColor(currentItem, 'background-color', '--bs-primary-bg-subtle')).toBe(true)
-		expect(matchesTokenColor(currentItem, 'border-top-color', '--bs-primary-border-subtle')).toBe(
+		// The current step takes the solid current paint Bootstrap's `.active` draws, at the rest weight.
+		expect(matchesTokenColor(currentItem, 'color', '--bs-list-group-active-color')).toBe(true)
+		expect(matchesTokenColor(currentItem, 'background-color', '--bs-list-group-active-bg')).toBe(
 			true,
 		)
-		expect(readStyle(currentItem, 'font-weight')).toBe('600')
+		expect(
+			matchesTokenColor(currentItem, 'border-top-color', '--bs-list-group-active-border-color'),
+		).toBe(true)
+		expect(readStyle(currentItem, 'font-weight')).toBe(readStyle(doneItem, 'font-weight'))
 		// A completed step keeps body ink, no fill, and a success check mask beside its hidden word.
 		expect(matchesTokenColor(doneItem, 'color', '--bs-body-color')).toBe(true)
 		expect(readStyle(doneItem, 'background-color')).toBe(readStyle(futureItem, 'background-color'))
