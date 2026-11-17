@@ -152,7 +152,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   7. Done 2026-11-16: gap 63 merged (`412e83b`): `data-vn-changed` on every changed control of a `VeneerForm`, the dashed warning flush edge that yields to focus, validation, read-only, and disabled, the Changed fields specimen saving on Enter, and the copier sheet reading. It closes at S15 with the Prices badge ruling.
   8. Done 2026-11-16: the `file-drop` Attachments form merged (`8c21fb8`) to `designs/attach.md`, with idea 291's `returnFocus` routing in Tagger and Attach; gap 75 closes at the `file-drop` sitting.
   9. Done 2026-11-16: the S11 sittings held and S11 closed at its group rung.
-- Next: S12. The S12 engine probe round reported (`tmp/probes/s12/REPORT.md`, ledger 2026-11-16): C9's gap 76a, C6, C2, C12, and C1 build (three with changes); C10's gap 77, C9's gap 76b, and C7's gap 74 close under D4 pending the `planner`'s ruling. The S12 style probes over gaps 9, 11, 13, 17, 28, 32, 45, 46, 49, 69, and 70 are running; then one `planner` ruling over both reports, the S12 build batches with independent reviews, the components frames, and the S12 sittings, ruled by the `planner` in the user's stead.
+- Next: S12. The S12 engine probe round reported (ledger, 2026-11-16): C9's gap 76a, C6, C2, C12, and C1 build (three with changes); C10's gap 77, C9's gap 76b, and C7's gap 74 close under D4 pending the `planner`'s ruling. The S12 style probes over gaps 9, 11, 13, 17, 28, 32, 45, 46, 49, 69, and 70 are running; then one `planner` ruling over both reports, the S12 build batches with independent reviews, the components frames, and the S12 sittings, ruled by the `planner` in the user's stead.
 
 ## Open decisions
 
