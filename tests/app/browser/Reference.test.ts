@@ -2555,6 +2555,26 @@ describe('reference foundations', () => {
 				.getAll('attachments')
 				.flatMap((entry) => (entry instanceof File && entry.name !== '' ? [entry.name] : [])),
 		).toStrictEqual(['manifest.txt', 'label.pdf', 'packing.txt'])
+		// A drop whose entry the browser cannot read sends the person to this form's own control. The
+		// test helpers send no drop, so a transfer with the browser's declared shape stands in for it.
+		const drop = new DragEvent('drop', { bubbles: true, cancelable: true })
+		Object.defineProperty(drop, 'dataTransfer', {
+			value: { types: ['Files'], items: [{ kind: 'file', getAsFile: () => null }], files: [] },
+		})
+		requireValue(input.closest('[data-vn-attach]')).dispatchEvent(drop)
+		expect(readPerception('Attachment status')).toBe(
+			'Nothing attached. A dropped entry could not be read as a file. Choose files with Attach files instead.',
+		)
+		expect([...list.children].map((row) => row.textContent.trim())).toStrictEqual([
+			'manifest.txt',
+			'label.pdf',
+			'packing.txt',
+		])
+		expect(
+			new FormData(form)
+				.getAll('attachments')
+				.flatMap((entry) => (entry instanceof File && entry.name !== '' ? [entry.name] : [])),
+		).toStrictEqual(['manifest.txt', 'label.pdf', 'packing.txt'])
 		// P4: a row's button removes its file from the next submission, and Reset clears on Confirm.
 		await clickAccessible('button', 'Remove label.pdf')
 		expect([...list.children].map((row) => row.textContent.trim())).toStrictEqual([
@@ -2574,6 +2594,17 @@ describe('reference foundations', () => {
 		)
 		expect(input.files).toHaveLength(2)
 		expect(list.children).toHaveLength(2)
+		// Focus leaving the armed Reset disarms it, and the status returns to the count it replaced.
+		await pressKeys('{Shift>}{Tab}{/Shift}')
+		await waitForCondition(
+			'Reset disarms when focus leaves it',
+			() => !reset.hasAttribute('data-vn-armed'),
+		)
+		expect(readPerception('Attachment status')).toBe('2 files attached.')
+		expect(input.files).toHaveLength(2)
+		expect(list.children).toHaveLength(2)
+		await clickAccessible('button', 'Reset')
+		expect(reset.hasAttribute('data-vn-armed')).toBe(true)
 		await clickAccessible('button', 'Confirm')
 		await waitForCondition(
 			'Reset clears the attached files',

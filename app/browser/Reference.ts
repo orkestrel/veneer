@@ -842,7 +842,7 @@ export class Reference {
 			if (output !== null && issues !== undefined)
 				output.value = [
 					'Nothing attached.',
-					...issues.map((issue) => describeFileRefusal(issue, files)),
+					...issues.map((issue) => describeFileRefusal(issue, files, 'Attach files')),
 				].join(' ')
 			return
 		}

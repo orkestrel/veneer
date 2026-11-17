@@ -321,6 +321,12 @@ describe('Tagger', () => {
 			await userEvent.keyboard('pilot@example.test{Enter}{Escape}{ArrowLeft}{ArrowLeft}{Delete}')
 			expect(tags.values.map(({ value }) => value)).toEqual(['pilot@example.test'])
 			expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove pilot@example.test')
+			// A programmatic removal while focus sits outside every chip leaves focus where it is.
+			fixture.input.focus()
+			fixture.input.blur()
+			expect(document.activeElement).toBe(document.body)
+			expect(tags.remove('pilot@example.test')).toBe(true)
+			expect(document.activeElement).toBe(document.body)
 		} finally {
 			tags.destroy()
 			fixture.root.remove()
