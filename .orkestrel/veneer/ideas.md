@@ -540,6 +540,13 @@ The `planner`'s ruling of 2026-11-11 (`.orkestrel/veneer/plan.md` § State) reco
 | 400 | Show a refused clone in the Toaster specimen. | the Wave 1 readiness ruling of 2026-11-17 (`.orkestrel/veneer/designs/s12.md` § Sitting order). | scoped-out | The prevented `admit` shows refusal; the engine proves the clone. | A consumer surfaces a clone refusal. | `toast-queue`, S12 |
 | 401 | Register a state for the Scrollspy Nav pills figure. | the Wave 1 readiness ruling of 2026-11-17 (`.orkestrel/veneer/designs/s12.md` § Sitting order). | deferred | The whole-section frame shows it. | A sitting flags the pills figure. | `scrollspy`, S12 |
 
+## S12 Wave 1 sittings of 2026-11-17
+
+| Idea | Subject | Source | Status | Reason | Reopen when | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| 402 | Show stock-specimen sections outside the reference root's `contrast-outline` scope. | the stock checkpoint of 2026-11-17, ruled by the `planner` (`.orkestrel/veneer/plan.md` § S12). | follow-up | `createShell` opts the reference root into `contrast-outline` (`app/browser/factories.ts`), so outline buttons in a section the plan calls stock draw the opt-in ink, not Bootstrap's; `button-group` is the visible case. | The `buttons` sitting, which wraps the stock figures in `contrast-none` or records the scoped fidelity line. | `button-group`, `buttons`, S12 |
+| 403 | Compose the `card` overlay and bottom-image figures at 1280. | the stock checkpoint of 2026-11-17, ruled by the `planner` (`.orkestrel/veneer/plan.md` § S12). | deferred | The two images run the full figure width and dominate the page at light and dark 1280; this is stock behavior and composition only, and the 390 frame is fine. | The `card` section next changes, as under idea 83. | `card`, S12 |
+
 ## Engine alternatives
 
 | Idea | Subject | Source | Status | Reason | Reopen when | Owner |
