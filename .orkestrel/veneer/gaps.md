@@ -123,9 +123,6 @@ Each § citation in the table that follows names a heading of `guides/veneer.md`
 | 56  | DONE     | The default pack's complete light and dark maps in `themes/_default.scss`, at Bootstrap 5.3.8's compiled values and the paint tokens' root defaults; § Theme packs |
 | 57  | DONE     | The `forced-fill` rule on `.placeholder` and `.spinner-grow` in `components/_forced.scss`, under D-6's `forced` admission; § Pending paint and motion preference |
 | 60  | DONE     | The `forced-ring` outline on 12 Bootstrap focus selectors in `components/_forced.scss`, under D-6's `forced` admission; § Pending paint and motion preference |
-| 74  | D4       | Closed by the S12 probe of 2026-11-16: plain nested native checkboxes serve the policy and no consumer selects from a hierarchy (idea 141; `.orkestrel/veneer/designs/s12.md`) |
-| 76b | D4       | Closed by the S12 probe of 2026-11-16: the one-owner wrapper passed, but no menu in the app nests actions (idea 381; `.orkestrel/veneer/designs/s12.md`) |
-| 77  | D4       | Closed by the S12 need probe of 2026-11-16: the real tablists fit one line at 320 and 390, and wrapping serves the Accounts stage pills; no Overflow engine (idea 380; `.orkestrel/veneer/designs/s12.md`) |
 | 78  | D4       | Closed by its probe of 2026-11-11: no consumer passes Resizer options or caps a resizable column, and the longest full traverse at the default step is 24 presses with End reaching the range top in one; candidate C11 is idea 297 |
 | 58  | DONE     | The `pointer` axis of `stageMedia` in `@orkestrel/test/browser` 0.0.28, adopted at 09f93ab by the Environments journey |
 | 59  | DONE     | `utilities/_overflow.scss`; § Viewport heights; 5527947 |
@@ -133,6 +130,9 @@ Each § citation in the table that follows names a heading of `guides/veneer.md`
 | 68b | DONE     | The journey's disabled-output proof runs its own disabled `createPortfolio`, and no local guard remains; 7cc6255 |
 | 75  | DONE     | `VeneerAttach` keeps the displayed list equal to the native input's files across picker visits; § Retained file selection; the File drop Attachments form; 8c21fb8 |
 | 82  | DONE     | § Component paint: `--vn-form-floating-label-opacity`, Bootstrap's 0.65 by default and 0.75 in One Half light under the alpha-aware `require-contrast` guard; reviewed at the `floating-labels` sitting of 2026-11-16 |
+| 74  | D4       | Closed by the S12 probe of 2026-11-16: plain nested native checkboxes serve the policy and no consumer selects from a hierarchy (idea 141; `.orkestrel/veneer/designs/s12.md`) |
+| 76b | D4       | Closed by the S12 probe of 2026-11-16: the one-owner wrapper passed, but no menu in the app nests actions (idea 381; `.orkestrel/veneer/designs/s12.md`) |
+| 77  | D4       | Closed by the S12 need probe of 2026-11-16: the real tablists fit one line at 320 and 390, and wrapping serves the Accounts stage pills; no Overflow engine (idea 380; `.orkestrel/veneer/designs/s12.md`) |
 
 ## Closing a gap
 
