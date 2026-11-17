@@ -173,6 +173,11 @@ These scaffold skills govern each kind of unit the campaign dispatches:
     - an exhaustive switch over `category` needs the `undefined` and `interface` cases;
     - a hand-built `ContractInterface` literal needs `own`.
   - Keep every process-running command on the lane.
+  - **Lane hold (2026-11-17).** The scaffold orchestrator relayed the user's ruling: the re-pin wave takes the host lane first.
+    - Veneer checkpoints its units in flight, and only a ticket already running or queued may finish.
+    - Veneer starts no new test, build, journey, capture, or mutation until the scaffold orchestrator sends the go-ahead with the versions to adopt.
+    - Reading, review, design, and planning go on.
+    - At the go-ahead, adopt in the same visit, then resume from the checkpoints.
   15. Done 2026-11-17: these merged, each through its review cycle.
       - idea 409;
       - U1b (gaps 9, 45, 46, 49, and 69);
@@ -181,7 +186,13 @@ These scaffold skills govern each kind of unit the campaign dispatches:
       - the Wave 2 audit (`research/s8-audit-wave2.md`) and its four oracle units, so every Wave 2 row has landed.
 
       The gate on main at `b4bcad3`: `npm test` passes in full, and `test:app` passes 1,312 of 1,312.
-- Next: the `no-style-specimens` unit (the Avatars figure and the gap 9 caption under the standing ruling), then the registry refresh and the components recapture, then Wave 2's first twelve sittings in two `planner` batches ruled in the user's stead. U4 (gap 79) and U5's fix round (gap 73) finish meanwhile, each with a re-audit. Then U6 (after U3 and U5) and U7 (after U4 and U6), and the `sortable-list` and `tree` sittings as they merge. S12 closes at its group rung. After every app-touching merge, build both sheets (`build:src:bootstrap`, `build:src:styles`), then run `test:app` on main, because `test:app` builds no sheet.
+- Next: hold the lane until the re-pin wave's go-ahead, then adopt its versions in one visit. Meanwhile, read-only work goes on: U5's re-audit (gap 73, fix `676aec5`) rules, and U4 (gap 79) takes its independent review once its report lands. After the adoption:
+  - the `no-style-specimens` unit resumes from its checkpoint (the Avatars figure and the gap 9 caption under the standing ruling);
+  - U5 and U4 merge through their gates;
+  - the registry refresh and the components recapture run;
+  - Wave 2's first twelve sittings follow, in two `planner` batches ruled in the user's stead.
+
+  Then U6 (after U3 and U5) and U7 (after U4 and U6), and the `sortable-list` and `tree` sittings as they merge. S12 closes at its group rung. After every app-touching merge, build both sheets (`build:src:bootstrap`, `build:src:styles`), then run `test:app` on main, because `test:app` builds no sheet.
 
 ## Open decisions
 
