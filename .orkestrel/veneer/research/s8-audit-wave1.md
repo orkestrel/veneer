@@ -285,3 +285,21 @@ Notes. Veneer additions with their own cases, not rows: `dismiss.overlay` (depar
 - **Rows the sitting should check first.** O14 and O15 map to `departure` by the guide preamble and the row ids, but their Proof cells name an alert case; no Toast case consumes them. Collapse's C06 `toggle()` is proved through the click route only.
 - **The marginal rule.** All static and jQuery rows are `unproved-marginal`, and one guide sentence (`:1250`) already states their omission; the form leaves a guide row for them to the sitting.
 - **Estimate and stop.** Set at the start: estimate 60 tool calls, stop 100. Actual: about 80. Over the estimate and under the stop; the breadth (six Bootstrap sources, six docs pages, six family test files, the scenario lists in `tests/setupBrowser.ts`) drove the count, and no loop or retry did.
+
+---
+
+## Re-mappings of 2026-11-17
+
+The tables above stand as audited. These rows have since changed mapping, as the oracle units and the `planner`'s sitting rulings record (ledger, 2026-11-17).
+
+- **To `proved`, by `wave1-oracle` (`d691990`):** ruled at the `collapse`, `alerts`, `scrollspy`, and `toasts` sittings.
+  - C17: `'matches show and hide inside a bounded window under emulated reduced motion'` in `BootstrapCollapse.test.ts`.
+  - A08: `'matches the click prevention of a %s dismiss trigger'` in `BootstrapAlert.test.ts`.
+  - A09: `'matches the refusal of %s as a dismiss trigger'` in `BootstrapAlert.test.ts`.
+  - S05: the `nested` scenario of `'matches smooth click interception and settled position for %s'` [scrollspy:smooth] in `BootstrapScrollspy.test.ts`.
+  - O12, O13, and O17: the toast dismiss table and the reduced-motion window in `BootstrapToast.test.ts`.
+- **To `proved`, by `wave1-oracle-tip` (`74e0107`):** T07, T17, T20, T24, T53, T54, T55, T56, D03, and D15, in `BootstrapTip.test.ts` and `BootstrapPlacement.test.ts`. The `tooltips` and `popovers` sittings rule them.
+- **From `unrecorded` to recorded by prose:** T32 (`toggleEnabled`) and O06 (`isShown`).
+  - The § Engine departures scope sentence (`guides/veneer.md:1664`) excludes factory contracts, and an omitted instance method is one.
+  - The browser entry prose at `guides/veneer.md:1250` records both, and now names `visible` or `phase`, and `enable` or `disable`, as the replacements.
+- **O14 and O15** stay `departure`. The rows are keyed to the shared `resolveDismiss`. The `helpers:aria-disabled` Reason now names the toast.
