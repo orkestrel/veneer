@@ -16,6 +16,8 @@ import {
 	buildButton,
 	createOracle,
 	readButtonReadings,
+	runSteps,
+	type OracleStep,
 } from '../../../setupBrowser.js'
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
@@ -75,6 +77,54 @@ describe('Button', () => {
 			root.remove()
 		}
 	})
+	it.each([
+		[
+			'a native disabled button',
+			'<button type="button" class="btn btn-primary" disabled data-bs-toggle="button">Disabled toggle button</button>',
+			'button',
+		],
+		[
+			'an aria-disabled link',
+			'<a class="btn btn-primary disabled" role="button" data-bs-toggle="button" aria-disabled="true">Disabled toggle link</a>',
+			'a',
+		],
+	] as const)(
+		'matches the click on %s through the button route in the docs markup',
+		async (_shape, trigger, tag) => {
+			const root = render(trigger)
+			root.id = 'fixture'
+			const oracle = await createOracle({ plugin: 'Button', markup: root.outerHTML })
+			document.body.append(root)
+			const scope = createVeneer(root, { plugins: [createBootstrapButtonPlugin()] })
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			try {
+				const steps: readonly OracleStep[] = [{ action: 'click', selector: '.btn' }]
+				const expected = (await runSteps({ ...oracle, root: expectedRoot }, steps)).map(
+					(checkpoint) => ({
+						...checkpoint,
+						label: 'button-toggle',
+					}),
+				)
+				const actual = (await runSteps({ root, call() {} }, steps)).map((checkpoint) => ({
+					...checkpoint,
+					label: 'button-toggle',
+				}))
+				// The route is unrestricted, so both realms toggle the trigger and the engine adds its toggle event.
+				const rows = ledger.rows.filter((row) => row.path.startsWith(`$/${tag}[1]`))
+				expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+				// Control: the dispatched click toggled the trigger in both realms.
+				for (const container of [expectedRoot, root]) {
+					const host = requireValue(container.querySelector('.btn'))
+					expect(host.classList.contains('active')).toBe(true)
+					expect(host.getAttribute('aria-pressed')).toBe('true')
+				}
+			} finally {
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
 	it.each(['button', 'span', 'a', 'repeat', 'method'])(
 		'matches button, nested child, anchor, repeat, and method toggles: %s',
 		async (scenario) => {

@@ -494,8 +494,11 @@ describe('Tab oracle', () => {
 		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
 		document.body.append(fixture.element)
 		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
+		const controller = new AbortController()
 		try {
 			const steps: readonly OracleStep[] = [
+				// An unrelated key is left alone: it is neither prevented nor stopped.
+				{ action: 'key', selector: '#first', key: 'Escape' },
 				{ action: 'key', selector: '#first', key: 'ArrowRight' },
 				{ action: 'key', selector: '#last', key: 'ArrowRight' },
 				{ action: 'key', selector: '#first', key: 'ArrowLeft' },
@@ -505,12 +508,39 @@ describe('Tab oracle', () => {
 				{ action: 'key', selector: '#first', key: 'ArrowUp' },
 			]
 			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const propagation = createRecorder<readonly [string]>()
+			for (const root of [expectedRoot, fixture.element]) {
+				root.addEventListener('keydown', () => propagation.handler('parent'), {
+					signal: controller.signal,
+				})
+				root.ownerDocument.body.addEventListener('keydown', () => propagation.handler('outer'), {
+					signal: controller.signal,
+				})
+			}
 			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+			const expectedPropagation = [...propagation.calls]
+			propagation.clear()
 			const actual = await runSteps({ ...oracle, root: fixture.element }, steps)
 			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(propagation.calls).toEqual(expectedPropagation)
+			// Control: only the unrelated key reaches the ancestors, and only the handled keys are prevented.
+			expect(expectedPropagation).toEqual([['parent'], ['outer']])
+			for (const transcript of [expected, actual]) {
+				expect(transcript[0]?.readings).toContainEqual({
+					path: '$',
+					property: 'prevented',
+					value: 'false',
+				})
+				expect(transcript[1]?.readings).toContainEqual({
+					path: '$',
+					property: 'prevented',
+					value: 'true',
+				})
+			}
 			expect(document.activeElement?.id).toBe('last')
 			expect(fixture.element.querySelector('#disabled')?.classList.contains('active')).toBe(false)
 		} finally {
+			controller.abort()
 			engine.destroy()
 			oracle.destroy()
 			fixture.element.remove()
@@ -693,27 +723,6 @@ describe('Tab oracle', () => {
 		}
 	})
 
-	it('prevents handled keys, stops their propagation, and leaves unrelated keys alone', () => {
-		const fixture = buildTabs(true)
-		document.body.append(fixture.element)
-		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
-		const bubbled = createRecorder<readonly [Event]>()
-		fixture.element.addEventListener('keydown', bubbled.handler)
-		try {
-			const first = requireValue(fixture.element.querySelector<HTMLElement>('#first'))
-			const handled = createKeyboardEvent('keydown', { key: 'ArrowRight' })
-			first.dispatchEvent(handled)
-			expect(handled.defaultPrevented).toBe(true)
-			expect(bubbled.count).toBe(0)
-			const unrelated = createKeyboardEvent('keydown', { key: 'Escape' })
-			first.dispatchEvent(unrelated)
-			expect(unrelated.defaultPrevented).toBe(false)
-			expect(bubbled.count).toBe(1)
-		} finally {
-			engine.destroy()
-			fixture.element.remove()
-		}
-	})
 	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
 		const root = render(
 			'<nav class="nav"><button id="configured" class="nav-link active" data-bs-toggle="tab" data-bs-target="#configured-pane">Tab</button></nav><div id="configured-pane" class="tab-pane active">Panel</div>',

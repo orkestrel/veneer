@@ -1078,7 +1078,8 @@ describe('Placement controls', () => {
 					requireValue(realm.document.getElementById('clip-scroller')).scrollTop = 80
 				await waitForFrame()
 				await waitForFrame()
-				const readings = [native, oracle].map((realm) => {
+				// The engine's realm is the first, Bootstrap's the second; each checkpoint carries the label the departure row names.
+				const [actual, expected] = [native, oracle].map((realm) => {
 					const scroller = requireValue(realm.document.getElementById('clip-scroller'))
 					const menu = requireValue(realm.root.querySelector<HTMLElement>('.dropdown-menu'))
 					const clip = scroller.getBoundingClientRect()
@@ -1086,25 +1087,49 @@ describe('Placement controls', () => {
 					const x = box.x + box.width / 2
 					const y = box.y + box.height / 2
 					const hit = realm.document.elementFromPoint(x, y)
-					return {
-						scroll: scroller.scrollTop,
-						show: menu.classList.contains('show'),
-						center: x >= clip.left && x <= clip.right && y >= clip.top && y <= clip.bottom,
-						hit:
-							hit && menu.contains(hit) && hit.closest('.dropdown-item')
-								? 'dropdown-item'
-								: hit?.localName,
-					}
+					return [
+						{
+							label: 'dropdown:fixed-clip',
+							readings: [
+								{ path: '$', property: 'scroll', value: String(scroller.scrollTop) },
+								{ path: '$', property: 'show', value: String(menu.classList.contains('show')) },
+								{
+									path: '$',
+									property: 'center',
+									value: String(
+										x >= clip.left && x <= clip.right && y >= clip.top && y <= clip.bottom,
+									),
+								},
+								{
+									path: '$',
+									property: 'hit',
+									value:
+										hit && menu.contains(hit) && hit.closest('.dropdown-item')
+											? 'dropdown-item'
+											: hit?.localName,
+								},
+							],
+						},
+					]
 				})
-				expect(readings).toEqual([
-					{
-						scroll: 80,
-						show: true,
-						center: false,
-						hit: transformed ? 'html' : 'dropdown-item',
-					},
-					{ scroll: 80, show: true, center: false, hit: 'html' },
-				])
+				// The plain scroller clips only Bootstrap's menu; a transformed ancestor clips both, which records no departure.
+				expect(
+					ledger.compare(
+						requireValue(expected),
+						requireValue(actual),
+						transformed ? [] : ledger.rows.filter((row) => row.scenario === 'dropdown:fixed-clip'),
+					),
+				).toEqual({ differences: [], unused: [] })
+				for (const [transcript, hit] of [
+					[actual, transformed ? 'html' : 'dropdown-item'],
+					[expected, 'html'],
+				] as const)
+					expect(requireValue(transcript)[0]?.readings).toEqual([
+						{ path: '$', property: 'scroll', value: '80' },
+						{ path: '$', property: 'show', value: 'true' },
+						{ path: '$', property: 'center', value: 'false' },
+						{ path: '$', property: 'hit', value: hit },
+					])
 			} finally {
 				dropdown.destroy()
 				native.destroy()

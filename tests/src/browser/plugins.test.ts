@@ -1,3 +1,4 @@
+import type { OracleStep } from '../../setupBrowser.js'
 import type { GridInterface } from '@orkestrel/table'
 import type {
 	ComponentContext,
@@ -85,6 +86,7 @@ import {
 	recordTranscript,
 	recordWindowErrors,
 	releaseNativeDrag,
+	runSteps,
 	releaseTouchDrag,
 	renderComboboxFixture,
 	renderDragCommands,
@@ -116,6 +118,8 @@ import {
 	createBootstrapAlertPlugin,
 	createBootstrapPlugins,
 	createBootstrapButtonPlugin,
+	createBootstrapModal,
+	createBootstrapOffcanvas,
 	createBootstrapTooltipPlugin,
 	createBootstrapPopoverPlugin,
 	createVeneer,
@@ -400,6 +404,311 @@ describe('plugin factories', () => {
 				).toEqual({ differences: [], unused: [] })
 			} finally {
 				controller.abort()
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
+	it.each([
+		[
+			'modal',
+			'an anchor',
+			'<a href="#panel" data-bs-toggle="modal" data-bs-target="#panel">Open</a>',
+			true,
+		],
+		[
+			'modal',
+			'an area',
+			'<area href="#panel" alt="Open" data-bs-toggle="modal" data-bs-target="#panel">',
+			true,
+		],
+		[
+			'modal',
+			'a button',
+			'<button type="button" data-bs-toggle="modal" data-bs-target="#panel">Open</button>',
+			false,
+		],
+		[
+			'offcanvas',
+			'an anchor',
+			'<a href="#panel" data-bs-toggle="offcanvas" data-bs-target="#panel">Open</a>',
+			true,
+		],
+		[
+			'offcanvas',
+			'an area',
+			'<area href="#panel" alt="Open" data-bs-toggle="offcanvas" data-bs-target="#panel">',
+			true,
+		],
+		[
+			'offcanvas',
+			'a button',
+			'<button type="button" data-bs-toggle="offcanvas" data-bs-target="#panel">Open</button>',
+			false,
+		],
+	] as const)(
+		'matches Bootstrap %s opener click prevention for %s trigger',
+		async (family, _shape, trigger, prevents) => {
+			const root = render(
+				`${trigger}<div id="panel" class="${family}" data-bs-backdrop="false"><div class="modal-dialog"></div></div>`,
+			)
+			root.tabIndex = -1
+			const oracle = await createOracle({
+				plugin: family === 'modal' ? 'Modal' : 'Offcanvas',
+				markup: root.outerHTML,
+			})
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('div'))
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const controller = new AbortController()
+			try {
+				const transcripts = []
+				for (const container of [expectedRoot, root]) {
+					container.focus()
+					container.addEventListener(`show.bs.${family}`, (event) => event.preventDefault(), {
+						signal: controller.signal,
+					})
+					transcripts.push(
+						await recordTranscript(container, (checkpoint) => {
+							const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+							requireValue(container.querySelector('[data-bs-toggle]')).dispatchEvent(event)
+							checkpoint('opener-click', [
+								{ path: '$', property: 'prevented', value: String(event.defaultPrevented) },
+							])
+						}),
+					)
+				}
+				expect(
+					new DepartureLedger([], 'Veneer').compare(
+						requireValue(transcripts[0]),
+						requireValue(transcripts[1]),
+						[],
+					),
+				).toEqual({ differences: [], unused: [] })
+				// Control: both realms reached the toggle route, and only an anchor or area took the click prevention.
+				for (const transcript of transcripts) {
+					const readings = requireValue(transcript[0]).readings
+					expect(readings).toContainEqual({
+						path: '$',
+						property: 'prevented',
+						value: String(prevents),
+					})
+					expect(readings).toContainEqual({
+						path: '$/div[1]',
+						property: 'events[0].name',
+						value: `show.bs.${family}`,
+					})
+				}
+			} finally {
+				controller.abort()
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
+	it.each([
+		[
+			'an anchor with the disabled class',
+			'<a href="#panel" class="disabled" data-bs-toggle="offcanvas" data-bs-target="#panel">Open</a>',
+			true,
+			false,
+		],
+		[
+			'an area with the disabled class',
+			'<area href="#panel" alt="Open" class="disabled" data-bs-toggle="offcanvas" data-bs-target="#panel">',
+			true,
+			false,
+		],
+		[
+			'a button with the disabled class',
+			'<button type="button" class="disabled" data-bs-toggle="offcanvas" data-bs-target="#panel">Open</button>',
+			false,
+			false,
+		],
+		[
+			'a button with the disabled attribute',
+			'<button type="button" disabled data-bs-toggle="offcanvas" data-bs-target="#panel">Open</button>',
+			false,
+			false,
+		],
+		[
+			'a span with the disabled attribute',
+			'<span disabled data-bs-toggle="offcanvas" data-bs-target="#panel">Open</span>',
+			false,
+			false,
+		],
+		[
+			'a span with disabled set to false',
+			'<span disabled="false" data-bs-toggle="offcanvas" data-bs-target="#panel">Open</span>',
+			false,
+			true,
+		],
+		[
+			'an enabled button',
+			'<button type="button" data-bs-toggle="offcanvas" data-bs-target="#panel">Open</button>',
+			false,
+			true,
+		],
+	] as const)(
+		'matches the refusal of %s as an offcanvas toggle',
+		async (_shape, trigger, prevents, opens) => {
+			const root = render(
+				`${trigger}<div id="panel" class="offcanvas" data-bs-backdrop="false"></div>`,
+			)
+			root.tabIndex = -1
+			const oracle = await createOracle({ plugin: 'Offcanvas', markup: root.outerHTML })
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('div'))
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const controller = new AbortController()
+			try {
+				const transcripts = []
+				for (const container of [expectedRoot, root]) {
+					container.focus()
+					container.addEventListener('show.bs.offcanvas', (event) => event.preventDefault(), {
+						signal: controller.signal,
+					})
+					transcripts.push(
+						await recordTranscript(container, (checkpoint) => {
+							const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+							requireValue(container.querySelector('[data-bs-toggle]')).dispatchEvent(event)
+							checkpoint('toggle-click', [
+								{ path: '$', property: 'prevented', value: String(event.defaultPrevented) },
+							])
+						}),
+					)
+				}
+				expect(
+					new DepartureLedger([], 'Veneer').compare(
+						requireValue(transcripts[0]),
+						requireValue(transcripts[1]),
+						[],
+					),
+				).toEqual({ differences: [], unused: [] })
+				// Control: a refused toggle dispatches no show event in either realm, and an accepted one dispatches it.
+				for (const transcript of transcripts) {
+					const readings = requireValue(transcript[0]).readings
+					expect(readings).toContainEqual({
+						path: '$',
+						property: 'prevented',
+						value: String(prevents),
+					})
+					expect(readings.some((reading) => reading.property === 'events[0].name')).toBe(opens)
+				}
+			} finally {
+				controller.abort()
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
+	it.each(
+		['modal', 'offcanvas'].flatMap((family) =>
+			(
+				[
+					['an area', '<area href="#panel" alt="Dismiss" data-bs-dismiss="FAMILY">', true, true],
+					['an anchor', '<a href="#panel" data-bs-dismiss="FAMILY">Dismiss</a>', true, true],
+					[
+						'a button',
+						'<button type="button" data-bs-dismiss="FAMILY">Dismiss</button>',
+						false,
+						true,
+					],
+					[
+						'an anchor with the disabled class',
+						'<a href="#panel" class="disabled" data-bs-dismiss="FAMILY">Dismiss</a>',
+						true,
+						false,
+					],
+					[
+						'an area with the disabled class',
+						'<area href="#panel" alt="Dismiss" class="disabled" data-bs-dismiss="FAMILY">',
+						true,
+						false,
+					],
+					[
+						'a button with the disabled class',
+						'<button type="button" class="disabled" data-bs-dismiss="FAMILY">Dismiss</button>',
+						false,
+						false,
+					],
+					[
+						'a button with the disabled attribute',
+						'<button type="button" disabled data-bs-dismiss="FAMILY">Dismiss</button>',
+						false,
+						false,
+					],
+					[
+						'a span with the disabled attribute',
+						'<span disabled data-bs-dismiss="FAMILY">Dismiss</span>',
+						false,
+						false,
+					],
+					[
+						'a span with disabled set to false',
+						'<span disabled="false" data-bs-dismiss="FAMILY">Dismiss</span>',
+						false,
+						true,
+					],
+				] as const
+			).map(
+				([shape, trigger, prevents, dismisses]) =>
+					[family, shape, trigger.replace('FAMILY', family), prevents, dismisses] as const,
+			),
+		),
+	)(
+		'matches the click prevention and refusal of %s %s as a dismiss trigger',
+		async (family, _shape, trigger, prevents, dismisses) => {
+			const root = render(
+				family === 'modal'
+					? `<div id="panel" class="modal" tabindex="-1" data-bs-backdrop="false"><div class="modal-dialog"><div class="modal-content">${trigger}</div></div></div>`
+					: `<div id="panel" class="offcanvas offcanvas-start" tabindex="-1" data-bs-backdrop="false" data-bs-scroll="true">${trigger}</div>`,
+			)
+			root.id = 'fixture'
+			root.tabIndex = -1
+			const oracle = await createOracle({
+				plugin: family === 'modal' ? 'Modal' : 'Offcanvas',
+				markup: root.outerHTML,
+			})
+			document.body.append(root)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			try {
+				const steps: readonly OracleStep[] = [
+					{ action: 'call', selector: '#panel', method: 'show', until: `shown.bs.${family}` },
+					dismisses
+						? { action: 'click', selector: '[data-bs-dismiss]', until: `hidden.bs.${family}` }
+						: { action: 'click', selector: '[data-bs-dismiss]' },
+				]
+				expectedRoot.focus()
+				const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+				root.focus()
+				const actual = await runSteps(
+					{
+						root,
+						call: () => {
+							const host = requireValue(root.querySelector<HTMLElement>('#panel'))
+							if (family === 'modal') createBootstrapModal(host).show()
+							else createBootstrapOffcanvas(host).show()
+						},
+					},
+					steps,
+				)
+				expect(new DepartureLedger([], 'Veneer').compare(expected, actual, [])).toEqual({
+					differences: [],
+					unused: [],
+				})
+				// Control: a refused trigger leaves the panel shown in both realms, and an accepted one hides it.
+				for (const transcript of [expected, actual])
+					expect(transcript[1]?.readings).toContainEqual({
+						path: '$',
+						property: 'prevented',
+						value: String(prevents),
+					})
+				for (const container of [expectedRoot, root])
+					expect(container.querySelector('#panel')?.classList.contains('show')).toBe(!dismisses)
+			} finally {
 				scope.destroy()
 				oracle.destroy()
 				root.remove()
