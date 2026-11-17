@@ -22,7 +22,7 @@ import {
 	sizeFigures,
 	restoreFigures,
 } from '../../../setupBrowser.js'
-import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	clickAccessible,
 	clickDisclosure,
@@ -1607,4 +1607,65 @@ describe('nested, disabled-trigger, and refusal figures', () => {
 		},
 		60_000,
 	)
+
+	it('hands focus from a closed receipt to the next shown receipt, then back to where focus entered the stack', async () => {
+		await page.viewport(1280, 800)
+		await buildShowcase()
+		await enterShowcaseRegion('Toast queue')
+		const host = page.getByRole('group', { name: 'Receipts', exact: true }).element()
+		const lifetime = new AbortController()
+		const entries = createRecorder<readonly [EventTarget | null]>()
+		const readings = createRecorder<readonly [string, Element | null]>()
+		host.addEventListener(
+			'focusin',
+			(event) => {
+				if (!(event instanceof FocusEvent)) return
+				if (!(event.relatedTarget instanceof Node && host.contains(event.relatedTarget)))
+					entries.handler(event.relatedTarget)
+			},
+			{ signal: lifetime.signal },
+		)
+		host.addEventListener(
+			'release.vn.toaster',
+			() => {
+				readings.handler('release', document.activeElement)
+				requestAnimationFrame(() => readings.handler('frame', document.activeElement))
+			},
+			{ signal: lifetime.signal },
+		)
+		try {
+			await traverseAccessible('Close silent receipt')
+			await pressKeys('{Enter}')
+			await waitForCondition(
+				'the silent receipt releases and a frame passes',
+				() => readings.count === 2,
+				COMPONENT_WAIT,
+			)
+			const alert = resolveRendered('button', 'Close alert receipt')
+			expect(readings.calls.map(([moment, element]) => [moment, element === alert])).toStrictEqual([
+				['release', true],
+				['frame', true],
+			])
+			// One receipt remains, so its close returns focus to where focus entered the stack.
+			await pressKeys('{Enter}')
+			await waitForCondition(
+				'the alert receipt releases and a frame passes',
+				() => readings.count === 4,
+				COMPONENT_WAIT,
+			)
+			const origin = requireValue(entries.calls[0])[0]
+			expect(entries.count).toBe(1)
+			expect(origin).toBeInstanceOf(HTMLElement)
+			expect(origin).not.toBe(document.body)
+			expect(
+				readings.calls.slice(2).map(([moment, element]) => [moment, element === origin]),
+			).toStrictEqual([
+				['release', true],
+				['frame', true],
+			])
+			expect(host.querySelectorAll(':scope > .toast.show')).toHaveLength(0)
+		} finally {
+			lifetime.abort()
+		}
+	}, 60_000)
 })
