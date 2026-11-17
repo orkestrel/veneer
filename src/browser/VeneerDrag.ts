@@ -197,7 +197,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			if (!isBrowserElement(row)) continue
 			const session = this.#resolve(row)
 			for (const button of this.#served(row)) {
-				// A focus listener can end the controller; its teardown restored every button already.
+				// The selection handler can end the controller; its teardown restored every button already.
 				if (this.destroyed) return
 				const authored = record.get(button) ?? button.disabled
 				record.set(button, authored)
@@ -210,6 +210,8 @@ export class VeneerDrag implements VeneerDragInterface {
 					(row.querySelector<HTMLElement>('[draggable="true"]') ?? row).focus({
 						preventScroll: true,
 					})
+				// A focus listener can end the controller too, and no write follows its teardown.
+				if (this.destroyed) return
 				if (button.disabled !== held) button.disabled = held
 			}
 		}
@@ -1273,9 +1275,13 @@ export class VeneerDrag implements VeneerDragInterface {
 					this.#output.value = ''
 					this.#announced = undefined
 				}
-				// Availability follows the verified orders before `end` reports them.
-				this.refresh()
-				if (target !== this) target.refresh()
+				// Availability follows the verified orders before `end` reports them. Only a host with
+				// availability writes button state, so a host without it returns the rows it received to
+				// their authored state.
+				for (const host of new Set([this, target])) {
+					if (host.#availability) host.refresh()
+					else host.#revert()
+				}
 			}
 			this.#item = undefined
 			this.#session = undefined

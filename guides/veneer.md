@@ -3183,7 +3183,9 @@ nothing further; a prevented `move` withholds controller movement and commit. It
 participating orders still match their snapshots, or `outcome: 'interrupted'` after interference.
 Prevention does not roll back a listener's changes. A completed
 move keeps focus on the button and writes the same position announcement as the pointer and
-keyboard paths. Alt+Home and Alt+End aren't sortable commands.
+keyboard paths; on a host with availability, focus moves to the row's grip instead when the
+recomputation after the move is about to disable that button. Alt+Home and Alt+End aren't
+sortable commands.
 
 Pass `availability: true`, or write `data-vn-availability` on the host, and Drag serves the
 disabled state of the command buttons in the rows the host holds. It disables each command whose
@@ -3201,12 +3203,16 @@ takes the creator's availability, so the moved row reads its new host. A recompu
 selection handler, never calls `commit`, emits no event, and constructs no peer. A selection change
 stays unreflected until the next recomputation, so an application that manages selection calls
 `refresh()` after each change. When a recomputation is about to disable the focused command, the
-row's grip, or the row itself without a grip, takes focus first, and no other focus moves. Drag
+row's grip, or the row itself without a grip, takes focus first, and no other focus moves; a row
+with no grip that is not focusable itself lets focus fall to the page. Drag
 reads each button's `disabled` state the first time a host serves it and keeps that reading as
 authored, so an authored disabled button stays disabled. The reading is kept once per document, so
 a row that moves to another host of its group keeps it, and teardown returns each button of the
-rows the host holds to it. Without availability, Drag writes no button and `refresh()` does
-nothing. A booted host resolves `availability` as the default `false`, then the plugin's option,
+rows the host holds to it. Only a host with availability writes button state, so in a group that
+mixes hosts, a row that a verified move carries into a host without availability returns to its
+authored state. A host with availability watches the document for its own mount only while it
+lives, and teardown, its own or its scope's, releases that watch. Without availability, Drag
+writes no button and `refresh()` does nothing. A booted host resolves `availability` as the default `false`, then the plugin's option,
 then the host's `data-vn-availability`; a factory call that passes options resolves the markup,
 then its own option.
 
@@ -3226,7 +3232,15 @@ case pins the shared record. The
 `resyncs a host when it mounts and its group peer with it`, and
 `keeps a second document independent: its group, its writes, and its teardown` cases pin
 teardown, the off state, precedence, a joining peer, a constructed peer, mounting, and a second
-document; see the
+document. The
+`writes no button after a grip focus listener destroys the controller during the handoff` case
+pins a teardown during the handoff, and the
+`returns a row to its authored state when it crosses into a host without availability, so destroying the source leaves no engine write`
+case pins a mixed group. The
+`recomputes no peer when a host without availability constructs or mounts, and recomputes it when a host with availability does`,
+`releases the document observer when a host is destroyed, so a later remount recomputes no peer`,
+and `releases the document observer when a scope is destroyed, so a later remount recomputes no peer`
+cases pin the watch's lifetime; see the
 [Drag proofs](../tests/src/browser/VeneerDrag.test.ts).
 
 The native path accepts a session that started in the same host or in a host of its group,

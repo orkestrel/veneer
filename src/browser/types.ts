@@ -2953,7 +2953,7 @@ export interface VeneerDragOptions {
 	/**
 	 * If `true`, disables each served command button whose step would move nothing and enables the rest; if `false`, writes no button. Default: `false`.
 	 * @remarks
-	 * The host's `data-vn-availability` attribute turns it on. A served button is a `button[command][commandfor]` with one of the six sortable commands in a row the host holds. Availability recomputes at construction, when the host mounts, after each verified move on every participating host that has it on, and on `refresh()`. A button keeps the `disabled` state it had when a host first served it, once per document, and teardown restores that state.
+	 * The host's `data-vn-availability` attribute turns it on. A served button is a `button[command][commandfor]` with one of the six sortable commands in a row the host holds. Availability recomputes at construction, when the host mounts, after each verified move on every participating host that has it on, and on `refresh()`. A button keeps the `disabled` state it had when a host first served it, once per document, and teardown restores that state, as does a host without availability that receives the row by a verified move.
 	 */
 	readonly availability?: boolean
 	/** Supplies hooks for this component lifetime. Default: none. */
