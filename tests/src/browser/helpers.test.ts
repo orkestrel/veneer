@@ -44,6 +44,10 @@ import {
 import { build, render, sendProtocol } from '@orkestrel/test/browser'
 import {
 	readDragKeys,
+	readDragMarkup,
+	collectGridRows,
+	findGridSlot,
+	findGridStep,
 	describeTaggerNotice,
 	parseInput,
 	parseAttributes,
@@ -3185,6 +3189,193 @@ it('counts every slot for a source from another list, including an empty list', 
 			sources: [],
 		}),
 	).toEqual({ index: 1, edge: 'bottom' })
+})
+
+it('groups rectangles of varied heights into rendered rows by vertical overlap, where touching edges start a row', () => {
+	// Centered tiles of three heights share no top, and still form one rendered row.
+	const boxes = Object.freeze([
+		{ top: 30, left: 0, width: 80, height: 40 },
+		{ top: 0, left: 90, width: 80, height: 100 },
+		{ top: 20, left: 180, width: 80, height: 60 },
+		{ top: 110, left: 0, width: 80, height: 40 },
+		{ top: 100, left: 90, width: 80, height: 60 },
+		{ top: 160, left: 0, width: 80, height: 20 },
+	])
+	const rows = collectGridRows(boxes)
+	expect(rows).toEqual([[0, 1, 2], [3, 4], [5]])
+	expect(Object.isFrozen(rows) && rows.every((row) => Object.isFrozen(row))).toBe(true)
+	expect(collectGridRows([])).toEqual([])
+})
+
+it('slots a pointer into the nearest rendered row of a wrapped grid, before the first center at or past it, and ends a row on its last item', () => {
+	// Seven 80 × 60 tiles, four to a row with 10-pixel gaps, leave an uneven last row of three.
+	const boxes = Object.freeze(
+		Array.from({ length: 7 }, (_, index) =>
+			Object.freeze({
+				top: Math.floor(index / 4) * 70,
+				left: (index % 4) * 90,
+				width: 80,
+				height: 60,
+			}),
+		),
+	)
+	const input = Object.freeze({ boxes, point: { x: 100, y: 100 }, reversed: false, sources: [0] })
+	expect(findGridSlot(input)).toEqual({ index: 4, edge: 'left' })
+	// The empty cell after the uneven last row ends that row on its last tile.
+	expect(findGridSlot({ ...input, point: { x: 300, y: 100 } })).toEqual({ index: 6, edge: 'right' })
+	expect(findGridSlot({ ...input, point: { x: 10, y: 30 }, sources: [6] })).toEqual({
+		index: 0,
+		edge: 'left',
+	})
+	// A pointer past every center of the first row ends it, before the second row's first tile.
+	expect(findGridSlot({ ...input, point: { x: 340, y: 30 }, sources: [6] })).toEqual({
+		index: 4,
+		edge: 'right',
+	})
+	// An empty source collection counts every tile, as a crossing does.
+	expect(findGridSlot({ ...input, point: { x: 300, y: 100 }, sources: [] })).toEqual({
+		index: 7,
+		edge: 'right',
+	})
+	// A row that holds only source tiles resolves to its own place.
+	expect(findGridSlot({ ...input, point: { x: 300, y: 100 }, sources: [4, 5, 6] })).toEqual({
+		index: 4,
+		edge: 'right',
+	})
+})
+
+it('mirrors the inline direction for an RTL grid and gives each tie the earlier DOM position', () => {
+	const boxes = Object.freeze(
+		Array.from({ length: 7 }, (_, index) =>
+			Object.freeze({
+				top: Math.floor(index / 4) * 70,
+				left: (index % 4) * 90,
+				width: 80,
+				height: 60,
+			}),
+		),
+	)
+	const mirrored = boxes.map((box) => ({ ...box, left: 270 - box.left }))
+	// On an RTL host, DOM order runs from the right, so the leading edge is the right one.
+	expect(
+		findGridSlot({ boxes: mirrored, point: { x: 200, y: 30 }, reversed: true, sources: [6] }),
+	).toEqual({ index: 2, edge: 'right' })
+	expect(
+		findGridSlot({ boxes: mirrored, point: { x: 60, y: 100 }, reversed: true, sources: [0] }),
+	).toEqual({ index: 6, edge: 'left' })
+	// A pointer on a tile's center inserts before that tile.
+	expect(findGridSlot({ boxes, point: { x: 130, y: 30 }, reversed: false, sources: [6] })).toEqual({
+		index: 1,
+		edge: 'left',
+	})
+	expect(
+		findGridSlot({ boxes: mirrored, point: { x: 220, y: 30 }, reversed: true, sources: [6] }),
+	).toEqual({ index: 1, edge: 'right' })
+	// A pointer midway between two row centers takes the earlier row.
+	expect(findGridSlot({ boxes, point: { x: 300, y: 65 }, reversed: false, sources: [6] })).toEqual({
+		index: 3,
+		edge: 'left',
+	})
+})
+
+it('slots by vertical overlap among tiles of varied heights, not by a shared top', () => {
+	// The pointer sits below the short tiles of the first row and inside its tall tile's extent.
+	const boxes = Object.freeze([
+		{ top: 30, left: 0, width: 80, height: 40 },
+		{ top: 0, left: 90, width: 80, height: 100 },
+		{ top: 20, left: 180, width: 80, height: 60 },
+		{ top: 110, left: 0, width: 80, height: 40 },
+	])
+	expect(findGridSlot({ boxes, point: { x: 200, y: 85 }, reversed: false, sources: [3] })).toEqual({
+		index: 2,
+		edge: 'left',
+	})
+})
+
+it('resolves an empty grid to index 0 and refuses duplicate, fractional, and out-of-range sources', () => {
+	expect(findGridSlot({ boxes: [], point: { x: 0, y: 0 }, reversed: false, sources: [] })).toEqual({
+		index: 0,
+		edge: 'left',
+	})
+	expect(findGridSlot({ boxes: [], point: { x: 0, y: 0 }, reversed: true, sources: [] })).toEqual({
+		index: 0,
+		edge: 'right',
+	})
+	const boxes = [
+		{ top: 0, left: 0, width: 80, height: 40 },
+		{ top: 0, left: 90, width: 80, height: 40 },
+	]
+	for (const sources of [[0, 0], [-1], [2], [0.5], [Number.NaN], [Number.POSITIVE_INFINITY]])
+		expect(
+			findGridSlot({ boxes, point: { x: 10, y: 10 }, reversed: false, sources }),
+		).toBeUndefined()
+})
+
+it('steps an anchor into the place of the nearest center in the rendered row below or above, and nowhere past the first or last row', () => {
+	const boxes = Object.freeze(
+		Array.from({ length: 7 }, (_, index) =>
+			Object.freeze({
+				top: Math.floor(index / 4) * 70,
+				left: (index % 4) * 90,
+				width: 80,
+				height: 60,
+			}),
+		),
+	)
+	// The second tile takes the second place of the next row, and back.
+	expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [1] })).toBe(5)
+	expect(findGridStep({ boxes, anchor: 5, forward: false, sources: [5] })).toBe(1)
+	// The last tile of the full row lands on the nearest center of the uneven row below it.
+	expect(findGridStep({ boxes, anchor: 3, forward: true, sources: [3] })).toBe(6)
+	expect(findGridStep({ boxes, anchor: 4, forward: true, sources: [4] })).toBeUndefined()
+	expect(findGridStep({ boxes, anchor: 2, forward: false, sources: [2] })).toBeUndefined()
+	// A selection moves together, and a step never lands on a member.
+	expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [1, 5] })).toBe(4)
+	// A row that holds only members is passed over.
+	const column = [0, 1, 2].map((index) => ({ top: index * 50, left: 0, width: 80, height: 40 }))
+	expect(findGridStep({ boxes: column, anchor: 0, forward: true, sources: [0, 1] })).toBe(1)
+	expect(findGridStep({ boxes: column, anchor: 2, forward: false, sources: [1, 2] })).toBe(0)
+	for (const anchor of [-1, 7, 0.5, Number.NaN])
+		expect(findGridStep({ boxes, anchor, forward: true, sources: [] })).toBeUndefined()
+	expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [1, 1] })).toBeUndefined()
+	expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [7] })).toBeUndefined()
+})
+
+it('gives a row step between two equally near centers the earlier DOM position', () => {
+	// The single tile's center sits midway between the two centers of the other row.
+	const below = [
+		{ top: 0, left: 45, width: 80, height: 40 },
+		{ top: 50, left: 0, width: 80, height: 40 },
+		{ top: 50, left: 90, width: 80, height: 40 },
+	]
+	expect(findGridStep({ boxes: below, anchor: 0, forward: true, sources: [0] })).toBe(1)
+	const above = [
+		{ top: 0, left: 0, width: 80, height: 40 },
+		{ top: 0, left: 90, width: 80, height: 40 },
+		{ top: 50, left: 45, width: 80, height: 40 },
+	]
+	expect(findGridStep({ boxes: above, anchor: 2, forward: false, sources: [2] })).toBe(0)
+})
+
+it('reads only the declared sortable-list markup leaves', () => {
+	const host = document.createElement('ul')
+	expect(readDragMarkup(host)).toStrictEqual({})
+	host.setAttribute('data-vn-availability', '')
+	expect(readDragMarkup(host)).toStrictEqual({ availability: true })
+	host.setAttribute('data-vn-availability', 'false')
+	expect(readDragMarkup(host)).toStrictEqual({ availability: true })
+	host.removeAttribute('data-vn-availability')
+	for (const layout of ['grid', 'linear'] as const) {
+		host.setAttribute('data-vn-layout', layout)
+		expect(readDragMarkup(host)).toStrictEqual({ layout })
+	}
+	for (const value of ['', 'Grid', 'masonry', ' grid']) {
+		host.setAttribute('data-vn-layout', value)
+		expect(readDragMarkup(host)).toStrictEqual({})
+	}
+	host.setAttribute('data-vn-layout', 'grid')
+	host.setAttribute('data-vn-availability', '')
+	expect(readDragMarkup(host)).toStrictEqual({ availability: true, layout: 'grid' })
 })
 
 it('steps by the depth into each edge zone and holds still between the zones', () => {

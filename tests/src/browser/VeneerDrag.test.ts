@@ -4262,3 +4262,314 @@ it('releases the document observer when a scope is destroyed, so a later remount
 		root.remove()
 	}
 })
+
+it('lands ten of ten real pointer drops across the rows of a flex-wrap and a CSS grid host, the uneven last row included', async () => {
+	// Seven 80 × 60 tiles sit four to a row with 10-pixel gaps, so the second row holds three and
+	// leaves its fourth cell empty. Each point is relative to the host's top-left corner, and each
+	// insert names the tile that carries the line and its edge.
+	const drops = [
+		{ source: 0, x: 110, y: 100, order: [2, 3, 4, 5, 1, 6, 7], insert: ['6', 'left'] },
+		{ source: 6, x: 100, y: 30, order: [1, 7, 2, 3, 4, 5, 6], insert: ['2', 'left'] },
+		{ source: 1, x: 310, y: 100, order: [1, 3, 4, 5, 6, 7, 2], insert: ['7', 'right'] },
+		{ source: 5, x: 340, y: 30, order: [1, 2, 3, 4, 6, 5, 7], insert: ['4', 'right'] },
+		{ source: 3, x: 150, y: 100, order: [1, 2, 3, 5, 6, 4, 7], insert: ['7', 'left'] },
+	]
+	const layouts = [
+		'display:flex;flex-wrap:wrap;gap:10px',
+		'display:grid;grid-template-columns:repeat(4,80px);gap:10px',
+	]
+	const results: Array<{ order: readonly number[]; insert: readonly string[] }> = []
+	for (const layout of layouts) {
+		for (const drop of drops) {
+			const root = render(
+				`<div data-vn-drag data-vn-layout="grid" style="position:fixed;top:20px;left:20px;width:355px;${layout}">${Array.from({ length: 7 }, (_, index) => `<div draggable="true" style="width:80px;height:60px">${index + 1}</div>`).join('')}</div>`,
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+			const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+			try {
+				await startNativeDrag(requireValue(host.children[drop.source]))
+				await moveNativeDrag(host, { x: drop.x, y: drop.y })
+				await waitForCondition(
+					'the hover writes an insertion edge',
+					() => host.querySelector('[data-vn-insert]') !== null,
+				).catch(() => undefined)
+				const marked = host.querySelector('[data-vn-insert]')
+				const insert = [marked?.textContent ?? '', marked?.getAttribute('data-vn-insert') ?? '']
+				await sendProtocol('Input.dispatchMouseEvent', {
+					type: 'mouseReleased',
+					...readProtocolPoint(host, { x: drop.x, y: drop.y }),
+					button: 'left',
+					buttons: 0,
+					clickCount: 1,
+				})
+				results.push({
+					order: Array.from(host.children, (child) => Number(child.textContent)),
+					insert,
+				})
+			} finally {
+				await releaseNativeDrag()
+				scope.destroy()
+				root.remove()
+			}
+		}
+	}
+	const expected = [...drops, ...drops].map(({ order, insert }) => ({ order, insert }))
+	console.info(
+		JSON.stringify({
+			drops: results.length,
+			landed: results.filter(({ order }, index) =>
+				order.every((value, position) => value === expected[index]?.order[position]),
+			).length,
+		}),
+	)
+	expect(results).toEqual(expected)
+})
+
+it('drops by the mirrored slot and marks the row end from the right on an RTL grid host', async () => {
+	// On an RTL host the rows fill from the right, so the empty cell of the uneven last row sits at
+	// the left, past the last tile's trailing edge.
+	const root = render(
+		`<div data-vn-drag data-vn-layout="grid" style="position:fixed;top:20px;left:20px;width:355px;display:flex;flex-wrap:wrap;gap:10px;direction:rtl">${Array.from({ length: 7 }, (_, index) => `<div draggable="true" style="width:80px;height:60px">${index + 1}</div>`).join('')}</div>`,
+	)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await startNativeDrag(requireValue(host.firstElementChild))
+		await moveNativeDrag(host, { x: 60, y: 100 })
+		await waitForCondition(
+			'the hover writes an insertion edge',
+			() => host.querySelector('[data-vn-insert]') !== null,
+		).catch(() => undefined)
+		const marked = host.querySelector('[data-vn-insert]')
+		expect([marked?.textContent, marked?.getAttribute('data-vn-insert')]).toEqual(['7', 'left'])
+		await sendProtocol('Input.dispatchMouseEvent', {
+			type: 'mouseReleased',
+			...readProtocolPoint(host, { x: 60, y: 100 }),
+			button: 'left',
+			buttons: 0,
+			clickCount: 1,
+		})
+		expect(Array.from(host.children, (child) => Number(child.textContent))).toEqual([
+			2, 3, 4, 5, 6, 7, 1,
+		])
+	} finally {
+		await releaseNativeDrag()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('drops by the geometry after a resize during the drag, not the geometry the drag started on', async () => {
+	const root = render(
+		`<div data-vn-drag data-vn-layout="grid" style="position:fixed;top:20px;left:20px;width:355px;display:flex;flex-wrap:wrap;gap:10px">${Array.from({ length: 7 }, (_, index) => `<div draggable="true" style="width:80px;height:60px">${index + 1}</div>`).join('')}</div>`,
+	)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await startNativeDrag(requireValue(host.lastElementChild))
+		await moveNativeDrag(host, { x: 100, y: 30 })
+		await waitForCondition(
+			'the first hover marks the second tile',
+			() => host.children[1]?.getAttribute('data-vn-insert') === 'left',
+		)
+		// Three tiles now fit a row, so the point below sits on the fifth tile, not the sixth.
+		host.style.width = '265px'
+		await moveNativeDrag(host, { x: 100, y: 100 })
+		await sendProtocol('Input.dispatchMouseEvent', {
+			type: 'mouseReleased',
+			...readProtocolPoint(host, { x: 100, y: 100 }),
+			button: 'left',
+			buttons: 0,
+			clickCount: 1,
+		})
+		expect(Array.from(host.children, (child) => Number(child.textContent))).toEqual([
+			1, 2, 3, 4, 7, 5, 6,
+		])
+	} finally {
+		await releaseNativeDrag()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('groups tiles of varied heights into one rendered row by vertical overlap under a real pointer drop', async () => {
+	// Centered tiles of three heights share no top. The drop point lies below the two short tiles of
+	// the first row and inside the tall tile's extent, nearer that row's center than the next row's.
+	const heights = [40, 100, 60, 40, 40, 40, 40]
+	const root = render(
+		`<div data-vn-drag data-vn-layout="grid" style="position:fixed;top:20px;left:20px;width:265px;display:flex;flex-wrap:wrap;align-items:center;gap:10px">${heights.map((height, index) => `<div draggable="true" style="width:80px;height:${height}px">${index + 1}</div>`).join('')}</div>`,
+	)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		const origin = host.getBoundingClientRect()
+		expect(
+			Array.from(host.children, (child) => child.getBoundingClientRect().top - origin.top),
+		).toEqual([30, 0, 20, 110, 110, 110, 160])
+		await startNativeDrag(requireValue(host.lastElementChild))
+		await moveNativeDrag(host, { x: 200, y: 85 })
+		await sendProtocol('Input.dispatchMouseEvent', {
+			type: 'mouseReleased',
+			...readProtocolPoint(host, { x: 200, y: 85 }),
+			button: 'left',
+			buttons: 0,
+			clickCount: 1,
+		})
+		expect(Array.from(host.children, (child) => Number(child.textContent))).toEqual([
+			1, 2, 7, 3, 4, 5, 6,
+		])
+	} finally {
+		await releaseNativeDrag()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('steps a grid tile one visual neighbor with Alt+ArrowLeft and Alt+ArrowRight, mirrored under RTL, and keeps its command buttons in DOM order', async () => {
+	for (const direction of ['ltr', 'rtl']) {
+		const root = render(
+			`<div id="tiles" data-vn-drag data-vn-layout="grid" style="position:fixed;top:20px;left:20px;width:355px;display:flex;flex-wrap:wrap;gap:10px;direction:${direction}">${Array.from({ length: 7 }, (_, index) => `<div style="width:80px;height:60px"><span draggable="true" tabindex="0">${index + 1}</span><button type="button" command="--next" commandfor="tiles" aria-label="Move ${index + 1} next"></button></div>`).join('')}</div>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		const drag = createVeneerDrag(host, { on: { move: moves.handler } })
+		try {
+			const grip = requireValue(host.children[1]?.querySelector<HTMLElement>('[draggable]'))
+			const before = grip.getBoundingClientRect().left
+			grip.focus()
+			// The key toward the row's reading end moves the tile one place later in DOM order.
+			await userEvent.keyboard(
+				direction === 'rtl' ? '{Alt>}{ArrowLeft}{/Alt}' : '{Alt>}{ArrowRight}{/Alt}',
+			)
+			expect([direction, Array.from(host.children, (child) => Number(child.textContent))]).toEqual([
+				direction,
+				[1, 3, 2, 4, 5, 6, 7],
+			])
+			// The tile moved toward the row's reading end: left on an RTL host, right otherwise.
+			expect([direction, grip.getBoundingClientRect().left < before]).toEqual([
+				direction,
+				direction === 'rtl',
+			])
+			expect(document.activeElement).toBe(grip)
+			await userEvent.keyboard(
+				direction === 'rtl' ? '{Alt>}{ArrowRight}{/Alt}' : '{Alt>}{ArrowLeft}{/Alt}',
+			)
+			expect([direction, Array.from(host.children, (child) => Number(child.textContent))]).toEqual([
+				direction,
+				[1, 2, 3, 4, 5, 6, 7],
+			])
+			expect(moves.calls.map(([event]) => [event.detail.to, event.detail.by])).toEqual([
+				[2, 'keyboard'],
+				[1, 'keyboard'],
+			])
+			// The fourth tile ends the first row; its next command takes the next tile in DOM order,
+			// the first of the second row.
+			await userEvent.click(
+				requireValue(host.querySelector<HTMLButtonElement>('[aria-label="Move 4 next"]')),
+			)
+			expect([direction, Array.from(host.children, (child) => Number(child.textContent))]).toEqual([
+				direction,
+				[1, 2, 3, 5, 4, 6, 7],
+			])
+		} finally {
+			drag.destroy()
+			scope.destroy()
+			root.remove()
+		}
+	}
+})
+
+it('moves a grid tile into the place of the nearest center in the rendered row below or above, and claims the chord at the last and first rows without a move', async () => {
+	const root = render(
+		`<div data-vn-drag data-vn-layout="grid" style="position:fixed;top:20px;left:20px;width:355px;display:flex;flex-wrap:wrap;gap:10px">${Array.from({ length: 7 }, (_, index) => `<div style="width:80px;height:60px"><span draggable="true" tabindex="0">${index + 1}</span></div>`).join('')}</div>`,
+	)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+	const keys = createRecorder<readonly [KeyboardEvent]>()
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { move: moves.handler } })
+	document.addEventListener('keydown', keys.handler)
+	try {
+		const tile = requireValue(host.children[1])
+		const grip = requireValue(tile.querySelector<HTMLElement>('[draggable]'))
+		const origin = host.getBoundingClientRect()
+		grip.focus()
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(Array.from(host.children, (child) => Number(child.textContent))).toEqual([
+			1, 3, 4, 5, 6, 2, 7,
+		])
+		// The second tile now sits second in the second row.
+		const below = tile.getBoundingClientRect()
+		expect([below.left - origin.left, below.top - origin.top]).toEqual([90, 70])
+		expect(document.activeElement).toBe(grip)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+		expect(Array.from(host.children, (child) => Number(child.textContent))).toEqual([
+			1, 2, 3, 4, 5, 6, 7,
+		])
+		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+		expect(Array.from(host.children, (child) => Number(child.textContent))).toEqual([
+			1, 2, 3, 4, 5, 6, 7,
+		])
+		expect(moves.calls.map(([event]) => [event.detail.from, event.detail.to])).toEqual([
+			[[1], 5],
+			[[5], 1],
+		])
+		// Each of the four chords was claimed, the two at the last and first rows included.
+		expect(
+			keys.calls.filter(([event]) => event.key.startsWith('Arrow') && event.defaultPrevented),
+		).toHaveLength(4)
+	} finally {
+		document.removeEventListener('keydown', keys.handler)
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('resolves layout as default, plugin option, host markup, then factory option, and reports it through the registry', () => {
+	const root = render(
+		['', ' data-vn-layout="linear"', ' data-vn-layout="grid"', ' data-vn-layout="masonry"']
+			.map((markup) => `<ul data-vn-drag${markup}><li draggable="true">Item</li></ul>`)
+			.join(''),
+	)
+	const hosts = Array.from(root.querySelectorAll<HTMLElement>('[data-vn-drag]'))
+	const linear = requireValue(hosts[1])
+	const grid = requireValue(hosts[2])
+	const registry = new VeneerRegistry(document)
+	const plugin = createVeneerDragPlugin()
+	const built: VeneerDragInterface[] = []
+	try {
+		built.push(createVeneerDrag(requireValue(hosts[0])), createVeneerDrag(grid))
+		expect(built.map((drag) => drag.layout)).toEqual(['linear', 'grid'])
+		for (const drag of built.splice(0)) drag.destroy()
+		for (const [layout, expected] of [
+			['linear', ['linear', 'linear', 'grid', 'linear']],
+			['grid', ['grid', 'linear', 'grid', 'grid']],
+		] as const) {
+			const scope = createVeneer(root, { plugins: [createVeneerDragPlugin({ layout })] })
+			try {
+				expect([layout, hosts.map((host) => registry.component(plugin, host)?.layout)]).toEqual([
+					layout,
+					expected,
+				])
+			} finally {
+				scope.destroy()
+			}
+		}
+		built.push(
+			createVeneerDrag(grid, { layout: 'linear' }),
+			createVeneerDrag(linear, { layout: 'grid' }),
+		)
+		expect(hosts.map((host) => registry.component(plugin, host)?.layout)).toEqual([
+			undefined,
+			'grid',
+			'linear',
+			undefined,
+		])
+	} finally {
+		for (const drag of built) drag.destroy()
+		root.remove()
+	}
+})

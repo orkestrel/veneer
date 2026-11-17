@@ -4813,6 +4813,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		drag: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-drag' as const,
 			availability: 'data-vn-availability' as const,
+			layout: 'data-vn-layout' as const,
 			key: 'data-vn-key' as const,
 			dragging: 'data-vn-dragging' as const,
 			over: 'data-vn-over' as const,
