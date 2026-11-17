@@ -273,7 +273,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 | `relative-time` | Sitting | Time and cleanup states. S8: Time's text on destroy has no oracle home; `rewrites at the next minute boundary and releases its timeout on destruction` proves it. Reviewed 2026-11-16 on current frames: "Looks good" |
 | `figures` | Checkpoint | Stock specimens. Reviewed 2026-11-16 on current frames: "Looks good" |
 | `form-controls` | Sitting | Gap 18 and gap 41b: build `contrast-field` and `contrast-disabled`, and review the shell opt-in and the two `contrast` figures. Reviewed 2026-11-16 on current frames: "Looks good" |
-| `validation` | Sitting | Gap 5: the `reserve` option, mechanism proven, specimen in `form-state`; closes at S15 |
+| `validation` | Sitting | Gap 5: the `reserve` option, mechanism proven, specimen in `form-state`; closes at S15. Reviewed 2026-11-16 on current frames: "Looks good" |
 | `select`, `checks-radios` | Checkpoint | Gap 18 and gap 41b govern their shared opt-in control paint: the `contrast-disabled` and `contrast-field` scopes |
 | `range`, `input-group`, `form-layout` | Checkpoint | Stock specimens |
 | `floating-labels` | Sitting | Gap 82: build `--vn-form-floating-label-opacity` (§ State, the gap 82 ruling), review the six labels in the four looks, and close the gap |
