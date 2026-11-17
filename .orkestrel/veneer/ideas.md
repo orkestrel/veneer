@@ -511,6 +511,7 @@ The `planner`'s ruling of 2026-11-11 (`.orkestrel/veneer/plan.md` § State) reco
 | 376 | Put `data-vn-attach` on the Drop area figure. | the `file-drop` specimen ruling of 2026-11-16 (`.orkestrel/veneer/designs/attach.md`). | declined | No form there, and it hides the contrast. | The Drop area specimen is rebuilt. | `file-drop`, S11 |
 | 377 | Show an intake-only form beside the Attachments form. | the `file-drop` specimen ruling of 2026-11-16 (`.orkestrel/veneer/designs/attach.md`). | declined | A broken form as a specimen; P2 carries the contrast. | A review cannot follow the caption. | `file-drop`, S11 |
 | 378 | Gate each attached-file removal with Confirm. | the `file-drop` specimen ruling of 2026-11-16 (`.orkestrel/veneer/designs/attach.md`). | declined | The file stays on disk, and Tagger's precedent holds. | The user rules H10 reaches engine-rendered removals. | `file-drop`, S11 |
+| 379 | Show an empty-state row under "Attached files" at rest, as the Drop area's lists show "None yet". | the `file-drop` sitting of 2026-11-16, ruled by the `planner` (`.orkestrel/veneer/plan.md` § S11). | deferred | A consistency nit only: the status line "No files attached." already carries the empty state. | S15, when the Files window adopts the attach list, or the next edit to the Attachments figure. | `file-drop`, S15 |
 
 ## Engine alternatives
 
