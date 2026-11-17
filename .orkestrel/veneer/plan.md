@@ -181,7 +181,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
       - the Wave 2 audit (`research/s8-audit-wave2.md`) and its four oracle units, so every Wave 2 row has landed.
 
       The gate on main at `b4bcad3`: `npm test` passes in full, and `test:app` passes 1,312 of 1,312.
-- Next: the registry refresh and the components recapture, then Wave 2's first twelve sittings in two `planner` batches ruled in the user's stead. U4 (gap 79) and U5's fix round (gap 73) finish meanwhile, each with a re-audit. Then U6 (after U3 and U5) and U7 (after U4 and U6), and the `sortable-list` and `tree` sittings as they merge. S12 closes at its group rung. After every app-touching merge, build both sheets (`build:src:bootstrap`, `build:src:styles`), then run `test:app` on main, because `test:app` builds no sheet.
+- Next: the `no-style-specimens` unit (the Avatars figure and the gap 9 caption under the standing ruling), then the registry refresh and the components recapture, then Wave 2's first twelve sittings in two `planner` batches ruled in the user's stead. U4 (gap 79) and U5's fix round (gap 73) finish meanwhile, each with a re-audit. Then U6 (after U3 and U5) and U7 (after U4 and U6), and the `sortable-list` and `tree` sittings as they merge. S12 closes at its group rung. After every app-touching merge, build both sheets (`build:src:bootstrap`, `build:src:styles`), then run `test:app` on main, because `test:app` builds no sheet.
 
 ## Open decisions
 
@@ -200,6 +200,8 @@ None open.
 - When `scaffold repair` raises a development tool range, take it as its own change, with the tree-wide format, lint, and conformance gates: the toolchain follows the latest stable releases, with every neighbor compatible (user ruling of 2026-10-28).
 - When an `@orkestrel` release supplies the mechanism a gap names, re-pin, adopt it, and close the gap (the `upstream` rule).
 - When a consumer needs tighter display-heading tracking, settle gap 15's API on rendered evidence.
+- When an S15 adopter of `.avatar` (Mail, Article, Sign in, Launch) needs a size no font-size class gives, build gap 84's size classes; when all four adopt a font-size class, close gap 84 under D4.
+- When Board adopts gap 9 at S15, settle gap 85 first: build its size classes if Board needs more than the default empty height, or close it under D4. No page sets `--vn-drag-empty` (the standing ruling of 2026-11-17, § State).
 - When the user authorizes a scope expansion, define the consumer and the acceptance contract before you build any item of the scope reservation:
   - dual range: a complete interval accessibility and validation contract;
   - date and time picker grids: locale and time-zone, validation, reset, and complete navigation contracts, with native inputs and `showPicker()` as the baseline;
