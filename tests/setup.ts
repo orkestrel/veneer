@@ -1630,6 +1630,7 @@ export function createDepartureFamilies(): Readonly<
 		Object.fromEntries(
 			[
 				'bootstrap/BootstrapAlert',
+				'bootstrap/BootstrapBackdrop',
 				'bootstrap/BootstrapButton',
 				'bootstrap/BootstrapCarousel',
 				'bootstrap/BootstrapCollapse',

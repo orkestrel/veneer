@@ -748,6 +748,8 @@ describe('offcanvas', () => {
 		'load dialog',
 		'transition none',
 		'destroy closing',
+		'destroy hidden',
+		'destroy shown',
 	])('matches Bootstrap for %s', async (scenario) => {
 		// Local buildOffcanvas copy; the report carries the shared harness patch.
 		const element = build('div', {
@@ -826,7 +828,12 @@ describe('offcanvas', () => {
 			})
 		else if (scenario === 'backdrop')
 			steps.push({ action: 'click', selector: '.offcanvas-backdrop', until: 'hidden.bs.offcanvas' })
-		else if (scenario !== 'overlap' && scenario !== 'show veto' && scenario !== 'never shown')
+		else if (
+			scenario !== 'overlap' &&
+			scenario !== 'show veto' &&
+			scenario !== 'never shown' &&
+			scenario !== 'destroy shown'
+		)
 			steps.push({
 				action: scenario === 'data API' ? 'click' : 'call',
 				selector: scenario === 'data API' ? '.btn-close' : '#offcanvas',
@@ -835,7 +842,12 @@ describe('offcanvas', () => {
 					? {}
 					: { until: 'hidden.bs.offcanvas' }),
 			})
-		if (scenario === 'destroy closing')
+		// A settled panel is hidden through its own transition before the hidden scenario destroys it; the shown scenario destroys it open.
+		if (
+			scenario === 'destroy closing' ||
+			scenario === 'destroy hidden' ||
+			scenario === 'destroy shown'
+		)
 			steps.push({ action: 'call', selector: '#offcanvas', method: 'dispose' })
 		if (scenario === 'reopen focus')
 			steps.push(
