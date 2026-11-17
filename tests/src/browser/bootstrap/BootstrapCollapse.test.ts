@@ -6,7 +6,7 @@ import {
 	createBootstrapCollapse,
 	createVeneer,
 } from '@src/browser'
-import { render } from '@orkestrel/test/browser'
+import { render, sendProtocol } from '@orkestrel/test/browser'
 import {
 	createRecorder,
 	createTeardown,
@@ -758,6 +758,55 @@ describe('Collapse oracle', () => {
 			}
 		},
 	)
+
+	it('matches show and hide inside a bounded window under emulated reduced motion', async () => {
+		await sendProtocol('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+		})
+		const fixture = buildCollapse()
+		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+		try {
+			// Control: the emulation reached both realms, so a collapsing panel computes no transition in each.
+			for (const realm of [document, oracle.document]) {
+				const probe = realm.createElement('div')
+				probe.className = 'collapsing'
+				realm.body.append(probe)
+				expect(requireValue(realm.defaultView).getComputedStyle(probe).transitionDuration).toBe(
+					'0s',
+				)
+				probe.remove()
+			}
+			// The animated transition lasts 350 ms, so a settled panel inside 120 ms is the reduced reading.
+			const steps: readonly OracleStep[] = [
+				{ action: 'click', selector: 'a' },
+				{ action: 'call', selector: '#panel', method: 'bound' },
+				{ action: 'click', selector: 'a' },
+				{ action: 'call', selector: '#panel', method: 'bound' },
+			]
+			const expected = await runSteps({ root: expectedRoot, call: () => waitForDelay(120) }, steps)
+			const actual = await runSteps({ root: fixture.element, call: () => waitForDelay(120) }, steps)
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			for (const transcript of [expected, actual])
+				for (const [index, classes] of [
+					[0, '["collapsing"]'],
+					[1, '["collapse","show"]'],
+					[3, '["collapse"]'],
+				] as const)
+					expect(transcript[index]?.readings).toContainEqual({
+						path: '$/div[1]/div[1]',
+						property: 'class',
+						value: classes,
+					})
+		} finally {
+			engine.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+		}
+	})
 
 	it('keeps toggle false, projects options, binds hooks, and releases a destroyed lifetime', async () => {
 		const fixture = buildCollapse()

@@ -10,7 +10,7 @@ import {
 } from '@src/browser'
 import { readDepartures } from '../../../setup.js'
 import { createRecorder, requireValue, waitForDelay, waitForEvent } from '@orkestrel/test'
-import { parkPointer, render } from '@orkestrel/test/browser'
+import { build, parkPointer, render, sendProtocol } from '@orkestrel/test/browser'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
 	DepartureLedger,
@@ -367,6 +367,147 @@ describe('Toast', () => {
 			true,
 		)
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
+	})
+	it.each([
+		['an area', '<area href="#toast" alt="Dismiss" data-bs-dismiss="toast">', true, true],
+		['an anchor', '<a href="#toast" data-bs-dismiss="toast">Dismiss</a>', true, true],
+		['a button', '<button type="button" data-bs-dismiss="toast">Dismiss</button>', false, true],
+		[
+			'an anchor with the disabled class',
+			'<a href="#toast" class="disabled" data-bs-dismiss="toast">Dismiss</a>',
+			true,
+			false,
+		],
+		[
+			'an area with the disabled class',
+			'<area href="#toast" alt="Dismiss" class="disabled" data-bs-dismiss="toast">',
+			true,
+			false,
+		],
+		[
+			'a button with the disabled class',
+			'<button type="button" class="disabled" data-bs-dismiss="toast">Dismiss</button>',
+			false,
+			false,
+		],
+		[
+			'a button with the disabled attribute',
+			'<button type="button" disabled data-bs-dismiss="toast">Dismiss</button>',
+			false,
+			false,
+		],
+		[
+			'a span with the disabled attribute',
+			'<span disabled data-bs-dismiss="toast">Dismiss</span>',
+			false,
+			false,
+		],
+		[
+			'a span with disabled set to false',
+			'<span disabled="false" data-bs-dismiss="toast">Dismiss</span>',
+			false,
+			true,
+		],
+	] as const)(
+		'matches the click prevention and refusal of %s as a dismiss trigger',
+		async (_shape, trigger, prevents, dismisses) => {
+			const root = render(
+				`<div id="toast" class="toast show" data-bs-animation="false" data-bs-autohide="false">${trigger}</div>`,
+			)
+			root.id = 'fixture'
+			const oracle = await createOracle({ plugin: 'Toast', markup: root.outerHTML })
+			document.body.append(root)
+			const scope = createVeneer(root, { plugins: [createBootstrapToastPlugin()] })
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			try {
+				const steps: readonly OracleStep[] = [
+					dismisses
+						? { action: 'click', selector: '[data-bs-dismiss]', until: 'hidden.bs.toast' }
+						: { action: 'click', selector: '[data-bs-dismiss]' },
+				]
+				const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+				const actual = await runSteps({ root, call() {} }, steps)
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				for (const transcript of [expected, actual])
+					expect(transcript[0]?.readings).toContainEqual({
+						path: '$',
+						property: 'prevented',
+						value: String(prevents),
+					})
+				// Control: a refused trigger leaves the toast shown in both realms, and an accepted one hides it.
+				for (const container of [expectedRoot, root])
+					expect(container.querySelector('#toast')?.classList.contains('show')).toBe(!dismisses)
+			} finally {
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
+	it('matches show and hide inside a bounded window under emulated reduced motion', async () => {
+		await sendProtocol('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+		})
+		const fixture = buildToast({ fade: true })
+		const root = build('div')
+		root.append(fixture.element)
+		const oracle = await createOracle({ plugin: 'Toast', markup: root.outerHTML })
+		document.body.append(root)
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('div'))
+		const bootstrap = oracle.construct(requireValue(expectedRoot.querySelector('.toast')), 'Toast')
+		const toast = createBootstrapToast(fixture.element)
+		try {
+			// Control: the emulation reached both realms, so the fade computes no transition in each.
+			for (const host of [expectedRoot.querySelector('.toast'), fixture.element]) {
+				const element = requireValue(host)
+				const style = requireValue(element.ownerDocument.defaultView).getComputedStyle(element)
+				expect(style.transitionDuration).toBe('0s')
+			}
+			// The animated fade lasts 150 ms, so a settled toast inside 60 ms is the reduced reading.
+			const steps: readonly OracleStep[] = [
+				{ action: 'call', selector: '.toast', method: 'show' },
+				{ action: 'call', selector: '.toast', method: 'bound' },
+				{ action: 'call', selector: '.toast', method: 'hide' },
+				{ action: 'call', selector: '.toast', method: 'bound' },
+			]
+			const expected = await runSteps(
+				{
+					root: expectedRoot,
+					call: (_element, method) => {
+						if (method === 'bound') return waitForDelay(60)
+						return bootstrap.call(method)
+					},
+				},
+				steps,
+			)
+			const actual = await runSteps(
+				{
+					root,
+					call: (_element, method) => {
+						if (method === 'bound') return waitForDelay(60)
+						if (method === 'show') return toast.show()
+						return toast.hide()
+					},
+				},
+				steps,
+			)
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			for (const transcript of [expected, actual])
+				for (const [index, classes] of [
+					[1, '["fade","show","toast"]'],
+					[3, '["fade","hide","toast"]'],
+				] as const)
+					expect(transcript[index]?.readings).toContainEqual({
+						path: '$/div[1]',
+						property: 'class',
+						value: classes,
+					})
+		} finally {
+			toast.destroy()
+			oracle.destroy()
+			root.remove()
+			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+		}
 	})
 	it('matches disposal during scheduled hide through a bounded no-event window', async () => {
 		const result = await compareToast(
