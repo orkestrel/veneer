@@ -150,7 +150,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   7. Done 2026-11-16: gap 63 merged (`412e83b`): `data-vn-changed` on every changed control of a `VeneerForm`, the dashed warning flush edge that yields to focus, validation, read-only, and disabled, the Changed fields specimen saving on Enter, and the copier sheet reading. It closes at S15 with the Prices badge ruling.
   8. Build the `file-drop` Attachments form to `designs/attach.md`, with idea 291's `returnFocus` routing as its first commit; gap 75 closes at the `file-drop` sitting.
   9. Hold the S11 sittings.
-- Next: refresh `capture registry` and capture `reference:forms`, `examples:prices`, and `reference:customize:contrast` after gap 63's merge, then continue the S11 sittings (`form-controls` awaits the user's ruling; then `validation`). The `file-drop` Attachments form (step 8, `designs/attach.md`) builds now.
+- Next: finish the `file-drop` Attachments form (`designs/attach.md`): its review returned `REPAIR: 4` (a refused drop's sentence named the Drop area's control on the Attachments host), and the fix round runs in its worktree; then a fresh re-audit, the merge, `capture registry`, the `reference:forms` frames, and the `file-drop` sitting, which closes gap 75. Then S11's group rung over `reference:content` and `reference:forms`, and S11 closes. Every other S11 section is reviewed.
 
 ## Open decisions
 
