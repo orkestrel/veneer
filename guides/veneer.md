@@ -1336,10 +1336,14 @@ each read, is `fixed`. A responsive `offcanvas-lg` panel reads `true` below `lg`
 `lg`, in every phase and under a hidden ancestor, and a detached panel reads `false`. The getter
 reports neither visibility, `aria-modal`, the backdrop, nor the focus trap. The resize listener on
 the panel's own window hides a shown responsive panel once `modal` reads `false`. The
-`reads drawer presentation at 390 and 991 and inline presentation at 992 and 1280, in every phase and after destroy`,
-`holds drawer presentation under a hidden ancestor and reads no drawer once detached`, and
-`hides a shown drawer when its owning window widens past the breakpoint, reading the owning window`
-cases pin it; see the [offcanvas proofs](../tests/src/browser/bootstrap/BootstrapOffcanvas.test.ts).
+`reads drawer presentation at 390 and 991 and inline presentation at 992 and 1280, in every phase and after destroy`
+and `holds drawer presentation under a hidden ancestor and reads no drawer once detached` cases
+pin the readings. The
+`reads the drawer presentation through the owning window's getComputedStyle and never the global one`
+case pins that the getter reads the panel's own window, and the
+`hides a shown drawer when its owning window widens past the breakpoint, on the owning window's resize event`
+case pins the resize listener; see the
+[offcanvas proofs](../tests/src/browser/bootstrap/BootstrapOffcanvas.test.ts).
 
 The dropdown proofs compare dynamic writes for every parent and alignment at both widths, the offset, boundary, reference, and flip inputs through the data API, and static interactions under each `autoClose` mode, forms, Tab, menu keys, the navbar, a disabled toggle, each veto, and destruction; a scoped dropdown also closes on a document click outside its boot root. The tooltip proofs compare hover, focus, simultaneous hover and focus, click, manual, and delegated triggers, a cancelled delay, re-entry, title restoration, an empty trigger, sanitized HTML content, a `sanitize.transform` replacement against Bootstrap's `sanitizeFn`, a container, a modal, a detached trigger, the show, hide, and insert vetoes, reduced motion, a missing title, and `display: none`, with manual insertion and its generated relationships. The popover proofs compare an absent header, an absent body, both, empty, text, and HTML content, the default click trigger, custom triggers, `write`, flip, destruction, and each veto. See the [dropdown proofs](../tests/src/browser/bootstrap/BootstrapDropdown.test.ts), [tooltip proofs](../tests/src/browser/bootstrap/BootstrapTip.test.ts), [popover proofs](../tests/src/browser/bootstrap/BootstrapTip.test.ts), and [shared tip proofs](../tests/src/browser/bootstrap/BootstrapTip.test.ts).
 

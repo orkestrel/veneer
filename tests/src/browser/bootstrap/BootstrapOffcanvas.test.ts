@@ -281,7 +281,8 @@ describe('drawer mode', () => {
 		])
 	})
 
-	it('hides a shown drawer when its owning window widens past the breakpoint, reading the owning window', async () => {
+	// This case reads the resize listener's window; the case after it reads the getter's realm.
+	it("hides a shown drawer when its owning window widens past the breakpoint, on the owning window's resize event", async () => {
 		const frame = build('iframe', {
 			attributes: {
 				title: 'Owning window',
@@ -325,6 +326,67 @@ describe('drawer mode', () => {
 			frame.remove()
 			await page.viewport(viewport.width, viewport.height)
 		}
+	})
+
+	it("reads the drawer presentation through the owning window's getComputedStyle and never the global one", async () => {
+		const frame = build('iframe', {
+			attributes: {
+				title: 'Owning window',
+				width: '390',
+				height: '600',
+				srcdoc: `<!doctype html><html><head><link rel="stylesheet" href="${new URL(sheetURL, location.href).href}"></head><body><div id="framed-panel" class="offcanvas-lg offcanvas-start" tabindex="-1"><div class="offcanvas-body">Panel</div></div></body></html>`,
+			},
+		})
+		document.body.append(frame)
+		await waitForCondition(
+			'framed sheet loaded',
+			() =>
+				frame.contentDocument?.readyState === 'complete' &&
+				frame.contentDocument.getElementById('framed-panel') !== null,
+			{ budget: 5000 },
+		)
+		const owner = requireValue(frame.contentWindow)
+		const host = requireValue(frame.contentDocument?.getElementById('framed-panel'))
+		const panel = createBootstrapOffcanvas(host)
+		const owned = createRecorder<readonly [Element]>()
+		const global = createRecorder<readonly [Element]>()
+		const realms = [
+			{ realm: owner, recorder: owned },
+			{ realm: window, recorder: global },
+		]
+		// Each realm keeps its own property, so the case restores the exact descriptor it found.
+		const saved = realms.map(({ realm }) => ({
+			realm,
+			descriptor: Object.getOwnPropertyDescriptor(realm, 'getComputedStyle'),
+		}))
+		const before = realms.map(({ realm }) => realm.getComputedStyle)
+		try {
+			for (const { realm, recorder } of realms) {
+				const original = realm.getComputedStyle
+				Object.defineProperty(realm, 'getComputedStyle', {
+					configurable: true,
+					writable: true,
+					value: (element: Element, pseudo?: string | null) => {
+						recorder.handler(element)
+						return original.call(realm, element, pseudo)
+					},
+				})
+			}
+			const modal = panel.modal
+			expect({
+				modal,
+				owner: owned.calls.map(([element]) => element === host),
+				global: global.count,
+			}).toEqual({ modal: true, owner: [true], global: 0 })
+		} finally {
+			for (const { realm, descriptor } of saved)
+				if (descriptor === undefined) Reflect.deleteProperty(realm, 'getComputedStyle')
+				else Object.defineProperty(realm, 'getComputedStyle', descriptor)
+			panel.destroy()
+			frame.remove()
+		}
+		// Control: each realm's own getComputedStyle is back in place.
+		expect(realms.map(({ realm }) => realm.getComputedStyle)).toEqual(before)
 	})
 })
 
