@@ -298,7 +298,10 @@ The tables above stand as audited. These rows have since changed mapping, as the
   - A09: `'matches the refusal of %s as a dismiss trigger'` in `BootstrapAlert.test.ts`.
   - S05: the `nested` scenario of `'matches smooth click interception and settled position for %s'` [scrollspy:smooth] in `BootstrapScrollspy.test.ts`.
   - O12, O13, and O17: the toast dismiss table and the reduced-motion window in `BootstrapToast.test.ts`.
-- **To `proved`, by `wave1-oracle-tip` (`74e0107`):** T07, T17, T20, T24, T53, T54, T55, T56, D03, and D15, in `BootstrapTip.test.ts` and `BootstrapPlacement.test.ts`. The `tooltips` and `popovers` sittings rule them.
+- **To `proved`, by `wave1-oracle-tip` (`74e0107`):** T07, T17, T20, T24, T53, T54, T55, T56, D03, and D15, in `BootstrapTip.test.ts` and `BootstrapPlacement.test.ts`, ruled at the `tooltips` and `popovers` sittings. Three carry limits:
+  - **T54:** the recorder reads no shadow tree. The case compares the panel, the events, and the trigger's `aria-describedby` and `title` through added readings, not the shadowed trigger's own writes.
+  - **T55:** the case proves equality with a scroll ancestor present, not that the scroller causes the flip. In the offset row, Bootstrap's flip comes from the viewport, because the tip is appended to the body.
+  - **T56:** the `$name` table's `PlacementScenario` cannot express an inline trigger, so the case is a dedicated `it.each` beside the table, on `createOracle` and `BootstrapPlacement`.
 - **From `unrecorded` to recorded by prose:** T32 (`toggleEnabled`) and O06 (`isShown`).
   - The § Engine departures scope sentence (`guides/veneer.md:1664`) excludes factory contracts, and an omitted instance method is one.
   - The browser entry prose at `guides/veneer.md:1250` records both, and now names `visible` or `phase`, and `enable` or `disable`, as the replacements.
