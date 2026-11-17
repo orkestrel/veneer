@@ -3,6 +3,7 @@ import { createTeardown, requireValue } from '@orkestrel/test'
 import { adoptSheet, readToken, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import bootstrap from '../dist/src/bootstrap/index.css?raw'
+import styles from '../dist/src/styles/index.css?raw'
 import plain from './fixtures/styles/plain.css?inline'
 import layered from './fixtures/styles/layered.css?inline'
 import adjacent from './fixtures/styles/adjacent.css?inline'
@@ -834,7 +835,7 @@ describe('theme pack instruments', () => {
 			...['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg'].map((background) => ({
 				modes: ['light', 'dark'],
 				foreground: '--bs-emphasis-color',
-				ink: 'rgba(var(--bs-emphasis-color-rgb), 0.65)',
+				ink: 'rgba(var(--bs-emphasis-color-rgb), var(--vn-navbar-opacity))',
 				background,
 				bar: 4.5,
 			})),
@@ -868,19 +869,26 @@ describe('theme pack instruments', () => {
 			expect.objectContaining({ foreground: '--vn-form-focus-border' }),
 		)
 		expect(rows).toHaveLength(146)
-		// The navbar ink is the color Bootstrap paints a navbar link with, beside an opaque control.
+		// The navbar ink at the styles sheet's root default is the color Bootstrap alone paints a navbar
+		// link with, beside an opaque control. Each reading mounts its own nodes.
 		const adopted = adoptSheet(bootstrap)
 		teardown.add(() => adopted.release())
+		const navbar = render(
+			'<nav class="navbar"><ul class="navbar-nav"><li class="nav-item"><a class="nav-link" href="#harbor">Harbor</a></li></ul></nav>',
+		)
+		teardown.add(() => navbar.remove())
+		const link = getComputedStyle(requireValue(navbar.querySelector('.nav-link'))).color
+		const added = adoptSheet(styles)
+		teardown.add(() => added.release())
 		const fixture = render(`
-			<nav class="navbar"><ul class="navbar-nav"><li class="nav-item"><a class="nav-link" href="#harbor">Harbor</a></li></ul></nav>
 			<span style="color: ${requireValue(translucent[0]).ink}">Harbor</span>
 			<span style="color: var(--bs-emphasis-color)">Harbor</span>
 		`)
 		teardown.add(() => fixture.remove())
-		const [link, ink, opaque] = [
-			fixture.querySelector('.nav-link'),
-			...fixture.querySelectorAll('span'),
-		].map((element) => getComputedStyle(requireValue(element)).color)
+		const [ink, opaque] = Array.from(
+			fixture.querySelectorAll('span'),
+			(element) => getComputedStyle(element).color,
+		)
 		expect(ink).toBe(link)
 		expect(opaque).not.toBe(link)
 	})

@@ -77,6 +77,13 @@ $table-inks: ($white, $black);
 // floating label's body color.
 $form-floating-label-opacity: 0.65;
 
+// Bootstrap 5.3.8's navbar link and text opacity, which it compiles into the alpha of
+// `--bs-navbar-color` over the emphasis color.
+$navbar-opacity: 0.65;
+
+// Bootstrap 5.3.8's resting opacity of a carousel control and an inactive indicator.
+$carousel-opacity: 0.5;
+
 // The paint partial reads one token set per theme-color key, so every key needs Bootstrap's data.
 $roles: ();
 @each $key in map.keys(maps.$theme-colors) {

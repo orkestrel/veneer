@@ -26,6 +26,7 @@ import {
 	readOwnedState,
 	readPaintStates,
 	renderContrastLook,
+	renderSurfaceLook,
 	walkTabRings,
 } from '../../../setupBrowser.js'
 import {
@@ -66,6 +67,18 @@ const INKS = THEME_KEYS.flatMap((key) => [
 	['list-group', '--bs-list-group-active-color'],
 	['progress', '--bs-progress-bar-color'],
 ])
+// A light navbar, a `navbar-dark` navbar, and a navbar that carries its own dark mode, each with a
+// link and navbar text, which Bootstrap paints from `--bs-navbar-color`.
+const NAVBARS = [
+	'<nav class="navbar" data-navbar="light">',
+	'<nav class="navbar navbar-dark" data-navbar="dark-class">',
+	'<nav class="navbar" data-bs-theme="dark" data-navbar="dark-theme">',
+]
+	.map(
+		(open) =>
+			`${open}<ul class="navbar-nav"><li class="nav-item"><a class="nav-link" href="#harbor">Harbor</a></li></ul><span class="navbar-text">Docked</span></nav>`,
+	)
+	.join('')
 // The controls whose focus ring Bootstrap draws and the paint partial re-expresses, in Tab order.
 const NAMES = ['Berth', 'Pier', 'Ready', 'Dock', 'Next', 'Shipping', 'Close']
 const STATES =
@@ -100,6 +113,7 @@ describe('paint components', () => {
 			'.accordion',
 			'.btn-close',
 			'.nav-link:focus-visible',
+			'.navbar:not(.navbar-dark, [data-bs-theme="dark"])',
 			'.form-floating > label',
 			'.blockquote-footer, .form-floating > :disabled ~ label, .form-floating > .form-control:disabled ~ label',
 			`.form-control:focus${GUARD}, .form-select:focus${GUARD}, .form-check-input:focus${GUARD}`,
@@ -202,6 +216,49 @@ describe('paint components', () => {
 			enabled,
 		)
 		expect(enabled.every((index) => requireValue(moved[index]).endsWith(', 0.5)'))).toBe(true)
+	})
+
+	it("paints every navbar link and text as Bootstrap does with no pack in light, dark, and opposite-mode sections, and keeps navbar-dark and a dark-mode navbar on Bootstrap's own ink, beside a planted root default that moves the light navbars alone", () => {
+		const markup = `<div data-mode="light">${NAVBARS}<div data-bs-theme="dark">${NAVBARS}</div></div><div data-mode="dark" data-bs-theme="dark">${NAVBARS}<div data-bs-theme="light">${NAVBARS}</div></div>`
+		const planted = '@layer theme { :where(:root) { --vn-navbar-opacity: 0.5; } }'
+		// Each reading mounts its own nodes, because Chromium can keep a link's resolved color when a
+		// custom property it reads changes in place.
+		const readings = [[bootstrap], [bootstrap, styles], [bootstrap, styles, planted]].map(
+			(texts) => {
+				const sheets = texts.map((text) => adoptSheet(text))
+				const fixture = render(markup)
+				try {
+					return Array.from(fixture.querySelectorAll('.nav-link, .navbar-text'), (element) => ({
+						navbar: requireValue(element.closest<HTMLElement>('[data-navbar]')).dataset.navbar,
+						color: readStyle(element, 'color'),
+					}))
+				} finally {
+					fixture.remove()
+					for (const sheet of sheets) sheet.release()
+				}
+			},
+		)
+		const alone = requireValue(readings[0])
+		const added = requireValue(readings[1])
+		const moved = requireValue(readings[2])
+		// A link and a text in each of three navbars, in each of four scopes.
+		expect(alone).toHaveLength(24)
+		expect(added).toEqual(alone)
+		// Bootstrap paints a light navbar at 0.65 of the scope's own emphasis color, so the opposite-mode
+		// section keeps its mode's ink, and paints both dark navbars in its fixed white ink.
+		const light = alone.flatMap(({ navbar }, index) => (navbar === 'light' ? [index] : []))
+		expect(light).toHaveLength(8)
+		expect(light.every((index) => requireValue(alone[index]).color.endsWith(', 0.65)'))).toBe(true)
+		expect(new Set(light.map((index) => requireValue(alone[index]).color)).size).toBe(2)
+		expect(
+			alone.filter(({ navbar }) => navbar !== 'light').map(({ color }) => color),
+		).toStrictEqual(Array.from({ length: 16 }, () => 'rgba(255, 255, 255, 0.55)'))
+		expect(
+			moved.flatMap(({ color }, index) =>
+				color === requireValue(alone[index]).color ? [] : [index],
+			),
+		).toEqual(light)
+		expect(light.every((index) => requireValue(moved[index]).color.endsWith(', 0.5)'))).toBe(true)
 	})
 
 	it("draws the validation icons from paint tokens, equal to Bootstrap's with no pack in light and dark, beside a pack that retunes one token", () => {
@@ -574,4 +631,103 @@ describe('paint components', () => {
 			}
 		},
 	)
+
+	it.each(CONTRAST_LOOKS)(
+		'reads a btn-link with link-body-emphasis at 4.5:1 at rest and under the pointer on tertiary and secondary surfaces, and a bare btn-link on tertiary under it in Bootstrap light alone, in $name',
+		async (look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = renderSurfaceLook(
+				look,
+				'',
+				'<button type="button" class="btn btn-link link-body-emphasis" data-state="authored">Reset</button><button type="button" class="btn btn-link" data-state="bare">Reset</button>',
+			)
+			teardown.add(() => fixture.remove())
+			try {
+				for (const surface of ['tertiary', 'secondary']) {
+					const authored = requireValue(
+						fixture.querySelector<HTMLElement>(
+							`[data-surface="${surface}"] [data-state="authored"]`,
+						),
+					)
+					expect(readContrast(authored), `${look.name} ${surface} rest`).toBeGreaterThanOrEqual(4.5)
+					await userEvent.hover(authored)
+					await waitForAnimations(authored)
+					expect(authored.matches(':hover'), `${look.name} ${surface} hover`).toBe(true)
+					expect(readContrast(authored), `${look.name} ${surface} hover`).toBeGreaterThanOrEqual(
+						4.5,
+					)
+					await releasePointer()
+				}
+			} finally {
+				await releasePointer()
+			}
+			// Bootstrap's link color reads under the bar on its own light tertiary surface alone, which is
+			// why the guide keeps a bare btn-link on a body-colored surface; a bound that moves means the
+			// sentence is stale.
+			const bare = requireValue(
+				fixture.querySelector<HTMLElement>('[data-surface="tertiary"] [data-state="bare"]'),
+			)
+			expect(readContrast(bare) < 4.5, `${look.name} bare`).toBe(
+				look.mode === 'light' && !look.pack,
+			)
+		},
+	)
+
+	it('authors shadow-lg on no responsive offcanvas panel in the app, where a dialog and a fixed panel carry it, beside a planted responsive panel', () => {
+		const pages = import.meta.glob<string>('../../../../app/**/*.html', {
+			query: '?raw',
+			import: 'default',
+			eager: true,
+		})
+		const scripts = import.meta.glob<string>('../../../../app/**/*.ts', {
+			query: '?raw',
+			import: 'default',
+			eager: true,
+		})
+		const planted = '<div class="offcanvas-lg offcanvas-start shadow-lg"></div>'
+		const responsive = /^offcanvas-(?:sm|md|lg|xl|xxl)$/u
+		// Each element of a page that carries `shadow-lg`, and each script line that names it, as its
+		// file name and class tokens.
+		const [authored, controlled] = [pages, { ...pages, 'planted.html': planted }].map((markup) => [
+			...Object.entries(markup).flatMap(([path, text]) =>
+				Array.from(
+					new DOMParser().parseFromString(text, 'text/html').querySelectorAll('.shadow-lg'),
+					(element) => [path.split('/').at(-1), ...element.classList].join(' '),
+				),
+			),
+			...Object.entries(scripts).flatMap(([path, text]) =>
+				text
+					.split('\n')
+					.filter((line) => line.includes('shadow-lg'))
+					.map((line) =>
+						[
+							path.split('/').at(-1),
+							...line.split(/[\s"'`]+/u).filter((token) => token !== ''),
+						].join(' '),
+					),
+			),
+		])
+		// The pages hold responsive panels, and the dialog and fixed panel that carry the shadow, so an
+		// empty reading cannot pass.
+		expect(Object.values(pages).some((text) => /\boffcanvas-lg\b/u.test(text))).toBe(true)
+		expect(
+			requireValue(authored).filter((entry) => entry.split(' ').includes('modal-content')),
+		).not.toEqual([])
+		expect(
+			requireValue(authored).filter((entry) => entry.split(' ').includes('offcanvas')),
+		).not.toEqual([])
+		expect(
+			requireValue(authored).filter((entry) =>
+				entry.split(' ').some((token) => responsive.test(token)),
+			),
+		).toEqual([])
+		expect(
+			requireValue(controlled).filter((entry) =>
+				entry.split(' ').some((token) => responsive.test(token)),
+			),
+		).toEqual(['planted.html offcanvas-lg offcanvas-start shadow-lg'])
+	})
 })

@@ -1209,6 +1209,12 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 				icon: '--vn-form-invalid-icon' as const,
 			} as const),
 		} as const),
+		navbar: /* @__PURE__ */ Object.freeze({
+			opacity: '--vn-navbar-opacity' as const,
+		} as const),
+		carousel: /* @__PURE__ */ Object.freeze({
+			opacity: '--vn-carousel-opacity' as const,
+		} as const),
 		listbox: /* @__PURE__ */ Object.freeze({
 			height: '--vn-listbox-height' as const,
 		} as const),
@@ -4353,6 +4359,20 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				success: 'btn-success' as const,
 				warning: 'btn-warning' as const,
 			}),
+			carousel: /* @__PURE__ */ Object.freeze({
+				caption: 'carousel-caption' as const,
+				control: /* @__PURE__ */ Object.freeze({
+					next: /* @__PURE__ */ Object.freeze({
+						base: 'carousel-control-next' as const,
+						icon: 'carousel-control-next-icon' as const,
+					}),
+					prev: /* @__PURE__ */ Object.freeze({
+						base: 'carousel-control-prev' as const,
+						icon: 'carousel-control-prev-icon' as const,
+					}),
+				}),
+				indicators: 'carousel-indicators' as const,
+			}),
 			dropdown: /* @__PURE__ */ Object.freeze({
 				item: /* @__PURE__ */ Object.freeze({
 					base: 'dropdown-item' as const,
@@ -4415,6 +4435,8 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				underline: 'nav-underline' as const,
 			}),
 			navbar: /* @__PURE__ */ Object.freeze({
+				base: 'navbar' as const,
+				dark: 'navbar-dark' as const,
 				nav: 'navbar-nav' as const,
 				toggler: /* @__PURE__ */ Object.freeze({
 					base: 'navbar-toggler' as const,
@@ -4428,6 +4450,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			progress: /* @__PURE__ */ Object.freeze({
 				base: 'progress' as const,
+				bar: /* @__PURE__ */ Object.freeze({
+					base: 'progress-bar' as const,
+				}),
 				stacked: 'progress-stacked' as const,
 			}),
 			spinner: /* @__PURE__ */ Object.freeze({
@@ -4459,12 +4484,18 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			disabled: 'disabled' as const,
 		}),
 		modifiers: /* @__PURE__ */ Object.freeze({
+			carousel: /* @__PURE__ */ Object.freeze({
+				body: /* @__PURE__ */ Object.freeze({
+					emphasis: 'carousel-body-emphasis' as const,
+				}),
+			}),
 			contrast: /* @__PURE__ */ Object.freeze({
 				check: 'contrast-check' as const,
 				disabled: 'contrast-disabled' as const,
 				field: 'contrast-field' as const,
 				none: 'contrast-none' as const,
 				outline: 'contrast-outline' as const,
+				progress: 'contrast-progress' as const,
 			}),
 			drag: /* @__PURE__ */ Object.freeze({
 				primary: 'drag-primary' as const,
