@@ -1181,14 +1181,17 @@ describe('reference specimen names', () => {
 			const region = page.getByRole('region', { name: title, exact: true }).element()
 			const triggers = live.map((name) => `button "${name}"`)
 			// The five previews are aria-hidden; the delegated children of the Options figure are live
-			// buttons that carry no toggle of their own.
+			// buttons that carry no toggle of their own. The Disabled trigger figure's button is neither:
+			// its own case reads it disabled beside the wrapper that carries the toggle.
 			const previews = [
-				...region.querySelectorAll('figure button:not([data-bs-toggle], [data-tip])'),
+				...region.querySelectorAll('figure button:not([data-bs-toggle], [data-tip], :disabled)'),
 			]
 			expect(previews).toHaveLength(5)
-			expect(readTreeLines(region).filter((line) => line.startsWith('button '))).toStrictEqual(
-				triggers,
-			)
+			expect(
+				readTreeLines(region).filter(
+					(line) => line.startsWith('button ') && !line.endsWith(' [disabled]'),
+				),
+			).toStrictEqual(triggers)
 			expect(readFocusStops(region)).toStrictEqual(triggers)
 			// The panels the previews draw stay in the tree.
 			expect(readTreeLines(region).filter((line) => line === 'tooltip')).toHaveLength(5)

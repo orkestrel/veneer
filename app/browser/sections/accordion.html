@@ -215,4 +215,115 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="accordion-nested-title">
+			<div class="card-body vstack row-gap-3">
+				<div class="accordion" id="accordion-nested">
+					<div class="accordion-item">
+						<h4 class="accordion-header">
+							<button
+								class="accordion-button"
+								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#accordion-nested-freight"
+								aria-expanded="true"
+								aria-controls="accordion-nested-freight"
+							>
+								Freight services
+							</button>
+						</h4>
+						<div
+							id="accordion-nested-freight"
+							class="accordion-collapse collapse show"
+							data-bs-parent="#accordion-nested"
+						>
+							<div class="accordion-body">
+								<div class="accordion" id="accordion-nested-freight-options">
+									<div class="accordion-item">
+										<h5 class="accordion-header">
+											<button
+												class="accordion-button collapsed"
+												type="button"
+												data-bs-toggle="collapse"
+												data-bs-target="#accordion-nested-pallets"
+												aria-expanded="false"
+												aria-controls="accordion-nested-pallets"
+											>
+												Pallet shipping
+											</button>
+										</h5>
+										<div
+											id="accordion-nested-pallets"
+											class="accordion-collapse collapse"
+											data-bs-parent="#accordion-nested-freight-options"
+										>
+											<div class="accordion-body">
+												Pallets up to 1,000 kg travel on the next scheduled truck.
+											</div>
+										</div>
+									</div>
+									<div class="accordion-item">
+										<h5 class="accordion-header">
+											<button
+												class="accordion-button collapsed"
+												type="button"
+												data-bs-toggle="collapse"
+												data-bs-target="#accordion-nested-containers"
+												aria-expanded="false"
+												aria-controls="accordion-nested-containers"
+											>
+												Container shipping
+											</button>
+										</h5>
+										<div
+											id="accordion-nested-containers"
+											class="accordion-collapse collapse"
+											data-bs-parent="#accordion-nested-freight-options"
+										>
+											<div class="accordion-body">
+												Full containers sail from the east quay every Tuesday.
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="accordion-item">
+						<h4 class="accordion-header">
+							<button
+								class="accordion-button collapsed"
+								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#accordion-nested-customs"
+								aria-expanded="false"
+								aria-controls="accordion-nested-customs"
+							>
+								Customs clearance
+							</button>
+						</h4>
+						<div
+							id="accordion-nested-customs"
+							class="accordion-collapse collapse"
+							data-bs-parent="#accordion-nested"
+						>
+							<div class="accordion-body">
+								The harbor broker files the declaration before the vessel berths.
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="accordion-nested-title" class="d-block fw-semibold">Nested accordion</span>
+				<code class="text-body-secondary"
+					>accordion accordion-item accordion-body data-bs-parent</code
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>The inner accordion names its own container in <code>data-bs-parent</code>, so opening an
+					inner item closes its inner sibling and leaves the outer item open.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

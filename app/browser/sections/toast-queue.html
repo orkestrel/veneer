@@ -31,6 +31,13 @@
 						Open dialog
 					</button>
 				</div>
+				<div class="d-flex flex-wrap align-items-center column-gap-3 mb-3">
+					<div class="form-check form-switch">
+						<input class="form-check-input" type="checkbox" role="switch" id="toast-queue-refuse" />
+						<label class="form-check-label" for="toast-queue-refuse">Refuse new receipts</label>
+					</div>
+					<output id="toast-queue-refusal" class="small" for="toast-queue-refuse"></output>
+				</div>
 				<p class="small text-body-secondary">
 					Up to 2 receipts appear at a time. Hover or focus the stack to pause dismissal. Alerts
 					stay until you close them.
@@ -88,7 +95,8 @@
 				>
 				<span class="d-block text-body-secondary"
 					>Silent receipts remain visible without an announcement. The dialog holds queued receipts
-					until it closes.</span
+					until it closes. While Refuse new receipts is on, the stack refuses each receipt that
+					reaches a free place, and the line beside the switch reports the refusal.</span
 				>
 			</figcaption>
 		</figure>

@@ -258,6 +258,8 @@ const STATES: readonly string[] = Object.freeze([
 	'modal-options',
 	'tooltips-options',
 	'popovers-options',
+	'tooltips-disabled',
+	'popovers-disabled',
 	'navs-tabs-current',
 	'pagination-current',
 	'navbar-current',
@@ -277,6 +279,8 @@ const STATES: readonly string[] = Object.freeze([
 	'settings-recovered',
 	...SECTIONS.map(({ id }) => id),
 	'details-open',
+	'details-nested',
+	'accordion-nested',
 	'flush-controls-focused',
 	'flush-controls-changed',
 	'reference-composition',
@@ -379,6 +383,7 @@ const STATES: readonly string[] = Object.freeze([
 	'toast-queue-dialog',
 	'toast-queue-queued',
 	'toast-queue-alert',
+	'toast-queue-refused',
 	'board-runs-open',
 	'focus-ring-focused',
 	'borders-scrolled',
@@ -3416,6 +3421,93 @@ describe('showcase journeys', () => {
 	)
 
 	it(
+		'opens the outer nested details, then the closed inner one by Tab and Enter',
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'details'),
+				states: ['details-nested'],
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, false)
+			await clickContents('Details')
+			const figure = page.getByRole('figure', { name: 'Nested details', exact: true }).element()
+			expect(readPerception('Details')).not.toContain('Carry the commercial invoice')
+			await parkPointer()
+			await clickDisclosure('Customs documents')
+			await waitForText(
+				'the outer details shows its content',
+				() => readPerception('Details'),
+				'Carry the commercial invoice',
+			)
+			await waitForAnimations(figure, COMPONENT_WAIT)
+			// The inner disclosure keeps its own closed state inside the open one.
+			expect(readPerception('Details')).not.toContain('File the declaration')
+			await placeShowcaseCapture(PORTFOLIO, 'details-nested', CAPTURE, figure)
+			placed.add('details-nested')
+			// The next Tab reaches the inner summary, which announces itself collapsed until Enter opens it.
+			await pressKeys('{Tab}')
+			expect(readFocus()).toBe('Export declaration')
+			expect(readStates(requireValue(document.activeElement))).toContain('collapsed')
+			await pressKeys('{Enter}')
+			await waitForText(
+				'the inner details shows its content',
+				() => readPerception('Details'),
+				'File the declaration',
+			)
+			expect(readStates(requireValue(document.activeElement))).toContain('expanded')
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'opens an inner item of the nested accordion by keyboard and keeps its outer item open',
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'accordion'),
+				states: ['accordion-nested'],
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, false)
+			await clickContents('Accordion')
+			const figure = page.getByRole('figure', { name: 'Nested accordion', exact: true }).element()
+			await waitForState('button', 'Freight services', 'expanded')
+			await traverseAccessible('Pallet shipping')
+			await pressKeys('{Enter}')
+			await waitForState('button', 'Pallet shipping', 'expanded')
+			await waitForText(
+				'the first inner item shows its content',
+				() => readPerception('Accordion'),
+				'Pallets up to 1,000 kg',
+			)
+			// The inner accordion names its own container, so the outer item stays open around it.
+			expect(readStates(resolveRendered('button', 'Freight services'))).toContain('expanded')
+			await traverseAccessible('Container shipping')
+			await pressKeys('{Enter}')
+			await waitForState('button', 'Container shipping', 'expanded')
+			await waitForState('button', 'Pallet shipping', 'collapsed')
+			await waitForText(
+				'the other inner item replaces the first',
+				() => readPerception('Accordion'),
+				'Full containers sail from the east quay every Tuesday.',
+				{ absent: 'Pallets up to 1,000 kg' },
+			)
+			await waitForAnimations(figure, COMPONENT_WAIT)
+			expect(readStates(resolveRendered('button', 'Freight services'))).toContain('expanded')
+			await placeShowcaseCapture(PORTFOLIO, 'accordion-nested', CAPTURE, figure)
+			placed.add('accordion-nested')
+			proven.add('Journey')
+		},
+	)
+
+	it(
 		'styles2 meters reaches its specimen',
 		buildCaptureTest(
 			{
@@ -4392,6 +4484,59 @@ describe('showcase journeys', () => {
 				'Receipt queued from the dialog.',
 			)
 			// The expiry wait, the dialog, and the queued admission outlast the 15,000 ms browser default.
+		},
+	)
+
+	it(
+		'refuses a receipt while Refuse new receipts is on and admits the next once it is off',
+		buildCaptureTest(
+			{
+				states: ['toast-queue-refused'],
+				owner: resolveRegistryOwner(GROUPS, 'toast-queue'),
+				variant: VARIANT,
+				timeout: 60_000,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, false)
+			await clickContents('Toast queue')
+			const region = page.getByRole('region', { name: 'Toast queue', exact: true }).element()
+			const stack = page.getByRole('group', { name: 'Receipts', exact: true })
+			await traverseAccessible('Refuse new receipts')
+			await pressKeys(' ')
+			await waitForState('switch', 'Refuse new receipts', 'checked')
+			// Closing the silent receipt frees a place, so the next push reaches admission at once.
+			await clickAccessible('button', 'Close silent receipt')
+			await waitForCondition(
+				'a place frees in the stack',
+				() => stack.getByRole('button').elements().length === 1,
+				COMPONENT_WAIT,
+			)
+			expect(readPerception('Toast queue')).not.toContain('Receipt refused.')
+			const waiting = stack.element().getAttribute('data-vn-hidden-count')
+			await clickAccessible('button', 'Push receipt')
+			await waitForText(
+				'the refusal line reads',
+				() => readPerception('Toast queue'),
+				'Receipt refused.',
+			)
+			expect(stack.getByRole('button').elements()).toHaveLength(1)
+			expect(stack.element().getAttribute('data-vn-hidden-count')).toBe(waiting)
+			expect(readPerception('Toast queue')).not.toContain('Receipt saved.')
+			expect(readPerception('Toast queue')).not.toMatch(/\d+ more/u)
+			await placeShowcaseCapture(PORTFOLIO, 'toast-queue-refused', CAPTURE, region)
+			placed.add('toast-queue-refused')
+			await clickAccessible('switch', 'Refuse new receipts')
+			await waitForState('switch', 'Refuse new receipts', 'checked', { absent: true })
+			await clickAccessible('button', 'Push receipt')
+			await waitForText(
+				'the next receipt is admitted',
+				() => readPerception('Toast queue'),
+				'Receipt saved.',
+			)
+			expect(readPerception('Toast queue')).not.toContain('Receipt refused.')
+			proven.add('Journey')
 		},
 	)
 
@@ -8624,6 +8769,74 @@ describe('showcase journeys', () => {
 			proven.add('Journey')
 		},
 	)
+
+	for (const disabled of [
+		{
+			section: 'tooltips',
+			title: 'Tooltips',
+			previous: 'Hint to the left',
+			control: 'Book a berth',
+			tip: 'Berth booking opens at 06:00',
+		},
+		{
+			section: 'popovers',
+			title: 'Popovers',
+			previous: 'Billing status',
+			control: 'Release parcel',
+			tip: 'The parcel stays at customs until its commercial invoice is uploaded.',
+		},
+	]) {
+		it.each([disabled])(
+			'explains the disabled $control in $title through the tip its wrapper opens on a Tab',
+			buildCaptureTest(
+				{
+					owner: resolveRegistryOwner(GROUPS, disabled.section),
+					states: [`${disabled.section}-disabled`],
+					variant: VARIANT,
+					timeout: 60_000,
+				},
+				RULES,
+			),
+			async ({ section, title, previous, control, tip }) => {
+				await buildJourney(OWN, false)
+				await clickContents(title)
+				const button = page.getByRole('button', { name: control, exact: true }).element()
+				const wrapper = requireValue(button.parentElement)
+				expect(readStates(button)).toContain('disabled')
+				// The wrapper carries no role or name, so the walk Tabs once from the live trigger before it.
+				await traverseAccessible(previous)
+				await pressKeys('{Tab}')
+				expect(document.activeElement).toBe(wrapper)
+				await waitForCondition(
+					`the ${control} explanation shows`,
+					() =>
+						page
+							.getByRole('tooltip', { name: tip, exact: true })
+							.elements()
+							.some((element) => isRendered(element)),
+					COMPONENT_WAIT,
+				)
+				expect(readStates(wrapper)).toContain('described')
+				await waitForAnimations(document.body, COMPONENT_WAIT)
+				await placeShowcaseCapture(
+					PORTFOLIO,
+					`${section}-disabled`,
+					CAPTURE,
+					page.getByRole('region', { name: title, exact: true }).element(),
+				)
+				placed.add(`${section}-disabled`)
+				// The next Tab passes the disabled button by and takes the explanation away.
+				await pressKeys('{Tab}')
+				expect(readFocus()).toBe('HTML content')
+				await waitForCondition(
+					`the ${control} explanation leaves with focus`,
+					() => page.getByRole('tooltip', { name: tip, exact: true }).elements().length === 0,
+					COMPONENT_WAIT,
+				)
+				proven.add('Journey')
+			},
+		)
+	}
 
 	it(
 		'RF1 focus-management restores, holds, and traps focus',

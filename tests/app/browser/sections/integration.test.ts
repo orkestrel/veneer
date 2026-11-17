@@ -25,14 +25,20 @@ import {
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	clickAccessible,
+	clickDisclosure,
 	collectScrollRegions,
+	describeFocus,
 	hoverAccessible,
+	isRendered,
 	parkPointer,
 	pressKeys,
 	readClasses,
+	readPerception,
+	readStates,
 	readStyle,
 	resolveRendered,
 	traverseAccessible,
+	waitForAnimations,
 } from '@orkestrel/test/browser'
 import {
 	VENEER_ATTACH_EVENTS,
@@ -73,6 +79,7 @@ import {
 	readControlTypes,
 	readListboxOptions,
 	readTableCells,
+	readTreeLines,
 } from '../../../setupBrowser.js'
 
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES)
@@ -1372,4 +1379,232 @@ describe('Log tail figure', () => {
 			await page.viewport(original.width, original.height)
 		}
 	}, 60_000)
+})
+
+describe('nested, disabled-trigger, and refusal figures', () => {
+	const viewport = { width: innerWidth, height: innerHeight }
+	afterEach(() => restoreFigures(viewport))
+
+	it.each([1280, 390])(
+		'keeps each Accordion group exclusive and opens an inner item of the nested accordion while its outer item stays open, at %s',
+		async (width) => {
+			await page.viewport(width, 800)
+			await buildShowcase()
+			await enterShowcaseRegion('Accordion')
+			// The One item open accordion holds one item open: Returns and exchanges replaces Shipping and delivery.
+			const shipping = page
+				.getByRole('button', { name: 'Shipping and delivery', exact: true })
+				.element()
+			const returns = page
+				.getByRole('button', { name: 'Returns and exchanges', exact: true })
+				.element()
+			expect(readStates(shipping)).toContain('expanded')
+			await clickAccessible('button', 'Returns and exchanges')
+			await waitForCondition(
+				'Returns and exchanges replaces Shipping and delivery',
+				() =>
+					readStates(returns).includes('expanded') && readStates(shipping).includes('collapsed'),
+				COMPONENT_WAIT,
+			)
+			const figure = page.getByRole('figure', { name: 'Nested accordion', exact: true }).element()
+			const outer = page.getByRole('button', { name: 'Freight services', exact: true }).element()
+			const pallets = page.getByRole('button', { name: 'Pallet shipping', exact: true }).element()
+			const containers = page
+				.getByRole('button', { name: 'Container shipping', exact: true })
+				.element()
+			const panels = ['freight', 'pallets', 'containers'].map((id) =>
+				requireValue(document.getElementById(`accordion-nested-${id}`)),
+			)
+			expect(readStates(outer)).toContain('expanded')
+			await clickAccessible('button', 'Pallet shipping')
+			await waitForCondition(
+				'the nested accordion settles with Pallet shipping open',
+				() =>
+					readStates(pallets).includes('expanded') && figure.querySelector('.collapsing') === null,
+				COMPONENT_WAIT,
+			)
+			// The inner panels name the inner accordion as their parent, so the outer item stays open.
+			expect(readStates(outer), 'the outer item stays open').toContain('expanded')
+			await clickAccessible('button', 'Container shipping')
+			await waitForCondition(
+				'the nested accordion settles with Container shipping open',
+				() =>
+					readStates(containers).includes('expanded') &&
+					figure.querySelector('.collapsing') === null,
+				COMPONENT_WAIT,
+			)
+			// Opening the other inner item closes only its inner sibling.
+			expect(readStates(outer), 'the outer item stays open').toContain('expanded')
+			expect(readStates(pallets), 'the inner sibling closes').toContain('collapsed')
+			expect(panels.map((panel) => isRendered(panel))).toStrictEqual([true, false, true])
+			expect(figure.scrollWidth).toBeLessThanOrEqual(figure.clientWidth)
+		},
+		60_000,
+	)
+
+	it.each([1280, 390])(
+		'draws one chevron on each nested summary and keeps the inner chevron closed inside an open outer details, at %s',
+		async (width) => {
+			await page.viewport(width, 800)
+			await buildShowcase()
+			await enterShowcaseRegion('Details')
+			const figure = page.getByRole('figure', { name: 'Nested details', exact: true }).element()
+			const outer = requireValue(figure.querySelector('details'))
+			const inner = requireValue(outer.querySelector('details'))
+			const outerSummary = requireValue(outer.querySelector(':scope > summary'))
+			const innerSummary = requireValue(inner.querySelector(':scope > summary'))
+			// The outer summary draws the closed chevron the inner one must match once the outer opens.
+			expect(outer.open).toBe(false)
+			const closed = readStyle(outerSummary, 'transform', '::before')
+			await clickDisclosure('Customs documents')
+			await waitForCondition(
+				'the outer chevron turns open',
+				() => outer.open && readStyle(outerSummary, 'transform', '::before') !== closed,
+				COMPONENT_WAIT,
+			)
+			await waitForAnimations(figure, COMPONENT_WAIT)
+			const open = readStyle(outerSummary, 'transform', '::before')
+			expect(open).not.toBe(closed)
+			expect(inner.open).toBe(false)
+			expect(
+				readStyle(innerSummary, 'transform', '::before'),
+				'the inner chevron draws closed',
+			).toBe(closed)
+			// Each summary draws one chevron and no native marker, and each details draws none of its own.
+			for (const summary of [outerSummary, innerSummary]) {
+				expect(readStyle(summary, 'content', '::before')).not.toBe('none')
+				expect(readStyle(summary, 'border-right-width', '::before')).not.toBe('0px')
+				expect(readStyle(summary, 'content', '::after')).toBe('none')
+				expect(readStyle(summary, 'list-style-type')).toBe('none')
+			}
+			for (const details of [outer, inner]) {
+				expect(readStyle(details, 'content', '::before')).toBe('none')
+				expect(readStyle(details, 'content', '::after')).toBe('none')
+			}
+			// Control: opening the inner details by keyboard turns its own chevron open.
+			await pressKeys('{Tab}')
+			expect(document.activeElement).toBe(innerSummary)
+			await pressKeys('{Enter}')
+			await waitForCondition(
+				'the inner chevron turns open',
+				() => inner.open && readStyle(innerSummary, 'transform', '::before') !== closed,
+				COMPONENT_WAIT,
+			)
+			await waitForAnimations(figure, COMPONENT_WAIT)
+			expect(readStyle(innerSummary, 'transform', '::before')).toBe(open)
+			expect(figure.scrollWidth).toBeLessThanOrEqual(figure.clientWidth)
+		},
+		60_000,
+	)
+
+	it.each([
+		['Tooltips', 'Book a berth', 1280, 'Hint to the left', 'Berth booking opens at 06:00'],
+		['Tooltips', 'Book a berth', 390, 'Hint to the left', 'Berth booking opens at 06:00'],
+		[
+			'Popovers',
+			'Release parcel',
+			1280,
+			'Billing status',
+			'The parcel stays at customs until its commercial invoice is uploaded.',
+		],
+		[
+			'Popovers',
+			'Release parcel',
+			390,
+			'Billing status',
+			'The parcel stays at customs until its commercial invoice is uploaded.',
+		],
+	] as const)(
+		'opens the %s disabled-trigger tip on its wrapper by Tab and by hover and keeps %s disabled and out of the tab order, at %s',
+		async (title, name, width, previous, text) => {
+			await page.viewport(width, 800)
+			await buildShowcase()
+			await enterShowcaseRegion(title)
+			const region = page.getByRole('region', { name: title, exact: true }).element()
+			const button = page.getByRole('button', { name, exact: true }).element()
+			const wrapper = requireValue(button.parentElement)
+			expect(button.matches(':disabled')).toBe(true)
+			expect(readTreeLines(region)).toContain(`button "${name}" [disabled]`)
+			// One Tab from the live trigger before it reaches the wrapper, which opens its tip on focus.
+			await traverseAccessible(previous)
+			await pressKeys('{Tab}')
+			expect(document.activeElement, 'Tab reaches the wrapper').toBe(wrapper)
+			const panel = await waitForPanel(wrapper)
+			expect(panel.textContent).toContain(text)
+			const box = panel.getBoundingClientRect()
+			expect([box.left >= 0, box.right <= innerWidth]).toStrictEqual([true, true])
+			// The next Tab leaves the wrapper and never stops on the disabled button.
+			await pressKeys('{Tab}')
+			expect([wrapper, button]).not.toContain(document.activeElement)
+			await waitForNoPanel(wrapper)
+			expect(describeFocus(region)).not.toContain(name)
+			// The disabled button lets the pointer through, so hovering the wrapper opens the same tip.
+			await parkPointer()
+			await page.elementLocator(wrapper).hover()
+			expect((await waitForPanel(wrapper)).textContent).toContain(text)
+			await parkPointer()
+			await waitForNoPanel(wrapper)
+			const figure = requireValue(wrapper.closest('figure'))
+			expect(figure.scrollWidth).toBeLessThanOrEqual(figure.clientWidth)
+		},
+		60_000,
+	)
+
+	it.each([1280, 390])(
+		'refuses a pushed receipt while Refuse new receipts is on, holding the stack and its waiting count and reporting the refusal, at %s',
+		async (width) => {
+			await page.viewport(width, 800)
+			await buildShowcase()
+			await enterShowcaseRegion('Toast queue')
+			const stack = page.getByRole('group', { name: 'Receipts', exact: true })
+			const host = stack.element()
+			const more = requireValue(host.querySelector('[data-vn-toaster-more]'))
+			// Closing the silent receipt frees a place, so the next push reaches admission at once.
+			await clickAccessible('button', 'Close silent receipt')
+			await waitForCondition(
+				'a place frees in the stack',
+				() => stack.getByRole('button').elements().length === 1,
+				COMPONENT_WAIT,
+			)
+			await clickAccessible('switch', 'Refuse new receipts')
+			await waitForCondition(
+				'Refuse new receipts turns on',
+				() => readStates(resolveRendered('switch', 'Refuse new receipts')).includes('checked'),
+				COMPONENT_WAIT,
+			)
+			const held = {
+				toasts: host.querySelectorAll(':scope > .toast').length,
+				waiting: host.getAttribute('data-vn-hidden-count'),
+				more: more.textContent,
+			}
+			await clickAccessible('button', 'Push receipt')
+			await waitForCondition(
+				'the refusal line reads',
+				() => readPerception('Toast queue').includes('Receipt refused.'),
+				COMPONENT_WAIT,
+			)
+			expect(
+				{
+					toasts: host.querySelectorAll(':scope > .toast').length,
+					waiting: host.getAttribute('data-vn-hidden-count'),
+					more: more.textContent,
+				},
+				'the stack and its waiting count hold',
+			).toStrictEqual(held)
+			expect(stack.getByRole('button').elements()).toHaveLength(1)
+			expect(readPerception('Toast queue')).not.toContain('Receipt saved.')
+			// Control: with the switch off, the next push is admitted and the line clears.
+			await clickAccessible('switch', 'Refuse new receipts')
+			await clickAccessible('button', 'Push receipt')
+			await waitForCondition(
+				'the next receipt is admitted',
+				() => readPerception('Toast queue').includes('Receipt saved.'),
+				COMPONENT_WAIT,
+			)
+			expect(readPerception('Toast queue')).not.toContain('Receipt refused.')
+			const figure = requireValue(host.closest('figure'))
+			expect(figure.scrollWidth).toBeLessThanOrEqual(figure.clientWidth)
+		},
+		60_000,
+	)
 })
