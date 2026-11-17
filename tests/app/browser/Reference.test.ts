@@ -13,11 +13,13 @@ import {
 	createVeneerWake,
 	createVeneerWakePlugin,
 	createVeneerFullscreen,
+	createVeneerFormPlugin,
 	VENEER_LISTBOX_SETTLE,
 	VENEER_SPLITTER_EVENTS,
 	Veneer,
+	VeneerRegistry,
 } from '@src/browser'
-import { HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src/core'
+import { ATTRIBUTE_NAMES, HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src/core'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	MEDIA_STAGE,
@@ -1735,6 +1737,46 @@ describe('reference actions with nothing to do', () => {
 			])
 		} finally {
 			bare.remove()
+		}
+	})
+
+	it('saves the Flush controls booking on each Enter, so the changed mark clears every time with no binding error', async () => {
+		await buildShowcase()
+		await clickContents('Flush controls')
+		const host = requireValue(
+			document.querySelector<HTMLFormElement>('#flush-controls form[data-vn-form]'),
+		)
+		// The registry hands back the specimen's live adapter by plugin name; the resolver never runs.
+		const adapter = requireValue(
+			new VeneerRegistry(document).component(
+				createVeneerFormPlugin(() => {
+					throw new Error('The specimen form is already bound')
+				}),
+				host,
+			),
+		)
+		const errors = createRecorder<readonly [unknown]>()
+		adapter.binding.emitter.on('error', errors.handler)
+		const field = resolveRendered('textbox', 'Berth reference')
+		const changed = ATTRIBUTE_NAMES.veneer.form.changed
+		for (const berth of ['NP-16', 'NP-18']) {
+			await typeAccessible('Berth reference', berth)
+			expect(field.hasAttribute(changed), `${berth} marks the field`).toBe(true)
+			await pressKeys('{Enter}')
+			// The submission settles one way or the other: a save moves the baseline, and a refusal
+			// leaves a receipt pending or reports an error.
+			await waitForCondition(
+				`Enter submits ${berth}`,
+				() =>
+					adapter.document.baseline.berth === berth ||
+					adapter.document.pending !== undefined ||
+					errors.count > 0,
+				COMPONENT_WAIT,
+			)
+			await waitForDelay()
+			expect.soft(adapter.document.baseline.berth, `${berth} is saved`).toBe(berth)
+			expect.soft(field.hasAttribute(changed), `${berth} clears the mark`).toBe(false)
+			expect.soft(errors.calls, `${berth} reports no error`).toStrictEqual([])
 		}
 	})
 

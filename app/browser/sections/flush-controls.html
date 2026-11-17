@@ -36,8 +36,8 @@
 				<span id="flush-controls-caption" class="d-block fw-semibold">Text inputs</span>
 				<span class="d-block text-body-secondary"
 					>Flush fields keep their padding and show an underline at rest. A pointer over the field
-					shows its box, and focus adds the border and ring. Read-only and disabled fields keep the
-					underline and the same space.</span
+					shows its box, and focus adds the border and ring. Read-only and disabled fields drop the
+					underline and keep the same space.</span
 				>
 			</figcaption>
 		</figure>
@@ -104,6 +104,42 @@ Leave parcels at the gatehouse.</textarea>
 				<span class="d-block text-body-secondary"
 					>Valid and invalid fields keep Bootstrap's validation paint in place of the
 					underline.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="flush-controls-changed-title">
+			<form class="card-body vstack gap-3" data-vn-form aria-label="Berth booking">
+				<div>
+					<label for="flush-berth" class="form-label">Berth reference</label>
+					<input
+						id="flush-berth"
+						class="form-control form-control-flush"
+						name="berth"
+						value="NP-14"
+						autocomplete="off"
+					/>
+				</div>
+				<div>
+					<label for="flush-window" class="form-label">Loading window</label>
+					<select
+						id="flush-window"
+						class="form-select form-control-flush"
+						name="window"
+						autocomplete="off"
+					>
+						<option value="morning" selected>Morning</option>
+						<option value="afternoon">Afternoon</option>
+					</select>
+				</div>
+			</form>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="flush-controls-changed-title" class="d-block fw-semibold">Changed fields</span>
+				<span class="d-block text-body-secondary"
+					>A bound form marks a field whose value differs from its saved value with a dashed warning
+					underline. Focus, read-only, disabled, and validation paint take its place, and the saved
+					value clears it.</span
 				>
 			</figcaption>
 		</figure>

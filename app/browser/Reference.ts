@@ -47,6 +47,7 @@ import { createForm } from '@orkestrel/form'
 import { createGrid } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
 import {
+	BERTH_SCHEMA,
 	CONTACT_MESSAGES,
 	CONTACT_SCHEMA,
 	DISPATCH_SCHEMA,
@@ -539,6 +540,24 @@ export class Reference {
 				'abort',
 				() => {
 					confirm?.destroy()
+					form.destroy()
+					model.destroy()
+				},
+				{ once: true },
+			)
+		}
+		// The Flush controls specimen saves its booking when Enter submits it, as the Form state form saves
+		// on Save, so a changed field's mark clears on acceptance. It is a specimen, so leaving the page
+		// asks nothing.
+		for (const host of root.querySelectorAll<HTMLFormElement>(
+			'#flush-controls form[data-vn-form]',
+		)) {
+			const model = createForm(BERTH_SCHEMA)
+			const form = createVeneerForm(host, model, { guard: false })
+			form.binding.emitter.on('submit', (submission) => model.accept(submission))
+			lifetime.signal.addEventListener(
+				'abort',
+				() => {
 					form.destroy()
 					model.destroy()
 				},

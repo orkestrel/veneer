@@ -348,6 +348,7 @@ describe('styles entry', () => {
 			}
 		})
 		const written = [
+			'data-vn-changed',
 			'data-vn-copied',
 			'data-vn-dragging',
 			'data-vn-insert',

@@ -4807,6 +4807,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		form: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-form' as const,
+			changed: 'data-vn-changed' as const,
 		}),
 		table: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-table' as const,

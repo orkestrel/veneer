@@ -89,4 +89,31 @@ describe('copier composables', () => {
 			}
 		},
 	)
+
+	it('paints a button that carries the copied attribute without the success outline class as stock, in every look', async () => {
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		await stageMedia({ motion: false })
+		teardown.add(() => releaseMedia())
+		for (const look of CONTRAST_LOOKS) {
+			// The fixture carries no copier engine and no host attribute: the attribute is set by hand.
+			const fixture = render(
+				`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body p-3"><button type="button" class="btn btn-outline-primary" data-vn-copied>Copied outline</button><button type="button" class="btn btn-outline-primary">Stock outline</button><button type="button" class="btn btn-primary" data-vn-copied>Copied fill</button><button type="button" class="btn btn-primary">Stock fill</button></section>`,
+			)
+			try {
+				for (const variant of ['btn-outline-primary', 'btn-primary']) {
+					const copied = requireValue(fixture.querySelector(`.${variant}[data-vn-copied]`))
+					const stock = requireValue(fixture.querySelector(`.${variant}:not([data-vn-copied])`))
+					for (const property of ['color', 'background-color', 'border-top-color'])
+						expect(readStyle(copied, property), `${look.name} ${variant} ${property}`).toBe(
+							readStyle(stock, property),
+						)
+				}
+			} finally {
+				fixture.remove()
+			}
+		}
+	})
 })
