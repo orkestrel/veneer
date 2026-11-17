@@ -161,4 +161,56 @@
 			color: var(--bs-secondary-color);
 		}
 	}
+
+	// The progress scope lifts a bar on its dark track. Bootstrap fills a `progress-bar` and a native
+	// `progress` with the primary, which reads under 3:1 on the dark track, so in dark the fill takes
+	// the primary text emphasis and a bar's label the body background. Light keeps Bootstrap's paint,
+	// and a light island under a dark root relights to it, as the meter fills do. The mode selectors
+	// sit in `:is()`, which the scope does not bound, so a dark root above the scope root reaches its
+	// bars. A contextual bar keeps its `bg-*` or `text-bg-*` utility, which is important. Under forced
+	// colors a native progress keeps its system-color fill.
+	@scope (.contrast-progress:not(.contrast-none)) to (.contrast-none) {
+		// Each mode's selector, beside the bar's fill and label and the native fill it paints. The island
+		// restores Bootstrap's bar declarations and the native element's own, and its selector is the
+		// more specific, so it relights whatever the source order.
+		$modes: (
+			'dark': (
+				'selector': ':is([data-bs-theme="dark"], [data-bs-theme="dark"] *)',
+				'fill': var(--bs-primary-text-emphasis),
+				'label': var(--bs-body-bg),
+				'native': var(--bs-primary-text-emphasis),
+			),
+			'island': (
+				'selector':
+					':is([data-bs-theme="dark"] [data-bs-theme="light"], [data-bs-theme="dark"] [data-bs-theme="light"] *)',
+				'fill': var(--bs-progress-bar-bg),
+				'label': var(--bs-progress-bar-color),
+				'native': var(--bs-progress-bar-bg, var(--bs-primary)),
+			),
+		);
+
+		@media (forced-colors: none) {
+			@each $mode, $paint in $modes {
+				$selector: map.get($paint, 'selector');
+
+				.progress-bar#{$selector} {
+					color: map.get($paint, 'label');
+					background-color: map.get($paint, 'fill');
+				}
+
+				progress#{$selector} {
+					color: map.get($paint, 'native');
+				}
+
+				progress#{$selector}::-webkit-progress-value {
+					background-color: map.get($paint, 'native');
+				}
+
+				// Chromium drops a selector list that holds an unknown pseudo-element, so this rule stands alone.
+				progress#{$selector}::-moz-progress-bar {
+					background-color: map.get($paint, 'native');
+				}
+			}
+		}
+	}
 }

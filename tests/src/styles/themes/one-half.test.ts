@@ -4,7 +4,7 @@ import sheet from '../../../../dist/src/styles/themes/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import stock from '../../../../dist/src/bootstrap/index.css?raw'
 import { createTeardown, requireValue } from '@orkestrel/test'
-import { adoptSheet, parseCSSColor, readToken, render } from '@orkestrel/test/browser'
+import { adoptSheet, parseCSSColor, readContrast, readToken, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { THEME_KEYS, flattenRules } from '../../../setupStyles.js'
 
@@ -34,6 +34,14 @@ const PROPERTIES = Object.freeze([
 	'--bs-table-bg',
 	...TABLE.map(([, property]) => property),
 ])
+// A navbar link and navbar text on each text surface of a light root, a dark island in it, a dark
+// root, and a light island in it, each surface named by its look and its fill.
+const NAVBAR =
+	'<nav class="navbar"><ul class="navbar-nav"><li class="nav-item"><a class="nav-link" href="#harbor">Harbor</a></li></ul><span class="navbar-text">Docked</span></nav>'
+const SURFACES = ['bg-body', 'bg-body-tertiary', 'bg-body-secondary']
+	.map((fill) => `<div class="${fill}" data-surface="${fill}">${NAVBAR}</div>`)
+	.join('')
+const NAVBAR_LOOKS = `<div data-vn-theme="one-half" data-bs-theme="light" data-look="light">${SURFACES}<div data-bs-theme="dark" data-look="dark island">${SURFACES}</div></div><div data-vn-theme="one-half" data-bs-theme="dark" data-look="dark">${SURFACES}<div data-bs-theme="light" data-look="light island">${SURFACES}</div></div>`
 
 describe('One Half pack', () => {
 	it("derives every button and table hover, active, and stripe value in light and dark by Bootstrap's own amounts over the pack's own fills, beside a planted value (I-3)", () => {
@@ -201,5 +209,41 @@ describe('One Half pack', () => {
 		])
 		expect(new Set(hover.map((entry) => entry.split(' ').at(-1))).size).toBe(3)
 		expect(requireValue(readings[1]).misses).toEqual(['light primary btn hover-bg'])
+	})
+
+	it("reads the navbar link and text at 4.5:1 on the body, tertiary, and secondary surfaces in light and in nested opposite-mode islands, where Bootstrap's 0.65 falls under it on each light surface", () => {
+		for (const text of [stock, styles, sheet]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		// The control restores Bootstrap's opacity everywhere; each reading mounts its own nodes, because
+		// Chromium can keep a link's resolved color when a custom property it reads changes in place.
+		const control = '[data-surface] { --vn-navbar-opacity: 0.65; }'
+		const readings = [[], [control]].map((texts) => {
+			const sheets = texts.map((text) => adoptSheet(text))
+			const fixture = render(NAVBAR_LOOKS)
+			try {
+				return Array.from(
+					fixture.querySelectorAll<HTMLElement>('.nav-link, .navbar-text'),
+					(element) => ({
+						surface: `${requireValue(element.closest<HTMLElement>('[data-look]')).dataset.look} ${requireValue(element.closest<HTMLElement>('[data-surface]')).dataset.surface}`,
+						ratio: readContrast(element),
+					}),
+				)
+			} finally {
+				fixture.remove()
+				for (const adopted of sheets) adopted.release()
+			}
+		})
+		const painted = requireValue(readings[0])
+		const controlled = requireValue(readings[1])
+		// A link and a text on three surfaces of each of four looks.
+		expect(painted).toHaveLength(24)
+		expect(painted.filter(({ ratio }) => ratio < 4.5)).toEqual([])
+		const light = painted.flatMap(({ surface }, index) =>
+			surface.startsWith('light') ? [index] : [],
+		)
+		expect(light).toHaveLength(12)
+		expect(controlled.flatMap(({ ratio }, index) => (ratio < 4.5 ? [index] : []))).toEqual(light)
 	})
 })

@@ -1209,6 +1209,9 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 				icon: '--vn-form-invalid-icon' as const,
 			} as const),
 		} as const),
+		navbar: /* @__PURE__ */ Object.freeze({
+			opacity: '--vn-navbar-opacity' as const,
+		} as const),
 		listbox: /* @__PURE__ */ Object.freeze({
 			height: '--vn-listbox-height' as const,
 		} as const),
@@ -4415,6 +4418,8 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				underline: 'nav-underline' as const,
 			}),
 			navbar: /* @__PURE__ */ Object.freeze({
+				base: 'navbar' as const,
+				dark: 'navbar-dark' as const,
 				nav: 'navbar-nav' as const,
 				toggler: /* @__PURE__ */ Object.freeze({
 					base: 'navbar-toggler' as const,
@@ -4428,6 +4433,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			progress: /* @__PURE__ */ Object.freeze({
 				base: 'progress' as const,
+				bar: /* @__PURE__ */ Object.freeze({
+					base: 'progress-bar' as const,
+				}),
 				stacked: 'progress-stacked' as const,
 			}),
 			spinner: /* @__PURE__ */ Object.freeze({
@@ -4465,6 +4473,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				field: 'contrast-field' as const,
 				none: 'contrast-none' as const,
 				outline: 'contrast-outline' as const,
+				progress: 'contrast-progress' as const,
 			}),
 			drag: /* @__PURE__ */ Object.freeze({
 				primary: 'drag-primary' as const,

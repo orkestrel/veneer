@@ -93,7 +93,7 @@ describe('theme packs', () => {
 		expect(others).toEqual([light, light, light])
 		expect(requireValue(light).filter((property) => property.startsWith('--vn-'))).toEqual(
 			collectLeaves(TOKEN_NAMES.veneer)
-				.filter(([path]) => ['btn', 'form', 'table'].includes(path[0] ?? ''))
+				.filter(([path]) => ['btn', 'form', 'navbar', 'table'].includes(path[0] ?? ''))
 				.map(([, name]) => name)
 				.sort(),
 		)

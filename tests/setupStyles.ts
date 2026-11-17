@@ -1328,9 +1328,6 @@ export interface BarRow {
 	readonly bar: number
 }
 
-/** Names the opacity Bootstrap 5.3.8 paints `.navbar` links and text at over the emphasis color. */
-export const NAVBAR_ALPHA = 0.65
-
 /**
  * Builds one contrast bar whose ink is the foreground token itself.
  * @param modes - Color modes the bar holds in.
@@ -1353,7 +1350,7 @@ export function buildSolidBar(
 /**
  * Builds every contrast bar the One Half pack holds, from the theme ruling's table.
  * @returns Rows for the fills and their labels, the subtle borders, the emphasis text and its navbar ink, the floating label ink, the body, secondary, tertiary, link, code, highlight, and validation colors, the focus border, and the button and table states.
- * @remarks The tertiary bar is the ratio Bootstrap 5.3.8's own tertiary text reads on its body in each mode, a white-label fill reads at 4.5:1 on the body in light only, the navbar rows paint `rgba(var(--bs-emphasis-color-rgb), 0.65)` as Bootstrap's navbar does, the label rows paint `rgba(var(--bs-body-color-rgb), var(--vn-form-floating-label-opacity))` as the floating label rule does, and the code color reads on every subtle surface.
+ * @remarks The tertiary bar is the ratio Bootstrap 5.3.8's own tertiary text reads on its body in each mode, a white-label fill reads at 4.5:1 on the body in light only, the navbar rows paint `rgba(var(--bs-emphasis-color-rgb), var(--vn-navbar-opacity))` as the navbar rule does, which One Half sets to 0.74 in light and to Bootstrap's 0.65 in dark, the label rows paint `rgba(var(--bs-body-color-rgb), var(--vn-form-floating-label-opacity))` as the floating label rule does, and the code color reads on every subtle surface.
  * @example
  * ```ts
  * buildPackBars().some(({ foreground, bar }) => foreground === '--bs-tertiary-color' && bar === 4.09)
@@ -1371,7 +1368,7 @@ export function buildPackBars(): readonly BarRow[] {
 		'--bs-dark-bg-subtle',
 	]
 	const subtle = THEME_KEYS.map((key) => `--bs-${key}-bg-subtle`)
-	const navbar = `rgba(var(--bs-emphasis-color-rgb), ${NAVBAR_ALPHA})`
+	const navbar = 'rgba(var(--bs-emphasis-color-rgb), var(--vn-navbar-opacity))'
 	const label = 'rgba(var(--bs-body-color-rgb), var(--vn-form-floating-label-opacity))'
 	const translucent: BarRow[] = [
 		...text.map((background) => ({

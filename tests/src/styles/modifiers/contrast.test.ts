@@ -6,9 +6,11 @@ import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	adoptSheet,
 	matchesColor,
+	measureContrast,
 	pressKeys,
 	readColorContrast,
 	readContrast,
+	readShotPixel,
 	readStyle,
 	readToken,
 	releaseMedia,
@@ -39,7 +41,17 @@ const CHECK = CLASS_NAMES.veneer.modifiers.contrast.check
 const OUTLINE = CLASS_NAMES.veneer.modifiers.contrast.outline
 const FIELD = CLASS_NAMES.veneer.modifiers.contrast.field
 const DISABLED = CLASS_NAMES.veneer.modifiers.contrast.disabled
+const PROGRESS = CLASS_NAMES.veneer.modifiers.contrast.progress
 const NONE = CLASS_NAMES.veneer.modifiers.contrast.none
+// A labelled bar, a stacked bar with one labelled segment, and a native progress element, each at
+// half, so a fill and its track each hold half of the element.
+const PROGRESS_FORMS = [
+	'<div class="progress" data-state="bar" role="progressbar" aria-label="Route" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar w-50">50%</div></div>',
+	'<div class="progress-stacked" data-state="stacked"><div class="progress w-50" role="progressbar" aria-label="Loaded" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar">50%</div></div></div>',
+	'<progress data-state="native" value="50" max="100" aria-label="Unloaded"></progress>',
+].join('')
+const DARK_LOOKS = CONTRAST_LOOKS.filter(({ mode }) => mode === 'dark')
+const LIGHT_LOOKS = CONTRAST_LOOKS.filter(({ mode }) => mode === 'light')
 const REST = ['check', 'radio', 'switch']
 const KEPT = ['checked', 'mixed', 'invalid', 'valid']
 const KEYS = ['secondary', 'primary', 'success', 'danger']
@@ -185,20 +197,170 @@ describe('contrast modifiers', () => {
 		expect(requireValue(owned).layers).toEqual(['modifiers'])
 		expect(requireValue(planted).layers).toEqual(['bootstrap'])
 		expect(requireValue(owned).scopes).toEqual(
-			[OUTLINE, CHECK, FIELD, DISABLED].map(
+			[OUTLINE, CHECK, FIELD, DISABLED, PROGRESS].map(
 				(name) => `.${name}:not(.${NONE}) to .${NONE} in modifiers`,
 			),
 		)
 		expect(requireValue(planted).scopes).toEqual(
-			[OUTLINE, CHECK, FIELD, DISABLED].map(
+			[OUTLINE, CHECK, FIELD, DISABLED, PROGRESS].map(
 				(name) => `.${name}:not(.${NONE}) to .${NONE} in bootstrap`,
 			),
 		)
 		expect(requireValue(owned).blocks).toEqual([
 			{ keyword: '@layer', name: 'modifiers', layer: undefined },
 		])
-		// Neither scope draws a focus ring, so the partial holds no forced-colors repair.
-		expect(requireValue(owned).conditions).toEqual([])
+		// No scope draws a focus ring, so the partial holds no forced-colors repair; the progress scope
+		// paints only where colors are not forced.
+		expect(requireValue(owned).conditions).toEqual(['modifiers (forced-colors: none)'])
+	})
+
+	it.each(DARK_LOOKS)(
+		'fills a dark bar, stacked bar, and native progress at 3:1 on the track and labels a bar at 4.5:1, where the stock fill falls under 3:1, in $name',
+		async (look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const scoped = renderContrastLook(look, PROGRESS, PROGRESS_FORMS)
+			const stock = renderContrastLook(look, '', PROGRESS_FORMS)
+			teardown.add(() => scoped.remove())
+			teardown.add(() => stock.remove())
+			// Each form's fill against its track and each bar's label against its fill, on both surfaces. A
+			// native fill reads as painted, because Chromium computes no style for its value pseudo-element.
+			const readings = []
+			for (const root of [scoped, stock]) {
+				const tracks: number[] = []
+				const labels: number[] = []
+				for (const state of ['bar', 'stacked']) {
+					for (const track of collectPlanted(root, state)) {
+						const bar = requireValue(track.querySelector('.progress-bar'))
+						tracks.push(readColorContrast(track, readStyle(bar, 'background-color')))
+						labels.push(readContrast(bar))
+					}
+				}
+				for (const native of collectPlanted(root, 'native')) {
+					tracks.push(
+						measureContrast(
+							await readShotPixel(native, 0.25, 0.5),
+							await readShotPixel(native, 0.75, 0.5),
+						),
+					)
+				}
+				readings.push({ tracks, labels })
+			}
+			const [lifted, bootstrapPaint] = readings.map((reading) => requireValue(reading))
+			console.info(
+				'Progress fill',
+				JSON.stringify({
+					look: look.name,
+					scoped: requireValue(lifted).tracks.map((ratio) => Number(ratio.toFixed(2))),
+					labels: requireValue(lifted).labels.map((ratio) => Number(ratio.toFixed(2))),
+					stock: requireValue(bootstrapPaint).tracks.map((ratio) => Number(ratio.toFixed(2))),
+				}),
+			)
+			// Three forms on two surfaces, and two labelled bars on two surfaces.
+			expect(requireValue(lifted).tracks).toHaveLength(6)
+			expect(requireValue(lifted).labels).toHaveLength(4)
+			for (const ratio of requireValue(lifted).tracks)
+				expect(ratio, `${look.name} fill`).toBeGreaterThanOrEqual(3)
+			for (const ratio of requireValue(lifted).labels)
+				expect(ratio, `${look.name} label`).toBeGreaterThanOrEqual(4.5)
+			for (const ratio of requireValue(bootstrapPaint).tracks)
+				expect(ratio, `${look.name} stock fill`).toBeLessThan(3)
+		},
+	)
+
+	it.each(LIGHT_LOOKS)(
+		'keeps a bar, a stacked bar, and native progress as Bootstrap paints them in light, in $name',
+		async (look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const scoped = renderContrastLook(look, PROGRESS, PROGRESS_FORMS)
+			const stock = renderContrastLook(look, '', PROGRESS_FORMS)
+			teardown.add(() => scoped.remove())
+			teardown.add(() => stock.remove())
+			const readings = []
+			for (const root of [scoped, stock]) {
+				const paint: Array<string | readonly number[]> = []
+				for (const bar of root.querySelectorAll('.progress-bar'))
+					paint.push(readStyle(bar, 'color'), readStyle(bar, 'background-color'))
+				for (const native of collectPlanted(root, 'native'))
+					paint.push(await readShotPixel(native, 0.25, 0.5), await readShotPixel(native, 0.75, 0.5))
+				readings.push(paint)
+			}
+			// Two bars and a native fill and track, each on two surfaces.
+			expect(requireValue(readings[0])).toHaveLength(12)
+			expect(readings[0]).toEqual(readings[1])
+		},
+	)
+
+	it.each(DARK_LOOKS)(
+		"relights a light island under a dark root to Bootstrap's paint and stops at contrast-none, beside a lifted sibling, in $name",
+		async (look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const content = `<div data-case="lifted">${PROGRESS_FORMS}</div><div data-case="island" data-bs-theme="light" class="bg-body">${PROGRESS_FORMS}</div><div data-case="bounded" class="${NONE}">${PROGRESS_FORMS}</div>`
+			const scoped = renderContrastLook(look, PROGRESS, content)
+			const stock = renderContrastLook(look, '', content)
+			teardown.add(() => scoped.remove())
+			teardown.add(() => stock.remove())
+			const readings = []
+			for (const root of [scoped, stock]) {
+				const cases: Record<string, Array<string | readonly number[]>> = {}
+				for (const group of root.querySelectorAll<HTMLElement>(
+					'[data-surface="body"] [data-case]',
+				)) {
+					const paint: Array<string | readonly number[]> = []
+					for (const bar of group.querySelectorAll('.progress-bar'))
+						paint.push(readStyle(bar, 'color'), readStyle(bar, 'background-color'))
+					paint.push(await readShotPixel(requireValue(group.querySelector('progress')), 0.25, 0.5))
+					cases[requireValue(group.dataset.case)] = paint
+				}
+				readings.push(cases)
+			}
+			const [lifting, bootstrapPaint] = readings.map((reading) => requireValue(reading))
+			expect(Object.keys(requireValue(lifting))).toEqual(['lifted', 'island', 'bounded'])
+			// The sibling lifts every bar's label and fill and the native fill.
+			expect(
+				requireValue(requireValue(lifting).lifted).filter(
+					(value, index) =>
+						JSON.stringify(value) ===
+						JSON.stringify(requireValue(requireValue(bootstrapPaint).lifted)[index]),
+				),
+			).toEqual([])
+			// A light island reads Bootstrap's light paint, and a subtree under contrast-none reads the stock dark paint.
+			expect(requireValue(lifting).island, `${look.name} island`).toEqual(
+				requireValue(bootstrapPaint).island,
+			)
+			expect(requireValue(lifting).bounded, `${look.name} bounded`).toEqual(
+				requireValue(bootstrapPaint).bounded,
+			)
+		},
+	)
+
+	it('keeps a dark native progress on the fill forced colors paint, as its stock twin paints it', async () => {
+		teardown.add(() => releaseMedia())
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		await stageMedia({ forced: true })
+		for (const look of DARK_LOOKS) {
+			const scoped = renderContrastLook(look, PROGRESS, PROGRESS_FORMS)
+			const stock = renderContrastLook(look, '', PROGRESS_FORMS)
+			teardown.add(() => scoped.remove())
+			teardown.add(() => stock.remove())
+			const [lifting, bootstrapPaint] = [scoped, stock].map((root) =>
+				requireValue(collectPlanted(root, 'native')[0]),
+			)
+			expect(await readShotPixel(requireValue(lifting), 0.25, 0.5), `${look.name}`).toStrictEqual(
+				await readShotPixel(requireValue(bootstrapPaint), 0.25, 0.5),
+			)
+		}
 	})
 
 	it.each(CONTRAST_LOOKS)(

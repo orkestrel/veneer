@@ -2025,13 +2025,14 @@ export function createFooter(document: Document): HTMLElement {
  * ```
  */
 export function createShell(document: Document, theme: Theme, pack?: Pack): HTMLElement {
-	// The root opts in to Veneer's boundary, outline, field, and disabled contrast scopes, so every check
-	// box, radio, switch, text control, and select draws a 3:1 rest boundary and every disabled button,
-	// label, and menu item reads 4.5:1, and leaves focus to Bootstrap's own treatment.
+	// The root opts in to Veneer's boundary, outline, field, disabled, and progress contrast scopes, so
+	// every check box, radio, switch, text control, and select draws a 3:1 rest boundary, every disabled
+	// button, label, and menu item reads 4.5:1, and every dark progress bar reads 3:1 on its track, and
+	// leaves focus to Bootstrap's own treatment.
 	const page = buildElement(
 		document,
 		'div',
-		'contrast-check contrast-outline contrast-field contrast-disabled',
+		'contrast-check contrast-outline contrast-field contrast-disabled contrast-progress',
 	)
 	page.setAttribute('data-workbench', '')
 	page.setAttribute('data-workbench-area', 'examples')

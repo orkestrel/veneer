@@ -51,6 +51,7 @@
 			"variants",
 			"table-inks",
 			"form-floating-label-opacity",
+			"navbar-opacity",
 			"roles"
 		],
 		"emits": false
@@ -66,7 +67,6 @@
 			"modes",
 			"hues",
 			"neutral",
-			"navbar-alpha",
 			"focus-ring-opacity",
 			"focus-border-tint",
 			"maps"

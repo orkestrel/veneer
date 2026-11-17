@@ -12,6 +12,7 @@
 				mixins.blend(variants.$white, map.get(variants.$variants, 'primary', 'fill'), 50%),
 				mixins.blend(variants.$white, map.get(variants.$variants, 'primary', 'fill'), 70%),
 				variants.$form-floating-label-opacity,
+				variants.$navbar-opacity,
 				map.get(variants.$variants, 'success', 'fill'),
 				map.get(variants.$variants, 'danger', 'fill')
 			)

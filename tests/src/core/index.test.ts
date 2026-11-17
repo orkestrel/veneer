@@ -93,6 +93,8 @@ describe('src core entry', () => {
 			valid: { icon: '--vn-form-valid-icon' },
 			invalid: { icon: '--vn-form-invalid-icon' },
 		})
+		expect(TOKEN_NAMES.veneer.navbar).toStrictEqual({ opacity: '--vn-navbar-opacity' })
+		expectTypeOf(TOKEN_NAMES.veneer.navbar.opacity).toEqualTypeOf<'--vn-navbar-opacity'>()
 		expect(TOKEN_NAMES.veneer.listbox).toStrictEqual({ height: '--vn-listbox-height' })
 		expectTypeOf(TOKEN_NAMES.veneer.listbox.height).toEqualTypeOf<'--vn-listbox-height'>()
 		expect(TOKEN_NAMES.veneer.tree).toStrictEqual({ indent: '--vn-tree-indent' })
@@ -158,6 +160,7 @@ describe('src core entry', () => {
 			'--vn-form-range-active-bg',
 			'--vn-form-valid-icon',
 			'--vn-listbox-height',
+			'--vn-navbar-opacity',
 			'--vn-splitter-handle',
 			'--vn-splitter-size',
 			'--vn-status-color',
@@ -232,6 +235,7 @@ describe('src core entry', () => {
 			field: 'contrast-field',
 			none: 'contrast-none',
 			outline: 'contrast-outline',
+			progress: 'contrast-progress',
 		})
 		expect(CLASS_NAMES.veneer.utilities).toStrictEqual({
 			border: {
@@ -318,7 +322,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(82)
+		expect(leaves).toHaveLength(85)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['keycap'], 'keycap'],
 			[['steps'], 'steps'],

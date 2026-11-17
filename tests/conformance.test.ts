@@ -1059,7 +1059,7 @@ describe('styles paint tokens', () => {
 		const styles = compileEntry("@use 'src/styles/tokens'; @use 'src/styles/defaults';")
 		expect(styles.startsWith(LAYER_STATEMENT)).toBe(true)
 		expect([...styles.matchAll(/:where\(:root\)/gu)]).toHaveLength(1)
-		expect([...styles.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(101)
+		expect([...styles.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(102)
 		const themes = compileEntry("@use 'src/styles/themes';")
 		expect(themes.startsWith(LAYER_STATEMENT)).toBe(true)
 		expect(themes).not.toContain(':where(:root)')
@@ -1083,6 +1083,15 @@ describe('styles paint tokens', () => {
 		expect(planted).not.toBe(source)
 		expect(() => compileSassAs(planted, path)).toThrow('--vn-form-floating-label-opacity reads')
 		expect(compileSassAs(source, path)).toContain('--vn-form-floating-label-opacity: 0.75;')
+	})
+
+	it("stops the One Half pack's compile when its light navbar opacity is Bootstrap's 0.65, where the committed 0.74 compiles", () => {
+		const path = resolve(WORKSPACE_ROOT, 'src/styles/themes/_one-half.scss')
+		const source = readFileSync(path, 'utf8')
+		const planted = source.replace("'navbar-opacity': 0.74,", "'navbar-opacity': 0.65,")
+		expect(planted).not.toBe(source)
+		expect(() => compileSassAs(planted, path)).toThrow('--vn-navbar-opacity reads')
+		expect(compileSassAs(source, path)).toContain('--vn-navbar-opacity: 0.74;')
 	})
 })
 

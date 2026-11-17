@@ -8,7 +8,8 @@
 // `aria-disabled` or `aria-busy` button with Bootstrap's own disabled declarations, and skips a
 // button that is already disabled. Every button label ink stays Bootstrap's, because `text-bg-KEY`
 // writes the same ink as an important literal. An enabled floating label paints the scope's own body
-// channels at a token, so a nested color mode keeps its ink.
+// channels at a token, and a navbar other than a dark one paints its own emphasis channels at a token,
+// so a nested color mode keeps its ink.
 @layer components {
 	.btn[aria-disabled='true']:not(.disabled, :disabled),
 	.btn[aria-busy='true']:not(.disabled, :disabled) {
@@ -102,6 +103,13 @@
 
 	.nav-link:focus-visible {
 		box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
+	}
+
+	// Bootstrap compiles the navbar ink at 0.65 of the emphasis color. The token holds the opacity and
+	// not the ink, so a section in the opposite color mode still reads its own
+	// `--bs-emphasis-color-rgb`. A dark navbar keeps Bootstrap's own ink.
+	.navbar:not(.navbar-dark, [data-bs-theme='dark']) {
+		--bs-navbar-color: rgba(var(--bs-emphasis-color-rgb), var(--vn-navbar-opacity));
 	}
 
 	// Bootstrap compiles this ink at 0.65 of the body color. The token holds the opacity and not the
