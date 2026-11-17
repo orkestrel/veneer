@@ -220,10 +220,10 @@
 			>
 		</figcaption>
 	</figure>
-	<figure class="card mb-0" aria-labelledby="avatars-override-title">
+	<figure class="card mb-0" aria-labelledby="avatars-own-title">
 		<div class="card-body vstack gap-3">
-			<div role="group" aria-labelledby="avatars-override-text">
-				<p id="avatars-override-text" class="small text-body-secondary mb-2">
+			<div role="group" aria-labelledby="avatars-own-text">
+				<p id="avatars-own-text" class="small text-body-secondary mb-2">
 					35 px from <code>small</code> text alone
 				</p>
 				<div class="d-flex flex-wrap align-items-center gap-2 small">
@@ -258,24 +258,24 @@
 					></span>
 				</div>
 			</div>
-			<div role="group" aria-labelledby="avatars-override-size">
-				<p id="avatars-override-size" class="small text-body-secondary mb-2">
-					48 px from <code>--vn-avatar-size: 3rem</code> in <code>small</code> text
+			<div role="group" aria-labelledby="avatars-own-size">
+				<p id="avatars-own-size" class="small text-body-secondary mb-2">
+					50 px from <code>fs-5</code> on each avatar in <code>small</code> text
 				</p>
-				<div id="avatars-override-sized" class="d-flex flex-wrap align-items-center gap-2 small">
+				<div id="avatars-own-sized" class="d-flex flex-wrap align-items-center gap-2 small">
 					<img
-						class="avatar"
+						class="avatar fs-5"
 						src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' fill='%236c757d'/%3E%3Ccircle cx='40' cy='32' r='14' fill='%23dee2e6'/%3E%3Cpath d='M14 80c0-16 12-26 26-26s26 10 26 26z' fill='%23dee2e6'/%3E%3C/svg%3E"
 						alt="Ines Duarte"
 					/>
 					<span
-						class="avatar bg-secondary-subtle text-secondary-emphasis fw-semibold"
+						class="avatar fs-5 bg-secondary-subtle text-secondary-emphasis fw-semibold"
 						role="img"
 						aria-label="Maya Wren"
 						>MW</span
 					>
 					<span
-						class="avatar bg-secondary-subtle text-secondary-emphasis"
+						class="avatar fs-5 bg-secondary-subtle text-secondary-emphasis"
 						role="img"
 						aria-label="Unknown sender"
 						><svg
@@ -296,12 +296,12 @@
 			</div>
 		</div>
 		<figcaption class="card-footer bg-transparent small">
-			<span id="avatars-override-title" class="d-block fw-semibold">Size override</span>
+			<span id="avatars-own-title" class="d-block fw-semibold">Size on the avatar</span>
 			<code>avatar</code>
 			<span class="d-block text-body-secondary"
-				>Set <code>--vn-avatar-size</code> on the avatar itself, as you set a Bootstrap component
-				variable, for a square that ignores the text around it. The second row sets 3rem in small
-				text.</span
+				>Put a font-size class on the avatar itself for a square that ignores the text around it;
+				initials and an icon scale with it. The second row puts <code>fs-5</code> on each avatar in
+				small text.</span
 			>
 		</figcaption>
 	</figure>

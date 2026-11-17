@@ -186,6 +186,36 @@ describe('avatar components', () => {
 		}
 	})
 
+	it('takes the size a font-size class sets on the avatar over the text around it, for every identity form, where a twin row without the class reads the text size', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const [sized, twin] = [`${AVATAR} fs-5`, AVATAR].map((classes) =>
+			render(
+				`<div class="d-flex flex-wrap align-items-center gap-2 small">${FORMS.replaceAll('%class%', classes)}</div>`,
+			),
+		)
+		if (sized === undefined || twin === undefined) throw new Error('Missing avatar fixture')
+		teardown.add(() => sized.remove())
+		teardown.add(() => twin.remove())
+		const [own, text] = [sized, twin].map((fixture) => [
+			...fixture.querySelectorAll<HTMLElement>(':scope > div > *'),
+		])
+		if (own === undefined || text === undefined) throw new Error('Missing avatar rows')
+		expect(own).toHaveLength(6)
+		expect(text).toHaveLength(6)
+		const [ownSquares, textSquares] = [own, text].map((forms) =>
+			forms.map((avatar) => {
+				const frame = avatar.getBoundingClientRect()
+				return [frame.width, frame.height]
+			}),
+		)
+		expect(ownSquares).toEqual(own.map(() => [50, 50]))
+		// Control: with no font-size class on the avatars, each form takes the 35 px small text square.
+		expect(textSquares).toEqual(text.map(() => [35, 35]))
+	})
+
 	it('keeps its square beside text that overfills a narrow flex row, where an unclassed twin of the same size shrinks', () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)

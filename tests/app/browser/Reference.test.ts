@@ -2076,7 +2076,7 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 		[390, 'light'],
 		[390, 'dark'],
 	] as const)(
-		'gives each Avatars row one round square per identity form, holds the 3rem override, and wraps every row inside its card with no sideways scroll at %s in %s',
+		'gives each Avatars row one round square per identity form, holds the size a font-size class sets on the avatar, and wraps every row inside its card with no sideways scroll at %s in %s',
 		async (width, mode) => {
 			await page.viewport(width, 844)
 			try {
@@ -2091,7 +2091,7 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 					'50 px in fs-5 text',
 					'60 px in fs-4 text from 1200 px wide',
 					'35 px from small text alone',
-					'48 px from --vn-avatar-size: 3rem in small text',
+					'50 px from fs-5 on each avatar in small text',
 				])
 				const sizes = groups.map((group) => {
 					const row = requireValue(group.querySelector<HTMLElement>(':scope > div'))
@@ -2125,7 +2125,7 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 					return requireValue(boxes[0]).width
 				})
 				const [small, body, larger, largest, alone, sized] = sizes
-				expect([small, body, larger, alone, sized]).toStrictEqual([35, 40, 50, 35, 48])
+				expect([small, body, larger, alone, sized]).toStrictEqual([35, 40, 50, 35, 50])
 				// Bootstrap's responsive fs-4 reaches 1.5rem from 1200 px and stays above fs-5 below it.
 				const [low, high] = width === 1280 ? [60, 60] : [50.5, 59.5]
 				expect(largest).toBeGreaterThanOrEqual(low)
