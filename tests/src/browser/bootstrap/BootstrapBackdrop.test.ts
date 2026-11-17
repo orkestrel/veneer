@@ -1,15 +1,20 @@
 import { createRecorder, requireValue, waitForEvent } from '@orkestrel/test'
 import { build, createPointerEvent } from '@orkestrel/test/browser'
 import { BootstrapBackdrop } from '@src/browser'
+import { readDepartures } from '../../../setup.js'
 import {
 	buildModal,
 	createOracle,
 	createHelperOracle,
 	recordTranscript,
 	compareTranscripts,
+	DepartureLedger,
 } from '../../../setupBrowser.js'
+import guide from '../../../../guides/veneer.md?raw'
 import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapBackdrop')
 
 describe('backdrop', () => {
 	it('matches Bootstrap animated hide after the backdrop root is detached', async () => {
@@ -102,6 +107,78 @@ describe('backdrop', () => {
 			oracle.destroy()
 		}
 	})
+	it('matches Bootstrap when a show supersedes a pending hide', async () => {
+		const markup = '<div id="wrapper"></div>'
+		const oracle = await createHelperOracle(markup)
+		const engine = await createOracle({ plugin: 'Modal', markup })
+		const expectedRoot = requireValue(oracle.document.getElementById('wrapper'))
+		const actualRoot = requireValue(engine.document.getElementById('wrapper'))
+		const expected = oracle.utility('Backdrop', {
+			isVisible: true,
+			isAnimated: true,
+			rootElement: expectedRoot,
+		})
+		const backdrop = new BootstrapBackdrop({ root: actualRoot, animation: true })
+		try {
+			await waitForEvent((done) => {
+				expected.call('show', [done])
+			}, 'Oracle backdrop shown')
+			await backdrop.show()
+			// Both engines take the hide and the show in one task, then settle every pending callback.
+			const staleHide = waitForEvent((done) => {
+				expected.call('hide', [done])
+			}, 'Oracle stale hide')
+			const supersedingShow = waitForEvent((done) => {
+				expected.call('show', [done])
+			}, 'Oracle superseding show')
+			await Promise.all([staleHide, supersedingShow])
+			const hiding = backdrop.hide()
+			const showing = backdrop.show()
+			await Promise.all([hiding, showing])
+			// A wrapper reads Retained while it still holds a shown backdrop once every pending transition settled.
+			const [expectedRows, actualRows] = [expectedRoot, actualRoot].map((root) => [
+				{
+					label: 'transition-abort',
+					readings: [
+						{
+							path: 'wrapper',
+							property: 'backdrop',
+							value: root.querySelector('.modal-backdrop.show') ? 'Retained' : 'Removed',
+						},
+					],
+				},
+			])
+			if (!expectedRows || !actualRows) throw new Error('Missing wrapper readings')
+			expect(expectedRows[0]?.readings[0]?.value).toBe('Removed')
+			expect(actualRows[0]?.readings[0]?.value).toBe('Retained')
+			const departures = ledger.rows.filter((row) => row.scenario === 'transition-abort')
+			expect(departures).toHaveLength(1)
+			expect(ledger.compare(expectedRows, actualRows, departures)).toEqual({
+				differences: [],
+				unused: [],
+			})
+			expect(
+				ledger.compare(
+					actualRows,
+					expectedRows,
+					departures.map((row) => ({ ...row, bootstrap: row.engine, engine: row.bootstrap })),
+				),
+			).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expectedRows, actualRows, []).differences.length).toBeGreaterThan(0)
+			expect(
+				ledger.compare(
+					expectedRows,
+					actualRows,
+					departures.map((row) => ({ ...row, bootstrap: 'incorrect' })),
+				).differences.length,
+			).toBeGreaterThan(0)
+		} finally {
+			backdrop.destroy()
+			expected.call('dispose')
+			engine.destroy()
+			oracle.destroy()
+		}
+	})
 	it('aborts stale hides and removes pending animated work on destroy', async () => {
 		const backdrop = new BootstrapBackdrop({ animation: true })
 		try {
@@ -127,4 +204,9 @@ describe('backdrop', () => {
 			absent.destroy()
 		}
 	})
+})
+
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })
