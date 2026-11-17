@@ -822,6 +822,51 @@ describe('contrast modifiers', () => {
 	)
 
 	it.each(CONTRAST_LOOKS)(
+		'leaves a disabled placeholder button the stock paint in every form that disables a button, beside a plain disabled button that the scope lifts, in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			// A disabled anchor in a disabled fieldset matches no `:disabled`, so only the fieldset branch of
+			// the rule reaches it.
+			const states = ['attribute', 'class', 'aria', 'busy', 'fieldset']
+			const markup = [
+				'<button type="button" class="btn btn-primary placeholder" data-state="attribute" disabled></button>',
+				'<span class="btn btn-primary disabled placeholder" data-state="class"></span>',
+				'<span class="btn btn-primary placeholder" aria-disabled="true" data-state="aria"></span>',
+				'<button type="button" class="btn btn-primary placeholder" aria-busy="true" data-state="busy"></button>',
+				'<fieldset disabled><a class="btn btn-primary placeholder" href="#" data-state="fieldset"></a></fieldset>',
+				'<button type="button" class="btn btn-primary" data-state="plain" disabled>Save</button>',
+			]
+				.map((control) => `<div class="p-2">${control}</div>`)
+				.join('')
+			const scoped = renderSurfaceLook(look, DISABLED, markup)
+			const stock = renderSurfaceLook(look, '', markup)
+			teardown.add(() => scoped.remove())
+			teardown.add(() => stock.remove())
+			for (const state of states) {
+				expect(collectPlanted(scoped, state), `${look.name} ${state}`).toHaveLength(4)
+				for (const [index, subject] of collectPlanted(scoped, state).entries())
+					expect(
+						DISABLED_PROPERTIES.map((property) => readStyle(subject, property)),
+						`${look.name} ${state}`,
+					).toEqual(
+						DISABLED_PROPERTIES.map((property) =>
+							readStyle(requireValue(collectPlanted(stock, state)[index]), property),
+						),
+					)
+			}
+			// Control: the scope lifts a plain disabled button beside them to the secondary fill.
+			expect(collectPlanted(scoped, 'plain'), `${look.name} plain`).toHaveLength(4)
+			for (const [index, subject] of collectPlanted(scoped, 'plain').entries())
+				expect(readStyle(subject, 'background-color'), `${look.name} plain`).not.toBe(
+					readStyle(requireValue(collectPlanted(stock, 'plain')[index]), 'background-color'),
+				)
+		},
+	)
+
+	it.each(CONTRAST_LOOKS)(
 		'reads a covered outline key disabled by ARIA alone as its disabled twin under the outline scope alone, in $name',
 		(look) => {
 			for (const text of [bootstrap, styles, themes]) {

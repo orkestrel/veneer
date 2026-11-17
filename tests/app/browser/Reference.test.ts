@@ -2713,16 +2713,23 @@ describe('Wave 1 specimens', () => {
 			requireValue(document.getElementById('placeholders')).querySelectorAll('.placeholder'),
 		)
 		const keyed = marks.filter((mark) => [...mark.classList].some((name) => name.startsWith('bg-')))
-		// The loading button's placeholder is a `.btn.disabled` that the shell's `contrast-disabled` scope
-		// fills with the secondary background, and it stays out of this reading: it is a finding, not a
-		// plain placeholder this proof can hold.
-		const plain = marks.filter((mark) => !keyed.includes(mark) && !mark.matches('.btn'))
+		// The Loading card's `.btn.disabled.placeholder` is a plain placeholder here: the shell's
+		// `contrast-disabled` scope leaves it to the placeholder paint.
+		const plain = marks.filter((mark) => !keyed.includes(mark))
+		expect(plain.filter((mark) => mark.matches('.btn.disabled'))).toHaveLength(1)
 		expect(
 			keyed.map((mark) => [...mark.classList].filter((name) => name.startsWith('bg-')).join()),
 		).toEqual(['bg-primary', 'bg-success', 'bg-warning', 'bg-secondary'])
 		expect(plain.length).toBeGreaterThan(10)
 		for (const theme of ['light', 'dark']) {
 			await applyTheme(theme)
+			// Bootstrap's `.btn` transitions its fill, so a reading taken the frame after a theme or media
+			// change holds the fill it left: each reading waits until no mark has a running transition.
+			await waitForCondition(`${theme} placeholders settle`, () =>
+				plain.every((mark) =>
+					mark.getAnimations().every((animation) => !(animation instanceof CSSTransition)),
+				),
+			)
 			const rest = keyed.map((mark) => readStyle(mark, 'background-color'))
 			// Each plain fill reads whether it is the text color, beside the placeholder's own color
 			// adjustment. Control: at rest none is, so the forced reading is a change.
@@ -2738,6 +2745,11 @@ describe('Wave 1 specimens', () => {
 			).toEqual(plain.map(() => [false, 'auto']))
 			await stageMedia({ forced: true })
 			try {
+				await waitForCondition(`${theme} forced placeholders settle`, () =>
+					plain.every((mark) =>
+						mark.getAnimations().every((animation) => !(animation instanceof CSSTransition)),
+					),
+				)
 				expect(
 					plain.map((mark) => [
 						matchesColor(
@@ -2754,20 +2766,71 @@ describe('Wave 1 specimens', () => {
 					keyed.map((mark) => readStyle(mark, 'background-color')),
 					`${theme}`,
 				).toEqual(rest)
-				expect(
-					keyed.map((mark) =>
-						Number.isFinite(
-							readColorContrast(
-								requireValue(mark.parentElement),
-								readStyle(mark, 'background-color'),
-							),
-						),
-					),
-					`${theme}`,
-				).toEqual(keyed.map(() => true))
+				// Idea 408: each `bg-KEY` fill at Bootstrap's 0.5 placeholder opacity reads against the page
+				// the forced surface draws, which is the same in light and dark. The ratios are the measured
+				// ones, to one decimal place: primary, success, warning, then secondary.
+				const ratios = keyed.map((mark) =>
+					readColorContrast(requireValue(mark.parentElement), readStyle(mark, 'background-color'), {
+						opacity: 0.5,
+					}),
+				)
+				expect(ratios, `${theme}`).toHaveLength(4)
+				for (const [index, expected] of [2.06, 2.0, 1.29, 1.95].entries())
+					expect(requireValue(ratios[index]), `${theme} ${index}`).toBeCloseTo(expected, 1)
 			} finally {
 				await releaseMedia()
 			}
+		}
+	}, 120_000)
+
+	it('reads the Loading card placeholder button as the same button outside the contrast-disabled scope reads it, in light and dark', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Placeholders')
+		const figure = requireValue(
+			document.getElementById('placeholders-card-title')?.closest('figure'),
+		)
+		const button = requireValue(figure.querySelector('.btn.disabled.placeholder'))
+		// The twin is the same figure outside the shell, where no `contrast-disabled` scope reaches it.
+		const fixture = render('<div></div>')
+		try {
+			const twin = figure.cloneNode(true)
+			if (!(twin instanceof HTMLElement)) throw new TypeError('The figure is not an HTML element')
+			for (const node of twin.querySelectorAll('[id]')) node.removeAttribute('id')
+			twin.removeAttribute('id')
+			requireValue(fixture.firstElementChild).append(twin)
+			const stock = requireValue(twin.querySelector('.btn.disabled.placeholder'))
+			expect(button.closest('.contrast-disabled:not(.contrast-none)')).not.toBeNull()
+			expect(stock.closest('.contrast-disabled')).toBeNull()
+			for (const theme of ['light', 'dark']) {
+				await applyTheme(theme)
+				await waitForCondition(`${theme} buttons settle`, () =>
+					[button, stock].every((mark) =>
+						mark.getAnimations().every((animation) => !(animation instanceof CSSTransition)),
+					),
+				)
+				expect(
+					['background-color', 'color', 'border-top-color', 'opacity'].map((property) =>
+						readStyle(button, property),
+					),
+					`${theme}`,
+				).toEqual(
+					['background-color', 'color', 'border-top-color', 'opacity'].map((property) =>
+						readStyle(stock, property),
+					),
+				)
+				// Control: the stock fill is Bootstrap's dimmed primary, never the secondary background that
+				// the scope paints on every other disabled solid button.
+				expect(
+					matchesColor(
+						requireValue(parseColor(readStyle(stock, 'background-color'))),
+						requireValue(parseCSSColor(readToken(stock, '--bs-secondary-bg'), stock)),
+					),
+					`${theme}`,
+				).toBe(false)
+				expect(Number(readStyle(stock, 'opacity')), `${theme}`).toBeLessThan(1)
+			}
+		} finally {
+			fixture.remove()
 		}
 	}, 120_000)
 
