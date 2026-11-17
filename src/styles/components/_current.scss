@@ -1,3 +1,5 @@
+@use '../../bootstrap/maps';
+
 @layer components {
 	$current: '[aria-current]:not([aria-current="false"], [aria-current=""], .disabled, :disabled, .active)';
 
@@ -34,5 +36,37 @@
 		color: var(--bs-list-group-active-color);
 		background-color: var(--bs-list-group-active-bg);
 		border-color: var(--bs-list-group-active-border-color);
+	}
+
+	// A current item after a sibling overlaps that sibling's edge with its own border, as Bootstrap's
+	// `.active` sibling rule draws it: the top edge in a vertical group, and the left edge from each
+	// horizontal breakpoint, whose rule also clears the vertical overlap.
+	.list-group-item + .list-group-item#{$current} {
+		margin-top: calc(-1 * var(--bs-list-group-border-width));
+		border-top-width: var(--bs-list-group-border-width);
+	}
+
+	.list-group-horizontal > .list-group-item#{$current} {
+		margin-top: 0;
+	}
+
+	.list-group-horizontal > .list-group-item + .list-group-item#{$current} {
+		margin-left: calc(-1 * var(--bs-list-group-border-width));
+		border-left-width: var(--bs-list-group-border-width);
+	}
+
+	@each $breakpoint, $width in maps.$grid-breakpoints {
+		@if $width != 0 {
+			@media (min-width: $width) {
+				.list-group-horizontal-#{$breakpoint} > .list-group-item#{$current} {
+					margin-top: 0;
+				}
+
+				.list-group-horizontal-#{$breakpoint} > .list-group-item + .list-group-item#{$current} {
+					margin-left: calc(-1 * var(--bs-list-group-border-width));
+					border-left-width: var(--bs-list-group-border-width);
+				}
+			}
+		}
 	}
 }

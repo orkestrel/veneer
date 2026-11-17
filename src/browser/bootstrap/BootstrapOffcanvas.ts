@@ -86,10 +86,7 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		element.ownerDocument.defaultView?.addEventListener(
 			'resize',
 			() => {
-				if (
-					element.matches('[aria-modal][class*=show][class*=offcanvas-]') &&
-					getComputedStyle(element).position !== 'fixed'
-				)
+				if (element.matches('[aria-modal][class*=show][class*=offcanvas-]') && !this.modal)
 					this.hide()
 			},
 			{ signal: this.#lifetime.signal },
@@ -133,6 +130,12 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		if (this.#hiding) return 'hiding'
 		if (this.#showing) return 'showing'
 		return this.visible ? 'shown' : 'hidden'
+	}
+	/** Reports whether the panel presents as a drawer: its computed `position`, read from the owning window on each read, is `fixed`. */
+	get modal(): boolean {
+		return (
+			this.#element.ownerDocument.defaultView?.getComputedStyle(this.#element).position === 'fixed'
+		)
 	}
 
 	/**

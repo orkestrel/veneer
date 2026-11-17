@@ -1016,6 +1016,44 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="sortable-hint-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-sm-2 g-3">
+					<div class="col">
+						<span class="d-block small fw-semibold mb-2" aria-hidden="true">Open orders</span>
+						<ul
+							class="list-group"
+							data-vn-drag="orders"
+							data-vn-hint="Drop an order here"
+							aria-label="Open orders"
+						>
+							<li class="list-group-item" draggable="true" tabindex="0">Order 1042</li>
+							<li class="list-group-item" draggable="true" tabindex="-1">Order 1043</li>
+						</ul>
+					</div>
+					<div class="col">
+						<span class="d-block small fw-semibold mb-2" aria-hidden="true">Shipped</span>
+						<ul
+							class="list-group"
+							data-vn-drag="orders"
+							data-vn-hint="Drop an order here"
+							aria-label="Shipped"
+						></ul>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sortable-hint-title" class="d-block fw-semibold">Empty drop target</span>
+				<code class="text-body-secondary">data-vn-hint</code>
+				<span class="d-block text-body-secondary"
+					>An empty list in a group shows its hint inside a dashed outline and keeps one row's
+					height as its drop area. Drag an order into Shipped, or focus it and press Alt with the
+					right arrow key; an emptied Open orders shows the same hint.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="native-returns-title">
 			<div class="card-body">
 				<ul
@@ -1330,6 +1368,12 @@
 						A unique nonempty identity on each direct child when the application owns the order. The
 						shared commit callback receives the proposal, renders both orders, and returns true to
 						accept it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-hint</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Text an empty host shows inside a dashed outline. You author it; no engine writes it.
+						Set <code>--vn-drag-empty</code> on a grouped host to give its empty drop area a height
+						of its own.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">selection</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">

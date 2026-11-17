@@ -636,6 +636,112 @@
 		</figure>
 	</div>
 	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="offcanvas-titled-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-lg-2 g-3">
+					<div class="col">
+						<div class="border rounded p-3 h-100">
+							<p class="small text-body-secondary mb-2">
+								Stock<span class="d-lg-none"
+									>; below lg it is a drawer that the following button opens</span
+								>
+							</p>
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary d-lg-none mb-2"
+								data-bs-toggle="offcanvas"
+								data-bs-target="#offcanvas-untitled-panel"
+								aria-controls="offcanvas-untitled-panel"
+							>
+								Open the stock drawer
+							</button>
+							<div
+								id="offcanvas-untitled-panel"
+								class="offcanvas-lg offcanvas-start"
+								tabindex="-1"
+								aria-labelledby="offcanvas-untitled-heading"
+							>
+								<div class="offcanvas-header">
+									<h4 class="offcanvas-title h5" id="offcanvas-untitled-heading">Stock reader</h4>
+									<button
+										type="button"
+										class="btn-close"
+										data-bs-dismiss="offcanvas"
+										data-bs-target="#offcanvas-untitled-panel"
+										aria-label="Close"
+									></button>
+								</div>
+								<div class="offcanvas-body">
+									<ul class="nav nav-pills flex-column">
+										<li class="nav-item">
+											<a class="nav-link active" aria-current="page" href="#">Inbox</a>
+										</li>
+										<li class="nav-item"><a class="nav-link" href="#">Archive</a></li>
+									</ul>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="border rounded p-3 h-100">
+							<p class="small text-body-secondary mb-2">
+								Titled<span class="d-lg-none"
+									>; below lg it is a drawer that the following button opens</span
+								>
+							</p>
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary d-lg-none mb-2"
+								data-bs-toggle="offcanvas"
+								data-bs-target="#offcanvas-titled-panel"
+								aria-controls="offcanvas-titled-panel"
+							>
+								Open the titled drawer
+							</button>
+							<div
+								id="offcanvas-titled-panel"
+								class="offcanvas-lg offcanvas-start offcanvas-titled"
+								tabindex="-1"
+								aria-labelledby="offcanvas-titled-heading"
+							>
+								<div class="offcanvas-header">
+									<h4 class="offcanvas-title h5" id="offcanvas-titled-heading">Titled reader</h4>
+									<button
+										type="button"
+										class="btn-close"
+										data-bs-dismiss="offcanvas"
+										data-bs-target="#offcanvas-titled-panel"
+										aria-label="Close"
+									></button>
+								</div>
+								<div class="offcanvas-body">
+									<ul class="nav nav-pills flex-column">
+										<li class="nav-item">
+											<a class="nav-link active" aria-current="page" href="#">Inbox</a>
+										</li>
+										<li class="nav-item"><a class="nav-link" href="#">Archive</a></li>
+									</ul>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="offcanvas-titled-title" class="d-block fw-semibold"
+					>Titled panel beside stock</span
+				>
+				<span class="badge text-bg-secondary mb-1">Veneer</span>
+				<code class="text-body-secondary">offcanvas-lg offcanvas-titled</code>
+				<span class="d-block text-body-secondary mt-1"
+					>From lg the stock panel hides its header. The titled panel keeps its title, sets it flush
+					with the links below it, and hides the close button of a panel that is no longer a drawer.
+					Below lg both are stock drawers.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="offcanvas-options"
 			class="card flex-fill mb-0"

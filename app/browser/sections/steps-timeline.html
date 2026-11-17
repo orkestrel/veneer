@@ -1,6 +1,6 @@
 <div class="vstack gap-4">
 	<figure class="card mb-0" aria-labelledby="sequence-steps-caption">
-		<div class="card-body">
+		<div class="card-body vstack gap-3">
 			<ol
 				class="list-group list-group-numbered list-group-horizontal-sm steps"
 				aria-label="Shipment steps"
@@ -9,12 +9,22 @@
 				<li class="list-group-item" aria-current="step">Loading</li>
 				<li class="list-group-item">Delivered</li>
 			</ol>
+			<ol
+				class="list-group list-group-numbered list-group-horizontal-sm steps"
+				aria-label="Active control"
+			>
+				<li class="list-group-item">Booked</li>
+				<li class="list-group-item active">Loading</li>
+				<li class="list-group-item">Delivered</li>
+			</ol>
 		</div>
 		<figcaption class="card-footer bg-transparent small">
 			<span id="sequence-steps-caption" class="d-block fw-semibold">Steps</span>
 			<span class="text-body-secondary"
-				>The current step takes the primary subtle fill. Earlier steps end in a check and carry a
-				completed label for assistive technology; later steps read quieter.</span
+				>The current step takes Bootstrap's solid active fill. The second list is the control: its
+				middle step carries Bootstrap's <code>active</code> class and no current step, and the two
+				middle steps read the same. Earlier steps end in a check and carry a completed label for
+				assistive technology; later steps read quieter.</span
 			>
 		</figcaption>
 	</figure>

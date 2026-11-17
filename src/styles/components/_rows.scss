@@ -1,0 +1,40 @@
+// A `ul.list-group` whose `li` rows each wrap one `list-group-item` control stops matching
+// Bootstrap's sibling, edge, and flush rules, which key on the items as siblings. The opt-in class
+// restores them through the `li`: each row is a block, the first and last rows pass the group's
+// radii to their items, the rows collapse their shared top border, the active row overlaps its
+// neighbor's edge, and a flush group keeps its bottom borders. Horizontal and numbered groups are
+// not covered.
+@layer components {
+	.list-group-rows {
+		> li {
+			display: block;
+		}
+
+		> li:first-child {
+			border-top-left-radius: inherit;
+			border-top-right-radius: inherit;
+		}
+
+		> li:last-child {
+			border-bottom-right-radius: inherit;
+			border-bottom-left-radius: inherit;
+		}
+
+		> li + li > .list-group-item {
+			border-top-width: 0;
+		}
+
+		> li + li > .list-group-item.active {
+			margin-top: calc(-1 * var(--bs-list-group-border-width));
+			border-top-width: var(--bs-list-group-border-width);
+		}
+
+		&.list-group-flush > li > .list-group-item {
+			border-width: 0 0 var(--bs-list-group-border-width);
+		}
+
+		&.list-group-flush > li:last-child > .list-group-item {
+			border-bottom-width: 0;
+		}
+	}
+}

@@ -35,6 +35,7 @@ import {
 	runSteps,
 } from '../../../setupBrowser.js'
 import guide from '../../../../guides/veneer.md?raw'
+import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
 import 'bootstrap/dist/css/bootstrap.css'
 
 it.each([false, true])(
@@ -195,6 +196,134 @@ describe('Offcanvas authored focus', () => {
 		} finally {
 			component.destroy()
 			root.remove()
+		}
+	})
+})
+
+describe('drawer mode', () => {
+	it('reads drawer presentation at 390 and 991 and inline presentation at 992 and 1280, in every phase and after destroy', async () => {
+		const root = render(
+			'<div class="offcanvas-lg offcanvas-start" tabindex="-1"><div class="offcanvas-body">Panel</div></div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('.offcanvas-lg'))
+		const panel = createBootstrapOffcanvas(host)
+		const viewport = { width: innerWidth, height: innerHeight }
+		const original = document.body.getAttribute('style')
+		const readings: string[] = []
+		try {
+			for (const width of [390, 991, 992, 1280]) {
+				await page.viewport(width, 800)
+				await waitForCondition(`viewport at ${width}`, () => innerWidth === width)
+				await waitForFrame()
+				readings.push(`${width} ${panel.phase} ${panel.modal}`)
+				panel.show()
+				readings.push(`${width} ${panel.phase} ${panel.modal}`)
+				await waitForCondition(`shown at ${width}`, () => panel.phase === 'shown')
+				readings.push(`${width} ${panel.phase} ${panel.modal}`)
+				panel.hide()
+				readings.push(`${width} ${panel.phase} ${panel.modal}`)
+				await waitForCondition(`hidden at ${width}`, () => panel.phase === 'hidden')
+				readings.push(`${width} ${panel.phase} ${panel.modal}`)
+			}
+			await page.viewport(390, 800)
+			await waitForCondition('viewport at 390', () => innerWidth === 390)
+			panel.destroy()
+			readings.push(`390 destroyed ${panel.modal}`)
+		} finally {
+			panel.destroy()
+			root.remove()
+			if (original === null) document.body.removeAttribute('style')
+			else document.body.setAttribute('style', original)
+			await page.viewport(viewport.width, viewport.height)
+		}
+		expect(readings).toEqual([
+			...[390, 991].flatMap((width) =>
+				['hidden', 'showing', 'shown', 'hiding', 'hidden'].map((phase) => `${width} ${phase} true`),
+			),
+			...[992, 1280].flatMap((width) =>
+				['hidden', 'showing', 'shown', 'hiding', 'hidden'].map(
+					(phase) => `${width} ${phase} false`,
+				),
+			),
+			'390 destroyed true',
+		])
+	})
+
+	it('holds drawer presentation under a hidden ancestor and reads no drawer once detached', async () => {
+		const root = render(
+			'<div hidden><div class="offcanvas-lg offcanvas-start" tabindex="-1"><div class="offcanvas-body">Panel</div></div></div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('.offcanvas-lg'))
+		const panel = createBootstrapOffcanvas(host)
+		const viewport = { width: innerWidth, height: innerHeight }
+		const readings: string[] = []
+		try {
+			for (const width of [390, 1280]) {
+				await page.viewport(width, 800)
+				await waitForCondition(`viewport at ${width}`, () => innerWidth === width)
+				readings.push(`${width} hidden ancestor ${panel.modal}`)
+			}
+			await page.viewport(390, 800)
+			await waitForCondition('viewport at 390', () => innerWidth === 390)
+			host.remove()
+			readings.push(`390 detached ${panel.modal}`)
+		} finally {
+			panel.destroy()
+			root.remove()
+			await page.viewport(viewport.width, viewport.height)
+		}
+		expect(readings).toEqual([
+			'390 hidden ancestor true',
+			'1280 hidden ancestor false',
+			'390 detached false',
+		])
+	})
+
+	it('hides a shown drawer when its owning window widens past the breakpoint, reading the owning window', async () => {
+		const frame = build('iframe', {
+			attributes: {
+				title: 'Owning window',
+				width: '390',
+				height: '600',
+				srcdoc: `<!doctype html><html><head><link rel="stylesheet" href="${new URL(sheetURL, location.href).href}"></head><body><div id="framed-panel" class="offcanvas-lg offcanvas-start" tabindex="-1"><div class="offcanvas-body">Panel</div></div></body></html>`,
+			},
+		})
+		const viewport = { width: innerWidth, height: innerHeight }
+		document.body.append(frame)
+		await page.viewport(1280, 800)
+		await waitForCondition('viewport at 1280', () => innerWidth === 1280)
+		await waitForCondition(
+			'framed sheet loaded',
+			() =>
+				frame.contentDocument?.readyState === 'complete' &&
+				frame.contentDocument.getElementById('framed-panel') !== null,
+			{ budget: 5000 },
+		)
+		const owner = requireValue(frame.contentWindow)
+		const host = requireValue(frame.contentDocument?.getElementById('framed-panel'))
+		const panel = createBootstrapOffcanvas(host)
+		const phases: string[] = []
+		owner.addEventListener('resize', () => phases.push(`${owner.innerWidth} ${panel.phase}`))
+		try {
+			const narrow = panel.modal
+			panel.show()
+			await waitForCondition('framed drawer shown', () => panel.phase === 'shown')
+			const resized = waitForEvent<readonly [Event]>((listener) => {
+				owner.addEventListener('resize', listener, { once: true })
+				return () => owner.removeEventListener('resize', listener)
+			}, 'owning window resize')
+			frame.width = '1280'
+			await resized
+			// The engine's listener precedes the recorder, so the recorder reads the hide it started.
+			expect({ narrow, phases }).toEqual({ narrow: true, phases: ['1280 hiding'] })
+			await waitForCondition('framed panel hidden', () => panel.phase === 'hidden')
+			expect({ wide: panel.modal, visible: panel.visible }).toEqual({ wide: false, visible: false })
+		} finally {
+			panel.destroy()
+			frame.remove()
+			await page.viewport(viewport.width, viewport.height)
 		}
 	})
 })

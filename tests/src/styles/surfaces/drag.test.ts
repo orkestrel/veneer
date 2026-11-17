@@ -2,7 +2,8 @@ import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/surfaces/_drag.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
-import { adoptSheet, readStyle, render } from '@orkestrel/test/browser'
+import { adoptSheet, build, readStyle, render } from '@orkestrel/test/browser'
+import { TOKEN_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
 	buildDragCells,
@@ -110,5 +111,26 @@ describe('sortable surfaces', () => {
 		expect(readStyle(grouped, 'min-block-size')).toBe(`${content}px`)
 		grouped.append(item)
 		expect(readStyle(grouped, 'min-block-size')).not.toBe(`${content}px`)
+	})
+
+	it('sizes an empty grouped host from --vn-drag-empty, 144 px at 9rem, and releases the size once the host holds an item', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			`<ul class="list-group" data-vn-drag="parcels" style="${TOKEN_NAMES.veneer.drag.empty}: 9rem" aria-label="Loading dock"></ul><ul class="list-group" data-vn-drag="parcels" aria-label="Packing queue"></ul>`,
+		)
+		teardown.add(() => fixture.remove())
+		const [sized, plain] = Array.from(fixture.children)
+		if (!sized || !plain) throw new Error('Missing hosts')
+		expect(Number.parseFloat(readStyle(document.documentElement, 'font-size'))).toBe(16)
+		expect([sized, plain].map((host) => host.getBoundingClientRect().height)).toEqual([
+			144,
+			Number.parseFloat(readStyle(plain, 'min-block-size')),
+		])
+		expect(Number.parseFloat(readStyle(plain, 'min-block-size'))).toBeLessThan(144)
+		sized.append(build('li', { classes: 'list-group-item', text: 'Desk lamp' }))
+		expect(sized.getBoundingClientRect().height).toBeLessThan(144)
 	})
 })

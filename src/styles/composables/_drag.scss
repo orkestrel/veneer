@@ -52,6 +52,23 @@ $edges: (
 		}
 	}
 
+	// An empty host that carries an authored hint shows it as its content, with a dashed boundary, both
+	// in the secondary text color, which reads 4.5:1 and 3:1 on the page in every look where
+	// Bootstrap's border color reads under 3:1. The over outline below follows this rule and recolors
+	// the boundary.
+	$hint: var(--bs-secondary-color);
+
+	[data-vn-drag][data-vn-hint]:not(:has(> *)) {
+		outline: var(--vn-drag-size) dashed $hint;
+	}
+
+	[data-vn-drag][data-vn-hint]:not(:has(> *))::before {
+		display: block;
+		padding: var(--bs-list-group-item-padding-y, 0) var(--bs-list-group-item-padding-x, 0);
+		color: $hint;
+		content: attr(data-vn-hint);
+	}
+
 	[data-vn-drag][data-vn-over] {
 		background-color: color-mix(in oklab, #{$color} 15%, transparent);
 	}

@@ -1,12 +1,15 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
+import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import partial from '../../../../src/styles/composables/_drag.scss?inline'
-import { createTeardown, requireValue } from '@orkestrel/test'
+import { createRecorder, createTeardown, requireValue } from '@orkestrel/test'
 import {
 	adoptSheet,
+	build,
 	matchesColor,
 	parseCSSColor,
 	parseColor,
+	readColorContrast,
 	readRootToken,
 	readStyle,
 	readToken,
@@ -14,8 +17,11 @@ import {
 	render,
 	stageMedia,
 } from '@orkestrel/test/browser'
-import { CLASS_NAMES } from '@src/core'
+import { VeneerListbox, readListboxAnatomy } from '@src/browser'
+import { ATTRIBUTE_NAMES, CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
+import { CONTRAST_LOOKS, renderListboxFixture } from '../../../setupBrowser.js'
 import {
 	DRAG_EDGES,
 	buildDragCells,
@@ -30,6 +36,7 @@ afterEach(() => teardown.destroy())
 
 const ACTIVE = CLASS_NAMES.bootstrap.composables.active
 const NUMBERED = CLASS_NAMES.bootstrap.components.list.group.numbered
+const HINT = ATTRIBUTE_NAMES.veneer.drag.hint
 
 describe('sortable composables', () => {
 	it('writes the drag composable partial in one composables block, beside a planted bootstrap control', () => {
@@ -292,5 +299,124 @@ describe('sortable composables', () => {
 				requireValue(parseCSSColor('Highlight')),
 			),
 		).toBe(true)
+	})
+
+	it.each(CONTRAST_LOOKS)(
+		'shows an empty host its authored hint at 4.5:1 inside a dashed outline at 3:1, on the page and in a card, in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const host = `<ul class="list-group" data-vn-drag="parcels" ${HINT}="Drop parcels here" aria-label="Loading dock"></ul>`
+			const fixture = render(
+				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3"><div class="p-3" data-surface="page">${host}</div><div class="card"><div class="card-body" data-surface="card">${host}</div></div></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			for (const surface of fixture.querySelectorAll<HTMLElement>('[data-surface]')) {
+				const empty = requireValue(surface.querySelector<HTMLElement>('[data-vn-drag]'))
+				const place = String(surface.getAttribute('data-surface'))
+				const ink = readColorContrast(surface, readStyle(empty, 'color', '::before'))
+				const outline = readColorContrast(surface, readStyle(empty, 'outline-color'))
+				console.info(
+					`hint ${look.name} ${place}: ink ${ink.toFixed(2)}, outline ${outline.toFixed(2)}`,
+				)
+				expect(readStyle(empty, 'content', '::before'), `${look.name} ${place}`).not.toBe('none')
+				expect(readStyle(empty, 'outline-style'), `${look.name} ${place}`).toBe('dashed')
+				expect(ink, `${look.name} ${place} ink`).toBeGreaterThanOrEqual(4.5)
+				expect(outline, `${look.name} ${place} outline`).toBeGreaterThanOrEqual(3)
+			}
+		},
+	)
+
+	it('keeps a long hint inside its empty host at 320, wrapping it within the host', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		teardown.add(() => page.viewport(original.width, original.height))
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		await page.viewport(320, 700)
+		expect(innerWidth).toBe(320)
+		const fixture = render(
+			`<div class="p-3"><ul class="list-group" data-vn-drag="board" ${HINT}="Drop a shipment here to move it to the Complete stage" aria-label="Complete"></ul></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const empty = requireValue(fixture.querySelector<HTMLElement>('[data-vn-drag]'))
+		const line = Number.parseFloat(readStyle(empty, 'line-height', '::before'))
+		expect({
+			wide: empty.scrollWidth <= empty.clientWidth,
+			tall: empty.scrollHeight <= empty.clientHeight,
+			fits: Number.parseFloat(readStyle(empty, 'width', '::before')) <= empty.clientWidth,
+			wraps: Number.parseFloat(readStyle(empty, 'height', '::before')) > line * 1.5,
+			inside: empty.getBoundingClientRect().right <= innerWidth,
+		}).toEqual({ wide: true, tall: true, fits: true, wraps: true, inside: true })
+	})
+
+	it('lets a Listbox frame beside a hinted Drag host construct and never toggles the host hidden', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = renderListboxFixture({ empty: true })
+		teardown.add(() => fixture.root.remove())
+		const drag = build('ul', {
+			classes: 'list-group',
+			attributes: {
+				[ATTRIBUTE_NAMES.veneer.drag.host]: 'parcels',
+				[HINT]: 'Drop parcels here',
+				'aria-label': 'Loading dock',
+			},
+		})
+		fixture.frame.append(drag)
+		const toggles = createRecorder<readonly [MutationRecord]>()
+		const observer = new MutationObserver((records) => {
+			for (const record of records) toggles.handler(record)
+		})
+		observer.observe(drag, { attributes: true, attributeFilter: ['hidden'] })
+		teardown.add(() => observer.disconnect())
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			select: () => undefined,
+		})
+		teardown.add(() => listbox.destroy())
+		const empty = requireValue(fixture.empty)
+		const rows = ['baltic', 'HAM', '  '].map((query) => {
+			const count = listbox.filter(query)
+			return [query, count > 0, empty.hidden, drag.hidden]
+		})
+		observer.takeRecords().forEach((record) => toggles.handler(record))
+		expect(rows).toEqual([
+			['baltic', false, false, false],
+			['HAM', true, true, false],
+			['  ', true, true, false],
+		])
+		expect(toggles.count).toBe(0)
+	})
+
+	it('paints an empty host without a hint as before, with no generated text and no outline, beside a hinted one', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			`<ul class="list-group" data-vn-drag="parcels" aria-label="Packing queue"></ul><ul class="list-group" data-vn-drag="parcels" ${HINT}="Drop parcels here" aria-label="Loading dock"></ul>`,
+		)
+		teardown.add(() => fixture.remove())
+		const [plain, hinted] = Array.from(fixture.children)
+		if (!plain || !hinted) throw new Error('Missing hosts')
+		expect(
+			[plain, hinted].map((host) => [
+				readStyle(host, 'content', '::before'),
+				readStyle(host, 'outline-style'),
+			]),
+		).toEqual([
+			['none', 'none'],
+			[expect.not.stringMatching(/^none$/u), 'dashed'],
+		])
+		expect(readStyle(plain, 'min-block-size')).toBe(readStyle(hinted, 'min-block-size'))
+		expect(plain.getBoundingClientRect().height).toBe(
+			Number.parseFloat(readStyle(plain, 'min-block-size')),
+		)
 	})
 })
