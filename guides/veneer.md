@@ -5232,7 +5232,12 @@ scope; each rule reads the mode-aware root token on the element that wears it. T
 `color`, `background-color`, `border-color`, and `opacity` on a `.btn` that is `:disabled`,
 `.disabled`, `aria-disabled`, or `aria-busy`, or sits in a disabled `fieldset`, directly and not
 through Bootstrap's `--bs-btn-disabled-*` properties, because the styles sheet declares a Bootstrap
-component property in the `components` layer alone, so a pending button takes the same paint. An outline button keeps a transparent fill and a secondary border, a link button a
+component property in the `components` layer alone, so a pending button takes the same paint. A solid
+`.btn` that also wears `.placeholder`, Bootstrap's loading mark, is a mark and no control, so the solid
+rule skips it at no added specificity, in every disabling form, and it keeps Bootstrap's dimmed fill and
+the placeholder's forced-colors fill. The
+`leaves a disabled placeholder button the stock paint in every form that disables a button, beside a plain disabled button that the scope lifts, in $name`
+case reads each form beside its stock twin. An outline button keeps a transparent fill and a secondary border, a link button a
 transparent fill and border, a checked toggle inverts to the page color on the secondary color, and
 the check input keeps Bootstrap's own dimming. A disabled text control, select, nav link, page link,
 list item, and navbar link keep Bootstrap's paint, which already reads 4.5:1 or more or, for a navbar

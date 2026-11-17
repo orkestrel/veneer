@@ -99,11 +99,13 @@
 		// the paint partial paints as disabled. Every selector here has the specificity of one class, so
 		// a later rule wins: the solid pair, then each outline key and the link button, which keep a
 		// transparent fill. A rule writes the properties directly, because `modifiers` declares no
-		// Bootstrap component property.
+		// Bootstrap component property. A `.placeholder` button is a loading mark, not a control, so the
+		// solid rule leaves it to Bootstrap's dimmed fill and to the forced-colors fill that the
+		// placeholder paint writes, at no added specificity.
 		$disabled: ':where(:disabled, .disabled, [aria-disabled="true"], [aria-busy="true"])';
 
-		.btn#{$disabled},
-		:where(fieldset:disabled) .btn {
+		.btn#{$disabled}:where(:not(.placeholder)),
+		:where(fieldset:disabled) .btn:where(:not(.placeholder)) {
 			color: var(--bs-secondary-color);
 			background-color: var(--bs-secondary-bg);
 			border-color: var(--bs-secondary-bg);
