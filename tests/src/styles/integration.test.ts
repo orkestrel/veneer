@@ -716,6 +716,21 @@ describe('style additions in the published cascade', () => {
 					.toBe('rgba(0, 0, 0, 0)')
 				input.removeAttribute(attribute)
 			}
+			// A control inside a disabled fieldset is disabled without carrying the attribute itself.
+			const held = renderContrastLook(
+				look,
+				'',
+				'<fieldset disabled><input class="form-control form-control-flush" data-vn-changed value="NP-16" aria-label="Held changed berth"></fieldset>',
+			)
+			teardown.add(() => held.remove())
+			const fieldset = requireValue(held.querySelector('input'))
+			expect([fieldset.matches(':disabled'), fieldset.hasAttribute('disabled')]).toEqual([
+				true,
+				false,
+			])
+			expect
+				.soft(readStyle(fieldset, 'border-bottom-color'), `${look.name} disabled fieldset edge`)
+				.toBe('rgba(0, 0, 0, 0)')
 		}
 		// Forced colors replace every color, so the dashed style alone tells a changed field apart.
 		await stageMedia({ forced: true })

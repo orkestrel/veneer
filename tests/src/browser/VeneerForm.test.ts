@@ -1092,6 +1092,49 @@ it('marks a control drawn after a change on the next render', async () => {
 	}
 })
 
+it('writes the changed mark only when it moves, so renders leave an untouched control and a control that stays changed unwritten', async () => {
+	const root = render('<form><input name="title"><input name="note"></form>')
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const title = requireValue(host.querySelector<HTMLInputElement>('input[name="title"]'))
+	const model = createForm({
+		fields: [
+			{ name: 'title', control: 'text', default: 'Dispatch' },
+			{ name: 'note', control: 'text', default: 'Ready' },
+		],
+	})
+	const renders = createRecorder<readonly [Event]>()
+	const adapter = createVeneerForm(host, model, { guard: false, on: { render: renders.handler } })
+	// Each record names the control and the attribute's value before the write.
+	const writes: string[] = []
+	const observer = new MutationObserver((records) => {
+		for (const record of records)
+			writes.push(
+				`${record.target instanceof HTMLInputElement ? record.target.name : ''}:${String(record.oldValue)}`,
+			)
+	})
+	observer.observe(host, { subtree: true, attributeFilter: [CHANGED], attributeOldValue: true })
+	try {
+		await userEvent.type(title, 'x')
+		await waitForDelay()
+		expect.soft(writes, 'the first change adds the mark once').toEqual(['title:null'])
+		writes.length = 0
+		const before = renders.count
+		await userEvent.type(title, ' more')
+		await waitForDelay()
+		expect(renders.count).toBeGreaterThan(before)
+		expect([title.hasAttribute(CHANGED), model.dirty]).toEqual([true, true])
+		expect
+			.soft(writes, 'renders that keep the title changed and the note untouched write nothing')
+			.toEqual([])
+	} finally {
+		observer.disconnect()
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
 it('removes a projected changed mark on destroy and restores an authored one', async () => {
 	const root = render(`<form><input name="title"><input name="note" ${CHANGED}></form>`)
 	document.body.append(root)

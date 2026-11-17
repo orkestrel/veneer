@@ -546,13 +546,15 @@ export class Reference {
 				{ once: true },
 			)
 		}
-		// The Flush controls specimen form has nothing to save, so a changed field shows its mark and
-		// leaving the page asks nothing.
+		// The Flush controls specimen saves its booking when Enter submits it, as the Form state form saves
+		// on Save, so a changed field's mark clears on acceptance. It is a specimen, so leaving the page
+		// asks nothing.
 		for (const host of root.querySelectorAll<HTMLFormElement>(
 			'#flush-controls form[data-vn-form]',
 		)) {
 			const model = createForm(BERTH_SCHEMA)
 			const form = createVeneerForm(host, model, { guard: false })
+			form.binding.emitter.on('submit', (submission) => model.accept(submission))
 			lifetime.signal.addEventListener(
 				'abort',
 				() => {

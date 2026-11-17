@@ -5487,7 +5487,8 @@ reads 3:1 or more on the body, card, tertiary, and secondary surfaces and in a t
 default and One Half packs, in light and dark, and the dashed style keeps it apart under forced
 colors. A plain `form-control` carrying the attribute paints as stock.
 The modifier lives in `components/_flush.scss`. The Flush controls reference shows each state on a text input, on a text area, on a select, and
-under valid and invalid validation, and a bound form whose changed field takes the mark.
+under valid and invalid validation, and a bound form whose changed field takes the mark. Enter in its
+Berth reference field saves the booking, so the mark clears on each save.
 
 ### Native disclosures and meters
 
