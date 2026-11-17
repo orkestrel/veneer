@@ -20,6 +20,7 @@ import {
 	readListboxAnatomy,
 	readListboxOption,
 	restoreEngineProperties,
+	returnFocus,
 	hasListboxPopover,
 } from './helpers.js'
 import { isBrowserSelect, isBrowserUList, isRealmElement } from './validators.js'
@@ -343,11 +344,10 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		this.#busy = true
 		try {
 			const chip = this.#chips.get(option)
-			if (chip?.contains(this.#element.ownerDocument.activeElement)) {
-				const next = chip.nextElementSibling?.querySelector('button')
-				if (next) next.focus()
-				else this.input.focus()
-			}
+			if (chip?.contains(this.#element.ownerDocument.activeElement))
+				returnFocus(chip, chip.nextElementSibling?.querySelector('button') ?? undefined, {
+					fallback: [this.input],
+				})
 			if (this.#created.delete(option)) option.remove()
 			else option.selected = false
 			this.#render()

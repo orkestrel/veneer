@@ -317,6 +317,10 @@ describe('Tagger', () => {
 			expect(tags.values.map(({ value }) => value)).toEqual(['desk@example.test'])
 			await userEvent.keyboard('x{Backspace}')
 			expect(tags.values).toHaveLength(1)
+			// Delete on a chip that has a later chip hands focus to that chip's Remove button.
+			await userEvent.keyboard('pilot@example.test{Enter}{Escape}{ArrowLeft}{ArrowLeft}{Delete}')
+			expect(tags.values.map(({ value }) => value)).toEqual(['pilot@example.test'])
+			expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove pilot@example.test')
 		} finally {
 			tags.destroy()
 			fixture.root.remove()
