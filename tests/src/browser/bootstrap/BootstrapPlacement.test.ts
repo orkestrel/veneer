@@ -18,6 +18,8 @@ import {
 	BootstrapPlacement,
 	BOOTSTRAP_PLACEMENT_PROPERTIES,
 	createBootstrapDropdown,
+	parseTipInput,
+	resolveTipOptions,
 } from '@src/browser'
 import guide from '../../../../guides/veneer.md?raw'
 import sheet from 'bootstrap/dist/css/bootstrap.css?raw'
@@ -433,6 +435,25 @@ describe('Placement population', () => {
 			edge: 'right',
 			attributes: { 'data-bs-popper-config': '{"modifiers":[{"name":"flip","enabled":false}]}' },
 		},
+		{
+			name: 'tooltip-scroll-ancestor',
+			plugin: 'Tooltip',
+			placement: 'bottom',
+			scroll: true,
+		},
+		{
+			name: 'tooltip-scroll-ancestor-flip',
+			plugin: 'Tooltip',
+			placement: 'bottom',
+			scroll: true,
+			attributes: { 'data-bs-offset': '0,300' },
+		},
+		{
+			name: 'popover-scroll-ancestor',
+			plugin: 'Popover',
+			placement: 'right',
+			scroll: true,
+		},
 	])('$name', async (scenario) => {
 		await page.viewport(scenario.width ?? 414, 896)
 		const fixture = await createPlacementFixture(scenario)
@@ -528,6 +549,74 @@ describe('Placement controls', () => {
 			fixture.destroy()
 		}
 	})
+
+	it.each(['top', 'bottom', 'right', 'left'] as const)(
+		'places a tooltip over the union box of a multi-line inline trigger like Bootstrap: %s',
+		async (side) => {
+			await page.viewport(414, 896)
+			const markup = `<div id="inline-wrap" style="position:fixed;left:150px;top:300px;width:110px"><a id="inline-trigger" href="#" data-bs-toggle="tooltip" data-bs-title="Placement message" data-bs-placement="${side}" data-bs-animation="false" data-bs-trigger="manual">A link that wraps over several lines</a></div>`
+			const oracle = await createOracle({ plugin: 'Tooltip', markup, frame: {} })
+			// Keep the oracle frame out of native document overflow calculations.
+			oracle.frame.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;border:0'
+			const wrapper = document.createElement('div')
+			wrapper.innerHTML = markup
+			document.body.append(wrapper)
+			const trigger = requireValue(wrapper.querySelector<HTMLElement>('#inline-trigger'))
+			const expectedTrigger = requireValue(oracle.document.getElementById('inline-trigger'))
+			const panel = document.createElement('div')
+			panel.className = 'tooltip bs-tooltip-auto show'
+			panel.innerHTML =
+				'<div class="tooltip-arrow"></div><div class="tooltip-inner">Placement message</div>'
+			document.body.append(panel)
+			const position = resolveTipOptions(parseTipInput(trigger), {}, 'tooltip').position
+			const placement = new BootstrapPlacement({
+				reference: trigger,
+				element: panel,
+				placement: side,
+				arrow: requireValue(panel.querySelector<HTMLElement>('.tooltip-arrow')),
+				...(position?.fallback ? { fallback: position.fallback } : {}),
+				...(position?.offset ? { offset: position.offset } : {}),
+			})
+			try {
+				oracle.call(expectedTrigger, 'show')
+				await waitForFrame()
+				await waitForFrame()
+				// Both triggers wrap onto several lines, and their union boxes agree before any tip is placed.
+				expect(trigger.getClientRects().length).toBeGreaterThan(1)
+				expect(expectedTrigger.getClientRects().length).toBe(trigger.getClientRects().length)
+				for (const coordinate of ['x', 'y', 'width', 'height'] as const)
+					expect(
+						Math.abs(
+							trigger.getBoundingClientRect()[coordinate] -
+								expectedTrigger.getBoundingClientRect()[coordinate],
+						),
+					).toBeLessThanOrEqual(1)
+				const expected = requireValue(oracle.document.querySelector<HTMLElement>('.tooltip'))
+				const actual = readPlacementGeometry(
+					panel,
+					requireValue(panel.querySelector<HTMLElement>('.tooltip-arrow')),
+				)
+				const oracleBox = readPlacementGeometry(
+					expected,
+					requireValue(expected.querySelector<HTMLElement>('.tooltip-arrow')),
+				)
+				expect(actual.placement).toBe(oracleBox.placement)
+				for (const pair of [
+					{ native: actual.box, oracle: oracleBox.box },
+					{ native: requireValue(actual.arrow), oracle: requireValue(oracleBox.arrow) },
+				])
+					for (const coordinate of ['x', 'y', 'width', 'height', 'right', 'bottom'] as const)
+						expect(Math.abs(pair.native[coordinate] - pair.oracle[coordinate])).toBeLessThanOrEqual(
+							1,
+						)
+			} finally {
+				placement.destroy()
+				panel.remove()
+				wrapper.remove()
+				oracle.destroy()
+			}
+		},
+	)
 
 	it('proves the anchor-placement and inline-arrow style departures in both implementations', async () => {
 		const fixture = await createPlacementFixture({
