@@ -28,7 +28,6 @@ import {
 	createVeneerTimePlugin,
 	createVeneerTable,
 	createVeneerResizer,
-	VENEER_DRAG_EVENTS,
 	VENEER_PALETTE_EVENTS,
 	VENEER_TIME_EVENTS,
 	VENEER_TOASTER_EVENTS,
@@ -73,7 +72,6 @@ import {
 	describeWakeRefusal,
 	holdButton,
 	renderWakeReading,
-	syncCommands,
 	writeTreeStatus,
 } from './helpers.js'
 
@@ -519,13 +517,6 @@ export class Reference {
 				},
 			})
 			lifetime.signal.addEventListener('abort', () => fullscreen.destroy(), { once: true })
-		}
-		// A move with nowhere to go is disabled, as the Board's own edge moves are.
-		for (const section of root.querySelectorAll<HTMLElement>('#sortable-list')) {
-			syncCommands(section)
-			section.addEventListener(VENEER_DRAG_EVENTS.end, () => syncCommands(section), {
-				signal: lifetime.signal,
-			})
 		}
 		for (const host of root.querySelectorAll<HTMLFormElement>('#form-state form[data-vn-form]')) {
 			const model = createForm(DISPATCH_SCHEMA)

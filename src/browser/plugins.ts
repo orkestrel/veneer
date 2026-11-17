@@ -679,6 +679,8 @@ export function createVeneerStickyPlugin(): PluginInterface<VeneerStickyInterfac
 
 /**
  * Creates the sortable-list plugin without registering components or listeners.
+ * @remarks
+ * A host this plugin boots resolves `availability` as default, then these options, then the host's `data-vn-availability`. A factory call that passes options on that host rebuilds the list from the defaults, the host's markup, and its own options alone, so these options do not carry over.
  * @param options - Shared ownership and hooks for lists booted by this plugin. Default: DOM ownership.
  * @returns The frozen sortable-list plugin.
  * @example
@@ -691,7 +693,14 @@ export function createVeneerDragPlugin(
 	return buildPlugin<VeneerDragInterface>({
 		name: 'drag',
 		is: (value): value is VeneerDrag => isInstance(value, VeneerDrag),
-		create: (element, context) => new VeneerDrag(element, context, options),
+		create: (element, context) =>
+			new VeneerDrag(
+				element,
+				context,
+				element.hasAttribute(ATTRIBUTE_NAMES.veneer.drag.availability)
+					? { ...options, availability: true }
+					: options,
+			),
 		boot: { selector: marker },
 		routes: [
 			{
