@@ -150,7 +150,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   7. Done 2026-11-16: gap 63 merged (`412e83b`): `data-vn-changed` on every changed control of a `VeneerForm`, the dashed warning flush edge that yields to focus, validation, read-only, and disabled, the Changed fields specimen saving on Enter, and the copier sheet reading. It closes at S15 with the Prices badge ruling.
   8. Done 2026-11-16: the `file-drop` Attachments form merged (`8c21fb8`) to `designs/attach.md`, with idea 291's `returnFocus` routing in Tagger and Attach; gap 75 closes at the `file-drop` sitting.
   9. Hold the S11 sittings.
-- Next: paused by the user on 2026-11-16 after the Attachments form landed (`8c21fb8`). At resume: run `capture registry`, then `capture frames reference:forms` and its `capture sheets`, then `npm run parity`; show the `file-drop` sitting (the Drop area, the Attachments form's `file-drop-attached` and `file-drop-submitted` frames, and gap 75's close); then S11's group rung (`journey reference:content` and `journey reference:forms`, then `capture stale` over each) and close S11. Every other S11 section is reviewed.
+- Next: resumed by the user on 2026-11-16 after the pause that followed the Attachments form (`8c21fb8`). Run `capture registry`, then `capture frames reference:forms` and its `capture sheets`, then `npm run parity`; show the `file-drop` sitting (the Drop area, the Attachments form's `file-drop-attached` and `file-drop-submitted` frames, and gap 75's close); then S11's group rung (`journey reference:content` and `journey reference:forms`, then `capture stale` over each) and close S11. Every other S11 section is reviewed.
 
 ## Open decisions
 
