@@ -856,7 +856,7 @@ describe('Dropdown oracle', () => {
 			fixture.element.remove()
 		}
 	})
-	it('closes on an outside Tab keyup but ignores a secondary click and closed state', () => {
+	it('closes on an outside Tab keyup and ignores a closed state', () => {
 		const fixture = buildDropdown()
 		document.body.append(fixture.element)
 		const component = createBootstrapDropdown(fixture.toggle, { position: { display: 'static' } })
@@ -864,10 +864,6 @@ describe('Dropdown oracle', () => {
 			component.dismiss(new KeyboardEvent('keyup', { key: 'Tab' }))
 			expect(component.visible).toBe(false)
 			component.show()
-			component.dismiss(new MouseEvent('click', { button: 2 }))
-			expect(component.visible).toBe(true)
-			component.dismiss(new KeyboardEvent('keyup', { key: 'Enter' }))
-			expect(component.visible).toBe(true)
 			fixture.toggle.classList.add('disabled')
 			component.dismiss(new KeyboardEvent('keyup', { key: 'Tab' }))
 			expect(component.visible).toBe(false)
@@ -877,6 +873,63 @@ describe('Dropdown oracle', () => {
 		} finally {
 			component.destroy()
 			fixture.element.remove()
+		}
+	})
+	it('matches the ignored secondary-button click and Enter release, then the outside Tab release', async () => {
+		const fixture = buildDropdown()
+		fixture.toggle.id = 'toggle'
+		fixture.toggle.setAttribute('data-bs-display', 'static')
+		const outside = document.createElement('button')
+		outside.id = 'outside'
+		outside.textContent = 'Outside'
+		fixture.element.append(outside)
+		const steps: readonly OracleStep[] = [
+			{ action: 'click', selector: '#toggle' },
+			{ action: 'call', selector: '#outside', method: 'secondary-click' },
+			{ action: 'key', selector: '#outside', key: 'Enter' },
+			{ action: 'key', selector: '#outside', key: 'Tab' },
+		]
+		const oracle = await createOracle({ plugin: 'Dropdown', markup: fixture.element.outerHTML })
+		document.body.append(fixture.element)
+		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
+		try {
+			const expected = await runSteps(
+				{
+					...oracle,
+					root: requireValue(oracle.document.getElementById('dropdown')),
+					call: (element) => {
+						element.dispatchEvent(createPointerEvent('click', { button: 2 }))
+					},
+				},
+				steps,
+			)
+			const actual = await runSteps(
+				{
+					root: fixture.element,
+					call: (element) => {
+						element.dispatchEvent(createPointerEvent('click', { button: 2 }))
+					},
+				},
+				steps,
+			)
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			// Control: the menu stays open through the secondary click and the Enter release, and the Tab release closes it.
+			for (const transcript of [expected, actual])
+				for (const [index, expanded] of [
+					[0, 'true'],
+					[1, 'true'],
+					[2, 'true'],
+					[3, 'false'],
+				] as const)
+					expect(transcript[index]?.readings).toContainEqual({
+						path: '$/button[1]',
+						property: 'aria-expanded',
+						value: expanded,
+					})
+		} finally {
+			engine.destroy()
+			fixture.element.remove()
+			oracle.destroy()
 		}
 	})
 	it('measures destruction from focus against the Bootstrap oracle', async () => {
@@ -1329,6 +1382,7 @@ describe('Dropdown oracle', () => {
 		'Tab',
 		'keys',
 		'hidden keys',
+		'disabled keys',
 		'navbar',
 		'disabled',
 		'show veto',
@@ -1351,6 +1405,12 @@ describe('Dropdown oracle', () => {
 			fixture.menu.insertAdjacentHTML(
 				'afterbegin',
 				'<li><button class="dropdown-item d-none">Hidden button</button><a class="dropdown-item" href="#" style="display:none">Hidden link</a><a class="dropdown-item" href="#" style="visibility:hidden">Invisible link</a></li>',
+			)
+		// The docs' Disabled example (.dropdown-item.disabled) beside a :disabled button, between the enabled items.
+		if (scenario === 'disabled keys')
+			requireValue(fixture.menu.querySelector('li')).insertAdjacentHTML(
+				'afterend',
+				'<li><a class="dropdown-item disabled" aria-disabled="true">Disabled link</a></li><li><button class="dropdown-item" disabled>Disabled button</button></li>',
 			)
 		const outside = document.createElement('button')
 		outside.id = 'outside'
@@ -1392,6 +1452,9 @@ describe('Dropdown oracle', () => {
 				{ action: 'click', selector: '#toggle' },
 			)
 		if (scenario === 'inside') steps.splice(2, 0, { action: 'click', selector: '#toggle' })
+		// The docs: the dropdown can always be closed with Esc, data-bs-auto-close="false" included.
+		if (scenario === 'false')
+			steps.splice(3, 0, { action: 'key', selector: '#first', key: 'Escape' })
 		const oracle = await createOracle({ plugin: 'Dropdown', markup: fixture.element.outerHTML })
 		document.body.append(fixture.element)
 		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })

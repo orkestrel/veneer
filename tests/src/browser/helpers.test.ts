@@ -279,48 +279,133 @@ describe('touch workaround ownership', () => {
 		}
 	})
 	it('records the aria-disabled restricted-route departure from Bootstrap', async () => {
-		const markup =
-			'<div class="alert show"><button data-bs-dismiss="alert" aria-disabled="true">Dismiss</button></div>'
-		const root = render(markup)
-		document.body.append(root)
-		const oracle = await createOracle({ plugin: 'Alert', markup })
-		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
-		try {
-			requireValue(oracle.root.querySelector('button')).click()
-			requireValue(root.querySelector('button')).click()
-			const label = 'helpers:aria-disabled'
-			const expected = [
-				{
-					label,
-					readings: [
+		const label = 'helpers:aria-disabled'
+		const rows = ledger.rows.filter((row) => row.scenario === label)
+		// Each named route: its plugin, markup, trigger, panel, whether the trigger dismisses, and the class that marks the panel's change; an opening offcanvas carries showing until its slide ends.
+		for (const [name, plugin, markup, trigger, panel, dismisses, marker] of [
+			[
+				'alert dismiss',
+				'Alert',
+				'<div class="alert show"><button data-bs-dismiss="alert" aria-disabled="true">Dismiss</button></div>',
+				'button',
+				'.alert',
+				true,
+				'show',
+			],
+			[
+				'toast dismiss',
+				'Toast',
+				'<div class="toast show" data-bs-animation="false" data-bs-autohide="false"><button data-bs-dismiss="toast" aria-disabled="true">Dismiss</button></div>',
+				'button',
+				'.toast',
+				true,
+				'show',
+			],
+			[
+				'modal dismiss',
+				'Modal',
+				'<div id="panel" class="modal" tabindex="-1" data-bs-backdrop="false"><div class="modal-dialog"><div class="modal-content"><button data-bs-dismiss="modal" aria-disabled="true">Dismiss</button></div></div></div>',
+				'button',
+				'#panel',
+				true,
+				'show',
+			],
+			[
+				'offcanvas dismiss',
+				'Offcanvas',
+				'<div id="panel" class="offcanvas offcanvas-start" tabindex="-1" data-bs-backdrop="false" data-bs-scroll="true"><button data-bs-dismiss="offcanvas" aria-disabled="true">Dismiss</button></div>',
+				'button',
+				'#panel',
+				true,
+				'show',
+			],
+			[
+				'offcanvas toggle',
+				'Offcanvas',
+				'<button id="open" data-bs-toggle="offcanvas" data-bs-target="#panel" aria-disabled="true">Open</button><div id="panel" class="offcanvas offcanvas-start" tabindex="-1" data-bs-backdrop="false" data-bs-scroll="true"></div>',
+				'#open',
+				'#panel',
+				false,
+				'showing',
+			],
+			[
+				'tab toggle',
+				'Tab',
+				'<ul class="nav"><li><a id="first" class="nav-link active" href="#first-pane" data-bs-toggle="tab">First</a></li><li><a id="second" class="nav-link" href="#second-pane" data-bs-toggle="tab" aria-disabled="true">Second</a></li></ul><div class="tab-content"><div id="first-pane" class="tab-pane active">First</div><div id="second-pane" class="tab-pane">Second</div></div>',
+				'#second',
+				'#second',
+				false,
+				'active',
+			],
+		] as const) {
+			const root = render(markup)
+			document.body.append(root)
+			const oracle = await createOracle({ plugin, markup: root.innerHTML })
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			try {
+				if (plugin === 'Modal' || (plugin === 'Offcanvas' && dismisses)) {
+					oracle.call(requireValue(oracle.root.querySelector<HTMLElement>(panel)), 'show')
+					const host = requireValue(root.querySelector<HTMLElement>(panel))
+					if (plugin === 'Modal') createBootstrapModal(host).show()
+					else createBootstrapOffcanvas(host).show()
+					for (const container of [oracle.root, root])
+						await waitForCondition(
+							`${name} shown`,
+							() => {
+								const classes = requireValue(container.querySelector(panel)).classList
+								return classes.contains('show') && !classes.contains('showing')
+							},
+							{ budget: 2000 },
+						)
+				}
+				requireValue(oracle.root.querySelector<HTMLElement>(trigger)).click()
+				requireValue(root.querySelector<HTMLElement>(trigger)).click()
+				// An offcanvas hides through its slide transition, so Bootstrap's hide settles before the readings.
+				if (plugin === 'Offcanvas' && dismisses)
+					await waitForCondition(
+						`${name} hidden by Bootstrap`,
+						() => !requireValue(oracle.root.querySelector(panel)).classList.contains('show'),
+						{ budget: 2000 },
+					)
+				const [expected, actual] = [oracle.root, root].map((container) => {
+					const changed = container.querySelector(panel)?.classList.contains(marker) === true
+					return [
 						{
-							path: '$',
-							property: 'retained',
-							value: String(oracle.root.querySelector('.alert') !== null),
+							label,
+							readings: [
+								{
+									path: '$',
+									property: 'retained',
+									value: String(dismisses ? changed : !changed),
+								},
+							],
 						},
-					],
-				},
-			]
-			const actual = [
-				{
-					label,
-					readings: [
-						{
-							path: '$',
-							property: 'retained',
-							value: String(root.querySelector('.alert') !== null),
-						},
-					],
-				},
-			]
-			const rows = ledger.rows.filter((row) => row.scenario === label)
-			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
-			expect(ledger.compare(expected, actual, []).differences).toHaveLength(1)
-			expect(ledger.compare(actual, actual, rows).unused).toHaveLength(1)
-		} finally {
-			scope.destroy()
-			root.remove()
-			oracle.destroy()
+					]
+				})
+				// A refused trigger changes nothing in the engine, and Bootstrap, which reads no aria-disabled, acts.
+				// The route name travels in the compared value so a red reading names its route.
+				expect({
+					name,
+					...ledger.compare(requireValue(expected), requireValue(actual), rows),
+				}).toEqual({
+					name,
+					differences: [],
+					unused: [],
+				})
+				expect({
+					name,
+					count: ledger.compare(requireValue(expected), requireValue(actual), []).differences
+						.length,
+				}).toEqual({ name, count: 1 })
+				expect({
+					name,
+					count: ledger.compare(requireValue(actual), requireValue(actual), rows).unused.length,
+				}).toEqual({ name, count: 1 })
+			} finally {
+				scope.destroy()
+				root.remove()
+				oracle.destroy()
+			}
 		}
 	})
 	it('describes copy results by exception name and keeps aria-disabled opt-in', () => {
