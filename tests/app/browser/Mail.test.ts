@@ -9,6 +9,7 @@ import {
 	readToken,
 	releaseTouch,
 	tapTouch,
+	traverseAccessible,
 	typeAccessible,
 	waitForAnimations,
 	waitForFrame,
@@ -878,6 +879,138 @@ describe('Mail', () => {
 				)
 				.toBeVisible()
 			expect(readPerception('Search results')).toMatch(/^5 messages in Inbox, /u)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it.each([
+		['{Enter}', 'Close notification'],
+		['{Escape}', 'Undo'],
+	])(
+		'returns focus to where it entered the stack when %s on %s closes the Undo receipt, never to the body',
+		async (key, control) => {
+			try {
+				await page.viewport(1280, 900)
+				await buildShowcase()
+				await enterPage('Mail')
+				const stack = page.getByRole('region', { name: 'Notifications', exact: true }).element()
+				await page
+					.getByRole('region', { name: 'Inbox', exact: true })
+					.getByRole('button')
+					.nth(0)
+					.click()
+				await page.getByRole('button', { name: 'Archive', exact: true }).nth(1).click()
+				await expect
+					.element(
+						page
+							.getByRole('group', { name: 'Mail notification' })
+							.filter({ hasText: 'Message archived.' }),
+					)
+					.toBeVisible()
+				await waitForAnimations(document.body)
+				const lifetime = new AbortController()
+				const entries = createRecorder<readonly [EventTarget | null]>()
+				const readings = createRecorder<readonly [string, Element | null]>()
+				stack.addEventListener(
+					'focusin',
+					(event) => {
+						if (!(event instanceof FocusEvent)) return
+						if (!(event.relatedTarget instanceof Node && stack.contains(event.relatedTarget)))
+							entries.handler(event.relatedTarget)
+					},
+					{ signal: lifetime.signal },
+				)
+				stack.addEventListener(
+					'release.vn.toaster',
+					() => {
+						readings.handler('release', document.activeElement)
+						requestAnimationFrame(() => readings.handler('frame', document.activeElement))
+					},
+					{ signal: lifetime.signal },
+				)
+				try {
+					await traverseAccessible(control)
+					await pressKeys(key)
+					await waitForCondition(
+						'the receipt releases and a frame passes',
+						() => readings.count === 2,
+						COMPONENT_WAIT,
+					)
+					const origin = requireValue(entries.calls[0])[0]
+					console.info('Undo receipt hand-off', {
+						key,
+						origin: origin instanceof HTMLElement ? origin.outerHTML.slice(0, 160) : origin,
+					})
+					expect(entries.count).toBe(1)
+					expect(origin).toBeInstanceOf(HTMLElement)
+					expect(origin).not.toBe(document.body)
+					expect(
+						readings.calls.map(([moment, element]) => [moment, element === origin]),
+					).toStrictEqual([
+						['release', true],
+						['frame', true],
+					])
+					expect(stack.querySelector('[data-mail-toast]')).toBeNull()
+				} finally {
+					lifetime.abort()
+				}
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+	)
+
+	it('replaces the Undo receipt that Enter presses through renderer removal, with no release, and Mail returns focus to the restored message', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Mail')
+			const stack = page.getByRole('region', { name: 'Notifications', exact: true }).element()
+			await page
+				.getByRole('region', { name: 'Inbox', exact: true })
+				.getByRole('button')
+				.nth(0)
+				.click()
+			await page.getByRole('button', { name: 'Archive', exact: true }).nth(1).click()
+			await expect
+				.element(
+					page
+						.getByRole('group', { name: 'Mail notification' })
+						.filter({ hasText: 'Message archived.' }),
+				)
+				.toBeVisible()
+			await waitForAnimations(document.body)
+			const receipt = requireValue(stack.querySelector<HTMLElement>('[data-mail-toast]'))
+			const lifetime = new AbortController()
+			const releases = createRecorder<readonly [Event]>()
+			stack.addEventListener('release.vn.toaster', releases.handler, { signal: lifetime.signal })
+			try {
+				await traverseAccessible('Undo')
+				await pressKeys('{Enter}')
+				await expect
+					.element(
+						page
+							.getByRole('group', { name: 'Mail notification' })
+							.filter({ hasText: 'Message returned to Inbox.' }),
+					)
+					.toBeVisible()
+				await waitForFrame()
+				// Mail removes the replaced receipt itself, so the stack sees a renderer removal and
+				// hands nothing off; Mail's own return places focus.
+				expect(receipt.isConnected).toBe(false)
+				expect(releases.count).toBe(0)
+				const focused = document.activeElement
+				expect(focused).not.toBe(document.body)
+				expect(
+					page.getByRole('region', { name: 'Inbox', exact: true }).element().contains(focused),
+				).toBe(true)
+				expect(focused?.textContent).toContain('Customs documents for Hamburg')
+			} finally {
+				lifetime.abort()
+			}
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)

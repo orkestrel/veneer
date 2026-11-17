@@ -20,13 +20,18 @@ import {
 	emitEngineEvent,
 	describeToasterCount,
 	executeCleanup,
+	findFocusable,
 	readToasterMarkup,
+	resolveToastOptions,
+	returnFocus,
 } from './helpers.js'
+import { parseInput } from './parsers.js'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import {
 	isBrowserElement,
 	isBrowserTemplate,
 	isRealmDocumentFragment,
+	isRealmKeyboardEvent,
 	isRealmNode,
 } from './validators.js'
 
@@ -40,6 +45,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#entries = new Map<HTMLElement, VeneerToasterEntry>()
 	#seen = new WeakSet<HTMLElement>()
 	#clones = new WeakSet<HTMLElement>()
+	#handoffs = new WeakSet<HTMLElement>()
+	#origin: HTMLElement | undefined
 	#hold: VeneerHoldInterface = new VeneerHold()
 	#lifetime = new AbortController()
 	#observer: MutationObserver | undefined
@@ -104,7 +111,9 @@ export class VeneerToaster implements VeneerToasterInterface {
 			const settings = { signal: this.#lifetime.signal }
 			for (const name of ['mouseover', 'mouseout', 'focusin', 'focusout'])
 				element.addEventListener(name, (event) => this.#interact(event), settings)
+			element.addEventListener('keydown', (event) => this.#escape(event), settings)
 			element.addEventListener('shown.bs.toast', (event) => this.#shown(event), settings)
+			element.addEventListener('hide.bs.toast', (event) => this.#hide(event), settings)
 			element.addEventListener(
 				'hidden.bs.toast',
 				(event) => {
@@ -256,22 +265,24 @@ export class VeneerToaster implements VeneerToasterInterface {
 					'button, a[href], input, select, textarea, [contenteditable="true"], [tabindex]',
 				),
 			).some((control) => !control.matches(`[${ATTRIBUTE_NAMES.bootstrap.toast.dismiss}="toast"]`))
-			const automatic = node.getAttribute(ATTRIBUTE_NAMES.bootstrap.toast.autohide)
-			const delay = Number(
-				node.getAttribute(ATTRIBUTE_NAMES.bootstrap.toast.delay) ??
-					this.#options.delay ??
-					BOOTSTRAP_TOAST_DEFAULTS.delay,
+			const input = parseInput(node)
+			const fallback = 'delay' in input ? undefined : this.#options.delay
+			const { dismiss } = resolveToastOptions(
+				input,
+				fallback === undefined ? {} : { dismiss: { delay: fallback } },
 			)
+			const delay = dismiss?.delay ?? BOOTSTRAP_TOAST_DEFAULTS.delay
+			const automatic = dismiss?.automatic ?? BOOTSTRAP_TOAST_DEFAULTS.autohide
 			const persistent =
-				automatic === 'false' ||
-				(automatic !== 'true' &&
-					(interactive || node.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.severity) === 'alert'))
+				'autohide' in input
+					? !automatic
+					: interactive || node.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.severity) === 'alert'
 			this.#entries.set(node, {
 				toast,
 				hold,
 				cloned: this.#clones.has(node),
 				active: false,
-				remaining: persistent || !Number.isFinite(delay) || delay < 0 ? undefined : delay,
+				remaining: persistent ? undefined : delay,
 				started: undefined,
 				timer: undefined,
 			})
@@ -409,23 +420,86 @@ export class VeneerToaster implements VeneerToasterInterface {
 		)
 	}
 
+	#hide(event: Event): void {
+		const node = event.target
+		if (!isBrowserElement(node) || !this.#entries.has(node)) return
+		// Focus is read when the hide begins, because by `hidden` an authored toast still holds it
+		// and a clone is already gone.
+		if (node.contains(node.ownerDocument.activeElement)) this.#handoffs.add(node)
+		else this.#handoffs.delete(node)
+	}
+
+	#escape(event: Event): void {
+		if (
+			!isRealmKeyboardEvent(event) ||
+			event.key !== 'Escape' ||
+			event.isComposing ||
+			event.defaultPrevented ||
+			!isRealmNode(event.target)
+		)
+			return
+		for (const [node, entry] of this.#entries) {
+			if (!entry.active || !entry.toast.visible || !node.contains(event.target)) continue
+			event.preventDefault()
+			event.stopPropagation()
+			entry.toast.hide()
+			return
+		}
+	}
+
 	#release(node: HTMLElement): void {
 		const entry = this.#entries.get(node)
 		if (!entry) return
+		const focused = this.#handoffs.delete(node)
 		this.#entries.delete(node)
 		window.clearTimeout(entry.timer)
 		entry.toast.destroy()
 		entry.hold.release()
 		node.classList.remove('show', 'showing')
+		if (focused) this.#handoff(node)
 		if (entry.cloned) node.remove()
 		emitEngineEvent(this.#element, VENEER_TOASTER_EVENTS.release, { toast: node }, false)
 		this.#refresh()
 	}
 
+	#handoff(node: HTMLElement): void {
+		const shown = Array.from(this.#element.children).filter((child) => {
+			if (child === node) return true
+			const entry = isBrowserElement(child) ? this.#entries.get(child) : undefined
+			return entry !== undefined && entry.active && entry.toast.visible
+		})
+		const index = shown.indexOf(node)
+		const controls = [shown[index + 1], shown[index - 1]]
+			.filter(isBrowserElement)
+			.map((toast) => findFocusable(toast)[0])
+		const document = node.ownerDocument
+		const draining = this.#draining
+		// The focus move's own stack refresh waits for this release's, so the release event still
+		// precedes the next admission and an admitted toast never takes the hand-off.
+		this.#draining = true
+		try {
+			returnFocus(node, undefined, {
+				fallback: [...controls, this.#origin].filter(isBrowserElement),
+			})
+			const focused = document.activeElement
+			if (focused !== null && focused !== document.body && !node.contains(focused)) return
+			if (!this.#element.hasAttribute('tabindex')) {
+				this.#hold.attributes.acquire(this.#element, 'tabindex')
+				this.#element.setAttribute('tabindex', '-1')
+			}
+			returnFocus(node, this.#element)
+		} finally {
+			this.#draining = draining
+		}
+	}
+
 	#interact(event: Event): void {
 		const entering = event.type === 'mouseover' || event.type === 'focusin'
 		const related = 'relatedTarget' in event ? event.relatedTarget : undefined
-		if (!entering && isRealmNode(related) && this.#element.contains(related)) return
+		const inside = isRealmNode(related) && this.#element.contains(related)
+		if (!entering && inside) return
+		if (event.type === 'focusin' && !inside)
+			this.#origin = isBrowserElement(related) ? related : undefined
 		if (event.type === 'mouseover' || event.type === 'mouseout') this.#hover = entering
 		else this.#focus = entering
 		this.#refresh()
