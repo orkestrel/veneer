@@ -275,7 +275,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 | `form-controls` | Sitting | Gap 18 and gap 41b: build `contrast-field` and `contrast-disabled`, and review the shell opt-in and the two `contrast` figures. Reviewed 2026-11-16 on current frames: "Looks good" |
 | `validation` | Sitting | Gap 5: the `reserve` option, mechanism proven, specimen in `form-state`; closes at S15. Reviewed 2026-11-16 on current frames: "Looks good" |
 | `select`, `checks-radios` | Checkpoint | Gap 18 and gap 41b govern their shared opt-in control paint: the `contrast-disabled` and `contrast-field` scopes. Reviewed 2026-11-16 on current frames: "Looks good" |
-| `range`, `input-group`, `form-layout` | Checkpoint | Stock specimens |
+| `range`, `input-group`, `form-layout` | Checkpoint | Stock specimens. Reviewed 2026-11-16 on current frames: "Looks good" |
 | `floating-labels` | Sitting | Gap 82: build `--vn-form-floating-label-opacity` (§ State, the gap 82 ruling), review the six labels in the four looks, and close the gap |
 | `form-state` | Sitting | Gaps 61, 62, 65, and 66 in `@orkestrel/form` first; release and re-pin before adoption. Gap 5: the Validation feedback figure passes `reserve: true`, and the Options and events figure gains a `reserve` row |
 | `flush-controls` | Sitting | Gap 63: `data-vn-changed` in `VeneerForm` and the dashed flush paint, the Changed fields specimen and `flush-controls-changed`, after the re-pin to form 0.0.18; closes at S15 |
