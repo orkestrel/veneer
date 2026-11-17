@@ -1272,11 +1272,12 @@ describe('page and overview composition', () => {
 		expect(
 			[...shell.querySelectorAll('#go-to .modal-footer > span')].map((hint) => hint.className),
 		).toEqual(['', '', 'd-none d-sm-inline'])
+		// The shell opts in to the check, disabled, field, outline, and progress scopes.
 		expect(
 			Object.values(CLASS_NAMES.veneer.modifiers.contrast)
 				.filter((name) => name !== CLASS_NAMES.veneer.modifiers.contrast.none)
 				.map((name) => shell.classList.contains(name)),
-		).toEqual([true, true, true, true])
+		).toEqual([true, true, true, true, true])
 		expect(shell.classList.contains(CLASS_NAMES.veneer.modifiers.contrast.none)).toBe(false)
 		// Go to and Contents carry no selection scope, so each active item takes Bootstrap's solid fill.
 		expect(shell.querySelector('#go-to-list')?.classList).toHaveLength(0)

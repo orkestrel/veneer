@@ -15,6 +15,7 @@ describe('app browser entry', () => {
 			'Accounts',
 			'Article',
 			'BEHAVIORS',
+			'BERTH_SCHEMA',
 			'BOARD_COLUMNS',
 			'BOARD_MOVEMENTS',
 			'BOARD_TEMPLATE',
