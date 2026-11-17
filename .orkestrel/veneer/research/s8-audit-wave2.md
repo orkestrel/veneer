@@ -420,3 +420,29 @@ The Orchestrator's brief names five. Each maps as follows.
 - **Guide lines.** The brief's `:1250` and `:1664` stand at `:1265` and `:1680` at `6297078`; the next report that cites them by number should use the present lines.
 - **Estimate and stop.** Set during the run, after the first sources were read: estimate 100 tool calls, stop 140. Actual: about 130, counting the docs fetch, the title extraction, and the verification scripts. Over the estimate and under the stop; the breadth (ten Bootstrap sources, six docs pages, eleven family test files, the departures table of 321 rows, and the scaffold history for D-11 and I-1) drove the count, and no loop or retry did. The tables were written once and then corrected in a verification pass: two rows rewritten (an invented Placement row and an invented Lock row), one mis-mapped `dispose` (MD09), one mis-mapped `activate` (TP11), one `AREA` split (MD23a), and the typed-detail row (TB03).
 
+---
+
+## Re-mappings of 2026-11-17
+
+The tables above stand as audited. These rows have since changed mapping, as the `planner`'s Wave 2 oracle ruling and the oracle units record (ledger, 2026-11-17).
+
+- **To `proved`, by `wave2-o1` (`5a1f1cf`):**
+  - BT07: `'matches the click on %s through the button route in the docs markup'`.
+  - DD02: an Escape step in `'matches static interactions: %s'` (`false`).
+  - DD22: `'matches the ignored secondary-button click and Enter release, then the outside Tab release'`.
+  - DD25: the `disabled keys` scenario of `'matches static interactions: %s'`.
+  - TB08: the propagation and prevention record in the Tab keys case. The hand pin is retired.
+  - MD23a and OC17: `'matches Bootstrap %s opener click prevention for %s trigger'`.
+  - MD27, MD28, OC20, and OC21: `'matches the click prevention and refusal of %s %s as a dismiss trigger'`.
+  - OC18: `'matches the refusal of %s as an offcanvas toggle'`.
+- **To `departure`:** DD40, as `dropdown:fixed-clip`, consumed by the existing scroller-clip case in `BootstrapPlacement.test.ts`.
+- **Kept `departure`, with widened consumption:** TB06 and OC22. The `helpers:aria-disabled` Reason now names the alert, toast, modal, and offcanvas dismissals and the tab and offcanvas toggles. Its case reads six routes.
+- **Recorded by prose:** SW07, by the existing touch-branch sentence in `guides/veneer.md`.
+- **Retired:** MD35 (D-11), because no native `dialog` ships.
+- **Moved to the `modal` sitting:** MD36 (I-1), as a resolved-style reading.
+- **Held:** the plan's Offcanvas early-hide row, by OC05.
+- **Still to land:**
+  - in `wave2-o2`: MD09, BK10, LK05, TP07, TP08, TP09, and TP11;
+  - in `wave2-o3`: CR02, SW05, SW06, CR12, and LK11;
+  - in `wave2-o4`, after U1b: OC08a.
+
