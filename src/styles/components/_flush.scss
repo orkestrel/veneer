@@ -18,6 +18,14 @@
 			}
 		}
 
+		// The form adapter marks a control whose answer differs from its saved value. The mark draws a
+		// dashed warning edge at rest and under the pointer, and yields to focus, read-only, disabled,
+		// and validation paint.
+		&[data-vn-changed]:not(:focus, [readonly], :disabled) {
+			border-block-end-color: var(--bs-warning-text-emphasis);
+			border-block-end-style: dashed;
+		}
+
 		&:focus {
 			border-color: var(--vn-form-focus-border);
 			border-radius: var(--bs-border-radius);

@@ -89,7 +89,7 @@ import {
 	walkFocus,
 } from '@orkestrel/test/browser'
 import { UNDECLARED_CLASS_NAMES, createVeneer } from '@src/browser'
-import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { commands, page, userEvent } from 'vitest/browser'
 import { afterAll, afterEach, assert, beforeEach, describe, expect, inject, it } from 'vitest'
 import {
@@ -278,6 +278,7 @@ const STATES: readonly string[] = Object.freeze([
 	...SECTIONS.map(({ id }) => id),
 	'details-open',
 	'flush-controls-focused',
+	'flush-controls-changed',
 	'reference-composition',
 	'board-screen',
 	'board-selection',
@@ -3330,7 +3331,7 @@ describe('showcase journeys', () => {
 		buildCaptureTest(
 			{
 				owner: resolveRegistryOwner(GROUPS, 'flush-controls'),
-				states: ['flush-controls-focused'],
+				states: ['flush-controls-focused', 'flush-controls-changed'],
 				variant: VARIANT,
 				timeout: 120_000,
 			},
@@ -3350,6 +3351,25 @@ describe('showcase journeys', () => {
 			)
 			await placeShowcaseCapture(PORTFOLIO, 'flush-controls-focused', CAPTURE, region)
 			placed.add('flush-controls-focused')
+			// The changed mark is a dashed underline with no text, so the edge's style is what a person
+			// sees, and the attribute corroborates it.
+			const berth = await traverseAccessible('Berth reference')
+			const loading = page.getByRole('combobox', { name: 'Loading window', exact: true }).element()
+			await typeAccessible('Berth reference', 'NP-16')
+			await pressKeys('{Tab}')
+			// Typing clicked the field, so the pointer leaves it before the edge is read and framed.
+			await parkPointer()
+			assert.equal(document.activeElement, loading)
+			assert.isTrue(berth.hasAttribute(ATTRIBUTE_NAMES.veneer.form.changed))
+			assert.equal(readStyle(berth, 'border-bottom-style'), 'dashed')
+			assert.isFalse(loading.hasAttribute(ATTRIBUTE_NAMES.veneer.form.changed))
+			await placeShowcaseCapture(PORTFOLIO, 'flush-controls-changed', CAPTURE, region)
+			placed.add('flush-controls-changed')
+			await typeAccessible('Berth reference', 'NP-14')
+			await pressKeys('{Tab}')
+			assert.equal(document.activeElement, loading)
+			assert.isFalse(berth.hasAttribute(ATTRIBUTE_NAMES.veneer.form.changed))
+			assert.equal(readStyle(berth, 'border-bottom-style'), 'solid')
 			proven.add('Journey')
 		},
 	)

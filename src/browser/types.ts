@@ -3063,7 +3063,7 @@ export interface VeneerFullscreenOptions {
 	readonly on?: ComponentHooks<VeneerFullscreenEventMap>
 }
 
-/** Presents a borrowed form document through its native binding and Bootstrap feedback. */
+/** Presents a borrowed form document through its native binding, Bootstrap feedback, and changed-control marks. */
 export interface VeneerFormInterface extends ComponentInterface {
 	readonly element: HTMLFormElement
 	readonly document: FormInterface

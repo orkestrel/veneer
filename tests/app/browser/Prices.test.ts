@@ -10,7 +10,7 @@ import {
 	typeAccessible,
 } from '@orkestrel/test/browser'
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { CLASS_NAMES } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { collectNames } from '../../../app/browser/helpers.js'
@@ -31,6 +31,7 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 const TASK = 'Update the price list'
 const STATUS = page.getByRole('status', { name: 'Prices status', exact: true })
 const UNSAVED = '[data-price-unsaved]'
+const CHANGED = `[${ATTRIBUTE_NAMES.veneer.form.changed}]`
 // The registry's classes and the icon glyphs' own tokens, the only class names the app may author.
 const ADMITTED: ReadonlySet<string> = new Set([
 	...collectNames(CLASS_NAMES),
@@ -84,27 +85,52 @@ describe('Prices', () => {
 		const stage = requireValue(document.querySelector('#prices'))
 		expect(STATUS.element().textContent).toBe('No unsaved changes.')
 		expect(readRowKeys(stage, UNSAVED)).toStrictEqual([])
+		expect(stage.querySelectorAll(CHANGED)).toHaveLength(0)
 		await typeAccessible('Price (required) PL-101', '0.95')
 		await typeAccessible('Pack size (required) PL-101', '120')
 		expect(readRowKeys(stage, UNSAVED)).toStrictEqual(['PL-101'])
+		// Each edited cell carries the form's changed mark, and the row's untouched cells do not.
+		expect(Array.from(stage.querySelectorAll(CHANGED), (cell) => readName(cell))).toStrictEqual([
+			'Price (required) PL-101',
+			'Pack size (required) PL-101',
+		])
 		expect(STATUS.element().textContent).toBe('2 unsaved changes in 1 product.')
 		await clickAccessibleWithin(TASK, 'button', 'Next')
 		await waitForCondition('page 2 draws', () => readRowKeys(stage)[0] === 'PL-106')
 		expect(readRowKeys(stage, UNSAVED)).toStrictEqual([])
+		expect(stage.querySelectorAll(CHANGED)).toHaveLength(0)
 		await typeAccessible('Pack size (required) PL-107', '2')
 		expect(readRowKeys(stage, UNSAVED)).toStrictEqual(['PL-107'])
+		expect(Array.from(stage.querySelectorAll(CHANGED), (cell) => readName(cell))).toStrictEqual([
+			'Pack size (required) PL-107',
+		])
 		expect(STATUS.element().textContent).toBe(
 			'3 unsaved changes in 2 products. 1 product is out of view.',
 		)
+		// A page drawn again marks the cells whose edits it kept.
+		await clickAccessibleWithin(TASK, 'button', 'Previous')
+		await waitForCondition('page 1 draws', () => readRowKeys(stage)[0] === 'PL-101')
+		await waitForCondition(
+			'page 1 marks its kept edits',
+			() => stage.querySelectorAll(CHANGED).length > 0,
+		)
+		expect(Array.from(stage.querySelectorAll(CHANGED), (cell) => readName(cell))).toStrictEqual([
+			'Price (required) PL-101',
+			'Pack size (required) PL-101',
+		])
+		await clickAccessibleWithin(TASK, 'button', 'Next')
+		await waitForCondition('page 2 draws', () => readRowKeys(stage)[0] === 'PL-106')
 		await clickAccessible('button', 'Save')
 		await waitForCondition(
 			'the save lands',
 			() => STATUS.element().textContent === 'Saved 3 changes in 2 products.',
 		)
 		expect(readRowKeys(stage, UNSAVED)).toStrictEqual([])
+		expect(stage.querySelectorAll(CHANGED)).toHaveLength(0)
 		await clickAccessibleWithin(TASK, 'button', 'Previous')
 		await waitForCondition('page 1 draws', () => readRowKeys(stage)[0] === 'PL-101')
 		expect(readRowKeys(stage, UNSAVED)).toStrictEqual([])
+		expect(stage.querySelectorAll(CHANGED)).toHaveLength(0)
 		expect(resolveRendered('Pack size (required) PL-101')).toHaveProperty('value', '120')
 	}, 30_000)
 

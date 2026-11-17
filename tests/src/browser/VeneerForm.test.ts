@@ -12,10 +12,13 @@ import {
 	VeneerRegistry,
 	VENEER_FORM_EVENTS,
 } from '@src/browser'
+import { ATTRIBUTE_NAMES } from '@src/core'
 import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 import stylesheet from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
+
+const CHANGED = ATTRIBUTE_NAMES.veneer.form.changed
 
 it('releases a binding destroyed reentrantly from its initial native render hook', () => {
 	const root = render('<form><input name="title"></form>')
@@ -800,4 +803,347 @@ it('reserves one line of feedback height at rest so the content after a field ke
 		'authored-feedback',
 		'authored-feedback',
 	])
+})
+
+it('marks a typed field changed while an untouched sibling stays clean, and clears the mark when a value returns to its saved value', async () => {
+	const root = render(
+		'<form><input class="form-control" name="title"><input class="form-control" name="note"><input class="form-control" type="number" step="any" name="price"></form>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const [title, note, price] = Array.from(host.querySelectorAll('input'))
+	const model = createForm({
+		fields: [
+			{ name: 'title', control: 'text', default: 'Dispatch' },
+			{ name: 'note', control: 'text', default: 'Ready' },
+			{ name: 'price', control: 'number', default: 1.5 },
+		],
+	})
+	const adapter = createVeneerForm(host, model, { guard: false })
+	try {
+		expect([title, note, price].map((control) => control?.hasAttribute(CHANGED))).toEqual([
+			false,
+			false,
+			false,
+		])
+		await userEvent.type(requireValue(title), 'x')
+		expect(model.values.title).toBe('Dispatchx')
+		expect([title, note, price].map((control) => control?.hasAttribute(CHANGED))).toEqual([
+			true,
+			false,
+			false,
+		])
+		expect(title?.getAttribute(CHANGED)).toBe('')
+		// A, then B, then A again: the mark follows the value, not the history.
+		await userEvent.keyboard('{Control>}a{/Control}Dispatch')
+		expect(model.values.title).toBe('Dispatch')
+		expect(title?.hasAttribute(CHANGED)).toBe(false)
+		requireValue(price).focus()
+		await userEvent.keyboard('{Control>}a{/Control}2')
+		expect(price?.hasAttribute(CHANGED)).toBe(true)
+		// A number typed as 1.50 parses to the saved 1.5, so it is no change.
+		await userEvent.keyboard('{Control>}a{/Control}1.50')
+		expect(model.values.price).toBe(1.5)
+		expect([title, note, price].map((control) => control?.hasAttribute(CHANGED))).toEqual([
+			false,
+			false,
+			false,
+		])
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('clears the changed mark on acceptance in the submit hook and later, on clear, and on native reset', async () => {
+	const root = render(
+		'<form><input name="title"><input name="note"><button type="submit">Save</button><button type="reset">Reset</button></form>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const title = requireValue(host.querySelector<HTMLInputElement>('input[name="title"]'))
+	const save = requireValue(host.querySelector<HTMLButtonElement>('button[type="submit"]'))
+	const model = createForm({
+		fields: [
+			{ name: 'title', control: 'text', default: 'Dispatch' },
+			{ name: 'note', control: 'text', default: 'Ready' },
+		],
+	})
+	const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
+	const immediate = { accept: true }
+	const adapter = createVeneerForm(host, model, {
+		binding: {
+			on: {
+				submit: (submission, submitter) => {
+					receipts.handler(submission, submitter)
+					if (immediate.accept) model.accept(submission)
+				},
+			},
+		},
+		guard: false,
+	})
+	try {
+		await userEvent.type(title, ' one')
+		expect(title.hasAttribute(CHANGED)).toBe(true)
+		await userEvent.click(save)
+		await waitForDelay()
+		expect(model.baseline.title).toBe('Dispatch one')
+		expect(title.hasAttribute(CHANGED)).toBe(false)
+		immediate.accept = false
+		await userEvent.type(title, ' two')
+		await userEvent.click(save)
+		await waitForDelay()
+		expect(receipts.count).toBe(2)
+		expect(title.hasAttribute(CHANGED)).toBe(true)
+		expect(model.accept(requireValue(receipts.calls[1]?.[0]))).toBe(true)
+		await waitForDelay()
+		expect(title.hasAttribute(CHANGED)).toBe(false)
+		await userEvent.type(title, ' three')
+		expect(title.hasAttribute(CHANGED)).toBe(true)
+		model.clear()
+		await waitForDelay()
+		expect(title.value).toBe('Dispatch one two')
+		expect(title.hasAttribute(CHANGED)).toBe(false)
+		await userEvent.type(title, ' four')
+		expect(title.hasAttribute(CHANGED)).toBe(true)
+		await userEvent.click(requireValue(host.querySelector('button[type="reset"]')))
+		await waitForCondition('reset restores the saved title', () => !model.dirty)
+		await waitForDelay()
+		expect(title.value).toBe('Dispatch one two')
+		expect(title.hasAttribute(CHANGED)).toBe(false)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('keeps the changed mark after an aborted receipt, through disable and enable, after a held receipt accepted behind a later edit, and on a list whose authored reset differs from its saved value', async () => {
+	const root = render(
+		'<form><input name="title"><select name="to" multiple><option selected>ada@harbor.test</option></select><button type="submit">Save</button><button type="reset">Reset</button></form>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const title = requireValue(host.querySelector<HTMLInputElement>('input[name="title"]'))
+	const list = requireValue(host.querySelector('select'))
+	const save = requireValue(host.querySelector<HTMLButtonElement>('button[type="submit"]'))
+	const model = createForm({
+		fields: [
+			{ name: 'title', control: 'text', default: 'Dispatch' },
+			{ name: 'to', control: 'list', default: ['ada@harbor.test'] },
+		],
+	})
+	const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
+	const adapter = createVeneerForm(host, model, {
+		binding: { on: { submit: receipts.handler } },
+		guard: false,
+	})
+	try {
+		await userEvent.type(title, ' one')
+		await userEvent.click(save)
+		expect(model.abort(requireValue(receipts.calls[0]?.[0]))).toBe(true)
+		await waitForDelay()
+		expect(model.baseline.title).toBe('Dispatch')
+		expect(title.hasAttribute(CHANGED)).toBe(true)
+		model.disable('title')
+		await waitForDelay()
+		expect([title.disabled, title.hasAttribute(CHANGED)]).toEqual([true, true])
+		model.enable('title')
+		await waitForDelay()
+		expect([title.disabled, title.hasAttribute(CHANGED)]).toEqual([false, true])
+		await userEvent.click(save)
+		await userEvent.type(title, ' two')
+		expect(model.accept(requireValue(receipts.calls[1]?.[0]))).toBe(true)
+		await waitForDelay()
+		expect([model.baseline.title, model.values.title]).toEqual(['Dispatch one', 'Dispatch one two'])
+		expect(title.hasAttribute(CHANGED)).toBe(true)
+		// The list is saved with a second entry, so its authored selection no longer equals the saved one.
+		model.fill('to', ['ada@harbor.test', 'bo@harbor.test'])
+		await waitForDelay()
+		expect(list.hasAttribute(CHANGED)).toBe(true)
+		const prepared = model.prepare()
+		if (!prepared.success) throw new Error('Expected a valid preparation')
+		expect(model.accept(prepared.value)).toBe(true)
+		await waitForDelay()
+		expect([title.hasAttribute(CHANGED), list.hasAttribute(CHANGED)]).toEqual([false, false])
+		// Native reset restores the list's authored selection, which differs from the saved list, so the
+		// list stays changed and dirty while the text field returns to its saved value.
+		await userEvent.click(requireValue(host.querySelector('button[type="reset"]')))
+		await waitForCondition('reset restores the authored list', () => list.options.length === 1)
+		await waitForDelay()
+		expect(model.values.to).toEqual(['ada@harbor.test'])
+		expect(model.baseline.to).toEqual(['ada@harbor.test', 'bo@harbor.test'])
+		expect(model.dirty).toBe(true)
+		expect([title.hasAttribute(CHANGED), list.hasAttribute(CHANGED)]).toEqual([false, true])
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('marks every member of a changed checkbox or radio group and a changed multiple select, and leaves an untouched multiple select clean', async () => {
+	const root = render(
+		'<form><input type="checkbox" name="days" value="Monday" checked><input type="checkbox" name="days" value="Tuesday"><input type="radio" name="route" value="road" checked><input type="radio" name="route" value="sea"><select name="ports" multiple><option selected>Rotterdam</option><option>Oslo</option></select><select name="extras" multiple><option>Pallet</option><option>Crate</option></select></form>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const model = createForm({
+		fields: [
+			{
+				name: 'days',
+				control: 'checkbox',
+				choices: [
+					{ value: 'Monday', label: 'Monday' },
+					{ value: 'Tuesday', label: 'Tuesday' },
+				],
+				default: ['Monday'],
+			},
+			{
+				name: 'route',
+				control: 'select',
+				choices: [
+					{ value: 'road', label: 'Road' },
+					{ value: 'sea', label: 'Sea' },
+				],
+				default: 'road',
+			},
+			{
+				name: 'ports',
+				control: 'checkbox',
+				choices: [
+					{ value: 'Rotterdam', label: 'Rotterdam' },
+					{ value: 'Oslo', label: 'Oslo' },
+				],
+				default: ['Rotterdam'],
+			},
+			{
+				name: 'extras',
+				control: 'checkbox',
+				choices: [
+					{ value: 'Pallet', label: 'Pallet' },
+					{ value: 'Crate', label: 'Crate' },
+				],
+			},
+		],
+	})
+	const adapter = createVeneerForm(host, model, { guard: false })
+	try {
+		await userEvent.click(requireValue(host.querySelector('input[value="Tuesday"]')))
+		await userEvent.click(requireValue(host.querySelector('input[value="sea"]')))
+		await userEvent.selectOptions(requireValue(host.querySelector('select[name="ports"]')), [
+			'Rotterdam',
+			'Oslo',
+		])
+		expect(model.values.ports).toEqual(['Rotterdam', 'Oslo'])
+		const marks = Array.from(
+			host.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select'),
+			(control) => [control.name, control.value, control.hasAttribute(CHANGED)],
+		)
+		expect(marks).toEqual([
+			['days', 'Monday', true],
+			['days', 'Tuesday', true],
+			['route', 'road', true],
+			['route', 'sea', true],
+			['ports', 'Rotterdam', true],
+			['extras', '', false],
+		])
+		// The untouched multiple select reads as an empty list against a saved value that holds no
+		// answer, which the form counts as no change.
+		expect(model.values.extras).toEqual([])
+		expect(Object.hasOwn(model.baseline, 'extras')).toBe(false)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('marks a control drawn after a change on the next render', async () => {
+	const root = render('<form><input name="title"></form>')
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const model = createForm({
+		fields: [
+			{ name: 'title', control: 'text', default: 'Dispatch' },
+			{ name: 'note', control: 'text', default: 'Ready' },
+		],
+	})
+	const adapter = createVeneerForm(host, model, { guard: false })
+	try {
+		model.fill('note', 'Changed')
+		const note = document.createElement('input')
+		note.name = 'note'
+		host.append(note)
+		await waitForCondition(
+			'the drawn control projects the changed note',
+			() => note.value === 'Changed',
+		)
+		await waitForDelay()
+		expect(note.hasAttribute(CHANGED)).toBe(true)
+		expect(requireValue(host.querySelector('input[name="title"]')).hasAttribute(CHANGED)).toBe(
+			false,
+		)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('removes a projected changed mark on destroy and restores an authored one', async () => {
+	const root = render(`<form><input name="title"><input name="note" ${CHANGED}></form>`)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const title = requireValue(host.querySelector<HTMLInputElement>('input[name="title"]'))
+	const note = requireValue(host.querySelector<HTMLInputElement>('input[name="note"]'))
+	const model = createForm({
+		fields: [
+			{ name: 'title', control: 'text', default: 'Dispatch' },
+			{ name: 'note', control: 'text', default: 'Ready' },
+		],
+	})
+	const adapter = createVeneerForm(host, model, { guard: false })
+	try {
+		// The adapter owns the mark while it is bound, so an unchanged field loses an authored one.
+		expect(note.hasAttribute(CHANGED)).toBe(false)
+		await userEvent.type(title, ' revised')
+		expect(title.hasAttribute(CHANGED)).toBe(true)
+		adapter.destroy()
+		expect(title.hasAttribute(CHANGED)).toBe(false)
+		expect(note.getAttribute(CHANGED)).toBe('')
+		expect(model.values.title).toBe('Dispatch revised')
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('marks a changed invalid control with both is-invalid and the changed mark', async () => {
+	const root = render(
+		'<form><input class="form-control" name="title"><button type="submit">Save</button></form>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const title = requireValue(host.querySelector('input'))
+	const model = createForm({
+		fields: [{ name: 'title', control: 'text', default: 'Dispatch', rule: { required: true } }],
+	})
+	const adapter = createVeneerForm(host, model, { guard: false })
+	try {
+		await userEvent.click(title)
+		await userEvent.keyboard('{Control>}a{/Control}{Backspace}')
+		await userEvent.click(requireValue(host.querySelector('button')))
+		await waitForCondition('the field refuses the empty title', () =>
+			title.classList.contains('is-invalid'),
+		)
+		expect(title.getAttribute('aria-invalid')).toBe('true')
+		expect(title.hasAttribute(CHANGED)).toBe(true)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
 })

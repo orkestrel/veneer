@@ -47,6 +47,7 @@ import { createForm } from '@orkestrel/form'
 import { createGrid } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
 import {
+	BERTH_SCHEMA,
 	CONTACT_MESSAGES,
 	CONTACT_SCHEMA,
 	DISPATCH_SCHEMA,
@@ -539,6 +540,22 @@ export class Reference {
 				'abort',
 				() => {
 					confirm?.destroy()
+					form.destroy()
+					model.destroy()
+				},
+				{ once: true },
+			)
+		}
+		// The Flush controls specimen form has nothing to save, so a changed field shows its mark and
+		// leaving the page asks nothing.
+		for (const host of root.querySelectorAll<HTMLFormElement>(
+			'#flush-controls form[data-vn-form]',
+		)) {
+			const model = createForm(BERTH_SCHEMA)
+			const form = createVeneerForm(host, model, { guard: false })
+			lifetime.signal.addEventListener(
+				'abort',
+				() => {
 					form.destroy()
 					model.destroy()
 				},

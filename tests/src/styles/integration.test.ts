@@ -3,14 +3,17 @@ import styles from '../../../dist/src/styles/index.css?raw'
 import themes from '../../../dist/src/styles/themes/index.css?raw'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
+	CANVAS_COLOR,
 	adoptSheet,
 	blendColor,
 	captureFrame,
 	matchesColor,
 	measureContrast,
+	parkPointer,
 	parseCSSColor,
 	pressKeys,
 	readAccessibilityNode,
+	readBackdrop,
 	readContrast,
 	readName,
 	readStyle,
@@ -40,6 +43,7 @@ import {
 	renderContrastLook,
 	renderListboxFixture,
 	renderPaletteFixture,
+	renderSurfaceLook,
 	renderTagsFixture,
 } from '../../setupBrowser.js'
 import { THEME_KEYS, buildSortTable, readSequences, readSortMark } from '../../setupStyles.js'
@@ -548,7 +552,7 @@ describe('style additions in the published cascade', () => {
 		}
 	})
 
-	it('S15 keeps flush geometry, a contrasting rest edge, focus paint, and text states', async () => {
+	it('S15 keeps flush geometry, a contrasting rest edge, focus paint, text states, and a dashed changed edge that yields to focus, read-only, and disabled', async () => {
 		await stageMedia({ motion: false })
 		teardown.add(() => releaseMedia())
 		for (const look of CONTRAST_LOOKS) {
@@ -604,6 +608,137 @@ describe('style additions in the published cascade', () => {
 				input.removeAttribute(attribute)
 			}
 		}
+		// The changed mark is set by hand on fixtures that carry no form engine and no `data-vn-form`
+		// host, so the rule must key on the marked control itself. A plain field carrying the attribute
+		// paints as stock.
+		await parkPointer()
+		const changed =
+			'<input class="form-control form-control-flush" data-state="changed" data-vn-changed value="NP-16" aria-label="Changed berth"><input class="form-control form-control-flush" data-state="saved" value="NP-14" aria-label="Saved berth"><table class="table"><tbody><tr><td><input class="form-control form-control-flush" data-state="cell" data-vn-changed value="0.95" aria-label="Changed price"></td></tr></tbody></table><input class="form-control" data-state="plain" data-vn-changed value="NP-16" aria-label="Plain changed berth"><input class="form-control" data-state="stock" value="NP-14" aria-label="Plain saved berth">'
+		for (const look of CONTRAST_LOOKS) {
+			const fixture = renderSurfaceLook(look, '', changed)
+			teardown.add(() => fixture.remove())
+			for (const surface of fixture.querySelectorAll<HTMLElement>('[data-surface]')) {
+				const saved = requireValue(surface.querySelector('[data-state="saved"]'))
+				for (const input of surface.querySelectorAll<HTMLElement>(
+					'.form-control-flush[data-vn-changed]',
+				)) {
+					const label = `${look.name} ${surface.dataset.surface} ${input.dataset.state}`
+					expect
+						.soft(
+							matchesColor(
+								readStyle(input, 'border-bottom-color'),
+								readToken(input, '--bs-warning-text-emphasis'),
+							),
+							`${label} changed edge color`,
+						)
+						.toBe(true)
+					expect
+						.soft(readStyle(input, 'border-bottom-style'), `${label} changed edge style`)
+						.toBe('dashed')
+					const backdrop = readBackdrop(input, CANVAS_COLOR)
+					const edge = requireValue(parseCSSColor(readStyle(input, 'border-bottom-color')))
+					expect
+						.soft(
+							measureContrast(blendColor(edge, backdrop), backdrop),
+							`${label} changed edge contrast`,
+						)
+						.toBeGreaterThanOrEqual(3)
+					for (const property of ['padding', 'border-bottom-width', 'box-shadow'])
+						expect
+							.soft(readStyle(input, property), `${label} ${property}`)
+							.toBe(readStyle(saved, property))
+					expect
+						.soft(input.getBoundingClientRect().height, `${label} height`)
+						.toBe(saved.getBoundingClientRect().height)
+				}
+				const plain = requireValue(surface.querySelector('[data-state="plain"]'))
+				const stock = requireValue(surface.querySelector('[data-state="stock"]'))
+				for (const property of ['border-bottom-color', 'border-bottom-style', 'border-top-color'])
+					expect
+						.soft(
+							readStyle(plain, property),
+							`${look.name} ${surface.dataset.surface} plain ${property}`,
+						)
+						.toBe(readStyle(stock, property))
+			}
+			const input = requireValue(
+				fixture.querySelector<HTMLInputElement>('[data-surface="body"] [data-state="changed"]'),
+			)
+			try {
+				await page.elementLocator(input).hover()
+				expect
+					.soft(readStyle(input, 'border-bottom-style'), `${look.name} hover edge style`)
+					.toBe('dashed')
+				expect
+					.soft(
+						matchesColor(
+							readStyle(input, 'border-bottom-color'),
+							readToken(input, '--bs-warning-text-emphasis'),
+						),
+						`${look.name} hover edge color`,
+					)
+					.toBe(true)
+				expect
+					.soft(
+						matchesColor(
+							readStyle(input, 'border-top-color'),
+							readToken(input, '--bs-border-color'),
+						),
+						`${look.name} hover box`,
+					)
+					.toBe(true)
+			} finally {
+				await parkPointer()
+			}
+			input.focus()
+			expect
+				.soft(readStyle(input, 'border-bottom-style'), `${look.name} focus edge style`)
+				.toBe('solid')
+			for (const side of ['top', 'right', 'bottom', 'left'])
+				expect
+					.soft(
+						matchesColor(
+							readStyle(input, `border-${side}-color`),
+							readToken(input, '--vn-form-focus-border'),
+						),
+						`${look.name} focus ${side}`,
+					)
+					.toBe(true)
+			expect.soft(readStyle(input, 'box-shadow'), `${look.name} focus ring`).not.toBe('none')
+			input.blur()
+			expect
+				.soft(readStyle(input, 'border-bottom-style'), `${look.name} blur edge style`)
+				.toBe('dashed')
+			for (const attribute of ['readonly', 'disabled']) {
+				input.setAttribute(attribute, '')
+				expect
+					.soft(readStyle(input, 'border-bottom-color'), `${look.name} ${attribute} edge`)
+					.toBe('rgba(0, 0, 0, 0)')
+				input.removeAttribute(attribute)
+			}
+		}
+		// Forced colors replace every color, so the dashed style alone tells a changed field apart.
+		await stageMedia({ forced: true })
+		const forced = render(changed)
+		teardown.add(() => forced.remove())
+		expect
+			.soft(
+				readStyle(
+					requireValue(forced.querySelector('[data-state="changed"]')),
+					'border-bottom-style',
+				),
+				'forced changed edge style',
+			)
+			.toBe('dashed')
+		expect
+			.soft(
+				readStyle(
+					requireValue(forced.querySelector('[data-state="saved"]')),
+					'border-bottom-style',
+				),
+				'forced rest edge style',
+			)
+			.toBe('solid')
 	})
 
 	it('S6 turns the summary chevron and opens exclusive native disclosures by keyboard with reduced motion', async () => {
@@ -1053,7 +1188,7 @@ describe('style additions in the published cascade', () => {
 		expect(readStyle(requireValue(fixture.querySelector('meter')), 'appearance')).toBe('auto')
 	})
 
-	it('S15 retains validation paint and N4 leaves disabled current controls at rest', async () => {
+	it('S15 retains validation paint over the changed mark and N4 leaves disabled current controls at rest', async () => {
 		await stageMedia({ motion: false })
 		teardown.add(() => releaseMedia())
 		for (const look of CONTRAST_LOOKS) {
@@ -1078,6 +1213,23 @@ describe('style additions in the published cascade', () => {
 					['color', 'background-color'].map((property) => readStyle(element, property)),
 				)
 				expect(current).toEqual(stock)
+			}
+			// A changed field that is also valid or invalid keeps Bootstrap's validation edge at rest.
+			const marked = renderContrastLook(
+				look,
+				'',
+				'<input class="form-control form-control-flush is-invalid" data-vn-changed aria-label="Changed invalid flush"><input class="form-control is-invalid" aria-label="Invalid stock field"><input class="form-control form-control-flush is-valid" data-vn-changed aria-label="Changed valid flush"><input class="form-control is-valid" aria-label="Valid stock field">',
+			)
+			teardown.add(() => marked.remove())
+			for (const state of ['is-invalid', 'is-valid']) {
+				const changed = requireValue(marked.querySelector(`.form-control-flush.${state}`))
+				const stock = requireValue(
+					marked.querySelector(`.form-control:not(.form-control-flush).${state}`),
+				)
+				for (const property of ['border-bottom-color', 'border-bottom-style'])
+					expect(readStyle(changed, property), `${look.name} changed ${state} ${property}`).toBe(
+						readStyle(stock, property),
+					)
 			}
 		}
 	})

@@ -1584,6 +1584,30 @@ export const CONTACT_SCHEMA = Object.freeze<FormSchema>({
 	],
 })
 
+/**
+ * Declares the saved berth reference and loading window the Flush controls reference marks when they change.
+ *
+ * @example
+ * ```ts
+ * BERTH_SCHEMA.fields[0]?.name // 'berth'
+ * ```
+ */
+export const BERTH_SCHEMA = Object.freeze<FormSchema>({
+	fields: [
+		{ control: 'text', name: 'berth', label: 'Berth reference', default: 'NP-14' },
+		{
+			control: 'select',
+			name: 'window',
+			label: 'Loading window',
+			default: 'morning',
+			choices: [
+				{ value: 'morning', label: 'Morning' },
+				{ value: 'afternoon', label: 'Afternoon' },
+			],
+		},
+	],
+})
+
 /** Words the contact field's refusals for the Form state reference. */
 export const CONTACT_MESSAGES = Object.freeze({
 	required: 'Enter an email address.',

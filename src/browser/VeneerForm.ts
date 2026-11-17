@@ -6,9 +6,10 @@ import type {
 	VeneerFormInterface,
 	VeneerFormOptions,
 } from './types.js'
+import { extractChanges } from '@orkestrel/form'
 import { createFormBinding, isFormControl } from '@orkestrel/form/browser'
 import { attempt } from '@orkestrel/contract'
-import { VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_FORM_DEFAULTS, VENEER_FORM_EVENTS } from './constants.js'
 import {
 	bindEventMap,
@@ -18,7 +19,7 @@ import {
 	restoreEngineProperties,
 } from './helpers.js'
 
-/** Presents a native form binding with Bootstrap feedback and unsaved departure protection. */
+/** Presents a native form binding with Bootstrap feedback, changed-control marks, and unsaved departure protection. */
 export class VeneerForm implements VeneerFormInterface {
 	readonly #element: HTMLFormElement
 	readonly #document: FormInterface
@@ -113,6 +114,9 @@ export class VeneerForm implements VeneerFormInterface {
 	#project(): void {
 		if (this.destroyed) return
 		const present = new Set<HTMLElement>()
+		// Each render reads the changed names afresh, so a control drawn since the last render takes its
+		// mark now, and a write that changes nothing is skipped.
+		const changes = extractChanges(this.#document.values, this.#document.baseline)
 		for (const control of this.#element.elements) {
 			if (!isFormControl(control) || this.#document.field(control.name) === undefined) continue
 			this.#paint(
@@ -124,6 +128,15 @@ export class VeneerForm implements VeneerFormInterface {
 				},
 				present,
 			)
+			const changed = changes.has(control.name)
+			if (control.hasAttribute(ATTRIBUTE_NAMES.veneer.form.changed) !== changed)
+				this.#projections = projectEngineProperty(
+					this.#projections,
+					control,
+					ATTRIBUTE_NAMES.veneer.form.changed,
+					changed ? '' : null,
+					'attribute',
+				)
 		}
 		for (const feedback of this.#options.binding?.feedback?.values() ?? []) {
 			const visible = Array.from(
@@ -183,7 +196,8 @@ export class VeneerForm implements VeneerFormInterface {
 		}
 	}
 
-	// Projects one class set onto each element and records it, so teardown restores authored classes.
+	// Projects one class set onto each element and records the element as present, so teardown restores
+	// authored classes, and a control's changed mark, projected beside it, lasts while it stays bound.
 	#paint(
 		elements: Iterable<HTMLElement>,
 		classes: Readonly<Record<string, boolean>>,
