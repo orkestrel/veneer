@@ -50,6 +50,14 @@ const PROGRESS_FORMS = [
 	'<div class="progress-stacked" data-state="stacked"><div class="progress w-50" role="progressbar" aria-label="Loaded" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar">50%</div></div></div>',
 	'<progress data-state="native" value="50" max="100" aria-label="Unloaded"></progress>',
 ].join('')
+// Labelled contextual bars, which the scope leaves to Bootstrap's paint: a `bg-KEY` utility sets the
+// fill alone, so the label keeps Bootstrap's bar ink.
+const CONTEXTUAL_BARS = ['success', 'danger']
+	.map(
+		(key) =>
+			`<div class="progress" role="progressbar" aria-label="Photos" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-${key} w-50" data-state="contextual">Photos</div></div>`,
+	)
+	.join('')
 const DARK_LOOKS = CONTRAST_LOOKS.filter(({ mode }) => mode === 'dark')
 const LIGHT_LOOKS = CONTRAST_LOOKS.filter(({ mode }) => mode === 'light')
 const REST = ['check', 'radio', 'switch']
@@ -215,14 +223,14 @@ describe('contrast modifiers', () => {
 	})
 
 	it.each(DARK_LOOKS)(
-		'fills a dark bar, stacked bar, and native progress at 3:1 on the track and labels a bar at 4.5:1, where the stock fill falls under 3:1, in $name',
+		'fills a dark bar, stacked bar, and native progress at 3:1 on the track and labels a bar at 4.5:1, where the stock fill falls under 3:1, and leaves a labelled contextual bar as Bootstrap paints it, in $name',
 		async (look) => {
 			for (const text of [bootstrap, styles, themes]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const scoped = renderContrastLook(look, PROGRESS, PROGRESS_FORMS)
-			const stock = renderContrastLook(look, '', PROGRESS_FORMS)
+			const scoped = renderContrastLook(look, PROGRESS, `${PROGRESS_FORMS}${CONTEXTUAL_BARS}`)
+			const stock = renderContrastLook(look, '', `${PROGRESS_FORMS}${CONTEXTUAL_BARS}`)
 			teardown.add(() => scoped.remove())
 			teardown.add(() => stock.remove())
 			// Each form's fill against its track and each bar's label against its fill, on both surfaces. A
@@ -246,7 +254,12 @@ describe('contrast modifiers', () => {
 						),
 					)
 				}
-				readings.push({ tracks, labels })
+				// Each contextual bar's label ink and fill, and its label's ratio on that fill.
+				const contextual = collectPlanted(root, 'contextual').map((bar) => ({
+					paint: `${readStyle(bar, 'color')} on ${readStyle(bar, 'background-color')}`,
+					ratio: Number(readContrast(bar).toFixed(2)),
+				}))
+				readings.push({ tracks, labels, contextual })
 			}
 			const [lifted, bootstrapPaint] = readings.map((reading) => requireValue(reading))
 			console.info(
@@ -256,6 +269,8 @@ describe('contrast modifiers', () => {
 					scoped: requireValue(lifted).tracks.map((ratio) => Number(ratio.toFixed(2))),
 					labels: requireValue(lifted).labels.map((ratio) => Number(ratio.toFixed(2))),
 					stock: requireValue(bootstrapPaint).tracks.map((ratio) => Number(ratio.toFixed(2))),
+					contextual: requireValue(lifted).contextual.map(({ ratio }) => ratio),
+					contextualStock: requireValue(bootstrapPaint).contextual.map(({ ratio }) => ratio),
 				}),
 			)
 			// Three forms on two surfaces, and two labelled bars on two surfaces.
@@ -267,6 +282,12 @@ describe('contrast modifiers', () => {
 				expect(ratio, `${look.name} label`).toBeGreaterThanOrEqual(4.5)
 			for (const ratio of requireValue(bootstrapPaint).tracks)
 				expect(ratio, `${look.name} stock fill`).toBeLessThan(3)
+			// A success and a danger bar on two surfaces keep their stock label ink on their stock fill.
+			expect(requireValue(lifted).contextual, `${look.name} contextual`).toHaveLength(4)
+			expect(
+				requireValue(lifted).contextual.map(({ paint }) => paint),
+				`${look.name} contextual`,
+			).toStrictEqual(requireValue(bootstrapPaint).contextual.map(({ paint }) => paint))
 		},
 	)
 

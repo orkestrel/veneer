@@ -167,8 +167,10 @@
 	// the primary text emphasis and a bar's label the body background. Light keeps Bootstrap's paint,
 	// and a light island under a dark root relights to it, as the meter fills do. The mode selectors
 	// sit in `:is()`, which the scope does not bound, so a dark root above the scope root reaches its
-	// bars. A contextual bar keeps its `bg-*` or `text-bg-*` utility, which is important. Under forced
-	// colors a native progress keeps its system-color fill.
+	// bars. A bar that carries a `bg-*` class keeps Bootstrap's paint: its utility sets the fill alone,
+	// as important, and the scope skips the bar, so the label keeps `--bs-progress-bar-color`. A
+	// `text-bg-*` bar's fill and ink are both important. Under forced colors a native progress keeps
+	// its system-color fill.
 	@scope (.contrast-progress:not(.contrast-none)) to (.contrast-none) {
 		// Each mode's selector, beside the bar's fill and label and the native fill it paints. The island
 		// restores Bootstrap's bar declarations and the native element's own, and its selector is the
@@ -193,7 +195,8 @@
 			@each $mode, $paint in $modes {
 				$selector: map.get($paint, 'selector');
 
-				.progress-bar#{$selector} {
+				// A class token that opens with `bg-` names a contextual fill.
+				.progress-bar:not([class^='bg-'], [class*=' bg-'])#{$selector} {
 					color: map.get($paint, 'label');
 					background-color: map.get($paint, 'fill');
 				}

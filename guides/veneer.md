@@ -5160,13 +5160,16 @@ labels its value in `--bs-body-bg`, and a native `progress` fills from `--bs-pri
 so the fill reads 3:1 or more on the track and the label 4.5:1 or more on the fill. Light keeps
 Bootstrap's paint, and a light island under a dark root relights to it, as the meter fills do. The
 partial writes each mode selector inside `:is()`, which the scope does not bound, so a dark root
-above the scope root reaches its bars. A contextual bar keeps its `bg-KEY` or `text-bg-KEY`
-utility, which is important and outranks the scope, and a meter needs nothing. Under forced colors a
+above the scope root reaches its bars. A bar that carries a `bg-KEY` class keeps Bootstrap's
+paint: the utility sets the fill alone, as important, so the scope skips such a bar and its label
+keeps `--bs-progress-bar-color`. A `text-bg-KEY` bar's fill and label ink are both important and
+outrank the scope. A meter needs nothing. Under forced colors a
 native `progress` keeps its system-color fill, because the scope paints only where colors are not
 forced. The class adds no token. The `CLASS_NAMES.veneer.modifiers.contrast.progress` leaf names
 the class. The
-`fills a dark bar, stacked bar, and native progress at 3:1 on the track and labels a bar at 4.5:1, where the stock fill falls under 3:1, in $name`
-case reads each form in the dark looks beside its stock twin, the
+`fills a dark bar, stacked bar, and native progress at 3:1 on the track and labels a bar at 4.5:1, where the stock fill falls under 3:1, and leaves a labelled contextual bar as Bootstrap paints it, in $name`
+case reads each form in the dark looks beside its stock twin, and a labelled `bg-success` and
+`bg-danger` bar beside theirs, the
 `keeps a bar, a stacked bar, and native progress as Bootstrap paints them in light, in $name` case
 reads the light looks, the
 `relights a light island under a dark root to Bootstrap's paint and stops at contrast-none, beside a lifted sibling, in $name`
@@ -5219,6 +5222,8 @@ Bootstrap's two looks, the
 case drives a real pointer and focus, the
 `reads each resting chevron and the inactive indicator at 3:1 in a nested opposite-mode island from the island's own emphasis, in $name`
 case reads the island, the
+`draws each chevron as an emphasis mask with no image and no filter, and the caption in the emphasis, on the page and in a nested opposite-mode island, in $name`
+case reads each control's filter, each icon's image, and the caption's ink, the
 `fills each chevron with a system color under forced colors, where it paints the emphasis away from them, in every look`
 case reads forced colors, the `exchanges the two chevrons under right to left, beside the left-to-right twin` case
 reads the exchange, and the

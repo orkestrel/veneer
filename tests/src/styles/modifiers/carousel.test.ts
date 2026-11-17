@@ -213,6 +213,59 @@ describe('carousel modifiers', () => {
 		},
 	)
 
+	it.each(CONTRAST_LOOKS)(
+		'draws each chevron as an emphasis mask with no image and no filter, and the caption in the emphasis, on the page and in a nested opposite-mode island, in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const island = look.mode === 'light' ? 'dark' : 'light'
+			const fixture = renderContrastLook(
+				look,
+				'',
+				`${CAROUSEL}<div data-bs-theme="${island}" class="bg-body p-2">${CAROUSEL}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			// Each carousel's control filters, icon images, and caption ink, named by where it sits.
+			const readings = Array.from(
+				fixture.querySelectorAll<HTMLElement>('.carousel'),
+				(carousel) => {
+					const where =
+						carousel.parentElement?.hasAttribute('data-bs-theme') === true ? 'island' : 'page'
+					return [
+						...Array.from(
+							carousel.querySelectorAll<HTMLElement>(CONTROLS),
+							(control) => `${where} filter ${readStyle(control, 'filter')}`,
+						),
+						...ICONS.map(
+							(selector) =>
+								`${where} image ${readStyle(requireValue(carousel.querySelector(selector)), 'background-image')}`,
+						),
+						...Array.from(
+							carousel.querySelectorAll<HTMLElement>('.carousel-caption'),
+							(caption) => {
+								const color = readStyle(caption, 'color')
+								return `${where} caption ${matchesColor(color, readToken(caption, '--bs-emphasis-color')) ? 'emphasis' : color}`
+							},
+						),
+					]
+				},
+			).flat()
+			// A page and an island carousel on each of two surfaces, each with two controls, two icons,
+			// and a caption.
+			expect(readings, `${look.name}`).toStrictEqual(
+				['page', 'island', 'page', 'island'].flatMap((where) => [
+					`${where} filter none`,
+					`${where} filter none`,
+					`${where} image none`,
+					`${where} image none`,
+					`${where} caption emphasis`,
+				]),
+			)
+		},
+	)
+
 	it('fills each chevron with a system color under forced colors, where it paints the emphasis away from them, in every look', async () => {
 		teardown.add(() => releaseMedia())
 		for (const text of [bootstrap, styles, themes]) {
