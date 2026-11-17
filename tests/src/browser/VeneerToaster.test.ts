@@ -1118,3 +1118,178 @@ it.each([
 		}
 	},
 )
+
+it.each([false, true])(
+	'hands focus off by the record made when the hide began after focus leaves for the body before hidden: pushed=%s',
+	async (pushed) => {
+		const toast =
+			'<div class="toast" data-bs-autohide="false"><div class="toast-body" data-vn-toast-text>Receipt</div><button type="button" data-bs-dismiss="toast">Close</button></div>'
+		const root = render(
+			`<button type="button">Origin</button><div data-vn-toaster>${pushed ? `<template data-vn-toast>${toast}</template>` : toast}</div>`,
+		)
+		const origin = requireValue(root.querySelector('button'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const plugin = createVeneerToasterPlugin()
+		const scope = createVeneer(root, { plugins: [plugin, createBootstrapToastPlugin()] })
+		const lifetime = new AbortController()
+		try {
+			const stack = requireValue(new VeneerRegistry(document).component(plugin, host))
+			const node = pushed
+				? requireValue(stack.push({ text: 'Receipt', silent: true }))
+				: requireValue(host.querySelector<HTMLElement>('.toast'))
+			const close = requireValue(node.querySelector('button'))
+			const controller = requireValue(stack.toasts.get(node))
+			await expect.poll(() => controller.phase).toBe('shown')
+			const departures = createRecorder<readonly [Element | null]>()
+			const readings = createRecorder<readonly [Element | null]>()
+			// Queued after the stack's own listener, this one sends focus to the body once the hide has
+			// begun, as a press on blank page space would, and the fade holds `hidden` until later.
+			host.addEventListener(
+				'hide.bs.toast',
+				() => {
+					departures.handler(document.activeElement)
+					if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+				},
+				{ signal: lifetime.signal, once: true },
+			)
+			host.addEventListener('release.vn.toaster', () => readings.handler(document.activeElement), {
+				signal: lifetime.signal,
+			})
+			await userEvent.click(origin)
+			await pressKeys('{Tab}')
+			expect(document.activeElement).toBe(close)
+			await pressKeys('{Enter}')
+			expect(departures.calls.map(([element]) => element === close)).toEqual([true])
+			expect(controller.phase).toBe('hiding')
+			expect(document.activeElement).toBe(document.body)
+			expect(readings.count).toBe(0)
+			await expect.poll(() => readings.count, { timeout: 3000 }).toBe(1)
+			expect(readings.calls.map(([element]) => element === origin)).toEqual([true])
+			await waitForFrame()
+			expect(document.activeElement).toBe(origin)
+		} finally {
+			lifetime.abort()
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each([false, true])(
+	'leaves the toast, focus, and the key alone for an Escape that is composing or already prevented: pushed=%s',
+	async (pushed) => {
+		const toast =
+			'<div class="toast" data-bs-animation="false" data-bs-autohide="false"><div class="toast-body" data-vn-toast-text>Receipt</div><button type="button" data-bs-dismiss="toast">Close</button></div>'
+		const root = render(
+			`<button type="button">Origin</button><div data-vn-toaster>${pushed ? `<template data-vn-toast>${toast}</template>` : toast}</div>`,
+		)
+		const origin = requireValue(root.querySelector('button'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const reached = createRecorder<readonly [boolean]>()
+		const lifetime = new AbortController()
+		root.addEventListener(
+			'keydown',
+			(event) => {
+				if (event.key === 'Escape') reached.handler(event.defaultPrevented)
+			},
+			{ signal: lifetime.signal },
+		)
+		const stack = createVeneerToaster(host)
+		try {
+			const node = pushed
+				? requireValue(stack.push({ text: 'Receipt', silent: true }))
+				: requireValue(host.querySelector<HTMLElement>('.toast'))
+			const close = requireValue(node.querySelector('button'))
+			const controller = requireValue(stack.toasts.get(node))
+			await userEvent.click(origin)
+			await pressKeys('{Tab}')
+			expect(document.activeElement).toBe(close)
+			// A real key cannot carry an input method's composition, so these keys are dispatched.
+			close.dispatchEvent(
+				new KeyboardEvent('keydown', {
+					key: 'Escape',
+					isComposing: true,
+					bubbles: true,
+					cancelable: true,
+				}),
+			)
+			expect(controller.visible).toBe(true)
+			expect(document.activeElement).toBe(close)
+			expect(reached.calls).toEqual([[false]])
+			close.addEventListener('keydown', (event) => event.preventDefault(), {
+				once: true,
+				signal: lifetime.signal,
+			})
+			close.dispatchEvent(
+				new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+			)
+			expect(controller.visible).toBe(true)
+			expect(document.activeElement).toBe(close)
+			expect(reached.calls).toEqual([[false], [true]])
+			// Control: the same dispatch with neither flag hides the toast, stops the key, and hands
+			// focus back to the origin.
+			close.dispatchEvent(
+				new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+			)
+			expect(stack.toasts.has(node)).toBe(false)
+			expect(document.activeElement).toBe(origin)
+			expect(reached.count).toBe(2)
+		} finally {
+			lifetime.abort()
+			stack.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each([false, true])(
+	'hands focus past a queued toast to the origin and releases before admitting it: pushed=%s',
+	async (pushed) => {
+		const toast =
+			'<div class="toast" data-bs-animation="false" data-bs-autohide="false"><div class="toast-body" data-vn-toast-text>Receipt</div><button type="button" data-bs-dismiss="toast">Close</button></div>'
+		const root = render(
+			`<button type="button">Origin</button><div data-vn-toaster>${pushed ? `<template data-vn-toast>${toast}</template>` : toast.repeat(2)}</div>`,
+		)
+		const origin = requireValue(root.querySelector('button'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const order = createRecorder<readonly [string]>()
+		const readings = createRecorder<readonly [Element | null]>()
+		const lifetime = new AbortController()
+		host.addEventListener('admit.vn.toaster', () => order.handler('admit'), {
+			signal: lifetime.signal,
+		})
+		host.addEventListener(
+			'release.vn.toaster',
+			() => {
+				order.handler('release')
+				readings.handler(document.activeElement)
+			},
+			{ signal: lifetime.signal },
+		)
+		const plugin = createVeneerToasterPlugin({ limit: 1 })
+		const scope = createVeneer(root, { plugins: [plugin, createBootstrapToastPlugin()] })
+		try {
+			const stack = requireValue(new VeneerRegistry(document).component(plugin, host))
+			const toasts = pushed
+				? Array.from({ length: 2 }, () =>
+						requireValue(stack.push({ text: 'Receipt', silent: true })),
+					)
+				: Array.from(host.querySelectorAll<HTMLElement>(':scope > .toast'))
+			const [first, second] = toasts.map((node) => requireValue(stack.toasts.get(node)))
+			expect([first?.visible, second?.visible]).toEqual([true, false])
+			await userEvent.click(origin)
+			await pressKeys('{Tab}')
+			expect(document.activeElement).toBe(requireValue(toasts[0]).querySelector('button'))
+			await pressKeys('{Enter}')
+			await waitForFrame()
+			expect(order.calls).toEqual([['admit'], ['release'], ['admit']])
+			expect(readings.calls.map(([element]) => element === origin)).toEqual([true])
+			expect(document.activeElement).toBe(origin)
+			expect(second?.visible).toBe(true)
+		} finally {
+			lifetime.abort()
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
