@@ -3958,25 +3958,39 @@ and registers it there, and the Dropdown keeps its own show, hide, placement, an
 takes one `contextmenu` listener. A secondary click, the Menu key, or Shift+F10 on a target cancels
 the browser's own menu and opens the Dropdown anchored on its toggle, where the toggle's own press
 places it; F10 alone opens nothing. A disabled toggle leaves the browser's own menu. The origin is
-the element inside the target that held focus at the request, or else the target. Chromium reports
+the element inside the target that held focus at the request, or else the target. A target that
+holds the toggle or the menu also hears requests from inside them, and such a request keeps the
+open menu's origin, as the
+`keeps the session origin when a target that holds its toggle and menu is invoked again from inside the open menu`
+case reads. Chromium reports
 a key request with `button` −1 and a secondary click with `button` 2. After a key request focus
 moves to the first enabled item; after a secondary click it stays on the toggle, where the Dropdown
 put it. A request from another target while the menu is open moves the origin. A prevented
 `show.bs.dropdown` opens nothing, moves no focus, and starts no return.
 
 After the menu hides, focus still inside it moves to the origin, so an activated item returns focus
-there. Until the next key press or pointer press on the window, read in capture, the toggle's
-`focus` event moves focus on to the origin in the same dispatch, so the Dropdown's Escape route and
-`returnFocus`, which focus the toggle, land on the origin. An outside click keeps the focus it
-gave, and a later Tab onto the toggle stays there. An origin that is disconnected or cannot take
-focus leaves focus on the toggle. A secondary click leaves focus on the toggle, so an Escape pressed
-there keeps it there. `destroy` removes every listener and destroys only a Dropdown the menu
-constructed. The
+there. An Escape that closes the menu while the toggle holds focus moves focus to the origin as
+well, whatever opened the menu: the menu reads the key press at the window's capture phase and
+moves focus while that keydown is still dispatching. Until the next key press or pointer press on
+the window, read in capture, the toggle's `focus` event moves focus on to the origin in the same
+dispatch, so the Dropdown's Escape route and `returnFocus`, which focus the toggle, land on the
+origin. A click on the toggle that closes the menu, an outside click, a script's `hide()`, and a
+Tab that closes it keep the focus they gave, and a later Tab onto the toggle stays there. An
+origin that is disconnected or cannot take focus leaves focus on the toggle. A secondary click
+leaves focus on the toggle, and an Escape pressed there returns it to the origin. A script's
+`show()` after an earlier session ends that session's return, so the toggle keeps its focus.
+`destroy` removes every listener and destroys only a Dropdown the menu constructed. The
 `opens once on a secondary click, the Menu key, and Shift+F10, anchored on its toggle, and stays closed on F10 alone`,
 `focuses the first enabled item after a keyboard invocation and leaves a pointer invocation on its toggle`,
 `returns focus to the origin on Escape within the toggle's own focus dispatch`,
+`returns focus to the origin when Escape closes the menu from its toggle after a secondary click or a Shift+Tab`,
 `returns focus to the origin after an item activates by Enter and by a click`,
+`returns focus to the origin through a Dropdown built with returnFocus on Escape and on an item that takes no focus`,
+`keeps focus on its toggle when a click on the toggle closes the open menu, whichever input opened it`,
+`keeps focus on its toggle through a press on the toggle after an item returned focus to the origin`,
+`opens without moving focus to an earlier origin when a script shows its Dropdown`,
 `steals no focus on an outside click and keeps a later Tab on its toggle`,
+`leaves focus on its toggle when the origin is disconnected or cannot take focus`,
 `leaves the native menu to a disabled toggle`,
 `moves no focus and starts no session when a listener prevents its show`, and
 `removes every listener on destroy` cases pin the requests and the focus return. See the
@@ -7658,7 +7672,7 @@ The following specimens exercise the native modules:
 | Acknowledged form edits | The Dispatch preferences form, composed through `createVeneerForm()` in `app/browser/Reference.ts`                                                                                                                                                                | The session-only specimen acknowledges a Form receipt on Save and restores its baseline on Reset, and holds both disabled while the form is clean. Settings demonstrates actual device persistence; submitting alone never acknowledges a save.                                                                                                                                                                                                               |
 | Table column sort       | The Dispatch table, composed through `createVeneerTable()` in `app/browser/Reference.ts`                                                                                                                                                                          | Header buttons cycle ascending, descending, and store order. The polite Dispatch sort status output names the column and direction, or reads Unsorted.                                                                                                                                                                                                                                                                                                        |
 | Command palette         | The Actions button and its palette, composed through `createVeneerPalettePlugin()` in `app/browser/Reference.ts`, with no shortcut                                                                                                                                | Enter, a click, or a tap closes the palette and runs the option: Copy the dispatch note copies the note and the polite Action status output reads `Copied`; Full screen toggles the preview, which holds the palette, and the output reads Fullscreen or Windowed; Go to Sortable list follows its link.                                                                                                                                                      |
-| Context menu            | The manifest card and its Actions toggle in the Dropdowns section, booted by `createVeneerMenuPlugin()` in `app/browser/Reference.ts` from the toggle's `data-vn-menu` and `data-vn-context`                                                                      | A secondary click, the Menu key, or Shift+F10 on the card opens the Actions menu below its toggle; Escape from an item, or an action, returns focus to the card.                                                                                                                                                                                                                                                                                              |
+| Context menu            | The manifest card and its Actions toggle in the Dropdowns section, booted by `createVeneerMenuPlugin()` in `app/browser/Reference.ts` from the toggle's `data-vn-menu` and `data-vn-context`                                                                      | A secondary click, the Menu key, or Shift+F10 on the card opens the Actions menu below its toggle; Escape or an action returns focus to the card.                                                                                                                                                                                                                                                                                                             |
 | Splitter                | The three separators, booted by `createVeneerSplitterPlugin()` in `app/browser/Reference.ts` from each host's `data-vn-*` options                                                                                                                                 | Arrows, Home, End, Enter, and a drag resize or collapse the side-by-side panes, and the Last splitter event output reads each event; the stacked pair keeps its own bounds and step, and the disabled separator refuses every key.                                                                                                                                                                                                                            |
 | File drop               | The Add files here input and its drop area, composed through `createVeneerIntakePlugin()` in `app/browser/Reference.ts` with the Files limits, and the Attachments form, composed through `createVeneerAttachPlugin()` there with `data-vn-limit="5"` on its host | The polite Intake status output counts the accepted files and names the picker or the drop; Accepted files lists each name, kind, and size, and Refused files gives each refused file its reason. In the Attachments form, the polite Attachment status output counts the attached files and words each refusal, Submit names the files the form's own data sends, and Reset arms on its first press while a file is attached and clears the list on Confirm. |
 

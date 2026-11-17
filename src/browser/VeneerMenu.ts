@@ -14,7 +14,7 @@ import {
 	resolveCollaborator,
 	returnFocus,
 } from './helpers.js'
-import { isBrowserElement, isRealmMouseEvent } from './validators.js'
+import { isBrowserElement, isRealmKeyboardEvent, isRealmMouseEvent } from './validators.js'
 import { BootstrapDropdown } from './bootstrap/BootstrapDropdown.js'
 
 /**
@@ -31,6 +31,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 	#owned: boolean
 	#lifetime = new AbortController()
 	#origin: HTMLElement | undefined
+	#escape: KeyboardEvent | undefined
 
 	/**
 	 * Resolves the targets, borrows or constructs the toggle's Dropdown, and listens for each target's context menu.
@@ -89,7 +90,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 				settings,
 			)
 			element.addEventListener('focus', () => this.#forward(), settings)
-			realm.addEventListener('keydown', () => this.#clear(), capture)
+			realm.addEventListener('keydown', (event) => this.#press(event), capture)
 			realm.addEventListener('pointerdown', () => this.#clear(), capture)
 			for (const target of new Set(resolved.context ?? []))
 				target.addEventListener('contextmenu', (event) => this.#invoke(event, target), settings)
@@ -119,6 +120,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 			() => this.#lifetime.abort(),
 			() => {
 				this.#origin = undefined
+				this.#escape = undefined
 			},
 			() => {
 				if (this.#owned && !this.#dropdown.destroyed) this.#dropdown.destroy()
@@ -130,13 +132,20 @@ export class VeneerMenu implements VeneerMenuInterface {
 	// An open menu holds the session's origin; a closed menu with an origin is the armed forward.
 	#invoke(event: Event, target: HTMLElement): void {
 		const dropdown = this.#dropdown
-		if (this.destroyed || dropdown.destroyed || isDisabled(this.#element)) return
+		const menu = dropdown.menu
+		if (this.destroyed || dropdown.destroyed || !menu || isDisabled(this.#element)) return
 		const focused = this.#element.ownerDocument.activeElement
-		const origin = isBrowserElement(focused) && target.contains(focused) ? focused : target
+		// A target that holds the toggle or the menu reports requests from inside them; those keep the open session's origin.
+		const owned =
+			isBrowserElement(focused) && (menu.contains(focused) || this.#element.contains(focused))
+		const origin = owned
+			? ((dropdown.visible ? this.#origin : undefined) ?? target)
+			: isBrowserElement(focused) && target.contains(focused)
+				? focused
+				: target
 		event.preventDefault()
 		dropdown.show()
-		const menu = dropdown.menu
-		if (this.destroyed || dropdown.destroyed || !dropdown.visible || !menu) return
+		if (this.destroyed || dropdown.destroyed || !dropdown.visible) return
 		this.#origin = origin
 		// The platform reports a keyboard request with button -1 and a secondary click with button 2.
 		if (isRealmMouseEvent(event) && event.button === -1)
@@ -153,6 +162,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 	#restore(event: Event): void {
 		const origin = this.#origin
 		const menu = this.#dropdown.menu
+		const escape = this.#escape
 		const focused = this.#element.ownerDocument.activeElement
 		if (
 			this.destroyed ||
@@ -160,11 +170,18 @@ export class VeneerMenu implements VeneerMenuInterface {
 			origin === undefined ||
 			this.#dropdown.visible ||
 			!menu ||
-			focused === null ||
-			!menu.contains(focused)
+			focused === null
 		)
 			return
-		returnFocus(menu, origin, { fallback: [this.#element] })
+		if (menu.contains(focused)) returnFocus(menu, origin, { fallback: [this.#element] })
+		// An Escape whose keydown is still dispatching closed the menu from its toggle.
+		else if (focused === this.#element && escape !== undefined && escape.eventPhase !== escape.NONE)
+			returnFocus(this.#element, origin)
+	}
+
+	#press(event: Event): void {
+		this.#escape = isRealmKeyboardEvent(event) && event.key === 'Escape' ? event : undefined
+		this.#clear()
 	}
 
 	#clear(): void {

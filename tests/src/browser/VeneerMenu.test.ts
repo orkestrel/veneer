@@ -22,7 +22,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { countCDPListeners, readCDPField, readEventListeners } from '../../setupBrowser.js'
 
-// The Outside button precedes the toggle, so a Tab from it lands on the toggle.
+// The Outside button precedes the toggle, so a Tab from it lands on the toggle. Copy link has no
+// href, so a press on it takes no focus.
 const MARKUP = `<div class="p-4">
 	<button type="button" id="menu-outside" class="btn btn-link">Outside</button>
 	<div class="dropdown d-inline-block">
@@ -31,6 +32,7 @@ const MARKUP = `<div class="p-4">
 			<li><button type="button" id="menu-restore" class="dropdown-item" disabled>Restore</button></li>
 			<li><button type="button" id="menu-open" class="dropdown-item">Open</button></li>
 			<li><button type="button" id="menu-rename" class="dropdown-item">Rename</button></li>
+			<li><a id="menu-copy" class="dropdown-item">Copy link</a></li>
 		</ul>
 	</div>
 	<div id="menu-file" class="card mt-5 p-3" style="width:240px" tabindex="0" aria-label="report.pdf"><button type="button" id="menu-share" class="btn btn-sm btn-link align-self-start">Share</button>report.pdf</div>
@@ -502,6 +504,7 @@ describe('Menu', () => {
 		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
 		const file = requireValue(root.querySelector<HTMLElement>('#menu-file'))
 		const share = requireValue(root.querySelector<HTMLElement>('#menu-share'))
+		const folder = requireValue(root.querySelector<HTMLElement>('#menu-folder'))
 		const scope = createVeneer(root, {
 			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
 		})
@@ -517,13 +520,207 @@ describe('Menu', () => {
 			file.removeAttribute('tabindex')
 			await pressKeys('{Escape}')
 			readings.handler('unfocusable', document.activeElement?.id ?? '')
+			await userEvent.click(folder, { button: 'right' })
+			folder.removeAttribute('tabindex')
+			await pressKeys('{Escape}')
+			readings.handler('unfocusable after a secondary click', document.activeElement?.id ?? '')
 			expect(readings.calls).toEqual([
 				['disconnected', 'menu-toggle'],
 				['unfocusable', 'menu-toggle'],
+				['unfocusable after a secondary click', 'menu-toggle'],
 			])
 			expect(toggle.getAttribute('aria-expanded')).toBe('false')
 		} finally {
 			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns focus to the origin when Escape closes the menu from its toggle after a secondary click or a Shift+Tab', async () => {
+		const root = render(MARKUP)
+		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
+		const share = requireValue(root.querySelector<HTMLElement>('#menu-share'))
+		const folder = requireValue(root.querySelector<HTMLElement>('#menu-folder'))
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+		})
+		const readings = createRecorder<[string, string, string]>()
+		try {
+			await userEvent.click(folder, { button: 'right' })
+			const opened = document.activeElement?.id ?? ''
+			await pressKeys('{Escape}')
+			readings.handler('secondary click', opened, document.activeElement?.id ?? '')
+			share.focus()
+			await pressKeys('{ContextMenu}')
+			await pressKeys('{Shift>}{Tab}{/Shift}')
+			const back = document.activeElement?.id ?? ''
+			await pressKeys('{Escape}')
+			readings.handler('Menu key then Shift+Tab', back, document.activeElement?.id ?? '')
+			expect(readings.calls).toEqual([
+				['secondary click', 'menu-toggle', 'menu-folder'],
+				['Menu key then Shift+Tab', 'menu-toggle', 'menu-share'],
+			])
+			expect(toggle.getAttribute('aria-expanded')).toBe('false')
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps focus on its toggle when a click on the toggle closes the open menu, whichever input opened it', async () => {
+		const root = render(MARKUP)
+		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
+		const share = requireValue(root.querySelector<HTMLElement>('#menu-share'))
+		const folder = requireValue(root.querySelector<HTMLElement>('#menu-folder'))
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+		})
+		const readings = createRecorder<[string, boolean, string]>()
+		try {
+			const menu = requireValue(
+				new VeneerRegistry(document).component(createVeneerMenuPlugin(), toggle),
+			)
+			share.focus()
+			await pressKeys('{ContextMenu}')
+			await userEvent.click(toggle)
+			readings.handler('Menu key', menu.dropdown.visible, document.activeElement?.id ?? '')
+			await userEvent.click(folder, { button: 'right' })
+			await userEvent.click(toggle)
+			readings.handler('secondary click', menu.dropdown.visible, document.activeElement?.id ?? '')
+			expect(readings.calls).toEqual([
+				['Menu key', false, 'menu-toggle'],
+				['secondary click', false, 'menu-toggle'],
+			])
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps focus on its toggle through a press on the toggle after an item returned focus to the origin', async () => {
+		const root = render(MARKUP)
+		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
+		const share = requireValue(root.querySelector<HTMLElement>('#menu-share'))
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+		})
+		const focused = createRecorder<[string]>()
+		const controller = new AbortController()
+		try {
+			const menu = requireValue(
+				new VeneerRegistry(document).component(createVeneerMenuPlugin(), toggle),
+			)
+			share.focus()
+			await pressKeys('{ContextMenu}')
+			await pressKeys('{Enter}')
+			expect(document.activeElement).toBe(share)
+			document.addEventListener(
+				'focusin',
+				(event) => focused.handler(event.target instanceof Element ? event.target.id : ''),
+				{ signal: controller.signal },
+			)
+			await userEvent.click(toggle)
+			expect(focused.calls).toEqual([['menu-toggle']])
+			expect(menu.dropdown.visible).toBe(true)
+			expect(document.activeElement).toBe(toggle)
+		} finally {
+			controller.abort()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('opens without moving focus to an earlier origin when a script shows its Dropdown', async () => {
+		const root = render(MARKUP)
+		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
+		const share = requireValue(root.querySelector<HTMLElement>('#menu-share'))
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+		})
+		try {
+			const menu = requireValue(
+				new VeneerRegistry(document).component(createVeneerMenuPlugin(), toggle),
+			)
+			share.focus()
+			await pressKeys('{ContextMenu}')
+			await pressKeys('{Enter}')
+			expect(document.activeElement).toBe(share)
+			menu.dropdown.show()
+			expect(menu.dropdown.visible).toBe(true)
+			expect(document.activeElement).toBe(toggle)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps the session origin when a target that holds its toggle and menu is invoked again from inside the open menu', async () => {
+		const root = render(MARKUP)
+		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
+		const share = requireValue(root.querySelector<HTMLElement>('#menu-share'))
+		const rename = requireValue(root.querySelector<HTMLElement>('#menu-rename'))
+		toggle.removeAttribute(ATTRIBUTE_NAMES.veneer.menu.context)
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin({ context: [root] })],
+		})
+		const shows = createRecorder<[Event]>()
+		const readings = createRecorder<[string, number, string]>()
+		const controller = new AbortController()
+		try {
+			toggle.addEventListener('show.bs.dropdown', shows.handler, { signal: controller.signal })
+			share.focus()
+			await pressKeys('{ContextMenu}')
+			await pressKeys('{ContextMenu}')
+			await pressKeys('{Escape}')
+			readings.handler('Menu key from an item', shows.count, document.activeElement?.id ?? '')
+			shows.clear()
+			share.focus()
+			await pressKeys('{ContextMenu}')
+			await userEvent.click(rename, { button: 'right' })
+			await pressKeys('{Escape}')
+			readings.handler('secondary click on an item', shows.count, document.activeElement?.id ?? '')
+			expect(readings.calls).toEqual([
+				['Menu key from an item', 1, 'menu-share'],
+				['secondary click on an item', 1, 'menu-share'],
+			])
+		} finally {
+			controller.abort()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns focus to the origin through a Dropdown built with returnFocus on Escape and on an item that takes no focus', async () => {
+		const root = render(MARKUP)
+		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
+		const share = requireValue(root.querySelector<HTMLElement>('#menu-share'))
+		const copy = requireValue(root.querySelector<HTMLElement>('#menu-copy'))
+		const dropdown = createBootstrapDropdown(toggle, { returnFocus: true })
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+		})
+		const readings = createRecorder<[string, string]>()
+		try {
+			const menu = requireValue(
+				new VeneerRegistry(document).component(createVeneerMenuPlugin(), toggle),
+			)
+			expect(menu.dropdown).toBe(dropdown)
+			share.focus()
+			await pressKeys('{ContextMenu}')
+			await pressKeys('{Escape}')
+			readings.handler('Escape', document.activeElement?.id ?? '')
+			share.focus()
+			await pressKeys('{ContextMenu}')
+			await userEvent.click(copy)
+			readings.handler('Copy link', document.activeElement?.id ?? '')
+			expect(readings.calls).toEqual([
+				['Escape', 'menu-share'],
+				['Copy link', 'menu-share'],
+			])
+			expect(dropdown.visible).toBe(false)
+		} finally {
+			scope.destroy()
+			dropdown.destroy()
 			root.remove()
 		}
 	})

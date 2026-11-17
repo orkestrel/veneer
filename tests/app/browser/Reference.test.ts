@@ -779,6 +779,11 @@ describe('Reference', () => {
 			document.activeElement?.textContent?.trim() ?? '',
 		])
 		await pressKeys('{Escape}')
+		readings.push([
+			'Escape after the secondary click',
+			toggle.getAttribute('aria-expanded'),
+			document.activeElement?.textContent?.trim() ?? '',
+		])
 		await userEvent.click(card)
 		await pressKeys('{Shift>}{F10}{/Shift}')
 		readings.push([
@@ -806,6 +811,7 @@ describe('Reference', () => {
 		])
 		expect(readings).toStrictEqual([
 			['secondary click', 'true', 'Actions for manifest.pdf'],
+			['Escape after the secondary click', 'false', 'manifest.pdf'],
 			['Shift+F10', 'true', 'Open manifest'],
 			['Escape', 'false', 'manifest.pdf'],
 			['Menu key', 'true', 'Open manifest'],
