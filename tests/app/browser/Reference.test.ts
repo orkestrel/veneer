@@ -33,6 +33,9 @@ import {
 	matchesColor,
 	mount,
 	pressKeys,
+	parseColor,
+	parseCSSColor,
+	readColorContrast,
 	readContrast,
 	readName,
 	readPerception,
@@ -83,6 +86,7 @@ import {
 	hasBoxes,
 	readActiveMarks,
 	readCellWidths,
+	readDisabledContrast,
 	readDisabledStates,
 	readDismissNames,
 	readDismissStates,
@@ -2643,4 +2647,171 @@ describe('reference foundations', () => {
 			bare.remove()
 		}
 	})
+})
+
+describe('Wave 1 specimens', () => {
+	it('fills each plain placeholder of the Placeholders specimen in the text color under forced colors and keeps each bg-KEY placeholder its utility color, in light and dark', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Placeholders')
+		const marks = Array.from(
+			requireValue(document.getElementById('placeholders')).querySelectorAll('.placeholder'),
+		)
+		const keyed = marks.filter((mark) => [...mark.classList].some((name) => name.startsWith('bg-')))
+		// The loading button's placeholder is a `.btn.disabled` that the shell's `contrast-disabled` scope
+		// fills with the secondary background, and it stays out of this reading: it is a finding, not a
+		// plain placeholder this proof can hold.
+		const plain = marks.filter((mark) => !keyed.includes(mark) && !mark.matches('.btn'))
+		expect(
+			keyed.map((mark) => [...mark.classList].filter((name) => name.startsWith('bg-')).join()),
+		).toEqual(['bg-primary', 'bg-success', 'bg-warning', 'bg-secondary'])
+		expect(plain.length).toBeGreaterThan(10)
+		for (const theme of ['light', 'dark']) {
+			await applyTheme(theme)
+			const rest = keyed.map((mark) => readStyle(mark, 'background-color'))
+			// Each plain fill reads whether it is the text color, beside the placeholder's own color
+			// adjustment. Control: at rest none is, so the forced reading is a change.
+			expect(
+				plain.map((mark) => [
+					matchesColor(
+						requireValue(parseColor(readStyle(mark, 'background-color'))),
+						requireValue(parseCSSColor('CanvasText', mark)),
+					),
+					readStyle(mark, 'forced-color-adjust'),
+				]),
+				`${theme}`,
+			).toEqual(plain.map(() => [false, 'auto']))
+			await stageMedia({ forced: true })
+			try {
+				expect(
+					plain.map((mark) => [
+						matchesColor(
+							requireValue(parseColor(readStyle(mark, 'background-color'))),
+							requireValue(parseCSSColor('CanvasText', mark)),
+						),
+						readStyle(mark, 'forced-color-adjust'),
+					]),
+					`${theme}`,
+				).toEqual(plain.map(() => [true, 'none']))
+				// A `bg-KEY` placeholder keeps its utility color, and its fill stays a fill that the surface
+				// does not repaint.
+				expect(
+					keyed.map((mark) => readStyle(mark, 'background-color')),
+					`${theme}`,
+				).toEqual(rest)
+				expect(
+					keyed.map((mark) =>
+						Number.isFinite(
+							readColorContrast(
+								requireValue(mark.parentElement),
+								readStyle(mark, 'background-color'),
+							),
+						),
+					),
+					`${theme}`,
+				).toEqual(keyed.map(() => true))
+			} finally {
+				await releaseMedia()
+			}
+		}
+	}, 120_000)
+
+	it('fills each growing spinner of the Spinners specimen in the text color under forced colors, in light and dark', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Spinners')
+		const figure = requireValue(document.getElementById('spinners-grow-title')?.closest('figure'))
+		const marks = Array.from(figure.querySelectorAll('.spinner-grow'))
+		expect(
+			marks.map((mark) => [...mark.classList].filter((name) => name.startsWith('text-')).join()),
+		).toEqual([
+			'text-primary',
+			'text-secondary',
+			'text-success',
+			'text-danger',
+			'text-warning',
+			'text-info',
+			'text-body-secondary',
+		])
+		for (const theme of ['light', 'dark']) {
+			await applyTheme(theme)
+			// Each fill reads whether it is the text color, beside the spinner's own color adjustment.
+			// Control: at rest none is, so the forced reading is a change.
+			expect(
+				marks.map((mark) => [
+					matchesColor(
+						requireValue(parseColor(readStyle(mark, 'background-color'))),
+						requireValue(parseCSSColor('CanvasText', mark)),
+					),
+					readStyle(mark, 'forced-color-adjust'),
+				]),
+				`${theme}`,
+			).toEqual(marks.map(() => [false, 'auto']))
+			await stageMedia({ forced: true })
+			try {
+				expect(
+					marks.map((mark) => [
+						matchesColor(
+							requireValue(parseColor(readStyle(mark, 'background-color'))),
+							requireValue(parseCSSColor('CanvasText', mark)),
+						),
+						readStyle(mark, 'forced-color-adjust'),
+					]),
+					`${theme}`,
+				).toEqual(marks.map(() => [true, 'none']))
+			} finally {
+				await releaseMedia()
+			}
+		}
+	}, 120_000)
+
+	it('reads both Button states specimen buttons at 4.5:1 or more with no dimming in light and dark, where the same buttons outside the contrast-disabled scope read dimmed', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Button states')
+		const section = requireValue(document.getElementById('button-states'))
+		const buttons = Array.from(section.querySelectorAll('button[aria-disabled="true"]'))
+		expect(buttons.map((button) => button.textContent.trim())).toEqual([
+			'Save route',
+			'Export route',
+		])
+		// The twin is the same figure outside the shell, where no `contrast-disabled` scope reaches it.
+		const fixture = render('<div></div>')
+		try {
+			const twin = requireValue(section.querySelector('figure')).cloneNode(true)
+			if (!(twin instanceof HTMLElement)) throw new TypeError('The figure is not an HTML element')
+			for (const node of twin.querySelectorAll('[id]')) node.removeAttribute('id')
+			twin.removeAttribute('id')
+			requireValue(fixture.firstElementChild).append(twin)
+			const twins = Array.from(twin.querySelectorAll('button[aria-disabled="true"]'))
+			expect(twins).toHaveLength(2)
+			for (const theme of ['light', 'dark']) {
+				await applyTheme(theme)
+				expect(
+					buttons.map((button) => [readOpacityChain(button), readDisabledContrast(button) >= 4.5]),
+					`${theme}`,
+				).toEqual([
+					[1, true],
+					[1, true],
+				])
+				// Control: outside the scope Bootstrap dims each button, and the outline button's dimmed text
+				// reads under 4.5:1 against the page.
+				expect(
+					twins.map((button) => readOpacityChain(button) < 1),
+					`${theme}`,
+				).toEqual([true, true])
+				const outline = requireValue(twins[1])
+				expect(
+					readColorContrast(requireValue(outline.parentElement), readStyle(outline, 'color'), {
+						opacity: readOpacityChain(outline),
+					}),
+					`${theme}`,
+				).toBeLessThan(4.5)
+			}
+			// The shell's scope reaches the specimen and never the twin, so the two readings differ by it.
+			expect(
+				buttons.map((button) => button.closest('.contrast-disabled:not(.contrast-none)') !== null),
+			).toEqual([true, true])
+			expect(twins.map((button) => button.closest('.contrast-disabled'))).toEqual([null, null])
+		} finally {
+			fixture.remove()
+		}
+	}, 120_000)
 })
