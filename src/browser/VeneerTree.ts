@@ -131,14 +131,27 @@ export class VeneerTree implements VeneerTreeInterface {
 		const prior = previous.find(({ node }) => node === this.#active)
 		const focused = this.#element.contains(this.#element.ownerDocument.activeElement)
 		this.#entries = entries
+		const captured = this.#captured
+		const matched =
+			captured === undefined ? [] : entries.filter(({ node }) => this.#matches(node, this.#query))
+		// Current rows replace the lineage of rows that moved; removed rows keep their last lineage.
+		const lineage = this.#lineage([...previous, ...entries])
+		// A holder is a branch that holds a match; the filter shows matches and their holders.
+		const holders = new Set(matched.flatMap(({ node }) => lineage.get(node) ?? []))
+		const shown = new Set([...holders, ...matched.map(({ node }) => node)])
 		const groups = new Map<HTMLElement | undefined, readonly VeneerTreeEntry[]>()
 		for (const entry of entries)
 			groups.set(entry.parent, [...(groups.get(entry.parent) ?? []), entry])
 		for (const siblings of groups.values()) {
-			for (const [index, { node, level }] of siblings.entries()) {
+			// Under a filter, a shown row's position and set size count only the siblings it shows.
+			const members =
+				captured === undefined ? siblings : siblings.filter(({ node }) => shown.has(node))
+			for (const [index, entry] of siblings.entries()) {
+				const { node, level } = entry
+				const rank = members.indexOf(entry)
 				this.#set(node, 'aria-level', String(level))
-				this.#set(node, 'aria-setsize', String(siblings.length))
-				this.#set(node, 'aria-posinset', String(index + 1))
+				this.#set(node, 'aria-setsize', String(rank === -1 ? siblings.length : members.length))
+				this.#set(node, 'aria-posinset', String(rank === -1 ? index + 1 : rank + 1))
 				if (groups.has(node) || node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.lazy))
 					this.#set(
 						node,
@@ -148,13 +161,6 @@ export class VeneerTree implements VeneerTreeInterface {
 				else this.#set(node, 'aria-expanded', null)
 			}
 		}
-		const captured = this.#captured
-		const matched =
-			captured === undefined ? [] : entries.filter(({ node }) => this.#matches(node, this.#query))
-		// Current rows replace the lineage of rows that moved; removed rows keep their last lineage.
-		const lineage = this.#lineage([...previous, ...entries])
-		// A holder is a branch that holds a match; the filter shows matches and their holders.
-		const holders = new Set(matched.flatMap(({ node }) => lineage.get(node) ?? []))
 		if (open && captured !== undefined)
 			for (const { node } of entries) {
 				if (!node.hasAttribute('aria-expanded')) continue
@@ -165,7 +171,6 @@ export class VeneerTree implements VeneerTreeInterface {
 					holders.has(node) || captured.get(node) === true ? 'true' : 'false',
 				)
 			}
-		const shown = new Set([...holders, ...matched.map(({ node }) => node)])
 		for (const { node, parent } of entries) {
 			const hidden =
 				(parent !== undefined &&

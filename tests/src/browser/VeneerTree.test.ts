@@ -892,6 +892,75 @@ describe('Tree', () => {
 		}
 	})
 
+	it('reveals a row without moving focus or the tab stop while focus sits on a row that does not hold the stop', () => {
+		const { host, nodes } = renderTreeFixture()
+		const projects = requireValue(nodes[0])
+		const brief = requireValue(nodes[2])
+		const ports = requireValue(nodes[4])
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+		)
+		try {
+			tree.filter('gda')
+			expect(tree.activate(ports)).toBe(true)
+			// The clear returns the stop to Projects, which held it before the filter, and leaves focus
+			// on Ports.
+			tree.filter('')
+			expect(tree.active).toBe(projects)
+			expect(document.activeElement).toBe(ports)
+			expect(tree.reveal(brief)).toBe(true)
+			expect(document.activeElement).toBe(ports)
+			expect(tree.active).toBe(projects)
+			expect([...host.querySelectorAll('[tabindex="0"]')]).toEqual([projects])
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('counts position and set size over the siblings a filter shows and over every sibling after the clear', () => {
+		const { host, nodes } = renderTreeFixture()
+		const rows = [0, 3, 6].map((index) => requireValue(nodes[index]))
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+		)
+		try {
+			// Projects, Reports, and Archive read their places among every sibling before a filter.
+			const full = [
+				['1', '3'],
+				['2', '2'],
+				['3', '3'],
+			]
+			expect(
+				rows.map((row) => [row.getAttribute('aria-posinset'), row.getAttribute('aria-setsize')]),
+			).toEqual(full)
+			tree.filter('archive')
+			expect([
+				requireValue(nodes[6]).getAttribute('aria-posinset'),
+				requireValue(nodes[6]).getAttribute('aria-setsize'),
+			]).toEqual(['1', '1'])
+			// Projects shows as the holder of Reports, and Baltic, which holds no match, does not count.
+			tree.filter('reports')
+			expect(
+				rows
+					.slice(0, 2)
+					.map((row) => [row.getAttribute('aria-posinset'), row.getAttribute('aria-setsize')]),
+			).toEqual([
+				['1', '1'],
+				['1', '1'],
+			])
+			tree.filter('')
+			expect(
+				rows.map((row) => [row.getAttribute('aria-posinset'), row.getAttribute('aria-setsize')]),
+			).toEqual(full)
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
 	it('leaves no tab stop and moves no focus when a typed filter matches nothing', async () => {
 		const { host, nodes } = renderTreeFixture()
 		const projects = requireValue(nodes[0])
@@ -998,9 +1067,12 @@ describe('Tree', () => {
 			records.setAttribute('aria-level', '1')
 			records.textContent = 'Records'
 			host.append(records)
-			await waitForCondition(
-				'the observer reconciles the appended row',
-				() => records.getAttribute('aria-posinset') === '4',
+			await waitForCondition('the observer reconciles the appended row', () =>
+				records.hasAttribute('aria-posinset'),
+			)
+			// Records follows Projects, the holder of Reports, among the roots the filter shows.
+			expect([records.getAttribute('aria-posinset'), records.getAttribute('aria-setsize')]).toEqual(
+				['2', '2'],
 			)
 			tree.filter('')
 			tree.refresh()

@@ -4223,7 +4223,8 @@ journey enters two addresses, enters a third, reads the sentence, and places `ta
 The Tree reference at `#tree` demonstrates a flat `.list-group` with direct `role="treeitem"`
 rows inside a named `role="tree"` host carrying `data-vn-tree`. Author preorder `aria-level`
 values, starting at 1 without skipping a parent. Rows carry `aria-setsize` and `aria-posinset`;
-the engine recomputes both across siblings, including collapsed rows. Parents carry
+the engine recomputes both across siblings, including collapsed rows, and under a filter a
+shown row counts only the siblings the filter shows. Parents carry
 `aria-expanded`; leaves do not. No nested list-groups, selection modes, or drag binding are used.
 Use a link row for navigation to a destination; Enter invokes its native click. A parent row's
 click or Enter toggles disclosure. Disabled rows remain discoverable but cannot expand or activate.
@@ -4297,8 +4298,8 @@ with `data-vn-lazy` and a `data-folder-source` marker; `Reference` answers the `
 event with `createTreeRows` rows for the Sailing archive, rejects the Offline archive request, and
 writes the application's own sentence into the figure's status output on `load.vn.tree` and
 `error.vn.tree`. Right-to-left outline sets `dir="rtl"` on a second tree. Options and events lists
-the lazy marker, the active marker, the indentation token, the type-ahead reset, and the three
-events. The `opens a lazy folder, reports an offline archive, and reads the outline right to left`
+the lazy marker, the active marker, the indentation token, the type-ahead reset, and the
+`request.vn.tree`, `load.vn.tree`, `error.vn.tree`, and `filter.vn.tree` events. The `opens a lazy folder, reports an offline archive, and reads the outline right to left`
 journey places `tree-lazy-loaded` and `tree-lazy-failed`. Each tree list, the Project folders,
 Archive folders, and Right-to-left folders hosts, fills its card body's width, stays in document
 flow, and scrolls no region of its own, as the
@@ -6325,11 +6326,12 @@ rail's edge, at the weight of every other entry. The
 `paints the current Contents link as Bootstrap's active pill inside the rail and Go to's active option with the same solid fill in %s at %i px`
 case reads the pill at 1280 and 390 px in light and dark; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts). A filtered-empty block shows its search
-icon, heading, and guidance. The
-Tree's default matcher tests each row's text through `computeMatch`, the engine's listbox matcher:
-it folds case and accents and matches when every word of the query occurs in any order, so
-`controls form` finds Form controls as `form controls` does. A group row's title is its text, so a
-query that names a group shows and counts that group's row. The field declares `autocomplete="off"`, `autocapitalize="none"`,
+icon, heading, and guidance. `Showcase` creates the Contents tree before the reference scope boots,
+with a `match` option that tests only a row's link text through `computeMatch`, the engine's listbox
+matcher: it folds case and accents and matches when every word of the query occurs in any order, so
+`controls form` finds Form controls as `form controls` does. A group row has no link, so it never
+matches on its own, never counts, and shows only as the holder of a matching section; every other
+tree keeps the default matcher. The field declares `autocomplete="off"`, `autocapitalize="none"`,
 `spellcheck="false"`, and `enterkeyhint="next"`. Enter, outside composition, moves focus to the
 first visible link, so a phone's keyboard closes over the results; with no visible link it leaves
 focus in the field. The count sentence reads `N matching sections`, or `1 matching section` for

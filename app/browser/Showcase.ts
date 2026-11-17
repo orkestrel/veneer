@@ -5,6 +5,7 @@ import type {
 	VeneerPaletteInterface,
 	VeneerStickyInterface,
 	BootstrapTipInterface,
+	VeneerTreeInterface,
 } from '@src/browser'
 import type { Pack, PageInterface, ShowcaseOptions, Theme } from './types.js'
 import { Board } from './Board.js'
@@ -25,6 +26,7 @@ import {
 	BOOTSTRAP_TIP_EVENTS,
 	VENEER_TREE_EVENTS,
 	VeneerRegistry,
+	computeMatch,
 	createBootstrapModalPlugin,
 	createBootstrapOffcanvasPlugin,
 	createBootstrapDropdownPlugin,
@@ -73,6 +75,7 @@ export class Showcase {
 	#palette: VeneerPaletteInterface | undefined
 	#sticky: VeneerStickyInterface | undefined
 	#contents: readonly HTMLElement[] = []
+	#tree: VeneerTreeInterface | undefined
 	#arrival: AbortController | undefined
 	#location = ''
 	#page: HTMLElement | undefined
@@ -183,7 +186,7 @@ export class Showcase {
 			},
 			{ signal },
 		)
-		const tree = page.querySelector('#contents-panel [data-vn-tree]')
+		const tree = page.querySelector<HTMLElement>('#contents-panel [data-vn-tree]')
 		this.#contents = [...(tree?.querySelectorAll<HTMLElement>(':scope > [role="treeitem"]') ?? [])]
 		tree?.addEventListener(VENEER_TREE_EVENTS.filter, (event) => this.#count(event), { signal })
 		tree?.addEventListener(
@@ -237,6 +240,17 @@ export class Showcase {
 		const jump = page.querySelector<HTMLElement>('#go-to')
 		if (jump !== null)
 			this.#palette = createVeneerPalette(jump, { key: 'k', describe: describeSections })
+		// The Contents tree also exists before the scope boots, so the scope keeps it. Its search counts
+		// destinations, so only a row whose link matches is a match, and a group row shows only as the
+		// holder of one. Go to filters through the same `computeMatch`, so both find the same
+		// destinations for one query.
+		if (tree !== null)
+			this.#tree = createVeneerTreePlugin({
+				match: (node, query) => {
+					const link = node.querySelector('a')
+					return link !== null && computeMatch(link.textContent, query) !== undefined
+				},
+			}).create(tree, new VeneerRegistry(document))
 		const board = page.querySelector<HTMLElement>('#board')
 		if (board !== null) this.#board = new Board(board)
 		const records = page.querySelector<HTMLElement>('#records')
@@ -302,6 +316,8 @@ export class Showcase {
 		this.#banner = undefined
 		this.#reference?.destroy()
 		this.#reference = undefined
+		this.#tree?.destroy()
+		this.#tree = undefined
 		this.#contents = []
 		this.#board?.destroy()
 		this.#board = undefined
@@ -378,15 +394,10 @@ export class Showcase {
 	}
 
 	// The Tree filters the rows, opens each group that holds a match, and gives the groups back when
-	// the field is blank. Its default matcher is `computeMatch`, the one Go to filters through, so
-	// both find the same destinations for one query.
+	// the field is blank.
 	#search(): void {
 		const input = this.#page?.querySelector<HTMLInputElement>('#contents-search')
-		const tree = this.#page?.querySelector<HTMLElement>('#contents-panel [data-vn-tree]')
-		if (input === undefined || input === null || tree === undefined || tree === null) return
-		new VeneerRegistry(this.#document)
-			.component(createVeneerTreePlugin(), tree)
-			?.filter(input.value)
+		if (input !== undefined && input !== null) this.#tree?.filter(input.value)
 	}
 
 	// Each Tree projection sets the field's Clear, its empty state, and its count sentence.
@@ -440,9 +451,7 @@ export class Showcase {
 	// Opens the Contents group that holds a current row and leaves every other group as the reader
 	// left it. During a search the Tree keeps the group open for the cleared field.
 	#unfold(row: HTMLElement): void {
-		const tree = row.parentElement
-		if (tree !== null)
-			new VeneerRegistry(this.#document).component(createVeneerTreePlugin(), tree)?.reveal(row)
+		this.#tree?.reveal(row)
 	}
 
 	#locate(initial = false): void {
