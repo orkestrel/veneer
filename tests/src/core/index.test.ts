@@ -95,6 +95,8 @@ describe('src core entry', () => {
 		})
 		expect(TOKEN_NAMES.veneer.navbar).toStrictEqual({ opacity: '--vn-navbar-opacity' })
 		expectTypeOf(TOKEN_NAMES.veneer.navbar.opacity).toEqualTypeOf<'--vn-navbar-opacity'>()
+		expect(TOKEN_NAMES.veneer.carousel).toStrictEqual({ opacity: '--vn-carousel-opacity' })
+		expectTypeOf(TOKEN_NAMES.veneer.carousel.opacity).toEqualTypeOf<'--vn-carousel-opacity'>()
 		expect(TOKEN_NAMES.veneer.listbox).toStrictEqual({ height: '--vn-listbox-height' })
 		expectTypeOf(TOKEN_NAMES.veneer.listbox.height).toEqualTypeOf<'--vn-listbox-height'>()
 		expect(TOKEN_NAMES.veneer.tree).toStrictEqual({ indent: '--vn-tree-indent' })
@@ -151,6 +153,7 @@ describe('src core entry', () => {
 			'--vn-btn-warning-focus-rgb',
 			'--vn-btn-warning-hover-bg',
 			'--vn-btn-warning-hover-border',
+			'--vn-carousel-opacity',
 			'--vn-drag-color',
 			'--vn-drag-opacity',
 			'--vn-drag-size',
@@ -229,6 +232,9 @@ describe('src core entry', () => {
 			'utilities',
 		])
 		expect(CLASS_NAMES.veneer.modifiers.drag.success).toBe('drag-success')
+		expect(CLASS_NAMES.veneer.modifiers.carousel).toStrictEqual({
+			body: { emphasis: 'carousel-body-emphasis' },
+		})
 		expect(CLASS_NAMES.veneer.modifiers.contrast).toStrictEqual({
 			check: 'contrast-check',
 			disabled: 'contrast-disabled',
@@ -322,7 +328,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(85)
+		expect(leaves).toHaveLength(91)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['keycap'], 'keycap'],
 			[['steps'], 'steps'],

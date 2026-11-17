@@ -129,10 +129,10 @@ describe('styles entry', () => {
 					{ selector: '[data-vn-autocomplete]', context: '', layer: 'surfaces' },
 				])
 			const paint = collectLeaves(TOKEN_NAMES.veneer)
-				.filter(([path]) => ['btn', 'form', 'navbar', 'table'].includes(path[0] ?? ''))
+				.filter(([path]) => ['btn', 'carousel', 'form', 'navbar', 'table'].includes(path[0] ?? ''))
 				.map(([, name]) => name)
 				.sort()
-			expect(paint).toHaveLength(102)
+			expect(paint).toHaveLength(103)
 			expect(
 				declared
 					.filter(({ sites }) =>

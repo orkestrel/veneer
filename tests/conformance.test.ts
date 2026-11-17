@@ -1059,7 +1059,7 @@ describe('styles paint tokens', () => {
 		const styles = compileEntry("@use 'src/styles/tokens'; @use 'src/styles/defaults';")
 		expect(styles.startsWith(LAYER_STATEMENT)).toBe(true)
 		expect([...styles.matchAll(/:where\(:root\)/gu)]).toHaveLength(1)
-		expect([...styles.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(102)
+		expect([...styles.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(103)
 		const themes = compileEntry("@use 'src/styles/themes';")
 		expect(themes.startsWith(LAYER_STATEMENT)).toBe(true)
 		expect(themes).not.toContain(':where(:root)')
@@ -1092,6 +1092,18 @@ describe('styles paint tokens', () => {
 		expect(planted).not.toBe(source)
 		expect(() => compileSassAs(planted, path)).toThrow('--vn-navbar-opacity reads')
 		expect(compileSassAs(source, path)).toContain('--vn-navbar-opacity: 0.74;')
+	})
+
+	it("stops the One Half pack's compile when its light carousel opacity is Bootstrap's 0.5, where the committed 0.6 compiles", () => {
+		const path = resolve(WORKSPACE_ROOT, 'src/styles/themes/_one-half.scss')
+		const source = readFileSync(path, 'utf8')
+		const planted = source.replace("'carousel-opacity': 0.6,", "'carousel-opacity': 0.5,")
+		expect(planted).not.toBe(source)
+		// The guard reads the body before the tertiary surface, so the compile stops at the body's 2.69.
+		expect(() => compileSassAs(planted, path)).toThrow(
+			'--vn-carousel-opacity reads 2.69:1 on #fafafa, under 3:1',
+		)
+		expect(compileSassAs(source, path)).toContain('--vn-carousel-opacity: 0.6;')
 	})
 })
 

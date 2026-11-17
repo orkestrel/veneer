@@ -47,7 +47,10 @@ $dark: (
 // opacity is the opacity of the body color on an enabled floating label: Bootstrap's own 0.65 reads
 // under 4.5:1 on One Half's light surfaces, so light takes Bootstrap's secondary-text opacity. The
 // navbar opacity is the opacity of the emphasis color on navbar links and text: Bootstrap's own 0.65
-// reads under 4.5:1 on One Half's light surfaces, so light takes 0.74, which clears them.
+// reads under 4.5:1 on One Half's light surfaces, so light takes 0.74, which clears them. The
+// carousel opacity is the resting opacity of a `carousel-body-emphasis` control and inactive
+// indicator, which paint the emphasis color: Bootstrap's own 0.5 reads under 3:1 on One Half's
+// light body and tertiary surfaces, so light takes 0.6, which clears them.
 $modes: (
 	'light': (
 		'scheme': light,
@@ -59,6 +62,7 @@ $modes: (
 		'translucent': 0.175,
 		'label-opacity': 0.75,
 		'navbar-opacity': 0.74,
+		'carousel-opacity': 0.6,
 		'tertiary-bar': 3.12,
 		'fill-on-body': true,
 		'validation': 'fill',
@@ -73,6 +77,7 @@ $modes: (
 		'translucent': 0.15,
 		'label-opacity': variants.$form-floating-label-opacity,
 		'navbar-opacity': variants.$navbar-opacity,
+		'carousel-opacity': variants.$carousel-opacity,
 		'tertiary-bar': 4.09,
 		'fill-on-body': false,
 		'validation': 'emphasis',
@@ -230,6 +235,18 @@ $maps: ();
 			$navbar-opacity
 		);
 	}
+	// A resting `carousel-body-emphasis` chevron and inactive indicator paint the emphasis color at
+	// this opacity, so they read at 3:1 composited over a body or tertiary slide.
+	$carousel-opacity: require-key($rule, 'carousel-opacity', 'The #{$mode} mode');
+	@each $surface in ($body, $tertiary-bg) {
+		$checked: require-contrast(
+			'--vn-carousel-opacity',
+			$emphasis-color,
+			$surface,
+			3,
+			$carousel-opacity
+		);
+	}
 	// Code sits inside alerts and subtle cards, so it reads on every subtle surface too.
 	$code-bars: $text;
 	@each $subtle in map.values($subtles) {
@@ -347,6 +364,7 @@ $maps: ();
 			blend(variants.$white, map.get($fills, '--bs-primary'), 70%),
 			$label-opacity,
 			$navbar-opacity,
+			$carousel-opacity,
 			$valid,
 			$invalid
 		)

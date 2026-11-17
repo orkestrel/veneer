@@ -1,0 +1,72 @@
+@use '../mixins' as *;
+
+// The body-emphasis carousel paints its overlaid controls, indicators, and caption from the emphasis
+// color, so they read on a slide that wears the page's own body or tertiary surface in either mode.
+// Bootstrap declares the three carousel properties at the root, and no styles layer declares a root
+// name, so each rule writes its property directly, from `var(--bs-emphasis-color)` on the element
+// that wears it, and a nested `data-bs-theme` island paints its own mode's emphasis. Each icon trades
+// Bootstrap's white chevron image for a mask of the same glyph over an emphasis fill, and each control
+// drops Bootstrap's dark-mode invert, which would invert that fill. The class wins over
+// `carousel-dark` by layer order.
+@layer modifiers {
+	.carousel-body-emphasis {
+		.carousel-indicators [data-bs-target] {
+			background-color: var(--bs-emphasis-color);
+		}
+
+		// A resting control and an inactive indicator take the token's opacity, Bootstrap's 0.5 by
+		// default; the exclusions leave Bootstrap's 0.9 on a hovered or focused control and its 1 on the
+		// active indicator, which this layer would otherwise outrank.
+		.carousel-control-prev:not(:hover, :focus),
+		.carousel-control-next:not(:hover, :focus),
+		.carousel-indicators [data-bs-target]:not(.active) {
+			opacity: var(--vn-carousel-opacity);
+		}
+
+		.carousel-caption {
+			color: var(--bs-emphasis-color);
+		}
+
+		.carousel-control-prev,
+		.carousel-control-next {
+			filter: none;
+		}
+
+		.carousel-control-prev-icon,
+		.carousel-control-next-icon {
+			background-image: none;
+			background-color: var(--bs-emphasis-color);
+			mask-repeat: no-repeat;
+			mask-position: 50%;
+			mask-size: 100% 100%;
+		}
+
+		.carousel-control-prev-icon {
+			mask-image: icon('chevron-left');
+		}
+
+		.carousel-control-next-icon {
+			mask-image: icon('chevron-right');
+		}
+
+		// Right to left exchanges the two glyphs, as Bootstrap's own right-to-left build exchanges its
+		// images.
+		.carousel-control-prev-icon:dir(rtl) {
+			mask-image: icon('chevron-right');
+		}
+
+		.carousel-control-next-icon:dir(rtl) {
+			mask-image: icon('chevron-left');
+		}
+
+		// Forced colors would repaint the masked fill in the canvas color, so the chevron would vanish;
+		// a system color with the forced repaint turned off keeps it.
+		@media (forced-colors: active) {
+			.carousel-control-prev-icon,
+			.carousel-control-next-icon {
+				forced-color-adjust: none;
+				background-color: ButtonText;
+			}
+		}
+	}
+}

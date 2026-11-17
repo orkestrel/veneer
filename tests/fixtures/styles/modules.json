@@ -52,6 +52,7 @@
 			"table-inks",
 			"form-floating-label-opacity",
 			"navbar-opacity",
+			"carousel-opacity",
 			"roles"
 		],
 		"emits": false
