@@ -612,6 +612,7 @@ describe('Carousel oracle', () => {
 		'hover disabled',
 		'interaction',
 		'interval',
+		'interval false',
 		'hidden',
 		'hidden ancestor',
 		'double start',
@@ -622,6 +623,7 @@ describe('Carousel oracle', () => {
 		'swipe right',
 		'swipe pending',
 		'swipe cycling',
+		'swipe rtl',
 		'touch off',
 		'touch hold',
 	])('matches controlled motion and bounded absence windows for %s', async (scenario) => {
@@ -661,9 +663,17 @@ describe('Carousel oracle', () => {
 				'20',
 			)
 		}
-		const oracle = await createOracle({ plugin: 'Carousel', markup: fixture.element.outerHTML })
+		if (scenario === 'interval false') fixture.host.setAttribute('data-bs-interval', 'false')
+		const direction = scenario === 'swipe rtl' ? 'rtl' : 'ltr'
+		const oracle = await createOracle({
+			plugin: 'Carousel',
+			markup: fixture.element.outerHTML,
+			frame: { direction },
+		})
 		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 		const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('#carousel'))
+		const previousDirection = document.documentElement.dir
+		document.documentElement.dir = direction
 		document.body.append(fixture.element)
 		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 		const carousel = createBootstrapCarousel(fixture.host)
@@ -830,6 +840,7 @@ describe('Carousel oracle', () => {
 			engine.destroy()
 			oracle.destroy()
 			fixture.element.remove()
+			document.documentElement.dir = previousDirection
 			if (scenario === 'hidden')
 				await sendProtocol('Runtime.evaluate', {
 					expression:
