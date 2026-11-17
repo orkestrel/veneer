@@ -3496,7 +3496,9 @@ describe('Showcase', () => {
 			expect(document.activeElement).toBe(document.getElementById('accordion-title'))
 			await pressKeys('{Tab}')
 			expect(document.activeElement).toBe(resolveRendered('link', 'One item open, two closed'))
-			await pressKeys('{Tab}{Tab}{Tab}')
+			// The strip holds one link per top-level figure; the last Tab leaves it for the first trigger.
+			const strip = collectFigures(requireValue(document.getElementById('accordion'))).length
+			await pressKeys('{Tab}'.repeat(strip))
 			expect(document.activeElement).toBe(resolveRendered('button', 'Shipping and delivery'))
 			for (const name of ['Tooltips', 'Popovers']) {
 				await clickContents(name)
