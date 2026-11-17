@@ -4398,6 +4398,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 			request: 'node, signal, respond',
 			load: 'node, children',
 			error: 'node, error',
+			filter: 'query, count, partial',
 		}),
 		cancelable: Object.freeze(['request']),
 	}),

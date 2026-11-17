@@ -1,4 +1,4 @@
-import type { VeneerTreeInterface, VeneerTreeRequest } from '@src/browser'
+import type { VeneerTreeEventMap, VeneerTreeInterface, VeneerTreeRequest } from '@src/browser'
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
@@ -12,7 +12,7 @@ import {
 import { userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
 import { DragReaction, renderTreeFixture } from '../../setupBrowser.js'
-import { readAccessibilityNode } from '@orkestrel/test/browser'
+import { pressKeys, readAccessibilityNode, typeAccessible } from '@orkestrel/test/browser'
 
 describe('Tree', () => {
 	it('validates an invalid first level before ownership, hook binding, or projection', () => {
@@ -659,6 +659,408 @@ describe('Tree', () => {
 		} finally {
 			tree.destroy()
 			host.remove()
+		}
+	})
+
+	it('shows each filter match with its ancestors and counts only the matched rows shown', () => {
+		const { host, nodes } = renderTreeFixture()
+		const projects = requireValue(nodes[0])
+		requireValue(nodes[3]).setAttribute('aria-label', 'Quarterly reports')
+		const filters = createRecorder<readonly [VeneerTreeEventMap['filter']['detail']]>()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{ on: { filter: (event) => filters.handler(event.detail) } },
+		)
+		try {
+			tree.filter('brief')
+			// Brief shows with Baltic and Projects, which open for it, and the count names Brief alone.
+			expect(nodes.map((node) => node.hidden)).toEqual([
+				false,
+				false,
+				false,
+				true,
+				true,
+				true,
+				true,
+			])
+			expect(nodes.map((node) => node.getAttribute('aria-expanded'))).toEqual([
+				'true',
+				'true',
+				null,
+				null,
+				'false',
+				null,
+				'false',
+			])
+			// The label stands for the row's text, and Baltic, which holds no match now, closes again.
+			tree.filter('quarterly')
+			expect(nodes.map((node) => node.hidden)).toEqual([false, true, true, false, true, true, true])
+			expect(requireValue(nodes[1]).getAttribute('aria-expanded')).toBe('false')
+			tree.filter('r')
+			expect(nodes.map((node) => node.hidden)).toEqual([
+				false,
+				false,
+				false,
+				false,
+				false,
+				true,
+				false,
+			])
+			// The reader's collapse hides Brief and Reports, so the count keeps only the matches shown.
+			tree.collapse(projects)
+			expect(nodes.map((node) => node.hidden)).toEqual([
+				false,
+				true,
+				true,
+				true,
+				false,
+				true,
+				false,
+			])
+			expect(filters.calls).toEqual([
+				[{ query: 'brief', count: 1, partial: true }],
+				[{ query: 'quarterly', count: 1, partial: true }],
+				[{ query: 'r', count: 5, partial: true }],
+				[{ query: 'r', count: 3, partial: true }],
+			])
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('matches filter rows through the match option in place of the row text', () => {
+		const { host, nodes } = renderTreeFixture()
+		requireValue(nodes[5]).dataset.code = 'PL'
+		const filters = createRecorder<readonly [VeneerTreeEventMap['filter']['detail']]>()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{
+				match: (node, query) => node.dataset.code === query,
+				on: { filter: (event) => filters.handler(event.detail) },
+			},
+		)
+		try {
+			tree.filter('PL')
+			expect(nodes.map((node) => node.hidden)).toEqual([true, true, true, true, false, false, true])
+			// The row text no longer decides a match.
+			tree.filter('Gdańsk')
+			expect(nodes.every((node) => node.hidden)).toBe(true)
+			expect(filters.calls).toEqual([
+				[{ query: 'PL', count: 1, partial: true }],
+				[{ query: 'Gdańsk', count: 0, partial: true }],
+			])
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('reports a partial filter while a lazy branch is unloaded and projects again once it loads', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const archive = requireValue(nodes[6])
+		const pending = Promise.withResolvers<readonly HTMLElement[]>()
+		const filters = createRecorder<readonly [VeneerTreeEventMap['filter']['detail']]>()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{
+				on: {
+					request: (event) => event.detail.respond(pending.promise),
+					filter: (event) => filters.handler(event.detail),
+				},
+			},
+		)
+		try {
+			tree.filter('archive')
+			expect(filters.calls).toEqual([[{ query: 'archive', count: 1, partial: true }]])
+			expect(tree.expand(archive)).toBe(true)
+			expect(filters.count).toBe(1)
+			const old = document.createElement('div')
+			old.setAttribute('role', 'treeitem')
+			old.textContent = 'Archive 1990'
+			const recent = document.createElement('div')
+			recent.setAttribute('role', 'treeitem')
+			recent.textContent = 'October'
+			pending.resolve([old, recent])
+			await waitForCondition('the archive loads under the filter', () => old.parentElement === host)
+			expect([old.hidden, recent.hidden]).toEqual([false, true])
+			expect(filters.calls).toEqual([
+				[{ query: 'archive', count: 1, partial: true }],
+				[{ query: 'archive', count: 2, partial: false }],
+			])
+			// The load answered the reader's own expansion, so the archive stays open after the clear.
+			tree.filter('')
+			expect(archive.getAttribute('aria-expanded')).toBe('true')
+			expect([old.hidden, recent.hidden]).toEqual([false, false])
+			expect(filters.calls.at(-1)).toEqual([{ query: '', count: 0, partial: false }])
+			expect(filters.count).toBe(3)
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('keeps a collapse made during a filter after the clear and restores the rest of the reader expansion', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const projects = requireValue(nodes[0])
+		const baltic = requireValue(nodes[1])
+		const ports = requireValue(nodes[4])
+		const gdansk = requireValue(nodes[5])
+		gdansk.setAttribute('aria-label', 'Gdańsk briefing')
+		const field = document.createElement('input')
+		field.type = 'search'
+		field.setAttribute('aria-label', 'Filter folders')
+		host.before(field)
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+		)
+		field.addEventListener('input', () => tree.filter(field.value))
+		try {
+			// The reader opens Projects and Ports and leaves Baltic closed.
+			tree.expand(projects)
+			tree.expand(ports)
+			await typeAccessible('Filter folders', 'brief')
+			expect(baltic.getAttribute('aria-expanded')).toBe('true')
+			expect(gdansk.hidden).toBe(false)
+			// The reader folds Ports during the filter.
+			await userEvent.click(ports)
+			expect(ports.getAttribute('aria-expanded')).toBe('false')
+			expect(gdansk.hidden).toBe(true)
+			await typeAccessible('Filter folders', '')
+			expect([projects, baltic, ports].map((node) => node.getAttribute('aria-expanded'))).toEqual([
+				'true',
+				'false',
+				'false',
+			])
+			expect(nodes.map((node) => node.hidden)).toEqual([
+				false,
+				false,
+				true,
+				false,
+				false,
+				true,
+				false,
+			])
+		} finally {
+			tree.destroy()
+			host.remove()
+			field.remove()
+		}
+	})
+
+	it('reveals a row during a filter so it shows once the filter clears, moving neither focus nor the tab stop', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const projects = requireValue(nodes[0])
+		const brief = requireValue(nodes[2])
+		const ports = requireValue(nodes[4])
+		const gdansk = requireValue(nodes[5])
+		const field = document.createElement('input')
+		field.type = 'search'
+		field.setAttribute('aria-label', 'Filter folders')
+		host.before(field)
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+		)
+		field.addEventListener('input', () => tree.filter(field.value))
+		try {
+			await typeAccessible('Filter folders', 'gda')
+			expect(tree.active).toBe(ports)
+			expect(tree.reveal(brief)).toBe(false)
+			expect(brief.hidden).toBe(true)
+			expect(tree.reveal(gdansk)).toBe(true)
+			expect(tree.active).toBe(ports)
+			expect(document.activeElement).toBe(field)
+			await typeAccessible('Filter folders', '')
+			expect([brief.hidden, gdansk.hidden]).toEqual([false, false])
+			expect(tree.active).toBe(projects)
+			// Without a filter, a reveal opens the ancestors at once.
+			tree.collapse(projects)
+			expect(brief.hidden).toBe(true)
+			expect(tree.reveal(brief)).toBe(true)
+			expect(projects.getAttribute('aria-expanded')).toBe('true')
+			expect(tree.active).toBe(projects)
+			expect(document.activeElement).toBe(field)
+		} finally {
+			tree.destroy()
+			host.remove()
+			field.remove()
+		}
+	})
+
+	it('leaves no tab stop and moves no focus when a typed filter matches nothing', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const projects = requireValue(nodes[0])
+		const field = document.createElement('input')
+		field.type = 'search'
+		field.setAttribute('aria-label', 'Filter folders')
+		host.before(field)
+		const after = document.createElement('button')
+		after.type = 'button'
+		after.textContent = 'After'
+		host.after(after)
+		const filters = createRecorder<readonly [VeneerTreeEventMap['filter']['detail']]>()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{ on: { filter: (event) => filters.handler(event.detail) } },
+		)
+		field.addEventListener('input', () => tree.filter(field.value))
+		try {
+			expect(tree.active).toBe(projects)
+			await typeAccessible('Filter folders', 'zzz')
+			expect(nodes.every((node) => node.hidden)).toBe(true)
+			expect(tree.active).toBeUndefined()
+			expect(host.hasAttribute('tabindex')).toBe(false)
+			expect(host.querySelectorAll('[tabindex="0"]')).toHaveLength(0)
+			expect(document.activeElement).toBe(field)
+			expect(filters.calls.at(-1)).toEqual([{ query: 'zzz', count: 0, partial: true }])
+			await pressKeys('{Tab}')
+			expect(document.activeElement).toBe(after)
+			// Control: the clear gives the stop back to Projects, which held it before the filter.
+			await typeAccessible('Filter folders', '')
+			expect(tree.active).toBe(projects)
+			expect([...host.querySelectorAll('[tabindex="0"]')]).toEqual([projects])
+			expect(document.activeElement).toBe(field)
+		} finally {
+			tree.destroy()
+			host.remove()
+			field.remove()
+			after.remove()
+		}
+	})
+
+	it('moves the tab stop to the nearest shown ancestor under a filter and returns it at the clear without moving focus', () => {
+		const { host, nodes } = renderTreeFixture()
+		const inbox = document.createElement('div')
+		inbox.className = 'list-group-item'
+		inbox.setAttribute('role', 'treeitem')
+		inbox.setAttribute('aria-level', '1')
+		inbox.textContent = 'Inbox'
+		host.prepend(inbox)
+		const projects = requireValue(nodes[0])
+		const brief = requireValue(nodes[2])
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+		)
+		try {
+			tree.expand(projects)
+			tree.expand(requireValue(nodes[1]))
+			expect(tree.activate(brief)).toBe(true)
+			tree.filter('o')
+			// Baltic and Brief hide, so the stop climbs past Baltic to Projects, not to Inbox.
+			expect([inbox, ...nodes].map((node) => node.hidden)).toEqual([
+				false,
+				false,
+				true,
+				true,
+				false,
+				false,
+				true,
+				true,
+			])
+			expect(tree.active).toBe(projects)
+			expect([...host.querySelectorAll('[tabindex="0"]')]).toEqual([projects])
+			expect(document.activeElement).not.toBe(projects)
+			tree.filter('')
+			expect(tree.active).toBe(brief)
+			expect([...host.querySelectorAll('[tabindex="0"]')]).toEqual([brief])
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('emits one filter event per projection and one for the clear', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const projects = requireValue(nodes[0])
+		const filters = createRecorder<readonly [VeneerTreeEventMap['filter']['detail']]>()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{ on: { filter: (event) => filters.handler(event.detail) } },
+		)
+		try {
+			tree.filter('r')
+			tree.filter('re')
+			tree.collapse(projects)
+			tree.expand(projects)
+			expect(tree.reveal(requireValue(nodes[5]))).toBe(false)
+			tree.refresh()
+			const records = document.createElement('div')
+			records.className = 'list-group-item'
+			records.setAttribute('role', 'treeitem')
+			records.setAttribute('aria-level', '1')
+			records.textContent = 'Records'
+			host.append(records)
+			await waitForCondition(
+				'the observer reconciles the appended row',
+				() => records.getAttribute('aria-posinset') === '4',
+			)
+			tree.filter('')
+			tree.refresh()
+			expect(filters.calls).toEqual([
+				[{ query: 'r', count: 5, partial: true }],
+				[{ query: 're', count: 1, partial: true }],
+				[{ query: 're', count: 0, partial: true }],
+				[{ query: 're', count: 1, partial: true }],
+				[{ query: 're', count: 1, partial: true }],
+				[{ query: 're', count: 1, partial: true }],
+				[{ query: 're', count: 2, partial: true }],
+				[{ query: '', count: 0, partial: false }],
+			])
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('starts no lazy request while a person types a filter query', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const archive = requireValue(nodes[6])
+		const pending = Promise.withResolvers<readonly HTMLElement[]>()
+		const requests = createRecorder<readonly [VeneerTreeRequest]>()
+		const filters = createRecorder<readonly [VeneerTreeEventMap['filter']['detail']]>()
+		const field = document.createElement('input')
+		field.type = 'search'
+		field.setAttribute('aria-label', 'Filter folders')
+		host.before(field)
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{
+				on: {
+					request: (event) => {
+						requests.handler(event.detail)
+						event.detail.respond(pending.promise)
+					},
+					filter: (event) => filters.handler(event.detail),
+				},
+			},
+		)
+		field.addEventListener('input', () => tree.filter(field.value))
+		try {
+			await typeAccessible('Filter folders', 'archive')
+			expect(filters.calls.map(([detail]) => detail.query).filter((query) => query !== '')).toEqual(
+				['a', 'ar', 'arc', 'arch', 'archi', 'archiv', 'archive'],
+			)
+			expect(filters.calls.at(-1)).toEqual([{ query: 'archive', count: 1, partial: true }])
+			expect(requests.count).toBe(0)
+			expect(archive.hasAttribute('aria-busy')).toBe(false)
+			// Control: Right on the shown lazy row is the reader's own request, and it starts one.
+			expect(tree.activate(archive)).toBe(true)
+			await pressKeys('{ArrowRight}')
+			expect(requests.count).toBe(1)
+			expect(archive.getAttribute('aria-busy')).toBe('true')
+		} finally {
+			tree.destroy()
+			host.remove()
+			field.remove()
 		}
 	})
 })

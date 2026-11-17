@@ -624,18 +624,18 @@ The core entry names the flat navigation tree's host, lazy parent, and active ro
 
 Import the navigation engine from `@orkestrel/veneer/browser`:
 
-| Name                     | Kind      | Signature                                                                                                                        | Summary                                                                              |
-| ------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `VeneerTree`             | class     | `new (element: HTMLElement, context: ComponentContext<VeneerTreeInterface>, options?: VeneerTreeOptions) => VeneerTreeInterface` | Owns flat tree disclosure, roving focus, typeahead, and abortable lazy children.     |
-| `VeneerTreeInterface`    | interface | `{ active, refresh(), activate(), expand(), collapse() }`                                                                        | Describes a flat navigation tree and its owned focus and disclosure state.           |
-| `VeneerTreeOptions`      | interface | `{ on? }`                                                                                                                        | Configures navigation tree event hooks.                                              |
-| `VeneerTreeRequest`      | interface | `{ node, signal, respond }`                                                                                                      | Carries a lazy parent and the lifetime of its child request.                         |
-| `VeneerTreeEventMap`     | interface | `{ request, load, error }`                                                                                                       | Maps lazy child requests and their settled outcomes to DOM notifications.            |
-| `VeneerTreeEntry`        | interface | `{ node, level, parent }`                                                                                                        | Carries a validated flat row and its structural parent.                              |
-| `VENEER_TREE_EVENTS`     | const     | `Readonly<Record<keyof VeneerTreeEventMap, string>>`                                                                             | Maps lazy tree hooks to their wire events.                                           |
-| `VENEER_TREE_SETTLE`     | const     | `500`                                                                                                                            | Sets the idle milliseconds that clear a tree's typeahead prefix.                     |
-| `createVeneerTreePlugin` | function  | `(options?: VeneerTreeOptions) => PluginInterface<VeneerTreeInterface>`                                                          | Creates the flat navigation tree plugin without registering components or listeners. |
-| `readTreeEntries`        | function  | `(host: HTMLElement) => readonly VeneerTreeEntry[]`                                                                              | Reads flat tree rows and validates their preorder levels before projection.          |
+| Name                     | Kind      | Signature                                                                                                                        | Summary                                                                                        |
+| ------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `VeneerTree`             | class     | `new (element: HTMLElement, context: ComponentContext<VeneerTreeInterface>, options?: VeneerTreeOptions) => VeneerTreeInterface` | Owns flat tree disclosure, roving focus, typeahead, filtering, and abortable lazy children.    |
+| `VeneerTreeInterface`    | interface | `{ active, refresh(), activate(), expand(), collapse(), filter(), reveal() }`                                                    | Describes a flat navigation tree and its owned focus and disclosure state.                     |
+| `VeneerTreeOptions`      | interface | `{ on?, match? }`                                                                                                                | Configures navigation tree event hooks and the filter matcher.                                 |
+| `VeneerTreeRequest`      | interface | `{ node, signal, respond }`                                                                                                      | Carries a lazy parent and the lifetime of its child request.                                   |
+| `VeneerTreeEventMap`     | interface | `{ request, load, error, filter }`                                                                                               | Maps lazy child requests, their settled outcomes, and filter projections to DOM notifications. |
+| `VeneerTreeEntry`        | interface | `{ node, level, parent }`                                                                                                        | Carries a validated flat row and its structural parent.                                        |
+| `VENEER_TREE_EVENTS`     | const     | `Readonly<Record<keyof VeneerTreeEventMap, string>>`                                                                             | Maps lazy and filter tree hooks to their wire events.                                          |
+| `VENEER_TREE_SETTLE`     | const     | `500`                                                                                                                            | Sets the idle milliseconds that clear a tree's typeahead prefix.                               |
+| `createVeneerTreePlugin` | function  | `(options?: VeneerTreeOptions) => PluginInterface<VeneerTreeInterface>`                                                          | Creates the flat navigation tree plugin without registering components or listeners.           |
+| `readTreeEntries`        | function  | `(host: HTMLElement) => readonly VeneerTreeEntry[]`                                                                              | Reads flat tree rows and validates their preorder levels before projection.                    |
 
 ## Contracts
 
@@ -721,13 +721,15 @@ The token field exposes these operations.
 The readonly `active` property returns the visible row holding the tab stop. The engine never
 writes `aria-selected` or `aria-current`.
 
-| Method     | Returns   | Summary                                                                        |
-| ---------- | --------- | ------------------------------------------------------------------------------ |
-| `refresh`  | `void`    | Reconciles authored direct rows, hierarchy metadata, and the visible tab stop. |
-| `activate` | `boolean` | Focuses a visible row without selecting it.                                    |
-| `expand`   | `boolean` | Expands a parent or requests its lazy children.                                |
-| `collapse` | `boolean` | Collapses a parent and aborts pending requests in its branch.                  |
-| `destroy`  | `void`    | Tears the component down and releases every resource it owns.                  |
+| Method     | Returns   | Summary                                                                                  |
+| ---------- | --------- | ---------------------------------------------------------------------------------------- |
+| `refresh`  | `void`    | Reconciles authored direct rows, hierarchy metadata, and the visible tab stop.           |
+| `activate` | `boolean` | Focuses a visible row without selecting it.                                              |
+| `expand`   | `boolean` | Expands a parent or requests its lazy children.                                          |
+| `collapse` | `boolean` | Collapses a parent and aborts pending requests in its branch.                            |
+| `filter`   | `void`    | Shows the rows that match a query with their ancestors; a blank query clears the filter. |
+| `reveal`   | `boolean` | Expands every ancestor of a row, and under a nonblank filter the captured expansion too. |
+| `destroy`  | `void`    | Tears the component down and releases every resource it owns.                            |
 
 #### `VeneerIntakeInterface`
 
@@ -4252,6 +4254,25 @@ The `cancels requests, aborts collapse and destruction, and ignores stale comple
 `recovers from lazy rejection, refuses attached children, and turns an empty load into a leaf`
 cases prove those boundaries.
 
+Call `filter(query)` to show the rows that match a query with their ancestors; a blank query
+clears the filter. The `match` option decides a match, and it defaults to `computeMatch` over the
+row's `aria-label`, or its text when it has none. Each query opens every branch that holds a match
+through a temporary projection. The first nonblank query captures the reader's expansion and the
+clear restores it, and an expansion or collapse the reader makes during the filter updates the
+captured state. Each projection emits one `filter.vn.tree` carrying the `query`, the `count` of
+matched rows shown, and `partial`, which is true while a lazy branch is unloaded, pending, or failed.
+A blank query reports a zero count and a false `partial`. A lazy load that settles under the filter
+projects and emits again, and filtering starts no lazy request. With no match the tree has no tab
+stop. When the filter hides the row holding the tab stop, the stop moves to its nearest shown
+ancestor or to the first shown row, and the clear returns it to the row that held it before the
+filter when that row shows. The filter never moves focus. `reveal(node)` expands every ancestor of
+a row without moving focus or the tab stop, and under a filter it also writes the captured
+expansion, so the row shows once the filter clears. The
+`shows each filter match with its ancestors and counts only the matched rows shown`,
+`keeps a collapse made during a filter after the clear and restores the rest of the reader expansion`,
+and `leaves no tab stop and moves no focus when a typed filter matches nothing` cases prove the
+projection, the restore, and the tab stop.
+
 The engine owns row `tabindex`, `hidden`, `data-vn-active`, hierarchy metadata, disclosure, and busy
 attributes. It observes direct child changes; call `refresh()` after changing authored levels.
 Teardown removes adopted lazy rows still in the host, restores still-owned attribute values, and
@@ -6239,9 +6260,10 @@ Its combination nests `kbd` elements inside `kbd.keycap`; the Go to footer uses 
 Contents adopts a flat `data-vn-tree` host with collapsed group parents and native section links
 inside its leaf rows. Each arrival, by the rail, Go to, a typed hash, Back, or Forward, opens the
 group that holds the destination and leaves every other group as the reader left it. Search
-replaces the active row set with matching leaves and their parents and opens each matching group;
-a blank field gives the groups back as they stood before the search. The Tree retains ownership of
-disclosure and roving focus. The
+passes the field's value to the Tree's `filter`, which shows each matching row with its group and
+opens each group that holds a match; a blank field gives the groups back as they stood before the
+search. An arrival during a search opens its group through `reveal`, so the group stands open once
+the field clears. The Tree retains ownership of disclosure and roving focus. The
 `boots with only the current Contents group open and opens the destination group on every route`
 case proves the disclosure in the [Showcase proofs](../tests/app/browser/Showcase.test.ts). Its Clear button sends `--clear` to the
 search field, which clears, emits input and change, and takes focus. The
@@ -6304,9 +6326,10 @@ rail's edge, at the weight of every other entry. The
 case reads the pill at 1280 and 390 px in light and dark; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts). A filtered-empty block shows its search
 icon, heading, and guidance. The
-filter matches a link's text through `computeMatch`, the engine's listbox matcher: it folds case and
-accents and matches when every word of the query occurs in any order, so `controls form` finds
-Form controls as `form controls` does. The field declares `autocomplete="off"`, `autocapitalize="none"`,
+Tree's default matcher tests each row's text through `computeMatch`, the engine's listbox matcher:
+it folds case and accents and matches when every word of the query occurs in any order, so
+`controls form` finds Form controls as `form controls` does. A group row's title is its text, so a
+query that names a group shows and counts that group's row. The field declares `autocomplete="off"`, `autocapitalize="none"`,
 `spellcheck="false"`, and `enterkeyhint="next"`. Enter, outside composition, moves focus to the
 first visible link, so a phone's keyboard closes over the results; with no visible link it leaves
 focus in the field. The count sentence reads `N matching sections`, or `1 matching section` for

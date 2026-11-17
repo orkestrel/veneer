@@ -14,6 +14,7 @@ import { Prices } from './Prices.js'
 import { Files } from './Files.js'
 import { Documents } from './Documents.js'
 import { Settings } from './Settings.js'
+import { isObject } from '@orkestrel/contract'
 import bootstrap from '../../dist/src/bootstrap/index.css?raw'
 import styles from '../../dist/src/styles/index.css?raw'
 import themes from '../../dist/src/styles/themes/index.css?raw'
@@ -22,8 +23,8 @@ import {
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 	BOOTSTRAP_TOAST_EVENTS,
 	BOOTSTRAP_TIP_EVENTS,
+	VENEER_TREE_EVENTS,
 	VeneerRegistry,
-	computeMatch,
 	createBootstrapModalPlugin,
 	createBootstrapOffcanvasPlugin,
 	createBootstrapDropdownPlugin,
@@ -72,8 +73,6 @@ export class Showcase {
 	#palette: VeneerPaletteInterface | undefined
 	#sticky: VeneerStickyInterface | undefined
 	#contents: readonly HTMLElement[] = []
-	// The Contents groups the reader had open when a search began; absent while the field is blank.
-	#disclosed: ReadonlySet<HTMLElement> | undefined
 	#arrival: AbortController | undefined
 	#location = ''
 	#page: HTMLElement | undefined
@@ -186,6 +185,7 @@ export class Showcase {
 		)
 		const tree = page.querySelector('#contents-panel [data-vn-tree]')
 		this.#contents = [...(tree?.querySelectorAll<HTMLElement>(':scope > [role="treeitem"]') ?? [])]
+		tree?.addEventListener(VENEER_TREE_EVENTS.filter, (event) => this.#count(event), { signal })
 		tree?.addEventListener(
 			'click',
 			(event) => {
@@ -303,7 +303,6 @@ export class Showcase {
 		this.#reference?.destroy()
 		this.#reference = undefined
 		this.#contents = []
-		this.#disclosed = undefined
 		this.#board?.destroy()
 		this.#board = undefined
 		this.#records?.destroy()
@@ -378,40 +377,34 @@ export class Showcase {
 		return true
 	}
 
+	// The Tree filters the rows, opens each group that holds a match, and gives the groups back when
+	// the field is blank. Its default matcher is `computeMatch`, the one Go to filters through, so
+	// both find the same destinations for one query.
 	#search(): void {
+		const input = this.#page?.querySelector<HTMLInputElement>('#contents-search')
+		const tree = this.#page?.querySelector<HTMLElement>('#contents-panel [data-vn-tree]')
+		if (input === undefined || input === null || tree === undefined || tree === null) return
+		new VeneerRegistry(this.#document)
+			.component(createVeneerTreePlugin(), tree)
+			?.filter(input.value)
+	}
+
+	// Each Tree projection sets the field's Clear, its empty state, and its count sentence.
+	#count(event: Event): void {
 		const page = this.#page
-		const input = page?.querySelector<HTMLInputElement>('#contents-search')
-		if (page === undefined || input === undefined || input === null) return
-		// Go to filters through the same matcher, so both find the same destinations for one query.
-		const query = input.value
-		const matches = this.#contents.filter((row) => {
-			const link = row.querySelector('a')
-			return link !== null && computeMatch(link.textContent, query) !== undefined
-		})
-		const groups = new Set(matches.map((row) => row.dataset.contentsGroup))
-		const rows = this.#contents.filter(
-			(row) =>
-				matches.includes(row) ||
-				(row.getAttribute('aria-level') === '1' && groups.has(row.dataset.contentsGroup)),
+		const detail: unknown = event instanceof CustomEvent ? event.detail : undefined
+		if (
+			page === undefined ||
+			!isObject(detail) ||
+			!('query' in detail) ||
+			typeof detail.query !== 'string' ||
+			!('count' in detail) ||
+			typeof detail.count !== 'number'
 		)
+			return
+		const query = detail.query
+		const count = detail.count
 		const blank = query.trim() === ''
-		const parents = this.#contents.filter((row) => row.getAttribute('aria-level') === '1')
-		// A query opens every group that holds a match, so a match inside a collapsed group shows; a
-		// blank field gives the groups back as the reader left them before the search began.
-		if (!blank && this.#disclosed === undefined)
-			this.#disclosed = new Set(
-				parents.filter((row) => row.getAttribute('aria-expanded') === 'true'),
-			)
-		const disclosed = this.#disclosed
-		for (const row of parents) {
-			if (!blank && rows.includes(row)) row.setAttribute('aria-expanded', 'true')
-			else if (blank && disclosed !== undefined)
-				row.setAttribute('aria-expanded', String(disclosed.has(row)))
-		}
-		if (blank) this.#disclosed = undefined
-		// Filter the authored rows, so disclosure cannot restore a nonmatching destination.
-		page.querySelector('#contents-panel [data-vn-tree]')?.replaceChildren(...rows)
-		const count = matches.length
 		const clear = page.querySelector<HTMLButtonElement>('#contents-clear')
 		if (clear !== null) clear.hidden = blank
 		const empty = page.querySelector<HTMLElement>('#contents-empty')
@@ -445,23 +438,11 @@ export class Showcase {
 	}
 
 	// Opens the Contents group that holds a current row and leaves every other group as the reader
-	// left it. During a search the group joins the groups the cleared field gives back.
+	// left it. During a search the Tree keeps the group open for the cleared field.
 	#unfold(row: HTMLElement): void {
-		const group = this.#contents.find(
-			(entry) =>
-				entry.getAttribute('aria-level') === '1' &&
-				entry.dataset.contentsGroup === row.dataset.contentsGroup,
-		)
-		if (group === undefined) return
-		if (this.#disclosed !== undefined) {
-			this.#disclosed = new Set([...this.#disclosed, group])
-			return
-		}
-		if (group.getAttribute('aria-expanded') === 'true') return
-		group.setAttribute('aria-expanded', 'true')
-		const tree = group.parentElement
+		const tree = row.parentElement
 		if (tree !== null)
-			new VeneerRegistry(this.#document).component(createVeneerTreePlugin(), tree)?.refresh()
+			new VeneerRegistry(this.#document).component(createVeneerTreePlugin(), tree)?.reveal(row)
 	}
 
 	#locate(initial = false): void {
