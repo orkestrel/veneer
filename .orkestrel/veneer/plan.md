@@ -272,7 +272,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 | `log-tail` | Sitting | The Log tail keeps `overflow-auto svh-25` under P7 (§ State, Nested scroll). Add an executed assertion that the Follow host holds no nested scroller and keeps its bounded height at 390. Reviewed 2026-11-16 on current frames: "Look good" |
 | `relative-time` | Sitting | Time and cleanup states. S8: Time's text on destroy has no oracle home; `rewrites at the next minute boundary and releases its timeout on destruction` proves it. Reviewed 2026-11-16 on current frames: "Looks good" |
 | `figures` | Checkpoint | Stock specimens. Reviewed 2026-11-16 on current frames: "Looks good" |
-| `form-controls` | Sitting | Gap 18 and gap 41b: build `contrast-field` and `contrast-disabled`, and review the shell opt-in and the two `contrast` figures |
+| `form-controls` | Sitting | Gap 18 and gap 41b: build `contrast-field` and `contrast-disabled`, and review the shell opt-in and the two `contrast` figures. Reviewed 2026-11-16 on current frames: "Looks good" |
 | `validation` | Sitting | Gap 5: the `reserve` option, mechanism proven, specimen in `form-state`; closes at S15 |
 | `select`, `checks-radios` | Checkpoint | Gap 18 and gap 41b govern their shared opt-in control paint: the `contrast-disabled` and `contrast-field` scopes |
 | `range`, `input-group`, `form-layout` | Checkpoint | Stock specimens |
