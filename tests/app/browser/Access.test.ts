@@ -26,6 +26,31 @@ import {
 } from '../../setupBrowser.js'
 
 describe('Access', () => {
+	it.each([320, 390])(
+		'reads the Sign in tablist as one line inside the page at %i px',
+		async (width) => {
+			try {
+				await page.viewport(width, 844)
+				await buildShowcase()
+				await enterPage('Sign in')
+				const tablist = page.getByRole('tablist', { name: 'Account access', exact: true }).element()
+				const tabs = Array.from(tablist.querySelectorAll<HTMLElement>('[role="tab"]'))
+				expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['Sign in', 'Create account'])
+				// A line is one distinct top edge among the tabs.
+				expect(new Set(tabs.map((tab) => Math.round(tab.getBoundingClientRect().top))).size).toBe(1)
+				expect(tablist.scrollWidth).toBeLessThanOrEqual(tablist.clientWidth)
+				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+				// Control: stacked tabs read as one line each.
+				tablist.classList.add('flex-column')
+				expect(new Set(tabs.map((tab) => Math.round(tab.getBoundingClientRect().top))).size).toBe(2)
+				tablist.classList.remove('flex-column')
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+	)
+
 	it.each([320, 360, 390, 440, 991])(
 		'uses natural access pane and status heights below lg at %i px',
 		async (width) => {

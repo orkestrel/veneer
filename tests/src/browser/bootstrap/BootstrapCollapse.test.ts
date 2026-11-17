@@ -9,6 +9,7 @@ import {
 import { render } from '@orkestrel/test/browser'
 import {
 	createRecorder,
+	createTeardown,
 	requireValue,
 	waitForCondition,
 	waitForDelay,
@@ -493,6 +494,43 @@ describe('Collapse oracle', () => {
 			fixture.element.remove()
 		}
 	})
+	it.each(['0', '', 'null', 'false', 'true'])(
+		'matches the markup toggle %s as a creation transcript, opening only for true',
+		async (value) => {
+			const fixture = buildCollapse()
+			requireValue(fixture.element.querySelector('#panel')).setAttribute('data-bs-toggle', value)
+			const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.element.outerHTML })
+			document.body.append(fixture.element)
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const host = requireValue(fixture.element.querySelector<HTMLElement>('#panel'))
+			const teardown = createTeardown()
+			try {
+				const expected = await recordTranscript(expectedRoot, async (checkpoint) => {
+					oracle.construct(requireValue(expectedRoot.querySelector('#panel')), 'Collapse')
+					checkpoint(`collapse-toggle:${value}:created`)
+					await waitForDelay(400)
+					checkpoint(`collapse-toggle:${value}:settled`)
+				})
+				const actual = await recordTranscript(fixture.element, async (checkpoint) => {
+					const collapse = createBootstrapCollapse(host)
+					teardown.add(() => collapse.destroy())
+					checkpoint(`collapse-toggle:${value}:created`)
+					await waitForDelay(400)
+					checkpoint(`collapse-toggle:${value}:settled`)
+				})
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				// Control: the markup alone decides whether the panel opens, in Bootstrap and in Veneer.
+				expect(host.classList.contains('show')).toBe(value === 'true')
+				expect(requireValue(expectedRoot.querySelector('#panel')).classList.contains('show')).toBe(
+					value === 'true',
+				)
+			} finally {
+				await teardown.destroy()
+				fixture.element.remove()
+				oracle.destroy()
+			}
+		},
+	)
 	it('compares destruction during a pending expansion with a bounded no-write window', async () => {
 		const fixture = buildCollapse()
 		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.markup })
