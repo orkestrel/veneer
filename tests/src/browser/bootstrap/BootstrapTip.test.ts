@@ -2728,6 +2728,7 @@ describe('Tooltip oracle', () => {
 		'reduced motion',
 		'no title',
 		'display none',
+		'disable gate',
 	])('matches lifecycle and content with bounded absence windows: %s', async (scenario) => {
 		const fixture = buildTooltip()
 		const root = document.createElement('section')
@@ -2818,6 +2819,23 @@ describe('Tooltip oracle', () => {
 								])
 							}
 							checkpoint('initialize')
+							if (scenario === 'disable gate') {
+								// Bootstrap 5.3.8 gates `show` and `toggle` on the enabled switch.
+								if (native) {
+									component?.disable()
+									component?.show()
+									component?.toggle()
+								} else {
+									oracle.call(trigger, 'disable')
+									oracle.call(trigger, 'show')
+									oracle.call(trigger, 'toggle')
+								}
+								await waitForDelay(40)
+								observations.set('open while disabled', host.querySelector('.tooltip') !== null)
+								checkpoint('gated')
+								if (native) component?.enable()
+								else oracle.call(trigger, 'enable')
+							}
 							if (scenario === 'detached') trigger.remove()
 							if (scenario === 'display none') {
 								try {
@@ -2878,6 +2896,22 @@ describe('Tooltip oracle', () => {
 							checkpoint('opened', [
 								{ path: 'panel', property: 'content', value: panel?.textContent ?? undefined },
 							])
+							if (scenario === 'disable gate') {
+								// The gate leaves `hide` alone: a disabled tip ignores `toggle` and still closes by `hide`.
+								if (native) {
+									component?.disable()
+									component?.toggle()
+								} else {
+									oracle.call(trigger, 'disable')
+									oracle.call(trigger, 'toggle')
+								}
+								await waitForDelay(40)
+								observations.set(
+									'open after disabled toggle',
+									host.querySelector('.tooltip.show') !== null,
+								)
+								checkpoint('toggle ignored')
+							}
 							if (['hover', 'simultaneous', 'delegated', 'reentry'].includes(scenario)) {
 								target.dispatchEvent(createPointerEvent('mouseout'))
 								target.dispatchEvent(createPointerEvent('mouseleave', { bubbles: false }))
@@ -2916,6 +2950,9 @@ describe('Tooltip oracle', () => {
 							checkpoint(`tip-disposal:tooltip:${scenario}`)
 							expect(Object.fromEntries(observations)).toEqual({
 								...(scenario === 'display none' ? { refusal: true } : {}),
+								...(scenario === 'disable gate'
+									? { 'open while disabled': false, 'open after disabled toggle': true }
+									: {}),
 								...(scenario === 'manual' ? { manual: true } : {}),
 								...(scenario === 'HTML' ? { html: 'Safe', unsafe: true } : {}),
 								...(scenario === 'transform' ? { transform: 'Replacement' } : {}),

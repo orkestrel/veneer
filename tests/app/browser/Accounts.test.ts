@@ -38,6 +38,51 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Accounts', () => {
+	it.each([320, 390])('wraps the Accounts stage pills inside the page at %i px', async (width) => {
+		await page.viewport(width, 844)
+		await buildShowcase()
+		await enterPage('Accounts')
+		const stages = requireValue(document.querySelector<HTMLElement>('[data-accounts-stages]'))
+		const pills = Array.from(stages.querySelectorAll<HTMLElement>(':scope > li > .nav-link'))
+		expect(pills.length).toBeGreaterThan(1)
+		// A line is one distinct top edge among the pills; the row wraps instead of running sideways.
+		expect(
+			new Set(pills.map((pill) => Math.round(pill.getBoundingClientRect().top))).size,
+		).toBeGreaterThan(1)
+		expect(stages.scrollWidth).toBeLessThanOrEqual(stages.clientWidth)
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+		// Control: a row that may not wrap reads one line and runs past its box.
+		stages.classList.add('flex-nowrap')
+		expect(new Set(pills.map((pill) => Math.round(pill.getBoundingClientRect().top))).size).toBe(1)
+		expect(stages.scrollWidth).toBeGreaterThan(stages.clientWidth)
+		stages.classList.remove('flex-nowrap')
+	})
+
+	it.each([320, 390])(
+		'reads the Accounts drawer tablist as one line inside the page at %i px',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterPage('Accounts')
+			await page.getByRole('button', { name: 'Open Northwind Freight', exact: true }).click()
+			const drawer = page.getByRole('dialog', { name: 'Northwind Freight', exact: true })
+			await expect.element(drawer).toBeVisible()
+			await waitForAnimations(drawer.element())
+			const tablist = requireValue(drawer.element().querySelector<HTMLElement>('[role="tablist"]'))
+			const tabs = Array.from(tablist.querySelectorAll<HTMLElement>('[role="tab"]'))
+			expect(tabs.length).toBeGreaterThan(1)
+			expect(new Set(tabs.map((tab) => Math.round(tab.getBoundingClientRect().top))).size).toBe(1)
+			expect(tablist.scrollWidth).toBeLessThanOrEqual(tablist.clientWidth)
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			// Control: stacked tabs read as one line each.
+			tablist.classList.add('flex-column')
+			expect(new Set(tabs.map((tab) => Math.round(tab.getBoundingClientRect().top))).size).toBe(
+				tabs.length,
+			)
+			tablist.classList.remove('flex-column')
+		},
+	)
+
 	it.each([320, 360, 390, 440])(
 		'keeps phone account feedback compact and pager deliberately stacked at %s',
 		async (width) => {
