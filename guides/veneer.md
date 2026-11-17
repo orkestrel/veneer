@@ -6652,9 +6652,10 @@ at their top, and the columns at 1280 × 800 and 1280 × 600, beside a region wi
 that follows its rows.
 
 Each status is a `badge rounded-pill border` toned by `RECORD_TONES`. The Open tone fills with the
-body surface, and In progress and Reviewed take a subtle fill, emphasis text, and a subtle border,
-so a badge keeps its edge on a selected row, where Bootstrap's secondary fill read under 1.1:1
-against it. The
+body surface and takes the solid secondary border, which reads 1.5:1 or more against a selected row
+in every look, where its fill alone falls under 1.2:1 in One Half light. In progress and Reviewed
+take a subtle fill, emphasis text, and a subtle border, so a badge keeps its edge on a selected row,
+where Bootstrap's secondary fill read under 1.1:1 against it. The
 `sets each status badge off from a selected row by its border and its fill in $theme with the pack $pack`
 case reads each tone's fill, border, and 4.5:1 text in light and dark, with and without One Half,
 beside the secondary fill. Details ends in the sheet's row chevron, which turns with the row's

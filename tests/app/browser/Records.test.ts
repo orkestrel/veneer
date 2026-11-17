@@ -696,8 +696,11 @@ describe('Records', () => {
 					1.2,
 				)
 			}
-			// The Open fill alone must differ from the selected row, the case the neutral fill lost.
-			expect(requireValue(readings.get('Open')).fill).toBeGreaterThanOrEqual(1.2)
+			// The Open border alone must set the badge off from the selected row, the case the body fill
+			// loses in One Half light.
+			const openReading = requireValue(readings.get('Open'))
+			console.info('Records Open set-off', JSON.stringify({ theme, pack, ...openReading }))
+			expect(openReading.border, `${theme}/${pack}/Open: border`).toBeGreaterThanOrEqual(1.5)
 			// Control: Bootstrap's secondary fill without a border reads as the selected row.
 			const open = requireValue(
 				rows

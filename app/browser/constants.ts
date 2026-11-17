@@ -2123,11 +2123,11 @@ export const RECORD_ROWS: readonly GridRow[] = Object.freeze([
  * around it.
  *
  * @remarks
- * Each tone pairs adaptive classes, so a badge reads in both color modes and under a theme pack. The
- * border keeps a badge apart from a selected row, whose surface a subtle fill alone can match. The
- * Open tone fills with the body surface, which reads from 1.2:1 to 1.4:1 against a selected row in
- * light, dark, and One Half, where Bootstrap's secondary fill reads under 1.1:1. A status the map
- * does not name takes the Open tone.
+ * Each tone's classes read in both color modes and under a theme pack. The border keeps a badge
+ * apart from a selected row, whose surface a subtle fill alone can match. The Open tone fills with the
+ * body surface and takes the solid secondary border, which reads 1.5:1 or more against a selected row
+ * in light, dark, and One Half; its fill alone falls under 1.2:1 in One Half light, and Bootstrap's
+ * secondary fill reads under 1.1:1. A status the map does not name takes the Open tone.
  *
  * @example
  * ```ts
@@ -2135,7 +2135,7 @@ export const RECORD_ROWS: readonly GridRow[] = Object.freeze([
  * ```
  */
 export const RECORD_TONES: Readonly<Record<string, readonly string[]>> = Object.freeze({
-	Open: Object.freeze(['bg-body', 'text-body-secondary', 'border-secondary-subtle']),
+	Open: Object.freeze(['bg-body', 'text-body-secondary', 'border-secondary']),
 	'In progress': Object.freeze([
 		'bg-primary-subtle',
 		'text-primary-emphasis',
