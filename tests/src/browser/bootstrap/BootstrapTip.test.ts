@@ -3493,6 +3493,405 @@ describe('Popover oracle', () => {
 	})
 })
 
+describe('Tip option and trigger oracle', () => {
+	it.each([
+		{
+			name: 'tooltip delay as a number applies to show and hide',
+			profile: 'tooltip',
+			shape: 'button',
+			gesture: 'hover',
+			opens: true,
+			delayed: true,
+			attributes: { 'data-bs-trigger': 'hover focus', 'data-bs-delay': '30' },
+		},
+		{
+			name: 'tooltip sanitize false leaves the markup untouched',
+			profile: 'tooltip',
+			shape: 'button',
+			gesture: 'show',
+			opens: true,
+			delayed: false,
+			attributes: {
+				'data-bs-html': 'true',
+				'data-bs-title':
+					'<b>Safe</b><img src="x" onerror="void 0"><a href="javascript:void 0">Link</a>',
+			},
+			config: () => ({ sanitize: false }),
+			options: () => ({ sanitize: { enabled: false } }),
+		},
+		{
+			name: 'tooltip sanitizer attributes are not read',
+			profile: 'tooltip',
+			shape: 'button',
+			gesture: 'show',
+			opens: true,
+			delayed: false,
+			attributes: {
+				'data-bs-sanitize': 'false',
+				'data-bs-allow-list': '{"img":["onerror"]}',
+				'data-bs-sanitize-fn': 'unsafe',
+				'data-bs-html': 'true',
+				'data-bs-title':
+					'<b>Safe</b><img src="x" onerror="void 0"><a href="javascript:void 0">Link</a>',
+			},
+		},
+		{
+			name: 'tooltip data-bs-config is not read',
+			profile: 'tooltip',
+			shape: 'button',
+			gesture: 'show',
+			opens: true,
+			delayed: false,
+			attributes: { 'data-bs-config': '{"customClass":"from-config","html":true}' },
+		},
+		{
+			name: 'tooltip title as an element is read as text',
+			profile: 'tooltip',
+			shape: 'button',
+			gesture: 'show',
+			opens: true,
+			delayed: false,
+			attributes: {},
+			config: (document: Document) => ({
+				title: Object.assign(document.createElement('b'), { textContent: 'Element' }),
+			}),
+			options: (document: Document) => ({
+				content: { title: Object.assign(document.createElement('b'), { textContent: 'Element' }) },
+			}),
+		},
+		{
+			name: 'tooltip title as an element moves into the tip in HTML mode',
+			profile: 'tooltip',
+			shape: 'button',
+			gesture: 'show',
+			opens: true,
+			delayed: false,
+			attributes: { 'data-bs-html': 'true' },
+			config: (document: Document) => ({
+				title: Object.assign(document.createElement('b'), { textContent: 'Element' }),
+			}),
+			options: (document: Document) => ({
+				content: { title: Object.assign(document.createElement('b'), { textContent: 'Element' }) },
+			}),
+		},
+		{
+			name: 'tooltip title as data-bs-title 7 is coerced to a string',
+			profile: 'tooltip',
+			shape: 'button',
+			gesture: 'show',
+			opens: true,
+			delayed: false,
+			attributes: { 'data-bs-title': '7' },
+		},
+		{
+			name: 'popover content as an element is read as text',
+			profile: 'popover',
+			shape: 'button',
+			gesture: 'show',
+			opens: true,
+			delayed: false,
+			attributes: {},
+			config: (document: Document) => ({
+				content: Object.assign(document.createElement('i'), { textContent: 'Element' }),
+			}),
+			options: (document: Document) => ({
+				content: { body: Object.assign(document.createElement('i'), { textContent: 'Element' }) },
+			}),
+		},
+		{
+			name: 'popover content as an element moves into the tip in HTML mode',
+			profile: 'popover',
+			shape: 'button',
+			gesture: 'show',
+			opens: true,
+			delayed: false,
+			attributes: { 'data-bs-html': 'true' },
+			config: (document: Document) => ({
+				content: Object.assign(document.createElement('i'), { textContent: 'Element' }),
+			}),
+			options: (document: Document) => ({
+				content: { body: Object.assign(document.createElement('i'), { textContent: 'Element' }) },
+			}),
+		},
+		{
+			name: 'popover content as data-bs-content 9 is coerced to a string',
+			profile: 'popover',
+			shape: 'button',
+			gesture: 'show',
+			opens: true,
+			delayed: false,
+			attributes: { 'data-bs-content': '9' },
+		},
+		{
+			name: 'tooltip over a focusable wrapper around a disabled button opens on hover',
+			profile: 'tooltip',
+			shape: 'wrapper',
+			gesture: 'hover',
+			opens: true,
+			delayed: false,
+			attributes: { 'data-bs-trigger': 'hover focus' },
+		},
+		{
+			name: 'tooltip over a focusable wrapper around a disabled button opens on focus',
+			profile: 'tooltip',
+			shape: 'wrapper',
+			gesture: 'focus',
+			opens: true,
+			delayed: false,
+			attributes: { 'data-bs-trigger': 'hover focus' },
+		},
+		{
+			name: 'tooltip on a disabled button itself stays closed under the real mouse',
+			profile: 'tooltip',
+			shape: 'disabled',
+			gesture: 'hover',
+			opens: false,
+			delayed: false,
+			attributes: { 'data-bs-trigger': 'hover focus' },
+		},
+		{
+			name: 'popover over a focusable wrapper around a disabled button opens on click',
+			profile: 'popover',
+			shape: 'wrapper',
+			gesture: 'click',
+			opens: true,
+			delayed: false,
+			attributes: { 'data-bs-trigger': 'click' },
+		},
+		{
+			name: 'popover on a disabled button itself stays closed under the real mouse',
+			profile: 'popover',
+			shape: 'disabled',
+			gesture: 'click',
+			opens: false,
+			delayed: false,
+			attributes: { 'data-bs-trigger': 'click' },
+		},
+		{
+			name: 'tooltip trigger inside a shadow root',
+			profile: 'tooltip',
+			shape: 'shadow',
+			gesture: 'show',
+			opens: true,
+			delayed: false,
+			attributes: {},
+		},
+		{
+			name: 'popover on a focusable link dismisses on the next click',
+			profile: 'popover',
+			shape: 'link',
+			gesture: 'focus',
+			opens: true,
+			delayed: false,
+			attributes: { 'data-bs-trigger': 'focus' },
+		},
+	])('compares the transcript with Bootstrap: $name', async (row) => {
+		const profile = row.profile
+		const fixture = profile === 'tooltip' ? buildTooltip() : buildPopover()
+		const root = document.createElement('section')
+		root.id = 'fixture'
+		root.style.cssText = 'position:fixed;left:150px;top:150px'
+		fixture.element.setAttribute('data-bs-container', '#fixture')
+		for (const [name, value] of Object.entries(row.attributes))
+			fixture.element.setAttribute(name, value)
+		const wrapped = row.shape === 'wrapper' || row.shape === 'link'
+		const trigger = wrapped
+			? document.createElement(row.shape === 'link' ? 'a' : 'span')
+			: fixture.element
+		if (wrapped) {
+			for (const attribute of Array.from(fixture.element.attributes))
+				if (attribute.name !== 'type' && attribute.name !== 'class')
+					trigger.setAttribute(attribute.name, attribute.value)
+			trigger.setAttribute('tabindex', '0')
+			trigger.className = row.shape === 'link' ? 'btn btn-danger' : 'd-inline-block'
+			trigger.innerHTML =
+				row.shape === 'link'
+					? 'Dismissible'
+					: '<button type="button" class="btn btn-primary" disabled>Disabled button</button>'
+		}
+		if (row.shape === 'disabled') trigger.setAttribute('disabled', '')
+		if (row.shape === 'shadow') root.innerHTML = '<div id="shadow-host"></div>'
+		else root.append(trigger)
+		root.insertAdjacentHTML('beforeend', '<button id="elsewhere" type="button">Elsewhere</button>')
+		const triggerMarkup = trigger.outerHTML
+		const oracle = await createOracle({
+			plugin: profile === 'tooltip' ? 'Tooltip' : 'Popover',
+			markup: root.outerHTML,
+			frame: {},
+		})
+		document.body.append(root)
+		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+		const teardown = createTeardown()
+		try {
+			for (const host of [requireValue(oracle.document.getElementById('fixture')), root]) {
+				const native = host === root
+				root.style.visibility = native ? 'visible' : 'hidden'
+				// The recorder reads no shadow tree, so a shadowed trigger is read through the checkpoint's own readings.
+				const scope: ParentNode & EventTarget =
+					row.shape === 'shadow'
+						? requireValue(host.querySelector('#shadow-host')).attachShadow({ mode: 'open' })
+						: host
+				if (scope instanceof ShadowRoot) scope.innerHTML = triggerMarkup
+				const target = requireValue(scope.querySelector<HTMLElement>(`#${fixture.element.id}`))
+				const controller = new AbortController()
+				const shown = createRecorder<readonly [Event]>()
+				scope.addEventListener(`shown.bs.${profile}`, shown.handler, { signal: controller.signal })
+				try {
+					transcripts.push(
+						await recordTranscript(host, async (checkpoint) => {
+							const component = native
+								? (profile === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(
+										target,
+										row.options?.(document) ?? {},
+									)
+								: undefined
+							if (component) teardown.add(() => component.destroy())
+							else {
+								const bootstrap: unknown = Reflect.get(oracle.window, 'bootstrap')
+								if (!isObject(bootstrap)) throw new Error('Missing Bootstrap registry')
+								const constructor: unknown = Reflect.get(
+									bootstrap,
+									profile === 'tooltip' ? 'Tooltip' : 'Popover',
+								)
+								if (typeof constructor !== 'function') throw new Error('Missing tip constructor')
+								Reflect.construct(constructor, [target, row.config?.(oracle.document) ?? {}])
+							}
+							checkpoint('initialize')
+							if (row.shape === 'disabled') {
+								// A disabled control gets no pointer input from the real mouse, so only the real mouse reads that.
+								// The enabled neighbor proves the real mouse reaches this realm before the disabled control is read.
+								const hovers = createRecorder<readonly [Event]>()
+								host.addEventListener('mouseover', hovers.handler, { signal: controller.signal })
+								await sendProtocol('Input.dispatchMouseEvent', {
+									type: 'mouseMoved',
+									...readProtocolPoint(requireValue(host.querySelector<HTMLElement>('#elsewhere'))),
+								})
+								await waitForCondition('real mouse reaches the realm', () => hovers.count > 0)
+								const point = readProtocolPoint(target)
+								await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
+								if (row.gesture === 'click')
+									for (const type of ['mousePressed', 'mouseReleased'])
+										await sendProtocol('Input.dispatchMouseEvent', {
+											type,
+											...point,
+											button: 'left',
+											clickCount: 1,
+										})
+							} else if (row.gesture === 'hover') {
+								target.dispatchEvent(createPointerEvent('mouseover'))
+								target.dispatchEvent(createPointerEvent('mouseenter', { bubbles: false }))
+							} else if (row.gesture === 'focus') target.focus()
+							else if (row.gesture === 'click') target.dispatchEvent(createPointerEvent('click'))
+							else if (native) component?.show()
+							else oracle.call(target, 'show')
+							if (row.delayed) checkpoint('pending')
+							if (row.opens) await waitForCondition('tip shown', () => shown.count > 0)
+							else await waitForDelay(100)
+							await waitForFrame()
+							expect(host.querySelector(`.${profile}`) !== null).toBe(row.opens)
+							const opened = host.querySelector(`.${profile}`)
+							checkpoint('opened', [
+								...(profile === 'tooltip'
+									? ['.tooltip-inner']
+									: ['.popover-header', '.popover-body']
+								).map((selector) => ({
+									path: 'panel',
+									property: `html ${selector}`,
+									value: opened?.querySelector(selector)?.innerHTML,
+								})),
+								{
+									path: 'trigger',
+									property: 'described',
+									value: String(
+										opened !== null && target.getAttribute('aria-describedby') === opened.id,
+									),
+								},
+								{
+									path: 'trigger',
+									property: 'title',
+									value: target.getAttribute('title') ?? undefined,
+								},
+							])
+							if (row.shape === 'disabled')
+								await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 })
+							else if (row.gesture === 'hover') {
+								target.dispatchEvent(createPointerEvent('mouseout'))
+								target.dispatchEvent(createPointerEvent('mouseleave', { bubbles: false }))
+							} else if (row.gesture === 'focus') {
+								const elsewhere = requireValue(host.querySelector<HTMLElement>('#elsewhere'))
+								elsewhere.focus()
+								elsewhere.dispatchEvent(createPointerEvent('click'))
+							} else if (row.gesture === 'click') target.dispatchEvent(createPointerEvent('click'))
+							else if (native) component?.hide()
+							else oracle.call(target, 'hide')
+							if (row.delayed) checkpoint('leaving')
+							if (row.opens)
+								await waitForCondition(
+									'tip removed',
+									() => host.querySelector(`.${profile}`) === null,
+								)
+							else await waitForDelay(100)
+							checkpoint('closed', [
+								{
+									path: 'trigger',
+									property: 'described',
+									value: String(target.hasAttribute('aria-describedby')),
+								},
+								{
+									path: 'trigger',
+									property: 'title',
+									value: target.getAttribute('title') ?? undefined,
+								},
+							])
+						}),
+					)
+				} finally {
+					controller.abort()
+					if (row.shape === 'disabled')
+						await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+				}
+				// The oracle frame leaves the page so its focus does not read as the native realm's initial focus.
+				if (!native) oracle.destroy()
+			}
+			const [before, after] = transcripts.map((transcript) =>
+				dropTipPlacement(readTipTranscript(transcript)),
+			)
+			expect(
+				ledger
+					.compare(requireValue(before), requireValue(after), [])
+					.differences.map(
+						(difference) =>
+							`${difference.checkpoint} ${difference.path} ${difference.property}: ${difference.expected} / ${difference.actual}`,
+					),
+			).toEqual([])
+			expect(
+				ledger.compare(
+					requireValue(before),
+					requireValue(after).map((checkpoint) => ({
+						...checkpoint,
+						readings: [
+							...checkpoint.readings,
+							{ path: '$', property: 'undeclared', value: 'mutation' },
+						],
+					})),
+					[],
+				).differences,
+			).toHaveLength(requireValue(before).length)
+		} finally {
+			await teardown.destroy()
+			createVeneer(document, {
+				plugins: [
+					...createBootstrapPlugins(),
+					createBootstrapTooltipPlugin({ boot: true }),
+					createBootstrapPopoverPlugin({ boot: true }),
+				],
+			}).destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
+})
+
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapTip')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
