@@ -5705,7 +5705,14 @@ case reads the shared box, stroke, and timing; see the
 [style integration proofs](../tests/src/styles/integration.test.ts). A shared `name` gives native
 exclusive disclosures.
 These document disclosures do not replace Bootstrap Collapse or its events. The Details
-reference demonstrates the exclusive group by keyboard.
+reference demonstrates the exclusive group by keyboard, under its Exclusive details title in the
+On this page strip.
+A focused `summary` keeps the browser's focus ring and sets it three border widths off the summary's
+edge at zero specificity, because the turned chevron's corners reach past that edge and a ring at
+the edge would run through them. The
+`keeps the chevron wholly inside the inner edge of the focus ring of a focused summary at %s in %s`
+case reads the chevron's extents against the ring's inner edge, at 1280 and 390 px in light and
+dark; see the [details proofs](../tests/src/styles/elements/details.test.ts).
 A `details` nested in another keeps its own chevron, because the open turn keys on
 `details[open] > summary`, the summary of an open `details` itself, and never on a summary deeper
 inside one. The Details reference's Nested details figure opens an outer `details` around a closed
@@ -7995,11 +8002,13 @@ plain as its control; see the [reference proofs](../tests/app/browser/Reference.
 In the Tooltips and Popovers sections, a Disabled trigger figure in Bootstrap's own markup follows
 the live triggers. A disabled button takes neither focus nor the pointer, so the tip sits on a
 `d-inline-block` wrapper with `tabindex="0"` around the `disabled` button, and the popover's wrapper
-carries `data-bs-trigger="hover focus"`. The wrapper carries no role or name of its own, and the
+carries `data-bs-trigger="hover focus"`. The tooltip's wrapper carries `data-bs-placement="right"`, so its
+tip opens beside the trigger and reads whole instead of being cut at the figure's left edge. The wrapper carries no role or name of its own, and the
 button inside it keeps its name and its disabled state in the accessibility tree. The
 `opens the %s disabled-trigger tip on its wrapper by Tab and by hover and keeps %s disabled and out of the tab order, at %s`
 case Tabs to each wrapper from the live trigger before it, reads the tip on focus and on hover, and
-reads the button disabled and out of the tab order, at 1280 and 390 px; see the
+reads the button disabled and out of the tab order, and reads the tooltip's box inside the viewport and
+its figure's horizontal bounds, at 1280 and 390 px; see the
 [section proofs](../tests/app/browser/sections/integration.test.ts). The
 `explains the disabled $control in $title through the tip its wrapper opens on a Tab` case places
 `tooltips-disabled` and `popovers-disabled`.

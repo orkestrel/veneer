@@ -1,5 +1,6 @@
 import { GROUPS } from '../../../../app/browser/constants.js'
 import {
+	collectStripLinks,
 	readSection,
 	holdsScrollSpy,
 	readGroupSections,
@@ -1443,6 +1444,28 @@ describe('nested, disabled-trigger, and refusal figures', () => {
 	)
 
 	it.each([1280, 390])(
+		'lists the Exclusive details figure by its title in the Details On this page strip, at %s',
+		async (width) => {
+			await page.viewport(width, 800)
+			await buildShowcase()
+			await enterShowcaseRegion('Details')
+			const region = requireValue(
+				page.getByRole('region', { name: 'Details', exact: true }).element().closest('section'),
+			)
+			const links = collectStripLinks(region)
+			expect(links.map((link) => link.textContent)).toStrictEqual([
+				'Exclusive details',
+				'Nested details',
+			])
+			expect(
+				page.getByRole('figure', { name: 'Exclusive details', exact: true }).element().id,
+				'the first link lands on the figure it names',
+			).toBe(requireValue(links[0]?.getAttribute('href')).slice(1))
+		},
+		60_000,
+	)
+
+	it.each([1280, 390])(
 		'draws one chevron on each nested summary and keeps the inner chevron closed inside an open outer details, at %s',
 		async (width) => {
 			await page.viewport(width, 800)
@@ -1498,14 +1521,15 @@ describe('nested, disabled-trigger, and refusal figures', () => {
 	)
 
 	it.each([
-		['Tooltips', 'Book a berth', 1280, 'Hint to the left', 'Berth booking opens at 06:00'],
-		['Tooltips', 'Book a berth', 390, 'Hint to the left', 'Berth booking opens at 06:00'],
+		['Tooltips', 'Book a berth', 1280, 'Hint to the left', 'Berth booking opens at 06:00', true],
+		['Tooltips', 'Book a berth', 390, 'Hint to the left', 'Berth booking opens at 06:00', true],
 		[
 			'Popovers',
 			'Release parcel',
 			1280,
 			'Billing status',
 			'The parcel stays at customs until its commercial invoice is uploaded.',
+			false,
 		],
 		[
 			'Popovers',
@@ -1513,10 +1537,11 @@ describe('nested, disabled-trigger, and refusal figures', () => {
 			390,
 			'Billing status',
 			'The parcel stays at customs until its commercial invoice is uploaded.',
+			false,
 		],
 	] as const)(
 		'opens the %s disabled-trigger tip on its wrapper by Tab and by hover and keeps %s disabled and out of the tab order, at %s',
-		async (title, name, width, previous, text) => {
+		async (title, name, width, previous, text, contained) => {
 			await page.viewport(width, 800)
 			await buildShowcase()
 			await enterShowcaseRegion(title)
@@ -1531,8 +1556,16 @@ describe('nested, disabled-trigger, and refusal figures', () => {
 			expect(document.activeElement, 'Tab reaches the wrapper').toBe(wrapper)
 			const panel = await waitForPanel(wrapper)
 			expect(panel.textContent).toContain(text)
+			// The tip reads whole: its box lies inside the viewport and inside its figure's horizontal bounds.
+			const figure = requireValue(wrapper.closest('figure'))
 			const box = panel.getBoundingClientRect()
+			const bounds = figure.getBoundingClientRect()
 			expect([box.left >= 0, box.right <= innerWidth]).toStrictEqual([true, true])
+			// A popover's wider panel is outside this claim: only the tooltip's reads inside its figure.
+			expect([
+				box.left >= bounds.left || !contained,
+				box.right <= bounds.right || !contained,
+			]).toStrictEqual([true, true])
 			// The next Tab leaves the wrapper and never stops on the disabled button.
 			await pressKeys('{Tab}')
 			expect([wrapper, button]).not.toContain(document.activeElement)
@@ -1544,7 +1577,6 @@ describe('nested, disabled-trigger, and refusal figures', () => {
 			expect((await waitForPanel(wrapper)).textContent).toContain(text)
 			await parkPointer()
 			await waitForNoPanel(wrapper)
-			const figure = requireValue(wrapper.closest('figure'))
 			expect(figure.scrollWidth).toBeLessThanOrEqual(figure.clientWidth)
 		},
 		60_000,
