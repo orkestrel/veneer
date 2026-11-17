@@ -566,6 +566,8 @@ The `planner`'s ruling of 2026-11-11 (`.orkestrel/veneer/plan.md` § State) reco
 | 421 | Compare Offcanvas `toggle()` on a live instance against Bootstrap's (audit row OC07). | the Wave 2 oracle ruling of 2026-11-17 (`.orkestrel/veneer/designs/s12.md` § Sitting order). | follow-up | It is proved through the click route only, with no direct method reading. | The `offcanvas` sitting, after U1b. | `offcanvas`, S12 |
 | 422 | Read Tab's dispose residue as a transcript checkpoint (audit row TB16). | the Wave 2 oracle ruling of 2026-11-17 (`.orkestrel/veneer/designs/s12.md` § Sitting order). | parked | Direct equality proves it, which suffices. | A Tab dispose difference appears. | `navs-tabs`, S12 |
 | 423 | Rule three Modal settled-teardown differences beyond the Wave 2 audit's write list. | `wave2-o2`'s `modal:destroy` rows of 2026-11-17 (`.orkestrel/veneer/research/s8-audit-wave2.md`, re-mappings). | follow-up | The rows landed under "Teardown aborts completion and releases owned state". Three differences go beyond the audit's list, and the oracle ruling makes such differences sitting findings: the `modal-open` body class removal, focus moving to the root, and the extra `class` and `aria-hidden` rewrites on an already hidden host. | The `modal` sitting. | `modal`, S12 |
+| 424 | Steady U1b's drawer-mode case `hides a shown drawer when its owning window widens past the breakpoint, on the owning window's resize event`. | `wave2-o4`'s run of 2026-11-17. | follow-up | It failed once under a loaded lane, reading `390 showing` in its phases, and passed on every later run, so it is likely timing. The `offcanvas` sitting's `destroy hidden` row is a no-op `class` write, also worth noting there. | It fails again in a gate. | `offcanvas`, S12 |
+
 
 
 

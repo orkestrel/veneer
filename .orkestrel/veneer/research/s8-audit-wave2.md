@@ -454,7 +454,8 @@ The tables above stand as audited. These rows have since changed mapping, as the
   - SW05: the `swipe rtl` scenario, placed in the Carousel matrix, where the direction mapping lives.
   - SW06: `'matches Bootstrap pointer recognition for %s displacement %s'`.
 - **Recorded by prose, by `wave2-o3`:** CR12 and LK11, in the browser entry paragraph.
-- **Still to land, in `wave2-o4` after U1b:**
-  - OC08a;
-  - BK10, which needs a Backdrop family in `createDepartureFamilies` (`tests/setup.ts`), which `wave2-o2` could not edit.
+- **To `departure`, by `wave2-o4` (`367e82e`):**
+  - OC08a, as 16 `offcanvas:destroy hidden` and `offcanvas:destroy shown` rows, every difference a release of owned state;
+  - BK10, as a `transition-abort` row consumed by `'matches Bootstrap when a show supersedes a pending hide'`, with a Backdrop family added to `createDepartureFamilies`.
+- **Every Wave 2 row has now landed.**
 
