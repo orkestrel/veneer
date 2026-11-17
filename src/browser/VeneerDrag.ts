@@ -17,6 +17,7 @@ import { bindEventMap, emitEngineEvent, describeDragMove, executeCleanup } from 
 import { VENEER_DRAG_DEFAULTS, VENEER_DRAG_EVENTS, VENEER_DRAG_SLOP } from './constants.js'
 import { computeScroll, findSlot, readDragKeys, isDisabled } from './helpers.js'
 import {
+	isBrowserButton,
 	isBrowserElement,
 	isRealmDOMException,
 	isRealmDragEvent,
@@ -29,6 +30,16 @@ import {
 
 /** Owns a list's native drag session, cancelable moves, and position announcement. */
 export class VeneerDrag implements VeneerDragInterface {
+	// One reading per document, so a row that crosses hosts keeps the state its buttons were authored with.
+	static #authored = new WeakMap<Document, WeakMap<HTMLButtonElement, boolean>>()
+	static #commands: readonly string[] = Object.freeze([
+		'--previous',
+		'--next',
+		'--first',
+		'--last',
+		'--backward',
+		'--forward',
+	])
 	#element: HTMLElement
 	#context: ComponentContext<VeneerDragInterface>
 	#commit: VeneerDragCommitHandler | undefined
@@ -65,6 +76,9 @@ export class VeneerDrag implements VeneerDragInterface {
 	#describe: VeneerDragDescribeHandler
 	#announcement: number | undefined
 	#peers: readonly VeneerDrag[] = []
+	#availability: boolean
+	#connection: MutationObserver | undefined
+	#connected: boolean
 
 	/**
 	 * Registers a list and places its owned polite position output after it.
@@ -77,12 +91,20 @@ export class VeneerDrag implements VeneerDragInterface {
 		context: ComponentContext<VeneerDragInterface>,
 		options: VeneerDragOptions = {},
 	) {
-		const resolved = Object.freeze({ ...VENEER_DRAG_DEFAULTS, ...options })
+		const resolved = Object.freeze({
+			...VENEER_DRAG_DEFAULTS,
+			...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.drag.availability)
+				? { availability: true }
+				: {}),
+			...options,
+		})
 		this.#element = element
 		this.#context = context
 		this.#commit = resolved.commit
 		this.#selection = resolved.selection
 		this.#describe = resolved.describe ?? describeDragMove
+		this.#availability = resolved.availability ?? false
+		this.#connected = element.isConnected
 		const label = this.#describe()
 		this.#output = element.ownerDocument.createElement('output')
 		context.own(this)
@@ -95,6 +117,11 @@ export class VeneerDrag implements VeneerDragInterface {
 			const realm = element.ownerDocument.defaultView ?? window
 			this.#observer = new realm.MutationObserver(() => this.#expire())
 			this.#observer.observe(element, { childList: true })
+			if (this.#availability) {
+				this.#connection = new realm.MutationObserver(() => this.#connect())
+				this.#connection.observe(element.ownerDocument, { childList: true, subtree: true })
+				this.#join()
+			}
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error
@@ -160,6 +187,36 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#finish(false)
 	}
 
+	/** Recomputes each served command button's availability from the current population and selection. */
+	refresh(): void {
+		if (!this.#availability || this.destroyed) return
+		const document = this.#element.ownerDocument
+		const record = VeneerDrag.#authored.get(document) ?? new WeakMap<HTMLButtonElement, boolean>()
+		VeneerDrag.#authored.set(document, record)
+		for (const row of this.#children()) {
+			if (!isBrowserElement(row)) continue
+			const session = this.#resolve(row)
+			for (const button of this.#served(row)) {
+				// The selection handler can end the controller; its teardown restored every button already.
+				if (this.destroyed) return
+				const authored = record.get(button) ?? button.disabled
+				record.set(button, authored)
+				const held =
+					authored ||
+					!session ||
+					!this.#propose(session, button.getAttribute('command') ?? '', false)
+				// A disabled button cannot keep focus, so the row's grip takes it before the write.
+				if (held && !button.disabled && document.activeElement === button)
+					(row.querySelector<HTMLElement>('[draggable="true"]') ?? row).focus({
+						preventScroll: true,
+					})
+				// A focus listener can end the controller too, and no write follows its teardown.
+				if (this.destroyed) return
+				if (button.disabled !== held) button.disabled = held
+			}
+		}
+	}
+
 	/** Releases hooks, the live output, drag state, and transitive owned peers in leaf-first reverse discovery order, then releases its registry ownership last. */
 	destroy(): void {
 		if (this.destroyed) return
@@ -175,8 +232,10 @@ export class VeneerDrag implements VeneerDragInterface {
 		executeCleanup([
 			() => this.#lifetime.abort(),
 			() => this.#observer?.disconnect(),
+			() => this.#connection?.disconnect(),
 			() => window.clearTimeout(this.#announcement),
 			() => this.end(),
+			() => this.#revert(),
 			() => this.#output.remove(),
 			() => this.#unbind?.(),
 			...[...discovered]
@@ -202,6 +261,46 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#announced = undefined
 		window.clearTimeout(this.#announcement)
 		this.#output.value = ''
+	}
+
+	// A nested host serves the buttons of its own rows.
+	#served(row: Element): readonly HTMLButtonElement[] {
+		return Array.from(row.querySelectorAll('button[command][commandfor]')).filter(
+			(button): button is HTMLButtonElement =>
+				isBrowserButton(button) &&
+				button.closest(`[${ATTRIBUTE_NAMES.veneer.drag.host}]`) === this.#element &&
+				VeneerDrag.#commands.includes(button.getAttribute('command') ?? ''),
+		)
+	}
+
+	// Teardown hands each button of the rows the host holds now back to its authored state, wherever
+	// the host that wrote it sits.
+	#revert(): void {
+		const record = VeneerDrag.#authored.get(this.#element.ownerDocument)
+		if (!record) return
+		for (const row of this.#children()) {
+			for (const button of this.#served(row)) {
+				const authored = record.get(button)
+				if (authored === undefined) continue
+				record.delete(button)
+				if (button.disabled !== authored) button.disabled = authored
+			}
+		}
+	}
+
+	#connect(): void {
+		const connected = this.#element.isConnected
+		if (connected === this.#connected) return
+		this.#connected = connected
+		if (connected) this.#join()
+	}
+
+	// A host that joins its group, at construction or when it mounts, changes the crossings its peers
+	// serve, so it and each peer recompute.
+	#join(): void {
+		this.refresh()
+		for (const host of this.#hosts())
+			if (host !== this.#element) this.#context.component(host)?.refresh()
 	}
 
 	#resolve(anchor: HTMLElement): VeneerDragSession | undefined {
@@ -277,17 +376,20 @@ export class VeneerDrag implements VeneerDragInterface {
 	}
 
 	// Document order is the group order that the crossing keys and the transfer commands walk.
-	#group(): readonly VeneerDrag[] {
+	#hosts(): readonly HTMLElement[] {
 		const group = this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host)
 		if (!group) return []
-		const hosts = this.#element.ownerDocument.querySelectorAll(
-			`[${ATTRIBUTE_NAMES.veneer.drag.host}]`,
+		return Array.from(
+			this.#element.ownerDocument.querySelectorAll(`[${ATTRIBUTE_NAMES.veneer.drag.host}]`),
+		).filter(
+			(host): host is HTMLElement =>
+				isBrowserElement(host) && host.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host) === group,
 		)
-		return Array.from(hosts).flatMap((host) => {
-			const controller =
-				isBrowserElement(host) && host.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host) === group
-					? this.#peer(host)
-					: undefined
+	}
+
+	#group(): readonly VeneerDrag[] {
+		return this.#hosts().flatMap((host) => {
+			const controller = this.#peer(host)
 			return controller ? [controller] : []
 		})
 	}
@@ -295,17 +397,32 @@ export class VeneerDrag implements VeneerDragInterface {
 	#peer(host: HTMLElement): VeneerDrag | undefined {
 		if (!this.#context.admits(host)) return undefined
 		const peer = this.#context.component(host) ?? (this.#commit ? undefined : this.#construct(host))
-		return isInstance(peer, VeneerDrag) &&
+		return this.#compatible(peer) ? peer : undefined
+	}
+
+	#compatible(peer: unknown): peer is VeneerDrag {
+		return (
+			isInstance(peer, VeneerDrag) &&
 			peer.#commit === this.#commit &&
 			peer.#context.admits(this.#element)
-			? peer
-			: undefined
+		)
+	}
+
+	// Predicts `#peer` without constructing: a host with no controller joins when this controller
+	// would construct one for it.
+	#joins(host: HTMLElement): boolean {
+		if (!this.#context.admits(host)) return false
+		const peer = this.#context.component(host)
+		return peer
+			? this.#compatible(peer)
+			: !this.#commit && !this.destroyed && this.#context.admits(this.#element)
 	}
 
 	#construct(host: HTMLElement): VeneerDrag | undefined {
 		if (this.destroyed) return undefined
 		const peer = new VeneerDrag(host, this.#context, {
 			...(this.#selection ? { selection: this.#selection } : {}),
+			...(this.#availability ? { availability: true } : {}),
 			describe: this.#describe,
 		})
 		if (this.destroyed) {
@@ -672,20 +789,9 @@ export class VeneerDrag implements VeneerDragInterface {
 			: null
 		if (!button || !item.contains(button)) return
 		const command = button.getAttribute('command')
-		if (
-			!command ||
-			!['--previous', '--next', '--first', '--last', '--backward', '--forward'].includes(command)
-		)
-			return
+		if (!command || !VeneerDrag.#commands.includes(command)) return
 		const session = this.#resolve(item)
-		if (!session) return
-		if (command === '--previous') this.#move(session, this.#step(session, false), 'command')
-		else if (command === '--next') this.#move(session, this.#step(session, true), 'command')
-		else if (command === '--first') this.#move(session, 0, 'command')
-		else if (command === '--last')
-			this.#move(session, session.children.length - session.members.length, 'command')
-		else if (command === '--backward' || command === '--forward')
-			this.#cross(session, command === '--forward', 'command')
+		if (session) this.#execute(session, command, 'command')
 	}
 
 	#keyboard(event: KeyboardEvent, item: HTMLElement): void {
@@ -723,9 +829,73 @@ export class VeneerDrag implements VeneerDragInterface {
 		// The engine owns the chord once a session resolves, so a refused step at either end of the
 		// list or the group never falls through to the browser's history navigation.
 		event.preventDefault()
-		if (event.key === backward || event.key === forward)
-			this.#cross(session, event.key === forward, 'keyboard')
-		else this.#move(session, this.#step(session, (event.key === next) !== reversed), 'keyboard')
+		this.#execute(
+			session,
+			event.key === backward
+				? '--backward'
+				: event.key === forward
+					? '--forward'
+					: (event.key === next) !== reversed
+						? '--next'
+						: '--previous',
+			'keyboard',
+		)
+	}
+
+	#execute(
+		session: VeneerDragSession,
+		command: string,
+		by: VeneerDragEventMap['move']['detail']['by'],
+	): void {
+		const proposal = this.#propose(session, command, true)
+		const target = proposal && (proposal.host === this.#element ? this : this.#peer(proposal.host))
+		if (proposal && target) this.#move(session, proposal.to, by, target)
+	}
+
+	// One resolver serves execution and availability, so a command reads available exactly when its
+	// step would admit a session. A prediction reads the selection handler, constructs no peer, never
+	// calls `commit`, and emits nothing; a listener or the commit callback can still refuse the step.
+	#propose(
+		session: VeneerDragSession,
+		command: string,
+		construct: boolean,
+	): { readonly to: number; readonly host: HTMLElement } | undefined {
+		if (command === '--backward' || command === '--forward') {
+			const host = this.#neighbor(session, command === '--forward', construct)
+			return host ? { to: Math.min(session.from[0] ?? 0, host.children.length), host } : undefined
+		}
+		const to =
+			command === '--previous' || command === '--next'
+				? this.#step(session, command === '--next')
+				: command === '--first'
+					? 0
+					: command === '--last'
+						? session.children.length - session.members.length
+						: -1
+		const remaining = session.children.filter(
+			(child) => !session.members.some((member) => member === child),
+		)
+		const projected = [...remaining.slice(0, to), ...session.members, ...remaining.slice(to)]
+		return to < 0 ||
+			to > remaining.length ||
+			projected.every((child, index) => child === session.children[index])
+			? undefined
+			: { to, host: this.#element }
+	}
+
+	// Execution walks the peers `#group` constructs; a prediction walks the hosts `#joins` admits.
+	#neighbor(
+		session: VeneerDragSession,
+		forward: boolean,
+		construct: boolean,
+	): HTMLElement | undefined {
+		const hosts = (
+			construct
+				? this.#group().map((controller) => controller.#element)
+				: this.#hosts().filter((host) => this.#joins(host))
+		).filter((host) => !session.members.some((member) => member.contains(host)))
+		const index = hosts.indexOf(this.#element)
+		return index === -1 ? undefined : hosts[index + (forward ? 1 : -1)]
 	}
 
 	#step(session: VeneerDragSession, forward: boolean): number {
@@ -739,20 +909,6 @@ export class VeneerDrag implements VeneerDragInterface {
 			(child) => !session.members.some((member) => child === member),
 		)
 		return remaining.indexOf(sibling) + (forward ? 1 : 0)
-	}
-
-	#cross(
-		session: VeneerDragSession,
-		forward: boolean,
-		by: VeneerDragEventMap['move']['detail']['by'],
-	): void {
-		const group = this.#group().filter(
-			(controller) => !session.members.some((member) => member.contains(controller.#element)),
-		)
-		const index = group.indexOf(this)
-		const target = index === -1 ? undefined : group[index + (forward ? 1 : -1)]
-		if (target)
-			this.#move(session, Math.min(session.from[0] ?? 0, target.#children().length), by, target)
 	}
 
 	#move(
@@ -1118,6 +1274,13 @@ export class VeneerDrag implements VeneerDragInterface {
 					window.clearTimeout(this.#announcement)
 					this.#output.value = ''
 					this.#announced = undefined
+				}
+				// Availability follows the verified orders before `end` reports them. Only a host with
+				// availability writes button state, so a host without it returns the rows it received to
+				// their authored state.
+				for (const host of new Set([this, target])) {
+					if (host.#availability) host.refresh()
+					else host.#revert()
 				}
 			}
 			this.#item = undefined

@@ -3607,3 +3607,658 @@ it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
 		}
 	},
 )
+
+it('serves availability across refreshes with no commit, start, move, or end, and commits once when a served command runs', async () => {
+	const root = renderDragGroup(['', ''], '', true)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const commits = createRecorder<readonly [VeneerDragProposal]>()
+	const events = createRecorder<readonly [string]>()
+	const plugin = createVeneerDragPlugin({
+		availability: true,
+		commit: (proposal) => {
+			commits.handler(proposal)
+			const before =
+				proposal.before === undefined
+					? null
+					: proposal.target.querySelector(`:scope > [data-vn-key="${proposal.before}"]`)
+			for (const key of proposal.keys)
+				proposal.target.insertBefore(
+					requireValue(proposal.source.querySelector(`:scope > [data-vn-key="${key}"]`)),
+					before,
+				)
+			return true
+		},
+		on: {
+			start: () => events.handler('start'),
+			move: () => events.handler('move'),
+			end: () => events.handler('end'),
+		},
+	})
+	const scope = createVeneer(root, { plugins: [plugin] })
+	try {
+		const drag = requireValue(new VeneerRegistry(document).component(plugin, source))
+		Array.from({ length: 5 }, () => drag.refresh())
+		expect([commits.count, events.count]).toEqual([0, 0])
+		expect(
+			Array.from(source.querySelectorAll('button[command]:disabled'), (button) =>
+				button.getAttribute('aria-label'),
+			),
+		).toEqual([
+			'Desk lamp --previous',
+			'Desk lamp --first',
+			'Desk lamp --backward',
+			'Desk lamp --forward',
+			'Trail boots --backward',
+			'Trail boots --forward',
+			'Gift wrap --next',
+			'Gift wrap --last',
+			'Gift wrap --backward',
+			'Gift wrap --forward',
+		])
+		await userEvent.click(
+			requireValue(source.querySelector<HTMLElement>('[aria-label="Trail boots --next"]')),
+		)
+		expect(commits.calls.map(([proposal]) => [proposal.anchor, proposal.to, proposal.by])).toEqual([
+			['Trail boots', 2, 'command'],
+		])
+		expect(events.calls.map(([name]) => name)).toEqual(['start', 'move', 'end'])
+		expect(
+			Array.from(source.querySelectorAll('button[command]:disabled'), (button) =>
+				button.getAttribute('aria-label'),
+			),
+		).toEqual([
+			'Desk lamp --previous',
+			'Desk lamp --first',
+			'Desk lamp --backward',
+			'Desk lamp --forward',
+			'Gift wrap --backward',
+			'Gift wrap --forward',
+			'Trail boots --next',
+			'Trail boots --last',
+			'Trail boots --backward',
+			'Trail boots --forward',
+		])
+		drag.refresh()
+		expect([commits.count, events.count]).toEqual([1, 3])
+	} finally {
+		await parkPointer()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('follows the selection at each refresh, so a selection at an edge disables its moves past that edge', () => {
+	const root = renderDragGroup(['', ''])
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const selected: HTMLElement[] = []
+	const drag = createVeneerDrag(source, { availability: true, selection: () => selected })
+	try {
+		expect(
+			Array.from(
+				source.querySelectorAll('button[command]:not([command$="ward"]):disabled'),
+				(button) => button.getAttribute('aria-label'),
+			),
+		).toEqual(['Desk lamp --previous', 'Desk lamp --first', 'Gift wrap --next', 'Gift wrap --last'])
+		selected.push(
+			requireValue(source.querySelector<HTMLElement>('[aria-label="Trail boots"]')),
+			requireValue(source.querySelector<HTMLElement>('[aria-label="Gift wrap"]')),
+		)
+		// A selection change stays unreflected until the caller refreshes.
+		expect(
+			requireValue(source.querySelector<HTMLButtonElement>('[aria-label="Trail boots --next"]'))
+				.disabled,
+		).toBe(false)
+		drag.refresh()
+		expect(
+			Array.from(
+				source.querySelectorAll('button[command]:not([command$="ward"]):disabled'),
+				(button) => button.getAttribute('aria-label'),
+			),
+		).toEqual([
+			'Desk lamp --previous',
+			'Desk lamp --first',
+			'Trail boots --next',
+			'Trail boots --last',
+			'Gift wrap --next',
+			'Gift wrap --last',
+		])
+		selected.splice(0)
+		drag.refresh()
+		expect(
+			Array.from(
+				source.querySelectorAll('button[command]:not([command$="ward"]):disabled'),
+				(button) => button.getAttribute('aria-label'),
+			),
+		).toEqual(['Desk lamp --previous', 'Desk lamp --first', 'Gift wrap --next', 'Gift wrap --last'])
+	} finally {
+		drag.destroy()
+		root.remove()
+	}
+})
+
+it('hands focus to the row grip before it disables the focused command and moves no other focus', async () => {
+	const root = renderDragGroup(['', ''])
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const plugin = createVeneerDragPlugin({ availability: true })
+	const scope = createVeneer(root, { plugins: [plugin] })
+	const grip = requireValue(source.querySelector<HTMLElement>('[aria-label="Move Trail boots"]'))
+	const up = requireValue(
+		source.querySelector<HTMLButtonElement>('[aria-label="Trail boots --previous"]'),
+	)
+	const wrap = requireValue(
+		source.querySelector<HTMLButtonElement>('[aria-label="Gift wrap --previous"]'),
+	)
+	const handoffs = createRecorder<readonly [boolean]>()
+	grip.addEventListener('focus', () => handoffs.handler(up.disabled))
+	try {
+		await userEvent.click(up)
+		expect(Array.from(source.children, (row) => row.getAttribute('aria-label'))).toEqual([
+			'Trail boots',
+			'Desk lamp',
+			'Gift wrap',
+		])
+		expect(document.activeElement).toBe(grip)
+		expect(handoffs.calls).toEqual([[false]])
+		expect(up.disabled).toBe(true)
+		// This press leaves its own command live and idles Desk lamp's, which holds no focus.
+		await userEvent.click(wrap)
+		expect(
+			requireValue(source.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --next"]'))
+				.disabled,
+		).toBe(true)
+		expect(document.activeElement).toBe(wrap)
+		requireValue(new VeneerRegistry(document).component(plugin, source)).refresh()
+		expect(document.activeElement).toBe(wrap)
+		expect(handoffs.count).toBe(1)
+	} finally {
+		await parkPointer()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('reads the previous list live after a cross-list move because one record per document travels with the row', async () => {
+	const root = renderDragGroup()
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin({ availability: true })] })
+	const backward = requireValue(
+		root.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --backward"]'),
+	)
+	const forward = requireValue(
+		root.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --forward"]'),
+	)
+	const grip = requireValue(root.querySelector<HTMLElement>('[aria-label="Move Desk lamp"]'))
+	try {
+		expect([backward.disabled, forward.disabled]).toEqual([true, false])
+		await userEvent.click(forward)
+		expect(backward.closest('[data-vn-drag]')).toBe(target)
+		expect([backward.disabled, forward.disabled]).toEqual([false, true])
+		expect(document.activeElement).toBe(grip)
+		expect(
+			Array.from(
+				source.querySelectorAll('button[command]:not([command$="ward"]):disabled'),
+				(button) => button.getAttribute('aria-label'),
+			),
+		).toEqual([
+			'Trail boots --previous',
+			'Trail boots --first',
+			'Gift wrap --next',
+			'Gift wrap --last',
+		])
+		await userEvent.click(backward)
+		expect(backward.closest('[data-vn-drag]')).toBe(source)
+		expect([backward.disabled, forward.disabled]).toEqual([true, false])
+		expect(document.activeElement).toBe(grip)
+	} finally {
+		await parkPointer()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('keeps an authored disabled command disabled while served and after destroy, and restores every engine write', async () => {
+	const root = renderDragGroup(['', ''])
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const authored = requireValue(
+		source.querySelector<HTMLButtonElement>('[aria-label="Trail boots --next"]'),
+	)
+	authored.disabled = true
+	const plugin = createVeneerDragPlugin({ availability: true })
+	const scope = createVeneer(root, { plugins: [plugin] })
+	try {
+		const drag = requireValue(new VeneerRegistry(document).component(plugin, source))
+		await userEvent.click(
+			requireValue(source.querySelector<HTMLElement>('[aria-label="Move Trail boots"]')),
+		)
+		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+		expect(source.firstElementChild?.getAttribute('aria-label')).toBe('Trail boots')
+		expect(
+			Array.from(
+				source.querySelectorAll('button[command]:not([command$="ward"]):disabled'),
+				(button) => button.getAttribute('aria-label'),
+			),
+		).toEqual([
+			'Trail boots --previous',
+			'Trail boots --next',
+			'Trail boots --first',
+			'Gift wrap --next',
+			'Gift wrap --last',
+		])
+		drag.destroy()
+		expect(
+			Array.from(source.querySelectorAll('button[command]:disabled'), (button) =>
+				button.getAttribute('aria-label'),
+			),
+		).toEqual(['Trail boots --next'])
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('writes no button with availability off: refresh, a command, a key, and a crossing leave every disabled state alone', async () => {
+	const root = renderDragGroup()
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const plugin = createVeneerDragPlugin()
+	const writes = createRecorder<readonly [number]>()
+	const observer = new MutationObserver((records) => writes.handler(records.length))
+	observer.observe(root, { subtree: true, attributes: true, attributeFilter: ['disabled'] })
+	const scope = createVeneer(root, { plugins: [plugin] })
+	try {
+		const registry = new VeneerRegistry(document)
+		requireValue(registry.component(plugin, source)).refresh()
+		requireValue(registry.component(plugin, target)).refresh()
+		await userEvent.click(
+			requireValue(source.querySelector<HTMLElement>('[aria-label="Desk lamp --next"]')),
+		)
+		await userEvent.click(
+			requireValue(source.querySelector<HTMLElement>('[aria-label="Desk lamp --forward"]')),
+		)
+		await userEvent.click(
+			requireValue(source.querySelector<HTMLElement>('[aria-label="Move Trail boots"]')),
+		)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(Array.from(source.children, (row) => row.getAttribute('aria-label'))).toEqual([
+			'Gift wrap',
+			'Trail boots',
+		])
+		expect(Array.from(target.children, (row) => row.getAttribute('aria-label'))).toEqual([
+			'Garden hose',
+			'Desk lamp',
+			'Book bundle',
+		])
+		scope.destroy()
+		expect(writes.count + observer.takeRecords().length).toBe(0)
+		expect(root.querySelectorAll('button:disabled')).toHaveLength(0)
+	} finally {
+		await parkPointer()
+		observer.disconnect()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('resolves availability as default, plugin option, host markup, then factory option', () => {
+	const root = renderDragGroup(['', ''])
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	source.setAttribute('data-vn-availability', '')
+	const scope = createVeneer(root, {
+		plugins: [createVeneerDragPlugin({ availability: false })],
+	})
+	const lamp = requireValue(
+		source.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --previous"]'),
+	)
+	const hose = requireValue(
+		target.querySelector<HTMLButtonElement>('[aria-label="Garden hose --previous"]'),
+	)
+	const built: VeneerDragInterface[] = []
+	try {
+		expect([lamp.disabled, hose.disabled]).toEqual([true, false])
+		built.push(createVeneerDrag(source, { availability: false }))
+		expect(lamp.disabled).toBe(false)
+		built.push(createVeneerDrag(target, { availability: true }))
+		expect(hose.disabled).toBe(true)
+		for (const drag of built) drag.refresh()
+		expect([lamp.disabled, hose.disabled]).toEqual([false, true])
+	} finally {
+		for (const drag of built) drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('recomputes a model-owned peer when a later host of its group constructs and crosses into it', async () => {
+	const root = renderDragGroup(undefined, '', true)
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const commits = createRecorder<readonly [VeneerDragProposal]>()
+	const scope = createVeneer(root, {
+		plugins: [
+			createVeneerDragPlugin({
+				availability: true,
+				commit: (proposal) => {
+					commits.handler(proposal)
+					proposal.target.insertBefore(
+						requireValue(
+							proposal.source.querySelector(`:scope > [data-vn-key="${proposal.anchor}"]`),
+						),
+						proposal.target.children[proposal.to] ?? null,
+					)
+					return true
+				},
+			}),
+		],
+	})
+	const backward = requireValue(
+		root.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --backward"]'),
+	)
+	const forward = requireValue(
+		root.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --forward"]'),
+	)
+	try {
+		expect([backward.disabled, forward.disabled]).toEqual([true, false])
+		await userEvent.click(forward)
+		expect(commits.count).toBe(1)
+		expect(forward.closest('[data-vn-drag]')).toBe(target)
+		expect([backward.disabled, forward.disabled]).toEqual([false, true])
+	} finally {
+		await parkPointer()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('constructs no peer to read availability and passes availability to the peer a crossing constructs', async () => {
+	const root = renderDragGroup()
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const item = requireValue(source.querySelector<HTMLElement>('[aria-label="Desk lamp"]'))
+	const backward = requireValue(
+		item.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --backward"]'),
+	)
+	const forward = requireValue(
+		item.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --forward"]'),
+	)
+	const plugin = createVeneerDragPlugin()
+	const registry = new VeneerRegistry(document)
+	const drag = createVeneerDrag(source, { availability: true })
+	// The plain context routes nothing, so the consumer hands the command click to the controller.
+	source.addEventListener('click', (event) => drag.receive(event, item))
+	try {
+		expect(registry.component(plugin, target)).toBeUndefined()
+		expect([backward.disabled, forward.disabled]).toEqual([true, false])
+		await userEvent.click(forward)
+		expect(item.parentElement).toBe(target)
+		expect(registry.component(plugin, target)?.destroyed).toBe(false)
+		expect([backward.disabled, forward.disabled]).toEqual([false, true])
+		drag.destroy()
+		expect(root.querySelectorAll('button:disabled')).toHaveLength(0)
+	} finally {
+		await parkPointer()
+		drag.destroy()
+		root.remove()
+	}
+})
+
+it('resyncs a host when it mounts and its group peer with it', async () => {
+	const root = renderDragGroup()
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	target.remove()
+	const second = createVeneerDrag(target, { availability: true })
+	const first = createVeneerDrag(source, { availability: true })
+	const lamp = requireValue(
+		source.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --forward"]'),
+	)
+	const hose = requireValue(
+		target.querySelector<HTMLButtonElement>('[aria-label="Garden hose --backward"]'),
+	)
+	try {
+		expect([lamp.disabled, hose.disabled]).toEqual([true, true])
+		root.append(target)
+		await waitForCondition(
+			'the mounted host and its peer resync',
+			() => !lamp.disabled && !hose.disabled,
+		)
+		expect(
+			Array.from(root.querySelectorAll('button[command$="ward"]:disabled'), (button) =>
+				button.getAttribute('aria-label'),
+			),
+		).toEqual([
+			'Desk lamp --backward',
+			'Trail boots --backward',
+			'Gift wrap --backward',
+			'Garden hose --forward',
+			'Book bundle --forward',
+		])
+	} finally {
+		first.destroy()
+		second.destroy()
+		root.remove()
+	}
+})
+
+it('keeps a second document independent: its group, its writes, and its teardown', () => {
+	const root = renderDragGroup()
+	const frame = document.createElement('iframe')
+	document.body.append(frame)
+	const other = requireValue(frame.contentDocument)
+	other.body.innerHTML = root.innerHTML
+	for (const host of other.querySelectorAll('[data-vn-drag]'))
+		host.setAttribute('data-vn-availability', '')
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin({ availability: true })] })
+	const nested = createVeneer(other, { plugins: [createVeneerDragPlugin()] })
+	const forward = requireValue(
+		other.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --forward"]'),
+	)
+	try {
+		expect(forward.disabled).toBe(false)
+		forward.click()
+		expect(forward.closest('[data-vn-drag]')?.id).toBe('loading-dock')
+		expect(
+			Array.from(other.querySelectorAll('button[command$="ward"]:disabled'), (button) =>
+				button.getAttribute('aria-label'),
+			),
+		).toEqual([
+			'Trail boots --backward',
+			'Gift wrap --backward',
+			'Desk lamp --forward',
+			'Garden hose --forward',
+			'Book bundle --forward',
+		])
+		expect(
+			Array.from(root.querySelectorAll('button[command$="ward"]:disabled'), (button) =>
+				button.getAttribute('aria-label'),
+			),
+		).toEqual([
+			'Desk lamp --backward',
+			'Trail boots --backward',
+			'Gift wrap --backward',
+			'Garden hose --forward',
+			'Book bundle --forward',
+		])
+		nested.destroy()
+		expect(other.querySelectorAll('button:disabled')).toHaveLength(0)
+		expect(root.querySelectorAll('button:disabled')).toHaveLength(13)
+		scope.destroy()
+		expect(root.querySelectorAll('button:disabled')).toHaveLength(0)
+	} finally {
+		nested.destroy()
+		scope.destroy()
+		frame.remove()
+		root.remove()
+	}
+})
+
+it('writes no button after a grip focus listener destroys the controller during the handoff', () => {
+	const root = renderDragGroup(['', ''])
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const selected: HTMLElement[] = []
+	const drag = createVeneerDrag(source, { availability: true, selection: () => selected })
+	const grip = requireValue(source.querySelector<HTMLElement>('[aria-label="Move Trail boots"]'))
+	const next = requireValue(
+		source.querySelector<HTMLButtonElement>('[aria-label="Trail boots --next"]'),
+	)
+	grip.addEventListener('focus', () => drag.destroy())
+	try {
+		next.focus()
+		selected.push(
+			...Array.from(source.children).filter((child): child is HTMLElement =>
+				engines.isBrowserElement(child),
+			),
+		)
+		drag.refresh()
+		expect(drag.destroyed).toBe(true)
+		expect(document.activeElement).toBe(grip)
+		expect(root.querySelectorAll('button:disabled')).toHaveLength(0)
+	} finally {
+		drag.destroy()
+		root.remove()
+	}
+})
+
+it('returns a row to its authored state when it crosses into a host without availability, so destroying the source leaves no engine write', async () => {
+	const root = renderDragGroup()
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	source.setAttribute('data-vn-availability', '')
+	requireValue(
+		source.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --last"]'),
+	).disabled = true
+	const plugin = createVeneerDragPlugin()
+	const scope = createVeneer(root, { plugins: [plugin] })
+	const forward = requireValue(
+		source.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --forward"]'),
+	)
+	try {
+		expect(
+			requireValue(root.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --backward"]'))
+				.disabled,
+		).toBe(true)
+		await userEvent.click(forward)
+		expect(forward.closest('[data-vn-drag]')?.id).toBe('loading-dock')
+		expect(
+			Array.from(root.querySelectorAll('button:disabled'), (button) =>
+				button.getAttribute('aria-label'),
+			),
+		).toEqual([
+			'Trail boots --previous',
+			'Trail boots --first',
+			'Trail boots --backward',
+			'Gift wrap --next',
+			'Gift wrap --last',
+			'Gift wrap --backward',
+			'Desk lamp --last',
+		])
+		requireValue(new VeneerRegistry(document).component(plugin, source)).destroy()
+		expect(
+			Array.from(root.querySelectorAll('button:disabled'), (button) =>
+				button.getAttribute('aria-label'),
+			),
+		).toEqual(['Desk lamp --last'])
+	} finally {
+		await parkPointer()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('recomputes no peer when a host without availability constructs or mounts, and recomputes it when a host with availability does', async () => {
+	const root = renderDragGroup()
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const reads = createRecorder<readonly [HTMLElement]>()
+	const peer = createVeneerDrag(source, {
+		availability: true,
+		selection: (host) => {
+			reads.handler(host)
+			return []
+		},
+	})
+	const baseline = reads.count
+	target.remove()
+	const built: VeneerDragInterface[] = [createVeneerDrag(target)]
+	try {
+		root.append(target)
+		await waitForDelay(0)
+		expect(reads.count).toBe(baseline)
+		// Control: a host with availability that constructs, then mounts, recomputes its peer each time.
+		for (const drag of built) drag.destroy()
+		target.remove()
+		built.push(createVeneerDrag(target, { availability: true }))
+		expect(reads.count).toBe(baseline + 3)
+		root.append(target)
+		await waitForDelay(0)
+		expect(reads.count).toBe(baseline + 6)
+	} finally {
+		for (const drag of built) drag.destroy()
+		peer.destroy()
+		root.remove()
+	}
+})
+
+it('releases the document observer when a host is destroyed, so a later remount recomputes no peer', async () => {
+	const root = renderDragGroup()
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const reads = createRecorder<readonly [HTMLElement]>()
+	const peer = createVeneerDrag(source, {
+		availability: true,
+		selection: (host) => {
+			reads.handler(host)
+			return []
+		},
+	})
+	const drag = createVeneerDrag(target, { availability: true })
+	const baseline = reads.count
+	try {
+		drag.destroy()
+		expect(target.querySelectorAll('button:disabled')).toHaveLength(0)
+		// Each step yields, so an observer would read the unmount and then the mount.
+		target.remove()
+		await waitForDelay(0)
+		root.append(target)
+		await waitForDelay(0)
+		expect(reads.count).toBe(baseline)
+	} finally {
+		drag.destroy()
+		peer.destroy()
+		root.remove()
+	}
+})
+
+it('releases the document observer when a scope is destroyed, so a later remount recomputes no peer', async () => {
+	const root = renderDragGroup()
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const reads = createRecorder<readonly [HTMLElement]>()
+	const peer = createVeneerDrag(source, {
+		availability: true,
+		selection: (host) => {
+			reads.handler(host)
+			return []
+		},
+	})
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin({ availability: true })] })
+	const baseline = reads.count
+	try {
+		expect(
+			requireValue(target.querySelector<HTMLButtonElement>('[aria-label="Garden hose --forward"]'))
+				.disabled,
+		).toBe(true)
+		scope.destroy()
+		expect(peer.destroyed).toBe(false)
+		expect(target.querySelectorAll('button:disabled')).toHaveLength(0)
+		// Each step yields, so an observer would read the unmount and then the mount.
+		target.remove()
+		await waitForDelay(0)
+		root.append(target)
+		await waitForDelay(0)
+		expect(reads.count).toBe(baseline)
+	} finally {
+		scope.destroy()
+		peer.destroy()
+		root.remove()
+	}
+})

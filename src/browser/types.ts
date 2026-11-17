@@ -2849,6 +2849,12 @@ export interface VeneerDragInterface extends ComponentInterface {
 	 * @param native - If `true`, leaves a touch or pen session active, including the over state and insertion edge that another host's touch or pen session holds on this host; if `false`, ends either session and clears that state. Default: `false`.
 	 */
 	end(native?: boolean): void
+	/**
+	 * Recomputes each served command button's availability from the current population and selection.
+	 * @remarks
+	 * It does nothing while `availability` is off. It never calls `commit`, emits no event, and constructs no peer. A caller that manages selection calls it after each selection change.
+	 */
+	refresh(): void
 }
 
 /**
@@ -2946,6 +2952,12 @@ export interface VeneerDragOptions {
 	 * the proposed keyed order. The controller never rolls back application-owned changes.
 	 */
 	readonly commit?: VeneerDragCommitHandler
+	/**
+	 * If `true`, disables each served command button whose step would move nothing and enables the rest; if `false`, writes no button. Default: `false`.
+	 * @remarks
+	 * The host's `data-vn-availability` attribute turns it on. A served button is a `button[command][commandfor]` with one of the six sortable commands in a row the host holds. Availability recomputes at construction, when the host mounts, after each verified move on every participating host that has it on, and on `refresh()`. A button keeps the `disabled` state it had when a host first served it, once per document, and teardown restores that state, as does a host without availability that receives the row by a verified move.
+	 */
+	readonly availability?: boolean
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<VeneerDragEventMap>
 }
