@@ -30,6 +30,7 @@ import {
 	VENEER_DRAG_EVENTS,
 	VENEER_PALETTE_EVENTS,
 	VENEER_TIME_EVENTS,
+	VENEER_TOASTER_EVENTS,
 	VeneerRegistry,
 	createBootstrapCarouselPlugin,
 	createBootstrapScrollspyPlugin,
@@ -299,6 +300,23 @@ export class Reference {
 							severity: button.getAttribute('data-vn-severity') === 'alert' ? 'alert' : 'status',
 							silent: button.hasAttribute('data-vn-silent'),
 						})
+					},
+					{ signal: lifetime.signal },
+				)
+			// While Refuse new receipts is on, the admit listener refuses each receipt that reaches a free
+			// place, and the line beside the switch reports the latest admission decision.
+			const refuse = root.querySelector<HTMLInputElement>('#toast-queue-refuse')
+			const refusal = root.querySelector<HTMLOutputElement>('#toast-queue-refusal')
+			if (refuse !== null && refusal !== null)
+				stack.addEventListener(
+					VENEER_TOASTER_EVENTS.admit,
+					(event) => {
+						if (!refuse.checked) {
+							refusal.value = ''
+							return
+						}
+						event.preventDefault()
+						refusal.value = 'Receipt refused.'
 					},
 					{ signal: lifetime.signal },
 				)
