@@ -889,6 +889,7 @@ describe('reference foundations', () => {
 				describeFileRefusal(
 					reason === 'format' || reason === 'size' ? { reason, index: 0 } : { reason },
 					files,
+					'CONTROL',
 				),
 			]),
 		)
