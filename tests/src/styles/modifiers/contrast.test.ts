@@ -1,3 +1,4 @@
+import upstream from 'bootstrap/dist/css/bootstrap.css?raw'
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
@@ -7,6 +8,7 @@ import {
 	adoptSheet,
 	matchesColor,
 	measureContrast,
+	parseColor,
 	pressKeys,
 	readColorContrast,
 	readContrast,
@@ -32,7 +34,13 @@ import {
 	renderContrastLook,
 	renderSurfaceLook,
 } from '../../../setupBrowser.js'
-import { readAtPlacement, readPlacement, readScopes, scanSheetRules } from '../../../setupStyles.js'
+import {
+	flattenRules,
+	readAtPlacement,
+	readPlacement,
+	readScopes,
+	scanSheetRules,
+} from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())
@@ -51,11 +59,25 @@ const PROGRESS_FORMS = [
 	'<progress data-state="native" value="50" max="100" aria-label="Unloaded"></progress>',
 ].join('')
 // Labelled contextual bars, which the scope leaves to Bootstrap's paint: a `bg-KEY` utility sets the
-// fill alone, so the label keeps Bootstrap's bar ink.
-const CONTEXTUAL_BARS = ['success', 'danger']
+// fill alone, so the label keeps Bootstrap's bar ink. Two success bars separate the utility from the
+// other classes by a newline and by a tab, which the class attribute reads as whitespace.
+const CONTEXTUAL_BARS = [
+	'progress-bar bg-success w-50',
+	'progress-bar bg-danger w-50',
+	'progress-bar w-50\nbg-success',
+	'progress-bar\tbg-success w-50',
+]
 	.map(
-		(key) =>
-			`<div class="progress" role="progressbar" aria-label="Photos" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-${key} w-50" data-state="contextual">Photos</div></div>`,
+		(classes) =>
+			`<div class="progress" role="progressbar" aria-label="Photos" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"><div class="${classes}" data-state="contextual">Photos</div></div>`,
+	)
+	.join('')
+// Labelled plain bars that carry `bg-gradient` or `bg-opacity-50` alone, neither of which sets a fill,
+// so the scope still lifts them.
+const UTILITY_BARS = ['bg-gradient', 'bg-opacity-50']
+	.map(
+		(utility) =>
+			`<div class="progress" data-state="utility" role="progressbar" aria-label="Video" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar ${utility} w-50">Video</div></div>`,
 	)
 	.join('')
 const DARK_LOOKS = CONTRAST_LOOKS.filter(({ mode }) => mode === 'dark')
@@ -223,14 +245,15 @@ describe('contrast modifiers', () => {
 	})
 
 	it.each(DARK_LOOKS)(
-		'fills a dark bar, stacked bar, and native progress at 3:1 on the track and labels a bar at 4.5:1, where the stock fill falls under 3:1, and leaves a labelled contextual bar as Bootstrap paints it, in $name',
+		'fills a dark bar, stacked bar, and native progress at 3:1 on the track and labels a bar at 4.5:1, where the stock fill falls under 3:1, leaves a labelled contextual bar as Bootstrap paints it whatever whitespace separates its classes, and lifts a plain bar that carries bg-gradient or bg-opacity-50 alone, in $name',
 		async (look) => {
 			for (const text of [bootstrap, styles, themes]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const scoped = renderContrastLook(look, PROGRESS, `${PROGRESS_FORMS}${CONTEXTUAL_BARS}`)
-			const stock = renderContrastLook(look, '', `${PROGRESS_FORMS}${CONTEXTUAL_BARS}`)
+			const markup = `${PROGRESS_FORMS}${CONTEXTUAL_BARS}${UTILITY_BARS}`
+			const scoped = renderContrastLook(look, PROGRESS, markup)
+			const stock = renderContrastLook(look, '', markup)
 			teardown.add(() => scoped.remove())
 			teardown.add(() => stock.remove())
 			// Each form's fill against its track and each bar's label against its fill, on both surfaces. A
@@ -259,7 +282,22 @@ describe('contrast modifiers', () => {
 					paint: `${readStyle(bar, 'color')} on ${readStyle(bar, 'background-color')}`,
 					ratio: Number(readContrast(bar).toFixed(2)),
 				}))
-				readings.push({ tracks, labels, contextual })
+				// Each utility bar's fill against its track, and its label on its fill color; the gradient's
+				// translucent overlay is left out, so the label reads on the fill color alone.
+				const utility = collectPlanted(root, 'utility').map((track) => {
+					const bar = requireValue(track.querySelector('.progress-bar'))
+					const fill = readStyle(bar, 'background-color')
+					return {
+						fill: Number(readColorContrast(track, fill).toFixed(2)),
+						label: Number(
+							measureContrast(
+								requireValue(parseColor(readStyle(bar, 'color'))),
+								requireValue(parseColor(fill)),
+							).toFixed(2),
+						),
+					}
+				})
+				readings.push({ tracks, labels, contextual, utility })
 			}
 			const [lifted, bootstrapPaint] = readings.map((reading) => requireValue(reading))
 			console.info(
@@ -271,6 +309,7 @@ describe('contrast modifiers', () => {
 					stock: requireValue(bootstrapPaint).tracks.map((ratio) => Number(ratio.toFixed(2))),
 					contextual: requireValue(lifted).contextual.map(({ ratio }) => ratio),
 					contextualStock: requireValue(bootstrapPaint).contextual.map(({ ratio }) => ratio),
+					utility: requireValue(lifted).utility,
 				}),
 			)
 			// Three forms on two surfaces, and two labelled bars on two surfaces.
@@ -282,14 +321,58 @@ describe('contrast modifiers', () => {
 				expect(ratio, `${look.name} label`).toBeGreaterThanOrEqual(4.5)
 			for (const ratio of requireValue(bootstrapPaint).tracks)
 				expect(ratio, `${look.name} stock fill`).toBeLessThan(3)
-			// A success and a danger bar on two surfaces keep their stock label ink on their stock fill.
-			expect(requireValue(lifted).contextual, `${look.name} contextual`).toHaveLength(4)
-			expect(
-				requireValue(lifted).contextual.map(({ paint }) => paint),
-				`${look.name} contextual`,
-			).toStrictEqual(requireValue(bootstrapPaint).contextual.map(({ paint }) => paint))
+			// A success, a danger, a newline-separated success, and a tab-separated success bar on two
+			// surfaces keep their stock label ink on their stock fill.
+			expect(requireValue(lifted).contextual, `${look.name} contextual`).toHaveLength(8)
+			expect
+				.soft(
+					requireValue(lifted).contextual.map(({ paint }) => paint),
+					`${look.name} contextual`,
+				)
+				.toStrictEqual(requireValue(bootstrapPaint).contextual.map(({ paint }) => paint))
+			// A plain bar that carries `bg-gradient` or `bg-opacity-50` alone, on two surfaces, is lifted.
+			expect(requireValue(lifted).utility, `${look.name} utility`).toHaveLength(4)
+			expect
+				.soft(
+					requireValue(lifted).utility.filter(({ fill, label }) => fill < 3 || label < 4.5),
+					`${look.name} utility`,
+				)
+				.toEqual([])
 		},
 	)
+
+	it("skips exactly the bars that carry one of Bootstrap's background-color utilities, as the compiled Bootstrap sheet declares them", () => {
+		// Bootstrap's own compile is the second source: the scope enumerates each utility it skips.
+		const [compiled, owned] = [upstream, styles].map((text) => {
+			const adopted = adoptSheet(text)
+			try {
+				return flattenRules(adopted.sheet)
+			} finally {
+				adopted.release()
+			}
+		})
+		const utilities = requireValue(compiled)
+			.filter(
+				({ selector, declarations }) =>
+					/^\.bg-[\w-]+$/u.test(selector) &&
+					declarations.some(({ property }) => property === 'background-color'),
+			)
+			.map(({ selector }) => selector.slice(1))
+			.sort()
+		const skipped = [
+			...new Set(
+				requireValue(owned)
+					.filter(({ selector }) => selector.startsWith('.progress-bar:not('))
+					.flatMap(({ selector }) =>
+						Array.from(selector.matchAll(/\[class~="([^"]+)"\]/gu), (match) => match[1]),
+					),
+			),
+		].sort()
+		expect(utilities).toEqual(expect.arrayContaining(['bg-success', 'bg-body-tertiary']))
+		expect(utilities).not.toContain('bg-gradient')
+		expect(utilities).not.toContain('bg-opacity-50')
+		expect(skipped).toEqual(utilities)
+	})
 
 	it.each(LIGHT_LOOKS)(
 		'keeps a bar, a stacked bar, and native progress as Bootstrap paints them in light, in $name',
