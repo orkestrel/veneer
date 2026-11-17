@@ -441,8 +441,20 @@ The tables above stand as audited. These rows have since changed mapping, as the
 - **Retired:** MD35 (D-11), because no native `dialog` ships.
 - **Moved to the `modal` sitting:** MD36 (I-1), as a resolved-style reading.
 - **Held:** the plan's Offcanvas early-hide row, by OC05.
-- **Still to land:**
-  - in `wave2-o2`: MD09, BK10, LK05, TP07, TP08, TP09, and TP11;
-  - in `wave2-o3`: CR02, SW05, SW06, CR12, and LK11;
-  - in `wave2-o4`, after U1b: OC08a.
+- **To `proved`, by `wave2-o2` (`d61dcb2`):**
+  - LK05: `.fixed-bottom` and `.is-fixed` in `'matches Bootstrap full-width checks after hiding overflow'`.
+  - TP07: the `shift-tab` steps in `'matches Bootstrap focus wrapping through the shared step runner'`.
+  - TP08, TP09, and TP11: the `empty trap`, `focusable set`, and `second activation` scenarios.
+- **To `departure`, by `wave2-o2`:** MD09, as 30 `modal:destroy hidden` and `modal:destroy shown` rows, consumed by the new scenarios. Three of its differences go beyond the audit's write list, and the `modal` sitting rules them (idea 423):
+  - the `modal-open` body class removal;
+  - focus moving to the root;
+  - the extra `class` and `aria-hidden` rewrites on an already hidden host.
+- **To `proved`, by `wave2-o3` (`0f9a01e`):**
+  - CR02: the `interval false` scenario.
+  - SW05: the `swipe rtl` scenario, placed in the Carousel matrix, where the direction mapping lives.
+  - SW06: `'matches Bootstrap pointer recognition for %s displacement %s'`.
+- **Recorded by prose, by `wave2-o3`:** CR12 and LK11, in the browser entry paragraph.
+- **Still to land, in `wave2-o4` after U1b:**
+  - OC08a;
+  - BK10, which needs a Backdrop family in `createDepartureFamilies` (`tests/setup.ts`), which `wave2-o2` could not edit.
 
