@@ -720,3 +720,50 @@ it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
 		}
 	},
 )
+
+it.each([
+	['', 5000],
+	[' 500 ', 500],
+	['5e3', 5000],
+	['0x10', 5000],
+	['true', 5000],
+	['abc', 5000],
+] as const)(
+	'schedules the Bootstrap toast delay for data-bs-delay=%j: %i',
+	async (attribute, expected) => {
+		const markup = `<div class="toast" data-bs-animation="false" data-bs-autohide="true" data-bs-delay="${attribute}">Delay</div>`
+		const oracleRoot = render(markup)
+		const toasterRoot = render(
+			`<div data-vn-toaster>${markup.replace('class="toast"', 'class="toast" data-vn-silent')}</div>`,
+		)
+		document.body.append(oracleRoot, toasterRoot)
+		const oracle = createBootstrapToast(
+			requireValue(oracleRoot.querySelector<HTMLElement>('.toast')),
+		)
+		const host = requireValue(toasterRoot.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const original = window.setTimeout
+		const delays = createRecorder<readonly [number | undefined]>()
+		Reflect.set(window, 'setTimeout', (handler: () => void, delay?: number) => {
+			delays.handler(delay)
+			return original.call(window, handler, delay)
+		})
+		try {
+			oracle.show()
+			const bootstrap = delays.calls.map(([delay]) => delay)
+			delays.clear()
+			const stack = createVeneerToaster(host, { delay: 10000 })
+			try {
+				await Promise.resolve()
+				expect(bootstrap).toEqual([expected])
+				expect(delays.calls.map(([delay]) => delay)).toEqual(bootstrap)
+			} finally {
+				stack.destroy()
+			}
+		} finally {
+			Reflect.set(window, 'setTimeout', original)
+			oracle.destroy()
+			oracleRoot.remove()
+			toasterRoot.remove()
+		}
+	},
+)

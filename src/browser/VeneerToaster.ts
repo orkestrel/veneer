@@ -21,7 +21,9 @@ import {
 	describeToasterCount,
 	executeCleanup,
 	readToasterMarkup,
+	resolveToastOptions,
 } from './helpers.js'
+import { parseInput } from './parsers.js'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import {
 	isBrowserElement,
@@ -257,11 +259,11 @@ export class VeneerToaster implements VeneerToasterInterface {
 				),
 			).some((control) => !control.matches(`[${ATTRIBUTE_NAMES.bootstrap.toast.dismiss}="toast"]`))
 			const automatic = node.getAttribute(ATTRIBUTE_NAMES.bootstrap.toast.autohide)
-			const delay = Number(
-				node.getAttribute(ATTRIBUTE_NAMES.bootstrap.toast.delay) ??
-					this.#options.delay ??
-					BOOTSTRAP_TOAST_DEFAULTS.delay,
-			)
+			const input = parseInput(node)
+			const fallback = 'delay' in input ? undefined : this.#options.delay
+			const delay =
+				resolveToastOptions(input, fallback === undefined ? {} : { dismiss: { delay: fallback } })
+					.dismiss?.delay ?? BOOTSTRAP_TOAST_DEFAULTS.delay
 			const persistent =
 				automatic === 'false' ||
 				(automatic !== 'true' &&
