@@ -8066,6 +8066,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'accounts',
 				'alerts',
 				'article',
+				'avatars',
 				'board',
 				'borders',
 				'breadcrumb',
