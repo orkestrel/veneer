@@ -148,9 +148,9 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   5. Done 2026-11-16: `capture registry` refreshed 1,232 entries over the four variants at version 2; `capture frames` passed for `reference:utilities`, `reference:helpers`, `reference:layout`, `reference:content`, and `reference:forms`; and their `capture sheets` read every one of 352 frames current, with no warning or issue.
   6. Done 2026-11-16: S10 reviewed and closed at its group rung.
   7. Done 2026-11-16: gap 63 merged (`412e83b`): `data-vn-changed` on every changed control of a `VeneerForm`, the dashed warning flush edge that yields to focus, validation, read-only, and disabled, the Changed fields specimen saving on Enter, and the copier sheet reading. It closes at S15 with the Prices badge ruling.
-  8. Build the `file-drop` Attachments form to `designs/attach.md`, with idea 291's `returnFocus` routing as its first commit; gap 75 closes at the `file-drop` sitting.
+  8. Done 2026-11-16: the `file-drop` Attachments form merged (`8c21fb8`) to `designs/attach.md`, with idea 291's `returnFocus` routing in Tagger and Attach; gap 75 closes at the `file-drop` sitting.
   9. Hold the S11 sittings.
-- Next: finish the `file-drop` Attachments form (`designs/attach.md`): its review returned `REPAIR: 4` (a refused drop's sentence named the Drop area's control on the Attachments host), and the fix round runs in its worktree; then a fresh re-audit, the merge, `capture registry`, the `reference:forms` frames, and the `file-drop` sitting, which closes gap 75. Then S11's group rung over `reference:content` and `reference:forms`, and S11 closes. Every other S11 section is reviewed.
+- Next: paused by the user on 2026-11-16 after the Attachments form landed (`8c21fb8`). At resume: run `capture registry`, then `capture frames reference:forms` and its `capture sheets`, then `npm run parity`; show the `file-drop` sitting (the Drop area, the Attachments form's `file-drop-attached` and `file-drop-submitted` frames, and gap 75's close); then S11's group rung (`journey reference:content` and `journey reference:forms`, then `capture stale` over each) and close S11. Every other S11 section is reviewed.
 
 ## Open decisions
 
