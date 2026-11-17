@@ -385,7 +385,12 @@ describe('src core entry', () => {
 			'autocomplete',
 			'combobox',
 			'palette',
+			'menu',
 		])
+		expect(ATTRIBUTE_NAMES.veneer.menu).toStrictEqual({
+			host: 'data-vn-menu',
+			context: 'data-vn-context',
+		})
 		expect(ATTRIBUTE_NAMES.veneer.drag).toStrictEqual({
 			host: 'data-vn-drag',
 			key: 'data-vn-key',
@@ -423,7 +428,7 @@ describe('src core entry', () => {
 			changed: 'data-vn-changed',
 		})
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
-		expect(leaves).toHaveLength(68)
+		expect(leaves).toHaveLength(70)
 		for (const [path, name] of leaves) {
 			expect(path).toHaveLength(3)
 			expect(name.startsWith(path[0] === 'veneer' ? 'data-vn-' : 'data-bs-')).toBe(true)

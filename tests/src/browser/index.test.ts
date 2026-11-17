@@ -136,6 +136,8 @@ describe('src browser entry', () => {
 				'VeneerPalette',
 				'createVeneerPalette',
 				'createVeneerPalettePlugin',
+				'VeneerMenu',
+				'createVeneerMenuPlugin',
 				'VENEER_AUTOCOMPLETE_DEFAULTS',
 				'VENEER_AUTOCOMPLETE_EVENTS',
 				'VeneerAutocomplete',

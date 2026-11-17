@@ -56,6 +56,8 @@ import type {
 	VeneerToasterOptions,
 	VeneerTaggerOptions,
 	VeneerTreeOptions,
+	VeneerMenuInterface,
+	VeneerMenuOptions,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { BootstrapAlert } from './bootstrap/BootstrapAlert.js'
@@ -126,6 +128,7 @@ import { VeneerCombobox } from './VeneerCombobox.js'
 import { VeneerTagger } from './VeneerTagger.js'
 import { VeneerToaster } from './VeneerToaster.js'
 import { VeneerTree } from './VeneerTree.js'
+import { VeneerMenu } from './VeneerMenu.js'
 
 /**
  * Creates the toast stack plugin without registering components or listeners.
@@ -1118,6 +1121,39 @@ export function createVeneerPalettePlugin(
 		create: (element, context, registry) =>
 			new VeneerPalette(element, context, registry.context(modals), options),
 		boot: { selector: `.modal[${ATTRIBUTE_NAMES.veneer.palette.host}]` },
+	})
+}
+
+/**
+ * Creates the context menu plugin without registering components or listeners.
+ * @remarks
+ * Boots each Dropdown toggle that carries `data-vn-menu`. Each booted menu borrows the live Dropdown
+ * on its toggle through the originating registry, or constructs one owned by both its creator scope
+ * and the menu's early cleanup. A host this plugin boots resolves `context` as default, then these
+ * options, then the host's `data-vn-context` ids, so hosts under one scope can differ. A constructor
+ * call that passes options on that host resolves the defaults, the host's markup, and its own
+ * options alone, so these options do not carry over.
+ * @param options - Targets for every booted host; the host's `data-vn-context` overrides them on the boot path.
+ * @returns The frozen menu plugin.
+ * @example
+ * createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()] })
+ */
+export function createVeneerMenuPlugin(
+	options: VeneerMenuOptions = {},
+): PluginInterface<VeneerMenuInterface> {
+	const dropdowns = createBootstrapDropdownPlugin()
+	return buildPlugin<VeneerMenuInterface>({
+		name: 'menu',
+		is: (value): value is VeneerMenu => isInstance(value, VeneerMenu),
+		// `context` is the only leaf, so the host's markup replaces the whole plugin record.
+		create: (element, context, registry) =>
+			new VeneerMenu(
+				element,
+				context,
+				registry.context(dropdowns),
+				element.hasAttribute(ATTRIBUTE_NAMES.veneer.menu.context) ? {} : options,
+			),
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.menu.host}]` },
 	})
 }
 

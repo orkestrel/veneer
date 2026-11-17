@@ -3889,6 +3889,37 @@ export interface VeneerPaletteOptions {
 }
 
 /**
+ * Describes an action menu on a Dropdown toggle that its named targets also open as their context menu.
+ *
+ * @remarks
+ * The menu borrows the toggle's live Dropdown or constructs and owns one, and the Dropdown keeps its own show, hide, placement, and keys. A secondary click, the Menu key, or Shift+F10 on a target opens the menu anchored on its toggle while the toggle is enabled, and leaves the browser's own menu to a disabled toggle. A keyboard invocation focuses the first enabled item; a pointer invocation leaves focus on the toggle. The origin is the element inside the target that held focus at invocation, or else the target; a request from inside the menu or the toggle keeps an open menu's origin, or takes the target while the menu is closed. After the menu hides, focus inside the menu moves to the origin, an Escape that closes the menu while the toggle holds focus moves it there too, and the toggle's next focus forwards to the origin until the next key press or pointer press; an origin that is disconnected or cannot take focus leaves focus on the toggle.
+ *
+ * @example
+ * ```ts
+ * function close(menu: VeneerMenuInterface): void {
+ * 	if (menu.dropdown.visible) menu.dropdown.hide()
+ * }
+ * ```
+ */
+export interface VeneerMenuInterface extends ComponentInterface {
+	/** Returns the borrowed or owned Dropdown that shows the menu. */
+	readonly dropdown: BootstrapDropdownInterface
+}
+
+/**
+ * Configures the targets whose context menu the action menu replaces.
+ *
+ * @example
+ * ```ts
+ * const options: VeneerMenuOptions = { context: [document.body] }
+ * ```
+ */
+export interface VeneerMenuOptions {
+	/** Lists the elements whose secondary click, Menu key, and Shift+F10 open the menu. Booted by a plugin: default none, the plugin option, then the host's `data-vn-context` ids. A constructor call: default none, the host's `data-vn-context` ids, then this option. */
+	readonly context?: readonly HTMLElement[]
+}
+
+/**
  * Describes a searchable select: a text field over a borrowed native select whose options show in a popup listbox.
  *
  * @remarks

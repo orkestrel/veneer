@@ -770,6 +770,59 @@ describe('Reference', () => {
 		expect(document.querySelector('main')).toBeNull()
 	})
 
+	it('opens the Dropdowns context menu from the manifest card by a secondary click, Shift+F10, and the Menu key, and returns keyboard focus to the card', async () => {
+		await buildShowcase()
+		await clickContents('Dropdowns')
+		const card = resolveRendered('group', 'manifest.pdf')
+		const toggle = resolveRendered('button', 'Actions for manifest.pdf')
+		const readings: Array<readonly [string, string | null, string]> = []
+		await userEvent.click(card, { button: 'right' })
+		readings.push([
+			'secondary click',
+			toggle.getAttribute('aria-expanded'),
+			document.activeElement?.textContent?.trim() ?? '',
+		])
+		await pressKeys('{Escape}')
+		readings.push([
+			'Escape after the secondary click',
+			toggle.getAttribute('aria-expanded'),
+			document.activeElement?.textContent?.trim() ?? '',
+		])
+		await userEvent.click(card)
+		await pressKeys('{Shift>}{F10}{/Shift}')
+		readings.push([
+			'Shift+F10',
+			toggle.getAttribute('aria-expanded'),
+			document.activeElement?.textContent?.trim() ?? '',
+		])
+		await pressKeys('{Escape}')
+		readings.push([
+			'Escape',
+			toggle.getAttribute('aria-expanded'),
+			document.activeElement?.textContent?.trim() ?? '',
+		])
+		await pressKeys('{ContextMenu}')
+		readings.push([
+			'Menu key',
+			toggle.getAttribute('aria-expanded'),
+			document.activeElement?.textContent?.trim() ?? '',
+		])
+		await pressKeys('{ArrowDown}{Enter}')
+		readings.push([
+			'Rename manifest',
+			toggle.getAttribute('aria-expanded'),
+			document.activeElement?.textContent?.trim() ?? '',
+		])
+		expect(readings).toStrictEqual([
+			['secondary click', 'true', 'Actions for manifest.pdf'],
+			['Escape after the secondary click', 'false', 'manifest.pdf'],
+			['Shift+F10', 'true', 'Open manifest'],
+			['Escape', 'false', 'manifest.pdf'],
+			['Menu key', 'true', 'Open manifest'],
+			['Rename manifest', 'false', 'manifest.pdf'],
+		])
+	})
+
 	it('shows an example in the empty Autocomplete and Combobox port fields and the Mail To field, and leaves each name to its label', async () => {
 		await buildShowcase()
 		const autocomplete = requireValue(SECTIONS.find((entry) => entry.id === 'autocomplete'))

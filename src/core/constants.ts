@@ -4822,6 +4822,10 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-palette' as const,
 			recent: 'data-vn-recent' as const,
 		}),
+		menu: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-menu' as const,
+			context: 'data-vn-context' as const,
+		}),
 	}),
 	bootstrap: /* @__PURE__ */ Object.freeze({
 		toast: /* @__PURE__ */ Object.freeze({
