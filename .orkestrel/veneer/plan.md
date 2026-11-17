@@ -159,7 +159,22 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   12. Done 2026-11-17: both oracle units merged (`d691990`, `74e0107`), with all 17 kept audit rows equal to Bootstrap. `collapse`, `alerts`, `scrollspy`, and `toasts` are accepted. The `scrollspy` copy change and the browser entry and `helpers:aria-disabled` guide text landed with the records. U2 is accepted on its branch at `360949e`, and the Toaster delay fix at `c3ce6a4`.
   13. Done 2026-11-17: `wave1-specimens` merged (`3572384`) after an independent review ruled ACCEPT, and the components were recaptured (252 current, parity 1,264). Wave 1's last five sittings were ruled: `popovers` and `accordion` accepted; `details` and `tooltips` accepted with small changes for `wave1-fixes`; `toast-queue` needs `toast-focus` (idea 284's hand-off and Escape, with ideas 298, 411, and 412). U1a is accepted at `2ce17dd`, U2 at `360949e`, and `toaster-delay` at `c3ce6a4`.
   14. Done 2026-11-17: U2, U1a, `wave1-fixes`, `app-gate-fixes`, the Records Open badge, and `toast-focus` merged. On main at `817d8d9`, `npm test` passes, `test:app` passes 1,306 of 1,306, and all 252 components frames read current. The Orchestrator rechecked `details-open` (the ring clears the chevron, and "Exclusive details" is listed) and `tooltips-disabled` (the tip reads whole on the right).
-- Next: U1b (gaps 9, 46, 49, 69, and 70, and gap 45's getter; medium, with an independent review) and idea 409's placeholder repair (small) build in parallel worktrees. Then the Drag pair (U3, U4) and the Tree trio (U5, U6, U7), each with an independent review. Wave 2's sittings follow as their units merge, each family with its S8 audit (Button, Dropdown, Tab, Modal, Offcanvas, and Carousel), ruled by the `planner` in the user's stead. After every app-touching merge, build both sheets (`build:src:bootstrap`, `build:src:styles`), then run `test:app` on main, because `test:app` builds no sheet.
+- Hold (2026-11-17, from the scaffold fleet re-pin wave for contract 0.0.26 and scaffold 0.0.139, ROADMAP 187):
+  - Keep `@orkestrel/contract` at `^0.0.24` until `form` and `table` publish on 0.0.26.
+  - Adopt in one visit after scaffold 0.0.140 serves. That visit drops the two hand-held `optimizeDeps` rows (ROADMAP 185), and meets contract 0.0.25's surface changes:
+    - shape builders refuse an unread option key with `ContractError` `structure`;
+    - an exhaustive switch over `category` needs the `undefined` and `interface` cases;
+    - a hand-built `ContractInterface` literal needs `own`.
+  - Keep every process-running command on the lane.
+  15. Done 2026-11-17: these merged, each through its review cycle.
+      - idea 409;
+      - U1b (gaps 9, 45, 46, 49, and 69);
+      - gap 70 in its own `avatars` section;
+      - U3 (gap 50);
+      - the Wave 2 audit (`research/s8-audit-wave2.md`) and its four oracle units, so every Wave 2 row has landed.
+
+      The gate on main at `b4bcad3`: `npm test` passes in full, and `test:app` passes 1,312 of 1,312.
+- Next: the registry refresh and the components recapture, then Wave 2's first twelve sittings in two `planner` batches ruled in the user's stead. U4 (gap 79) and U5's fix round (gap 73) finish meanwhile, each with a re-audit. Then U6 (after U3 and U5) and U7 (after U4 and U6), and the `sortable-list` and `tree` sittings as they merge. S12 closes at its group rung. After every app-touching merge, build both sheets (`build:src:bootstrap`, `build:src:styles`), then run `test:app` on main, because `test:app` builds no sheet.
 
 ## Open decisions
 
