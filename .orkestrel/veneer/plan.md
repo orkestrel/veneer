@@ -85,13 +85,15 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - **S12 builds and closures (2026-11-16, the `planner`, `2c8852f`).** `.orkestrel/veneer/designs/s12.md` holds the specification. Gaps 77, 76b, and 74 close under D4 on failed consumer conditions, and gaps 13 and 28 close at their sittings on recorded rules with one case each. Built: gap 76a as `VeneerMenu` with a `context` option and a synchronous focus forward; gap 73 as `filter`, `reveal`, and a `match` option on Tree; gap 50 as opt-in `availability` with the `disabled` form; gap 79 as `layout: 'grid'`; gap 71 in DOM mode, in two units (U6 and U7); gap 9 on `data-vn-hint` and `--vn-drag-empty`; gap 11 as `contrast-progress`; gap 17 as `carousel-body-emphasis`; gap 32 as `--vn-navbar-opacity`, excluding dark navbars; gap 45's `modal` getter; gap 46 as `offcanvas-titled`; gap 49 behind `list-group-rows`; gap 69 with both seams; and gap 70 as `.avatar`. Ideas 380 to 395 record the rejected and deferred parts.
 - **Performance plan (2026-11-16, the `planner`, `1cfc248`).** `.orkestrel/veneer/designs/performance.md` holds it. `test:app` distributes the cases of `Showcase.test.ts`, `Reference.test.ts`, and `Mail.test.ts` across its split processes by top-level `describe` group through a name pattern, with each child labelled and the files kept whole, and runs whole a named file that shares a group title with another selected file. A failed run cannot corrupt the manifest, `test:src:styles` runs through the runner, and `capture stale` runs before any frames run. More `test:app` processes, the node-only overlap, more `test:src` processes, and the journey trims are declined (ideas 355 to 370).
 - **Standing ruling (2026-11-17, the user, `e2dbaa1`).** The app writes no inline style and no custom style. Tenets H2 and W2 hold it.
-- **Lane hold lifted (2026-11-22, the records commit of 2026-11-22).** The lane hold of 2026-11-17 (`c1f6d0f`) lifted on 2026-11-22 on scaffold `ab1e82aea`, which closed the fleet re-pin wave, and on that day's registry reading.
-- **The re-baseline of 2026-11-22 (the `planner`, the records commit of 2026-11-22).** The `planner` ruled the re-baseline from `41f1001` to campaign acceptance in the user's stead, under the delegation of 2026-11-16 and the user's request of 2026-11-22 that the `planner` makes the plans, designs, and decisions and that every agent follows scaffold's law strictly. Its spend ceiling is 1,400 lane minutes and 3,600 wall minutes. Stop and report with a cut, a deferral, or an extension when:
-  - a chunk's observed wall passes one and a half times its estimate in the records commit of 2026-11-22;
+- **Lane hold lifted (2026-11-22, `7e14c6f`).** The lane hold of 2026-11-17 (`c1f6d0f`) lifted on 2026-11-22 on scaffold `ab1e82aea`, which closed the fleet re-pin wave, and on that day's registry reading.
+- **The re-baseline of 2026-11-22 (the `planner`, `7e14c6f`).** The `planner` ruled the re-baseline from `41f1001` to campaign acceptance in the user's stead, under the delegation of 2026-11-16 and the user's request of 2026-11-22 that the `planner` makes the plans, designs, and decisions and that every agent follows scaffold's law strictly. Its spend ceiling is 1,400 lane minutes and 3,600 wall minutes. Stop and report with a cut, a deferral, or an extension when:
+  - a chunk's observed wall passes one and a half times its estimate in `7e14c6f`;
   - a review round at one seam opens as many defects as it closes;
   - a Veneer ticket waits behind other sessions for longer than its own cap.
 
   Record each unmeasured wall at its first run, and re-derive the estimates after it.
+- **Adoption of scaffold 0.0.145 (2026-11-22, `4a02290`).** Every `@orkestrel` range sits at that day's registry latest, with the two hand-held `optimizeDeps` rows kept for scaffold ROADMAP 185. `vitest` and `@vitest/browser-playwright` stay at `^5.1.0` until their raise to `^5.1.1`, which `scaffold repair` asks for, lands as its own change. The gates passed on the adopted tree, `test:app` 1,312 of 1,312.
+- **Pause (2026-11-22, the user).** "once you are done with that and settled, pause there, other sessions are running that have priority." Veneer starts no unit, lane ticket, or consultation until the user resumes it.
 
 | Unit | Branch and head | State | Next |
 | --- | --- | --- | --- |
@@ -101,10 +103,12 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 | U6 (gap 71 resolver, commands, keys) | not started | Brief written at `b4bcad3` | Rewrite the brief to the scaffold 0.0.145 template, then dispatch after U5 and `error-shape` merge |
 | U7 (gap 71 Drag seam, pointer path, grid refusal) | not started | No brief; scope in `.orkestrel/veneer/designs/s12.md` § Gap 71 | Dispatch after U4 and U6 merge |
 
-- Next: run the adoption visit on `main` at `41f1001` per scaffold `orkestrel-publish`, with the two hand-held `optimizeDeps` rows kept and no registry refresh in its gates. After its gates pass:
-  - fold `no-style-specimens` and U5 and run one gate over both, then rebuild `showcase/browser.html`;
+- Next: hold until the user resumes Veneer. At resume, in this order:
+  - raise `vitest` and `@vitest/browser-playwright` to `^5.1.1` as their own change, with the format, lint, and conformance gates;
+  - fold `no-style-specimens` and U5 onto `4a02290` and run one gate over both, then rebuild `showcase/browser.html`;
+  - build `error-shape` from main after that fold: `VeneerError` (`src/core/errors.ts`) and the app's `PreferenceError` (`app/browser/errors.ts`) take their message first, then one options object carrying `code` and `context` (scaffold `.claude/rules/patterns.md` § Options at `394aa6956`), every call site with them;
   - run U4's fix round from its settling readings, then its re-audit, merge, and gate;
-  - build `error-shape`, `i1-proof`, and `reuse` in worktrees and merge each as its review closes, `i1-proof` before the registry refresh;
+  - build `i1-proof` and `reuse` in worktrees and merge each as its review closes, `i1-proof` before the registry refresh;
   - run one registry refresh, capture `reference:components`, `reference:search-selection`, and `reference:platform`, and hold `main` while the `planner` rules the no-build sittings of S12 and S13;
   - dispatch U6 after U5 and `error-shape` merge, and U7 after U4 and U6 merge.
 
