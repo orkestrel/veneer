@@ -1156,8 +1156,8 @@ export function readRedeclarations(
 										return [
 											`${property}: ${value} is not background-color, forced-color-adjust, opacity, or outline`,
 										]
-									// Chromium serializes a literal outline with its color first and keeps a `var()`
-									// shorthand as authored, its color last, so either end may name the color.
+									// Chromium's build sets where a literal outline's color serializes, and a `var()`
+									// shorthand keeps its authored order, so either end may name the color.
 									const tokens = value.trim().split(/\s+/u)
 									const named = [tokens[0], tokens.at(-1)].some((token) =>
 										SYSTEM_COLORS.includes((token ?? '').toLowerCase()),
