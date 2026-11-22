@@ -130,7 +130,7 @@ The recreation in `src/bootstrap` follows these rules:
 - Preserve the values, iteration order, fallbacks, and layered and unlayered emission of `src/bootstrap/_utilities.scss`; loading it emits the utility sheet.
 - Keep `$layered` declared in both `src/bootstrap/_mixins.scss` and `src/bootstrap/_tokens.scss`. `_tokens.scss` configures the mixins switch through `@use 'mixins' with ($layered: $layered)`, and `src/bootstrap/index.scss` forwards the tokens switch with `@forward 'tokens' show $layered`. Keep that route and its configuration order, and configure `$layered` before any module loads the mixins.
 - Add no source import of Bootstrap's npm package; `guides/veneer.md` § Styles sheet refuses upstream Bootstrap Sass and package-specifier loads in the styles face (tenets B2 and P2). Only consumers and tests exercise package-specifier imports.
-- Leave these upstream privates untouched in `node_modules/bootstrap/scss` and never copy or rename them into Veneer: the mixins `_assert-ascending` and `_assert-starts-at-zero` and the variable `$_luminance-list` in `_functions.scss`, and the mixins `_rfs-media-query`, `_rfs-rule`, and `_rfs-media-query-rule` in `vendor/_rfs.scss`.
+- Leave these upstream privates untouched in the installed `bootstrap` package's `scss` sources and never copy or rename them into Veneer: the mixins `_assert-ascending` and `_assert-starts-at-zero` and the variable `$_luminance-list` in `_functions.scss`, and the mixins `_rfs-media-query`, `_rfs-rule`, and `_rfs-media-query-rule` in `vendor/_rfs.scss`.
 
 ## Private state
 

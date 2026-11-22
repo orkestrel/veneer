@@ -16,7 +16,7 @@ Each ranked table runs in rank order, highest first. The Status column states wh
 
 - A bare path (`src/...`, `app/...`, `guides/...`) is relative to the Veneer repository root.
 - `gap N` is the entry numbered N in `.orkestrel/veneer/gaps.md`, open or closed.
-- `BS:` is `node_modules/bootstrap/`, pinned at 5.3.8. A `BS:` citation names the file and the symbol or selector that locates the place.
+- `BS:` is Bootstrap 5.3.8's source at tag `v5.3.8` (https://github.com/twbs/bootstrap/tree/v5.3.8), the version `package.json` pins. A `BS:` citation names the file and the symbol or selector that locates the place.
 - `PV:<slug>` is `https://primevue.dev/<slug>`.
 - `V3:<slug>` is `https://vuetifyjs.com/en/components/<slug>/`, read on 2026-10-14, not kept.
 - `V0:<path>` is `https://0.vuetifyjs.com/<path>`, read on 2026-10-14, not kept.
@@ -45,9 +45,9 @@ Each ranked table runs in rank order, highest first. The Status column states wh
 | `.page-link` takes active and disabled paint only through `.active` or `.disabled` on the link or its parent. | `.page-link.active` and `.page-link.disabled` in `BS:scss/_pagination.scss` |
 | Element focus is drawn by Bootstrap's formula: `src/styles/elements/_controls.scss` includes the `ring` mixin, which draws `--bs-focus-ring-width` and `--bs-focus-ring-color` with a forced-colors outline. | `src/styles/elements/_controls.scss`; `src/styles/_mixins.scss`; tenet P5 |
 | The Contents search is `type="search"` and builds a visible Clear button, shown only for a non-blank query. The button routes through the `--clear` command. | `app/browser/factories.ts`; `app/browser/Showcase.ts` |
-| `Records.ts` and `Prices.ts` read the `[data-table-move]` buttons that `@orkestrel/table` 0.0.12 binds. The binding disables the button that reaches a bound and hands focus to its sibling. | `app/browser/Records.ts`; `app/browser/Prices.ts`; `node_modules/@orkestrel/table/dist/src/browser/index.js` |
+| `Records.ts` and `Prices.ts` read the `[data-table-move]` buttons that `@orkestrel/table` 0.0.12 binds. The binding disables the button that reaches a bound and hands focus to its sibling. | `app/browser/Records.ts`; `app/browser/Prices.ts`; `@orkestrel/table` 0.0.12's browser face (https://www.npmjs.com/package/@orkestrel/table/v/0.0.12) |
 | The `VeneerPalette` class records the opener at open and refocuses it at close only when focus fell to `body` or stayed inside the closed surface. The rule lives in the `findOpener` and `returnFocus` helpers. | `src/browser/helpers.ts`; `src/browser/VeneerPalette.ts` |
-| `@orkestrel/table` 0.0.12 binds `data-table-key`, `-column`, `-cell`, `-choices`, `-select`, `-expand`, `-sort`, and `-page`, and also `data-table-move`, `-limit`, `-range`, and `data-table-expand="page"`. | `node_modules/@orkestrel/table/dist/src/browser/index.js`; `guides/table.md` § Native binding |
+| `@orkestrel/table` 0.0.12 binds `data-table-key`, `-column`, `-cell`, `-choices`, `-select`, `-expand`, `-sort`, and `-page`, and also `data-table-move`, `-limit`, `-range`, and `data-table-expand="page"`. | `@orkestrel/table` 0.0.12's browser face (https://www.npmjs.com/package/@orkestrel/table/v/0.0.12); `guides/table.md` § Native binding |
 
 ## Build next
 
@@ -86,7 +86,7 @@ Each row is held with its reopen trigger in `.orkestrel/veneer/ideas.md` § Rese
 | research S9 | Density scale | — | — | deferred | Compiled control and table padding would have to be restated. Start with a coarse-pointer target floor. |
 | research S10 | Subtle button `btn-subtle-KEY` | — | — | deferred | No app asks for a subtle button. The stock utility triad already serves the subtle surfaces. |
 | research S11 | Chip | — | — | built: `src/styles/components/_chip.scss` (53857f9) | Stock `.badge` and `.btn-check` served chips on 2026-10-14. A chip is needed only with research E5, and it was built with it. |
-| research S13 | Sticky table header | — | gap 1; gap 3 | deferred; gap 1 open, gap 3 closed | No table consumer. Inside `.table-responsive` the header would not stick to the page (measured). |
+| research S13 | Sticky table header | — | gap 1; gap 3 | deferred; gap 1 closed DONE at `be178dc`, gap 3 closed | No table consumer. Inside `.table-responsive` the header would not stick to the page (measured). |
 | research S14 | Stacked table | — | — | deferred | Both consumers rearrange content, which a generic stack cannot reproduce. |
 | research S16 | `content-visibility` lists | — | — | deferred | Measured hazard: it makes each item a containing block for the fixed panels that the `BootstrapPlacement` class positions. |
 | research C9 | Theme pack factors | — | — | deferred; waits on research S9 | Registered radius and density factors, modeled on `mailbox:src/styles/_tokens.scss`. |
@@ -548,7 +548,7 @@ Each entry records the shape sketched on 2026-10-14. Entries are sketches; the r
 
 ### research S13: Sticky table header
 
-- **Status.** Deferred; gap 1 (sticky offset) is open and gap 3 (svh heights) is closed.
+- **Status.** Deferred; gap 1 (sticky offset) closed DONE at `be178dc`, and gap 3 (svh heights) is closed.
 - **Shape.** `table-sticky` makes `thead th` stick at `var(--vn-sticky-size, 0)` (gap 1), with a z-index lower than `$zindex-dropdown`.
   - `.sticky-top` sits at 1020, over dropdowns at 1000 (`$zindex-sticky` and `$zindex-dropdown` in `BS:scss/_variables.scss`), which is why taverna gave it up (`taverna:app/vue/components/ContentHeader.vue`).
   - Inside `.table-responsive` a sticky header binds to that scroller instead of the page (measured; `.table-responsive` in `BS:scss/_tables.scss`), so document a block-bounded scroller (gap 3, closed: the `svh-KEY` heights in guide § Viewport heights).
@@ -791,7 +791,7 @@ Each entry records the shape sketched on 2026-10-14. Entries are sketches; the r
 ### research I8: Expand-all over table rows
 
 - **Status.** Closed upstream: `@orkestrel/table` 0.0.12 binds `data-table-expand="page"`; guides/table.md § Native binding documents it. Effort S-M.
-- **Evidence.** The binding writes `aria-expanded` and `aria-controls`, and the core expansion manager can open every row (`node_modules/@orkestrel/table/dist/src/core/index.d.ts`).
+- **Evidence.** The binding writes `aria-expanded` and `aria-controls`, and the core expansion manager can open every row (`@orkestrel/table` 0.0.12's core declarations, https://www.npmjs.com/package/@orkestrel/table/v/0.0.12).
 - **Shape.**
   - Scope expand-all to the visible view's keys.
   - Keep a fixed label and let `aria-expanded` carry the state.
@@ -1050,11 +1050,11 @@ Bootstrap files are pinned at 5.3.8. A path under a neighbor app or framework wa
 - `tests/src/browser/VeneerAutocomplete.test.ts`
 - `tests/src/browser/VeneerListbox.test.ts`
 - `tests/src/browser/VeneerTable.test.ts`
-- `node_modules/@orkestrel/table/dist/src/browser/index.js`
-- `node_modules/@orkestrel/table/dist/src/core/index.d.ts`
+- `@orkestrel/table` 0.0.12's browser face (https://www.npmjs.com/package/@orkestrel/table/v/0.0.12)
+- `@orkestrel/table` 0.0.12's core declarations (https://www.npmjs.com/package/@orkestrel/table/v/0.0.12)
 - Playwright Chromium 153.0.8010.12, the probe browser (2026-10-14; not kept)
 
-**Bootstrap 5.3.8** (`node_modules/bootstrap/`)
+**Bootstrap 5.3.8** (https://github.com/twbs/bootstrap/tree/v5.3.8)
 
 - `scss/_toasts.scss`
 - `scss/_pagination.scss`
