@@ -6085,7 +6085,11 @@ its own `details` opens, at 1280 and 390 px; see the
 
 The `elements/_meter.scss` partial gives `:where(meter)` the `--bs-progress-*` component tokens.
 Height and font size derive from the body font size; background and radius read the root tokens,
-and the track paints no shadow. The native value, min, max, low, high, and optimum attributes own
+and the track paints no shadow. Each fill takes the track's full height. Chromium lays the meter's
+inner element out as a grid, where the bar's percentage height resolves to half the track, so the
+partial makes that element a flex container. The
+`S7 paints each native meter fill down the full height of its track in light and dark at native scale`
+case counts the painted rows of the fill and of the track in a shot of the meter. The native value, min, max, low, high, and optimum attributes own
 the measurement. Each fill takes Bootstrap's `bg-*` color where it reads 3:1 on the secondary
 surface and the text-emphasis color where it does not: success and danger use `--bs-success` and
 `--bs-danger` in light and their text-emphasis in dark, and warning uses its text-emphasis in light
