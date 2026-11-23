@@ -45,6 +45,7 @@ import { build, render, sendProtocol } from '@orkestrel/test/browser'
 import {
 	readDragKeys,
 	readDragMarkup,
+	matchesDragSources,
 	collectGridRows,
 	findGridSlot,
 	findGridStep,
@@ -3133,6 +3134,26 @@ it('excludes all group rectangles and refuses duplicate or invalid source indexe
 	expect(findSlot(input)).toEqual({ index: 1, edge: 'bottom' })
 	for (const sources of [[0, 0], [-1], [3], [0.5], [Number.NaN], [Number.POSITIVE_INFINITY]])
 		expect(findSlot({ ...input, sources })).toBeUndefined()
+})
+
+it('holds drag sources that are distinct integers from 0 below the count and refuses a repeat, a fraction, or an index out of range', () => {
+	expect(matchesDragSources([], 0)).toBe(true)
+	expect(matchesDragSources([0, 2], 3)).toBe(true)
+	expect(matchesDragSources([2, 0], 3)).toBe(true)
+	// Negative zero is the integer 0, so it holds alone and repeats an index 0.
+	expect(matchesDragSources([-0], 1)).toBe(true)
+	for (const sources of [
+		[0, 0],
+		[0, -0],
+		[-1],
+		[3],
+		[0.5],
+		[Number.NaN],
+		[Number.POSITIVE_INFINITY],
+		[Number.NEGATIVE_INFINITY],
+	])
+		expect(matchesDragSources(sources, 3)).toBe(false)
+	expect(matchesDragSources([0], 0)).toBe(false)
 })
 
 it('reads model drag keys from direct children and refuses missing, blank and repeated identity', () => {

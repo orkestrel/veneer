@@ -229,6 +229,7 @@ describe('src browser entry', () => {
 				'createVeneerDragPlugin',
 				'readDragKeys',
 				'readDragMarkup',
+				'matchesDragSources',
 				'findSlot',
 				'collectGridRows',
 				'findGridSlot',

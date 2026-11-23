@@ -1843,6 +1843,21 @@ export function resolveClearTargets(trigger: Element): readonly HTMLElement[] {
 }
 
 /**
+ * Checks whether drag source indexes are distinct integers from 0 up to a rectangle count.
+ * @param sources - Source indexes into an ordered rectangle list.
+ * @param count - Number of rectangles the indexes address.
+ * @returns True if every index is an integer at least 0 and below `count` and no index repeats; false otherwise. An empty collection holds, and `-0` repeats `0`.
+ * @example
+ * matchesDragSources([0, 2], 3) // true
+ */
+export function matchesDragSources(sources: readonly number[], count: number): boolean {
+	return (
+		new Set(sources).size === sources.length &&
+		sources.every((index) => Number.isInteger(index) && index >= 0 && index < count)
+	)
+}
+
+/**
  * Resolves a pointer to an insertion index and a physical edge without reading the DOM.
  * @param input - Ordered rectangles, pointer coordinates, resolved axis, and source indexes.
  * @returns The slot among unselected rectangles, or undefined for duplicate, fractional, or out-of-range source indexes. An empty collection counts every slot, and an empty list resolves to index 0.
@@ -1856,11 +1871,7 @@ export function resolveClearTargets(trigger: Element): readonly HTMLElement[] {
  */
 export function findSlot(input: VeneerDragSlotInput): VeneerDragSlotResult | undefined {
 	const { sources } = input
-	if (
-		new Set(sources).size !== sources.length ||
-		sources.some((index) => !Number.isInteger(index) || index < 0 || index >= input.boxes.length)
-	)
-		return undefined
+	if (!matchesDragSources(sources, input.boxes.length)) return undefined
 	const { horizontal, reversed } = input.axis
 	const remaining = input.boxes.filter((_, index) => !sources.includes(index))
 	const coordinate = horizontal ? input.point.x : input.point.y
@@ -1918,11 +1929,7 @@ export function collectGridRows(
  */
 export function findGridSlot(input: VeneerDragGridInput): VeneerDragSlotResult | undefined {
 	const { boxes, point, reversed, sources } = input
-	if (
-		new Set(sources).size !== sources.length ||
-		sources.some((index) => !Number.isInteger(index) || index < 0 || index >= boxes.length)
-	)
-		return undefined
+	if (!matchesDragSources(sources, boxes.length)) return undefined
 	const leading = reversed ? 'right' : 'left'
 	const trailing = reversed ? 'left' : 'right'
 	const nearest = collectGridRows(boxes).reduce<
@@ -1967,12 +1974,7 @@ export function findGridSlot(input: VeneerDragGridInput): VeneerDragSlotResult |
 export function findGridStep(input: VeneerDragStepInput): number | undefined {
 	const { boxes, anchor, forward, sources } = input
 	const origin = boxes[anchor]
-	if (
-		!origin ||
-		new Set(sources).size !== sources.length ||
-		sources.some((index) => !Number.isInteger(index) || index < 0 || index >= boxes.length)
-	)
-		return undefined
+	if (!origin || !matchesDragSources(sources, boxes.length)) return undefined
 	const rows = collectGridRows(boxes)
 	const current = rows.findIndex((row) => row.includes(anchor))
 	const candidates = (forward ? rows.slice(current + 1) : rows.slice(0, current).toReversed())
