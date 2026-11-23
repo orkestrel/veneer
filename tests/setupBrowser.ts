@@ -13969,3 +13969,137 @@ export const SECTION_LOOK = Object.freeze([
 ])
 /** Matches the words identifying a search or filter field. */
 export const SHOWCASE_QUERY = /^(find|search|filter)\b/iu
+
+/** Carries a rendered structural reorder fixture: its attached root, the tree host, and its rows in preorder. */
+export interface TreeReorderFixture {
+	readonly root: HTMLElement
+	readonly host: HTMLElement
+	readonly rows: readonly HTMLElement[]
+}
+
+/**
+ * Renders the structural reorder outline: a Move section toolbar of the four tree commands beside a
+ * tree of Guides(1), Setup(2), Install(2), Reference(1), Events(2), and Archive(1).
+ * @param host - Attribute text the tree host carries. Default: `data-vn-reorder`.
+ * @param archive - Attribute text the Archive row carries. Default: none.
+ * @returns The attached fixture; removing its root is the caller's.
+ */
+export function renderTreeOutline(host = 'data-vn-reorder', archive = ''): TreeReorderFixture {
+	const root = document.createElement('div')
+	root.innerHTML = `<div role="toolbar" aria-label="Move section">
+	<button type="button" command="--previous" commandfor="tree-outline">Move up</button>
+	<button type="button" command="--next" commandfor="tree-outline">Move down</button>
+	<button type="button" command="--indent" commandfor="tree-outline">Indent</button>
+	<button type="button" command="--outdent" commandfor="tree-outline">Outdent</button>
+	<button type="button">Outside</button>
+</div>
+<div class="list-group" role="tree" aria-label="Sections" id="tree-outline" data-vn-tree ${host}>
+	<div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="true">Guides</div>
+	<div class="list-group-item" role="treeitem" aria-level="2">Setup</div>
+	<div class="list-group-item" role="treeitem" aria-level="2">Install</div>
+	<div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="true">Reference</div>
+	<div class="list-group-item" role="treeitem" aria-level="2">Events</div>
+	<div class="list-group-item" role="treeitem" aria-level="1" ${archive}>Archive</div>
+</div>`
+	document.body.append(root)
+	const tree = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+	return Object.freeze({
+		root,
+		host: tree,
+		rows: Object.freeze(Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]'))),
+	})
+}
+
+/**
+ * Renders a reorder tree whose branch rows carry their own tree commands: a Guides branch with a
+ * Move Guides down button, its Setup child, and an Archive link row with a Move Archive down button.
+ * @returns The attached fixture; removing its root is the caller's.
+ */
+export function renderTreeCommandRows(): TreeReorderFixture {
+	const root = document.createElement('div')
+	root.innerHTML = `<div class="list-group" role="tree" aria-label="Sections" id="tree-rows" data-vn-tree data-vn-reorder>
+	<div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="true" aria-label="Guides">Guides <button type="button" command="--next" commandfor="tree-rows">Move Guides down</button></div>
+	<div class="list-group-item" role="treeitem" aria-level="2" aria-label="Setup">Setup</div>
+	<a class="list-group-item" role="treeitem" aria-level="1" aria-label="Archive" href="#tree-gate">Archive <button type="button" command="--next" commandfor="tree-rows">Move Archive down</button></a>
+</div>`
+	document.body.append(root)
+	const tree = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+	return Object.freeze({
+		root,
+		host: tree,
+		rows: Object.freeze(Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]'))),
+	})
+}
+
+/**
+ * Renders a reorder tree with an unloaded lazy Archive branch followed by Shared and Notes rows.
+ * @returns The attached fixture; removing its root is the caller's.
+ */
+export function renderTreeLazyOutline(): TreeReorderFixture {
+	const root = document.createElement('div')
+	root.innerHTML = `<div class="list-group" role="tree" aria-label="Archive" data-vn-tree data-vn-reorder>
+	<div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="false" data-vn-lazy>Archive</div>
+	<div class="list-group-item" role="treeitem" aria-level="1">Shared</div>
+	<div class="list-group-item" role="treeitem" aria-level="1">Notes</div>
+</div>`
+	document.body.append(root)
+	const tree = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+	return Object.freeze({
+		root,
+		host: tree,
+		rows: Object.freeze(Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]'))),
+	})
+}
+
+/**
+ * Reads a tree host's rows in document order as `Name(level)` entries.
+ * @param host - Tree host.
+ * @returns Each direct child's `aria-label`, or its trimmed text, with its `aria-level`, comma-joined.
+ */
+export function readTreeOrder(host: Element): string {
+	return Array.from(
+		host.children,
+		(row) =>
+			`${(row.getAttribute('aria-label') ?? row.textContent).trim()}(${row.getAttribute('aria-level')})`,
+	).join(', ')
+}
+
+/**
+ * Rewrites, once, the level of the sibling row its `data-tree-rewrite` attribute names when the
+ * platform moves it with its state, as application work reentering a structural move would.
+ */
+export class TreeRowReaction extends HTMLElement {
+	/** Writes level 1 on the named sibling row and drops the attribute, so a later move rewrites nothing. */
+	connectedMoveCallback(): void {
+		const name = this.getAttribute('data-tree-rewrite')
+		if (name === null) return
+		this.removeAttribute('data-tree-rewrite')
+		Array.from(this.parentElement?.children ?? [])
+			.find((row) => row.textContent.trim() === name)
+			?.setAttribute('aria-level', '1')
+	}
+}
+
+/**
+ * Renders {@link renderTreeOutline} with its Archive row replaced by a {@link TreeRowReaction} that
+ * rewrites Events to level 1 on its first state-preserving move.
+ * @returns The attached fixture; removing its root is the caller's.
+ */
+export function renderTreeReactionOutline(): TreeReorderFixture {
+	if (!customElements.get('vn-tree-row-reaction'))
+		customElements.define('vn-tree-row-reaction', TreeRowReaction)
+	const fixture = renderTreeOutline()
+	const archive = requireValue(fixture.rows[5])
+	const replacement = document.createElement('vn-tree-row-reaction')
+	for (const attribute of archive.attributes)
+		replacement.setAttribute(attribute.name, attribute.value)
+	replacement.setAttribute('data-tree-rewrite', 'Events')
+	replacement.append(...archive.childNodes)
+	archive.replaceWith(replacement)
+	return Object.freeze({
+		...fixture,
+		rows: Object.freeze(
+			Array.from(fixture.host.querySelectorAll<HTMLElement>('[role="treeitem"]')),
+		),
+	})
+}

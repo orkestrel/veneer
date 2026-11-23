@@ -303,6 +303,15 @@
 						The engine writes it on the row that holds the roving focus. Selection and the current
 						location stay with the application.
 					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-reorder</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Turns on moving sections: Alt with an arrow key, and the --previous, --next, --indent,
+						and --outdent commands. A section moves with every section inside it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-container</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks an empty row that takes children, so a section can move into it.
+					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">--vn-tree-indent</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						The indentation of each level, 1.25rem by default. Set it on the tree host.
@@ -326,9 +335,18 @@
 						Follows a failed response with the node and the error. The parent stays retryable.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">filter.vn.tree</dt>
-					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+					<dd class="col-12 col-md-8 text-body-secondary">
 						Follows each filter projection with { query, count, partial }: the query, the matched
 						rows shown, and whether a lazy branch has not loaded. A blank query clears the filter.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">move.vn.tree</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires before a section moves, with its rows, where it was and where it goes, and its
+						position among its siblings. Cancelable. Prevention leaves the outline as it was.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.tree</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Follows a move the engine verified, with the same detail.
 					</dd>
 				</dl>
 			</div>

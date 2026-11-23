@@ -15,7 +15,7 @@ import { attempt, isInstance } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES } from '@src/core'
 import { bindEventMap, emitEngineEvent, describeDragMove, executeCleanup } from './helpers.js'
 import { VENEER_DRAG_DEFAULTS, VENEER_DRAG_EVENTS, VENEER_DRAG_SLOP } from './constants.js'
-import { computeScroll, findSlot, readDragKeys, isDisabled } from './helpers.js'
+import { computeScroll, findSlot, readDragKeys, isDisabled, placeNode } from './helpers.js'
 import {
 	isBrowserButton,
 	isBrowserElement,
@@ -1117,14 +1117,8 @@ export class VeneerDrag implements VeneerDragInterface {
 				const index = reference === null ? others.length : others.indexOf(reference)
 				const placed = [...others.slice(0, index), member, ...others.slice(index)]
 				const next = { source: owner === this ? placed : left, target: placed }
-				if (typeof this.#element.moveBefore === 'function') {
-					const moved = attempt(() => this.#element.moveBefore(member, reference))
-					if (!moved.success) {
-						if (!isRealmDOMException(moved.error)) throw moved.error
-						if (!this.#eligible(owner, session)) return { ...projection, accepted: false }
-						this.#element.insertBefore(member, reference)
-					}
-				} else this.#element.insertBefore(member, reference)
+				if (!placeNode(this.#element, member, reference, () => this.#eligible(owner, session)))
+					return { ...projection, accepted: false }
 				return {
 					...next,
 					accepted:

@@ -94,6 +94,7 @@ import {
 	isRealmElement,
 	isRealmCSSTransition,
 	isRealmKeyframeEffect,
+	isRealmDOMException,
 	isBrowserRecord,
 	isFloatingPlacement,
 	isFloatingSide,
@@ -2058,6 +2059,35 @@ export function restoreEngineProperties(states: readonly EngineProjection[]): vo
 			else state.element.style.setProperty(state.name, state.original, state.priority)
 		}
 	}
+}
+
+/**
+ * Places a node before a reference child, preserving its state where the platform can, and falls back to an ordinary insertion.
+ * @param parent - Element that receives the node.
+ * @param node - Node to place.
+ * @param reference - Child the node goes before, or null to append.
+ * @param admits - Rechecked after the platform refuses the state-preserving move; a false return withholds the fallback insertion. Default: the fallback always runs.
+ * @returns True if the node was placed; false if `admits` withheld the fallback.
+ * @throws Rethrows a refusal of the state-preserving move that is not a DOMException, and any failure of the fallback insertion.
+ * @remarks
+ * `moveBefore` keeps focus, animations, and other state across the move. The platform refuses it with a DOMException, such as for a node outside the parent's document tree, and the ordinary `insertBefore` then places the node.
+ * @example
+ * placeNode(document.body, document.createElement('div'), null) // true
+ */
+export function placeNode(
+	parent: Element,
+	node: Node,
+	reference: Node | null,
+	admits?: () => boolean,
+): boolean {
+	if (typeof parent.moveBefore === 'function') {
+		const moved = attempt(() => parent.moveBefore(node, reference))
+		if (moved.success) return true
+		if (!isRealmDOMException(moved.error)) throw moved.error
+		if (admits !== undefined && !admits()) return false
+	}
+	parent.insertBefore(node, reference)
+	return true
 }
 
 /**

@@ -18,12 +18,19 @@ import {
 } from '@src/browser'
 import { userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { DragReaction, renderTreeFixture } from '../../setupBrowser.js'
+import {
+	DragReaction,
+	readTreeOrder,
+	renderTreeCommandRows,
+	renderTreeFixture,
+	renderTreeLazyOutline,
+	renderTreeOutline,
+	renderTreeReactionOutline,
+} from '../../setupBrowser.js'
 import {
 	clickAccessible,
 	pressKeys,
 	readAccessibilityNode,
-	render,
 	typeAccessible,
 } from '@orkestrel/test/browser'
 
@@ -1184,22 +1191,6 @@ it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
 )
 
 describe('Tree reorder', () => {
-	// The builder brief's outline with the four commands in a toolbar outside the tree.
-	const outline = `<div role="toolbar" aria-label="Move section">
-	<button type="button" command="--previous" commandfor="tree-outline">Move up</button>
-	<button type="button" command="--next" commandfor="tree-outline">Move down</button>
-	<button type="button" command="--indent" commandfor="tree-outline">Indent</button>
-	<button type="button" command="--outdent" commandfor="tree-outline">Outdent</button>
-</div>
-<div class="list-group" role="tree" aria-label="Sections" id="tree-outline" data-vn-tree data-vn-reorder>
-	<div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="true">Guides</div>
-	<div class="list-group-item" role="treeitem" aria-level="2">Setup</div>
-	<div class="list-group-item" role="treeitem" aria-level="2">Install</div>
-	<div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="true">Reference</div>
-	<div class="list-group-item" role="treeitem" aria-level="2">Events</div>
-	<div class="list-group-item" role="treeitem" aria-level="1">Archive</div>
-</div>`
-
 	it('moves a branch the same way through trusted Alt keys and the four commands', async () => {
 		const sequence: ReadonlyArray<readonly [string, string, string]> = [
 			['Guides', '{Alt>}{ArrowDown}{/Alt}', 'Move down'],
@@ -1210,8 +1201,7 @@ describe('Tree reorder', () => {
 		const readings: Array<Record<string, unknown>> = []
 		const navigation: Array<string | undefined> = []
 		for (const input of ['keys', 'commands']) {
-			const root = render(outline)
-			const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+			const { root, host } = renderTreeOutline()
 			const tree = new VeneerTree(
 				host,
 				new VeneerRegistry(document).context(createVeneerTreePlugin()),
@@ -1228,10 +1218,7 @@ describe('Tree reorder', () => {
 					else await clickAccessible('button', command)
 					readings.push({
 						input,
-						order: Array.from(
-							host.children,
-							(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
-						).join(', '),
+						order: readTreeOrder(host),
 						ranks: [
 							node.getAttribute('aria-level'),
 							node.getAttribute('aria-posinset'),
@@ -1277,8 +1264,7 @@ describe('Tree reorder', () => {
 	})
 
 	it('refuses boundary, root, and leaf moves without changing the rows, focus, or tab stop', async () => {
-		const root = render(outline)
-		const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+		const { root, host } = renderTreeOutline()
 		const [guides, setup, install, reference, , archive] = Array.from(
 			host.querySelectorAll<HTMLElement>('[role="treeitem"]'),
 		)
@@ -1328,12 +1314,9 @@ describe('Tree reorder', () => {
 				[true, 'Indent', true],
 				[true, 'Move up', true],
 			])
-			expect(
-				Array.from(
-					host.children,
-					(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
-				).join(', '),
-			).toBe('Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1)')
+			expect(readTreeOrder(host)).toBe(
+				'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1)',
+			)
 			expect(host.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1)
 			expect([moves.count, changes.count, output.textContent]).toStrictEqual([0, 0, ''])
 			// Every structural chord is claimed, so a refusal never reaches the browser's history keys.
@@ -1358,8 +1341,7 @@ describe('Tree reorder', () => {
 	})
 
 	it('emits a cancelable move whose veto prevents every mutation and one change per verified move', async () => {
-		const root = render(outline)
-		const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+		const { root, host } = renderTreeOutline()
 		const [guides, , , reference, , archive] = Array.from(
 			host.querySelectorAll<HTMLElement>('[role="treeitem"]'),
 		)
@@ -1411,12 +1393,9 @@ describe('Tree reorder', () => {
 				position: 2,
 				total: 2,
 			})
-			expect(
-				Array.from(
-					host.children,
-					(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
-				).join(', '),
-			).toBe('Reference(1), Events(2), Archive(2), Guides(1), Setup(2), Install(2)')
+			expect(readTreeOrder(host)).toBe(
+				'Reference(1), Events(2), Archive(2), Guides(1), Setup(2), Install(2)',
+			)
 		} finally {
 			tree.destroy()
 			root.remove()
@@ -1424,8 +1403,7 @@ describe('Tree reorder', () => {
 	})
 
 	it('refuses a move the accept predicate declines before any notification', () => {
-		const root = render(outline)
-		const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+		const { root, host } = renderTreeOutline()
 		const [, , , reference, , archive] = Array.from(
 			host.querySelectorAll<HTMLElement>('[role="treeitem"]'),
 		)
@@ -1451,8 +1429,7 @@ describe('Tree reorder', () => {
 	})
 
 	it('refuses can, move, keys, and commands under a nonblank filter and admits them after the clear', async () => {
-		const root = render(outline)
-		const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+		const { root, host } = renderTreeOutline()
 		const [, , , reference, , archive] = Array.from(
 			host.querySelectorAll<HTMLElement>('[role="treeitem"]'),
 		)
@@ -1477,12 +1454,9 @@ describe('Tree reorder', () => {
 			await pressKeys('{Alt>}{ArrowUp}{/Alt}')
 			await clickAccessible('button', 'Move up')
 			expect(moves.count).toBe(2)
-			expect(
-				Array.from(
-					host.children,
-					(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
-				).join(', '),
-			).toBe('Archive(1), Guides(1), Setup(2), Install(2), Reference(1), Events(2)')
+			expect(readTreeOrder(host)).toBe(
+				'Archive(1), Guides(1), Setup(2), Install(2), Reference(1), Events(2)',
+			)
 		} finally {
 			tree.destroy()
 			root.remove()
@@ -1490,8 +1464,7 @@ describe('Tree reorder', () => {
 	})
 
 	it('keeps the committed order and levels together through destroy, and a reboot reads them', () => {
-		const root = render(outline)
-		const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+		const { root, host } = renderTreeOutline()
 		const [guides, , , reference, , archive] = Array.from(
 			host.querySelectorAll<HTMLElement>('[role="treeitem"]'),
 		)
@@ -1503,12 +1476,9 @@ describe('Tree reorder', () => {
 			expect(tree.move(requireValue(archive), { parent: reference })).toBe(true)
 			expect(tree.move(requireValue(guides), {})).toBe(true)
 			tree.destroy()
-			expect(
-				Array.from(
-					host.children,
-					(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
-				).join(', '),
-			).toBe('Reference(1), Events(2), Archive(2), Guides(1), Setup(2), Install(2)')
+			expect(readTreeOrder(host)).toBe(
+				'Reference(1), Events(2), Archive(2), Guides(1), Setup(2), Install(2)',
+			)
 			expect(root.querySelector('output')).toBeNull()
 			const reboot = new VeneerTree(
 				host,
@@ -1540,13 +1510,7 @@ describe('Tree reorder', () => {
 	})
 
 	it('moves the branch of an activated row command without toggling the row or following its link', async () => {
-		const root =
-			render(`<div class="list-group" role="tree" aria-label="Sections" id="tree-rows" data-vn-tree data-vn-reorder>
-	<div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="true" aria-label="Guides">Guides <button type="button" command="--next" commandfor="tree-rows">Move Guides down</button></div>
-	<div class="list-group-item" role="treeitem" aria-level="2" aria-label="Setup">Setup</div>
-	<a class="list-group-item" role="treeitem" aria-level="1" aria-label="Archive" href="#tree-gate">Archive <button type="button" command="--next" commandfor="tree-rows">Move Archive down</button></a>
-</div>`)
-		const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+		const { root, host } = renderTreeCommandRows()
 		const [guides] = Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))
 		const hash = location.hash
 		const tree = new VeneerTree(
@@ -1555,17 +1519,13 @@ describe('Tree reorder', () => {
 		)
 		try {
 			await clickAccessible('button', 'Move Guides down')
-			expect(Array.from(host.children, (row) => row.getAttribute('aria-label')).join(', ')).toBe(
-				'Archive, Guides, Setup',
-			)
+			expect(readTreeOrder(host)).toBe('Archive(1), Guides(1), Setup(2)')
 			expect([
 				guides?.getAttribute('aria-expanded'),
 				document.activeElement?.textContent,
 			]).toStrictEqual(['true', 'Move Guides down'])
 			await clickAccessible('button', 'Move Archive down')
-			expect(Array.from(host.children, (row) => row.getAttribute('aria-label')).join(', ')).toBe(
-				'Guides, Setup, Archive',
-			)
+			expect(readTreeOrder(host)).toBe('Guides(1), Setup(2), Archive(1)')
 			expect([guides?.getAttribute('aria-expanded'), location.hash]).toStrictEqual(['true', hash])
 		} finally {
 			tree.destroy()
@@ -1574,13 +1534,7 @@ describe('Tree reorder', () => {
 	})
 
 	it('refuses pending branches and lazy-ownership moves, and destroy releases only its own lazy rows', async () => {
-		const root =
-			render(`<div class="list-group" role="tree" aria-label="Archive" data-vn-tree data-vn-reorder>
-	<div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="false" data-vn-lazy>Archive</div>
-	<div class="list-group-item" role="treeitem" aria-level="1">Shared</div>
-	<div class="list-group-item" role="treeitem" aria-level="1">Notes</div>
-</div>`)
-		const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+		const { root, host } = renderTreeLazyOutline()
 		const [archive, shared, notes] = Array.from(
 			host.querySelectorAll<HTMLElement>('[role="treeitem"]'),
 		)
@@ -1611,28 +1565,13 @@ describe('Tree reorder', () => {
 			expect(tree.move(october, {})).toBe(false)
 			expect(tree.activate(october)).toBe(true)
 			await pressKeys('{Alt>}{ArrowLeft}{/Alt}')
-			expect(
-				Array.from(
-					host.children,
-					(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
-				).join(', '),
-			).toBe('Archive(1), September(2), October(2), Shared(1), Notes(1)')
+			expect(readTreeOrder(host)).toBe('Archive(1), September(2), October(2), Shared(1), Notes(1)')
 			// Created rows reorder inside their loading branch, and the loaded branch moves whole.
 			expect(tree.move(october, { parent: archive, before: september })).toBe(true)
 			expect(tree.move(requireValue(archive), { before: notes })).toBe(true)
-			expect(
-				Array.from(
-					host.children,
-					(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
-				).join(', '),
-			).toBe('Shared(1), Archive(1), October(2), September(2), Notes(1)')
+			expect(readTreeOrder(host)).toBe('Shared(1), Archive(1), October(2), September(2), Notes(1)')
 			tree.destroy()
-			expect(
-				Array.from(
-					host.children,
-					(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
-				).join(', '),
-			).toBe('Shared(1), Archive(1), Notes(1)')
+			expect(readTreeOrder(host)).toBe('Shared(1), Archive(1), Notes(1)')
 			expect([september.isConnected, october.isConnected]).toStrictEqual([false, false])
 		} finally {
 			tree.destroy()
@@ -1641,8 +1580,7 @@ describe('Tree reorder', () => {
 	})
 
 	it('indents with Alt and the logical forward arrow under a right-to-left direction', async () => {
-		const root = render(outline.replace('data-vn-reorder>', 'data-vn-reorder dir="rtl">'))
-		const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+		const { root, host } = renderTreeOutline('data-vn-reorder dir="rtl"')
 		const archive = requireValue(host.querySelectorAll<HTMLElement>('[role="treeitem"]')[5])
 		const tree = new VeneerTree(
 			host,
@@ -1663,8 +1601,7 @@ describe('Tree reorder', () => {
 	})
 
 	it('announces one sentence per verified move with direct-sibling counts and none for a refusal', async () => {
-		const root = render(outline)
-		const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+		const { root, host } = renderTreeOutline()
 		const [guides, , , , , archive] = Array.from(
 			host.querySelectorAll<HTMLElement>('[role="treeitem"]'),
 		)
@@ -1720,8 +1657,7 @@ describe('Tree reorder', () => {
 	})
 
 	it('leaves the Alt chords, the commands, and the output alone outside reorder mode', async () => {
-		const root = render(outline.replace(' data-vn-reorder', ''))
-		const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+		const { root, host } = renderTreeOutline('')
 		const [guides, , , reference, , archive] = Array.from(
 			host.querySelectorAll<HTMLElement>('[role="treeitem"]'),
 		)
@@ -1751,8 +1687,7 @@ describe('Tree reorder', () => {
 	})
 
 	it('refuses a reorder depth that is not a positive integer before ownership', () => {
-		const root = render(outline)
-		const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+		const { root, host } = renderTreeOutline()
 		const context = new VeneerRegistry(document).context(createVeneerTreePlugin())
 		try {
 			for (const depth of [0, 1.5, Number.NaN])
@@ -1763,6 +1698,231 @@ describe('Tree reorder', () => {
 			expect(root.querySelector('output')).toBeNull()
 		} finally {
 			context.component(host)?.destroy()
+			root.remove()
+		}
+	})
+
+	it('leaves focus outside the tree where a move listener put it, for a key move and a command', async () => {
+		const { root, host, rows } = renderTreeOutline()
+		const [guides, , , , , archive] = rows
+		const outside = requireValue(
+			Array.from(root.querySelectorAll('button')).find(
+				(button) => button.textContent === 'Outside',
+			),
+		)
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{ on: { move: () => outside.focus() } },
+		)
+		try {
+			expect(tree.activate(requireValue(archive))).toBe(true)
+			await pressKeys('{Alt>}{ArrowUp}{/Alt}')
+			expect([readTreeOrder(host), document.activeElement, tree.active]).toStrictEqual([
+				'Guides(1), Setup(2), Install(2), Archive(1), Reference(1), Events(2)',
+				outside,
+				archive,
+			])
+			expect(tree.activate(requireValue(guides))).toBe(true)
+			await clickAccessible('button', 'Move down')
+			expect([readTreeOrder(host), document.activeElement]).toStrictEqual([
+				'Archive(1), Guides(1), Setup(2), Install(2), Reference(1), Events(2)',
+				outside,
+			])
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses a proposal whose move listener added or removed a row, before any mutation', async () => {
+		const { root, host, rows } = renderTreeOutline()
+		const [, , , reference, , archive] = rows
+		const notes = document.createElement('div')
+		notes.setAttribute('role', 'treeitem')
+		notes.setAttribute('aria-level', '1')
+		notes.textContent = 'Notes'
+		const moves = createRecorder<readonly []>()
+		const changes = createRecorder<readonly [Event]>()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{
+				on: {
+					move: () => {
+						moves.handler()
+						if (moves.count === 1) host.append(notes)
+						else notes.remove()
+					},
+					change: changes.handler,
+				},
+			},
+		)
+		const output = requireValue(host.nextElementSibling)
+		// A real observer records every placement of the Archive row the engine makes.
+		const placements = new MutationObserver(() => undefined)
+		placements.observe(host, { childList: true })
+		try {
+			expect(tree.move(requireValue(archive), { parent: reference })).toBe(false)
+			expect(readTreeOrder(host)).toBe(
+				'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1), Notes(1)',
+			)
+			expect(tree.move(requireValue(archive), { parent: reference })).toBe(false)
+			expect(readTreeOrder(host)).toBe(
+				'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1)',
+			)
+			const moved = placements
+				.takeRecords()
+				.filter((record) => Array.from(record.addedNodes).includes(requireValue(archive)))
+			await waitForDelay(20)
+			expect([moves.count, moved.length, changes.count, output.textContent]).toStrictEqual([
+				2,
+				0,
+				0,
+				'',
+			])
+		} finally {
+			placements.disconnect()
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it('moves nothing and emits no change when a move listener destroys the tree', () => {
+		const { root, host, rows } = renderTreeOutline()
+		const [, , , reference, , archive] = rows
+		const changes = createRecorder<readonly [Event]>()
+		const placements = new MutationObserver(() => undefined)
+		placements.observe(host, { childList: true })
+		const tree: VeneerTreeInterface = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{ on: { move: () => tree.destroy(), change: changes.handler } },
+		)
+		try {
+			expect(tree.move(requireValue(archive), { before: reference })).toBe(false)
+			const moved = placements
+				.takeRecords()
+				.filter((record) => Array.from(record.addedNodes).includes(requireValue(archive)))
+			expect([
+				readTreeOrder(host),
+				moved.length,
+				changes.count,
+				tree.destroyed,
+				root.querySelector('output'),
+			]).toStrictEqual([
+				'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1)',
+				0,
+				0,
+				true,
+				null,
+			])
+		} finally {
+			placements.disconnect()
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it('restores the captured order and levels when a row reaction breaks verification', async () => {
+		const { root, host, rows } = renderTreeReactionOutline()
+		const [, , , reference, , archive] = rows
+		const changes = createRecorder<readonly [Event]>()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{ on: { change: changes.handler } },
+		)
+		const output = requireValue(host.nextElementSibling)
+		try {
+			expect(archive?.tagName).toBe('VN-TREE-ROW-REACTION')
+			expect(tree.move(requireValue(archive), { before: reference })).toBe(false)
+			await waitForDelay(20)
+			// Tree puts its own move back; the reaction's write on Events is application work it keeps.
+			expect([readTreeOrder(host), changes.count, output.textContent]).toStrictEqual([
+				'Guides(1), Setup(2), Install(2), Reference(1), Events(1), Archive(1)',
+				0,
+				'',
+			])
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it('caps a branch at the reorder depth', () => {
+		const { root, host, rows } = renderTreeOutline()
+		const [, , , reference, , archive] = rows
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{ reorder: { depth: 1 } },
+		)
+		try {
+			expect(tree.can(requireValue(archive), { parent: reference })).toBe(false)
+			expect(tree.can(requireValue(archive), { before: reference })).toBe(true)
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it('places a branch into an empty row marked data-vn-container and opens it', () => {
+		const { root, host, rows } = renderTreeOutline('data-vn-reorder', 'data-vn-container')
+		const [, , , , events, archive] = rows
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+		)
+		try {
+			expect(tree.move(requireValue(events), { parent: archive })).toBe(true)
+			expect([
+				readTreeOrder(host),
+				archive?.getAttribute('aria-expanded'),
+				events?.hidden,
+			]).toStrictEqual([
+				'Guides(1), Setup(2), Install(2), Reference(1), Archive(1), Events(2)',
+				'true',
+				false,
+			])
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses moving a row marked aria-disabled', () => {
+		const { root, host, rows } = renderTreeOutline('data-vn-reorder', 'aria-disabled="true"')
+		const [, , , reference, , archive] = rows
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+		)
+		try {
+			expect(tree.can(requireValue(archive), { before: reference })).toBe(false)
+			expect(tree.move(requireValue(archive), { before: reference })).toBe(false)
+			expect(tree.can(requireValue(reference), {})).toBe(true)
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses every move on a host marked aria-disabled', () => {
+		const { root, host, rows } = renderTreeOutline('data-vn-reorder aria-disabled="true"')
+		const [, , , reference, , archive] = rows
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+		)
+		try {
+			expect(tree.can(requireValue(archive), { before: reference })).toBe(false)
+			expect(tree.move(requireValue(archive), { before: reference })).toBe(false)
+			expect(readTreeOrder(host)).toBe(
+				'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1)',
+			)
+		} finally {
+			tree.destroy()
 			root.remove()
 		}
 	})

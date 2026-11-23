@@ -180,6 +180,7 @@ describe('src browser entry', () => {
 				'executeCleanup',
 				'projectEngineProperty',
 				'restoreEngineProperties',
+				'placeNode',
 				'readIntakeMarkup',
 				'readIntakeSnapshot',
 				'hasIntakeFiles',

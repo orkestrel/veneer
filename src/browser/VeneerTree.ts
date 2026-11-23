@@ -23,12 +23,13 @@ import {
 	describeTreeMove,
 	emitEngineEvent,
 	isVisible,
+	placeNode,
 	projectEngineProperty,
 	readTreeEntries,
 	resolveTreeMove,
 	restoreEngineProperties,
 } from './helpers.js'
-import { isBrowserElement, isRealmDOMException, isRealmElement } from './validators.js'
+import { isBrowserElement, isRealmElement } from './validators.js'
 
 /** Owns flat tree disclosure, roving focus, typeahead, filtering, abortable lazy children, and structural reorder. */
 export class VeneerTree implements VeneerTreeInterface {
@@ -760,14 +761,15 @@ export class VeneerTree implements VeneerTreeInterface {
 		this.#observer?.takeRecords()
 		this.#reconcile(false, false)
 		this.#mark(node)
-		const focus = input === 'keyboard' ? node : prior
+		// One focus decision for every input: the move gives back focus it displaced from inside the
+		// tree or from the command's button, and never takes back focus that left the tree.
 		if (
-			isBrowserElement(focus) &&
-			focus.isConnected &&
-			document.activeElement !== focus &&
-			(focus === node || focus === source || this.#element.contains(focus))
+			isBrowserElement(prior) &&
+			prior.isConnected &&
+			document.activeElement !== prior &&
+			(prior === source || this.#element.contains(prior))
 		)
-			focus.focus({ preventScroll: input !== 'keyboard' })
+			prior.focus({ preventScroll: input !== 'keyboard' })
 		emitEngineEvent(this.#element, VENEER_TREE_EVENTS.change, detail, false)
 		const parent = resolution.target.parent
 		this.#announce(
@@ -786,13 +788,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	// reference inside the block still yields the block's order; state-preserving where supported.
 	#place(members: readonly HTMLElement[], reference: Node | null): void {
 		members.toReversed().reduce<Node | null>((next, member) => {
-			if (typeof this.#element.moveBefore === 'function') {
-				const moved = attempt(() => this.#element.moveBefore(member, next))
-				if (!moved.success) {
-					if (!isRealmDOMException(moved.error)) throw moved.error
-					this.#element.insertBefore(member, next)
-				}
-			} else this.#element.insertBefore(member, next)
+			placeNode(this.#element, member, next)
 			return member
 		}, reference)
 	}
