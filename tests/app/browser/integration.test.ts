@@ -4804,6 +4804,7 @@ describe('showcase journeys', () => {
 			const field = await traverseAccessible('Shipment statuses')
 			const form = requireValue(field.closest('form'))
 			const statuses = page.getByRole('listbox', { name: 'Statuses', exact: true })
+			const combobox = page.getByRole('combobox', { name: 'Shipment statuses', exact: true })
 			await pressKeys('{ArrowDown}{Enter}')
 			await expect
 				.element(page.getByRole('button', { name: 'Remove Booked', exact: true }))
@@ -4823,17 +4824,17 @@ describe('showcase journeys', () => {
 				.element(page.getByText('Booked is already added.', { exact: true }))
 				.toBeVisible()
 			// The refusal closes the list, so nothing covers its sentence.
-			await expect.element(statuses).not.toBeVisible()
+			await expect.element(combobox).toHaveAttribute('aria-expanded', 'false')
 			await typeAccessible('Shipment statuses', 'in')
 			await expect.element(statuses).toBeVisible()
 			await pressKeys('{Escape}')
-			await expect.element(statuses).not.toBeVisible()
+			await expect.element(combobox).toHaveAttribute('aria-expanded', 'false')
 			await typeAccessible('Shipment statuses', 'docked')
 			await pressKeys('{Enter}')
 			await expect
 				.element(page.getByText('docked is not in the list.', { exact: true }))
 				.toBeVisible()
-			await expect.element(statuses).not.toBeVisible()
+			await expect.element(combobox).toHaveAttribute('aria-expanded', 'false')
 			expect(readControlValue('combobox', 'Shipment statuses')).toBe('docked')
 			expect(
 				page.getByRole('button', { name: /^Remove (Booked|docked)$/u }).elements(),
