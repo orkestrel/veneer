@@ -1902,6 +1902,60 @@ describe('Bootstrap input projection', () => {
 		} finally {
 			oracle.destroy()
 		}
+		// A function-valued dropdown offset reads under the `input-functions` row that the tip reading
+		// shares: Bootstrap hands Popper a wrapper that evaluates the function, and the engine reads the
+		// default leaf and never calls it.
+		const dropdown = await createOracle({
+			plugin: 'Dropdown',
+			markup:
+				'<div class="dropdown"><button data-bs-toggle="dropdown">Open</button><div class="dropdown-menu"><a class="dropdown-item" href="#">One</a></div></div>',
+		})
+		try {
+			const evaluated = createRecorder<readonly [unknown, unknown]>()
+			const refused = createRecorder<readonly [unknown]>()
+			const wrapper = dropdown
+				.construct(requireValue(dropdown.root.querySelector('button')), 'Dropdown', {
+					offset: evaluated.handler,
+				})
+				.call('_getOffset')
+			if (typeof wrapper !== 'function') throw new TypeError('Bootstrap kept no offset function')
+			Reflect.apply(wrapper, undefined, [{}])
+			const fallback = resolveDropdownOptions({}).position?.offset?.distance
+			const distance = resolveDropdownOptions({ offset: refused.handler }).position?.offset?.distance
+			expect(fallback).toBe(2)
+			expect(
+				ledger.compare(
+					[
+						{
+							label: 'input-functions',
+							readings: [
+								{
+									path: 'tip',
+									property: 'input-callbacks',
+									value: evaluated.count === 1 ? 'Callback evaluated' : String(evaluated.count),
+								},
+							],
+						},
+					],
+					[
+						{
+							label: 'input-functions',
+							readings: [
+								{
+									path: 'tip',
+									property: 'input-callbacks',
+									value:
+										refused.count === 0 && distance === fallback ? 'Default leaf' : String(distance),
+								},
+							],
+						},
+					],
+					ledger.rows.filter((row) => row.scenario === 'input-functions'),
+				),
+			).toEqual({ differences: [], unused: [] })
+		} finally {
+			dropdown.destroy()
+		}
 	})
 	it('resolves element options and observer inputs without widening selectors', () => {
 		const parent = build('div', { attributes: { id: 'mechanics-parent' } })
