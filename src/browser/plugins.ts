@@ -97,6 +97,7 @@ import {
 	readAttachMarkup,
 	readSplitterMarkup,
 	readToasterMarkup,
+	readTaggerMarkup,
 	readDragMarkup,
 } from './helpers.js'
 import { parseDatum } from './parsers.js'
@@ -1209,7 +1210,9 @@ export function createVeneerComboboxPlugin(
 
 /**
  * Creates the token-field plugin without registering components or listeners.
- * @param options - Token limit, wording, and hooks shared by booted hosts.
+ * @remarks
+ * A host this plugin boots resolves `strict` as default, then these options, then the presence of the host's `data-vn-strict`. A factory call that passes options on that host rebuilds the field from the defaults, the host's markup, and its own options alone, so these options do not carry over.
+ * @param options - Token limit, the listed-values rule, wording, and hooks shared by booted hosts; the host's markup overrides them on the boot path.
  * @returns The frozen token-field plugin.
  * @example
  * createVeneerTaggerPlugin({ maximum: 5 })
@@ -1220,7 +1223,8 @@ export function createVeneerTaggerPlugin(
 	return buildPlugin<VeneerTaggerInterface>({
 		name: 'tagger',
 		is: (value): value is VeneerTagger => isInstance(value, VeneerTagger),
-		create: (element, context) => new VeneerTagger(element, context, options),
+		create: (element, context) =>
+			new VeneerTagger(element, context, { ...options, ...readTaggerMarkup(element) }),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.tagger.host}]` },
 	})
 }

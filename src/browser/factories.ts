@@ -826,7 +826,7 @@ export function createVeneerToaster(
 
 /** Creates or returns the registered token field over a native multiple select.
  * @param element - Marked `data-vn-tagger` host. It must have a parent node, because the status output is placed directly after it; a host inside a fragment qualifies.
- * @param options - Initial token limit, wording, and hooks.
+ * @param options - Initial token limit, listed-values rule, wording, and hooks, laid over the host's `data-vn-strict` presence.
  * @returns The host's live token field.
  * @throws Thrown with `LISTBOX_ANATOMY` for a host with no parent, before any work.
  * @example

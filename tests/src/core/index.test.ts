@@ -445,6 +445,7 @@ describe('src core entry', () => {
 		})
 		expect(ATTRIBUTE_NAMES.veneer.attach.limit).toBe(ATTRIBUTE_NAMES.veneer.toaster.limit)
 		expect(ATTRIBUTE_NAMES.veneer.tagger.host).toBe('data-vn-tagger')
+		expect(ATTRIBUTE_NAMES.veneer.tagger.strict).toBe('data-vn-strict')
 		expect(ATTRIBUTE_NAMES.veneer.form).toStrictEqual({
 			host: 'data-vn-form',
 			changed: 'data-vn-changed',
@@ -453,7 +454,7 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.tree.reorder).toBe('data-vn-reorder')
 		expect(ATTRIBUTE_NAMES.veneer.tree.container).toBe('data-vn-container')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
-		expect(leaves).toHaveLength(76)
+		expect(leaves).toHaveLength(77)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			copied: 'data-vn-copied',
 			failed: 'data-vn-failed',

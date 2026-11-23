@@ -21,6 +21,7 @@ import {
 	computeFolding,
 	emitEngineEvent,
 	executeCleanup,
+	matchesListboxLabel,
 	projectEngineProperty,
 	readListboxAnatomy,
 	readListboxOption,
@@ -622,9 +623,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			}
 			if (this.#commit(empty, by)) return
 		} else {
-			const matches = candidates.filter(
-				(option) => computeFolding(readListboxOption(option).label).text === query,
-			)
+			const matches = candidates.filter((option) => matchesListboxLabel(option, text))
 			const match = matches[0]
 			if (matches.length === 1 && match && this.#commit(match, by)) return
 		}

@@ -1519,6 +1519,40 @@ describe('Mail compose recipient', () => {
 		)
 	})
 
+	it("commits a typed contact name as the contact's address on Enter and when focus leaves the To field", async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await clickContents('Mail')
+		await page.getByRole('button', { name: 'Compose', exact: true }).click()
+		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
+		await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
+		const recipients = requireValue(dialog.querySelector<HTMLSelectElement>('[name="to"]'))
+		await typeAccessible('To (required)', 'marta nowak')
+		await pressKeys('{Enter}')
+		await expect
+			.element(page.getByRole('button', { name: 'Remove Marta Nowak', exact: true }))
+			.toBeVisible()
+		expect(Array.from(recipients.selectedOptions, (option) => option.value)).toStrictEqual([
+			'marta@balticbroker.test',
+		])
+		// The field keeps focus and is empty, so the next text is typed in place: a select-all and
+		// deletion would take Backspace to the last chip.
+		// Control: part of a name names no contact's label, so it commits as typed.
+		await pressKeys('Ravi{Enter}')
+		await pressKeys('Ravi Patel{Tab}')
+		await expect
+			.element(page.getByRole('button', { name: 'Remove Ravi Patel', exact: true }))
+			.toBeVisible()
+		expect(Array.from(recipients.selectedOptions, (option) => option.value)).toStrictEqual([
+			'marta@balticbroker.test',
+			'Ravi',
+			'ravi@harborline.test',
+		])
+	})
+
 	it('adds pasted recipients and commits the text left in the To field when focus leaves it', async () => {
 		await page.viewport(1280, 844)
 		await buildShowcase()

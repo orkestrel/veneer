@@ -16,17 +16,20 @@ import {
 	describeTaggerNotice,
 	emitEngineEvent,
 	executeCleanup,
+	hasHiddenAncestor,
+	matchesListboxLabel,
 	projectEngineProperty,
 	readListboxAnatomy,
 	readListboxOption,
+	readTaggerMarkup,
 	restoreEngineProperties,
 	returnFocus,
 	hasListboxPopover,
 } from './helpers.js'
-import { isBrowserSelect, isBrowserUList, isRealmElement } from './validators.js'
+import { isBrowserElement, isBrowserSelect, isBrowserUList, isRealmElement } from './validators.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
-/** Owns token entry, chip removal, and suggestions over a borrowed native multiple select. */
+/** Owns token entry, chip removal, and suggestions over a borrowed native multiple select, and keeps chosen options out of the suggestions. */
 export class VeneerTagger implements VeneerTaggerInterface {
 	static #serial = 0
 	#element: HTMLElement
@@ -39,8 +42,12 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	#listbox: VeneerListboxInterface | undefined
 	#output: HTMLOutputElement | undefined
 	#observer: MutationObserver | undefined
+	// Reports another author's `hidden` writes inside the listbox, and its child changes.
+	#authors: MutationObserver | undefined
 	#unbind: (() => void) | undefined
 	#projections: readonly EngineProjection[] = []
+	// Holds the `hidden` this engine wrote on options whose values the field holds; an author's later write on one hands it back.
+	#concealed: readonly EngineProjection[] = []
 	#classed: boolean | undefined
 	#chips = new Map<HTMLOptionElement, HTMLLIElement>()
 	#created = new Set<HTMLOptionElement>()
@@ -54,7 +61,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	/** Borrows the select and composes the token list and suggestion popup.
 	 * @param element - Host with `data-vn-tagger`, a parent node, a multiple select, an empty `ul` that carries `data-vn-tokens`, a text input, and a manual listbox popup.
 	 * @param context - Component registry ownership.
-	 * @param options - Token limit, wording, and hooks.
+	 * @param options - Token limit, the listed-values rule, wording, and hooks. Each leaf resolves default, then the host's markup, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
 	 * @throws Thrown for invalid controls with code TAGGER_CONTROL, a host with no parent with code TAGGER_PARENT, invalid popup presentation with code TAGGER_PRESENTATION, invalid shared anatomy with code LISTBOX_ANATOMY, or a limit that is not a nonnegative integer with code TAGGER_LIMIT; partial work is restored.
 	 */
 	constructor(
@@ -94,7 +101,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				'Tagger requires a manual popup outside input groups, the select, and tokens',
 				{ code: 'TAGGER_PRESENTATION' },
 			)
-		const resolved = Object.freeze({ ...options })
+		const resolved = Object.freeze({ ...readTaggerMarkup(element), ...options })
 		if (
 			resolved.maximum !== undefined &&
 			(!Number.isInteger(resolved.maximum) || resolved.maximum < 0)
@@ -185,8 +192,19 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.#listbox = new VeneerListbox(anatomy, {
 				describe: () => '',
 				select: (option) => {
-					if (this.add(readListboxOption(option))) this.#listbox?.expand()
+					if (this.add(readListboxOption(option)) && this.#listbox?.count) this.#listbox.expand()
 				},
+			})
+			// An author's `hidden` write takes an option over; a child change rereads every option.
+			this.#authors = new realm.MutationObserver((records) => {
+				this.#reconcile(records)
+				this.#conceal(records.some(({ type }) => type === 'childList'))
+			})
+			this.#authors.observe(anatomy.listbox, {
+				attributes: true,
+				attributeFilter: ['hidden'],
+				childList: true,
+				subtree: true,
 			})
 			realm.addEventListener(
 				'input',
@@ -291,22 +309,21 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	}
 
 	/** Adds a token and dispatches native input and change events.
-	 * @param token - Free text or a submitted value and displayed label.
-	 * @returns True if committed; false if unavailable, empty, duplicated, or at the limit.
+	 * @param token - Free text or a submitted value and displayed label. Text that names exactly one listed option's label commits as that option.
+	 * @returns True if committed; false if unavailable, empty, duplicated, unlisted under `strict`, or at the limit. A refusal closes the suggestions until the next input, and a commit that leaves no candidate closes them.
 	 */
 	add(token: string | VeneerListboxOption): boolean {
 		if (!this.#available() || this.#busy) return false
-		const value = (typeof token === 'string' ? token : token.value).trim()
-		const label = (typeof token === 'string' ? token : token.label).trim()
+		const chosen = typeof token === 'string' ? this.#resolve(token.trim()) : token
+		const value = chosen.value.trim()
+		const label = chosen.label.trim()
 		if (!value || !label) return false
-		if (this.values.some((selected) => selected.value === value)) {
-			this.#announce('duplicate', label)
-			return false
-		}
-		if (this.#options.maximum !== undefined && this.values.length >= this.#options.maximum) {
-			this.#announce('maximum', label)
-			return false
-		}
+		if (this.values.some((selected) => selected.value === value))
+			return this.#refuse('duplicate', label)
+		if (this.#options.strict === true && !this.#carried(value))
+			return this.#refuse('unlisted', label)
+		if (this.#options.maximum !== undefined && this.values.length >= this.#options.maximum)
+			return this.#refuse('maximum', label)
 		this.#busy = true
 		try {
 			const realm = this.#element.ownerDocument.defaultView ?? window
@@ -324,6 +341,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.#listbox?.filter('')
 			this.#listbox?.activate(undefined)
 			this.#render()
+			if (this.#listbox?.count === 0) this.#listbox.collapse()
 			this.#announce('add', label)
 			this.#dispatch()
 			return !this.destroyed
@@ -391,6 +409,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		executeCleanup([
 			() => this.#lifetime.abort(),
 			() => this.#observer?.disconnect(),
+			() => this.#reconcile(),
+			() => this.#authors?.disconnect(),
 			() => {
 				if (this.#deletion !== undefined) clearTimeout(this.#deletion)
 			},
@@ -398,6 +418,10 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			() => this.#listbox?.destroy(),
 			() => {
 				this.#listbox = undefined
+			},
+			() => restoreEngineProperties(this.#concealed),
+			() => {
+				this.#concealed = []
 			},
 			...Array.from(this.#chips.values(), (chip) => () => chip.remove()),
 			() => this.#chips.clear(),
@@ -486,6 +510,107 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				button.disabled = !this.#available()
 			}
 		}
+		this.#conceal(true)
+	}
+
+	// The listbox's options in DOM order, or none during initialization and after cleanup.
+	#collect(): readonly HTMLElement[] {
+		const listbox = this.#listbox?.listbox
+		return listbox
+			? Array.from(listbox.querySelectorAll('[role="option"]')).filter(isBrowserElement)
+			: []
+	}
+
+	// An option is blocked by its own `hidden` attribute or a hidden ancestor inside the listbox, whoever wrote it.
+	#blocked(option: HTMLElement): boolean {
+		const listbox = this.#listbox?.listbox
+		return option.hasAttribute('hidden') || (listbox ? hasHiddenAncestor(option, listbox) : false)
+	}
+
+	#owns(option: HTMLElement): boolean {
+		return this.#concealed.some(({ element }) => element === option)
+	}
+
+	// Clears the listbox's own query states with a blank filter when one of the options is blocked by a
+	// state this engine did not write, so a state that survives the filter is an author's.
+	#expose(options: readonly HTMLElement[]): boolean {
+		this.#reconcile()
+		if (!options.some((option) => !this.#owns(option) && this.#blocked(option))) return false
+		this.#listbox?.filter('')
+		return true
+	}
+
+	// After exposure, an option is listed unless it is `aria-disabled` or an author withholds it; the
+	// query's states and this engine's concealment leave it listed.
+	#listed(option: HTMLElement): boolean {
+		return (
+			option.getAttribute('aria-disabled') !== 'true' &&
+			(this.#owns(option) || !this.#blocked(option))
+		)
+	}
+
+	// Text that names exactly one listed option's label commits as that option; other text as itself.
+	#resolve(text: string): VeneerListboxOption {
+		const named = this.#collect().filter((option) => matchesListboxLabel(option, text))
+		this.#expose(named)
+		const listed = named.filter((option) => this.#listed(option))
+		const [match] = listed
+		return listed.length === 1 && match
+			? readListboxOption(match)
+			: Object.freeze({ value: text, label: text })
+	}
+
+	#carried(value: string): boolean {
+		const carriers = this.#collect().filter((option) => readListboxOption(option).value === value)
+		this.#expose(carriers)
+		return carriers.some((option) => this.#listed(option))
+	}
+
+	#refuse(reason: VeneerTaggerNotice['reason'], label: string): false {
+		this.#announce(reason, label)
+		this.#listbox?.collapse()
+		return false
+	}
+
+	// Hands each option another author wrote `hidden` on back to that author.
+	#reconcile(delivered: readonly MutationRecord[] = []): void {
+		const taken = new Set(
+			[...delivered, ...(this.#authors?.takeRecords() ?? [])]
+				.filter(({ type }) => type === 'attributes')
+				.map(({ target }) => target)
+				.filter(isBrowserElement),
+		)
+		if (taken.size === 0) return
+		this.#concealed = this.#concealed.filter(({ element }) => !taken.has(element))
+	}
+
+	// Hides each option whose value the field holds and returns each released one. With `expose`, a
+	// held option another state blocks is first exposed; an attribute record skips that step, because
+	// the blank filter's own writes would deliver another record.
+	#conceal(expose: boolean): void {
+		const listbox = this.#listbox
+		if (this.destroyed || !listbox) return
+		this.#reconcile()
+		const held = new Set(Array.from(this.#control.selectedOptions, ({ value }) => value))
+		const options = this.#collect()
+		const exposed =
+			expose && this.#expose(options.filter((option) => held.has(readListboxOption(option).value)))
+		const released = this.#concealed.filter(
+			({ element }) => !element.isConnected || !held.has(readListboxOption(element).value),
+		)
+		const hidden = options.filter(
+			(option) =>
+				held.has(readListboxOption(option).value) && !this.#owns(option) && !this.#blocked(option),
+		)
+		restoreEngineProperties(released)
+		this.#concealed = hidden.reduce<readonly EngineProjection[]>(
+			(states, option) => projectEngineProperty(states, option, 'hidden', '', 'attribute'),
+			this.#concealed.filter((state) => !released.includes(state)),
+		)
+		// These writes are this engine's own; drain them so only a later write reads as an author's.
+		this.#authors?.takeRecords()
+		if ((exposed || released.length > 0 || hidden.length > 0) && listbox.expanded)
+			listbox.filter(this.input.value)
 	}
 
 	#keyboard(event: KeyboardEvent): void {
@@ -577,7 +702,10 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			.split(/[,;\r\n]+/u)
 			.map((part) => part.trim())
 			.filter(Boolean)) {
-			if (!this.add(token) && !this.values.some(({ value }) => value === token)) refused.push(token)
+			if (!this.add(token)) {
+				const { value: resolved } = this.#resolve(token)
+				if (!this.values.some(({ value }) => value === resolved)) refused.push(token)
+			}
 			if (this.destroyed) return
 		}
 		input.value = refused.join(', ')

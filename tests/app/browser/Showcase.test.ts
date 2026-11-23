@@ -423,6 +423,7 @@ describe('Showcase', () => {
 				'combobox-port',
 				'tags-recipients',
 				'tags-reviewers',
+				'tags-statuses',
 				'clear-harbor',
 			])
 			expect(requireValue(controlled).replaced).toStrictEqual(['planted-select'])
