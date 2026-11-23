@@ -16,6 +16,12 @@
 		border-radius: var(--bs-progress-border-radius);
 	}
 
+	// Chromium lays the inner element out as a grid, where the bar's percentage height resolves to
+	// half the track. As a flex container, it gives the bar the track's full height.
+	:where(meter)::-webkit-meter-inner-element {
+		display: flex;
+	}
+
 	:where(meter)::-webkit-meter-bar {
 		block-size: 100%;
 		border: 0;
