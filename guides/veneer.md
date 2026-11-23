@@ -6025,8 +6025,12 @@ Add `timeline` to a list group for a chronological list. The `components/_timeli
 reads list-group padding and border tokens. It draws the connecting line in `--bs-border-color` and
 each marker as a 1px `--bs-secondary-color` ring, and an active row or a row that takes
 `aria-current` fills its marker in `currentColor`. Flush, active, and disabled states retain their
-list-group paint. Use an ordered list when the sequence matters. The Steps and timeline reference shows steps
-beside a control whose middle step carries `active` in place of `aria-current`, and a timeline.
+list-group paint. Use an ordered list when the sequence matters. Leave the time of the current row
+without a color class, so it takes the row's own ink: a secondary tier reads under 4.5:1 on the solid
+fill. A history that spans days takes one `timeline` list per day, each named through
+`aria-labelledby` by its day label, so its rows carry their times alone. The Steps and timeline
+reference shows steps beside a control whose middle step carries `active` in place of
+`aria-current`, a timeline, and a history grouped by day.
 
 ### Titled offcanvas
 
