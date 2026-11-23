@@ -128,7 +128,7 @@ describe('src browser entry', () => {
 				'VeneerTree',
 				'createVeneerTreePlugin',
 				'readTreeEntries',
-				'readTreeBranch',
+				'computeTreeBranch',
 				'resolveTreeStep',
 				'resolveTreeMove',
 				'describeTreeMove',

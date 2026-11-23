@@ -146,7 +146,7 @@ import {
 	hasListboxPopover,
 	describeListboxCount,
 	describeTreeMove,
-	readTreeBranch,
+	computeTreeBranch,
 	resolveTreeMove,
 	resolveTreeStep,
 } from '@src/browser'
@@ -4573,11 +4573,11 @@ describe('structural tree resolver', () => {
 			{ node: 'E', level: 1 },
 		]
 		expect({
-			leaf: outline.slice(2, readTreeBranch(outline, 2)).map((row) => row.node),
-			branch: outline.slice(0, readTreeBranch(outline, 0)).map((row) => row.node),
-			last: outline.slice(5, readTreeBranch(outline, 5)).map((row) => row.node),
-			deep: levels.slice(0, readTreeBranch(levels, 0)).map((row) => row.node),
-			absent: readTreeBranch(outline, 9),
+			leaf: outline.slice(2, computeTreeBranch(outline, 2)).map((row) => row.node),
+			branch: outline.slice(0, computeTreeBranch(outline, 0)).map((row) => row.node),
+			last: outline.slice(5, computeTreeBranch(outline, 5)).map((row) => row.node),
+			deep: levels.slice(0, computeTreeBranch(levels, 0)).map((row) => row.node),
+			absent: computeTreeBranch(outline, 9),
 		}).toStrictEqual({
 			leaf: ['Install'],
 			branch: ['Guides', 'Setup', 'Install'],

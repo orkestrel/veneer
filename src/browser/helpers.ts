@@ -2781,14 +2781,14 @@ export function readTreeEntries(host: HTMLElement): readonly VeneerTreeEntry[] {
 }
 
 /**
- * Reads where the branch rooted at a row ends in a flat preorder.
+ * Computes where the branch rooted at a row ends in a flat preorder.
  * @param rows - Flat preorder of leveled rows.
  * @param index - Index of the branch root.
  * @returns The exclusive end index: the first later row whose level is not greater than the root's, or the row count.
  * @example
- * readTreeBranch([{ level: 1 }, { level: 2 }, { level: 1 }], 0) // 2
+ * computeTreeBranch([{ level: 1 }, { level: 2 }, { level: 1 }], 0) // 2
  */
-export function readTreeBranch(
+export function computeTreeBranch(
 	rows: ReadonlyArray<{ readonly level: number }>,
 	index: number,
 ): number {
@@ -2818,7 +2818,7 @@ export function resolveTreeStep<T>(
 	const parent = rows[origin]
 	const above = rows.findLastIndex((row, at) => at < index && row.level <= root.level)
 	const previous = rows[above]?.level === root.level ? rows[above]?.node : undefined
-	const end = readTreeBranch(rows, index)
+	const end = computeTreeBranch(rows, index)
 	switch (command) {
 		case 'up':
 			return previous === undefined
@@ -2830,7 +2830,7 @@ export function resolveTreeStep<T>(
 				: { success: true, value: { parent: previous } }
 		case 'down': {
 			if (rows[end]?.level !== root.level) return { success: false, error: 'boundary' }
-			const beyond = rows[readTreeBranch(rows, end)]
+			const beyond = rows[computeTreeBranch(rows, end)]
 			return {
 				success: true,
 				value: {
@@ -2842,7 +2842,7 @@ export function resolveTreeStep<T>(
 		case 'outdent': {
 			if (parent === undefined) return { success: false, error: 'boundary' }
 			const grand = rows.findLastIndex((row, at) => at < origin && row.level < parent.level)
-			const after = rows[readTreeBranch(rows, origin)]
+			const after = rows[computeTreeBranch(rows, origin)]
 			return {
 				success: true,
 				value: {
@@ -2889,7 +2889,7 @@ export function resolveTreeMove<T>(
 		: { success: true, value: target }
 	if (!step.success) return step
 	const placement = step.value
-	const end = readTreeBranch(rows, index)
+	const end = computeTreeBranch(rows, index)
 	const members = rows.slice(index, end)
 	if (members.some((member) => member.disabled === true))
 		return { success: false, error: 'disabled' }
@@ -2924,7 +2924,7 @@ export function resolveTreeMove<T>(
 		(ahead === -1 || remaining[ahead]?.level !== level || owner !== holder)
 	)
 		return { success: false, error: 'before' }
-	const close = holder === -1 ? remaining.length : readTreeBranch(remaining, holder)
+	const close = holder === -1 ? remaining.length : computeTreeBranch(remaining, holder)
 	const to = placement.before === undefined ? close : ahead
 	const delta = level - root.level
 	if (to === index && delta === 0) return { success: false, error: 'unchanged' }
@@ -2935,7 +2935,7 @@ export function resolveTreeMove<T>(
 	]
 	// The siblings the branch joins: the rows at its level inside its new parent's branch.
 	const first = holder + 1
-	const last = holder === -1 ? next.length : readTreeBranch(next, holder)
+	const last = holder === -1 ? next.length : computeTreeBranch(next, holder)
 	const joined = next
 		.slice(first, last)
 		.flatMap((row, offset) => (row.level === level ? [offset + first] : []))
