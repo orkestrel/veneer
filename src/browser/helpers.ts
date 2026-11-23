@@ -57,6 +57,7 @@ import type {
 	VeneerListboxRange,
 	FocusReturnOptions,
 	VeneerTaggerNotice,
+	VeneerTaggerOptions,
 	VeneerTreeAnnouncement,
 	VeneerTreeCommand,
 	VeneerTreeEntry,
@@ -2584,6 +2585,17 @@ export function readToasterMarkup(element: HTMLElement): VeneerToasterOptions {
 }
 
 /**
+ * Reads the token field leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Token field host.
+ * @returns Only the declared leaves: `strict` when the host carries `data-vn-strict`, whose presence only turns the rule on.
+ * @example
+ * readTaggerMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.tagger.host}]`))
+ */
+export function readTaggerMarkup(element: HTMLElement): VeneerTaggerOptions {
+	return element.hasAttribute(ATTRIBUTE_NAMES.veneer.tagger.strict) ? { strict: true } : {}
+}
+
+/**
  * Validates a resizable table's last header row and the authored separators its cells hold.
  * @param element - Marked native table.
  * @returns The header row's cells and the column each separator resizes.
@@ -2807,6 +2819,22 @@ export function readListboxOption(option: HTMLElement): VeneerListboxOption {
 }
 
 /**
+ * Checks whether text names an option's label once both collapse whitespace and fold as `computeFolding` folds them.
+ * @param option - Element carrying `role="option"`.
+ * @param text - Typed text.
+ * @returns True if the folded text equals the folded label {@link readListboxOption} reads; false otherwise, and for blank text.
+ * @example
+ * matchesListboxLabel(gdansk, ' GDANSK ') // true for an option labeled Gdańsk
+ */
+export function matchesListboxLabel(option: HTMLElement, text: string): boolean {
+	const folded = computeFolding(text.replace(/\s+/gu, ' ').trim()).text
+	return (
+		folded !== '' &&
+		computeFolding(readListboxOption(option).label.replace(/\s+/gu, ' ').trim()).text === folded
+	)
+}
+
+/**
  * Reads and validates the host, input, frame, listbox, and empty row of one listbox field.
  * @param element - Host that wraps the field's box and the frame.
  * @returns The frozen anatomy.
@@ -2937,6 +2965,8 @@ export function describeTaggerNotice(notice: VeneerTaggerNotice): string {
 			return `${notice.label} is already added.`
 		case 'maximum':
 			return `A maximum of ${notice.maximum} tags is allowed.`
+		case 'unlisted':
+			return `${notice.label} is not in the list.`
 		case 'reset':
 			return 'Tags reset.'
 		case 'suggestions':

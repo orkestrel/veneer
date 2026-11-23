@@ -3,7 +3,7 @@ import * as lifecycle from '../../setupBrowser.js'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import * as entry from '@src/browser'
-import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { userEvent, page } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { renderTagsFixture } from '../../setupBrowser.js'
@@ -551,6 +551,472 @@ it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
 		}
 	},
 )
+
+describe('Tagger listed values and chosen options', () => {
+	it.each(lifecycle.TAGGER_REFUSAL_ORDER)(
+		'refuses $token with its first failing rule, keeps the sentence clear of the popup, and reopens on the next input',
+		async ({ token, sentence }) => {
+			const fixture = lifecycle.renderStatusFixture({ strict: true, held: ['desk'] })
+			const tags = entry.createVeneerTagger(fixture.host, { maximum: 1 })
+			const status = requireValue(fixture.root.querySelector<HTMLOutputElement>('[data-vn-status]'))
+			try {
+				fixture.input.focus()
+				await userEvent.keyboard(token)
+				expect(tags.visible).toBe(true)
+				await userEvent.keyboard('{Enter}')
+				expect(tags.visible).toBe(false)
+				expect(fixture.frame.matches(':popover-open')).toBe(false)
+				await waitForCondition('the refusal is announced', () => status.textContent === sentence)
+				expect(status.checkVisibility()).toBe(true)
+				expect(fixture.input.value).toBe(token)
+				expect(tags.values.map(({ value }) => value)).toEqual(['desk'])
+				await userEvent.keyboard('s')
+				expect(tags.visible).toBe(true)
+				expect(fixture.frame.matches(':popover-open')).toBe(true)
+			} finally {
+				tags.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it.each(lifecycle.TAGGER_STRICT_SOURCES)(
+		'resolves strict from $name',
+		({ plugin: options, markup, factory, bare, strict }) => {
+			const fixture = lifecycle.renderStatusFixture({ strict: markup })
+			const plugin = entry.createVeneerTaggerPlugin(options ?? {})
+			const booted =
+				options === undefined ? undefined : entry.createVeneer(fixture.root, { plugins: [plugin] })
+			const tags = bare
+				? entry.createVeneerTagger(fixture.host)
+				: factory === undefined
+					? requireValue(new entry.VeneerRegistry(document).component(plugin, fixture.host))
+					: entry.createVeneerTagger(fixture.host, factory)
+			try {
+				expect(tags.add('docked')).toBe(!strict)
+				expect(tags.add('In transit')).toBe(true)
+			} finally {
+				tags.destroy()
+				booted?.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it('admits listed labels, typed listed values, and listed objects under strict and refuses unlisted, author-hidden, and disabled tokens', async () => {
+		const fixture = lifecycle.renderStatusFixture({ strict: true })
+		const tags = entry.createVeneerTagger(fixture.host)
+		const status = requireValue(fixture.root.querySelector<HTMLOutputElement>('[data-vn-status]'))
+		try {
+			// Strict only refuses: a typed listed value commits with the typed text as its label.
+			expect(tags.add('transit')).toBe(true)
+			expect(tags.add(' CUSTOMS ')).toBe(true)
+			expect(tags.add({ value: 'booked', label: 'Booked today' })).toBe(true)
+			expect(tags.values).toEqual([
+				{ value: 'transit', label: 'transit' },
+				{ value: 'customs', label: 'Customs' },
+				{ value: 'booked', label: 'Booked today' },
+			])
+			await waitForDelay(600)
+			for (const token of [
+				'docked',
+				{ value: 'docked', label: 'Docked' },
+				'Delivered',
+				{ value: 'delivered', label: 'Delivered' },
+				'Held',
+				{ value: 'held', label: 'Held' },
+			])
+				expect(tags.add(token)).toBe(false)
+			await waitForCondition(
+				'each refusal is announced in order',
+				() =>
+					status.textContent ===
+					'docked is not in the list. Docked is not in the list. Delivered is not in the list. Delivered is not in the list. Held is not in the list. Held is not in the list.',
+			)
+			// A held label is a duplicate, and an option the query hides stays listed.
+			expect(tags.add('in  TRANSIT')).toBe(false)
+			await waitForCondition(
+				'the held label reads as a duplicate',
+				() => status.textContent === 'In transit is already added.',
+			)
+			fixture.input.focus()
+			await userEvent.keyboard('zzz')
+			expect(fixture.option('delayed').hidden).toBe(true)
+			expect(tags.add('Delayed')).toBe(true)
+			expect(tags.values.map(({ value }) => value)).toEqual([
+				'transit',
+				'customs',
+				'booked',
+				'delayed',
+			])
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('commits a typed label as its option without strict and keeps unlisted, author-hidden, and ambiguous text as typed', async () => {
+		const fixture = lifecycle.renderStatusFixture()
+		const twin = document.createElement('div')
+		twin.setAttribute('role', 'option')
+		twin.className = 'dropdown-item'
+		twin.dataset.vnValue = 'customs-hold'
+		twin.textContent = 'Customs'
+		fixture.listbox.append(twin)
+		const recipients = renderTagsFixture()
+		const tags = entry.createVeneerTagger(fixture.host)
+		const contacts = entry.createVeneerTagger(recipients.host)
+		try {
+			expect(tags.add('booked')).toBe(true)
+			expect(tags.add('Delivered')).toBe(true)
+			expect(tags.add('Customs')).toBe(true)
+			expect(tags.add('Docked')).toBe(true)
+			expect(tags.values).toEqual([
+				{ value: 'booked', label: 'Booked' },
+				{ value: 'Delivered', label: 'Delivered' },
+				{ value: 'Customs', label: 'Customs' },
+				{ value: 'Docked', label: 'Docked' },
+			])
+			recipients.input.focus()
+			await userEvent.keyboard('operations{Enter}')
+			expect(contacts.values.at(-1)).toEqual({ value: 'ops@example.test', label: 'Operations' })
+			expect(new FormData(recipients.root).getAll('recipients')).toEqual([
+				'desk@example.test',
+				'ops@example.test',
+			])
+		} finally {
+			tags.destroy()
+			contacts.destroy()
+			fixture.root.remove()
+			recipients.root.remove()
+		}
+	})
+
+	it('drops a pasted label of a held option from the leftover text and keeps an unlisted token editable', () => {
+		const fixture = lifecycle.renderStatusFixture({ strict: true })
+		const tags = entry.createVeneerTagger(fixture.host)
+		try {
+			expect(tags.add('Booked')).toBe(true)
+			fixture.input.focus()
+			const clipboard = new DataTransfer()
+			clipboard.setData('text/plain', 'BOOKED; In transit, docked')
+			fixture.input.dispatchEvent(
+				new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: clipboard }),
+			)
+			expect(tags.values.map(({ value }) => value)).toEqual(['booked', 'transit'])
+			expect(fixture.input.value).toBe('docked')
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('hides a chosen status from the suggestions, skips it with the arrows, and returns it in authored order on removal', async () => {
+		const fixture = lifecycle.renderStatusFixture()
+		const tags = entry.createVeneerTagger(fixture.host)
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('{ArrowDown}{Enter}')
+			expect(tags.values.map(({ value }) => value)).toEqual(['booked'])
+			expect(tags.visible).toBe(true)
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual([
+				'In transit',
+				'Customs',
+				'Delayed',
+				'Held',
+			])
+			expect(tags.choices?.count).toBe(3)
+			expect(tags.choices?.activate(fixture.option('booked'))).toBe(false)
+			await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}')
+			expect(tags.choices?.active).toBe(fixture.option('transit'))
+			await userEvent.keyboard('{Escape}{ArrowLeft}{Delete}{ArrowDown}')
+			expect(tags.values).toEqual([])
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual([
+				'Booked',
+				'In transit',
+				'Customs',
+				'Delayed',
+				'Held',
+			])
+			expect(tags.choices?.count).toBe(4)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('returns a removed status under the open query only where the query matches it', async () => {
+		const fixture = lifecycle.renderStatusFixture()
+		const tags = entry.createVeneerTagger(fixture.host)
+		try {
+			expect(tags.add('Booked')).toBe(true)
+			fixture.input.focus()
+			await userEvent.keyboard('de')
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual(['Delayed'])
+			expect(tags.remove('booked')).toBe(true)
+			expect(tags.visible).toBe(true)
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual(['Delayed'])
+			expect(tags.choices?.count).toBe(1)
+			await userEvent.fill(fixture.input, 'oo')
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual(['Booked'])
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('keeps an author-hidden status and group hidden through choose, remove, and destroy, and returns its own on destroy', async () => {
+		const fixture = lifecycle.renderStatusFixture({ group: true })
+		const tags = entry.createVeneerTagger(fixture.host)
+		const closed = requireValue(fixture.listbox.querySelector<HTMLElement>('[role="group"]'))
+		try {
+			expect(tags.add({ value: 'delivered', label: 'Delivered' })).toBe(true)
+			expect(tags.add({ value: 'cancelled', label: 'Cancelled' })).toBe(true)
+			expect(tags.add('Booked')).toBe(true)
+			expect([fixture.option('delivered').hidden, closed.hidden]).toEqual([true, true])
+			expect(fixture.option('cancelled').hasAttribute('hidden')).toBe(false)
+			fixture.input.focus()
+			await userEvent.keyboard('deliv')
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual([])
+			await userEvent.fill(fixture.input, 'canc')
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual([])
+			tags.remove('delivered')
+			tags.remove('cancelled')
+			await userEvent.fill(fixture.input, '')
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual([
+				'In transit',
+				'Customs',
+				'Delayed',
+				'Held',
+			])
+			expect(tags.add({ value: 'delivered', label: 'Delivered' })).toBe(true)
+			tags.destroy()
+			expect(fixture.option('delivered').getAttribute('hidden')).toBe('')
+			expect(closed.getAttribute('hidden')).toBe('')
+			for (const value of ['booked', 'transit', 'customs', 'delayed', 'held', 'cancelled'])
+				expect(fixture.option(value).hasAttribute('hidden')).toBe(false)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('hides a status chosen outside the field while a stale query hides it and keeps it out of the next open and query', async () => {
+		const fixture = lifecycle.renderStatusFixture()
+		const tags = entry.createVeneerTagger(fixture.host)
+		const status = requireValue(fixture.root.querySelector<HTMLOutputElement>('[data-vn-status]'))
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('zzz{Escape}')
+			expect(fixture.option('booked').hidden).toBe(true)
+			fixture.control.append(new Option('Booked', 'booked', true, true))
+			await waitForCondition('the outside choice draws a chip', () =>
+				Boolean(fixture.host.querySelector('.chip-remove')),
+			)
+			// The reset writes the empty text with no input event, so the listbox keeps the stale query's states.
+			fixture.root.reset()
+			await waitForCondition('the reset task clears the text', () => fixture.input.value === '')
+			await userEvent.keyboard('{ArrowDown}')
+			expect(tags.choices?.active).toBe(fixture.option('transit'))
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual([
+				'In transit',
+				'Customs',
+				'Delayed',
+				'Held',
+			])
+			expect(tags.choices?.count).toBe(3)
+			await userEvent.keyboard('{Escape}')
+			// One replacing input event, so no blank query runs between the old text and the new one.
+			fixture.input.value = 'zzz'
+			fixture.input.select()
+			await userEvent.keyboard('e')
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual(['Delayed', 'Held'])
+			expect(tags.choices?.count).toBe(1)
+			await waitForCondition('the count is announced', () => status.textContent === '1 result')
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('keeps the active option through a refresh under a query, rewriting no hidden state while it owns every held option', async () => {
+		const fixture = lifecycle.renderStatusFixture()
+		const tags = entry.createVeneerTagger(fixture.host)
+		const watch = new MutationObserver(() => undefined)
+		try {
+			expect(tags.add('Booked')).toBe(true)
+			fixture.input.focus()
+			await userEvent.keyboard('e{ArrowDown}')
+			expect(tags.choices?.active).toBe(fixture.option('delayed'))
+			watch.observe(fixture.listbox, {
+				attributes: true,
+				attributeFilter: ['hidden'],
+				subtree: true,
+			})
+			// Every held option is the engine's own, so the refresh exposes nothing.
+			tags.refresh()
+			expect(watch.takeRecords()).toHaveLength(0)
+			expect(tags.choices?.active).toBe(fixture.option('delayed'))
+			// An author-hidden held value makes the refresh expose; the active option survives it.
+			expect(tags.add({ value: 'delivered', label: 'Delivered' })).toBe(true)
+			await userEvent.keyboard('e{ArrowDown}')
+			const active = requireValue(tags.choices?.active)
+			const descendant = fixture.input.getAttribute('aria-activedescendant')
+			expect(active).toBe(fixture.option('delayed'))
+			tags.refresh()
+			expect(tags.choices?.active).toBe(active)
+			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(descendant)
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual(['Delayed', 'Held'])
+			expect(fixture.option('delivered').getAttribute('hidden')).toBe('')
+		} finally {
+			watch.disconnect()
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('runs no exposure pass on a hidden record, so a query draws no blank filter while an author-hidden value is held', async () => {
+		const fixture = lifecycle.renderStatusFixture()
+		const tags = entry.createVeneerTagger(fixture.host)
+		const writes: MutationRecord[] = []
+		const watch = new MutationObserver((records) => writes.push(...records))
+		try {
+			expect(tags.add({ value: 'delivered', label: 'Delivered' })).toBe(true)
+			expect(tags.add('Booked')).toBe(true)
+			await waitForDelay(50)
+			watch.observe(fixture.listbox, {
+				attributes: true,
+				attributeFilter: ['hidden'],
+				subtree: true,
+			})
+			// The closed list filters, so only the query's own writes may follow, and the engine's
+			// observer reads them before the delay ends.
+			expect(tags.choices?.filter('e')).toBe(1)
+			await waitForDelay(50)
+			expect([...writes, ...watch.takeRecords()].map(({ target }) => target)).toStrictEqual([
+				fixture.option('transit'),
+				fixture.option('customs'),
+			])
+			expect(fixture.option('transit').hidden).toBe(true)
+		} finally {
+			watch.disconnect()
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('returns held statuses to the suggestions in authored order after a form reset clears their chips', async () => {
+		const fixture = lifecycle.renderStatusFixture()
+		const tags = entry.createVeneerTagger(fixture.host)
+		try {
+			expect(tags.add('Customs')).toBe(true)
+			expect(tags.add('Booked')).toBe(true)
+			expect(fixture.option('customs').hidden).toBe(true)
+			fixture.input.focus()
+			fixture.root.reset()
+			await waitForCondition('the reset clears the chips', () => tags.values.length === 0)
+			expect(fixture.host.querySelector('.chip-remove')).toBeNull()
+			await userEvent.keyboard('{ArrowDown}')
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual([
+				'Booked',
+				'In transit',
+				'Customs',
+				'Delayed',
+				'Held',
+			])
+			expect(tags.choices?.count).toBe(4)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('hands a chosen status to an author who hides it, so its removal keeps it hidden', async () => {
+		const fixture = lifecycle.renderStatusFixture()
+		const tags = entry.createVeneerTagger(fixture.host)
+		try {
+			expect(tags.add('Customs')).toBe(true)
+			fixture.option('customs').hidden = true
+			await waitForDelay()
+			expect(tags.remove('customs')).toBe(true)
+			expect(fixture.option('customs').getAttribute('hidden')).toBe('')
+			tags.destroy()
+			expect(fixture.option('customs').getAttribute('hidden')).toBe('')
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('hides a chosen status again after an author reveals it', async () => {
+		const fixture = lifecycle.renderStatusFixture()
+		const tags = entry.createVeneerTagger(fixture.host)
+		try {
+			expect(tags.add('Delayed')).toBe(true)
+			fixture.option('delayed').removeAttribute('hidden')
+			await waitForCondition('the chosen status is hidden again', () =>
+				fixture.option('delayed').hasAttribute('hidden'),
+			)
+			expect(tags.remove('delayed')).toBe(true)
+			expect(fixture.option('delayed').hasAttribute('hidden')).toBe(false)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('hides a rebuilt copy of a chosen status', async () => {
+		const fixture = lifecycle.renderStatusFixture()
+		const tags = entry.createVeneerTagger(fixture.host)
+		try {
+			expect(tags.add('Booked')).toBe(true)
+			// Let the commit's own control records settle, so only the child change reaches the copy.
+			await waitForDelay(50)
+			const copy = document.createElement('div')
+			copy.setAttribute('role', 'option')
+			copy.className = 'dropdown-item'
+			copy.dataset.vnValue = 'booked'
+			copy.textContent = 'Booked'
+			fixture.option('booked').replaceWith(copy)
+			await waitForCondition('the rebuilt copy is hidden', () => copy.hasAttribute('hidden'))
+			tags.destroy()
+			expect(copy.hasAttribute('hidden')).toBe(false)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('closes the suggestions when a pick leaves no candidate and shows the empty row on an explicit open', async () => {
+		const fixture = lifecycle.renderStatusFixture()
+		// A painted disabled option would keep the empty row out of view.
+		fixture.option('held').remove()
+		const tags = entry.createVeneerTagger(fixture.host)
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('{ArrowDown}{Enter}{ArrowDown}{Enter}{ArrowDown}{Enter}')
+			// Control: a pick that leaves a candidate keeps the suggestions open.
+			expect(tags.visible).toBe(true)
+			await userEvent.keyboard('{ArrowDown}{Enter}')
+			expect(tags.values.map(({ value }) => value)).toEqual([
+				'booked',
+				'transit',
+				'customs',
+				'delayed',
+			])
+			expect(tags.visible).toBe(false)
+			expect(fixture.frame.matches(':popover-open')).toBe(false)
+			await userEvent.keyboard('{ArrowDown}')
+			expect(tags.visible).toBe(true)
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual([])
+			expect(fixture.empty.checkVisibility()).toBe(true)
+			expect(fixture.empty.textContent).toBe('No matching statuses left')
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+})
 
 it('keeps its validated maximum after the caller changes the options object', () => {
 	const fixture = renderTagsFixture()

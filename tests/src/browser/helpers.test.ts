@@ -145,6 +145,8 @@ import {
 	computeFolding,
 	computeMatch,
 	readListboxOption,
+	matchesListboxLabel,
+	readTaggerMarkup,
 	readListboxAnatomy,
 	hasListboxPopover,
 	hasHiddenAncestor,
@@ -4018,6 +4020,32 @@ describe('listbox leaves', () => {
 		expect(Object.isFrozen(readListboxOption(option))).toBe(true)
 	})
 
+	it('matches typed text to an option label once both fold and collapse their whitespace', () => {
+		const option = document.createElement('div')
+		option.innerHTML = 'Gdańsk  <span class="small">terminal@gdansk.test</span>'
+		// The label is the collapsed text until a marker names it.
+		expect(matchesListboxLabel(option, 'gdansk terminal@gdansk.test')).toBe(true)
+		expect(matchesListboxLabel(option, 'Gdańsk')).toBe(false)
+		option.setAttribute('data-vn-label', '  Gdańsk   terminal ')
+		expect(matchesListboxLabel(option, ' GDANSK\tTERMINAL ')).toBe(true)
+		// Control: a contained word, a longer text, and blank text name no label.
+		expect(matchesListboxLabel(option, 'gdansk')).toBe(false)
+		expect(matchesListboxLabel(option, 'gdansk terminal north')).toBe(false)
+		expect(matchesListboxLabel(option, '   ')).toBe(false)
+		option.setAttribute('data-vn-label', '')
+		expect(matchesListboxLabel(option, '')).toBe(false)
+	})
+
+	it('reads the token field markup leaves, with strict only on the presence of data-vn-strict', () => {
+		const host = document.createElement('div')
+		expect(readTaggerMarkup(host)).toStrictEqual({})
+		host.setAttribute('data-vn-strict', 'false')
+		expect(readTaggerMarkup(host)).toStrictEqual({ strict: true })
+		host.removeAttribute('data-vn-strict')
+		host.setAttribute('data-vn-maximum', '2')
+		expect(readTaggerMarkup(host)).toStrictEqual({})
+	})
+
 	it('reads listbox anatomy and refuses a missing or doubled input, listbox, frame, or empty row with LISTBOX_ANATOMY', () => {
 		const fixture = renderListboxFixture({ empty: true })
 		const inflow = renderListboxFixture({ popup: false })
@@ -4185,6 +4213,9 @@ describe('listbox leaves', () => {
 		)
 		expect(describeTaggerNotice({ reason: 'maximum', label: 'Desk', count: 0, maximum: 0 })).toBe(
 			'A maximum of 0 tags is allowed.',
+		)
+		expect(describeTaggerNotice({ reason: 'unlisted', label: 'Docked', count: 1 })).toBe(
+			'Docked is not in the list.',
 		)
 		expect(describeTaggerNotice({ reason: 'reset', label: '', count: 1 })).toBe('Tags reset.')
 		expect(describeTaggerNotice({ reason: 'suggestions', label: 'desk', count: 2 })).toBe(

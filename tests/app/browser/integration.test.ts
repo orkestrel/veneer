@@ -374,6 +374,7 @@ const STATES: readonly string[] = Object.freeze([
 	'tree-lazy-loaded',
 	'tree-lazy-failed',
 	'tags-input-maximum',
+	'tags-input-listed',
 	'command-palette-recent',
 	'clear-button-combobox',
 	'clear-button-guard',
@@ -4782,6 +4783,87 @@ describe('showcase journeys', () => {
 			await placeShowcaseCapture(PORTFOLIO, 'tags-input-maximum', CAPTURE, region)
 			placed.add('tags-input-maximum')
 			await field.fill('')
+			await pressKeys('{Escape}')
+		},
+	)
+
+	it(
+		'chooses listed statuses in Tags input by keyboard and refuses text that names no status',
+		buildCaptureTest(
+			{
+				states: ['tags-input-listed'],
+				owner: resolveRegistryOwner(GROUPS, 'tags-input'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Tags input')
+			const region = page.getByRole('region', { name: 'Tags input', exact: true }).element()
+			const field = await traverseAccessible('Shipment statuses')
+			const form = requireValue(field.closest('form'))
+			const statuses = page.getByRole('listbox', { name: 'Statuses', exact: true })
+			await pressKeys('{ArrowDown}{Enter}')
+			await expect
+				.element(page.getByRole('button', { name: 'Remove Booked', exact: true }))
+				.toBeVisible()
+			// The chosen status leaves the open list; the rest stay in authored order.
+			await expect.element(statuses).toBeVisible()
+			expect(page.getByRole('option', { name: 'Booked', exact: true }).elements()).toHaveLength(0)
+			expect(
+				page
+					.getByRole('option')
+					.elements()
+					.filter((option) => statuses.element().contains(option))
+					.map((option) => option.textContent.trim()),
+			).toStrictEqual(['In transit', 'Customs hold', 'Delayed', 'Delivered'])
+			await pressKeys('booked{Enter}')
+			await expect
+				.element(page.getByText('Booked is already added.', { exact: true }))
+				.toBeVisible()
+			// The refusal closes the list, so nothing covers its sentence.
+			await expect.element(statuses).not.toBeVisible()
+			await typeAccessible('Shipment statuses', 'in')
+			await expect.element(statuses).toBeVisible()
+			await pressKeys('{Escape}')
+			await expect.element(statuses).not.toBeVisible()
+			await typeAccessible('Shipment statuses', 'docked')
+			await pressKeys('{Enter}')
+			await expect
+				.element(page.getByText('docked is not in the list.', { exact: true }))
+				.toBeVisible()
+			await expect.element(statuses).not.toBeVisible()
+			expect(readControlValue('combobox', 'Shipment statuses')).toBe('docked')
+			expect(
+				page.getByRole('button', { name: /^Remove (Booked|docked)$/u }).elements(),
+			).toHaveLength(1)
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			await parkPointer()
+			await placeShowcaseCapture(PORTFOLIO, 'tags-input-listed', CAPTURE, region)
+			placed.add('tags-input-listed')
+			// The exact label submits the status's value, not the typed text.
+			await typeAccessible('Shipment statuses', 'customs hold')
+			await pressKeys('{Enter}')
+			await expect
+				.element(page.getByRole('button', { name: 'Remove Customs hold', exact: true }))
+				.toBeVisible()
+			expect(new FormData(form).getAll('status')).toStrictEqual(['booked', 'customs'])
+			expect(readControlValue('combobox', 'Shipment statuses')).toBe('')
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			await pressKeys('{Escape}{ArrowLeft}')
+			expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove Customs hold')
+			await pressKeys('{ArrowLeft}')
+			expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove Booked')
+			await pressKeys('{ArrowRight}{Delete}')
+			expect(document.activeElement).toBe(field)
+			await pressKeys('{Backspace}')
+			expect(
+				page.getByRole('button', { name: /^Remove (Booked|Customs hold)$/u }).elements(),
+			).toHaveLength(0)
+			expect(new FormData(form).getAll('status')).toStrictEqual([])
+			await pressKeys('{ArrowDown}')
+			await expect.element(page.getByRole('option', { name: 'Booked', exact: true })).toBeVisible()
 			await pressKeys('{Escape}')
 		},
 	)

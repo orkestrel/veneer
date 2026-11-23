@@ -36,6 +36,7 @@ import type {
 	ComponentContext,
 	FloatingPlacement,
 	BootstrapPlacementOptions,
+	VeneerTaggerOptions,
 } from '../src/browser/types.js'
 import type { JourneyVariant, StateScenario, WaitOptions } from '@orkestrel/test'
 import type {
@@ -11327,6 +11328,116 @@ export function renderTagsFixture() {
 		frame: requireValue(root.querySelector<HTMLElement>('[popover]')),
 	})
 }
+
+/** Renders a shipment-status token field over a listbox of four statuses, an author-hidden Delivered, and an `aria-disabled` Held.
+ * @param options - `strict` marks the host with `data-vn-strict`, `group` adds an author-hidden Closed group holding Cancelled, and `held` authors one selected native option per value.
+ * @returns The connected form, its token anatomy, and the option that carries a value.
+ */
+export function renderStatusFixture(
+	options: {
+		readonly strict?: boolean
+		readonly group?: boolean
+		readonly held?: readonly string[]
+	} = {},
+) {
+	const root = document.createElement('form')
+	const id = `statuses-${crypto.randomUUID()}`
+	const statuses = STATUS_OPTIONS.map(
+		({ value, label }) =>
+			`<div role="option" class="dropdown-item" data-vn-value="${value}">${label}</div>`,
+	).join('')
+	const closed = options.group
+		? '<div role="group" aria-label="Closed" hidden><div role="option" class="dropdown-item" data-vn-value="cancelled">Cancelled</div></div>'
+		: ''
+	const held = (options.held ?? [])
+		.map((value) => `<option value="${value}" selected>${value}</option>`)
+		.join('')
+	root.innerHTML = `<label for="${id}">Statuses</label><div data-vn-tagger${options.strict ? ' data-vn-strict' : ''}><select id="${id}" name="status" multiple autocomplete="off">${held}</select><div class="form-control tags"><ul class="d-flex flex-wrap gap-1 list-unstyled m-0" data-vn-tokens aria-label="Statuses"></ul><input class="tags-input" autocomplete="off" type="text"></div><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Shipment statuses">${statuses}<div role="option" class="dropdown-item" data-vn-value="delivered" hidden>Delivered</div><div role="option" class="dropdown-item" data-vn-value="held" aria-disabled="true">Held</div>${closed}</div><p data-vn-empty class="dropdown-item-text mb-0">No matching statuses left</p></div></div><button type="submit">Filter</button>`
+	document.body.append(root)
+	const listbox = requireValue(root.querySelector<HTMLElement>('[role="listbox"]'))
+	return Object.freeze({
+		root,
+		host: requireValue(root.querySelector<HTMLElement>('[data-vn-tagger]')),
+		control: requireValue(root.querySelector('select')),
+		input: requireValue(root.querySelector('input')),
+		frame: requireValue(root.querySelector<HTMLElement>('[popover]')),
+		listbox,
+		empty: requireValue(root.querySelector<HTMLElement>('[data-vn-empty]')),
+		option: (value: string) =>
+			requireValue(listbox.querySelector<HTMLElement>(`[data-vn-value="${value}"]`)),
+	})
+}
+
+/** Lists the statuses `renderStatusFixture` offers, in authored order. */
+export const STATUS_OPTIONS: ReadonlyArray<{ readonly value: string; readonly label: string }> =
+	Object.freeze([
+		Object.freeze({ value: 'booked', label: 'Booked' }),
+		Object.freeze({ value: 'transit', label: 'In transit' }),
+		Object.freeze({ value: 'customs', label: 'Customs' }),
+		Object.freeze({ value: 'delayed', label: 'Delayed' }),
+	])
+
+/**
+ * Reads the text of each listbox option the browser paints, in DOM order.
+ * @param listbox - Listbox element.
+ * @returns The painted options' collapsed text; none while the popup is closed.
+ */
+export function readPaintedOptions(listbox: Element): readonly string[] {
+	return Array.from(listbox.querySelectorAll<HTMLElement>('[role="option"]'))
+		.filter((option) => option.checkVisibility())
+		.map((option) => option.textContent.replace(/\s+/gu, ' ').trim())
+}
+
+/** Lists the sources of a token field's `strict` leaf with the rule each row resolves to: `plugin` boots the host through the scope plugin with those options, `markup` adds `data-vn-strict`, `factory` then calls the factory with those options, and `bare` calls it with none. */
+export const TAGGER_STRICT_SOURCES: ReadonlyArray<{
+	readonly name: string
+	readonly plugin?: VeneerTaggerOptions
+	readonly markup: boolean
+	readonly factory?: VeneerTaggerOptions
+	readonly bare?: boolean
+	readonly strict: boolean
+}> = Object.freeze([
+	{ name: 'the default', markup: false, factory: {}, strict: false },
+	{ name: 'a factory option', markup: false, factory: { strict: true }, strict: true },
+	{ name: 'the markup under a factory', markup: true, factory: {}, strict: true },
+	{
+		name: 'a factory option over the markup',
+		markup: true,
+		factory: { strict: false },
+		strict: false,
+	},
+	{ name: 'a plugin option', plugin: { strict: true }, markup: false, strict: true },
+	{
+		name: 'the markup over a plugin option',
+		plugin: { strict: false },
+		markup: true,
+		strict: true,
+	},
+	{
+		name: 'a factory rebuild without the plugin option',
+		plugin: { strict: true },
+		markup: false,
+		factory: { maximum: 9 },
+		strict: false,
+	},
+	{
+		name: 'a bare factory call on a booted host',
+		plugin: { strict: true },
+		markup: false,
+		bare: true,
+		strict: true,
+	},
+])
+
+/** Lists the refusals a strict token field limited to one tag, holding the unlisted `desk`, words for each token, in the order the engine tests them. */
+export const TAGGER_REFUSAL_ORDER: ReadonlyArray<{
+	readonly token: string
+	readonly sentence: string
+}> = Object.freeze([
+	{ token: 'desk', sentence: 'desk is already added.' },
+	{ token: 'docked', sentence: 'docked is not in the list.' },
+	{ token: 'Booked', sentence: 'A maximum of 1 tags is allowed.' },
+])
 
 /**
  * Mounts a flat folder tree with nested branches and a lazy archive.

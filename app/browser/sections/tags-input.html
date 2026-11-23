@@ -45,7 +45,7 @@
 									Crew
 								</div>
 							</div>
-							<p class="dropdown-item-text mb-0" data-vn-empty>No matching contacts</p>
+							<p class="dropdown-item-text mb-0" data-vn-empty>No matching contacts left</p>
 						</div>
 					</div>
 					<p class="small text-body-secondary mt-2" id="tags-help">
@@ -133,7 +133,7 @@
 									Audit
 								</div>
 							</div>
-							<p class="dropdown-item-text mb-0" data-vn-empty>No matching reviewers</p>
+							<p class="dropdown-item-text mb-0" data-vn-empty>No matching reviewers left</p>
 						</div>
 					</div>
 				</form>
@@ -148,12 +148,77 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tags-listed-title">
+			<div class="card-body">
+				<form>
+					<label class="form-label" for="tags-statuses">Shipment statuses</label>
+					<div data-vn-tagger data-vn-strict>
+						<select
+							class="form-select"
+							id="tags-statuses"
+							name="status"
+							multiple
+							autocomplete="off"
+							aria-describedby="tags-statuses-help"
+						></select>
+						<div class="form-control tags">
+							<ul
+								class="d-flex flex-wrap gap-1 list-unstyled m-0"
+								data-vn-tokens
+								aria-label="Shipment statuses"
+							></ul>
+							<input
+								class="tags-input"
+								type="text"
+								autocomplete="off"
+								autocapitalize="none"
+								spellcheck="false"
+								enterkeyhint="done"
+								placeholder="e.g. Delayed"
+							/>
+						</div>
+						<div class="dropdown-menu" popover="manual">
+							<div role="listbox" aria-label="Statuses">
+								<div role="option" class="dropdown-item" data-vn-value="booked">Booked</div>
+								<div role="option" class="dropdown-item" data-vn-value="transit">In transit</div>
+								<div role="option" class="dropdown-item" data-vn-value="customs">Customs hold</div>
+								<div role="option" class="dropdown-item" data-vn-value="delayed">Delayed</div>
+								<div role="option" class="dropdown-item" data-vn-value="delivered">Delivered</div>
+							</div>
+							<p class="dropdown-item-text mb-0" data-vn-empty>No matching statuses left</p>
+						</div>
+					</div>
+					<p class="small text-body-secondary mt-2 mb-0" id="tags-statuses-help">
+						Choose a status, or type its name and press Enter. Text that names no status stays in
+						the field.
+					</p>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tags-listed-title" class="d-block fw-semibold">Listed values only</span>
+				<span class="d-block text-body-secondary"
+					>Each chip submits its status's value. A chosen status leaves the list until its chip is
+					removed.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="tags-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
 					<dt class="col-12 col-md-4 font-monospace text-break">maximum</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Limits committed tokens to a nonnegative integer. Refused text stays editable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">strict</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Refuses a token whose value no listed option carries. Typed text that names an option's
+						label commits that option's value in every mode.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-strict</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Turns strict on from the host's markup. The factory's own option still wins.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">describe</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
@@ -162,7 +227,7 @@
 					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-status</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Marks the polite output the engine adds after the field. It announces additions,
-						removals, duplicate refusals, and maximum refusals in input order.
+						removals, and duplicate, unlisted, and maximum refusals in input order.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.tagger</dt>
 					<dd class="col-12 col-md-8 text-body-secondary mb-0">

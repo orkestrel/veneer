@@ -4258,7 +4258,16 @@ export interface VeneerComboboxOptions {
 
 /** Carries a token operation or a suggestion count for localized wording. */
 export interface VeneerTaggerNotice {
-	readonly reason: 'add' | 'remove' | 'duplicate' | 'maximum' | 'suggestions' | 'reset' | 'label'
+	/** Names the operation: an addition, a removal, a refusal (`duplicate`, `maximum`, or `unlisted`, which `strict` adds), a suggestion count, a reset, or a remove button's label. */
+	readonly reason:
+		| 'add'
+		| 'remove'
+		| 'duplicate'
+		| 'maximum'
+		| 'unlisted'
+		| 'suggestions'
+		| 'reset'
+		| 'label'
 	readonly label: string
 	readonly count: number
 	readonly maximum?: number
@@ -4272,10 +4281,12 @@ export interface VeneerTaggerEventMap {
 	readonly change: ComponentEvent<readonly VeneerListboxOption[]>
 }
 
-/** Configures the token limit, localized wording, and change hooks. */
+/** Configures the token limit, the listed-values rule, localized wording, and change hooks. */
 export interface VeneerTaggerOptions {
 	/** Limits committed tokens to a nonnegative integer. Default: no limit. */
 	readonly maximum?: number
+	/** If true, refuses a token whose value no listed option carries, under the `unlisted` reason; if false, admits free text. A listed option is one the listbox holds that is neither `aria-disabled` nor withheld by an author's `hidden` state. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-strict`. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
+	readonly strict?: boolean
 	/** Supplies every engine-written sentence and remove label. Default: `describeTaggerNotice`. */
 	readonly describe?: VeneerTaggerDescribeHandler
 	readonly on?: ComponentHooks<VeneerTaggerEventMap>
@@ -4289,8 +4300,8 @@ export interface VeneerTaggerInterface extends ComponentInterface {
 	readonly control: HTMLSelectElement
 	readonly values: readonly VeneerListboxOption[]
 	readonly visible: boolean
-	/** Adds a trimmed token, refusing an empty value, duplicate, or exceeded limit.
-	 * @param token - A free-text value or a value and displayed label.
+	/** Adds a trimmed token, refusing an empty value, duplicate, unlisted value under `strict`, or exceeded limit.
+	 * @param token - Free text, or a value and displayed label. Text that equals the label of exactly one listed option, folded as the listbox folds a query, commits as that option's value and label.
 	 * @returns True if the token was committed; false otherwise.
 	 */
 	add(token: string | VeneerListboxOption): boolean

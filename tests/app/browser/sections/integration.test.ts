@@ -140,6 +140,7 @@ const POPUP_FIELDS: readonly string[] = [
 	'suggestion-lists-vessel',
 	'tags-recipients',
 	'tags-reviewers',
+	'tags-statuses',
 ]
 
 describe('section census', () => {

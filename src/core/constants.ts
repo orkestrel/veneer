@@ -4812,6 +4812,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-tagger' as const,
 			tokens: 'data-vn-tokens' as const,
 			status: 'data-vn-status' as const,
+			strict: 'data-vn-strict' as const,
 		}),
 		tree: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-tree' as const,
