@@ -181,8 +181,6 @@ export interface VeneerTreeSlotInput {
 export interface VeneerTreeSlot {
 	/** Gives the insertion index among the rows outside the branch. */
 	readonly index: number
-	/** Gives the root's level after the drop. */
-	readonly level: number
 	/** Indexes the destination parent, or is absent at the root level. */
 	readonly parent: number | undefined
 	/** Indexes the following sibling, or is absent to append the branch as the parent's last child. */

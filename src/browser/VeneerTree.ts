@@ -32,8 +32,6 @@ import {
 	restoreEngineProperties,
 } from './helpers.js'
 import { isBrowserElement, isRealmElement } from './validators.js'
-import { createVeneerDragPlugin } from './plugins.js'
-import { VeneerRegistry } from './VeneerRegistry.js'
 
 /** Owns flat tree disclosure, roving focus, typeahead, filtering, abortable lazy children, and structural reorder. */
 export class VeneerTree implements VeneerTreeInterface {
@@ -46,6 +44,8 @@ export class VeneerTree implements VeneerTreeInterface {
 	])
 	#element: HTMLElement
 	#context: ComponentContext<VeneerTreeInterface>
+	// Finds the live Drag on this host, whose layout and command availability reorder mode reads.
+	#drags: ComponentContext<VeneerDragInterface>
 	#lifetime = new AbortController()
 	#projections: readonly EngineProjection[] = []
 	#entries: readonly VeneerTreeEntry[] = []
@@ -74,6 +74,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	 * Adopts direct tree rows and binds navigation without selecting a row.
 	 * @param element - Named role=tree host containing flat role=treeitem rows.
 	 * @param context - Component registry ownership.
+	 * @param drags - Drag lookup from the originating registry, read for the host's Drag in reorder mode.
 	 * @param options - Event hooks, the filter matcher, and structural reorder.
 	 * @throws Thrown for invalid hierarchy or a reorder depth that is not a positive integer; partial projections are restored.
 	 * @throws Thrown in reorder mode when the host's live Drag, or for a host with none its markup, sets the grid layout: VeneerError with code TREE_LAYOUT.
@@ -81,6 +82,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	constructor(
 		element: HTMLElement,
 		context: ComponentContext<VeneerTreeInterface>,
+		drags: ComponentContext<VeneerDragInterface>,
 		options: VeneerTreeOptions = {},
 	) {
 		if (element.getAttribute('role') !== 'tree')
@@ -99,14 +101,14 @@ export class VeneerTree implements VeneerTreeInterface {
 		// built later refuses a grid layout on this host itself.
 		if (
 			resolved.reorder !== undefined &&
-			(new VeneerRegistry(element.ownerDocument).component(createVeneerDragPlugin(), element)
-				?.layout ?? readDragMarkup(element).layout) === 'grid'
+			(drags.component(element)?.layout ?? readDragMarkup(element).layout) === 'grid'
 		)
 			throw new VeneerError('A tree that reorders its branches refuses a grid layout on its host', {
 				code: 'TREE_LAYOUT',
 			})
 		this.#element = element
 		this.#context = context
+		this.#drags = drags
 		this.#match = resolved.match
 		this.#reorder = resolved.reorder
 		this.#describe = resolved.reorder?.describe ?? describeTreeMove
@@ -121,7 +123,7 @@ export class VeneerTree implements VeneerTreeInterface {
 				this.#reorder === undefined ? null : '',
 			)
 			// A Drag built first recomputes, so its command availability stands down for this Tree.
-			if (this.#reorder !== undefined) this.#drag()?.refresh()
+			if (this.#reorder !== undefined) this.#drags.component(element)?.refresh()
 			this.refresh()
 			if (this.#reorder !== undefined) {
 				const output = element.ownerDocument.createElement('output')
@@ -439,15 +441,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		this.#query = ''
 		this.#context.release(this)
 		// The host's Drag takes its own command availability back once this Tree stops reordering.
-		if (this.#reorder !== undefined) attempt(() => this.#drag()?.refresh())
-	}
-
-	// The live Drag on this host, found through the registry.
-	#drag(): VeneerDragInterface | undefined {
-		return new VeneerRegistry(this.#element.ownerDocument).component(
-			createVeneerDragPlugin(),
-			this.#element,
-		)
+		if (this.#reorder !== undefined) attempt(() => this.#drags.component(this.#element)?.refresh())
 	}
 
 	#set(node: HTMLElement, name: string, value: string | null): void {

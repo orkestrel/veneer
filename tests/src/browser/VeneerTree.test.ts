@@ -27,6 +27,8 @@ import {
 	DragReaction,
 	TREE_LAYOUT_CASES,
 	TREE_POINTER_EVENTS,
+	TREE_POINTER_ORDERS,
+	createCommandButton,
 	dropTreeGrip,
 	readTreeOrder,
 	recordTreePointer,
@@ -37,6 +39,7 @@ import {
 	renderTreeLazyOutline,
 	renderTreeOutline,
 	renderTreeReactionOutline,
+	renderTreeShelf,
 	sendPen,
 } from '../../setupBrowser.js'
 import {
@@ -71,6 +74,7 @@ describe('Tree', () => {
 								context.release(component)
 							},
 						},
+						new VeneerRegistry(document).context(createVeneerDragPlugin()),
 						{
 							get on() {
 								bindings.handler()
@@ -99,6 +103,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
 				on: {
 					request: (event) => {
@@ -141,6 +146,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
 				on: {
 					request: (event) => {
@@ -174,6 +180,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		try {
 			expect(tree.active).toBe(ports)
@@ -192,6 +199,7 @@ describe('Tree', () => {
 			const hidden = new VeneerTree(
 				host,
 				new VeneerRegistry(document).context(createVeneerTreePlugin()),
+				new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			)
 			try {
 				expect(hidden.active).toBe(projects)
@@ -220,6 +228,7 @@ describe('Tree', () => {
 			const tree = new VeneerTree(
 				host,
 				new VeneerRegistry(document).context(createVeneerTreePlugin()),
+				new VeneerRegistry(document).context(createVeneerDragPlugin()),
 				{
 					on: {
 						request: (event) => {
@@ -261,6 +270,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		try {
 			await userEvent.click(icon)
@@ -280,6 +290,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
 				on: {
 					request: (event) => {
@@ -307,6 +318,7 @@ describe('Tree', () => {
 		const owner = new VeneerTree(
 			loaded.host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
 				on: { request: (event) => event.detail.respond([child]) },
 			},
@@ -329,6 +341,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		try {
 			const projects = requireValue(nodes[0])
@@ -352,7 +365,11 @@ describe('Tree', () => {
 	it('projects flat hierarchy metadata and roving focus without changing selection', async () => {
 		const { host, nodes } = renderTreeFixture()
 		const plugin = createVeneerTreePlugin()
-		const tree = new VeneerTree(host, new VeneerRegistry(document).context(plugin))
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(plugin),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
+		)
 		try {
 			const projects = requireValue(nodes[0])
 			const baltic = requireValue(nodes[1])
@@ -409,6 +426,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		try {
 			const projects = requireValue(nodes[0])
@@ -471,14 +489,19 @@ describe('Tree', () => {
 				},
 			},
 		})
-		const tree = new VeneerTree(host, new VeneerRegistry(document).context(plugin), {
-			on: {
-				request: (event) => {
-					requests.handler(event.detail)
-					event.detail.respond(pending.promise)
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(plugin),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
+			{
+				on: {
+					request: (event) => {
+						requests.handler(event.detail)
+						event.detail.respond(pending.promise)
+					},
 				},
 			},
-		})
+		)
 		try {
 			archive.focus()
 			await userEvent.keyboard('{ArrowRight}{ArrowRight}')
@@ -518,6 +541,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
 				on: {
 					request: (event) => {
@@ -563,6 +587,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
 				on: {
 					request: (event) => event.detail.respond(requireValue(responses.next().value)),
@@ -596,6 +621,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
 				on: {
 					request: (event) => {
@@ -684,6 +710,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		try {
 			expect(host.tabIndex).toBe(0)
@@ -702,6 +729,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{ on: { filter: (event) => filters.handler(event.detail) } },
 		)
 		try {
@@ -769,6 +797,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
 				match: (node, query) => node.dataset.code === query,
 				on: { filter: (event) => filters.handler(event.detail) },
@@ -798,6 +827,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
 				on: {
 					request: (event) => event.detail.respond(pending.promise),
@@ -849,6 +879,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		field.addEventListener('input', () => tree.filter(field.value))
 		try {
@@ -897,6 +928,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		field.addEventListener('input', () => tree.filter(field.value))
 		try {
@@ -932,6 +964,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		try {
 			tree.filter('gda')
@@ -957,6 +990,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		try {
 			// Projects, Reports, and Archive read their places among every sibling before a filter.
@@ -1008,6 +1042,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{ on: { filter: (event) => filters.handler(event.detail) } },
 		)
 		field.addEventListener('input', () => tree.filter(field.value))
@@ -1048,6 +1083,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		try {
 			tree.expand(projects)
@@ -1084,6 +1120,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{ on: { filter: (event) => filters.handler(event.detail) } },
 		)
 		try {
@@ -1137,6 +1174,7 @@ describe('Tree', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
 				on: {
 					request: (event) => {
@@ -1178,14 +1216,19 @@ it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
 				host,
 				engines.createVeneerTreePlugin(),
 				(context, failure) =>
-					new engines.VeneerTree(host, context, {
-						on: {
-							get request() {
-								if (failure) throw failure
-								return () => undefined
+					new engines.VeneerTree(
+						host,
+						context,
+						new VeneerRegistry(document).context(createVeneerDragPlugin()),
+						{
+							on: {
+								get request() {
+									if (failure) throw failure
+									return () => undefined
+								},
 							},
 						},
-					}),
+					),
 				throwing,
 			)
 			expect(result).toEqual({
@@ -1217,6 +1260,7 @@ describe('Tree reorder', () => {
 			const tree = new VeneerTree(
 				host,
 				new VeneerRegistry(document).context(createVeneerTreePlugin()),
+				new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			)
 			try {
 				for (const [label, keys, command] of sequence) {
@@ -1290,6 +1334,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
 				on: {
 					move: (event) => moves.handler(event.detail),
@@ -1362,6 +1407,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
 				on: {
 					move: (event) => {
@@ -1423,6 +1469,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
 				reorder: { accept: (move) => move.level === 1 },
 				on: { move: (event) => moves.handler(event.detail) },
@@ -1449,6 +1496,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{ on: { move: (event) => moves.handler(event.detail) } },
 		)
 		try {
@@ -1483,6 +1531,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		try {
 			expect(tree.move(requireValue(archive), { parent: reference })).toBe(true)
@@ -1495,6 +1544,7 @@ describe('Tree reorder', () => {
 			const reboot = new VeneerTree(
 				host,
 				new VeneerRegistry(document).context(createVeneerTreePlugin()),
+				new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			)
 			try {
 				expect(
@@ -1528,6 +1578,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		try {
 			await clickAccessible('button', 'Move Guides down')
@@ -1562,6 +1613,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{ on: { request: (event) => event.detail.respond(pending.promise), load: loads.handler } },
 		)
 		try {
@@ -1597,6 +1649,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		try {
 			expect(getComputedStyle(host).direction).toBe('rtl')
@@ -1621,6 +1674,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
 				reorder: {
 					describe: (move) => {
@@ -1681,6 +1735,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		try {
 			const markup = host.innerHTML
@@ -1703,9 +1758,15 @@ describe('Tree reorder', () => {
 		const context = new VeneerRegistry(document).context(createVeneerTreePlugin())
 		try {
 			for (const depth of [0, 1.5, Number.NaN])
-				expect(() => new VeneerTree(host, context, { reorder: { depth } })).toThrow(
-					expect.objectContaining({ code: 'TREE_LEVEL' }),
-				)
+				expect(
+					() =>
+						new VeneerTree(
+							host,
+							context,
+							new VeneerRegistry(document).context(createVeneerDragPlugin()),
+							{ reorder: { depth } },
+						),
+				).toThrow(expect.objectContaining({ code: 'TREE_LEVEL' }))
 			expect(context.component(host)).toBeUndefined()
 			expect(root.querySelector('output')).toBeNull()
 		} finally {
@@ -1725,6 +1786,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{ on: { move: () => outside.focus() } },
 		)
 		try {
@@ -1759,6 +1821,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
 				on: {
 					move: () => {
@@ -1809,6 +1872,7 @@ describe('Tree reorder', () => {
 		const tree: VeneerTreeInterface = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{ on: { move: () => tree.destroy(), change: changes.handler } },
 		)
 		try {
@@ -1843,6 +1907,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{ on: { change: changes.handler } },
 		)
 		const output = requireValue(host.nextElementSibling)
@@ -1869,6 +1934,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{ on: { change: changes.handler } },
 		)
 		const output = requireValue(host.nextElementSibling)
@@ -1901,6 +1967,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{ reorder: { depth: 1 } },
 		)
 		try {
@@ -1918,6 +1985,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		try {
 			expect(tree.move(requireValue(events), { parent: archive })).toBe(true)
@@ -1942,6 +2010,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		try {
 			expect(tree.can(requireValue(archive), { before: reference })).toBe(false)
@@ -1959,6 +2028,7 @@ describe('Tree reorder', () => {
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 		)
 		try {
 			expect(tree.can(requireValue(archive), { before: reference })).toBe(false)
@@ -1974,49 +2044,54 @@ describe('Tree reorder', () => {
 })
 
 describe('Tree pointer reorder', () => {
-	it('moves a branch by a real pointer drop with each Drag and Tree notification once, in order', async () => {
-		const { root, host, rows } = renderTreeGrips()
-		const [guides, , , reference] = rows
-		const recording = new AbortController()
-		const events = recordTreePointer(host, recording.signal)
-		const scope = createVeneer(root, {
-			plugins: [createVeneerDragPlugin(), createVeneerTreePlugin()],
-		})
-		try {
-			const tree = requireValue(
-				new VeneerRegistry(document).component(createVeneerTreePlugin(), host),
-			)
-			const target = requireValue(reference)
-			await dropTreeGrip(
-				requireValue(requireValue(guides).querySelector('[draggable]')),
-				target,
-				target.getBoundingClientRect().height - 3,
-			)
-			await waitForCondition('the drag ends', () =>
-				events.calls.some(([type]) => type === 'end.vn.drag'),
-			)
-			expect(events.calls.map(([type]) => type)).toStrictEqual(TREE_POINTER_EVENTS)
-			expect(readTreeOrder(host)).toBe(
-				'Reference(1), Events(2), Guides(1), Setup(2), Install(2), Archive(1)',
-			)
-			expect(tree.active).toBe(guides)
-			const output = requireValue(root.querySelector('output[aria-label="Move status"]'))
-			await waitForCondition(
-				'Tree announces the move',
-				() =>
-					output.textContent ===
-					'Moved Guides to the top level, position 2 of 3, with 2 nested items',
-			)
-			// Drag's flat sentence is not made: its output stays empty after Tree's sentence lands.
-			expect(root.querySelector('output[aria-label="Sort status"]')?.textContent).toBe('')
-			expect(host.querySelector('[data-vn-dragging], [data-vn-insert]')).toBeNull()
-		} finally {
-			await releaseNativeDrag()
-			recording.abort()
-			scope.destroy()
-			root.remove()
-		}
-	})
+	it.each(TREE_POINTER_ORDERS)(
+		'moves a branch by a real pointer drop with each Drag and Tree notification once, in order: $name',
+		async ({ order }) => {
+			const { root, host, rows } = renderTreeGrips()
+			const [guides, , , reference] = rows
+			const recording = new AbortController()
+			const events = recordTreePointer(host, recording.signal)
+			const scope = createVeneer(root, {
+				plugins: order.map((engine) =>
+					engine === 'drag' ? createVeneerDragPlugin() : createVeneerTreePlugin(),
+				),
+			})
+			try {
+				const tree = requireValue(
+					new VeneerRegistry(document).component(createVeneerTreePlugin(), host),
+				)
+				const target = requireValue(reference)
+				await dropTreeGrip(
+					requireValue(requireValue(guides).querySelector('[draggable]')),
+					target,
+					target.getBoundingClientRect().height - 3,
+				)
+				await waitForCondition('the drag ends', () =>
+					events.calls.some(([type]) => type === 'end.vn.drag'),
+				)
+				expect(events.calls.map(([type]) => type)).toStrictEqual(TREE_POINTER_EVENTS)
+				expect(readTreeOrder(host)).toBe(
+					'Reference(1), Events(2), Guides(1), Setup(2), Install(2), Archive(1)',
+				)
+				expect(tree.active).toBe(guides)
+				const output = requireValue(root.querySelector('output[aria-label="Move status"]'))
+				await waitForCondition(
+					'Tree announces the move',
+					() =>
+						output.textContent ===
+						'Moved Guides to the top level, position 2 of 3, with 2 nested items',
+				)
+				// Drag's flat sentence is not made: its output stays empty after Tree's sentence lands.
+				expect(root.querySelector('output[aria-label="Sort status"]')?.textContent).toBe('')
+				expect(host.querySelector('[data-vn-dragging], [data-vn-insert]')).toBeNull()
+			} finally {
+				await releaseNativeDrag()
+				recording.abort()
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
 
 	it('changes the level alone on a pointer drop inside a branch, keeping the order', async () => {
 		const { root, host, rows } = renderTreeGrips()
@@ -2186,25 +2261,15 @@ describe('Tree pointer reorder', () => {
 
 	it('moves a branch by one Alt+ArrowDown and one row command with zero Drag notifications on a host that also carries Drag', async () => {
 		const { root, host, rows } = renderTreeGrips()
-		const [guides, , , , , archive] = rows
-		const down = document.createElement('button')
-		down.type = 'button'
-		down.textContent = 'Move Guides down'
-		down.setAttribute('command', '--next')
-		down.setAttribute('commandfor', host.id)
-		requireValue(guides).append(down)
-		const last = document.createElement('button')
-		last.type = 'button'
-		last.textContent = 'Move Archive down'
-		last.setAttribute('command', '--next')
-		last.setAttribute('commandfor', host.id)
-		requireValue(archive).append(last)
-		const top = document.createElement('button')
-		top.type = 'button'
-		top.textContent = 'Move Reference up'
-		top.setAttribute('command', '--previous')
-		top.setAttribute('commandfor', host.id)
-		requireValue(rows[3]).append(top)
+		const [guides, , , reference, , archive] = rows
+		const down = createCommandButton(requireValue(guides), host, 'Move Guides down', '--next')
+		const last = createCommandButton(requireValue(archive), host, 'Move Archive down', '--next')
+		const top = createCommandButton(
+			requireValue(reference),
+			host,
+			'Move Reference up',
+			'--previous',
+		)
 		const recording = new AbortController()
 		const events = recordTreePointer(host, recording.signal)
 		const scope = createVeneer(root, {
@@ -2255,6 +2320,7 @@ describe('Tree pointer reorder', () => {
 						? new VeneerTree(
 								host,
 								registry.context(createVeneerTreePlugin()),
+								registry.context(createVeneerDragPlugin()),
 								reorder === 'option' ? { reorder: {} } : {},
 							)
 						: source === 'plugin'
@@ -2412,13 +2478,9 @@ describe('Tree pointer reorder', () => {
 	})
 
 	it('keeps a branch out of another host of its Drag group under a real pointer drop', async () => {
-		const { root, host, rows } = renderTreeGrips('data-vn-drag="outline"')
+		const { root, host, rows } = renderTreeGrips('', '', 'outline')
 		const [guides] = rows
-		const list = document.createElement('ul')
-		list.setAttribute('data-vn-drag', 'outline')
-		list.setAttribute('aria-label', 'Shelf')
-		list.innerHTML = '<li>Notes</li><li>Drafts</li>'
-		root.append(list)
+		const list = renderTreeShelf(root, 'outline')
 		const recording = new AbortController()
 		const events = recordTreePointer(host, recording.signal)
 		const scope = createVeneer(root, {
@@ -2437,7 +2499,7 @@ describe('Tree pointer reorder', () => {
 			expect([
 				events.calls.map(([type]) => type),
 				readTreeOrder(host),
-				Array.from(list.children, (item) => item.textContent),
+				Array.from(list.children, (item) => item.getAttribute('aria-label')),
 			]).toStrictEqual([
 				['start.vn.drag', 'end.vn.drag'],
 				'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1)',
@@ -2449,6 +2511,128 @@ describe('Tree pointer reorder', () => {
 			scope.destroy()
 			root.remove()
 		}
+	})
+
+	it('keeps a flat item out of a structural host for its forward command and its Alt+ArrowRight', async () => {
+		const { root, host } = renderTreeGrips('', '', 'outline')
+		// The shelf comes first in document order, so the structural host is its forward neighbor.
+		const shelf = renderTreeShelf(root, 'outline')
+		root.prepend(shelf)
+		const moves = createRecorder<readonly [Event]>()
+		root.addEventListener('move.vn.drag', moves.handler)
+		const scope = createVeneer(root, {
+			plugins: [createVeneerDragPlugin(), createVeneerTreePlugin()],
+		})
+		try {
+			const [notes, drafts] = Array.from(shelf.querySelectorAll('li'))
+			await userEvent.click(requireValue(requireValue(notes).querySelector('button')))
+			requireValue(drafts).focus()
+			await pressKeys('{Alt>}{ArrowRight}{/Alt}')
+			expect([
+				moves.count,
+				Array.from(shelf.children, (item) => item.getAttribute('aria-label')),
+				readTreeOrder(host),
+			]).toStrictEqual([
+				0,
+				['Notes', 'Drafts'],
+				'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1)',
+			])
+		} finally {
+			root.removeEventListener('move.vn.drag', moves.handler)
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('leaves focus on an outside field a Tree change listener focused during a pointer drop', async () => {
+		const { root, host, rows } = renderTreeGrips()
+		const [guides, , , reference] = rows
+		const input = document.createElement('input')
+		input.setAttribute('aria-label', 'Remarks')
+		root.append(input)
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerDragPlugin({ on: { end: ends.handler } }),
+				createVeneerTreePlugin({ on: { change: () => input.focus() } }),
+			],
+		})
+		try {
+			const target = requireValue(reference)
+			await dropTreeGrip(
+				requireValue(requireValue(guides).querySelector('[draggable]')),
+				target,
+				target.getBoundingClientRect().height - 3,
+			)
+			await waitForCondition('the drag ends', () => ends.count === 1)
+			expect([
+				ends.calls[0]?.[0].detail.outcome,
+				readTreeOrder(host),
+				document.activeElement,
+			]).toStrictEqual([
+				'moved',
+				'Reference(1), Events(2), Guides(1), Setup(2), Install(2), Archive(1)',
+				input,
+			])
+		} finally {
+			await releaseNativeDrag()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps a pen drop from crossing between a structural host and a peer of its Drag group, either way', async () => {
+		const { root, host, rows } = renderTreeGrips('', '', 'outline')
+		const [guides, , , reference] = rows
+		const shelf = renderTreeShelf(root, 'outline')
+		const ends = createRecorder<readonly [Event]>()
+		root.addEventListener('end.vn.drag', ends.handler)
+		const scope = createVeneer(root, {
+			plugins: [createVeneerDragPlugin(), createVeneerTreePlugin()],
+		})
+		const readings: unknown[] = []
+		try {
+			const [notes, drafts] = Array.from(shelf.children)
+			const crossings: ReadonlyArray<readonly [Element, Element, Element]> = [
+				[
+					requireValue(requireValue(guides).querySelector('[draggable]')),
+					requireValue(drafts),
+					shelf,
+				],
+				[
+					requireValue(requireValue(notes).querySelector('[draggable]')),
+					requireValue(reference),
+					host,
+				],
+			]
+			for (const [grip, target, peer] of crossings) {
+				const start = ends.count
+				const point = { x: 60, y: target.getBoundingClientRect().height - 3 }
+				await sendPen('mousePressed', grip, { x: 8, y: 10 })
+				await sendPen('mouseMoved', grip, { x: 8, y: 40 })
+				await sendPen('mouseMoved', target, point)
+				await waitForDelay(50)
+				// The other host never takes the hover state while the pen is over it.
+				readings.push(peer.hasAttribute('data-vn-over'))
+				await sendPen('mouseReleased', target, point)
+				await waitForCondition('the pen gesture ends', () => ends.count === start + 1)
+			}
+			readings.push(
+				readTreeOrder(host),
+				Array.from(shelf.children, (item) => item.getAttribute('aria-label')),
+			)
+		} finally {
+			await releaseNativeDrag()
+			root.removeEventListener('end.vn.drag', ends.handler)
+			scope.destroy()
+			root.remove()
+		}
+		expect(readings).toStrictEqual([
+			false,
+			false,
+			'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1)',
+			['Notes', 'Drafts'],
+		])
 	})
 
 	it('moves a branch by a pointer drop under a right-to-left direction as under left-to-right', async () => {

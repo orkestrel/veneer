@@ -4509,11 +4509,11 @@ describe('structural tree pointer slots', () => {
 	})
 
 	it('drops a leaf with no children before or after the whole branch and never inside it', () => {
-		// Archive grabbed; every pointer over the Install leaf yields a level-2 drop beside it.
-		const levels = Array.from({ length: 40 }, (_, y) =>
+		// Archive grabbed; every pointer over the Install leaf drops beside it, under Guides.
+		const parents = Array.from({ length: 40 }, (_, y) =>
 			findTreeSlot({ rows: TREE_SLOT_ROWS, source: 5, point: { x: 10, y: 80 + y } }),
-		).map((slot) => slot?.level)
-		expect(new Set(levels)).toStrictEqual(new Set([2]))
+		).map((slot) => slot?.parent)
+		expect(new Set(parents)).toStrictEqual(new Set([0]))
 	})
 })
 

@@ -21,8 +21,6 @@ import { VENEER_DRAG_DEFAULTS, VENEER_DRAG_EVENTS, VENEER_DRAG_SLOP } from './co
 import { computeScroll, findSlot, readDragKeys, isDisabled, placeNode } from './helpers.js'
 import { findGridSlot, findGridStep, readDragMarkup } from './helpers.js'
 import { computeTreeBranch, findTreeSlot, isVisible, readTreeEntries } from './helpers.js'
-import { createVeneerTreePlugin } from './plugins.js'
-import { VeneerRegistry } from './VeneerRegistry.js'
 import {
 	isBrowserButton,
 	isBrowserElement,
@@ -49,6 +47,8 @@ export class VeneerDrag implements VeneerDragInterface {
 	])
 	#element: HTMLElement
 	#context: ComponentContext<VeneerDragInterface>
+	// Finds the live Tree on a host; a structural host's Tree owns its branch moves.
+	#trees: ComponentContext<VeneerTreeInterface>
 	#commit: VeneerDragCommitHandler | undefined
 	#selection: VeneerDragSelectionHandler | undefined
 	#session: VeneerDragSession | undefined
@@ -94,12 +94,14 @@ export class VeneerDrag implements VeneerDragInterface {
 	 * Registers a list and places its owned polite position output after it.
 	 * @param element - List whose direct children are sortable items.
 	 * @param context - Registry ownership for this component kind.
+	 * @param trees - Tree lookup from the originating registry, read for a host whose Tree reorders its branches.
 	 * @param options - Initial lifecycle hooks.
 	 * @throws Thrown when the resolved layout is `grid` on a host whose live Tree reorders its branches: VeneerError with code TREE_LAYOUT.
 	 */
 	constructor(
 		element: HTMLElement,
 		context: ComponentContext<VeneerDragInterface>,
+		trees: ComponentContext<VeneerTreeInterface>,
 		options: VeneerDragOptions = {},
 	) {
 		const resolved = Object.freeze({
@@ -109,6 +111,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		})
 		this.#element = element
 		this.#context = context
+		this.#trees = trees
 		this.#commit = resolved.commit
 		this.#selection = resolved.selection
 		this.#describe = resolved.describe ?? describeDragMove
@@ -368,14 +371,11 @@ export class VeneerDrag implements VeneerDragInterface {
 	}
 
 	// The structural policy is a live Tree on this host in reorder mode, which marks its host while it
-	// lasts; the registry finds it, so either engine may be constructed first.
+	// lasts; each use looks it up, so either engine may be constructed first.
 	#tree(): VeneerTreeInterface | undefined {
-		if (!this.#element.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.reorder)) return undefined
-		const tree = new VeneerRegistry(this.#element.ownerDocument).component(
-			createVeneerTreePlugin(),
-			this.#element,
-		)
-		return tree?.destroyed === false ? tree : undefined
+		return this.#element.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.reorder)
+			? this.#trees.component(this.#element)
+			: undefined
 	}
 
 	// The anchor's branch is the anchor and every following row with a greater level; a host whose
@@ -506,7 +506,7 @@ export class VeneerDrag implements VeneerDragInterface {
 
 	#construct(host: HTMLElement): VeneerDrag | undefined {
 		if (this.destroyed) return undefined
-		const peer = new VeneerDrag(host, this.#context, {
+		const peer = new VeneerDrag(host, this.#context, this.#trees, {
 			...(this.#selection ? { selection: this.#selection } : {}),
 			...(this.#availability ? { availability: true } : {}),
 			describe: this.#describe,
@@ -1002,7 +1002,8 @@ export class VeneerDrag implements VeneerDragInterface {
 
 	// One resolver serves execution and availability, so a command reads available exactly when its
 	// step would admit a session. A prediction reads the selection handler, constructs no peer, never
-	// calls `commit`, and emits nothing; a listener or the commit callback can still refuse the step.
+	// calls `commit`, and emits nothing; a listener, the commit callback, or a next host whose Tree
+	// reorders its branches can still refuse the step.
 	#propose(
 		session: VeneerDragSession,
 		command: string,

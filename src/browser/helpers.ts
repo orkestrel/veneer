@@ -3153,7 +3153,7 @@ export function resolveTreeMove<T>(
  *   ],
  *   source: 0,
  *   point: { x: 10, y: 75 },
- * }) // { index: 1, level: 1, parent: undefined, before: undefined, cue: 1, edge: 'bottom' }
+ * }) // { index: 1, parent: undefined, before: undefined, cue: 1, edge: 'bottom' }
  */
 export function findTreeSlot(input: VeneerTreeSlotInput): VeneerTreeSlot | undefined {
 	const { rows, source, point } = input
@@ -3186,20 +3186,18 @@ export function findTreeSlot(input: VeneerTreeSlotInput): VeneerTreeSlot | undef
 	if (zone === 'before')
 		return Object.freeze({
 			index: position,
-			level: target.level,
 			parent,
 			before: target.at,
 			cue: target.at,
 			edge: 'top',
 		})
 	const index = computeTreeBranch(remaining, position)
-	const level = zone === 'inside' ? target.level + 1 : target.level
 	const following = remaining[index]
 	return Object.freeze({
 		index,
-		level,
 		parent: zone === 'inside' ? target.at : parent,
-		before: zone === 'after' && following?.level === level ? following.at : undefined,
+		// A drop after the row takes its next sibling; a drop inside appends as the last child.
+		before: zone === 'after' && following?.level === target.level ? following.at : undefined,
 		// The last shown row before the insertion takes the edge, so an open branch marks its last row.
 		cue: shown.filter((row) => remaining.indexOf(row) < index).at(-1)?.at ?? target.at,
 		edge: 'bottom',

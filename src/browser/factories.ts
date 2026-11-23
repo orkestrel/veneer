@@ -115,6 +115,7 @@ import {
 	createVeneerPalettePlugin,
 	createVeneerComboboxPlugin,
 	createVeneerTaggerPlugin,
+	createVeneerTreePlugin,
 } from './plugins.js'
 import { VeneerRegistry } from './VeneerRegistry.js'
 import { VeneerForm } from './VeneerForm.js'
@@ -503,7 +504,8 @@ export function createVeneerDrag(
 		createVeneerDragPlugin(),
 		element,
 		options,
-		(context) => new VeneerDrag(element, context, options),
+		(context) =>
+			new VeneerDrag(element, context, registry.context(createVeneerTreePlugin()), options),
 	)
 }
 

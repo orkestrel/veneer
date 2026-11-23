@@ -170,7 +170,8 @@ export function createVeneerTreePlugin(
 	return buildPlugin<VeneerTreeInterface>({
 		name: 'tree',
 		is: (value): value is VeneerTree => isInstance(value, VeneerTree),
-		create: (element, context) => new VeneerTree(element, context, options),
+		create: (element, context, registry) =>
+			new VeneerTree(element, context, registry.context(createVeneerDragPlugin()), options),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.tree.host}]` },
 	})
 }
@@ -694,8 +695,11 @@ export function createVeneerDragPlugin(
 	return buildPlugin<VeneerDragInterface>({
 		name: 'drag',
 		is: (value): value is VeneerDrag => isInstance(value, VeneerDrag),
-		create: (element, context) =>
-			new VeneerDrag(element, context, { ...options, ...readDragMarkup(element) }),
+		create: (element, context, registry) =>
+			new VeneerDrag(element, context, registry.context(createVeneerTreePlugin()), {
+				...options,
+				...readDragMarkup(element),
+			}),
 		boot: { selector: marker },
 		routes: [
 			{

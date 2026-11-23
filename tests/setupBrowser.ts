@@ -14103,9 +14103,10 @@ export function renderTreeReactionOutline(): TreeReorderFixture {
  * row leads with a drag grip, and the host carries `data-vn-drag` beside `data-vn-reorder`.
  * @param host - Further attribute text the tree host carries. Default: none.
  * @param archive - Attribute text the Archive row carries. Default: none.
+ * @param group - The host's `data-vn-drag` value, which names its Drag group. Default: none.
  * @returns The attached fixture; removing its root is the caller's.
  */
-export function renderTreeGrips(host = '', archive = ''): TreeReorderFixture {
+export function renderTreeGrips(host = '', archive = '', group = ''): TreeReorderFixture {
 	const root = document.createElement('div')
 	const rows: ReadonlyArray<readonly [string, number, string]> = [
 		['Guides', 1, 'aria-expanded="true"'],
@@ -14115,7 +14116,7 @@ export function renderTreeGrips(host = '', archive = ''): TreeReorderFixture {
 		['Events', 2, ''],
 		['Archive', 1, archive],
 	]
-	root.innerHTML = `<div class="list-group" role="tree" aria-label="Sections" id="tree-grips" data-vn-tree data-vn-reorder data-vn-drag ${host}>${rows
+	root.innerHTML = `<div class="list-group" role="tree" aria-label="Sections" id="tree-grips" data-vn-tree data-vn-reorder data-vn-drag="${group}" ${host}>${rows
 		.map(
 			([name, level, extra]) =>
 				`<div class="list-group-item" role="treeitem" aria-level="${level}" aria-label="${name}" ${extra}><span style="display:inline-block;width:24px;height:24px;touch-action:none" draggable="true" aria-hidden="true">||</span>${name}</div>`,
@@ -14137,6 +14138,59 @@ export async function dropTreeGrip(grip: Element, target: Element, y: number): P
 	await moveNativeDrag(target, { x: 60, y })
 	await releaseMouse(readProtocolPoint(target, { x: 60, y }))
 }
+
+/**
+ * Creates a command button that names a host and appends it to a row.
+ * @param row - Row that receives the button.
+ * @param host - Host the button's `commandfor` names.
+ * @param name - The button's text, which names it.
+ * @param command - The custom command it invokes, such as `--next`.
+ * @returns The appended button.
+ */
+export function createCommandButton(
+	row: Element,
+	host: Element,
+	name: string,
+	command: string,
+): HTMLButtonElement {
+	const button = row.ownerDocument.createElement('button')
+	button.type = 'button'
+	button.textContent = name
+	button.setAttribute('command', command)
+	button.setAttribute('commandfor', host.id)
+	row.append(button)
+	return button
+}
+
+/**
+ * Renders a flat sortable list of Notes and Drafts in a Drag group, each item with a grip and a
+ * Move forward command, and appends it to a root.
+ * @param root - Element that receives the list.
+ * @param group - The `data-vn-drag` group value.
+ * @returns The appended list.
+ */
+export function renderTreeShelf(root: Element, group: string): HTMLUListElement {
+	const list = root.ownerDocument.createElement('ul')
+	list.id = 'tree-shelf'
+	list.setAttribute('data-vn-drag', group)
+	list.setAttribute('aria-label', 'Shelf')
+	list.innerHTML = ['Notes', 'Drafts']
+		.map(
+			(name) =>
+				`<li tabindex="0" aria-label="${name}"><span style="display:inline-block;width:24px;height:24px;touch-action:none" draggable="true" aria-hidden="true">||</span>${name}</li>`,
+		)
+		.join('')
+	for (const item of list.children)
+		createCommandButton(item, list, `Move ${item.getAttribute('aria-label')} forward`, '--forward')
+	root.append(list)
+	return list
+}
+
+/** Supplies the two boot orders of a scope that composes Drag and Tree on one host. */
+export const TREE_POINTER_ORDERS = Object.freeze([
+	{ name: 'Drag boots first', order: ['drag', 'tree'] },
+	{ name: 'Tree boots first', order: ['tree', 'drag'] },
+] as const)
 
 /** Names the five notifications of one structural pointer move in the order they fire. */
 export const TREE_POINTER_EVENTS = Object.freeze([
@@ -14254,63 +14308,63 @@ export const TREE_SLOT_CASES = Object.freeze([
 		source: 5,
 		hidden: [],
 		point: { x: 10, y: 140 },
-		slot: { index: 5, level: 2, parent: 3, before: undefined, cue: 4, edge: 'bottom' },
+		slot: { index: 5, parent: 3, before: undefined, cue: 4, edge: 'bottom' },
 	},
 	{
 		name: 'a horizontal position far outside the rows changes nothing',
 		source: 5,
 		hidden: [],
 		point: { x: -500, y: 140 },
-		slot: { index: 5, level: 2, parent: 3, before: undefined, cue: 4, edge: 'bottom' },
+		slot: { index: 5, parent: 3, before: undefined, cue: 4, edge: 'bottom' },
 	},
 	{
 		name: 'a branch row bottom quarter drops after its whole branch',
 		source: 0,
 		hidden: [],
 		point: { x: 10, y: 158 },
-		slot: { index: 2, level: 1, parent: undefined, before: 5, cue: 4, edge: 'bottom' },
+		slot: { index: 2, parent: undefined, before: 5, cue: 4, edge: 'bottom' },
 	},
 	{
 		name: 'a branch row top quarter drops before it',
 		source: 0,
 		hidden: [],
 		point: { x: 10, y: 122 },
-		slot: { index: 0, level: 1, parent: undefined, before: 3, cue: 3, edge: 'top' },
+		slot: { index: 0, parent: undefined, before: 3, cue: 3, edge: 'top' },
 	},
 	{
 		name: 'a leaf row top half drops before it',
 		source: 5,
 		hidden: [],
 		point: { x: 10, y: 45 },
-		slot: { index: 1, level: 2, parent: 0, before: 1, cue: 1, edge: 'top' },
+		slot: { index: 1, parent: 0, before: 1, cue: 1, edge: 'top' },
 	},
 	{
 		name: 'a leaf row bottom half drops after it',
 		source: 5,
 		hidden: [],
 		point: { x: 10, y: 75 },
-		slot: { index: 2, level: 2, parent: 0, before: 2, cue: 1, edge: 'bottom' },
+		slot: { index: 2, parent: 0, before: 2, cue: 1, edge: 'bottom' },
 	},
 	{
 		name: 'a collapsed branch takes the drop inside and its own row takes the cue',
 		source: 5,
 		hidden: [4],
 		point: { x: 10, y: 140 },
-		slot: { index: 5, level: 2, parent: 3, before: undefined, cue: 3, edge: 'bottom' },
+		slot: { index: 5, parent: 3, before: undefined, cue: 3, edge: 'bottom' },
 	},
 	{
 		name: 'a pointer below every row drops after the last shown row',
 		source: 0,
 		hidden: [],
 		point: { x: 10, y: 1000 },
-		slot: { index: 3, level: 1, parent: undefined, before: undefined, cue: 5, edge: 'bottom' },
+		slot: { index: 3, parent: undefined, before: undefined, cue: 5, edge: 'bottom' },
 	},
 	{
 		name: 'a pointer above every row drops before the first shown row',
 		source: 5,
 		hidden: [],
 		point: { x: 10, y: -50 },
-		slot: { index: 0, level: 1, parent: undefined, before: 0, cue: 0, edge: 'top' },
+		slot: { index: 0, parent: undefined, before: 0, cue: 0, edge: 'top' },
 	},
 	{
 		name: 'a pointer over the branch own descendant finds no slot',
