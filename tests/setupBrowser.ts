@@ -13978,6 +13978,20 @@ export interface TreeReorderFixture {
 }
 
 /**
+ * Reads a rendered reorder fixture from its root: the root's tree host and that host's rows in preorder.
+ * @param root - Attached fixture root holding one `role="tree"` host.
+ * @returns The frozen fixture.
+ */
+export function readTreeFixture(root: HTMLElement): TreeReorderFixture {
+	const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+	return Object.freeze({
+		root,
+		host,
+		rows: Object.freeze(Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))),
+	})
+}
+
+/**
  * Renders the structural reorder outline: a Move section toolbar of the four tree commands beside a
  * tree of Guides(1), Setup(2), Install(2), Reference(1), Events(2), and Archive(1).
  * @param host - Attribute text the tree host carries. Default: `data-vn-reorder`.
@@ -14002,12 +14016,7 @@ export function renderTreeOutline(host = 'data-vn-reorder', archive = ''): TreeR
 	<div class="list-group-item" role="treeitem" aria-level="1" ${archive}>Archive</div>
 </div>`
 	document.body.append(root)
-	const tree = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
-	return Object.freeze({
-		root,
-		host: tree,
-		rows: Object.freeze(Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]'))),
-	})
+	return readTreeFixture(root)
 }
 
 /**
@@ -14023,12 +14032,7 @@ export function renderTreeCommandRows(): TreeReorderFixture {
 	<a class="list-group-item" role="treeitem" aria-level="1" aria-label="Archive" href="#tree-gate">Archive <button type="button" command="--next" commandfor="tree-rows">Move Archive down</button></a>
 </div>`
 	document.body.append(root)
-	const tree = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
-	return Object.freeze({
-		root,
-		host: tree,
-		rows: Object.freeze(Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]'))),
-	})
+	return readTreeFixture(root)
 }
 
 /**
@@ -14043,12 +14047,7 @@ export function renderTreeLazyOutline(): TreeReorderFixture {
 	<div class="list-group-item" role="treeitem" aria-level="1">Notes</div>
 </div>`
 	document.body.append(root)
-	const tree = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
-	return Object.freeze({
-		root,
-		host: tree,
-		rows: Object.freeze(Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]'))),
-	})
+	return readTreeFixture(root)
 }
 
 /**
@@ -14096,10 +14095,5 @@ export function renderTreeReactionOutline(): TreeReorderFixture {
 	replacement.setAttribute('data-tree-rewrite', 'Events')
 	replacement.append(...archive.childNodes)
 	archive.replaceWith(replacement)
-	return Object.freeze({
-		...fixture,
-		rows: Object.freeze(
-			Array.from(fixture.host.querySelectorAll<HTMLElement>('[role="treeitem"]')),
-		),
-	})
+	return readTreeFixture(fixture.root)
 }

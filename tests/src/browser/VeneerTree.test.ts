@@ -1850,6 +1850,39 @@ describe('Tree reorder', () => {
 		}
 	})
 
+	it('restores the moved row captured level when a row reaction breaks a move into a parent', async () => {
+		const { root, host, rows } = renderTreeReactionOutline()
+		const [guides, , , , , archive] = rows
+		const changes = createRecorder<readonly [Event]>()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{ on: { change: changes.handler } },
+		)
+		const output = requireValue(host.nextElementSibling)
+		try {
+			// The move would take Archive from level 1 to level 2 at the end of the Guides branch.
+			expect(tree.can(requireValue(archive), { parent: guides })).toBe(true)
+			expect(tree.move(requireValue(archive), { parent: guides })).toBe(false)
+			await waitForDelay(20)
+			// Tree restores Archive's place and its captured level 1; the reaction's Events write stands.
+			expect([
+				readTreeOrder(host),
+				archive?.getAttribute('aria-level'),
+				changes.count,
+				output.textContent,
+			]).toStrictEqual([
+				'Guides(1), Setup(2), Install(2), Reference(1), Events(1), Archive(1)',
+				'1',
+				0,
+				'',
+			])
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
 	it('caps a branch at the reorder depth', () => {
 		const { root, host, rows } = renderTreeOutline()
 		const [, , , reference, , archive] = rows
