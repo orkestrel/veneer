@@ -7,9 +7,10 @@ import type {
 	RelatedDetail,
 	VeneerRegistryInterface,
 	VeneerToasterEventMap,
+	VeneerTreeCommand,
 	VeneerTreeOptions,
 } from '@src/browser'
-import { readDepartures } from '../../setup.js'
+import { TREE_MOVE_CASES, TREE_OUTLINE, TREE_STEP_CASES, readDepartures } from '../../setup.js'
 import {
 	DepartureLedger,
 	buildAlert,
@@ -147,6 +148,11 @@ import {
 	readListboxAnatomy,
 	hasListboxPopover,
 	describeListboxCount,
+	describeTreeMove,
+	computeTreeBranch,
+	placeNode,
+	resolveTreeMove,
+	resolveTreeStep,
 } from '@src/browser'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import * as browser from '@src/browser'
@@ -4486,6 +4492,164 @@ describe('immutable DOM walks', () => {
 			document.body.append(root)
 			expect(browser.hasButtonText(rendered)).toBe(false)
 			expect(browser.hasButtonText(requireValue(root.querySelector('#visible')))).toBe(true)
+		} finally {
+			root.remove()
+		}
+	})
+})
+
+describe('structural tree resolver', () => {
+	const outline = TREE_OUTLINE
+	it.each(TREE_MOVE_CASES)('$name', ({ rows, node, target, depth, expected }) => {
+		const result = resolveTreeMove(rows, node, target, depth)
+		expect(
+			result.success
+				? result.value.rows.map((row) => `${row.node}(${row.level})`).join(', ')
+				: `refused:${result.error}`,
+		).toBe(expected)
+	})
+
+	it('reads whole-branch membership, collapsed descendants included', () => {
+		const levels = [
+			{ node: 'A', level: 1 },
+			{ node: 'B', level: 2 },
+			{ node: 'C', level: 3 },
+			{ node: 'D', level: 2 },
+			{ node: 'E', level: 1 },
+		]
+		expect({
+			leaf: outline.slice(2, computeTreeBranch(outline, 2)).map((row) => row.node),
+			branch: outline.slice(0, computeTreeBranch(outline, 0)).map((row) => row.node),
+			last: outline.slice(5, computeTreeBranch(outline, 5)).map((row) => row.node),
+			deep: levels.slice(0, computeTreeBranch(levels, 0)).map((row) => row.node),
+			absent: computeTreeBranch(outline, 9),
+		}).toStrictEqual({
+			leaf: ['Install'],
+			branch: ['Guides', 'Setup', 'Install'],
+			last: ['Archive'],
+			deep: ['A', 'B', 'C', 'D'],
+			absent: 6,
+		})
+	})
+
+	it('reports the members, placements, shift, and direct-sibling ranks of each worked case', () => {
+		const worked: ReadonlyArray<readonly [string, VeneerTreeCommand]> = [
+			['Guides', 'down'],
+			['Archive', 'indent'],
+			['Events', 'outdent'],
+		]
+		const read = worked.map(([node, command]) => {
+			const result = resolveTreeMove(outline, node, command)
+			return result.success ? { ...result.value, rows: undefined } : result.error
+		})
+		expect(read).toEqual([
+			{
+				rows: undefined,
+				members: ['Guides', 'Setup', 'Install'],
+				source: { parent: undefined, before: 'Reference' },
+				target: { parent: undefined, before: 'Archive' },
+				delta: 0,
+				from: 0,
+				to: 2,
+				position: 2,
+				total: 3,
+			},
+			{
+				rows: undefined,
+				members: ['Archive'],
+				source: { parent: undefined, before: undefined },
+				target: { parent: 'Reference', before: undefined },
+				delta: 1,
+				from: 5,
+				to: 5,
+				position: 2,
+				total: 2,
+			},
+			{
+				rows: undefined,
+				members: ['Events'],
+				source: { parent: 'Reference', before: undefined },
+				target: { parent: undefined, before: 'Archive' },
+				delta: -1,
+				from: 4,
+				to: 4,
+				position: 3,
+				total: 4,
+			},
+		])
+	})
+
+	it('resolves each step to the placement the rows imply', () => {
+		expect(
+			TREE_STEP_CASES.map(([node, command]) => {
+				const result = resolveTreeStep(outline, node, command)
+				return result.success ? result.value : result.error
+			}),
+		).toEqual(TREE_STEP_CASES.map(([, , expected]) => expected))
+	})
+
+	it('describes the output and each move in English with direct-sibling counts', () => {
+		expect([
+			describeTreeMove(),
+			describeTreeMove({
+				label: 'Archive',
+				parent: 'Reference',
+				position: 2,
+				total: 2,
+				descendants: 0,
+			}),
+			describeTreeMove({ label: 'Guides', parent: '', position: 2, total: 3, descendants: 1 }),
+			describeTreeMove({ label: 'Guides', parent: '', position: 2, total: 3, descendants: 2 }),
+		]).toStrictEqual([
+			'Move status',
+			'Moved Archive into Reference, position 2 of 2',
+			'Moved Guides to the top level, position 2 of 3, with 1 nested item',
+			'Moved Guides to the top level, position 2 of 3, with 2 nested items',
+		])
+	})
+})
+
+describe('placeNode', () => {
+	it('keeps focus on a node the platform moves with its state', () => {
+		const root = render('<p>Notes</p><button type="button">Save</button>')
+		const button = requireValue(root.querySelector('button'))
+		try {
+			button.focus()
+			expect(placeNode(root, button, root.firstElementChild)).toBe(true)
+			expect([root.firstElementChild, document.activeElement]).toStrictEqual([button, button])
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('inserts a node the platform refuses to move, unless admits withholds the insertion', () => {
+		const root = render('<p>Notes</p>')
+		const placed = document.createElement('span')
+		const withheld = document.createElement('em')
+		const admits = createRecorder<readonly []>()
+		try {
+			// Control: the platform refuses a state-preserving move of a detached node.
+			expect(() => root.moveBefore(document.createElement('i'), null)).toThrow(DOMException)
+			expect(placeNode(root, placed, null)).toBe(true)
+			expect(
+				placeNode(root, withheld, null, () => {
+					admits.handler()
+					return false
+				}),
+			).toBe(false)
+			expect([placed.parentNode, withheld.parentNode, admits.count]).toStrictEqual([root, null, 1])
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('rethrows the insertion failure when the reference is not a child', () => {
+		const root = render('<p>Notes</p><button type="button">Save</button>')
+		const button = requireValue(root.querySelector('button'))
+		try {
+			expect(() => placeNode(root, button, document.body)).toThrow(
+				expect.objectContaining({ name: 'NotFoundError' }),
+			)
 		} finally {
 			root.remove()
 		}

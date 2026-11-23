@@ -4813,6 +4813,8 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-tree' as const,
 			lazy: 'data-vn-lazy' as const,
 			active: 'data-vn-active' as const,
+			reorder: 'data-vn-reorder' as const,
+			container: 'data-vn-container' as const,
 		}),
 		drag: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-drag' as const,

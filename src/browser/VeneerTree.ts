@@ -1,28 +1,45 @@
 import type {
 	ComponentContext,
 	EngineProjection,
+	VeneerTreeCommand,
+	VeneerTreeDescribeHandler,
 	VeneerTreeEntry,
 	VeneerTreeInterface,
+	VeneerTreeMove,
 	VeneerTreeOptions,
+	VeneerTreePlacement,
+	VeneerTreeReorder,
 	VeneerTreeRequest,
+	VeneerTreeResolution,
+	VeneerTreeRow,
 } from './types.js'
-import { attempt } from '@orkestrel/contract'
+import { attempt, isString } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_TREE_EVENTS, VENEER_TREE_SETTLE } from './constants.js'
 import {
 	bindEventMap,
 	computeFolding,
 	computeMatch,
+	describeTreeMove,
 	emitEngineEvent,
 	isVisible,
+	placeNode,
 	projectEngineProperty,
 	readTreeEntries,
+	resolveTreeMove,
 	restoreEngineProperties,
 } from './helpers.js'
 import { isBrowserElement, isRealmElement } from './validators.js'
 
-/** Owns flat tree disclosure, roving focus, typeahead, filtering, and abortable lazy children. */
+/** Owns flat tree disclosure, roving focus, typeahead, filtering, abortable lazy children, and structural reorder. */
 export class VeneerTree implements VeneerTreeInterface {
+	// The invoker commands a reorder-mode tree serves; the sibling pair shares Drag's names.
+	static #commands: ReadonlyMap<string, VeneerTreeCommand> = new Map([
+		['--previous', 'up'],
+		['--next', 'down'],
+		['--indent', 'indent'],
+		['--outdent', 'outdent'],
+	])
 	#element: HTMLElement
 	#context: ComponentContext<VeneerTreeInterface>
 	#lifetime = new AbortController()
@@ -42,13 +59,19 @@ export class VeneerTree implements VeneerTreeInterface {
 	#captured: Map<HTMLElement, boolean> | undefined
 	// The row that held the tab stop when the filter began.
 	#origin: HTMLElement | undefined
+	// Absent for a navigation-only tree.
+	#reorder: VeneerTreeReorder | undefined
+	#describe: VeneerTreeDescribeHandler
+	// The one polite output a reorder-mode tree places after its host.
+	#output: HTMLOutputElement | undefined
+	#announcement: number | undefined
 
 	/**
 	 * Adopts direct tree rows and binds navigation without selecting a row.
 	 * @param element - Named role=tree host containing flat role=treeitem rows.
 	 * @param context - Component registry ownership.
-	 * @param options - Event hooks and the filter matcher.
-	 * @throws Thrown for invalid hierarchy; partial projections are restored.
+	 * @param options - Event hooks, the filter matcher, and structural reorder.
+	 * @throws Thrown for invalid hierarchy or a reorder depth that is not a positive integer; partial projections are restored.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -58,17 +81,36 @@ export class VeneerTree implements VeneerTreeInterface {
 		if (element.getAttribute('role') !== 'tree')
 			throw new VeneerError('The tree host requires its tree role', { code: 'TREE_ANATOMY' })
 		readTreeEntries(element)
-		const resolved = Object.freeze({ ...options })
+		const resolved = Object.freeze({
+			...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.reorder) ? { reorder: {} } : {}),
+			...options,
+		})
+		const depth = resolved.reorder?.depth
+		if (depth !== undefined && (!Number.isSafeInteger(depth) || depth < 1))
+			throw new VeneerError('The reorder depth must be a positive integer level', {
+				code: 'TREE_LEVEL',
+			})
 		this.#element = element
 		this.#context = context
 		this.#match = resolved.match
+		this.#reorder = resolved.reorder
+		this.#describe = resolved.reorder?.describe ?? describeTreeMove
 		try {
 			context.own(this)
 			this.#unbind = bindEventMap(element, VENEER_TREE_EVENTS, resolved.on)
 			this.refresh()
+			if (this.#reorder !== undefined) {
+				const output = element.ownerDocument.createElement('output')
+				output.setAttribute('aria-live', 'polite')
+				output.setAttribute('aria-atomic', 'true')
+				output.setAttribute('aria-label', this.#describe())
+				element.after(output)
+				this.#output = output
+			}
 			const settings = { signal: this.#lifetime.signal }
 			element.addEventListener('keydown', (event) => this.#keyboard(event), settings)
 			element.addEventListener('click', (event) => this.#click(event), settings)
+			element.addEventListener('command', (event) => this.#invoke(event), settings)
 			element.addEventListener(
 				'focusin',
 				(event) => {
@@ -79,6 +121,8 @@ export class VeneerTree implements VeneerTreeInterface {
 			)
 			const realm = element.ownerDocument.defaultView ?? window
 			this.#observer = new realm.MutationObserver(() => {
+				// A change Tree did not make leaves the last move sentence naming a stale position.
+				this.#announce()
 				const result = attempt(() => this.refresh())
 				if (!result.success && !this.destroyed)
 					emitEngineEvent(
@@ -320,12 +364,45 @@ export class VeneerTree implements VeneerTreeInterface {
 		return !this.destroyed && this.#visible().includes(node)
 	}
 
-	/** Releases requests, listeners, the observer, registry ownership, and still-owned projections. */
+	/**
+	 * Reports whether a branch move would be accepted, without moving, emitting, or announcing.
+	 *
+	 * @remarks
+	 * Shares the resolver, the depth cap, and the `accept` predicate with `move`. Refuses outside
+	 * reorder mode, under a nonblank filter, and on a disabled host.
+	 * @param node - Root row of the branch.
+	 * @param placement - Destination parent and following sibling.
+	 * @returns True when `move` would reach its `move` event; false otherwise.
+	 */
+	can(node: HTMLElement, placement: VeneerTreePlacement): boolean {
+		return this.#resolve(node, placement) !== undefined
+	}
+
+	/**
+	 * Moves a branch with its descendants to a placement and announces the verified result.
+	 *
+	 * @remarks
+	 * Emits the cancelable `move` before any mutation, then `change` after Tree verified the order
+	 * and levels. The moved root takes the tab stop; platform focus moves only back to an element
+	 * inside the tree that the move displaced.
+	 * @param node - Root row of the branch.
+	 * @param placement - Destination parent and following sibling.
+	 * @returns True only for an accepted and verified structural change; false otherwise.
+	 */
+	move(node: HTMLElement, placement: VeneerTreePlacement): boolean {
+		return this.#commit(node, placement, 'method', undefined)
+	}
+
+	/** Releases requests, listeners, the observer, the live output, registry ownership, and still-owned projections. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
 		for (const node of this.#requests.keys()) this.#abort(node)
 		this.#observer?.disconnect()
+		window.clearTimeout(this.#announcement)
+		this.#announcement = undefined
+		this.#output?.remove()
+		this.#output = undefined
 		this.#unbind?.()
 		for (const child of this.#children) if (child.parentElement === this.#element) child.remove()
 		this.#children = []
@@ -402,15 +479,18 @@ export class VeneerTree implements VeneerTreeInterface {
 
 	#keyboard(event: KeyboardEvent): void {
 		const node = this.#target(event)
+		if (!node || !this.#available(node) || event.isComposing) return
 		if (
-			!node ||
-			!this.#available(node) ||
-			event.isComposing ||
-			event.altKey ||
-			event.ctrlKey ||
-			event.metaKey ||
-			(event.shiftKey && event.key !== '*')
-		)
+			this.#reorder !== undefined &&
+			event.altKey &&
+			!event.ctrlKey &&
+			!event.metaKey &&
+			!event.shiftKey
+		) {
+			this.#shortcut(event, node)
+			return
+		}
+		if (event.altKey || event.ctrlKey || event.metaKey || (event.shiftKey && event.key !== '*'))
 			return
 		const visible = this.#visible()
 		if (
@@ -489,6 +569,24 @@ export class VeneerTree implements VeneerTreeInterface {
 	#click(event: MouseEvent): void {
 		const target = event.target
 		const node = isRealmElement(target) ? target.closest('[role="treeitem"]') : undefined
+		// A tree command inside a row moves that row's branch from its click, which it prevents so
+		// the row neither toggles nor follows its link and the platform delivers no second command.
+		const command = isRealmElement(target) ? target.closest('button[command][commandfor]') : null
+		const step =
+			this.#reorder !== undefined &&
+			this.#element.id !== '' &&
+			isBrowserElement(node) &&
+			node.parentElement === this.#element &&
+			isBrowserElement(command) &&
+			node.contains(command) &&
+			command.getAttribute('commandfor') === this.#element.id
+				? VeneerTree.#commands.get(command.getAttribute('command') ?? '')
+				: undefined
+		if (step !== undefined && isBrowserElement(node) && isBrowserElement(command)) {
+			event.preventDefault()
+			this.#commit(node, step, 'command', command)
+			return
+		}
 		if (!isBrowserElement(node) || !this.#available(node)) return
 		if (node.getAttribute('aria-disabled') === 'true') {
 			event.preventDefault()
@@ -500,6 +598,217 @@ export class VeneerTree implements VeneerTreeInterface {
 				this.collapse(node)
 			else this.expand(node)
 		}
+	}
+
+	// Alt with the vertical arrows exchanges siblings; Alt with the logical forward arrow indents and
+	// with the logical back arrow outdents. Every structural chord is claimed, so a refusal never
+	// reaches the browser's history keys.
+	#shortcut(event: KeyboardEvent, node: HTMLElement): void {
+		// The text direction is read once per chord.
+		const rtl = getComputedStyle(this.#element).direction === 'rtl'
+		const command = new Map<string, VeneerTreeCommand>([
+			['ArrowUp', 'up'],
+			['ArrowDown', 'down'],
+			[rtl ? 'ArrowLeft' : 'ArrowRight', 'indent'],
+			[rtl ? 'ArrowRight' : 'ArrowLeft', 'outdent'],
+		]).get(event.key)
+		if (command === undefined) return
+		event.preventDefault()
+		this.#commit(node, command, 'keyboard', undefined)
+	}
+
+	// The platform delivers a `button[command][commandfor]` activation to the host it names. A
+	// command outside every row moves the active branch; a row's own command moves from its click.
+	#invoke(event: Event): void {
+		const command = 'command' in event && isString(event.command) ? event.command : ''
+		const step = VeneerTree.#commands.get(command)
+		if (step === undefined || this.#reorder === undefined) return
+		const source = 'source' in event && isBrowserElement(event.source) ? event.source : undefined
+		if (source?.closest('[role="treeitem"]')?.parentElement === this.#element) return
+		if (this.#active) this.#commit(this.#active, step, 'command', source)
+	}
+
+	// Reads the preorder the resolver takes, with each row's disabled, container, lazy, and
+	// ownership facts; an invalid hierarchy reads as absent.
+	#rows(): readonly VeneerTreeRow[] | undefined {
+		const entries = attempt(() => readTreeEntries(this.#element))
+		if (!entries.success) return undefined
+		return entries.value.map(({ node, level }) => ({
+			node,
+			level,
+			disabled: node.getAttribute('aria-disabled') === 'true',
+			container: node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.container),
+			pending: node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.lazy) || this.#requests.has(node),
+			created: this.#children.includes(node),
+		}))
+	}
+
+	// The side-effect-free half `can` and every reorder input share: the resolver, the cap, and `accept`.
+	#resolve(
+		node: HTMLElement,
+		target: VeneerTreePlacement | VeneerTreeCommand,
+	):
+		| {
+				readonly rows: readonly VeneerTreeRow[]
+				readonly resolution: VeneerTreeResolution
+				readonly detail: VeneerTreeMove
+		  }
+		| undefined {
+		const reorder = this.#reorder
+		if (
+			reorder === undefined ||
+			this.destroyed ||
+			this.#captured !== undefined ||
+			this.#element.getAttribute('aria-disabled') === 'true'
+		)
+			return undefined
+		const rows = this.#rows()
+		if (rows === undefined) return undefined
+		const result = resolveTreeMove(rows, node, target, reorder.depth)
+		if (!result.success) return undefined
+		const resolution = result.value
+		const detail: VeneerTreeMove = Object.freeze({
+			node,
+			members: resolution.members,
+			source: resolution.source,
+			target: resolution.target,
+			level: resolution.rows[resolution.to]?.level ?? 1,
+			position: resolution.position,
+			total: resolution.total,
+		})
+		if (reorder.accept && !reorder.accept(detail)) return undefined
+		return { rows, resolution, detail }
+	}
+
+	// One structural transaction: propose, recheck the snapshot, move the block, verify, keep the
+	// committed levels as document state, then make the one focus decision and announce.
+	#commit(
+		node: HTMLElement,
+		target: VeneerTreePlacement | VeneerTreeCommand,
+		input: 'keyboard' | 'command' | 'method',
+		source: HTMLElement | undefined,
+	): boolean {
+		const proposal = this.#resolve(node, target)
+		if (proposal === undefined) return false
+		const { rows, resolution, detail } = proposal
+		const event = emitEngineEvent(this.#element, VENEER_TREE_EVENTS.move, detail, true)
+		if (event.defaultPrevented || this.destroyed) return false
+		// A listener that changed the rows leaves the proposal stale.
+		const current = this.#rows()
+		if (
+			current === undefined ||
+			current.length !== rows.length ||
+			current.some((row, at) => row.node !== rows[at]?.node || row.level !== rows[at]?.level)
+		)
+			return false
+		const document = this.#element.ownerDocument
+		const prior = document.activeElement
+		const { members, to } = resolution
+		const levels = members.map((member) => member.getAttribute('aria-level'))
+		const anchor = members.at(-1)?.nextSibling ?? null
+		const moved = resolution.rows.slice(to, to + members.length)
+		const applied = attempt(() => {
+			this.#place(
+				members,
+				resolution.rows[to + members.length]?.node ??
+					resolution.rows[to - 1]?.node.nextSibling ??
+					null,
+			)
+			for (const row of moved) this.#set(row.node, 'aria-level', String(row.level))
+		})
+		const after = attempt(() => readTreeEntries(this.#element))
+		const verified =
+			applied.success &&
+			after.success &&
+			after.value.length === resolution.rows.length &&
+			after.value.every(
+				(entry, at) =>
+					entry.node === resolution.rows[at]?.node && entry.level === resolution.rows[at]?.level,
+			)
+		if (!verified) {
+			// Recovery restores the captured order and levels only while the rows outside the branch
+			// still stand as captured and the branch is still Tree's to move.
+			const outside = rows.filter((row) => !members.includes(row.node)).map((row) => row.node)
+			const standing = Array.from(this.#element.children).filter(
+				(child) => !members.some((member) => member === child),
+			)
+			if (
+				members.every((member) => member.parentElement === this.#element) &&
+				outside.every((row) => standing.includes(row)) &&
+				(anchor === null || anchor.parentNode === this.#element)
+			)
+				attempt(() => {
+					this.#place(members, anchor)
+					for (const [at, member] of members.entries())
+						this.#set(member, 'aria-level', levels[at] ?? null)
+				})
+			this.#observer?.takeRecords()
+			attempt(() => this.refresh())
+			return false
+		}
+		// Committed levels are document state: rebasing the journal past them keeps teardown from
+		// pairing the committed order with the levels the move replaced.
+		this.#projections = this.#projections.filter(
+			(projection) =>
+				projection.category !== 'attribute' ||
+				projection.name !== 'aria-level' ||
+				!members.includes(projection.element),
+		)
+		// The moved branch stays shown under every ancestor it now has.
+		for (const ancestor of this.#lineage(after.value).get(node) ?? [])
+			this.#set(ancestor, 'aria-expanded', 'true')
+		// The reconciliation below adopts the move, so the observer reports no change Tree did not make.
+		this.#observer?.takeRecords()
+		this.#reconcile(false, false)
+		this.#mark(node)
+		// One focus decision for every input: the move gives back focus it displaced from inside the
+		// tree or from the command's button, and never takes back focus that left the tree.
+		if (
+			isBrowserElement(prior) &&
+			prior.isConnected &&
+			document.activeElement !== prior &&
+			(prior === source || this.#element.contains(prior))
+		)
+			prior.focus({ preventScroll: input !== 'keyboard' })
+		emitEngineEvent(this.#element, VENEER_TREE_EVENTS.change, detail, false)
+		const parent = resolution.target.parent
+		this.#announce(
+			this.#describe({
+				label: this.#label(node),
+				parent: parent === undefined ? '' : this.#label(parent),
+				position: resolution.position,
+				total: resolution.total,
+				descendants: members.length - 1,
+			}),
+		)
+		return true
+	}
+
+	// Inserts the members in order before the reference, chaining from the last member so a
+	// reference inside the block still yields the block's order; state-preserving where supported.
+	#place(members: readonly HTMLElement[], reference: Node | null): void {
+		members.toReversed().reduce<Node | null>((next, member) => {
+			placeNode(this.#element, member, next)
+			return member
+		}, reference)
+	}
+
+	#label(node: HTMLElement): string {
+		return (node.getAttribute('aria-label') ?? node.textContent).replace(/\s+/gu, ' ').trim()
+	}
+
+	// Clears the output, then writes a sentence on a later task so a repeated sentence is announced again.
+	#announce(sentence?: string): void {
+		const output = this.#output
+		if (output === undefined) return
+		window.clearTimeout(this.#announcement)
+		this.#announcement = undefined
+		output.value = ''
+		if (sentence !== undefined)
+			this.#announcement = window.setTimeout(() => {
+				this.#announcement = undefined
+				if (!this.destroyed) output.value = sentence
+			}, 0)
 	}
 
 	#request(node: HTMLElement): boolean {

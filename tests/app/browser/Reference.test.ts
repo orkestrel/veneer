@@ -26,6 +26,7 @@ import {
 	MEDIA_STAGE,
 	adoptSheet,
 	clickAccessible,
+	clickAccessibleWithin,
 	collectScrollRegions,
 	describeFocus,
 	describeTree,
@@ -356,6 +357,7 @@ describe('reference design', () => {
 					'Project folders',
 					'Archive folders',
 					'Right-to-left folders',
+					'Voyage plan',
 				])
 				const first = requireValue(lists[0])
 				// The showcase writes no style attribute, so removing the planted one restores the list.
@@ -439,6 +441,68 @@ describe('reference design', () => {
 						scrollers: 1,
 					},
 				])
+			} finally {
+				await page.viewport(VIEWPORT.width, VIEWPORT.height)
+			}
+		},
+	)
+
+	it.each([390, 1280])(
+		'reorders the Tree voyage plan through trusted Alt keys and its four commands at %s',
+		async (width) => {
+			await page.viewport(width, 844)
+			try {
+				await buildShowcase()
+				await enterShowcaseRegion('Tree')
+				const outline = page.getByRole('tree', { name: 'Voyage plan', exact: true }).element()
+				const figure = requireValue(outline.closest('figure'))
+				// The tab stop's click toggles Departure, so Right opens it again before End reaches
+				// Arrival; Tab returns from the toolbar to the outline and typeahead finds Watch rota.
+				const steps: ReadonlyArray<readonly [string, string, boolean]> = [
+					['treeitem', 'Departure', false],
+					['keys', '{ArrowRight}{End}', false],
+					['keys', '{Alt>}{ArrowRight}{/Alt}', true],
+					['keys', '{Home}{Alt>}{ArrowDown}{/Alt}', true],
+					['button', 'Move up', true],
+					['keys', '{Tab}{Tab}{Tab}{Tab}w', false],
+					['button', 'Outdent', true],
+					['button', 'Indent', true],
+					['button', 'Move up', true],
+					['button', 'Move down', true],
+				]
+				const readings: string[] = []
+				for (const [kind, value, moves] of steps) {
+					if (kind === 'keys') await pressKeys(value)
+					else await clickAccessibleWithin('Tree', kind, value)
+					if (moves)
+						readings.push(
+							Array.from(
+								outline.children,
+								(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
+							).join(', '),
+						)
+				}
+				expect(readings).toStrictEqual([
+					'Departure(1), Crew briefing(2), Cargo checks(2), At sea(1), Watch rota(2), Arrival(2)',
+					'At sea(1), Watch rota(2), Arrival(2), Departure(1), Crew briefing(2), Cargo checks(2)',
+					'Departure(1), Crew briefing(2), Cargo checks(2), At sea(1), Watch rota(2), Arrival(2)',
+					'Departure(1), Crew briefing(2), Cargo checks(2), At sea(1), Arrival(2), Watch rota(1)',
+					'Departure(1), Crew briefing(2), Cargo checks(2), At sea(1), Arrival(2), Watch rota(2)',
+					'Departure(1), Crew briefing(2), Cargo checks(2), At sea(1), Watch rota(2), Arrival(2)',
+					'Departure(1), Crew briefing(2), Cargo checks(2), At sea(1), Arrival(2), Watch rota(2)',
+				])
+				const output = requireValue(outline.nextElementSibling)
+				await waitForCondition(
+					'the voyage plan reports the last move',
+					() => output.textContent === 'Moved Watch rota into At sea, position 2 of 2',
+				)
+				expect(document.activeElement?.textContent.trim()).toBe('Move down')
+				expect(outline.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1)
+				// The figure composes registry classes alone: no element in it carries a style attribute.
+				expect([
+					figure.hasAttribute('style'),
+					figure.querySelectorAll('[style]').length,
+				]).toStrictEqual([false, 0])
 			} finally {
 				await page.viewport(VIEWPORT.width, VIEWPORT.height)
 			}

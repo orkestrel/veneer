@@ -57,7 +57,13 @@ import type {
 	VeneerListboxRange,
 	FocusReturnOptions,
 	VeneerTaggerNotice,
+	VeneerTreeAnnouncement,
+	VeneerTreeCommand,
 	VeneerTreeEntry,
+	VeneerTreePlacement,
+	VeneerTreeRefusal,
+	VeneerTreeResolution,
+	VeneerTreeRow,
 	VeneerCopierPaint,
 	VeneerHoldInterface,
 } from './types.js'
@@ -91,11 +97,13 @@ import {
 	isRealmElement,
 	isRealmCSSTransition,
 	isRealmKeyframeEffect,
+	isRealmDOMException,
 	isBrowserRecord,
 	isFloatingPlacement,
 	isFloatingSide,
 	isInputAllowlist,
 } from './validators.js'
+import type { Result } from '@orkestrel/contract'
 import { attempt, isArray, isBoolean, isNumber, isString, isFunction } from '@orkestrel/contract'
 
 /**
@@ -633,6 +641,22 @@ export function describeDragMove(move?: VeneerDragAnnouncement): string {
 			? `position ${move.position} of ${move.total}`
 			: `${move.count} items, positions ${move.position}–${move.position + move.count - 1} of ${move.total}`
 	return move.label ? `Moved to ${move.label}, ${position}` : `Moved to ${position}`
+}
+
+/** Describes a structural tree output or one verified branch move in English.
+ * @param move - Branch label, destination parent label, position and count among direct siblings, and descendant count; absent for the output name.
+ * @returns The output name or move sentence.
+ * @example
+ * describeTreeMove({ label: 'Archive', parent: 'Reference', position: 2, total: 2, descendants: 0 }) // 'Moved Archive into Reference, position 2 of 2'
+ */
+export function describeTreeMove(move?: VeneerTreeAnnouncement): string {
+	if (!move) return 'Move status'
+	const place = move.parent ? `into ${move.parent}` : 'to the top level'
+	const inside =
+		move.descendants === 0
+			? ''
+			: `, with ${move.descendants} nested ${move.descendants === 1 ? 'item' : 'items'}`
+	return `Moved ${move.label} ${place}, position ${move.position} of ${move.total}${inside}`
 }
 
 /** Describes the waiting toast count in English.
@@ -2178,6 +2202,35 @@ export function restoreEngineProperties(states: readonly EngineProjection[]): vo
 }
 
 /**
+ * Places a node before a reference child, preserving its state where the platform can, and falls back to an ordinary insertion.
+ * @param parent - Element that receives the node.
+ * @param node - Node to place.
+ * @param reference - Child the node goes before, or null to append.
+ * @param admits - Rechecked after the platform refuses the state-preserving move; a false return withholds the fallback insertion. Default: the fallback always runs.
+ * @returns True if the node was placed; false if `admits` withheld the fallback.
+ * @throws Rethrows a refusal of the state-preserving move that is not a DOMException, and any failure of the fallback insertion.
+ * @remarks
+ * `moveBefore` keeps focus, animations, and other state across the move. The platform refuses it with a DOMException, such as for a node outside the parent's document tree, and the ordinary `insertBefore` then places the node.
+ * @example
+ * placeNode(document.body, document.createElement('div'), null) // true
+ */
+export function placeNode(
+	parent: Element,
+	node: Node,
+	reference: Node | null,
+	admits?: () => boolean,
+): boolean {
+	if (typeof parent.moveBefore === 'function') {
+		const moved = attempt(() => parent.moveBefore(node, reference))
+		if (moved.success) return true
+		if (!isRealmDOMException(moved.error)) throw moved.error
+		if (admits !== undefined && !admits()) return false
+	}
+	parent.insertBefore(node, reference)
+	return true
+}
+
+/**
  * Reads the intake limit leaves a host declares, for the layer between the plugin limit and the instance limit.
  * @param element - Intake host.
  * @returns Only the declared leaves; a size or count that is not a valid number reads as NaN so the constructor's validation refuses it.
@@ -2895,4 +2948,188 @@ export function readTreeEntries(host: HTMLElement): readonly VeneerTreeEntry[] {
 		parents.push(node)
 	}
 	return Object.freeze(entries)
+}
+
+/**
+ * Computes where the branch rooted at a row ends in a flat preorder.
+ * @param rows - Flat preorder of leveled rows.
+ * @param index - Index of the branch root.
+ * @returns The exclusive end index: the first later row whose level is not greater than the root's, or the row count.
+ * @example
+ * computeTreeBranch([{ level: 1 }, { level: 2 }, { level: 1 }], 0) // 2
+ */
+export function computeTreeBranch(
+	rows: ReadonlyArray<{ readonly level: number }>,
+	index: number,
+): number {
+	const level = rows[index]?.level ?? 0
+	const offset = rows.slice(index + 1).findIndex((row) => row.level <= level)
+	return offset === -1 ? rows.length : index + 1 + offset
+}
+
+/**
+ * Resolves the placement a structural step implies for a branch over a valid flat preorder.
+ * @param rows - Valid flat preorder of rows.
+ * @param node - Root row of the branch.
+ * @param command - `up` and `down` exchange the branch with its neighboring sibling branch, `indent` appends it to its preceding sibling, and `outdent` places it after its parent's branch.
+ * @returns The placement, `missing` for an absent node, or `boundary` when no sibling or parent lies in the step's direction.
+ * @example
+ * resolveTreeStep([{ node: 'a', level: 1 }, { node: 'b', level: 1 }], 'b', 'up') // { success: true, value: { parent: undefined, before: 'a' } }
+ */
+export function resolveTreeStep<T>(
+	rows: ReadonlyArray<VeneerTreeRow<T>>,
+	node: T,
+	command: VeneerTreeCommand,
+): Result<VeneerTreePlacement<T>, VeneerTreeRefusal> {
+	const index = rows.findIndex((row) => row.node === node)
+	const root = rows[index]
+	if (root === undefined) return { success: false, error: 'missing' }
+	const origin = rows.findLastIndex((row, at) => at < index && row.level < root.level)
+	const parent = rows[origin]
+	const above = rows.findLastIndex((row, at) => at < index && row.level <= root.level)
+	const previous = rows[above]?.level === root.level ? rows[above]?.node : undefined
+	const end = computeTreeBranch(rows, index)
+	switch (command) {
+		case 'up':
+			return previous === undefined
+				? { success: false, error: 'boundary' }
+				: { success: true, value: { parent: parent?.node, before: previous } }
+		case 'indent':
+			return previous === undefined
+				? { success: false, error: 'boundary' }
+				: { success: true, value: { parent: previous } }
+		case 'down': {
+			if (rows[end]?.level !== root.level) return { success: false, error: 'boundary' }
+			const beyond = rows[computeTreeBranch(rows, end)]
+			return {
+				success: true,
+				value: {
+					parent: parent?.node,
+					before: beyond?.level === root.level ? beyond.node : undefined,
+				},
+			}
+		}
+		case 'outdent': {
+			if (parent === undefined) return { success: false, error: 'boundary' }
+			const grand = rows.findLastIndex((row, at) => at < origin && row.level < parent.level)
+			const after = rows[computeTreeBranch(rows, origin)]
+			return {
+				success: true,
+				value: {
+					parent: rows[grand]?.node,
+					before: after?.level === parent.level ? after.node : undefined,
+				},
+			}
+		}
+	}
+}
+
+/**
+ * Resolves one structural branch move over a flat preorder: one contiguous block move plus one level shift.
+ * @param rows - Flat preorder; a row's branch is the row and every following row with a greater level.
+ * @param node - Root row of the branch, collapsed descendants included.
+ * @param target - Destination placement, or the step {@link resolveTreeStep} resolves to one.
+ * @param depth - Highest level any moved row may reach; absent for no cap.
+ * @returns The resolved move, or the first refusal the rows, the placement, or the cap imply.
+ * @example
+ * resolveTreeMove([{ node: 'a', level: 1 }, { node: 'b', level: 1 }], 'b', 'indent').success // false: 'a' takes no children
+ */
+export function resolveTreeMove<T>(
+	rows: ReadonlyArray<VeneerTreeRow<T>>,
+	node: T,
+	target: VeneerTreePlacement<T> | VeneerTreeCommand,
+	depth?: number,
+): Result<VeneerTreeResolution<T>, VeneerTreeRefusal> {
+	if (new Set(rows.map((row) => row.node)).size !== rows.length)
+		return { success: false, error: 'duplicate' }
+	if (
+		!rows.every(
+			(row, at) =>
+				Number.isSafeInteger(row.level) &&
+				row.level >= 1 &&
+				row.level <= (rows[at - 1]?.level ?? 0) + 1,
+		)
+	)
+		return { success: false, error: 'preorder' }
+	const index = rows.findIndex((row) => row.node === node)
+	const root = rows[index]
+	if (root === undefined) return { success: false, error: 'missing' }
+	const step: Result<VeneerTreePlacement<T>, VeneerTreeRefusal> = isString(target)
+		? resolveTreeStep(rows, node, target)
+		: { success: true, value: target }
+	if (!step.success) return step
+	const placement = step.value
+	const end = computeTreeBranch(rows, index)
+	const members = rows.slice(index, end)
+	if (members.some((member) => member.disabled === true))
+		return { success: false, error: 'disabled' }
+	if (members.some((member) => member.pending === true)) return { success: false, error: 'pending' }
+	const at =
+		placement.parent === undefined ? -1 : rows.findIndex((row) => row.node === placement.parent)
+	const parent = rows[at]
+	if (placement.parent !== undefined) {
+		if (at >= index && at < end) return { success: false, error: 'cycle' }
+		if (parent === undefined) return { success: false, error: 'missing' }
+		if (parent.pending === true) return { success: false, error: 'pending' }
+		if (parent.container !== true && (rows[at + 1]?.level ?? 0) <= parent.level)
+			return { success: false, error: 'leaf' }
+	}
+	const origin = rows[rows.findLastIndex((row, before) => before < index && row.level < root.level)]
+	// An authored branch never lands under a Tree-created row, which teardown removes, and a
+	// Tree-created row stays under the branch that loaded it.
+	if (root.created === true ? placement.parent !== origin?.node : parent?.created === true)
+		return { success: false, error: 'ownership' }
+	const level = (parent?.level ?? 0) + 1
+	const height = Math.max(...members.map((member) => member.level)) - root.level
+	if (depth !== undefined && level + height > depth) return { success: false, error: 'depth' }
+	const remaining = [...rows.slice(0, index), ...rows.slice(end)]
+	const holder = remaining.findIndex((row) => row.node === placement.parent)
+	const ahead =
+		placement.before === undefined
+			? -1
+			: remaining.findIndex((row) => row.node === placement.before)
+	const owner = remaining.findLastIndex((row, before) => before < ahead && row.level < level)
+	if (
+		placement.before !== undefined &&
+		(ahead === -1 || remaining[ahead]?.level !== level || owner !== holder)
+	)
+		return { success: false, error: 'before' }
+	const close = holder === -1 ? remaining.length : computeTreeBranch(remaining, holder)
+	const to = placement.before === undefined ? close : ahead
+	const delta = level - root.level
+	if (to === index && delta === 0) return { success: false, error: 'unchanged' }
+	const next = [
+		...remaining.slice(0, to),
+		...members.map((member) => Object.freeze({ ...member, level: member.level + delta })),
+		...remaining.slice(to),
+	]
+	// The siblings the branch joins: the rows at its level inside its new parent's branch.
+	const first = holder + 1
+	const last = holder === -1 ? next.length : computeTreeBranch(next, holder)
+	const joined = next
+		.slice(first, last)
+		.flatMap((row, offset) => (row.level === level ? [offset + first] : []))
+	const following = next[to + members.length]
+	const after = rows[end]
+	const above = origin?.node
+	return {
+		success: true,
+		value: Object.freeze({
+			rows: Object.freeze(next),
+			members: Object.freeze(members.map((member) => member.node)),
+			source: Object.freeze({
+				parent: above,
+				before: after?.level === root.level ? after.node : undefined,
+			}),
+			target: Object.freeze({
+				parent: placement.parent,
+				before: following?.level === level ? following.node : undefined,
+			}),
+			delta,
+			from: index,
+			to,
+			position: joined.indexOf(to) + 1,
+			total: joined.length,
+		}),
+	}
 }

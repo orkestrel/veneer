@@ -3109,3 +3109,307 @@ export const CAPTURE_CHECKS: readonly CaptureCheckHandler[] = Object.freeze([
 	readPageCapture,
 	readArticleCapture,
 ])
+
+/** Carries one string-keyed row of a structural tree preorder, the shape the Tree resolver reads. */
+export interface TreeCaseRow {
+	readonly node: string
+	readonly level: number
+	readonly disabled?: boolean
+	readonly container?: boolean
+	readonly pending?: boolean
+	readonly created?: boolean
+}
+
+/** Names a structural tree step over string-keyed rows. */
+export type TreeCaseStep = 'up' | 'down' | 'indent' | 'outdent'
+
+/** Carries one structural resolver case and the preorder or refusal it must produce. */
+export interface TreeMoveCase {
+	readonly name: string
+	readonly rows: readonly TreeCaseRow[]
+	readonly node: string
+	readonly target: { readonly parent?: string; readonly before?: string } | TreeCaseStep
+	readonly depth?: number
+	/** The resulting preorder as `Name(level)` entries, or `refused:` and the refusal. */
+	readonly expected: string
+}
+
+/** Holds the builder brief's outline: Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1). */
+export const TREE_OUTLINE: readonly TreeCaseRow[] = Object.freeze([
+	{ node: 'Guides', level: 1 },
+	{ node: 'Setup', level: 2 },
+	{ node: 'Install', level: 2 },
+	{ node: 'Reference', level: 1 },
+	{ node: 'Events', level: 2 },
+	{ node: 'Archive', level: 1 },
+])
+
+/** Lists the resolver cases: the probe's worked cases, membership shapes, refusals, and lazy ownership. */
+export const TREE_MOVE_CASES: readonly TreeMoveCase[] = Object.freeze([
+	{
+		name: 'moves Guides down past the Reference branch',
+		rows: TREE_OUTLINE,
+		node: 'Guides',
+		target: 'down',
+		expected: 'Reference(1), Events(2), Guides(1), Setup(2), Install(2), Archive(1)',
+	},
+	{
+		name: 'indents Archive under Reference',
+		rows: TREE_OUTLINE,
+		node: 'Archive',
+		target: 'indent',
+		expected: 'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(2)',
+	},
+	{
+		name: 'outdents Events after the rest of the Reference branch',
+		rows: TREE_OUTLINE,
+		node: 'Events',
+		target: 'outdent',
+		expected: 'Guides(1), Setup(2), Install(2), Reference(1), Events(1), Archive(1)',
+	},
+	{
+		name: 'moves the whole Reference branch up',
+		rows: TREE_OUTLINE,
+		node: 'Reference',
+		target: 'up',
+		expected: 'Reference(1), Events(2), Guides(1), Setup(2), Install(2), Archive(1)',
+	},
+	{
+		name: 'moves Archive up across a sibling branch',
+		rows: TREE_OUTLINE,
+		node: 'Archive',
+		target: 'up',
+		expected: 'Guides(1), Setup(2), Install(2), Archive(1), Reference(1), Events(2)',
+	},
+	{
+		name: 'indents Reference under Guides to three levels',
+		rows: TREE_OUTLINE,
+		node: 'Reference',
+		target: 'indent',
+		expected: 'Guides(1), Setup(2), Install(2), Reference(2), Events(3), Archive(1)',
+	},
+	{
+		name: 'places a row into an empty marked container',
+		rows: [
+			...TREE_OUTLINE.slice(0, 5),
+			{ node: 'Archive', level: 1, container: true },
+			{ node: 'Notes', level: 1 },
+		],
+		node: 'Notes',
+		target: { parent: 'Archive' },
+		expected: 'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1), Notes(2)',
+	},
+	{
+		name: 'refuses Guides under its own child',
+		rows: TREE_OUTLINE,
+		node: 'Guides',
+		target: { parent: 'Setup' },
+		expected: 'refused:cycle',
+	},
+	{
+		name: 'refuses Reference under itself',
+		rows: TREE_OUTLINE,
+		node: 'Reference',
+		target: { parent: 'Reference' },
+		expected: 'refused:cycle',
+	},
+	{
+		name: 'refuses a branch whose descendants pass the depth cap',
+		rows: TREE_OUTLINE,
+		node: 'Reference',
+		target: 'indent',
+		depth: 2,
+		expected: 'refused:depth',
+	},
+	{
+		name: 'admits a leaf that fits the depth cap',
+		rows: TREE_OUTLINE,
+		node: 'Archive',
+		target: 'indent',
+		depth: 2,
+		expected: 'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(2)',
+	},
+	{
+		name: 'refuses a placement that changes nothing',
+		rows: TREE_OUTLINE,
+		node: 'Events',
+		target: { parent: 'Reference' },
+		expected: 'refused:unchanged',
+	},
+	{
+		name: 'refuses moving the first root up',
+		rows: TREE_OUTLINE,
+		node: 'Guides',
+		target: 'up',
+		expected: 'refused:boundary',
+	},
+	{
+		name: 'refuses moving the last root down',
+		rows: TREE_OUTLINE,
+		node: 'Archive',
+		target: 'down',
+		expected: 'refused:boundary',
+	},
+	{
+		name: 'refuses outdenting a root',
+		rows: TREE_OUTLINE,
+		node: 'Guides',
+		target: 'outdent',
+		expected: 'refused:boundary',
+	},
+	{
+		name: 'refuses indenting a first child',
+		rows: TREE_OUTLINE,
+		node: 'Setup',
+		target: 'indent',
+		expected: 'refused:boundary',
+	},
+	{
+		name: 'never turns a leaf into a folder',
+		rows: TREE_OUTLINE,
+		node: 'Install',
+		target: 'indent',
+		expected: 'refused:leaf',
+	},
+	{
+		name: 'refuses a following row outside the chosen parent',
+		rows: TREE_OUTLINE,
+		node: 'Archive',
+		target: { parent: 'Reference', before: 'Setup' },
+		expected: 'refused:before',
+	},
+	{
+		name: 'refuses a repeated row',
+		rows: [...TREE_OUTLINE, { node: 'Setup', level: 1 }],
+		node: 'Archive',
+		target: 'up',
+		expected: 'refused:duplicate',
+	},
+	{
+		name: 'refuses a level gap',
+		rows: [
+			{ node: 'A', level: 1 },
+			{ node: 'B', level: 3 },
+		],
+		node: 'A',
+		target: 'down',
+		expected: 'refused:preorder',
+	},
+	{
+		name: 'refuses a disabled root',
+		rows: TREE_OUTLINE.map((row) => (row.node === 'Guides' ? { ...row, disabled: true } : row)),
+		node: 'Guides',
+		target: 'down',
+		expected: 'refused:disabled',
+	},
+	{
+		name: 'refuses a branch holding a disabled descendant',
+		rows: TREE_OUTLINE.map((row) => (row.node === 'Setup' ? { ...row, disabled: true } : row)),
+		node: 'Guides',
+		target: 'down',
+		expected: 'refused:disabled',
+	},
+	{
+		name: 'refuses a branch holding a pending descendant',
+		rows: TREE_OUTLINE.map((row) => (row.node === 'Setup' ? { ...row, pending: true } : row)),
+		node: 'Guides',
+		target: 'down',
+		expected: 'refused:pending',
+	},
+	{
+		name: 'refuses a pending parent',
+		rows: TREE_OUTLINE.map((row) => (row.node === 'Reference' ? { ...row, pending: true } : row)),
+		node: 'Archive',
+		target: 'indent',
+		expected: 'refused:pending',
+	},
+	{
+		name: 'refuses an authored branch under a Tree-created parent',
+		rows: [
+			{ node: 'Archive', level: 1 },
+			{ node: 'September', level: 2, created: true },
+			{ node: 'Week', level: 3, created: true },
+			{ node: 'Shared', level: 1 },
+		],
+		node: 'Shared',
+		target: { parent: 'September' },
+		expected: 'refused:ownership',
+	},
+	{
+		name: 'refuses extracting a Tree-created row from its loading branch',
+		rows: [
+			{ node: 'Archive', level: 1 },
+			{ node: 'September', level: 2, created: true },
+			{ node: 'October', level: 2, created: true },
+			{ node: 'Shared', level: 1 },
+		],
+		node: 'October',
+		target: 'outdent',
+		expected: 'refused:ownership',
+	},
+	{
+		name: 'refuses nesting a Tree-created row under a sibling',
+		rows: [
+			{ node: 'Archive', level: 1 },
+			{ node: 'September', level: 2, created: true, container: true },
+			{ node: 'October', level: 2, created: true },
+		],
+		node: 'October',
+		target: 'indent',
+		expected: 'refused:ownership',
+	},
+	{
+		name: 'reorders Tree-created rows within their loading branch',
+		rows: [
+			{ node: 'Archive', level: 1 },
+			{ node: 'September', level: 2, created: true },
+			{ node: 'October', level: 2, created: true },
+		],
+		node: 'October',
+		target: 'up',
+		expected: 'Archive(1), October(2), September(2)',
+	},
+	{
+		name: 'moves an authored branch with its Tree-created rows',
+		rows: [
+			{ node: 'Archive', level: 1 },
+			{ node: 'September', level: 2, created: true },
+			{ node: 'Shared', level: 1 },
+		],
+		node: 'Archive',
+		target: 'down',
+		expected: 'Shared(1), Archive(1), September(2)',
+	},
+	{
+		name: 'refuses an absent row',
+		rows: TREE_OUTLINE,
+		node: 'Notes',
+		target: 'up',
+		expected: 'refused:missing',
+	},
+	{
+		name: 'refuses an absent parent',
+		rows: TREE_OUTLINE,
+		node: 'Archive',
+		target: { parent: 'Notes' },
+		expected: 'refused:missing',
+	},
+])
+
+/** Lists each step over {@link TREE_OUTLINE} with the placement it implies or the refusal it meets. */
+export const TREE_STEP_CASES: ReadonlyArray<
+	readonly [
+		string,
+		TreeCaseStep,
+		{ readonly parent?: string | undefined; readonly before?: string | undefined } | string,
+	]
+> = Object.freeze([
+	['Guides', 'down', { parent: undefined, before: 'Archive' }],
+	['Archive', 'up', { parent: undefined, before: 'Reference' }],
+	['Archive', 'indent', { parent: 'Reference' }],
+	['Events', 'outdent', { parent: undefined, before: 'Archive' }],
+	['Install', 'up', { parent: 'Guides', before: 'Setup' }],
+	['Setup', 'down', { parent: 'Guides', before: undefined }],
+	['Install', 'down', 'boundary'],
+	['Notes', 'up', 'missing'],
+])

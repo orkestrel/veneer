@@ -201,6 +201,96 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tree-reorder-title">
+			<div class="card-body vstack gap-2">
+				<p id="tree-reorder-help" class="small text-body-secondary mb-0">
+					Alt with Up or Down moves the focused section past its neighbor. Alt with Right indents it
+					under the section above, and Alt with Left outdents it.
+				</p>
+				<div class="btn-toolbar gap-1" role="toolbar" aria-label="Move section">
+					<button
+						type="button"
+						class="btn btn-sm btn-outline-secondary"
+						command="--previous"
+						commandfor="tree-reorder"
+					>
+						Move up
+					</button>
+					<button
+						type="button"
+						class="btn btn-sm btn-outline-secondary"
+						command="--next"
+						commandfor="tree-reorder"
+					>
+						Move down
+					</button>
+					<button
+						type="button"
+						class="btn btn-sm btn-outline-secondary"
+						command="--indent"
+						commandfor="tree-reorder"
+					>
+						Indent
+					</button>
+					<button
+						type="button"
+						class="btn btn-sm btn-outline-secondary"
+						command="--outdent"
+						commandfor="tree-reorder"
+					>
+						Outdent
+					</button>
+				</div>
+				<div
+					id="tree-reorder"
+					class="list-group"
+					role="tree"
+					aria-label="Voyage plan"
+					aria-describedby="tree-reorder-help"
+					data-vn-tree
+					data-vn-reorder
+				>
+					<div
+						class="list-group-item list-group-item-action"
+						role="treeitem"
+						aria-level="1"
+						aria-expanded="true"
+					>
+						Departure
+					</div>
+					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="2">
+						Crew briefing
+					</div>
+					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="2">
+						Cargo checks
+					</div>
+					<div
+						class="list-group-item list-group-item-action"
+						role="treeitem"
+						aria-level="1"
+						aria-expanded="true"
+					>
+						At sea
+					</div>
+					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="2">
+						Watch rota
+					</div>
+					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="1">
+						Arrival
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tree-reorder-title" class="d-block fw-semibold">Reorderable outline</span>
+				<span class="d-block text-body-secondary"
+					>Sample voyage plan. A section moves with every section inside it. The buttons move the
+					section that holds the outline's focus, and the line under the outline reports where it
+					landed.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="tree-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
@@ -212,6 +302,15 @@
 					<dd class="col-12 col-md-8 text-body-secondary">
 						The engine writes it on the row that holds the roving focus. Selection and the current
 						location stay with the application.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-reorder</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Turns on moving sections: Alt with an arrow key, and the --previous, --next, --indent,
+						and --outdent commands. A section moves with every section inside it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-container</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks an empty row that takes children, so a section can move into it.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">--vn-tree-indent</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
@@ -236,17 +335,26 @@
 						Follows a failed response with the node and the error. The parent stays retryable.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">filter.vn.tree</dt>
-					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+					<dd class="col-12 col-md-8 text-body-secondary">
 						Follows each filter projection with { query, count, partial }: the query, the matched
 						rows shown, and whether a lazy branch has not loaded. A blank query clears the filter.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">move.vn.tree</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires before a section moves, with its rows, where it was and where it goes, and its
+						position among its siblings. Cancelable. Prevention leaves the outline as it was.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.tree</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Follows a move the engine verified, with the same detail.
 					</dd>
 				</dl>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="tree-options-title" class="d-block fw-semibold">Options and events</span>
 				<span class="d-block text-body-secondary"
-					>The engine writes no status text. The application words any loading or failure
-					message.</span
+					>The engine writes only a reorderable outline's move sentence. The application words any
+					loading or failure message.</span
 				>
 			</figcaption>
 		</figure>
