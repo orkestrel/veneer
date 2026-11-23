@@ -10669,6 +10669,11 @@ describe('showcase journeys', () => {
 				// visually hidden status announces the reason.
 				const control = resolveRendered('button', 'Failed')
 				expect(readName(control)).toBe('Failed')
+				// The failure word replaces the action's name while it shows.
+				expect(control.textContent).not.toContain('Copy reference')
+				expect(readRefusal('button', 'Copy reference')).toBe(
+					'Interactive target "Copy reference" could not be resolved',
+				)
 				expect(control.hasAttribute('data-vn-failed')).toBe(true)
 				expect(control.hasAttribute('data-vn-copied')).toBe(false)
 				expect(control.classList.contains('btn-outline-danger')).toBe(true)
