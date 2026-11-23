@@ -459,3 +459,10 @@ The tables above stand as audited. These rows have since changed mapping, as the
   - BK10, as a `transition-abort` row consumed by `'matches Bootstrap when a show supersedes a pending hide'`, with a Backdrop family added to `createDepartureFamilies`.
 - **Every Wave 2 row has now landed.**
 
+## Re-mappings of 2026-11-22
+
+The `modal` and `offcanvas` sittings of 2026-11-22, ruled by the `planner` (`.orkestrel/veneer/plan.md` § S12), changed or confirmed these rows.
+
+- **To `proved`, by `i1-proof` (`df832bf`, merged in `c90721ef`):** MD36 (stage B identity I-1), by `tests/src/styles/index.test.ts` :: `leaves a bare dialog Bootstrap's opacity fade only, before and after .show and under reduced motion, beside a planted scale and blur (I-1)`.
+- **Confirmed `proved`:** OC05, the plan's Offcanvas early-hide row. The `overlap` scenario of `'matches Bootstrap for %s'` compares Veneer's transcript with Bootstrap's oracle checkpoint by checkpoint through `hidden.bs.offcanvas`, which Bootstrap emits after the show's completion, so the comparison covers the queued completion.
+
