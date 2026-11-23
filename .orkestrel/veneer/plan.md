@@ -105,7 +105,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - A unit runs only its touched test files, as light single-file tickets, plus `test:guides` when it changes the guide.
   - Each mutation runs its target file filtered to the cases that should kill it, mutated and restored.
   - The project-wide runs (`test:src:browser`, `npm test`, `test:app`) run once per batch of units, at the merge gate.
-  - A capture runs only the owners a change touches; the registry refreshes only when declarations change, once per batch.
+  - A capture runs only the owners a change touches; the registry refreshes only when declarations change, once per batch. The registry's floor is the full four-variant run, about 45 minutes, because one variant alone runs serially at about 33.
   - A failing file reruns alone as a light ticket, never as a project rerun.
 - **Three-session lane protocol (2026-11-23, the user, relayed by the brokerage Orchestrator).** Brokerage, Veneer, and Agent fit their work together and keep it light, with priority in that order. Light single-file tickets go anytime. A heavy ticket of 10 minutes or less goes with one line when no other session's heavy waits. Anything longer splits into focused pieces of 10 to 15 minutes, and a full suite runs once, at a merge gate. Each session sends the brokerage Orchestrator its next few hours of lane work, and brokerage reconciles one order. During the Agent session's arm F, Veneer runs light tickets only.
 - **Claims, bar, stops, and trigger owners (2026-11-22, the `planner`, `be59b59f`).** The `planner` ruled them in the user's stead under the delegation of 2026-11-16. § Claims and release bar, § Stops, and § Deferred triggers hold them.
@@ -120,7 +120,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - Done on 2026-11-23: `meter-fill` merged after its closure check (`88df6cda`); `copier-failure` merged after its review, fix rounds, fresh re-audit, and closure check (`b5512c77`), its unavailable case passing in all four variants on main. Both push with the next batched gate. U7 merged after its fix round, a fresh re-audit, a clean project run, and a specimen-case fix (`49016f95`, guide table `0445830f`).
 - Done on 2026-11-23: one batched gate over `meter-fill`, `copier-failure`, and U7 passed, with one Placeholders reading that passed alone (idea 446), and the tree was pushed with its showcase.
 - Done on 2026-11-23: `s13-tagger` merged after its review, fix round, fresh re-audit, and closure check (`ac7eda1c`, guide table `b7684aae`), and `idea446` merged (`32a4b9b8`); their gate passed with the one Placeholders reading, now known to be deterministic (idea 446), and the tree was pushed with its showcase.
-- Next: the second refresh, in pieces of about 11 minutes under brokerage's order, before arm F; then sitting batch C (`sortable-list`, `tree`) and the S13 Build batch (`suggestion-lists`, `combobox`, `command-palette`).
+- Next: the second refresh as one full registry run (about 45 minutes) and two frame pieces, after the Agent session's arm F and brokerage's commit gate, on brokerage's go; `idea446-diagnose` meanwhile, on light tickets; then sitting batch C (`sortable-list`, `tree`) and the S13 Build batch (`suggestion-lists`, `combobox`, `command-palette`).
 
 ## Open decisions
 
