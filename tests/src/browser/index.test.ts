@@ -131,6 +131,7 @@ describe('src browser entry', () => {
 				'computeTreeBranch',
 				'resolveTreeStep',
 				'resolveTreeMove',
+				'findTreeSlot',
 				'describeTreeMove',
 				'VENEER_TREE_EVENTS',
 				'VENEER_TREE_SETTLE',

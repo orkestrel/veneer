@@ -157,6 +157,42 @@ export interface VeneerTreeResolution<T = HTMLElement> {
 	readonly total: number
 }
 
+/** Supplies a flat preorder's geometry, a branch, and a pointer for structural drop resolution. */
+export interface VeneerTreeSlotInput {
+	/** Supplies every row in preorder: its level, whether it takes children, and its rectangle, absent while the row is not shown. */
+	readonly rows: ReadonlyArray<{
+		readonly level: number
+		readonly branch: boolean
+		readonly box: VeneerDragSlotInput['boxes'][number] | undefined
+	}>
+	/** Indexes the dragged branch's root; the branch is the root and every following row with a greater level. */
+	readonly source: number
+	/** Supplies viewport coordinates in the rectangles' coordinate space. */
+	readonly point: VeneerDragSlotInput['point']
+}
+
+/**
+ * Describes where a pointer drops a branch.
+ *
+ * @remarks
+ * `parent`, `before`, and `cue` index the input rows. `index` counts among the rows outside the
+ * branch, as a sortable list's slot does.
+ */
+export interface VeneerTreeSlot {
+	/** Gives the insertion index among the rows outside the branch. */
+	readonly index: number
+	/** Gives the root's level after the drop. */
+	readonly level: number
+	/** Indexes the destination parent, or is absent at the root level. */
+	readonly parent: number | undefined
+	/** Indexes the following sibling, or is absent to append the branch as the parent's last child. */
+	readonly before: number | undefined
+	/** Indexes the shown row whose edge marks the drop. */
+	readonly cue: number
+	/** Names the cue row's marked edge: its top before it, its bottom after it. */
+	readonly edge: 'top' | 'bottom'
+}
+
 /** Carries a structural tree move to its `move` and `change` notifications and the `accept` predicate. */
 export interface VeneerTreeMove {
 	/** Names the branch root. */

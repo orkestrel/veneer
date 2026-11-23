@@ -205,7 +205,8 @@
 			<div class="card-body vstack gap-2">
 				<p id="tree-reorder-help" class="small text-body-secondary mb-0">
 					Alt with Up or Down moves the focused section past its neighbor. Alt with Right indents it
-					under the section above, and Alt with Left outdents it.
+					under the section above, and Alt with Left outdents it. A section's grip drags it before
+					or after another section, or into the middle of a section that holds others.
 				</p>
 				<div class="btn-toolbar gap-1" role="toolbar" aria-label="Move section">
 					<button
@@ -249,6 +250,7 @@
 					aria-describedby="tree-reorder-help"
 					data-vn-tree
 					data-vn-reorder
+					data-vn-drag
 				>
 					<div
 						class="list-group-item list-group-item-action"
@@ -256,12 +258,51 @@
 						aria-level="1"
 						aria-expanded="true"
 					>
+						<span class="text-body-secondary me-2" draggable="true" aria-hidden="true"
+							><svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="16"
+								height="16"
+								fill="currentColor"
+								class="bi bi-grip-vertical"
+								viewBox="0 0 16 16"
+							>
+								<path
+									d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+								/></svg
+						></span>
 						Departure
 					</div>
 					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="2">
+						<span class="text-body-secondary me-2" draggable="true" aria-hidden="true"
+							><svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="16"
+								height="16"
+								fill="currentColor"
+								class="bi bi-grip-vertical"
+								viewBox="0 0 16 16"
+							>
+								<path
+									d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+								/></svg
+						></span>
 						Crew briefing
 					</div>
 					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="2">
+						<span class="text-body-secondary me-2" draggable="true" aria-hidden="true"
+							><svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="16"
+								height="16"
+								fill="currentColor"
+								class="bi bi-grip-vertical"
+								viewBox="0 0 16 16"
+							>
+								<path
+									d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+								/></svg
+						></span>
 						Cargo checks
 					</div>
 					<div
@@ -270,12 +311,51 @@
 						aria-level="1"
 						aria-expanded="true"
 					>
+						<span class="text-body-secondary me-2" draggable="true" aria-hidden="true"
+							><svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="16"
+								height="16"
+								fill="currentColor"
+								class="bi bi-grip-vertical"
+								viewBox="0 0 16 16"
+							>
+								<path
+									d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+								/></svg
+						></span>
 						At sea
 					</div>
 					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="2">
+						<span class="text-body-secondary me-2" draggable="true" aria-hidden="true"
+							><svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="16"
+								height="16"
+								fill="currentColor"
+								class="bi bi-grip-vertical"
+								viewBox="0 0 16 16"
+							>
+								<path
+									d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+								/></svg
+						></span>
 						Watch rota
 					</div>
 					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="1">
+						<span class="text-body-secondary me-2" draggable="true" aria-hidden="true"
+							><svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="16"
+								height="16"
+								fill="currentColor"
+								class="bi bi-grip-vertical"
+								viewBox="0 0 16 16"
+							>
+								<path
+									d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+								/></svg
+						></span>
 						Arrival
 					</div>
 				</div>
@@ -305,8 +385,9 @@
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-reorder</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						Turns on moving sections: Alt with an arrow key, and the --previous, --next, --indent,
-						and --outdent commands. A section moves with every section inside it.
+						Turns on moving sections: Alt with an arrow key, the --previous, --next, --indent, and
+						--outdent commands, and on a host that also carries data-vn-drag, a drag by a row's
+						grip. A section moves with every section inside it. A grid layout is refused.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-container</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">

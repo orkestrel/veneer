@@ -1,6 +1,7 @@
 import type {
 	ComponentContext,
 	EngineProjection,
+	VeneerDragInterface,
 	VeneerTreeCommand,
 	VeneerTreeDescribeHandler,
 	VeneerTreeEntry,
@@ -25,11 +26,14 @@ import {
 	isVisible,
 	placeNode,
 	projectEngineProperty,
+	readDragMarkup,
 	readTreeEntries,
 	resolveTreeMove,
 	restoreEngineProperties,
 } from './helpers.js'
 import { isBrowserElement, isRealmElement } from './validators.js'
+import { createVeneerDragPlugin } from './plugins.js'
+import { VeneerRegistry } from './VeneerRegistry.js'
 
 /** Owns flat tree disclosure, roving focus, typeahead, filtering, abortable lazy children, and structural reorder. */
 export class VeneerTree implements VeneerTreeInterface {
@@ -72,6 +76,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	 * @param context - Component registry ownership.
 	 * @param options - Event hooks, the filter matcher, and structural reorder.
 	 * @throws Thrown for invalid hierarchy or a reorder depth that is not a positive integer; partial projections are restored.
+	 * @throws Thrown in reorder mode when the host's live Drag, or for a host with none its markup, sets the grid layout: VeneerError with code TREE_LAYOUT.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -90,6 +95,16 @@ export class VeneerTree implements VeneerTreeInterface {
 			throw new VeneerError('The reorder depth must be a positive integer level', {
 				code: 'TREE_LEVEL',
 			})
+		// A grid's slots wrap across rows and carry no level, so a structural host refuses one; a Drag
+		// built later refuses a grid layout on this host itself.
+		if (
+			resolved.reorder !== undefined &&
+			(new VeneerRegistry(element.ownerDocument).component(createVeneerDragPlugin(), element)
+				?.layout ?? readDragMarkup(element).layout) === 'grid'
+		)
+			throw new VeneerError('A tree that reorders its branches refuses a grid layout on its host', {
+				code: 'TREE_LAYOUT',
+			})
 		this.#element = element
 		this.#context = context
 		this.#match = resolved.match
@@ -98,6 +113,15 @@ export class VeneerTree implements VeneerTreeInterface {
 		try {
 			context.own(this)
 			this.#unbind = bindEventMap(element, VENEER_TREE_EVENTS, resolved.on)
+			// The marker states the reorder mode while this Tree lasts, so the host's Drag takes the
+			// structural pointer path for exactly a reorder-mode tree.
+			this.#set(
+				element,
+				ATTRIBUTE_NAMES.veneer.tree.reorder,
+				this.#reorder === undefined ? null : '',
+			)
+			// A Drag built first recomputes, so its command availability stands down for this Tree.
+			if (this.#reorder !== undefined) this.#drag()?.refresh()
 			this.refresh()
 			if (this.#reorder !== undefined) {
 				const output = element.ownerDocument.createElement('output')
@@ -414,6 +438,16 @@ export class VeneerTree implements VeneerTreeInterface {
 		this.#origin = undefined
 		this.#query = ''
 		this.#context.release(this)
+		// The host's Drag takes its own command availability back once this Tree stops reordering.
+		if (this.#reorder !== undefined) attempt(() => this.#drag()?.refresh())
+	}
+
+	// The live Drag on this host, found through the registry.
+	#drag(): VeneerDragInterface | undefined {
+		return new VeneerRegistry(this.#element.ownerDocument).component(
+			createVeneerDragPlugin(),
+			this.#element,
+		)
 	}
 
 	#set(node: HTMLElement, name: string, value: string | null): void {
@@ -585,6 +619,19 @@ export class VeneerTree implements VeneerTreeInterface {
 		if (step !== undefined && isBrowserElement(node) && isBrowserElement(command)) {
 			event.preventDefault()
 			this.#commit(node, step, 'command', command)
+			return
+		}
+		// A drag grip inside a reorder-mode row neither toggles the row nor follows its link.
+		const grip = isRealmElement(target) ? target.closest('[draggable="true"]') : null
+		if (
+			this.#reorder !== undefined &&
+			isBrowserElement(node) &&
+			node.parentElement === this.#element &&
+			grip !== null &&
+			grip !== node &&
+			node.contains(grip)
+		) {
+			event.preventDefault()
 			return
 		}
 		if (!isBrowserElement(node) || !this.#available(node)) return

@@ -37,7 +37,7 @@ import type {
 	FloatingPlacement,
 	BootstrapPlacementOptions,
 } from '../src/browser/types.js'
-import type { JourneyVariant, StateScenario, WaitOptions } from '@orkestrel/test'
+import type { JourneyVariant, RecorderInterface, StateScenario, WaitOptions } from '@orkestrel/test'
 import type {
 	HarnessInterface,
 	PortfolioInterface,
@@ -14097,3 +14097,247 @@ export function renderTreeReactionOutline(): TreeReorderFixture {
 	archive.replaceWith(replacement)
 	return readTreeFixture(fixture.root)
 }
+
+/**
+ * Renders the structural reorder outline of {@link renderTreeOutline} for the pointer path: every
+ * row leads with a drag grip, and the host carries `data-vn-drag` beside `data-vn-reorder`.
+ * @param host - Further attribute text the tree host carries. Default: none.
+ * @param archive - Attribute text the Archive row carries. Default: none.
+ * @returns The attached fixture; removing its root is the caller's.
+ */
+export function renderTreeGrips(host = '', archive = ''): TreeReorderFixture {
+	const root = document.createElement('div')
+	const rows: ReadonlyArray<readonly [string, number, string]> = [
+		['Guides', 1, 'aria-expanded="true"'],
+		['Setup', 2, ''],
+		['Install', 2, ''],
+		['Reference', 1, 'aria-expanded="true"'],
+		['Events', 2, ''],
+		['Archive', 1, archive],
+	]
+	root.innerHTML = `<div class="list-group" role="tree" aria-label="Sections" id="tree-grips" data-vn-tree data-vn-reorder data-vn-drag ${host}>${rows
+		.map(
+			([name, level, extra]) =>
+				`<div class="list-group-item" role="treeitem" aria-level="${level}" aria-label="${name}" ${extra}><span style="display:inline-block;width:24px;height:24px;touch-action:none" draggable="true" aria-hidden="true">||</span>${name}</div>`,
+		)
+		.join('')}</div>`
+	document.body.append(root)
+	return readTreeFixture(root)
+}
+
+/**
+ * Drags a grip with the real mouse through native drag and drops it at a point on a target row.
+ * @param grip - Draggable grip inside the dragged row.
+ * @param target - Row that locates the drop.
+ * @param y - Vertical offset from the target's top edge.
+ * @returns Completion after the release; parking the mouse is the caller's `releaseNativeDrag`.
+ */
+export async function dropTreeGrip(grip: Element, target: Element, y: number): Promise<void> {
+	await startNativeDrag(grip)
+	await moveNativeDrag(target, { x: 60, y })
+	await releaseMouse(readProtocolPoint(target, { x: 60, y }))
+}
+
+/** Names the five notifications of one structural pointer move in the order they fire. */
+export const TREE_POINTER_EVENTS = Object.freeze([
+	'start.vn.drag',
+	'move.vn.drag',
+	'move.vn.tree',
+	'change.vn.tree',
+	'end.vn.drag',
+])
+
+/**
+ * Records every Drag and Tree reorder notification a host dispatches, by event type, until the signal aborts.
+ * @param host - Tree host that also carries a Drag.
+ * @param signal - Ends the recording.
+ * @returns The recorder; each call carries one event type.
+ */
+export function recordTreePointer(
+	host: HTMLElement,
+	signal: AbortSignal,
+): RecorderInterface<readonly [string]> {
+	const recorder = createRecorder<readonly [string]>()
+	for (const name of TREE_POINTER_EVENTS)
+		host.addEventListener(name, (event) => recorder.handler(event.type), { signal })
+	return recorder
+}
+
+/**
+ * Supplies the construction orders and option sources that try to put a structural tree beside a
+ * grid layout on one host; `order` names which engine is built first and `source` where the grid
+ * layout comes from.
+ */
+export const TREE_LAYOUT_CASES = Object.freeze([
+	{
+		name: 'host markup, Tree first',
+		source: 'markup',
+		order: ['tree', 'drag'],
+		reorder: 'markup',
+		outcomes: ['TREE_LAYOUT', 'built'],
+	},
+	{
+		name: 'host markup, Drag first',
+		source: 'markup',
+		order: ['drag', 'tree'],
+		reorder: 'markup',
+		outcomes: ['built', 'TREE_LAYOUT'],
+	},
+	{
+		name: 'plugin option, Tree first',
+		source: 'plugin',
+		order: ['tree', 'drag'],
+		reorder: 'markup',
+		outcomes: ['built', 'TREE_LAYOUT'],
+	},
+	{
+		name: 'plugin option, Drag first',
+		source: 'plugin',
+		order: ['drag', 'tree'],
+		reorder: 'markup',
+		outcomes: ['built', 'TREE_LAYOUT'],
+	},
+	{
+		name: 'factory option, Tree first',
+		source: 'factory',
+		order: ['tree', 'drag'],
+		reorder: 'markup',
+		outcomes: ['built', 'TREE_LAYOUT'],
+	},
+	{
+		name: 'factory option, Drag first',
+		source: 'factory',
+		order: ['drag', 'tree'],
+		reorder: 'markup',
+		outcomes: ['built', 'TREE_LAYOUT'],
+	},
+	{
+		name: 'plugin option, Tree first with reorder from its option',
+		source: 'plugin',
+		order: ['tree', 'drag'],
+		reorder: 'option',
+		outcomes: ['built', 'TREE_LAYOUT'],
+	},
+	{
+		name: 'factory option, Drag first with reorder from the Tree option',
+		source: 'factory',
+		order: ['drag', 'tree'],
+		reorder: 'option',
+		outcomes: ['built', 'TREE_LAYOUT'],
+	},
+] as const)
+
+/** Supplies the Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1) outline as 40-pixel rows stacked from the top. */
+export const TREE_SLOT_ROWS = Object.freeze(
+	(
+		[
+			[1, true],
+			[2, false],
+			[2, false],
+			[1, true],
+			[2, false],
+			[1, false],
+		] as const
+	).map(([level, branch], at) =>
+		Object.freeze({
+			level,
+			branch,
+			box: Object.freeze({ top: at * 40, left: 0, width: 200, height: 40 }),
+		}),
+	),
+)
+
+/** Supplies pointer drops over {@link TREE_SLOT_ROWS}, with hidden rows by index, and the slot each must find. */
+export const TREE_SLOT_CASES = Object.freeze([
+	{
+		name: 'a branch row middle takes the branch inside as its last child',
+		source: 5,
+		hidden: [],
+		point: { x: 10, y: 140 },
+		slot: { index: 5, level: 2, parent: 3, before: undefined, cue: 4, edge: 'bottom' },
+	},
+	{
+		name: 'a horizontal position far outside the rows changes nothing',
+		source: 5,
+		hidden: [],
+		point: { x: -500, y: 140 },
+		slot: { index: 5, level: 2, parent: 3, before: undefined, cue: 4, edge: 'bottom' },
+	},
+	{
+		name: 'a branch row bottom quarter drops after its whole branch',
+		source: 0,
+		hidden: [],
+		point: { x: 10, y: 158 },
+		slot: { index: 2, level: 1, parent: undefined, before: 5, cue: 4, edge: 'bottom' },
+	},
+	{
+		name: 'a branch row top quarter drops before it',
+		source: 0,
+		hidden: [],
+		point: { x: 10, y: 122 },
+		slot: { index: 0, level: 1, parent: undefined, before: 3, cue: 3, edge: 'top' },
+	},
+	{
+		name: 'a leaf row top half drops before it',
+		source: 5,
+		hidden: [],
+		point: { x: 10, y: 45 },
+		slot: { index: 1, level: 2, parent: 0, before: 1, cue: 1, edge: 'top' },
+	},
+	{
+		name: 'a leaf row bottom half drops after it',
+		source: 5,
+		hidden: [],
+		point: { x: 10, y: 75 },
+		slot: { index: 2, level: 2, parent: 0, before: 2, cue: 1, edge: 'bottom' },
+	},
+	{
+		name: 'a collapsed branch takes the drop inside and its own row takes the cue',
+		source: 5,
+		hidden: [4],
+		point: { x: 10, y: 140 },
+		slot: { index: 5, level: 2, parent: 3, before: undefined, cue: 3, edge: 'bottom' },
+	},
+	{
+		name: 'a pointer below every row drops after the last shown row',
+		source: 0,
+		hidden: [],
+		point: { x: 10, y: 1000 },
+		slot: { index: 3, level: 1, parent: undefined, before: undefined, cue: 5, edge: 'bottom' },
+	},
+	{
+		name: 'a pointer above every row drops before the first shown row',
+		source: 5,
+		hidden: [],
+		point: { x: 10, y: -50 },
+		slot: { index: 0, level: 1, parent: undefined, before: 0, cue: 0, edge: 'top' },
+	},
+	{
+		name: 'a pointer over the branch own descendant finds no slot',
+		source: 0,
+		hidden: [],
+		point: { x: 10, y: 60 },
+		slot: undefined,
+	},
+	{
+		name: 'a root index past the rows finds no slot',
+		source: 6,
+		hidden: [],
+		point: { x: 10, y: 140 },
+		slot: undefined,
+	},
+	{
+		name: 'a fractional root index finds no slot',
+		source: 0.5,
+		hidden: [],
+		point: { x: 10, y: 140 },
+		slot: undefined,
+	},
+	{
+		name: 'every row outside the branch hidden finds no slot',
+		source: 0,
+		hidden: [3, 4, 5],
+		point: { x: 10, y: 140 },
+		slot: undefined,
+	},
+])

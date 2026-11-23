@@ -33,6 +33,8 @@ import {
 	renderResizerFixture,
 	renderListboxFixture,
 	recordWindowErrors,
+	TREE_SLOT_CASES,
+	TREE_SLOT_ROWS,
 } from '../../setupBrowser.js'
 import { attempt, isObject } from '@orkestrel/contract'
 import {
@@ -150,6 +152,7 @@ import {
 	describeListboxCount,
 	describeTreeMove,
 	computeTreeBranch,
+	findTreeSlot,
 	placeNode,
 	resolveTreeMove,
 	resolveTreeStep,
@@ -4495,6 +4498,22 @@ describe('immutable DOM walks', () => {
 		} finally {
 			root.remove()
 		}
+	})
+})
+
+describe('structural tree pointer slots', () => {
+	it.each(TREE_SLOT_CASES)('$name', ({ source, hidden, point, slot }) => {
+		const shut = new Set<number>(hidden)
+		const rows = TREE_SLOT_ROWS.map((row, at) => (shut.has(at) ? { ...row, box: undefined } : row))
+		expect(findTreeSlot({ rows, source, point })).toStrictEqual(slot)
+	})
+
+	it('drops a leaf with no children before or after the whole branch and never inside it', () => {
+		// Archive grabbed; every pointer over the Install leaf yields a level-2 drop beside it.
+		const levels = Array.from({ length: 40 }, (_, y) =>
+			findTreeSlot({ rows: TREE_SLOT_ROWS, source: 5, point: { x: 10, y: 80 + y } }),
+		).map((slot) => slot?.level)
+		expect(new Set(levels)).toStrictEqual(new Set([2]))
 	})
 })
 
