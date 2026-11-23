@@ -103,16 +103,15 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 
 | Unit | Branch and head | State | Next |
 | --- | --- | --- | --- |
-| U4 (gap 79) | `t3/veneer-s12-u4-build` at `1f900b7` | Review REPAIR on claims 3, 7, and 8. Its fix round merged main (`baa23ef`) and committed repairs 1, 3, 4, and 5 (`ad3ca6f`, `f17126b`, `1f900b7`); repair 2 is a count correction, because no m12 ever existed. Its checks and mutations ticket `veneer-u4-fix` is queued | Read its phase 2 receipts, then a fresh re-audit on Sonnet of the repaired claims, a closure check, merge onto main with `error-shape`'s call order, and the gate |
-| U6 (gap 71 resolver, commands, keys) | not started | Brief written at `b4bcad3` | Rewrite the brief to the scaffold 0.0.145 template, then dispatch from main at the records commit after `d1d38671` |
+| U6 (gap 71 resolver, commands, keys) | its own worktree, cut from `78d16758` | Building (`opus`); single test files run light, and its project-wide runs wait for a brokerage window | Its report, then an independent review on Sonnet, a fix round, a re-audit, merge, and gate |
+| `s13-probes` (gaps 36 and 72) | its own worktree, cut from `c90721ef` | Running both deciding probes as throwaway prototypes under its `tmp/probes/s13/`, with an approved browser probe config there | Its readings size the `listbox`, `combobox`, and `multiple` units under each row's outcome rule |
 | U7 (gap 71 Drag seam, pointer path, grid refusal) | not started | No brief; scope in `.orkestrel/veneer/designs/s12.md` § Gap 71 | Dispatch after U4 and U6 merge |
 
 - Done on 2026-11-22 after the resume: U5 and `no-style-specimens` merged (`4bf1c44`, `c5e6fbb`); `vitest` and `@vitest/browser-playwright` raised to `^5.1.1` (`1d4a6bcc`); `error-shape` merged (`d1d38671`); one gate over that tree passed (`test:app` 1,313 of 1,313, `test:distribution` 45).
+- Done the same night: U4 merged after its fix round and a fresh re-audit ruled ACCEPT (`1285fbcf`); `i1-proof` and `reuse` merged (`c90721ef`); one batched gate passed (`test:app` 1,315 of 1,315, `test:distribution` 45; showcase `f705dc41`).
 - Next, in this order:
-  - read U4's phase 2 receipts, then its re-audit, closure check, merge, and gate;
-  - build `i1-proof` and `reuse` in worktrees and merge each as its review closes, `i1-proof` before the registry refresh;
-  - run one registry refresh, capture `reference:components`, `reference:search-selection`, and `reference:platform`, and hold `main` while the `planner` rules the no-build sittings of S12 and S13;
-  - dispatch U6 after U5 and `error-shape` merge, and U7 after U4 and U6 merge.
+  - Running under brokerage's go: `refresh-1`, the registry refresh and the `reference:components`, `reference:search-selection`, and `reference:platform` frames. Hold `main` while it runs and while the `planner` rules S12's batches A and B and S13's no-build batch on its frames, with the open decisions of § Open decisions in the same brief.
+  - Then U6's review cycle, U7 after U6 merges, and the S13 units the probes size.
 
 ## Open decisions
 
