@@ -367,6 +367,7 @@ const STATES: readonly string[] = Object.freeze([
 	'remote-suggestions-results',
 	'remote-suggestions-empty',
 	'combobox-open',
+	'combobox-refused',
 	'combobox-grouped',
 	'tags-input-open',
 	'tags-input-committed',
@@ -5062,6 +5063,56 @@ describe('showcase journeys', () => {
 			await pressKeys('{Escape}')
 			expect(page.getByRole('listbox', { name: 'Ports', exact: true }).elements()).toHaveLength(0)
 			proven.add('Journey')
+		},
+	)
+
+	it(
+		'Combobox refuses text that names no port and reports a listed one',
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'combobox'),
+				states: ['combobox-refused'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Combobox')
+			const region = page.getByRole('region', { name: 'Combobox', exact: true }).element()
+			await typeAccessible('Destination port (required)', 'Paris')
+			await pressKeys('{Tab}')
+			expect(readFocus()).toBe('Check')
+			await pressKeys('{Enter}')
+			await waitForText(
+				'the refusal is reported',
+				() => readPerception('Port check'),
+				'Choose an option from the list.',
+				{ exact: true },
+			)
+			const field = resolveRendered('combobox', 'Destination port (required)')
+			expect(readControlValue('combobox', 'Destination port (required)')).toBe('Paris')
+			expect(field.getAttribute('aria-invalid')).toBe('true')
+			expect(page.getByRole('listbox', { name: 'Ports', exact: true }).elements()).toHaveLength(0)
+			await parkPointer()
+			await placeShowcaseCapture(PORTFOLIO, 'combobox-refused', CAPTURE, region)
+			placed.add('combobox-refused')
+			// A name from the list ends the refusal, and Check reports its port.
+			await typeAccessible('Destination port (required)', 'Gdynia')
+			await pressKeys('{Tab}')
+			expect(readFocus()).toBe('Check')
+			await pressKeys('{Enter}')
+			await waitForText(
+				'the port is reported',
+				() => readPerception('Port check'),
+				'Port: Gdynia',
+				{
+					exact: true,
+				},
+			)
+			expect(readControlValue('combobox', 'Destination port (required)')).toBe('Gdynia')
+			expect(field.hasAttribute('aria-invalid')).toBe(false)
 			proven.add('Refusal')
 		},
 	)
