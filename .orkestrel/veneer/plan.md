@@ -116,7 +116,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 | Unit | Branch and head | State | Next |
 | --- | --- | --- | --- |
 | `batch-c-fixes` (small, `opus`) | `t3/batch-c-fixes` from `0f1980c3` | building | scoped journey pass on the Orchestrator's go; closure check; merge |
-| `s13-reference` (small, `builder`) | `t3/s13-reference-unit` from `0f1980c3` | building | scoped journey pass on the Orchestrator's go; closure check; merge first of the Combobox pair |
+| `s13-reference` (small, `builder`) | merged `40d49523` | closure check passed; gap 52 closed DONE | frame check of `suggestion-lists-large`, `combobox-grouped` (gap 44), and `combobox-refused` after the next registry refresh |
 | `combobox-contract` (medium, `opus`) | `t3/combobox-contract-research` from `0f1980c3` | phase 1 done; shape ruled, accepted with four changes | phase 2 after `s13-reference` merges (merge `main` first); review sequence |
 
 - Done on 2026-11-22 after the resume: U5 and `no-style-specimens` merged (`4bf1c44`, `c5e6fbb`); `vitest` and `@vitest/browser-playwright` raised to `^5.1.1` (`1d4a6bcc`); `error-shape` merged (`d1d38671`); one gate over that tree passed (`test:app` 1,313 of 1,313, `test:distribution` 45).
