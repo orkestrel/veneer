@@ -10672,7 +10672,7 @@ describe('showcase journeys', () => {
 				// The failure word replaces the action's name while it shows.
 				expect(control.textContent).not.toContain('Copy reference')
 				expect(readRefusal('button', 'Copy reference')).toBe(
-					'Interactive target "Copy reference" could not be resolved',
+					'No interactive element has the accessible name "Copy reference"',
 				)
 				expect(control.hasAttribute('data-vn-failed')).toBe(true)
 				expect(control.hasAttribute('data-vn-copied')).toBe(false)
