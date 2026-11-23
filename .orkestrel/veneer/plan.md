@@ -97,17 +97,13 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 
 | Unit | Branch and head | State | Next |
 | --- | --- | --- | --- |
-| `no-style-specimens` | `t3/no-style-specimens` at `7d72710` | Checkpointed at the lane hold; its styles, Reference, inline-style, and avatars journey proofs are green, and its three mutations read red and restored. `test:guides`, one `test:app`, and the `app/` grep are owed | Fold with U5 after the adoption visit, then rebuild `showcase/browser.html` |
-| U5 (gap 73) | `t3/s12-u5-veneer-build` at `676aec5` | Accepted on re-audit | Fold with `no-style-specimens` and run one gate over both |
-| U4 (gap 79) | `t3/veneer-s12-u4-build` at `f85d006` | Built and reviewed: REPAIR on claims 3, 7, and 8. `u4-settle` ran the review's probes on 2026-11-22: p1, p2, p3, p7, and p9 turn their cases red, `test:guides` passes 28 of 28, and p4 and p5 survive | Its fix round on adopted `main`: the sentence at `guides/veneer.md:3162` opens "In linear layout,"; m12 receipted or the count corrected; one case that p4's edit (row keys on a CSS grid host) turns red; one case that p5's edit (a crossing-built peer reads its own host's layout markup) turns red; the index validation written in three helpers consolidated. Then its re-audit, closure check, merge, and gate |
-| U6 (gap 71 resolver, commands, keys) | not started | Brief written at `b4bcad3` | Rewrite the brief to the scaffold 0.0.145 template, then dispatch after U5 and `error-shape` merge |
+| U4 (gap 79) | `t3/veneer-s12-u4-build` at `1f900b7` | Review REPAIR on claims 3, 7, and 8. Its fix round merged main (`baa23ef`) and committed repairs 1, 3, 4, and 5 (`ad3ca6f`, `f17126b`, `1f900b7`); repair 2 is a count correction, because no m12 ever existed. Its checks and mutations ticket `veneer-u4-fix` is queued | Read its phase 2 receipts, then a fresh re-audit on Sonnet of the repaired claims, a closure check, merge onto main with `error-shape`'s call order, and the gate |
+| U6 (gap 71 resolver, commands, keys) | not started | Brief written at `b4bcad3` | Rewrite the brief to the scaffold 0.0.145 template, then dispatch from main at the records commit after `d1d38671` |
 | U7 (gap 71 Drag seam, pointer path, grid refusal) | not started | No brief; scope in `.orkestrel/veneer/designs/s12.md` § Gap 71 | Dispatch after U4 and U6 merge |
 
-- Next: light work now, heavy tickets after the lane release, in this order:
-  - raise `vitest` and `@vitest/browser-playwright` to `^5.1.1` as their own change, with the format, lint, and conformance gates;
-  - fold `no-style-specimens` and U5 onto `4a02290` and run one gate over both, then rebuild `showcase/browser.html`;
-  - build `error-shape` from main after that fold: `VeneerError` (`src/core/errors.ts`) and the app's `PreferenceError` (`app/browser/errors.ts`) take their message first, then one options object carrying `code` and `context` (scaffold `.claude/rules/patterns.md` § Options at `394aa6956`), every call site with them;
-  - run U4's fix round from its settling readings, then its re-audit, merge, and gate;
+- Done on 2026-11-22 after the resume: U5 and `no-style-specimens` merged (`4bf1c44`, `c5e6fbb`); `vitest` and `@vitest/browser-playwright` raised to `^5.1.1` (`1d4a6bcc`); `error-shape` merged (`d1d38671`); one gate over that tree passed (`test:app` 1,313 of 1,313, `test:distribution` 45).
+- Next, in this order:
+  - read U4's phase 2 receipts, then its re-audit, closure check, merge, and gate;
   - build `i1-proof` and `reuse` in worktrees and merge each as its review closes, `i1-proof` before the registry refresh;
   - run one registry refresh, capture `reference:components`, `reference:search-selection`, and `reference:platform`, and hold `main` while the `planner` rules the no-build sittings of S12 and S13;
   - dispatch U6 after U5 and `error-shape` merge, and U7 after U4 and U6 merge.
