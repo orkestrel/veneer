@@ -93,8 +93,8 @@ Choose the honest list control before adding one:
 
 Read each field's anatomy from the Veneer guide's Listbox, Autocomplete field, Combobox
 field, and Command palette sections. Write the listbox, option, and group roles in the
-markup, declare `autocomplete="off"` on the field, and move no focus out of the field
-during a pick. Declare `interactive-widget=resizes-content` in the page's viewport meta,
+markup, declare `autocomplete="off"` and `spellcheck="false"` on the field, so no spelling underline marks
+a typed query, and move no focus out of the field during a pick. Declare `interactive-widget=resizes-content` in the page's viewport meta,
 so a popup stays above a virtual keyboard wherever the browser honors that key.
 
 Write an autocomplete pick as the data the field holds. Give an option `data-vn-value` only

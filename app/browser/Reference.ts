@@ -57,6 +57,7 @@ import {
 	EVENT_ROWS,
 	FILE_KINDS,
 	FILE_LIMITS,
+	FULLSCREEN_STATUS,
 	TREE_FOLDERS,
 	WAKE_STATUS,
 } from './constants.js'
@@ -513,6 +514,11 @@ export class Reference {
 					change: (event) => {
 						const output = host.querySelector('output')
 						if (output !== null) output.value = event.detail.active ? 'Fullscreen' : 'Windowed'
+					},
+					// A refused request leaves the preview windowed, and the status names the refusal.
+					error: () => {
+						const output = host.querySelector('output')
+						if (output !== null) output.value = FULLSCREEN_STATUS.refused
 					},
 				},
 			})

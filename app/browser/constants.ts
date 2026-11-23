@@ -4511,6 +4511,19 @@ export const WAKE_STATUS = Object.freeze({
 })
 
 /**
+ * Holds the Fullscreen preview's status sentence for a request the browser refused, which leaves
+ * the preview windowed.
+ *
+ * @example
+ * ```ts
+ * FULLSCREEN_STATUS.refused // 'Windowed: the browser refused fullscreen'
+ * ```
+ */
+export const FULLSCREEN_STATUS = Object.freeze({
+	refused: 'Windowed: the browser refused fullscreen',
+})
+
+/**
  * Lists the folders each lazy tree source answers with; a source with no entry fails its request.
  *
  * @example
