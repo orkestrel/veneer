@@ -1679,14 +1679,13 @@ describe('createGoTo', () => {
 		const recent = requireValue(groups[0])
 		expect(recent.hasAttribute('data-vn-recent')).toBe(true)
 		expect(recent.querySelectorAll('[role="option"]')).toHaveLength(0)
-		// Bootstrap's dropdown header labels each group; the secondary text color keeps 4.5:1 on the
-		// dark menu, where the header's own gray does not.
-		const labelClasses =
-			'dropdown-header fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-3 pb-1'
+		// The label takes the grouped Combobox's classes; the secondary text color keeps 4.5:1 on the
+		// dark menu, where a dropdown header's own gray does not.
+		const labelClasses = 'small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1'
 		const recentLabel = requireValue(recent.querySelector('[role="presentation"]'))
 		expect(recentLabel.textContent).toBe('Recent')
 		expect(recentLabel.className).toBe(labelClasses)
-		expect(recentLabel.querySelector('svg.bi-clock-history')).not.toBeNull()
+		expect(recentLabel.querySelector('svg')).toBeNull()
 		expect(recent.getAttribute('aria-labelledby')).toBe(recentLabel.id)
 		const destinations = GROUPS.flatMap((group) => group.sections)
 		const links = [...contents.querySelectorAll('a')]
@@ -1697,27 +1696,13 @@ describe('createGoTo', () => {
 		expect(options.map((option) => readName(option))).toEqual(
 			destinations.map((section) => section.title),
 		)
-		// Each option leads with its own glyph, set under its label's text, and its text sits further in.
-		expect(
-			options.every((option) => option.className === 'dropdown-item text-wrap hstack gap-2 ps-5'),
-		).toBe(true)
-		for (const [index, section] of destinations.entries()) {
-			const option = requireValue(options[index])
-			const glyph = requireValue(option.firstElementChild)
-			expect(glyph.matches(`svg.bi-${section.icon ?? 'hash'}.flex-shrink-0.fs-6`)).toBe(true)
-		}
-		expect(
-			options
-				.find((option) => option.getAttribute('href') === '#board')
-				?.firstElementChild?.matches('svg.bi-kanban'),
-		).toBe(true)
-		expect(
-			options
-				.find((option) => option.getAttribute('href') === '#breakpoints')
-				?.firstElementChild?.matches('svg.bi-hash'),
-		).toBe(true)
+		// Each option takes the grouped Combobox's option classes and carries no glyph.
+		expect(options.every((option) => option.className === 'dropdown-item text-wrap ps-4')).toBe(
+			true,
+		)
+		expect(listbox.querySelector('svg')).toBeNull()
 		for (const badge of listbox.querySelectorAll('.badge')) {
-			expect(badge.className).toBe('badge text-bg-secondary')
+			expect(badge.className).toBe('badge text-bg-secondary ms-2')
 		}
 		expect(links.map((link) => readName(link))).toEqual(SECTIONS.map((section) => section.title))
 		const named = groups.slice(1)
@@ -1725,12 +1710,11 @@ describe('createGoTo', () => {
 		expect(named.map((group) => group.querySelector('[role="presentation"]')?.textContent)).toEqual(
 			populated.map((group) => group.title),
 		)
-		for (const [index, group] of named.entries()) {
-			const definition = requireValue(populated[index])
+		for (const group of named) {
 			const label = requireValue(group.querySelector('[role="presentation"]'))
 			expect(group.getAttribute('aria-labelledby')).toBe(label.id)
 			expect(label.className).toBe(labelClasses)
-			expect(label.querySelector(`svg.bi-${definition.icon}`)).not.toBeNull()
+			expect(label.querySelector('svg')).toBeNull()
 		}
 		const empty = requireValue(frame.querySelector('[data-vn-empty]'))
 		expect([empty.tagName, empty.className, empty.textContent]).toStrictEqual([

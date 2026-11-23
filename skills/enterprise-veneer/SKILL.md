@@ -103,14 +103,16 @@ address while its option names a correspondent. A free-text field takes the visi
 accents kept, and never a code. In the combobox the select holds the value and the field shows
 the label.
 
-Where a listbox groups its options, give every group label a glyph, the Recent group's
-included, and give each option `hstack gap-2` with its own leading glyph and `ps-5`, so its
-glyph starts under the label's text and its text sits further in, as a tree sets its rows. Use
-`hstack`, never `d-flex`, so a filtered option's `[hidden]` still wins.
-Write the label in `text-body-secondary`, because Bootstrap's dropdown header
-ink falls under the 4.5:1 bar on a menu in the dark color mode. Where the engine writes the group label and the
-options itself, as the combobox does from an `optgroup`, compose no inset in the markup: the
-engine writes `ps-4` on each grouped option.
+Where a listbox groups its options, write each group label, the Recent group's included, as
+`small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1` with `role="presentation"`
+and no glyph, and each grouped option as `dropdown-item text-wrap ps-4` with no glyph, so its
+text starts 0.5rem in from its label's text, as the combobox sets an `optgroup`. Write the
+label in `text-body-secondary`, because Bootstrap's dropdown header
+ink falls under the 4.5:1 bar on a menu in the dark color mode. Write a flat option that leads
+with a glyph as `dropdown-item text-wrap hstack gap-2`, using `hstack`, never `d-flex`, so a
+filtered option's `[hidden]` still wins. Where the engine writes the group label and the
+options itself, as the combobox does from an `optgroup`, compose no label or inset in the
+markup: the engine writes both.
 
 When the installed package ships theme packs, load its themes sheet after its styles
 sheet, which follows the Bootstrap sheet. Keep the color mode on `data-bs-theme`, set

@@ -53,7 +53,6 @@ describe('ICONS', () => {
 			'gear',
 			'grid-1x2',
 			'grip-vertical',
-			'hash',
 			'house',
 			'inbox',
 			'info-circle',

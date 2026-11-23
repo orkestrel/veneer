@@ -603,7 +603,95 @@ describe('section census', () => {
 		}
 	})
 
-	it("draws every Command palette option as a dropdown item with a leading glyph, the grouped routes under their label's text", async () => {
+	it("starts each Command palette route 0.5rem in from its group label's text, as the grouped Combobox sets its options", async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const range = document.createRange()
+		try {
+			await page.viewport(1280, 800)
+			await buildShowcase()
+			await clickContents('Command palette')
+			const routes = requireValue(document.getElementById('command-palette-recent'))
+			// One nested step, 0.5rem at the root's font size: the option's 1.5rem inset less the label's 1rem.
+			const step = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.5
+			const properties = [
+				'font-size',
+				'font-weight',
+				'text-transform',
+				'color',
+				'padding-top',
+				'padding-right',
+				'padding-bottom',
+				'padding-left',
+			]
+			await clickAccessible('button', 'Recent routes')
+			await waitForCondition(
+				'the routes open',
+				() => routes.classList.contains('show') && isRendered(routes),
+				COMPONENT_WAIT,
+			)
+			const group = requireValue(routes.querySelector('[role="group"]:not([data-vn-recent])'))
+			const label = requireValue(group.querySelector<HTMLElement>('[role="presentation"]'))
+			range.selectNodeContents(requireValue(label.lastChild))
+			const labelLeft = range.getBoundingClientRect().left
+			// An option's title is its last child, after any glyph the markup writes first.
+			const palette = [...group.querySelectorAll('[role="option"]')].map((option) => {
+				range.selectNodeContents(requireValue(option.lastChild))
+				return range.getBoundingClientRect().left - labelLeft
+			})
+			expect(palette).toHaveLength(3)
+			const labelStyle = properties.map((property) => readStyle(label, property))
+			// Control: a stock item with no inset starts at the label's text, so the step can read zero.
+			const plain = group.appendChild(document.createElement('a'))
+			plain.className = 'dropdown-item'
+			plain.setAttribute('role', 'option')
+			plain.textContent = 'Plain option'
+			range.selectNodeContents(requireValue(plain.firstChild))
+			const control = range.getBoundingClientRect().left - labelLeft
+			plain.remove()
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'the routes close',
+				() => !routes.classList.contains('show'),
+				COMPONENT_WAIT,
+			)
+			await clickContents('Combobox')
+			resolveRendered('combobox', 'Cargo class').scrollIntoView({
+				block: 'center',
+				behavior: 'instant',
+			})
+			await clickAccessible('combobox', 'Cargo class')
+			await pressKeys('{ArrowDown}')
+			const listbox = requireValue(
+				document.querySelector<HTMLElement>('[role="listbox"][aria-label="Cargo classes"]'),
+			)
+			await waitForCondition(
+				'the grouped list opens',
+				() => isRendered(listbox) && listbox.querySelectorAll('[role="group"]').length > 0,
+				COMPONENT_WAIT,
+			)
+			const grouped = requireValue(listbox.querySelector('[role="group"]'))
+			const cargo = requireValue(grouped.querySelector<HTMLElement>('[role="presentation"]'))
+			range.selectNodeContents(requireValue(cargo.lastChild))
+			const cargoLeft = range.getBoundingClientRect().left
+			const nested = [...grouped.querySelectorAll('[role="option"]')].map((option) => {
+				range.selectNodeContents(requireValue(option.lastChild))
+				return range.getBoundingClientRect().left - cargoLeft
+			})
+			expect(nested).toHaveLength(3)
+			for (const reading of [...nested, ...palette]) expect(reading).toBeCloseTo(step, 0)
+			for (const [index, reading] of palette.entries())
+				expect(Math.abs(reading - requireValue(nested[index]))).toBeLessThanOrEqual(0.5)
+			expect(properties.map((property) => readStyle(cargo, property))).toStrictEqual(labelStyle)
+			expect(Math.abs(control)).toBeLessThanOrEqual(0.5)
+			await pressKeys('{Escape}')
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', `${location.pathname}${location.search}`)
+			await page.viewport(original.width, original.height)
+		}
+	}, 60_000)
+
+	it('draws every Command palette option as a dropdown item, the grouped routes with the Combobox classes and no glyph', async () => {
 		try {
 			await buildShowcase()
 			await clickContents('Command palette')
@@ -619,13 +707,17 @@ describe('section census', () => {
 			const grouped = [...routes.querySelectorAll('[role="option"]')]
 			expect(grouped).toHaveLength(3)
 			for (const option of grouped) {
-				expect(option.className).toBe('dropdown-item text-wrap hstack gap-2 ps-5')
-				expect(option.firstElementChild?.matches('svg.bi-flag.flex-shrink-0')).toBe(true)
+				expect(option.className).toBe('dropdown-item text-wrap ps-4')
+				expect(option.querySelector('svg')).toBeNull()
 			}
-			const headers = [...routes.querySelectorAll('.dropdown-header')]
-			expect(
-				headers.map((header) => header.firstElementChild?.getAttribute('class')),
-			).toStrictEqual(['bi bi-clock-history', 'bi bi-truck'])
+			const labels = [...routes.querySelectorAll('[role="presentation"]')]
+			expect(labels.map((label) => label.textContent.trim())).toStrictEqual(['Recent', 'Routes'])
+			for (const label of labels) {
+				expect(label.className).toBe(
+					'small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1',
+				)
+				expect(label.querySelector('svg')).toBeNull()
+			}
 			const hints = [...actions.querySelectorAll('.modal-footer > span')]
 			expect(hints.map((hint) => hint.className)).toStrictEqual(['', '', 'd-none d-sm-inline'])
 			expect(hints.map((hint) => hint.textContent?.trim())).toStrictEqual([

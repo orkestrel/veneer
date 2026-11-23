@@ -4179,7 +4179,7 @@ describe('Go to', () => {
 	})
 
 	it.each([1280, 390])(
-		"sets each Go to option's glyph under its group label's text and its text further in, at %i",
+		"starts each Go to option's text 0.5rem in from its group label's text with no glyph on either, at %i",
 		async (width) => {
 			const original = { width: innerWidth, height: innerHeight }
 			const showcase = new Showcase(document)
@@ -4191,57 +4191,47 @@ describe('Go to', () => {
 				const range = document.createRange()
 				// The shortcut needs a focused element to receive its keys.
 				page.getByRole('banner').getByRole('button').first().element().focus()
-				// One spacer step, 0.25rem, at the root's font size.
-				const step = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.25
+				// One nested step, 0.5rem at the root's font size: the option's 1.5rem inset less the
+				// label's 1rem.
+				const step = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.5
 				const phases: Array<{
 					readonly options: number
 					readonly recent: number
-					readonly glyphs: readonly number[]
-					readonly texts: readonly number[]
-					readonly indents: readonly number[]
+					readonly steps: readonly number[]
 					readonly heights: readonly number[]
-					readonly slots: readonly number[]
+					readonly glyphs: number
 				}> = []
 				const controls: number[] = []
 				for (const phase of ['opened', 'recent']) {
 					await openGoTo()
-					const glyphs: number[] = []
-					const texts: number[] = []
-					const indents: number[] = []
+					const steps: number[] = []
 					const heights: number[] = []
-					const slots: number[] = []
 					const groups = Array.from(modal.querySelectorAll('[role="group"]')).filter(isRendered)
+					// Neither a label nor an option holds a glyph.
+					const glyphs = groups.flatMap((group) => [...group.querySelectorAll('svg')]).length
 					for (const group of groups) {
 						const label = requireValue(group.querySelector('[role="presentation"]'))
-						const labelGlyph = requireValue(label.querySelector('svg'))
 						range.selectNodeContents(requireValue(label.lastChild))
 						const labelLeft = range.getBoundingClientRect().left
-						const labelGlyphLeft = labelGlyph.getBoundingClientRect().left
 						for (const option of group.querySelectorAll('[role="option"]:not([hidden])')) {
-							const glyph = requireValue(option.querySelector('svg'))
 							range.selectNodeContents(readFirstTextNode(option))
-							const textLeft = range.getBoundingClientRect().left
-							const glyphLeft = glyph.getBoundingClientRect().left
-							// The glyph sits under the label's text; the option's text sits further in.
-							glyphs.push(glyphLeft - labelLeft)
-							texts.push(textLeft - labelLeft)
-							indents.push(glyphLeft - labelGlyphLeft)
+							// The option's text starts one step in from its label's text.
+							steps.push(range.getBoundingClientRect().left - labelLeft)
 							heights.push(option.getBoundingClientRect().height)
-							slots.push(glyph.getBoundingClientRect().width)
 						}
 					}
-					const options = glyphs.length
+					const options = steps.length
 					const recent = groups
 						.filter((group) => group.hasAttribute('data-vn-recent'))
 						.flatMap((group) => [...group.querySelectorAll('[role="option"]:not([hidden])')]).length
-					phases.push({ options, recent, glyphs, texts, indents, heights, slots })
+					phases.push({ options, recent, steps, heights, glyphs })
 					if (phase === 'opened') {
 						const group = requireValue(groups[0])
 						const label = requireValue(group.querySelector('[role="presentation"]'))
 						range.selectNodeContents(requireValue(label.lastChild))
 						const labelLeft = range.getBoundingClientRect().left
 						const plain = group.appendChild(document.createElement('a'))
-						// A stock item with text only starts its text under the label's glyph.
+						// A stock item with text only starts its text at the label's text.
 						plain.className = 'dropdown-item'
 						plain.setAttribute('role', 'option')
 						plain.textContent = 'Plain option'
@@ -4259,9 +4249,9 @@ describe('Go to', () => {
 					}
 				}
 				await pressKeys('{Escape}')
-				// Control: a text-only stock item starts left of the label's text, so the setback can fail.
+				// Control: a text-only stock item starts at the label's text, so the step can read zero.
 				expect(controls).toHaveLength(1)
-				expect(requireValue(controls[0])).toBeLessThan(0)
+				expect(requireValue(controls[0])).toBeCloseTo(0, 0)
 				const [opened, again] = phases
 				// Every destination the Contents lists reads on the first open, and the Recent copy joins on
 				// the next.
@@ -4270,15 +4260,14 @@ describe('Go to', () => {
 				expect(requireValue(again).recent).toBe(1)
 				expect(requireValue(again).options).toBe(requireValue(opened).options + 1)
 				for (const reading of phases) {
-					// An option's glyph starts at its label's text, and its text sits at least four spacer steps
-					// further in, so every group indents as a tree does.
-					expect(Math.min(...reading.glyphs)).toBeGreaterThanOrEqual(-0.5)
-					expect(Math.max(...reading.glyphs)).toBeLessThanOrEqual(0.5)
-					expect(Math.min(...reading.texts)).toBeGreaterThanOrEqual(4 * step)
-					expect(Math.min(...reading.indents)).toBeGreaterThanOrEqual(4 * step)
+					// Every option's text starts one nested step in from its label's text, as the grouped
+					// Combobox sets its options, and neither the labels nor the options hold a glyph.
+					expect(Math.min(...reading.steps)).toBeGreaterThanOrEqual(step - 0.5)
+					expect(Math.max(...reading.steps)).toBeLessThanOrEqual(step + 0.5)
+					expect(reading.glyphs).toBe(0)
 				}
 				console.info(
-					`go-to rows at ${width}: height ${Math.min(...phases.flatMap((reading) => reading.heights))}, indent ${Math.min(...phases.flatMap((reading) => reading.indents))}, slot ${Math.min(...phases.flatMap((reading) => reading.slots))}`,
+					`go-to rows at ${width}: height ${Math.min(...phases.flatMap((reading) => reading.heights))}, step ${Math.min(...phases.flatMap((reading) => reading.steps))}`,
 				)
 			} finally {
 				showcase.destroy()
