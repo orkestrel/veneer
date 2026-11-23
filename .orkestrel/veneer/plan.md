@@ -93,7 +93,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 
   Record each unmeasured wall at its first run, and re-derive the estimates after it.
 - **Adoption of scaffold 0.0.145 (2026-11-22, `4a02290`).** Every `@orkestrel` range sits at that day's registry latest, with the two hand-held `optimizeDeps` rows kept for scaffold ROADMAP 185. `vitest` and `@vitest/browser-playwright` stay at `^5.1.0` until their raise to `^5.1.1`, which `scaffold repair` asks for, lands as its own change. The gates passed on the adopted tree, `test:app` 1,312 of 1,312.
-- **Pause (2026-11-22, the user).** "once you are done with that and settled, pause there, other sessions are running that have priority." Veneer starts no unit, lane ticket, or consultation until the user resumes it.
+- **Pause and resume (2026-11-22, the user).** The pause ruling: "once you are done with that and settled, pause there, other sessions are running that have priority." The resume, relayed the same day by the taverna Orchestrator: "Once agent is done, let's pause work on learn since we're at a good stopping point since we finished item 3, I don't want it to keep going right now. I want us to work on brokerage mainly and veneer." Veneer resumes in the order of the Next line. Until the taverna Orchestrator reports that the agent session's scoring chain has released the host lane, Veneer queues no heavy ticket, and does only light work: merges, source edits, and owned-file checks. Brokerage builds on guide § Browser entry, § Listbox, and § Autocomplete field, so a Veneer change that alters those contracts is reported to the taverna Orchestrator first.
 
 | Unit | Branch and head | State | Next |
 | --- | --- | --- | --- |
@@ -103,7 +103,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 | U6 (gap 71 resolver, commands, keys) | not started | Brief written at `b4bcad3` | Rewrite the brief to the scaffold 0.0.145 template, then dispatch after U5 and `error-shape` merge |
 | U7 (gap 71 Drag seam, pointer path, grid refusal) | not started | No brief; scope in `.orkestrel/veneer/designs/s12.md` § Gap 71 | Dispatch after U4 and U6 merge |
 
-- Next: hold until the user resumes Veneer. At resume, in this order:
+- Next: light work now, heavy tickets after the lane release, in this order:
   - raise `vitest` and `@vitest/browser-playwright` to `^5.1.1` as their own change, with the format, lint, and conformance gates;
   - fold `no-style-specimens` and U5 onto `4a02290` and run one gate over both, then rebuild `showcase/browser.html`;
   - build `error-shape` from main after that fold: `VeneerError` (`src/core/errors.ts`) and the app's `PreferenceError` (`app/browser/errors.ts`) take their message first, then one options object carrying `code` and `context` (scaffold `.claude/rules/patterns.md` § Options at `394aa6956`), every call site with them;
