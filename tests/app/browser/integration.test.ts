@@ -4779,9 +4779,10 @@ describe('showcase journeys', () => {
 			const order =
 				'At sea(1), Watch rota(2), Departure(1), Crew briefing(2), Cargo checks(2), Arrival(1)'
 			const sentence = 'Moved At sea to the top level, position 1 of 3, with 1 nested item'
-			// A click on a parent row toggles it, so the leaf above At sea takes focus and Down reaches it.
-			await clickAccessible('treeitem', 'Cargo checks')
-			await pressKeys('{ArrowDown}')
+			// The outline's one tab stop is Departure, and a click on a parent row toggles it, so Right
+			// opens it again and Down walks its two sections to At sea.
+			await clickAccessible('treeitem', 'Departure')
+			await pressKeys('{ArrowRight}{ArrowDown}{ArrowDown}{ArrowDown}')
 			const moved = page.getByRole('treeitem', { name: 'At sea', exact: true }).element()
 			expect(document.activeElement).toBe(moved)
 			await pressKeys('{Alt>}{ArrowUp}{/Alt}')
