@@ -129,7 +129,8 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - Done on 2026-11-23: the tags-journey fix (`5b01de45`) and `idea446-diagnose` (`1e13b5ff`, closing idea 446) were pushed with a light showcase rebuild (`b097889d`).
 - Done on 2026-11-23: `refresh-2` on brokerage's go refreshed the registry (1,292 entries) and the frames of `tree`, `sortable-list`, `meters`, `reference:search-selection`, and `clipboard-copy`, and every frame of the five sitting sections reads current.
 - Done on 2026-11-23: `digest-3` wrote the evidence, and the `planner` ruled S12 batch C (the `sittings-d` ruling) and the S13 Build batch (the `sittings-e` ruling) in parallel. Every section was accepted with changes; gaps 36, 73, 86, and 87 closed DONE and gap 72 under D4.
-- Next: the three fix units above; then one registry refresh for their six new states and the Orchestrator's frame check against each criterion; then one batched merge gate in pieces, on brokerage's order.
+- Done on 2026-11-23: `s13-reference`, `batch-c-fixes`, and `combobox-contract` merged, and one batched gate in three pieces passed over them (`npm test`; `test:app` 1,329 of 1,329, the Placeholders reading green; `test:distribution` 45), with the tree pushed and its showcase (`59128c8d`).
+- Next: `refresh-3` registers the five new states and recaptures `tree`, `sortable-list`, `suggestion-lists`, and `combobox`; then the Orchestrator checks each new frame against its sitting criterion, closing gaps 44 and 71, and confirms the `combobox` frames read as at the sitting; then S14's closing pass.
 
 ## Open decisions
 
