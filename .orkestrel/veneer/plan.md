@@ -107,11 +107,11 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - The project-wide runs (`test:src:browser`, `npm test`, `test:app`) run once per batch of units, at the merge gate.
   - A capture runs only the owners a change touches; the registry refreshes only when declarations change, once per batch.
   - A failing file reruns alone as a light ticket, never as a project rerun.
+- **Three-session lane protocol (2026-11-23, the user, relayed by the brokerage Orchestrator).** Brokerage, Veneer, and Agent fit their work together and keep it light, with priority in that order. Light single-file tickets go anytime. A heavy ticket of 10 minutes or less goes with one line when no other session's heavy waits. Anything longer splits into focused pieces of 10 to 15 minutes, and a full suite runs once, at a merge gate. Each session sends the brokerage Orchestrator its next few hours of lane work, and brokerage reconciles one order. During the Agent session's arm F, Veneer runs light tickets only.
 - **Claims, bar, stops, and trigger owners (2026-11-22, the `planner`, `be59b59f`).** The `planner` ruled them in the user's stead under the delegation of 2026-11-16. § Claims and release bar, § Stops, and § Deferred triggers hold them.
 
 | Unit | Branch and head | State | Next |
 | --- | --- | --- | --- |
-| `s13-tagger` (`opus`, medium, types first, one review) | its own worktree, cut from `88df6cda` | The `planner` ruled phase 1's shape on 2026-11-23, accepting it with Combobox's label match routed through the new helper, and gap 87's mechanism under seven conditions for its prototype run (ledger, idea 447) | The prototype run, then phase 2, its batched ticket, and a review on Sonnet; Build batch, with `combobox` |
 
 - Done on 2026-11-22 after the resume: U5 and `no-style-specimens` merged (`4bf1c44`, `c5e6fbb`); `vitest` and `@vitest/browser-playwright` raised to `^5.1.1` (`1d4a6bcc`); `error-shape` merged (`d1d38671`); one gate over that tree passed (`test:app` 1,313 of 1,313, `test:distribution` 45).
 - Done the same night: U4 merged after its fix round and a fresh re-audit ruled ACCEPT (`1285fbcf`); `i1-proof` and `reuse` merged (`c90721ef`); one batched gate passed (`test:app` 1,315 of 1,315, `test:distribution` 45; showcase `f705dc41`).
@@ -119,7 +119,8 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - Done on 2026-11-22 and 2026-11-23: U6 merged (`581e80e0`, with the Events rows in `aa09ed5c`); `s13-listbox` merged after a fresh re-audit ruled ACCEPT (`91cb988f`); `wave2-fixes` merged (`230e954d`), closing gaps 80 and 76a DONE. One batched gate over that tree passed, with one Placeholders reading that passed alone (idea 446).
 - Done on 2026-11-23: `meter-fill` merged after its closure check (`88df6cda`); `copier-failure` merged after its review, fix rounds, fresh re-audit, and closure check (`b5512c77`), its unavailable case passing in all four variants on main. Both push with the next batched gate. U7 merged after its fix round, a fresh re-audit, a clean project run, and a specimen-case fix (`49016f95`, guide table `0445830f`).
 - Done on 2026-11-23: one batched gate over `meter-fill`, `copier-failure`, and U7 passed, with one Placeholders reading that passed alone (idea 446), and the tree was pushed with its showcase.
-- Next: `s13-tagger`'s re-audit and merge, with `idea446`, in the following gate; then the second refresh, then sitting batch C (`sortable-list`, `tree`) and the S13 Build batch (`suggestion-lists`, `combobox`, `command-palette`).
+- Done on 2026-11-23: `s13-tagger` merged after its review, fix round, fresh re-audit, and closure check (`ac7eda1c`, guide table `b7684aae`), and `idea446` merged (`32a4b9b8`); their gate passed with the one Placeholders reading, now known to be deterministic (idea 446), and the tree was pushed with its showcase.
+- Next: the second refresh, in pieces of about 11 minutes under brokerage's order, before arm F; then sitting batch C (`sortable-list`, `tree`) and the S13 Build batch (`suggestion-lists`, `combobox`, `command-palette`).
 
 ## Open decisions
 
