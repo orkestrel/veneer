@@ -118,8 +118,11 @@ const FORM_ACTIONS: readonly string[] = Object.freeze([
 	'Reset dispatch preferences',
 ])
 
+// The pack is remembered apart from the color mode, and the browser project shares one page across
+// cases, so a case that ends under One Half would open every later case under it.
 afterEach(() => {
 	destroyShowcase()
+	localStorage.removeItem(PACK_STORAGE)
 	history.replaceState(null, '', `${location.pathname}${location.search}`)
 })
 
@@ -560,10 +563,6 @@ describe('reference design', () => {
 })
 
 describe('Customize', () => {
-	// The pack is remembered apart from the color mode, so a case that ends under One Half would open
-	// the next case under it.
-	afterEach(() => localStorage.removeItem(PACK_STORAGE))
-
 	it('catalogs every Veneer token with its rule, default, and resolved value, and follows the pack', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Tokens')
