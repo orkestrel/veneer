@@ -1921,7 +1921,8 @@ describe('Bootstrap input projection', () => {
 			if (typeof wrapper !== 'function') throw new TypeError('Bootstrap kept no offset function')
 			Reflect.apply(wrapper, undefined, [{}])
 			const fallback = resolveDropdownOptions({}).position?.offset?.distance
-			const distance = resolveDropdownOptions({ offset: refused.handler }).position?.offset?.distance
+			const distance = resolveDropdownOptions({ offset: refused.handler }).position?.offset
+				?.distance
 			expect(fallback).toBe(2)
 			expect(
 				ledger.compare(
@@ -1945,7 +1946,9 @@ describe('Bootstrap input projection', () => {
 									path: 'tip',
 									property: 'input-callbacks',
 									value:
-										refused.count === 0 && distance === fallback ? 'Default leaf' : String(distance),
+										refused.count === 0 && distance === fallback
+											? 'Default leaf'
+											: String(distance),
 								},
 							],
 						},

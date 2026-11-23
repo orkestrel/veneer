@@ -2233,9 +2233,12 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 						carousels.flatMap((carousel) =>
 							['prev', 'next'].map((side) => {
 								const control = requireValue(carousel.querySelector(`.carousel-control-${side}`))
-								const icon = requireValue(control.querySelector(`.carousel-control-${side}-icon`))
-								const slide = requireValue(carousel.querySelector('.carousel-item.active .ratio > div'))
-								const ink = readStyle(icon, 'filter') === 'none' ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)'
+								const slide = requireValue(
+									carousel.querySelector('.carousel-item.active .ratio > div'),
+								)
+								// Bootstrap sets the mode's filter on the control, which inverts the white chevron.
+								const ink =
+									readStyle(control, 'filter') === 'none' ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)'
 								return readColorContrast(slide, ink, { opacity: readOpacityChain(control) })
 							}),
 						),
@@ -2243,7 +2246,8 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 				}
 				const [scoped, planted] = readings
 				expect(requireValue(scoped), `${mode} ${width}`).toHaveLength(4)
-				for (const ratio of requireValue(scoped)) expect(ratio, `${mode} ${width}`).toBeGreaterThanOrEqual(3)
+				for (const ratio of requireValue(scoped))
+					expect(ratio, `${mode} ${width}`).toBeGreaterThanOrEqual(3)
 				for (const ratio of requireValue(planted)) expect(ratio, `${mode} ${width}`).toBeLessThan(3)
 			} finally {
 				await page.viewport(VIEWPORT.width, VIEWPORT.height)
@@ -2294,7 +2298,9 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 			'08:30 UTC',
 			'14:00 UTC',
 		])
-		const current = stamps.filter((stamp) => stamp.parentElement?.hasAttribute('aria-current') === true)
+		const current = stamps.filter(
+			(stamp) => stamp.parentElement?.hasAttribute('aria-current') === true,
+		)
 		expect(current.map((stamp) => stamp.innerText)).toStrictEqual([
 			'Oct 14, 2026, 11:00 UTC',
 			'14:00 UTC',
@@ -2333,7 +2339,9 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 				const lists = [...figure.querySelectorAll<HTMLElement>('ol.timeline')]
 				expect(lists.map(readName)).toStrictEqual(['Oct 14, 2026', 'Oct 15, 2026'])
 				expect(
-					lists.map((list) => [...list.querySelectorAll<HTMLElement>('p')].map((stamp) => stamp.innerText)),
+					lists.map((list) =>
+						[...list.querySelectorAll<HTMLElement>('p')].map((stamp) => stamp.innerText),
+					),
 				).toStrictEqual([
 					['09:00 UTC', '10:00 UTC'],
 					['08:30 UTC', '14:00 UTC'],
@@ -2341,7 +2349,13 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 				// The one current row sits last, in the later day.
 				const row = requireValue(requireValue(lists[1]).lastElementChild)
 				expect([...figure.querySelectorAll('[aria-current]')]).toStrictEqual([row])
-				const properties = ['color', 'background-color', 'border-top-color', 'font-weight', 'z-index']
+				const properties = [
+					'color',
+					'background-color',
+					'border-top-color',
+					'font-weight',
+					'z-index',
+				]
 				const current = [
 					...properties.map((property) => readStyle(row, property)),
 					readStyle(row, 'background-color', '::before'),
