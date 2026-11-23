@@ -30,6 +30,7 @@ import {
 	VeneerRegistry,
 	createVeneerDrag,
 	createVeneerDragPlugin,
+	createVeneerTreePlugin,
 	createVeneer,
 	readDragKeys,
 } from '@src/browser'
@@ -2648,13 +2649,17 @@ it('destroys a 20000-controller ownership chain built through public crossings w
 	const registry = new VeneerRegistry(document)
 	const context = registry.context(createVeneerDragPlugin())
 	const owned = createRecorder<readonly [VeneerDragInterface]>()
-	const drag = new VeneerDrag(first, {
-		...context,
-		own: (component) => {
-			context.own(component)
-			owned.handler(component)
+	const drag = new VeneerDrag(
+		first,
+		{
+			...context,
+			own: (component) => {
+				context.own(component)
+				owned.handler(component)
+			},
 		},
-	})
+		registry.context(createVeneerTreePlugin()),
+	)
 	const started = performance.now()
 	try {
 		for (const [index, host] of hosts.entries()) {
@@ -2709,18 +2714,22 @@ it('destroys every constructed drag peer after a peer release throws and release
 	const owned = createRecorder<readonly [VeneerDragInterface]>()
 	const releases = createRecorder<readonly [HTMLElement]>()
 	const failure = new Error('Peer release failed')
-	const drag = new VeneerDrag(source, {
-		...context,
-		own: (component) => {
-			context.own(component)
-			owned.handler(component)
+	const drag = new VeneerDrag(
+		source,
+		{
+			...context,
+			own: (component) => {
+				context.own(component)
+				owned.handler(component)
+			},
+			release: (component) => {
+				releases.handler(component.element)
+				context.release(component)
+				if (component.element === target) throw failure
+			},
 		},
-		release: (component) => {
-			releases.handler(component.element)
-			context.release(component)
-			if (component.element === target) throw failure
-		},
-	})
+		registry.context(createVeneerTreePlugin()),
+	)
 	source.addEventListener('click', (event) => drag.receive(event, item))
 	try {
 		await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
@@ -2750,21 +2759,25 @@ it('releases a plain-context creator after destroying every constructed peer', a
 	const context = registry.context(plugin)
 	const owned = createRecorder<readonly [VeneerDragInterface]>()
 	const releases = createRecorder<readonly [readonly boolean[], number]>()
-	const drag = new VeneerDrag(source, {
-		...context,
-		own: (component) => {
-			context.own(component)
-			owned.handler(component)
+	const drag = new VeneerDrag(
+		source,
+		{
+			...context,
+			own: (component) => {
+				context.own(component)
+				owned.handler(component)
+			},
+			release: (component) => {
+				if (component.element === source)
+					releases.handler(
+						owned.calls.filter(([entry]) => entry !== component).map(([entry]) => entry.destroyed),
+						root.querySelectorAll('output').length,
+					)
+				context.release(component)
+			},
 		},
-		release: (component) => {
-			if (component.element === source)
-				releases.handler(
-					owned.calls.filter(([entry]) => entry !== component).map(([entry]) => entry.destroyed),
-					root.querySelectorAll('output').length,
-				)
-			context.release(component)
-		},
-	})
+		registry.context(createVeneerTreePlugin()),
+	)
 	source.addEventListener('click', (event) => drag.receive(event, item))
 	try {
 		await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
@@ -3584,14 +3597,19 @@ it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
 				host,
 				engines.createVeneerDragPlugin(),
 				(context, failure) =>
-					new engines.VeneerDrag(host, context, {
-						on: {
-							get start() {
-								if (failure) throw failure
-								return () => undefined
+					new engines.VeneerDrag(
+						host,
+						context,
+						new VeneerRegistry(document).context(createVeneerTreePlugin()),
+						{
+							on: {
+								get start() {
+									if (failure) throw failure
+									return () => undefined
+								},
 							},
 						},
-					}),
+					),
 				throwing,
 			)
 			expect(result).toEqual({

@@ -83,6 +83,7 @@ import {
 	destroyShowcase,
 	dispatchFilesDrop,
 	dispatchIntakeSelection,
+	dropTreeGrip,
 	enterShowcaseRegion,
 	hasBoxes,
 	readActiveMarks,
@@ -107,6 +108,7 @@ import {
 	readTheme,
 	readTokenRows,
 	readTreeLines,
+	releaseNativeDrag,
 	resolveSpecimen,
 } from '../../setupBrowser.js'
 
@@ -505,6 +507,52 @@ describe('reference design', () => {
 					figure.querySelectorAll('[style]').length,
 				]).toStrictEqual([false, 0])
 			} finally {
+				await page.viewport(VIEWPORT.width, VIEWPORT.height)
+			}
+		},
+	)
+
+	it.each([390, 1280])(
+		'moves a Tree voyage plan section by a real pointer drop on its grip at %s',
+		async (width) => {
+			await page.viewport(width, 844)
+			try {
+				await buildShowcase()
+				await enterShowcaseRegion('Tree')
+				const outline = page.getByRole('tree', { name: 'Voyage plan', exact: true }).element()
+				const figure = requireValue(outline.closest('figure'))
+				// The page scrolls smoothly, so an instant scroll puts the outline in view before the mouse
+				// reads where its grip and target row sit.
+				outline.scrollIntoView({ block: 'center', behavior: 'instant' })
+				const rows = Array.from(outline.children)
+				const arrival = requireValue(rows.find((row) => row.textContent.trim() === 'Arrival'))
+				const sea = requireValue(rows.find((row) => row.textContent.trim() === 'At sea'))
+				// The middle of the At sea branch row drops Arrival inside it as its last child.
+				await dropTreeGrip(
+					requireValue(arrival.querySelector('[draggable="true"]')),
+					sea,
+					sea.getBoundingClientRect().height / 2,
+				)
+				const output = requireValue(
+					figure.querySelector<HTMLOutputElement>('output[aria-label="Move status"]'),
+				)
+				await waitForCondition(
+					'the voyage plan reports the pointer move',
+					() => output.textContent === 'Moved Arrival into At sea, position 2 of 2',
+				)
+				expect(
+					Array.from(
+						outline.children,
+						(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
+					).join(', '),
+				).toBe(
+					'Departure(1), Crew briefing(2), Cargo checks(2), At sea(1), Watch rota(2), Arrival(2)',
+				)
+				expect(outline.querySelector('[data-vn-dragging], [data-vn-insert]')).toBeNull()
+				// The engines wrote no style attribute into the figure during the drag.
+				expect(figure.querySelectorAll('[style]').length).toBe(0)
+			} finally {
+				await releaseNativeDrag()
 				await page.viewport(VIEWPORT.width, VIEWPORT.height)
 			}
 		},

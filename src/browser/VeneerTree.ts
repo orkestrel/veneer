@@ -1,6 +1,7 @@
 import type {
 	ComponentContext,
 	EngineProjection,
+	VeneerDragInterface,
 	VeneerTreeCommand,
 	VeneerTreeDescribeHandler,
 	VeneerTreeEntry,
@@ -25,6 +26,7 @@ import {
 	isVisible,
 	placeNode,
 	projectEngineProperty,
+	readDragMarkup,
 	readTreeEntries,
 	resolveTreeMove,
 	restoreEngineProperties,
@@ -42,6 +44,8 @@ export class VeneerTree implements VeneerTreeInterface {
 	])
 	#element: HTMLElement
 	#context: ComponentContext<VeneerTreeInterface>
+	// Finds the live Drag on this host, whose layout and command availability reorder mode reads.
+	#drags: ComponentContext<VeneerDragInterface>
 	#lifetime = new AbortController()
 	#projections: readonly EngineProjection[] = []
 	#entries: readonly VeneerTreeEntry[] = []
@@ -70,12 +74,15 @@ export class VeneerTree implements VeneerTreeInterface {
 	 * Adopts direct tree rows and binds navigation without selecting a row.
 	 * @param element - Named role=tree host containing flat role=treeitem rows.
 	 * @param context - Component registry ownership.
+	 * @param drags - Drag lookup from the originating registry, read for the host's Drag in reorder mode.
 	 * @param options - Event hooks, the filter matcher, and structural reorder.
 	 * @throws Thrown for invalid hierarchy or a reorder depth that is not a positive integer; partial projections are restored.
+	 * @throws Thrown in reorder mode when the host's live Drag, or for a host with none its markup, sets the grid layout: VeneerError with code TREE_LAYOUT.
 	 */
 	constructor(
 		element: HTMLElement,
 		context: ComponentContext<VeneerTreeInterface>,
+		drags: ComponentContext<VeneerDragInterface>,
 		options: VeneerTreeOptions = {},
 	) {
 		if (element.getAttribute('role') !== 'tree')
@@ -90,14 +97,33 @@ export class VeneerTree implements VeneerTreeInterface {
 			throw new VeneerError('The reorder depth must be a positive integer level', {
 				code: 'TREE_LEVEL',
 			})
+		// A grid's slots wrap across rows and carry no level, so a structural host refuses one; a Drag
+		// built later refuses a grid layout on this host itself.
+		if (
+			resolved.reorder !== undefined &&
+			(drags.component(element)?.layout ?? readDragMarkup(element).layout) === 'grid'
+		)
+			throw new VeneerError('A tree that reorders its branches refuses a grid layout on its host', {
+				code: 'TREE_LAYOUT',
+			})
 		this.#element = element
 		this.#context = context
+		this.#drags = drags
 		this.#match = resolved.match
 		this.#reorder = resolved.reorder
 		this.#describe = resolved.reorder?.describe ?? describeTreeMove
 		try {
 			context.own(this)
 			this.#unbind = bindEventMap(element, VENEER_TREE_EVENTS, resolved.on)
+			// The marker states the reorder mode while this Tree lasts, so the host's Drag takes the
+			// structural pointer path for exactly a reorder-mode tree.
+			this.#set(
+				element,
+				ATTRIBUTE_NAMES.veneer.tree.reorder,
+				this.#reorder === undefined ? null : '',
+			)
+			// A Drag built first recomputes, so its command availability stands down for this Tree.
+			if (this.#reorder !== undefined) this.#drags.component(element)?.refresh()
 			this.refresh()
 			if (this.#reorder !== undefined) {
 				const output = element.ownerDocument.createElement('output')
@@ -414,6 +440,8 @@ export class VeneerTree implements VeneerTreeInterface {
 		this.#origin = undefined
 		this.#query = ''
 		this.#context.release(this)
+		// The host's Drag takes its own command availability back once this Tree stops reordering.
+		if (this.#reorder !== undefined) attempt(() => this.#drags.component(this.#element)?.refresh())
 	}
 
 	#set(node: HTMLElement, name: string, value: string | null): void {
@@ -585,6 +613,19 @@ export class VeneerTree implements VeneerTreeInterface {
 		if (step !== undefined && isBrowserElement(node) && isBrowserElement(command)) {
 			event.preventDefault()
 			this.#commit(node, step, 'command', command)
+			return
+		}
+		// A drag grip inside a reorder-mode row neither toggles the row nor follows its link.
+		const grip = isRealmElement(target) ? target.closest('[draggable="true"]') : null
+		if (
+			this.#reorder !== undefined &&
+			isBrowserElement(node) &&
+			node.parentElement === this.#element &&
+			grip !== null &&
+			grip !== node &&
+			node.contains(grip)
+		) {
+			event.preventDefault()
 			return
 		}
 		if (!isBrowserElement(node) || !this.#available(node)) return

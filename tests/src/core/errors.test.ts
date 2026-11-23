@@ -73,6 +73,7 @@ describe('VeneerError', () => {
 			'TREE_ANATOMY',
 			'TREE_LEVEL',
 			'TREE_CHILDREN',
+			'TREE_LAYOUT',
 			'FORM_HOST',
 			'FORM_BINDING',
 			'FORM_DOCUMENT',

@@ -11,13 +11,16 @@ import type {
 	VeneerDragOutcome,
 	VeneerDragDescribeHandler,
 	VeneerDragLayout,
+	VeneerTreeInterface,
+	VeneerTreePlacement,
 } from './types.js'
 import { attempt, isInstance } from '@orkestrel/contract'
-import { ATTRIBUTE_NAMES } from '@src/core'
+import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { bindEventMap, emitEngineEvent, describeDragMove, executeCleanup } from './helpers.js'
 import { VENEER_DRAG_DEFAULTS, VENEER_DRAG_EVENTS, VENEER_DRAG_SLOP } from './constants.js'
 import { computeScroll, findSlot, readDragKeys, isDisabled, placeNode } from './helpers.js'
 import { findGridSlot, findGridStep, readDragMarkup } from './helpers.js'
+import { computeTreeBranch, findTreeSlot, isVisible, readTreeEntries } from './helpers.js'
 import {
 	isBrowserButton,
 	isBrowserElement,
@@ -44,6 +47,8 @@ export class VeneerDrag implements VeneerDragInterface {
 	])
 	#element: HTMLElement
 	#context: ComponentContext<VeneerDragInterface>
+	// Finds the live Tree on a host; a structural host's Tree owns its branch moves.
+	#trees: ComponentContext<VeneerTreeInterface>
 	#commit: VeneerDragCommitHandler | undefined
 	#selection: VeneerDragSelectionHandler | undefined
 	#session: VeneerDragSession | undefined
@@ -57,6 +62,8 @@ export class VeneerDrag implements VeneerDragInterface {
 				readonly sourceKeys: readonly string[] | undefined
 				readonly targetKeys: readonly string[] | undefined
 				readonly to: number
+				// The host's Tree settled a structural move: it made the focus decision and announced it.
+				readonly structural: boolean
 		  }
 		| undefined
 	#mutating = false
@@ -87,11 +94,14 @@ export class VeneerDrag implements VeneerDragInterface {
 	 * Registers a list and places its owned polite position output after it.
 	 * @param element - List whose direct children are sortable items.
 	 * @param context - Registry ownership for this component kind.
+	 * @param trees - Tree lookup from the originating registry, read for a host whose Tree reorders its branches.
 	 * @param options - Initial lifecycle hooks.
+	 * @throws Thrown when the resolved layout is `grid` on a host whose live Tree reorders its branches: VeneerError with code TREE_LAYOUT.
 	 */
 	constructor(
 		element: HTMLElement,
 		context: ComponentContext<VeneerDragInterface>,
+		trees: ComponentContext<VeneerTreeInterface>,
 		options: VeneerDragOptions = {},
 	) {
 		const resolved = Object.freeze({
@@ -101,12 +111,17 @@ export class VeneerDrag implements VeneerDragInterface {
 		})
 		this.#element = element
 		this.#context = context
+		this.#trees = trees
 		this.#commit = resolved.commit
 		this.#selection = resolved.selection
 		this.#describe = resolved.describe ?? describeDragMove
 		this.#availability = resolved.availability ?? false
 		this.#layout = resolved.layout === 'grid' ? 'grid' : 'linear'
 		this.#connected = element.isConnected
+		if (this.#layout === 'grid' && this.#tree())
+			throw new VeneerError('A tree that reorders its branches refuses a grid layout on its host', {
+				code: 'TREE_LAYOUT',
+			})
 		const label = this.#describe()
 		this.#output = element.ownerDocument.createElement('output')
 		context.own(this)
@@ -197,6 +212,11 @@ export class VeneerDrag implements VeneerDragInterface {
 	/** Recomputes each served command button's availability from the current population and selection. */
 	refresh(): void {
 		if (!this.#availability || this.destroyed) return
+		// The host's Tree serves the commands of a structural host, so their authored state returns.
+		if (this.#tree()) {
+			this.#revert()
+			return
+		}
 		const document = this.#element.ownerDocument
 		const record = VeneerDrag.#authored.get(document) ?? new WeakMap<HTMLButtonElement, boolean>()
 		VeneerDrag.#authored.set(document, record)
@@ -312,10 +332,15 @@ export class VeneerDrag implements VeneerDragInterface {
 
 	#resolve(anchor: HTMLElement): VeneerDragSession | undefined {
 		const children = Object.freeze(this.#children())
-		const resolved = attempt(() => this.#selection?.(this.#element) ?? [])
+		// A structural host grabs the anchor's whole branch, and its Tree owns the order alone.
+		const structural = this.#tree() !== undefined
+		const resolved = attempt(() =>
+			structural ? this.#branch(anchor) : (this.#selection?.(this.#element) ?? []),
+		)
 		if (!resolved.success) return undefined
 		const selected = resolved.value
 		if (
+			(structural && (this.#commit || !selected.includes(anchor))) ||
 			anchor.parentElement !== this.#element ||
 			anchor.getAttribute('aria-disabled') === 'true' ||
 			new Set(selected).size !== selected.length ||
@@ -343,6 +368,60 @@ export class VeneerDrag implements VeneerDragInterface {
 			keys: keys ? Object.freeze([...keys]) : undefined,
 			focus: this.#element.ownerDocument.activeElement,
 		})
+	}
+
+	// The structural policy is a live Tree on this host in reorder mode, which marks its host while it
+	// lasts; each use looks it up, so either engine may be constructed first.
+	#tree(): VeneerTreeInterface | undefined {
+		return this.#element.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.reorder)
+			? this.#trees.component(this.#element)
+			: undefined
+	}
+
+	// The anchor's branch is the anchor and every following row with a greater level; a host whose
+	// children are not exactly its valid tree rows has none.
+	#branch(anchor: HTMLElement): readonly HTMLElement[] {
+		const rows = readTreeEntries(this.#element)
+		const index = rows.findIndex((row) => row.node === anchor)
+		if (index === -1 || rows.length !== this.#element.children.length) return []
+		return rows.slice(index, computeTreeBranch(rows, index)).map((row) => row.node)
+	}
+
+	// The structural slot: the drop the pointer names among the shown rows outside the branch, kept
+	// only when the Tree would accept it, with the row that takes the cue.
+	#place(
+		tree: VeneerTreeInterface,
+		session: VeneerDragSession,
+		point: { readonly x: number; readonly y: number },
+	):
+		| (VeneerDragSlotResult & {
+				readonly placement: VeneerTreePlacement
+				readonly cue: Element | undefined
+		  })
+		| undefined {
+		const entries = attempt(() => readTreeEntries(this.#element))
+		if (!entries.success) return undefined
+		const rows = entries.value
+		const slot = findTreeSlot({
+			rows: rows.map(({ node, level }, at) => ({
+				level,
+				branch:
+					(rows[at + 1]?.level ?? 0) > level ||
+					node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.container) ||
+					node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.lazy),
+				box: node.hidden || !isVisible(node) ? undefined : node.getBoundingClientRect(),
+			})),
+			source: rows.findIndex((row) => row.node === session.anchor),
+			point,
+		})
+		if (!slot) return undefined
+		const placement = Object.freeze({
+			parent: slot.parent === undefined ? undefined : rows[slot.parent]?.node,
+			before: slot.before === undefined ? undefined : rows[slot.before]?.node,
+		})
+		return tree.can(session.anchor, placement)
+			? { index: slot.index, edge: slot.edge, placement, cue: rows[slot.cue]?.node }
+			: undefined
 	}
 
 	#fresh(session: VeneerDragSession): boolean {
@@ -427,7 +506,7 @@ export class VeneerDrag implements VeneerDragInterface {
 
 	#construct(host: HTMLElement): VeneerDrag | undefined {
 		if (this.destroyed) return undefined
-		const peer = new VeneerDrag(host, this.#context, {
+		const peer = new VeneerDrag(host, this.#context, this.#trees, {
 			...(this.#selection ? { selection: this.#selection } : {}),
 			...(this.#availability ? { availability: true } : {}),
 			describe: this.#describe,
@@ -599,7 +678,9 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#complete(this, () => {
 			const target = item ? this.#under(event, item) : undefined
 			const slot = item && target ? target.#slot(event, item) : undefined
-			return item && target && slot ? target.#relocate(item, slot.index, 'pointer', this) : false
+			return item && target && slot
+				? target.#relocate(item, slot.index, 'pointer', this, slot.placement)
+				: false
 		})
 	}
 
@@ -615,9 +696,12 @@ export class VeneerDrag implements VeneerDragInterface {
 		)
 			return undefined
 		if (host === this.#element) return this
+		// A structural host's branches stay in their tree.
+		if (this.#tree()) return undefined
 		const group = this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host)
 		if (!group || host.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host) !== group) return undefined
-		return this.#peer(host)
+		const peer = this.#peer(host)
+		return peer && peer.#tree() ? undefined : peer
 	}
 
 	#leave(): void {
@@ -730,6 +814,8 @@ export class VeneerDrag implements VeneerDragInterface {
 		const item = owner && owner.#item
 		if (!owner || !item || owner.#session?.members.some((member) => member.contains(this.#element)))
 			return
+		// No item crosses into or out of a structural host.
+		if (owner !== this && (owner.#tree() || this.#tree())) return
 		if (event.type === 'dragleave') {
 			if (!isRealmNode(event.relatedTarget) || !this.#element.contains(event.relatedTarget)) {
 				this.#clearIndicator()
@@ -739,7 +825,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			event.preventDefault()
 			this.#complete(owner, () => {
 				const slot = this.#slot(event, item)
-				return slot ? this.#relocate(item, slot.index, 'pointer', owner) : false
+				return slot ? this.#relocate(item, slot.index, 'pointer', owner, slot.placement) : false
 			})
 		} else if (event.type === 'dragenter' || event.type === 'dragover') {
 			event.preventDefault()
@@ -750,11 +836,24 @@ export class VeneerDrag implements VeneerDragInterface {
 		}
 	}
 
-	#slot(event: MouseEvent, item: HTMLElement): VeneerDragSlotResult | undefined {
+	#slot(
+		event: MouseEvent,
+		item: HTMLElement,
+	):
+		| (VeneerDragSlotResult & {
+				readonly placement?: VeneerTreePlacement
+				readonly cue?: Element | undefined
+		  })
+		| undefined {
 		const children = this.#children()
 		const owner = this.#session ? this : (this.#visitor ?? this.#owner())
 		const session = owner && owner.#session
 		if (!owner || !session || !owner.#fresh(session)) return undefined
+		const tree = this.#tree()
+		if (tree)
+			return owner === this && item === session.anchor
+				? this.#place(tree, session, { x: event.clientX, y: event.clientY })
+				: undefined
 		// Every call measures, so a gesture that outlives a resize slots by the new geometry.
 		const geometry = {
 			boxes: children.map((child) => child.getBoundingClientRect()),
@@ -790,9 +889,11 @@ export class VeneerDrag implements VeneerDragInterface {
 		// line stays in the row under the pointer.
 		const adjacent = !slot
 			? undefined
-			: this.#layout === 'grid'
-				? remaining[slot.edge === (this.#rtl() ? 'right' : 'left') ? slot.index : slot.index - 1]
-				: (remaining[slot.index] ?? remaining.at(-1))
+			: 'cue' in slot
+				? slot.cue
+				: this.#layout === 'grid'
+					? remaining[slot.edge === (this.#rtl() ? 'right' : 'left') ? slot.index : slot.index - 1]
+					: (remaining[slot.index] ?? remaining.at(-1))
 		if (!slot || !adjacent) {
 			this.#clearIndicator()
 			return
@@ -808,7 +909,9 @@ export class VeneerDrag implements VeneerDragInterface {
 	}
 
 	#command(event: MouseEvent, item: HTMLElement): void {
-		if (item.getAttribute('aria-disabled') === 'true' || this.#item || this.#touch) return
+		// The host's Tree serves every command of a structural host.
+		if (item.getAttribute('aria-disabled') === 'true' || this.#item || this.#touch || this.#tree())
+			return
 		const button = isRealmElement(event.target)
 			? event.target.closest('button[command][commandfor]')
 			: null
@@ -824,6 +927,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			this.end()
 			return
 		}
+		// The host's Tree serves every Alt chord of a structural host, so one chord never moves twice.
 		if (
 			item.getAttribute('aria-disabled') === 'true' ||
 			!event.altKey ||
@@ -832,7 +936,8 @@ export class VeneerDrag implements VeneerDragInterface {
 			event.shiftKey ||
 			event.isComposing ||
 			this.#item ||
-			this.#touch
+			this.#touch ||
+			this.#tree()
 		)
 			return
 		const target = event.target
@@ -897,7 +1002,8 @@ export class VeneerDrag implements VeneerDragInterface {
 
 	// One resolver serves execution and availability, so a command reads available exactly when its
 	// step would admit a session. A prediction reads the selection handler, constructs no peer, never
-	// calls `commit`, and emits nothing; a listener or the commit callback can still refuse the step.
+	// calls `commit`, and emits nothing; a listener, the commit callback, or a next host whose Tree
+	// reorders its branches can still refuse the step.
 	#propose(
 		session: VeneerDragSession,
 		command: string,
@@ -985,12 +1091,14 @@ export class VeneerDrag implements VeneerDragInterface {
 		if (!result.success) throw result.error
 	}
 
-	// Both controllers stay guarded until callbacks and DOM reactions unwind.
+	// Both controllers stay guarded until callbacks and DOM reactions unwind. A structural host moves
+	// only to a placement its Tree settles, which can change the level and keep the order.
 	#relocate(
 		item: HTMLElement,
 		to: number,
 		by: VeneerDragEventMap['move']['detail']['by'],
 		owner: VeneerDrag,
+		placement?: VeneerTreePlacement,
 	): boolean {
 		const session = owner.#session
 		if (
@@ -998,7 +1106,9 @@ export class VeneerDrag implements VeneerDragInterface {
 			item !== session.anchor ||
 			!owner.#fresh(session) ||
 			owner.#mutating ||
-			this.#mutating
+			this.#mutating ||
+			(placement !== undefined) !== (this.#tree() !== undefined) ||
+			(placement !== undefined && owner !== this)
 		)
 			return false
 		const children = Object.freeze(this.#children())
@@ -1007,7 +1117,11 @@ export class VeneerDrag implements VeneerDragInterface {
 		)
 		if (!Number.isInteger(to) || to < 0 || to > remaining.length) return false
 		const targetOrder = [...remaining.slice(0, to), ...session.members, ...remaining.slice(to)]
-		if (owner === this && children.every((child, index) => child === targetOrder[index]))
+		if (
+			owner === this &&
+			placement === undefined &&
+			children.every((child, index) => child === targetOrder[index])
+		)
 			return false
 		const sourceOrder =
 			owner === this
@@ -1055,6 +1169,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			sourceKeys: sourceKeyOrder,
 			targetKeys: targetKeyOrder,
 			to,
+			structural: placement !== undefined,
 		}
 		const result = attempt(() => {
 			if (
@@ -1076,6 +1191,10 @@ export class VeneerDrag implements VeneerDragInterface {
 				!this.#matches(children)
 			)
 				return false
+			// Tree's own transaction settles the branch: its cancelable `move`, the block move and level
+			// shift, its verification, its `change`, its focus decision, and its one sentence.
+			if (placement !== undefined)
+				return this.#tree()?.move(item, placement) === true && this.#matches(targetOrder)
 			const reference = remaining[to] ?? null
 			if (this.#commit && sourceKeys && targetKeys && keys && anchor) {
 				const currentKeys = readDragKeys(this.#element)
@@ -1253,7 +1372,8 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#finishing = true
 		try {
 			this.#release()
-			if (moved && session && !this.destroyed && !target.destroyed) {
+			const structural = destination?.structural === true
+			if (moved && session && !structural && !this.destroyed && !target.destroyed) {
 				target.#restore(session)
 				if (
 					!this.destroyed &&
@@ -1291,7 +1411,7 @@ export class VeneerDrag implements VeneerDragInterface {
 				: sourceOriginal && targetOriginal
 					? 'unchanged'
 					: 'interrupted'
-			if (accepted && session && destination) {
+			if (accepted && session && destination && !structural) {
 				const sentence = target.#describe({
 					count: session.members.length,
 					position: destination.to + 1,

@@ -64,6 +64,8 @@ import type {
 	VeneerTreeRefusal,
 	VeneerTreeResolution,
 	VeneerTreeRow,
+	VeneerTreeSlot,
+	VeneerTreeSlotInput,
 	VeneerCopierPaint,
 	VeneerHoldInterface,
 } from './types.js'
@@ -3153,4 +3155,72 @@ export function resolveTreeMove<T>(
 			total: joined.length,
 		}),
 	}
+}
+
+/**
+ * Finds where a pointer drops a dragged branch among a tree's shown rows, without reading the DOM.
+ * @param input - Every row's level, branch flag, and rectangle in preorder, the branch root's index, and the pointer.
+ * @returns The drop, or undefined for an out-of-range root, a pointer over the branch's own rows, or no shown row outside the branch.
+ * @remarks
+ * The pointer selects the first shown row outside the branch whose bottom lies below it, or the
+ * last such row. On a branch row, the top quarter drops before the row's branch, the bottom quarter
+ * after it, and the middle inside it as its last child; on any other row, the top half drops before
+ * and the bottom half after. The horizontal position never changes the level.
+ * @example
+ * findTreeSlot({
+ *   rows: [
+ *     { level: 1, branch: false, box: { top: 0, left: 0, width: 200, height: 40 } },
+ *     { level: 1, branch: false, box: { top: 40, left: 0, width: 200, height: 40 } },
+ *   ],
+ *   source: 0,
+ *   point: { x: 10, y: 75 },
+ * }) // { index: 1, parent: undefined, before: undefined, cue: 1, edge: 'bottom' }
+ */
+export function findTreeSlot(input: VeneerTreeSlotInput): VeneerTreeSlot | undefined {
+	const { rows, source, point } = input
+	if (!Number.isInteger(source) || source < 0 || source >= rows.length) return undefined
+	const end = computeTreeBranch(rows, source)
+	if (
+		rows
+			.slice(source, end)
+			.some(({ box }) => box !== undefined && point.y >= box.top && point.y < box.top + box.height)
+	)
+		return undefined
+	// Each row outside the branch keeps its input index.
+	const remaining = rows.flatMap((row, at) => (at < source || at >= end ? [{ ...row, at }] : []))
+	const shown = remaining.filter(({ box }) => box !== undefined && box.height > 0)
+	const target =
+		shown.find(({ box }) => box !== undefined && point.y < box.top + box.height) ?? shown.at(-1)
+	if (target?.box === undefined) return undefined
+	const position = remaining.indexOf(target)
+	const ratio = (point.y - target.box.top) / target.box.height
+	const zone = target.branch
+		? ratio < 0.25
+			? 'before'
+			: ratio > 0.75
+				? 'after'
+				: 'inside'
+		: ratio < 0.5
+			? 'before'
+			: 'after'
+	const parent = remaining.slice(0, position).findLast(({ level }) => level < target.level)?.at
+	if (zone === 'before')
+		return Object.freeze({
+			index: position,
+			parent,
+			before: target.at,
+			cue: target.at,
+			edge: 'top',
+		})
+	const index = computeTreeBranch(remaining, position)
+	const following = remaining[index]
+	return Object.freeze({
+		index,
+		parent: zone === 'inside' ? target.at : parent,
+		// A drop after the row takes its next sibling; a drop inside appends as the last child.
+		before: zone === 'after' && following?.level === target.level ? following.at : undefined,
+		// The last shown row before the insertion takes the edge, so an open branch marks its last row.
+		cue: shown.filter((row) => remaining.indexOf(row) < index).at(-1)?.at ?? target.at,
+		edge: 'bottom',
+	})
 }
