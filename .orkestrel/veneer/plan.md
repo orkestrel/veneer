@@ -117,7 +117,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 | --- | --- | --- | --- |
 | `batch-c-fixes` (small, `opus`) | merged `066a1e90` | closure check passed; gap 79 closed DONE; ideas 426 and 450 closed | frame check of `tree-reordered` (gap 71), `sortable-list-emptied`, and `tree-expanded` at 390 after the next registry refresh |
 | `s13-reference` (small, `builder`) | merged `40d49523` | closure check passed; gap 52 closed DONE | frame check of `suggestion-lists-large`, `combobox-grouped` (gap 44), and `combobox-refused` after the next registry refresh |
-| `combobox-contract` (medium, `opus`) | `t3/combobox-contract-research` from `0f1980c3` | phase 1 done; shape ruled, accepted with four changes | phase 2 after `s13-reference` merges (merge `main` first); review sequence |
+| `combobox-contract` (medium, `opus`) | merged `66409adf` | review ACCEPT with no finding at the bar, so no fix round or re-audit; closure check passed; gap 37b closed DONE | frame check that the `combobox` frames read as at the sitting, after the next registry refresh |
 
 - Done on 2026-11-22 after the resume: U5 and `no-style-specimens` merged (`4bf1c44`, `c5e6fbb`); `vitest` and `@vitest/browser-playwright` raised to `^5.1.1` (`1d4a6bcc`); `error-shape` merged (`d1d38671`); one gate over that tree passed (`test:app` 1,313 of 1,313, `test:distribution` 45).
 - Done the same night: U4 merged after its fix round and a fresh re-audit ruled ACCEPT (`1285fbcf`); `i1-proof` and `reuse` merged (`c90721ef`); one batched gate passed (`test:app` 1,315 of 1,315, `test:distribution` 45; showcase `f705dc41`).

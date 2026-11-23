@@ -4383,7 +4383,8 @@ writes the select and when the document clears, so a document fill and a form re
 input in either construction order, and discard text the person typed with its refusal. Leaving
 the input touches the field once, and focus that moves from the select to the input touches
 nothing. A form bound directly through `createFormBinding` passes the select and the input in
-`presentations` and refreshes the combobox from its own `write` hook. The
+`presentations`, refreshes the combobox from its own `write` hook, and refreshes it again when the
+document clears, since a reset to an unchanged answer writes nothing. The
 `shows a document fill and a reset to a changed answer in the input, %s`,
 `shows the label and clears the refusal on a reset to an unchanged answer, %s`,
 `touches the field once when focus leaves the input, %s`, and
