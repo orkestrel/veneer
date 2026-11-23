@@ -24,11 +24,14 @@ import {
 	createVeneerPalettePlugin,
 	createVeneer,
 	buildPlugin,
+	describeListboxCount,
 } from '@src/browser'
+import { HIGHLIGHT_NAMES } from '@src/core'
 import { userEvent } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
 	COMPONENT_WAIT,
+	readHighlightText,
 	readListboxOptions,
 	renderPaletteFixture,
 	recordWindowErrors,
@@ -715,6 +718,152 @@ describe('Palette', () => {
 		}
 	})
 
+	it('hides the Recent group in place while the query is nonblank, keeps its copies, and counts, paints, traverses, and commits the source alone', async () => {
+		const fixture = renderPaletteFixture()
+		const original = location.href
+		const selects = createRecorder<readonly [VeneerPaletteEventMap['select']]>()
+		const palette = createVeneerPalette(fixture.host, { on: { select: selects.handler } })
+		const recent = requireValue(fixture.recent)
+		const print = requireValue(fixture.options[5])
+		const board = requireValue(fixture.options[0])
+		const output = requireValue(fixture.host.querySelector('output'))
+		try {
+			for (const option of [print, board]) {
+				palette.modal.show()
+				expect(palette.select(option)).toBe(true)
+			}
+			palette.modal.show()
+			const copies = Array.from(recent.querySelectorAll<HTMLElement>('[role="option"]'))
+			expect(copies.map(({ textContent }) => textContent)).toEqual(['Board', 'Print the manifest'])
+			expect(recent.hidden).toBe(false)
+			expect(palette.active).toBe(copies[0])
+			expect(palette.choices?.count).toBe(fixture.options.length - 1 + 2)
+			await userEvent.keyboard('print')
+			expect(recent.hidden).toBe(true)
+			expect(Array.from(recent.querySelectorAll('[role="option"]'))).toEqual(copies)
+			expect(palette.choices?.count).toBe(1)
+			expect(palette.active).toBe(print)
+			expect(fixture.listbox.innerText).not.toMatch(/recent/iu)
+			expect(fixture.listbox.innerText.match(/Print the manifest/gu)).toHaveLength(1)
+			expect(readHighlightText(HIGHLIGHT_NAMES.match)).toEqual(['Print'])
+			await waitForCondition(
+				'the status sentence counts the source alone',
+				() => output.textContent === describeListboxCount(1, 'print'),
+			)
+			await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}')
+			expect(palette.active).toBe(print)
+			expect(palette.select(requireValue(copies[1]))).toBe(false)
+			expect(selects.count).toBe(2)
+			await userEvent.keyboard('{Control>}a{/Control}{Backspace}')
+			expect(recent.hidden).toBe(false)
+			expect(palette.active).toBe(copies[0])
+			expect(Array.from(recent.querySelectorAll('[role="option"]'))).toEqual(copies)
+			await userEvent.keyboard('print{Enter}')
+			expect(selects.count).toBe(3)
+			expect(selects.calls.at(-1)?.[0].detail.option).toBe(print)
+			palette.modal.show()
+			expect(
+				Array.from(recent.querySelectorAll('[role="option"]'), ({ textContent }) => textContent),
+			).toEqual(['Print the manifest', 'Board'])
+		} finally {
+			history.replaceState(null, '', original)
+			palette.destroy()
+			fixture.root.remove()
+		}
+		expect(recent.querySelectorAll('[role="option"]')).toHaveLength(0)
+		expect(recent.hidden).toBe(false)
+		expect(fixture.options.some((option) => option.hasAttribute('hidden'))).toBe(false)
+	})
+
+	it('restores an authored hidden Recent group on destroy', () => {
+		const fixture = renderPaletteFixture()
+		const recent = requireValue(fixture.recent)
+		recent.hidden = true
+		const palette = createVeneerPalette(fixture.host)
+		try {
+			palette.modal.show()
+			expect(palette.select(requireValue(fixture.options[5]))).toBe(true)
+			palette.modal.show()
+			expect(recent.hidden).toBe(false)
+			palette.destroy()
+			expect(recent.hidden).toBe(true)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('reads a nonblank query over recent copies as a palette without a Recent group reads it: list, count, active option, frame height, and empty row', async () => {
+		const recorded = renderPaletteFixture()
+		const plain = renderPaletteFixture({ recent: false })
+		const original = location.href
+		const first = createVeneerPalette(recorded.host)
+		const second = createVeneerPalette(plain.host)
+		try {
+			for (const index of [5, 0, 2]) {
+				first.modal.show()
+				expect(first.select(requireValue(recorded.options[index]))).toBe(true)
+			}
+			const readings: Array<
+				Array<{
+					readonly query: string
+					readonly text: string
+					readonly count: number | undefined
+					readonly active: string | null | undefined
+					readonly height: number
+					readonly empty: boolean
+				}>
+			> = [[], []]
+			for (const query of ['print', 'r', 'records', 'zzz'])
+				for (const [arm, fixture, palette] of [
+					[0, recorded, first],
+					[1, plain, second],
+				] as const) {
+					palette.modal.show()
+					await userEvent.keyboard(query)
+					readings[arm]?.push({
+						query,
+						text: fixture.listbox.innerText,
+						count: palette.choices?.count,
+						active: palette.active?.textContent,
+						height: fixture.frame.getBoundingClientRect().height,
+						empty: fixture.empty?.hidden === true,
+					})
+					palette.modal.hide()
+				}
+			// The control: the readings differ per query, so their equality across the arms is not vacuous.
+			expect(new Set(readings[0]?.map(({ text }) => text)).size).toBe(4)
+			expect(readings[1]).toEqual(readings[0])
+			expect(recorded.recent?.querySelectorAll('[role="option"]')).toHaveLength(3)
+		} finally {
+			history.replaceState(null, '', original)
+			first.destroy()
+			second.destroy()
+			recorded.root.remove()
+			plain.root.remove()
+		}
+	})
+
+	it('collapses its list when nothing but a hidden Recent copy remains and no empty row exists', async () => {
+		const fixture = renderPaletteFixture({ empty: false })
+		const palette = createVeneerPalette(fixture.host)
+		const recent = requireValue(fixture.recent)
+		try {
+			palette.modal.show()
+			expect(palette.select(requireValue(fixture.options[5]))).toBe(true)
+			palette.modal.show()
+			expect(recent.querySelectorAll('[role="option"]')).toHaveLength(1)
+			expect(palette.choices?.expanded).toBe(true)
+			await userEvent.keyboard('zzz')
+			expect(recent.hidden).toBe(true)
+			expect(recent.querySelectorAll('[role="option"]')).toHaveLength(1)
+			expect(palette.choices?.expanded).toBe(false)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('lists up to five recent options for a blank query, most recent first, and hides them while filtering', async () => {
 		const fixture = renderPaletteFixture()
 		const original = location.href
@@ -746,10 +895,13 @@ describe('Palette', () => {
 			expect(readListboxOptions(fixture.listbox)).toHaveLength(fixture.options.length + 5)
 			await userEvent.keyboard('print')
 			expect(recent.hidden).toBe(true)
-			expect(recent.querySelectorAll('[role="option"]')).toHaveLength(0)
-			expect(readListboxOptions(fixture.listbox)).toEqual(['Print the manifest'])
+			expect(Array.from(recent.querySelectorAll('[role="option"]'))).toEqual(copies)
+			expect(readListboxOptions(fixture.listbox, ':not([hidden], [hidden] *)')).toEqual([
+				'Print the manifest',
+			])
 			await userEvent.keyboard('{Control>}a{/Control}{Backspace}')
-			expect(recent.querySelectorAll('[role="option"]')).toHaveLength(5)
+			expect(recent.hidden).toBe(false)
+			expect(Array.from(recent.querySelectorAll('[role="option"]'))).toEqual(copies)
 			prints.clear()
 			await userEvent.click(requireValue(copies[4]))
 			expect(prints.count).toBe(1)

@@ -4109,7 +4109,7 @@ describe('Go to', () => {
 				recent.querySelector('[role="option"]')?.id,
 			)
 			await pressKeys('accor')
-			expect(recent.querySelectorAll('[role="option"]')).toHaveLength(0)
+			expect([recent.hidden, recent.querySelectorAll('[role="option"]').length]).toEqual([true, 2])
 			expect(readDestinations().palette).toStrictEqual(['#accordion'])
 			await pressKeys('{Control>}a{/Control}{Backspace}')
 			expect(readListboxOptions(recent)).toStrictEqual(['Tooltips', 'Accordion'])

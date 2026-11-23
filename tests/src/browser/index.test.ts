@@ -154,6 +154,7 @@ describe('src browser entry', () => {
 				'readListboxOption',
 				'readListboxAnatomy',
 				'hasListboxPopover',
+				'hasHiddenAncestor',
 				'describeListboxCount',
 				'VENEER_INTAKE_EVENTS',
 				'VENEER_INTAKE_MIME',

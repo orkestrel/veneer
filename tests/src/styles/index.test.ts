@@ -145,6 +145,8 @@ describe('styles entry', () => {
 			for (const name of Object.values(TOKEN_NAMES.veneer.listbox))
 				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
 					{ selector: '[data-vn-autocomplete]', context: '', layer: 'surfaces' },
+					{ selector: '.listbox-sm', context: '', layer: 'modifiers' },
+					{ selector: '.listbox-lg', context: '', layer: 'modifiers' },
 				])
 			// The avatar declares its size on itself, so the square follows its own font size.
 			for (const name of Object.values(TOKEN_NAMES.veneer.avatar))

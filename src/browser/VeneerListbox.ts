@@ -9,8 +9,10 @@ import { attempt } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES } from '@src/core'
 import { VENEER_LISTBOX_SETTLE } from './constants.js'
 import {
+	collectAncestors,
 	computeMatch,
 	describeListboxCount,
+	hasHiddenAncestor,
 	isVisible,
 	projectEngineProperty,
 	restoreEngineProperties,
@@ -41,6 +43,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#timer: ReturnType<typeof setTimeout> | undefined
 	#observer: ResizeObserver | undefined
 	#mutations: MutationObserver | undefined
+	// Reports every `hidden` write inside the listbox that the filter did not drain as its own, so the author takes that element over.
+	#authors: MutationObserver | undefined
 	#request: AbortController | undefined
 	#debounce: ReturnType<typeof setTimeout> | undefined
 	#writing = false
@@ -104,6 +108,12 @@ export class VeneerListbox implements VeneerListboxInterface {
 			this.#mutations = new realm.MutationObserver(() => this.#refresh())
 			this.#mutations.observe(listbox, { childList: true, subtree: true, characterData: true })
 			this.#mutations.observe(host, { attributes: true, attributeFilter: ['aria-busy'] })
+			this.#authors = new realm.MutationObserver((records) => this.#reconcile(records))
+			this.#authors.observe(listbox, {
+				attributes: true,
+				attributeFilter: ['hidden'],
+				subtree: true,
+			})
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error
@@ -138,7 +148,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	get active(): HTMLElement | undefined {
 		return this.#active
 	}
-	/** Returns the number of enabled visible options from the live options' `hidden` and `aria-disabled`, or zero while the host reads `aria-busy="true"`. */
+	/** Returns the number of enabled visible options from the live options' `hidden`, the `hidden` attribute of their ancestors inside the listbox, and `aria-disabled`, or zero while the host reads `aria-busy="true"`. */
 	get count(): number {
 		return this.#candidates().length
 	}
@@ -255,6 +265,9 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#cancel()
 		this.#mutations?.disconnect()
 		this.#mutations = undefined
+		this.#reconcile()
+		this.#authors?.disconnect()
+		this.#authors = undefined
 		this.#silence()
 		this.#observer?.disconnect()
 		this.#observer = undefined
@@ -285,7 +298,33 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#candidates(): readonly HTMLElement[] {
 		if (this.#pending()) return []
 		return this.#collect().filter(
-			(option) => !option.hidden && option.getAttribute('aria-disabled') !== 'true',
+			(option) => !this.#concealed(option) && option.getAttribute('aria-disabled') !== 'true',
+		)
+	}
+
+	// An option is concealed by its own `hidden` state or by a `hidden` ancestor inside the listbox, whoever wrote it.
+	#concealed(option: HTMLElement): boolean {
+		return option.hidden !== false || hasHiddenAncestor(option, this.#anatomy.listbox)
+	}
+
+	// An element is excluded when it or an ancestor inside the listbox carries a `hidden` attribute the engine holds no projection for.
+	#excluded(element: HTMLElement, owned: ReadonlySet<Element>): boolean {
+		return collectAncestors(element, this.#anatomy.listbox).some(
+			(node) => node.hasAttribute('hidden') && !owned.has(node),
+		)
+	}
+
+	// Hands each element whose `hidden` attribute someone else wrote to that author by dropping the
+	// engine's projection of it, so the filter leaves it alone and destroy restores the author's state.
+	#reconcile(delivered: readonly MutationRecord[] = []): void {
+		const taken = new Set(
+			[...delivered, ...(this.#authors?.takeRecords() ?? [])]
+				.map(({ target }) => target)
+				.filter(isBrowserElement),
+		)
+		if (taken.size === 0) return
+		this.#projections = this.#projections.filter(
+			(state) => !(state.name === 'hidden' && taken.has(state.element)),
 		)
 	}
 
@@ -304,9 +343,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#filter(query: string, automatic = true): number {
 		const { listbox, empty } = this.#anatomy
 		this.#erase()
+		this.#reconcile()
+		const owned = new Set(
+			this.#projections.filter(({ name }) => name === 'hidden').map(({ element }) => element),
+		)
 		const realm = listbox.ownerDocument.defaultView ?? window
 		const matches = this.#collect().map((option) => {
 			if (!option.id) this.#set(option, 'id', this.#identify(option.ownerDocument, listbox.id))
+			if (this.#excluded(option, owned)) return undefined
 			const matched = this.#pending()
 				? undefined
 				: computeMatch(option.textContent, this.#remote() ? '' : query)
@@ -315,7 +359,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		})
 		const ranges = matches.flatMap((matched) => matched ?? [])
 		for (const group of listbox.querySelectorAll('[role="group"]'))
-			if (isBrowserElement(group))
+			if (isBrowserElement(group) && !this.#excluded(group, owned))
 				this.#set(
 					group,
 					'hidden',
@@ -336,6 +380,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 			registry.set(HIGHLIGHT_NAMES.match, highlight)
 			this.#ranges = Object.freeze(ranges)
 		}
+		// The filter's own `hidden` writes are no author's; drain them before anyone else writes.
+		this.#authors?.takeRecords()
 		const candidates = this.#candidates()
 		if (automatic && this.#options.automatic === true) this.#activate(candidates[0])
 		else if (this.#active && !candidates.includes(this.#active)) this.#activate(undefined)
@@ -412,7 +458,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#show(): boolean {
 		const { host, input, frame, empty } = this.#anatomy
 		if (
-			this.#collect().every((option) => option.hidden) &&
+			this.#collect().every((option) => this.#concealed(option)) &&
 			(empty === undefined || empty.hidden) &&
 			frame.querySelector(`[${ATTRIBUTE_NAMES.veneer.listbox.loading}]:not([hidden])`) === null
 		)

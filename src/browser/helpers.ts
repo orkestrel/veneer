@@ -2888,6 +2888,24 @@ export function hasListboxPopover(anatomy: VeneerListboxAnatomy): boolean {
 }
 
 /**
+ * Reports whether an ancestor inside a listbox carries the `hidden` attribute, whoever wrote it.
+ * @param element - Option or group inside the listbox.
+ * @param listbox - The `[role="listbox"]` element, which is never counted itself.
+ * @returns True if an ancestor of the element below the listbox carries `hidden`; false for an element outside the listbox or the listbox itself, and for an element's own `hidden`.
+ * @remarks
+ * `VeneerListbox` reads it with an option's own `hidden` state to leave the option out of its candidates, and `VeneerPalette` reads it to refuse a Recent copy while its group is hidden.
+ * @example
+ * hasHiddenAncestor(option, readListboxAnatomy(host).listbox)
+ */
+export function hasHiddenAncestor(element: Element, listbox: Element): boolean {
+	return (
+		element !== listbox &&
+		listbox.contains(element) &&
+		collectAncestors(element.parentElement, listbox).some((node) => node.hasAttribute('hidden'))
+	)
+}
+
+/**
  * Describes a filter result as the default polite status sentence.
  * @param count - Number of visible enabled options.
  * @param query - Typed query.

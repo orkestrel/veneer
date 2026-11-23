@@ -3935,7 +3935,7 @@ export interface VeneerListboxInterface extends ComponentInterface {
 	readonly expanded: boolean
 	/** Returns the active option, absent when none is active. */
 	readonly active: HTMLElement | undefined
-	/** Returns the number of enabled visible options from the live options' `hidden` and `aria-disabled`, or zero while the host reads `aria-busy="true"`. */
+	/** Returns the number of enabled visible options from the live options' `hidden`, the `hidden` attribute of their ancestors inside the listbox, and `aria-disabled`, or zero while the host reads `aria-busy="true"`. */
 	readonly count: number
 	/**
 	 * Filters options by folded tokens, paints the matches, schedules the status sentence, and returns the enabled match count.

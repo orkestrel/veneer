@@ -147,6 +147,7 @@ import {
 	readListboxOption,
 	readListboxAnatomy,
 	hasListboxPopover,
+	hasHiddenAncestor,
 	describeListboxCount,
 	describeTreeMove,
 	computeTreeBranch,
@@ -3882,6 +3883,31 @@ describe('file and pane engine leaves', () => {
 })
 
 describe('listbox leaves', () => {
+	it('reports a hidden ancestor below the listbox, and never the listbox itself, an ancestor above it, an element outside it, or the element’s own hidden', () => {
+		const root = render(
+			'<div hidden><div role="listbox" aria-label="Ports"><div role="group" hidden><div role="option">Kiel</div></div><div role="group"><div role="option" hidden>Rīga</div><div role="option">Tallinn</div></div></div><div role="option">Outside</div></div>',
+		)
+		try {
+			const listbox = requireValue(root.querySelector<HTMLElement>('[role="listbox"]'))
+			const [kiel, riga, tallinn, outside] = Array.from(
+				root.querySelectorAll<HTMLElement>('[role="option"]'),
+			)
+			const group = requireValue(listbox.querySelector<HTMLElement>('[role="group"]'))
+			expect(hasHiddenAncestor(requireValue(kiel), listbox)).toBe(true)
+			expect(hasHiddenAncestor(requireValue(riga), listbox)).toBe(false)
+			expect(hasHiddenAncestor(requireValue(tallinn), listbox)).toBe(false)
+			expect(hasHiddenAncestor(group, listbox)).toBe(false)
+			expect(hasHiddenAncestor(requireValue(outside), listbox)).toBe(false)
+			expect(hasHiddenAncestor(listbox, listbox)).toBe(false)
+			// An author who hides the listbox itself conceals no option through it.
+			listbox.hidden = true
+			expect(hasHiddenAncestor(requireValue(tallinn), listbox)).toBe(false)
+			expect(hasHiddenAncestor(requireValue(kiel), listbox)).toBe(true)
+		} finally {
+			root.remove()
+		}
+	})
+
 	it('folds case and decomposable marks and keeps each folded offset on its source character', () => {
 		expect(computeFolding('Gdańsk')).toEqual({ text: 'gdansk', offsets: [0, 1, 2, 3, 4, 5, 6] })
 		expect(computeFolding('Klaipėda').text).toBe('klaipeda')

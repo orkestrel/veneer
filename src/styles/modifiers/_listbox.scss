@@ -1,0 +1,14 @@
+// Each class sets the popup's height on the suggestion field's host, where a modifier wins over the
+// autocomplete host's `surfaces` default by layer order. The frame's padding and border take about
+// 1rem of the height and a dropdown item 2rem at rest, so the 16rem default shows about seven and a
+// half items. Each size keeps that partly shown item, which tells the reader the list scrolls: about
+// four and a half items small, eleven and a half large.
+@layer modifiers {
+	.listbox-sm {
+		--vn-listbox-height: 10rem;
+	}
+
+	.listbox-lg {
+		--vn-listbox-height: 24rem;
+	}
+}
