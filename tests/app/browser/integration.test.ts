@@ -4789,7 +4789,7 @@ describe('showcase journeys', () => {
 			expect(
 				Array.from(
 					outline.children,
-					(row) => `${readName(row)}(${row.getAttribute('aria-level')})`,
+					(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
 				).join(', '),
 			).toBe(order)
 			const status = requireValue(outline.nextElementSibling)
@@ -4803,7 +4803,7 @@ describe('showcase journeys', () => {
 			expect(
 				Array.from(
 					outline.children,
-					(row) => `${readName(row)}(${row.getAttribute('aria-level')})`,
+					(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
 				).join(', '),
 			).toBe(order)
 			expect(readPerception('Move status')).toBe(sentence)
