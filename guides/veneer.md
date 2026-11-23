@@ -3162,7 +3162,7 @@ keyboard focus stops.
 </ul>
 ```
 
-Alt+ArrowUp and Alt+ArrowDown move the prepared members across the nearest unselected sibling
+In linear layout, Alt+ArrowUp and Alt+ArrowDown move the prepared members across the nearest unselected sibling
 outside their original span, without wrapping. Noncontiguous members compact into one block
 while keeping their original order. In the default linear layout, a row axis
 uses Alt+ArrowLeft and Alt+ArrowRight, and the host's computed flex direction, writing mode, and
