@@ -367,6 +367,7 @@ const STATES: readonly string[] = Object.freeze([
 	'remote-suggestions-results',
 	'remote-suggestions-empty',
 	'combobox-open',
+	'combobox-grouped',
 	'tags-input-open',
 	'tags-input-committed',
 	'tags-input-duplicate',
@@ -5062,6 +5063,74 @@ describe('showcase journeys', () => {
 			expect(page.getByRole('listbox', { name: 'Ports', exact: true }).elements()).toHaveLength(0)
 			proven.add('Journey')
 			proven.add('Refusal')
+		},
+	)
+
+	it(
+		'Combobox sets each grouped option further in than its group label',
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'combobox'),
+				states: ['combobox-grouped'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Combobox')
+			// The person brings the field to mid-window, where the whole list shows.
+			resolveRendered('combobox', 'Cargo class').scrollIntoView({
+				block: 'center',
+				behavior: 'instant',
+			})
+			await settleShowcaseScroll()
+			await page.getByRole('combobox', { name: 'Cargo class', exact: true }).fill('bulk')
+			const cargo = page.getByRole('listbox', { name: 'Cargo classes', exact: true })
+			await expect.element(cargo).toBeVisible()
+			expect(cargo.getByRole('option').elements().map(readName)).toEqual(['Bulk grain'])
+			await pressKeys('{Enter}')
+			expect(readControlValue('combobox', 'Cargo class')).toBe('Bulk grain')
+			await pressKeys('{ArrowDown}')
+			await expect.element(cargo).toBeVisible()
+			const options = cargo.getByRole('option').elements()
+			expect(options.map(readName)).toEqual([
+				'Choose a class',
+				'Containers',
+				'Bulk grain',
+				'Breakbulk',
+				'Chilled goods',
+				'Hazardous goods',
+				'Oversize loads',
+			])
+			expect(
+				options.filter((option) => option.hasAttribute('data-vn-active')).map(readName),
+			).toEqual(['Bulk grain'])
+			const labels = [...cargo.element().querySelectorAll('[role="group"]')].map((group) =>
+				requireValue(group.firstElementChild),
+			)
+			expect(labels.map((label) => label.textContent)).toEqual(['Dry cargo', 'Special cargo'])
+			// The text of each reading starts where its first character is drawn.
+			const starts = [...options, ...labels].map((element) => {
+				const range = document.createRange()
+				range.selectNodeContents(element)
+				return range.getBoundingClientRect().left
+			})
+			const [plain, ...rest] = starts
+			const grouped = rest.slice(0, 6)
+			const heads = rest.slice(6)
+			// Control: the option outside any group starts at its group labels' text.
+			expect(plain).toBeCloseTo(requireValue(heads[0]), 0)
+			expect(plain).toBeCloseTo(requireValue(heads[1]), 0)
+			// Each of the three options in a group starts further in than its label's text.
+			for (const [index, start] of grouped.entries())
+				expect(start).toBeGreaterThan(requireValue(heads[Math.floor(index / 3)]) + 4)
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			await placeViewportCapture(PORTFOLIO, 'combobox-grouped', CAPTURE)
+			placed.add('combobox-grouped')
+			await pressKeys('{Escape}')
+			proven.add('Journey')
 		},
 	)
 

@@ -421,6 +421,7 @@ describe('Showcase', () => {
 			expect(requireValue(census).borrowed).toStrictEqual([
 				'mail-compose-recipients',
 				'combobox-port',
+				'combobox-cargo',
 				'tags-recipients',
 				'tags-reviewers',
 				'tags-statuses',

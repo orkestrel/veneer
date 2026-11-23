@@ -57,4 +57,49 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="combobox-grouped-title">
+			<div class="card-body">
+				<label class="form-label" for="combobox-cargo">Cargo class</label>
+				<div data-vn-combobox>
+					<select class="form-select" id="combobox-cargo" name="cargo" autocomplete="off">
+						<option value="">Choose a class</option>
+						<optgroup label="Dry cargo">
+							<option value="containers">Containers</option>
+							<option value="grain">Bulk grain</option>
+							<option value="breakbulk">Breakbulk</option>
+						</optgroup>
+						<optgroup label="Special cargo">
+							<option value="chilled">Chilled goods</option>
+							<option value="hazardous">Hazardous goods</option>
+							<option value="oversize">Oversize loads</option>
+						</optgroup>
+					</select>
+					<input
+						class="form-select"
+						type="text"
+						inputmode="text"
+						placeholder="e.g. Breakbulk"
+						autocomplete="off"
+						autocapitalize="none"
+						spellcheck="false"
+						enterkeyhint="done"
+						hidden
+					/>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Cargo classes"></div>
+						<p class="dropdown-item-text mb-0" data-vn-empty>No matching classes</p>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="combobox-grouped-title" class="d-block fw-semibold">Grouped options</span>
+				<span class="d-block text-body-secondary"
+					>An <code>optgroup</code> becomes a labelled group in the list, and each option inside it
+					starts further in than its group's label. The option outside any group keeps its plain
+					row.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

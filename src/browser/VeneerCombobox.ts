@@ -421,6 +421,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				group.append(label)
 				for (const member of members) {
 					const option = this.#build(member, child.disabled)
+					option.classList.add(utilities.ps['4'])
 					options.push(option)
 					group.append(option)
 				}

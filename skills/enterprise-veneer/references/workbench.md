@@ -408,8 +408,8 @@ Take these answers from the Harborline pages:
   further in by at least four spacer steps, 0.25rem. Plant a text-only `dropdown-item` as the
   control, which starts left of the label's
   text. A grouped
-  listbox the engine renders, as the Combobox does from an `optgroup`, takes no such inset
-  from authored markup (library gap 44).
+  listbox the engine renders, as the Combobox does from an `optgroup`, takes its inset from
+  the engine, which writes `ps-4` on each grouped option, and takes none from authored markup.
 - Show the header button from `md`, and bind Control+K and Meta+K at every width. Refuse
   the shortcut while an `aria-modal="true"` dialog or drawer is open, and dismiss the
   palette on a departure it did not start before the arriving heading takes focus.
