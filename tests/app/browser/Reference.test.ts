@@ -520,7 +520,9 @@ describe('reference design', () => {
 				await enterShowcaseRegion('Tree')
 				const outline = page.getByRole('tree', { name: 'Voyage plan', exact: true }).element()
 				const figure = requireValue(outline.closest('figure'))
-				outline.scrollIntoView({ block: 'center' })
+				// The page scrolls smoothly, so an instant scroll puts the outline in view before the mouse
+				// reads where its grip and target row sit.
+				outline.scrollIntoView({ block: 'center', behavior: 'instant' })
 				const rows = Array.from(outline.children)
 				const arrival = requireValue(rows.find((row) => row.textContent.trim() === 'Arrival'))
 				const sea = requireValue(rows.find((row) => row.textContent.trim() === 'At sea'))
