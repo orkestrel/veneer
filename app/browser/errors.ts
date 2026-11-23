@@ -1,12 +1,12 @@
-import type { PreferenceFailure } from './types.js'
+import type { PreferenceErrorOptions, PreferenceFailure } from './types.js'
 
 /** Identifies a storage refusal without replacing its platform cause. */
 export class PreferenceError extends Error {
 	readonly code: PreferenceFailure
 
-	constructor(code: PreferenceFailure, cause?: unknown) {
-		super(`Preferences: ${code}`, { cause })
+	constructor(message: string, options: PreferenceErrorOptions) {
+		super(message, { cause: options.cause })
 		this.name = 'PreferenceError'
-		this.code = code
+		this.code = options.code
 	}
 }

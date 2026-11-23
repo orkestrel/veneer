@@ -105,7 +105,7 @@ export class VeneerTable implements VeneerTableInterface {
 	}
 	get binding(): TableBindingInterface {
 		if (this.#binding === undefined)
-			throw new VeneerError('TABLE_BINDING', 'The native table binding is initializing')
+			throw new VeneerError('The native table binding is initializing', { code: 'TABLE_BINDING' })
 		return this.#binding
 	}
 	get destroyed(): boolean {

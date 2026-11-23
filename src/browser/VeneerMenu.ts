@@ -71,7 +71,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 		this.#owned = dropdown.owned
 		try {
 			if (!this.#dropdown.menu)
-				throw new VeneerError('DROPDOWN_MENU', 'The menu host requires a dropdown menu')
+				throw new VeneerError('The menu host requires a dropdown menu', { code: 'DROPDOWN_MENU' })
 			context.own(this)
 			const realm = document.defaultView ?? window
 			const settings = { signal: this.#lifetime.signal }

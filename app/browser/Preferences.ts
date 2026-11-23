@@ -32,14 +32,14 @@ export class Preferences {
 			version: 1,
 			revision: (input.revision ?? 0) + 1,
 		})
-		if (record === undefined) throw new PreferenceError('invalid')
+		if (record === undefined) throw new PreferenceError('Preferences: invalid', { code: 'invalid' })
 		const saved = await this.#run(
 			'readwrite',
 			{ id: record.id, revision: input.revision, values: record.values },
 			false,
 			signal,
 		)
-		if (saved === undefined) throw new PreferenceError('storage')
+		if (saved === undefined) throw new PreferenceError('Preferences: storage', { code: 'storage' })
 		return saved
 	}
 
@@ -64,7 +64,7 @@ export class Preferences {
 	}
 
 	async #open(): Promise<IDBDatabase> {
-		if (this.#destroyed) throw new PreferenceError('destroyed')
+		if (this.#destroyed) throw new PreferenceError('Preferences: destroyed', { code: 'destroyed' })
 		if (this.#connection !== undefined) return this.#connection
 		if (this.#opening !== undefined) return this.#opening
 		this.#opening = new Promise<IDBDatabase>((resolve, reject) => {
@@ -76,18 +76,23 @@ export class Preferences {
 			request.addEventListener('blocked', () => {
 				refusal.abort()
 				reject(
-					new PreferenceError(
-						'storage',
-						new DOMException('Database upgrade blocked', 'InvalidStateError'),
-					),
+					new PreferenceError('Preferences: storage', {
+						code: 'storage',
+						cause: new DOMException('Database upgrade blocked', 'InvalidStateError'),
+					}),
 				)
 			})
-			request.addEventListener('error', () => reject(new PreferenceError('storage', request.error)))
+			request.addEventListener('error', () =>
+				reject(
+					new PreferenceError('Preferences: storage', { code: 'storage', cause: request.error }),
+				),
+			)
 			request.addEventListener('success', () => {
 				const connection = request.result
 				if (refusal.signal.aborted || this.#destroyed) {
 					connection.close()
-					reject(new PreferenceError(this.#destroyed ? 'destroyed' : 'storage'))
+					const code = this.#destroyed ? 'destroyed' : 'storage'
+					reject(new PreferenceError(`Preferences: ${code}`, { code }))
 					return
 				}
 				this.#connection = connection
@@ -112,8 +117,9 @@ export class Preferences {
 		signal?: AbortSignal,
 	): Promise<PreferenceRecord | undefined> {
 		const connection = await this.#open()
-		if (this.#destroyed) throw new PreferenceError('destroyed')
-		if (signal?.aborted === true) throw new PreferenceError('canceled')
+		if (this.#destroyed) throw new PreferenceError('Preferences: destroyed', { code: 'destroyed' })
+		if (signal?.aborted === true)
+			throw new PreferenceError('Preferences: canceled', { code: 'canceled' })
 		return new Promise((resolve, reject) => {
 			const transaction = connection.transaction(PREFERENCES_STORE, mode)
 			const lifetime = new AbortController()
@@ -147,11 +153,12 @@ export class Preferences {
 				lifetime.abort()
 				this.#transactions.delete(transaction)
 				const reason: unknown = fault.signal.reason
+				const code = this.#destroyed ? 'destroyed' : 'storage'
 				reject(
 					cancellation.signal.aborted
-						? new PreferenceError('canceled')
+						? new PreferenceError('Preferences: canceled', { code: 'canceled' })
 						: (reason ??
-								new PreferenceError(this.#destroyed ? 'destroyed' : 'storage', transaction.error)),
+								new PreferenceError(`Preferences: ${code}`, { code, cause: transaction.error })),
 				)
 			})
 			const store = transaction.objectStore(PREFERENCES_STORE)
@@ -161,14 +168,18 @@ export class Preferences {
 					const raw: unknown = request.result
 					const current = raw === undefined ? undefined : parsePreferenceRecord(raw)
 					if (recovery) {
-						if (current !== undefined) throw new PreferenceError('conflict')
+						if (current !== undefined)
+							throw new PreferenceError('Preferences: conflict', { code: 'conflict' })
 						store.delete(PREFERENCES_ID)
 						return
 					}
-					if (raw !== undefined && current === undefined) throw new PreferenceError('invalid')
+					if (raw !== undefined && current === undefined)
+						throw new PreferenceError('Preferences: invalid', { code: 'invalid' })
 					if (input === undefined) return
-					if (current?.revision !== input.revision) throw new PreferenceError('conflict')
-					if (written === undefined) throw new PreferenceError('invalid')
+					if (current?.revision !== input.revision)
+						throw new PreferenceError('Preferences: conflict', { code: 'conflict' })
+					if (written === undefined)
+						throw new PreferenceError('Preferences: invalid', { code: 'invalid' })
 					store.put(written)
 				} catch (error) {
 					fault.abort(error)

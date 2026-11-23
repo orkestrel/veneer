@@ -5,7 +5,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest'
 describe('VeneerError', () => {
 	it('retains the code, message, and aggregate context', () => {
 		const context = { errors: [new Error('Teardown failed')] }
-		const error = new VeneerError('VENEER_DESTROY', 'Component teardown failed', context)
+		const error = new VeneerError('Component teardown failed', { code: 'VENEER_DESTROY', context })
 		expect(error).toBeInstanceOf(Error)
 		expect(error.name).toBe('VeneerError')
 		expect(error.message).toBe('Component teardown failed')
@@ -14,16 +14,20 @@ describe('VeneerError', () => {
 		expectTypeOf(error.code).toEqualTypeOf<VeneerErrorCode>()
 	})
 	it('admits each failure code without context', () => {
-		expect(new VeneerError('TIP_HIDDEN', 'Hidden').context).toBeUndefined()
-		expect(new VeneerError('DROPDOWN_MENU', 'Missing').code).toBe('DROPDOWN_MENU')
-		expect(new VeneerError('INTAKE_INPUT', 'Missing input').code).toBe('INTAKE_INPUT')
-		expect(new VeneerError('INTAKE_LIMIT', 'Invalid limit').code).toBe('INTAKE_LIMIT')
-		expect(new VeneerError('INTAKE_OWNER', 'Owned input').code).toBe('INTAKE_OWNER')
-		expect(new VeneerError('SPLITTER_ANATOMY', 'Missing pane').code).toBe('SPLITTER_ANATOMY')
-		expect(new VeneerError('SPLITTER_ID', 'Missing id').code).toBe('SPLITTER_ID')
-		expect(new VeneerError('SPLITTER_NAME', 'Missing name').code).toBe('SPLITTER_NAME')
-		expect(new VeneerError('SPLITTER_OPTIONS', 'Invalid options').code).toBe('SPLITTER_OPTIONS')
-		expect(new VeneerError('SPLITTER_SIZE', 'Invalid size').code).toBe('SPLITTER_SIZE')
+		expect(new VeneerError('Hidden', { code: 'TIP_HIDDEN' }).context).toBeUndefined()
+		expect(new VeneerError('Missing', { code: 'DROPDOWN_MENU' }).code).toBe('DROPDOWN_MENU')
+		expect(new VeneerError('Missing input', { code: 'INTAKE_INPUT' }).code).toBe('INTAKE_INPUT')
+		expect(new VeneerError('Invalid limit', { code: 'INTAKE_LIMIT' }).code).toBe('INTAKE_LIMIT')
+		expect(new VeneerError('Owned input', { code: 'INTAKE_OWNER' }).code).toBe('INTAKE_OWNER')
+		expect(new VeneerError('Missing pane', { code: 'SPLITTER_ANATOMY' }).code).toBe(
+			'SPLITTER_ANATOMY',
+		)
+		expect(new VeneerError('Missing id', { code: 'SPLITTER_ID' }).code).toBe('SPLITTER_ID')
+		expect(new VeneerError('Missing name', { code: 'SPLITTER_NAME' }).code).toBe('SPLITTER_NAME')
+		expect(new VeneerError('Invalid options', { code: 'SPLITTER_OPTIONS' }).code).toBe(
+			'SPLITTER_OPTIONS',
+		)
+		expect(new VeneerError('Invalid size', { code: 'SPLITTER_SIZE' }).code).toBe('SPLITTER_SIZE')
 	})
 	it('declares every code in one frozen list that the code type derives from', () => {
 		expect(VENEER_ERROR_CODES).toStrictEqual([
@@ -80,7 +84,7 @@ describe('VeneerError', () => {
 		expectTypeOf<VeneerErrorCode>().toEqualTypeOf<(typeof VENEER_ERROR_CODES)[number]>()
 	})
 	it('stamps an own non-enumerable, non-writable brand that holds the error itself', () => {
-		const error = new VeneerError('TIP_HIDDEN', 'Hidden')
+		const error = new VeneerError('Hidden', { code: 'TIP_HIDDEN' })
 		expect(VENEER_ERROR_BRAND).toBe(Symbol.for('@orkestrel/veneer.VeneerError'))
 		expect(Object.getOwnPropertyDescriptor(error, VENEER_ERROR_BRAND)).toStrictEqual({
 			value: error,
@@ -90,7 +94,7 @@ describe('VeneerError', () => {
 		})
 	})
 	it('narrows an error and refuses ordinary errors and matching records', () => {
-		const caught: unknown = new VeneerError('TIP_HIDDEN', 'Hidden')
+		const caught: unknown = new VeneerError('Hidden', { code: 'TIP_HIDDEN' })
 		expect(isVeneerError(caught)).toBe(true)
 		if (!isVeneerError(caught)) throw new Error('Expected a coded failure')
 		expectTypeOf(caught).toEqualTypeOf<VeneerError>()
@@ -103,7 +107,7 @@ describe('VeneerError', () => {
 	it('accepts a subclass instance, which holds its own identity under the brand', () => {
 		const subclass: unknown = Reflect.construct(
 			VeneerError,
-			['TIP_HIDDEN', 'Hidden'],
+			['Hidden', { code: 'TIP_HIDDEN' }],
 			class Subclass extends VeneerError {},
 		)
 		expect(Object.getPrototypeOf(Object.getPrototypeOf(subclass))).toBe(VeneerError.prototype)
@@ -116,7 +120,7 @@ describe('VeneerError', () => {
 		})
 		expect(lookalike).toBeInstanceOf(VeneerError)
 		expect(isVeneerError(lookalike)).toBe(false)
-		const proxy = new Proxy(new VeneerError('TIP_HIDDEN', 'Hidden'), {})
+		const proxy = new Proxy(new VeneerError('Hidden', { code: 'TIP_HIDDEN' }), {})
 		expect(proxy).toBeInstanceOf(VeneerError)
 		expect(isVeneerError(proxy)).toBe(false)
 		const plain = { code: 'TIP_HIDDEN' }
@@ -127,10 +131,10 @@ describe('VeneerError', () => {
 		const base = Object.assign(new Error('Hidden'), { code: 'TIP_HIDDEN' })
 		Object.defineProperty(base, VENEER_ERROR_BRAND, { value: base })
 		expect(isVeneerError(base)).toBe(false)
-		const undeclared = new VeneerError('TIP_HIDDEN', 'Hidden')
+		const undeclared = new VeneerError('Hidden', { code: 'TIP_HIDDEN' })
 		Reflect.set(undeclared, 'code', 'TIP_UNDECLARED')
 		expect(isVeneerError(undeclared)).toBe(false)
-		const listed = new VeneerError('TIP_HIDDEN', 'Hidden', { trigger: 'button' })
+		const listed = new VeneerError('Hidden', { code: 'TIP_HIDDEN', context: { trigger: 'button' } })
 		expect(isVeneerError(listed)).toBe(true)
 		Reflect.set(listed, 'context', 'button')
 		expect(isVeneerError(listed)).toBe(false)

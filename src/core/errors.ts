@@ -1,4 +1,4 @@
-import type { VeneerErrorCode } from './types.js'
+import type { VeneerErrorCode, VeneerErrorOptions } from './types.js'
 import { holds, INTRINSICS, isRecord } from '@orkestrel/contract'
 import { VENEER_ERROR_BRAND, VENEER_ERROR_CODES } from './constants.js'
 
@@ -14,15 +14,14 @@ export class VeneerError extends Error {
 
 	/**
 	 * Creates a coded browser failure.
-	 * @param code - Failure callers can distinguish.
 	 * @param message - Explanation of the failure.
-	 * @param context - Details associated with the failure.
+	 * @param options - Failure code callers can distinguish, and the details associated with the failure.
 	 */
-	constructor(code: VeneerErrorCode, message: string, context?: Readonly<Record<string, unknown>>) {
+	constructor(message: string, options: VeneerErrorOptions) {
 		super(message)
 		this.name = 'VeneerError'
-		this.code = code
-		if (context !== undefined) this.context = context
+		this.code = options.code
+		if (options.context !== undefined) this.context = options.context
 		INTRINSICS.define(this, VENEER_ERROR_BRAND, { value: this })
 	}
 }

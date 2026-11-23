@@ -56,7 +56,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		options: VeneerTreeOptions = {},
 	) {
 		if (element.getAttribute('role') !== 'tree')
-			throw new VeneerError('TREE_ANATOMY', 'The tree host requires its tree role')
+			throw new VeneerError('The tree host requires its tree role', { code: 'TREE_ANATOMY' })
 		readTreeEntries(element)
 		const resolved = Object.freeze({ ...options })
 		this.#element = element
@@ -546,8 +546,10 @@ export class VeneerTree implements VeneerTreeInterface {
 				)
 			)
 				throw new VeneerError(
-					'TREE_CHILDREN',
 					'Lazy children must be unique detached tree rows from the same document',
+					{
+						code: 'TREE_CHILDREN',
+					},
 				)
 			const level = this.#entries.find((entry) => entry.node === node)?.level
 			if (level === undefined) return

@@ -77,8 +77,8 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			typeof resolved.collapsible !== 'boolean'
 		)
 			throw new VeneerError(
-				'SPLITTER_OPTIONS',
 				'The splitter requires finite expanded bounds, an in-range size, and a positive step',
+				{ code: 'SPLITTER_OPTIONS' },
 			)
 		this.#size = resolved.size
 		this.#expanded = resolved.size
@@ -163,7 +163,9 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	 */
 	resize(size: number): boolean {
 		if (!isFiniteNumber(size))
-			throw new VeneerError('SPLITTER_SIZE', 'The requested pane percentage must be finite')
+			throw new VeneerError('The requested pane percentage must be finite', {
+				code: 'SPLITTER_SIZE',
+			})
 		if (this.resizing) return false
 		return this.#change(Math.max(this.#options.min, Math.min(this.#options.max, size)), 'api')
 	}

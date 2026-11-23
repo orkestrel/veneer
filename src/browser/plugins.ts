@@ -829,7 +829,7 @@ export function createVeneerFormPlugin(
 		is: (value): value is VeneerForm => isInstance(value, VeneerForm),
 		create: (element, context) => {
 			if (!isBrowserForm(element))
-				throw new VeneerError('FORM_HOST', 'The form host must be a native form')
+				throw new VeneerError('The form host must be a native form', { code: 'FORM_HOST' })
 			return new VeneerForm(element, resolve(element), context, options)
 		},
 		defer: (error) => isFormError(error) || isFormBindingError(error),
@@ -861,7 +861,7 @@ export function createVeneerTablePlugin(
 		is: (value): value is VeneerTable => isInstance(value, VeneerTable),
 		create: (element, context, registry) => {
 			if (!isBrowserTable(element))
-				throw new VeneerError('TABLE_HOST', 'The table host must be a native table')
+				throw new VeneerError('The table host must be a native table', { code: 'TABLE_HOST' })
 			return new VeneerTable(
 				element,
 				resolve(element),
@@ -948,7 +948,9 @@ export function createVeneerIntakePlugin(
 		create: (element, context) => {
 			const input = readIntakeInput(element)
 			if (input === undefined)
-				throw new VeneerError('INTAKE_INPUT', 'The intake marker requires an exact native input id')
+				throw new VeneerError('The intake marker requires an exact native input id', {
+					code: 'INTAKE_INPUT',
+				})
 			return new VeneerIntake(element, input, context, {
 				...options,
 				limit: { ...options.limit, ...readIntakeMarkup(element) },
@@ -1028,7 +1030,9 @@ export function createVeneerResizerPlugin(
 		is: (value): value is VeneerResizer => isInstance(value, VeneerResizer),
 		create: (element, context) => {
 			if (!isBrowserTable(element))
-				throw new VeneerError('RESIZER_ANATOMY', 'The resizer host must be a native table')
+				throw new VeneerError('The resizer host must be a native table', {
+					code: 'RESIZER_ANATOMY',
+				})
 			return new VeneerResizer(element, context, options)
 		},
 		boot: { selector: `table[${ATTRIBUTE_NAMES.veneer.resizer.host}]` },

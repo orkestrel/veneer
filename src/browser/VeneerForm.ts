@@ -82,7 +82,7 @@ export class VeneerForm implements VeneerFormInterface {
 	}
 	get binding(): FormBindingInterface {
 		if (this.#binding === undefined)
-			throw new VeneerError('FORM_BINDING', 'The native form binding is initializing')
+			throw new VeneerError('The native form binding is initializing', { code: 'FORM_BINDING' })
 		return this.#binding
 	}
 	get destroyed(): boolean {

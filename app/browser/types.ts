@@ -235,6 +235,12 @@ export interface PreferenceWrite {
 /** Names the observable storage refusals. */
 export type PreferenceFailure = 'invalid' | 'conflict' | 'storage' | 'canceled' | 'destroyed'
 
+/** Carries the storage refusal and the platform cause a `PreferenceError` reports. */
+export interface PreferenceErrorOptions {
+	readonly code: PreferenceFailure
+	readonly cause?: unknown
+}
+
 /** Names the Settings feedback states outside the form document. */
 export type SettingsState =
 	| 'loading'

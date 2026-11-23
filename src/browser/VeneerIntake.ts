@@ -61,33 +61,37 @@ export class VeneerIntake implements VeneerIntakeInterface {
 			!element.contains(input)
 		)
 			throw new VeneerError(
-				'INTAKE_INPUT',
 				'The intake requires a contained native file input in the same document',
+				{
+					code: 'INTAKE_INPUT',
+				},
 			)
 		const incumbent = VeneerIntake.#inputs.get(input)
 		if (incumbent && !incumbent.destroyed)
-			throw new VeneerError('INTAKE_OWNER', 'The native input already has a live intake owner')
+			throw new VeneerError('The native input already has a live intake owner', {
+				code: 'INTAKE_OWNER',
+			})
 		const resolved = Object.freeze({ ...options })
 		const limit = { ...readIntakeMarkup(element), ...resolved.limit }
 		if (
 			limit.size !== undefined &&
 			(!isInteger(limit.size) || !Number.isSafeInteger(limit.size) || limit.size < 0)
 		)
-			throw new VeneerError(
-				'INTAKE_LIMIT',
-				'The file size limit requires a nonnegative safe integer',
-			)
+			throw new VeneerError('The file size limit requires a nonnegative safe integer', {
+				code: 'INTAKE_LIMIT',
+			})
 		if (
 			limit.count !== undefined &&
 			(!isInteger(limit.count) || !Number.isSafeInteger(limit.count) || limit.count <= 0)
 		)
-			throw new VeneerError(
-				'INTAKE_LIMIT',
-				'The batch count limit requires a positive safe integer',
-			)
+			throw new VeneerError('The batch count limit requires a positive safe integer', {
+				code: 'INTAKE_LIMIT',
+			})
 		const owner = VeneerIntake.#inputs.get(input)
 		if (owner && !owner.destroyed)
-			throw new VeneerError('INTAKE_OWNER', 'The native input already has a live intake owner')
+			throw new VeneerError('The native input already has a live intake owner', {
+				code: 'INTAKE_OWNER',
+			})
 		this.#element = element
 		this.#input = input
 		this.#context = context

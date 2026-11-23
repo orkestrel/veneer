@@ -550,7 +550,7 @@ export function createVeneerForm(
 	const plugin = createVeneerFormPlugin(() => document)
 	const existing = registry.component(plugin, element)
 	if (existing !== undefined && existing.document !== document)
-		throw new VeneerError('FORM_DOCUMENT', 'The form already borrows another document')
+		throw new VeneerError('The form already borrows another document', { code: 'FORM_DOCUMENT' })
 	return registry.settle(
 		plugin,
 		element,
@@ -580,7 +580,7 @@ export function createVeneerTable(
 	const plugin = createVeneerTablePlugin(() => document)
 	const existing = registry.component(plugin, element)
 	if (existing !== undefined && existing.document !== document)
-		throw new VeneerError('TABLE_DOCUMENT', 'The table already borrows another document')
+		throw new VeneerError('The table already borrows another document', { code: 'TABLE_DOCUMENT' })
 	return registry.settle(
 		plugin,
 		element,
@@ -661,7 +661,7 @@ export function createVeneerIntake(
 	const plugin = createVeneerIntakePlugin()
 	const existing = registry.component(plugin, element)
 	if (existing !== undefined && existing.input !== input)
-		throw new VeneerError('INTAKE_OWNER', 'The host already borrows another input')
+		throw new VeneerError('The host already borrows another input', { code: 'INTAKE_OWNER' })
 	return registry.settle(
 		plugin,
 		element,

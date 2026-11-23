@@ -43,15 +43,14 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	) {
 		if (!element.hasAttribute(ATTRIBUTE_NAMES.veneer.autocomplete.host))
 			throw new VeneerError(
-				'AUTOCOMPLETE_MARKER',
 				`The autocomplete host requires ${ATTRIBUTE_NAMES.veneer.autocomplete.host}`,
+				{ code: 'AUTOCOMPLETE_MARKER' },
 			)
 		const anatomy = readListboxAnatomy(element)
 		if (!hasListboxPopover(anatomy))
-			throw new VeneerError(
-				'AUTOCOMPLETE_PRESENTATION',
-				'The autocomplete listbox requires a popover="manual" frame',
-			)
+			throw new VeneerError('The autocomplete listbox requires a popover="manual" frame', {
+				code: 'AUTOCOMPLETE_PRESENTATION',
+			})
 		const resolved = Object.freeze({ ...VENEER_AUTOCOMPLETE_DEFAULTS, ...options })
 		this.#element = element
 		this.#context = context

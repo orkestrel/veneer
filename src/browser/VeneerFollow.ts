@@ -42,7 +42,9 @@ export class VeneerFollow implements VeneerFollowInterface {
 			!isBrowserElement(end) ||
 			!end.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.end)
 		)
-			throw new VeneerError('FOLLOW_ANATOMY', 'The follow host requires a final end sentinel')
+			throw new VeneerError('The follow host requires a final end sentinel', {
+				code: 'FOLLOW_ANATOMY',
+			})
 		const resolved = Object.freeze({ ...options })
 		this.#element = element
 		this.#end = end

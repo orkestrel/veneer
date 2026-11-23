@@ -59,24 +59,24 @@ export class VeneerRegistry implements VeneerRegistryInterface {
 			component: (element) => this.component(plugin, element),
 			own: (component) => {
 				if (!plugin.is(component))
-					throw new VeneerError('REGISTRY_COMPONENT', 'The plugin rejects this component', {
-						plugin: plugin.name,
+					throw new VeneerError('The plugin rejects this component', {
+						code: 'REGISTRY_COMPONENT',
+						context: { plugin: plugin.name },
 					})
 				if (component.element.ownerDocument !== this.#document)
-					throw new VeneerError('REGISTRY_COMPONENT', 'The component belongs to another document', {
-						plugin: plugin.name,
-						element: component.element,
+					throw new VeneerError('The component belongs to another document', {
+						code: 'REGISTRY_COMPONENT',
+						context: { plugin: plugin.name, element: component.element },
 					})
 				if (component.destroyed) return
 				const entries =
 					this.#entries.get(component.element) ?? new Map<string, ComponentInterface>()
 				const existing = entries.get(plugin.name)
 				if (existing && !existing.destroyed && existing !== component)
-					throw new VeneerError(
-						'REGISTRY_CONFLICT',
-						'A live component holds this plugin and host',
-						{ plugin: plugin.name, element: component.element },
-					)
+					throw new VeneerError('A live component holds this plugin and host', {
+						code: 'REGISTRY_CONFLICT',
+						context: { plugin: plugin.name, element: component.element },
+					})
 				entries.set(plugin.name, component)
 				this.#entries.set(component.element, entries)
 			},

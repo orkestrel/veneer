@@ -81,27 +81,29 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		options: VeneerPaletteOptions = {},
 	) {
 		if (!element.classList.contains(CLASS_NAMES.bootstrap.components.modal.base))
-			throw new VeneerError('PALETTE_MODAL', 'The palette host must be a .modal element')
+			throw new VeneerError('The palette host must be a .modal element', { code: 'PALETTE_MODAL' })
 		if (!element.hasAttribute(ATTRIBUTE_NAMES.veneer.palette.host))
-			throw new VeneerError(
-				'PALETTE_MARKER',
-				`The palette host requires ${ATTRIBUTE_NAMES.veneer.palette.host}`,
-			)
+			throw new VeneerError(`The palette host requires ${ATTRIBUTE_NAMES.veneer.palette.host}`, {
+				code: 'PALETTE_MARKER',
+			})
 		const anatomy = readListboxAnatomy(element)
 		if (hasListboxPopover(anatomy))
-			throw new VeneerError(
-				'PALETTE_PRESENTATION',
-				'The palette list stays in flow without a popover',
-			)
+			throw new VeneerError('The palette list stays in flow without a popover', {
+				code: 'PALETTE_PRESENTATION',
+			})
 		const resolved = Object.freeze({ ...VENEER_PALETTE_DEFAULTS, ...options })
 		const key = resolved.key?.toLowerCase()
 		if (key !== undefined && !/^[\p{L}\p{N}]$/u.test(key))
-			throw new VeneerError('PALETTE_KEY', 'The palette key must be one letter or digit', { key })
+			throw new VeneerError('The palette key must be one letter or digit', {
+				code: 'PALETTE_KEY',
+				context: { key },
+			})
 		const document = element.ownerDocument
 		const claims = VeneerPalette.#claims.get(document) ?? new Map<string, VeneerPalette>()
 		if (key !== undefined && claims.has(key))
-			throw new VeneerError('PALETTE_KEY', 'A live palette in this document claims the key', {
-				key,
+			throw new VeneerError('A live palette in this document claims the key', {
+				code: 'PALETTE_KEY',
+				context: { key },
 			})
 		this.#element = element
 		this.#context = context

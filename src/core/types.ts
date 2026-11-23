@@ -81,3 +81,19 @@ export type AttributeName = RegistryLeaf<AttributeMap>
  * ```
  */
 export type VeneerErrorCode = (typeof VENEER_ERROR_CODES)[number]
+
+/**
+ * Carries the machine-readable code and optional context of a browser engine failure.
+ *
+ * @remarks
+ * A `VeneerError` takes its message first, then one of these objects.
+ *
+ * @example
+ * ```ts
+ * const options: VeneerErrorOptions = { code: 'TIP_HIDDEN', context: { trigger: 'button' } }
+ * ```
+ */
+export interface VeneerErrorOptions {
+	readonly code: VeneerErrorCode
+	readonly context?: Readonly<Record<string, unknown>>
+}

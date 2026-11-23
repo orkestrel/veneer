@@ -66,8 +66,10 @@ export class VeneerResizer implements VeneerResizerInterface {
 			resolved.step > 100
 		)
 			throw new VeneerError(
-				'RESIZER_OPTIONS',
 				'The resizer requires a finite nonnegative minimum and a positive step',
+				{
+					code: 'RESIZER_OPTIONS',
+				},
 			)
 		try {
 			context.own(this)
@@ -172,9 +174,14 @@ export class VeneerResizer implements VeneerResizerInterface {
 	resize(column: number, size: number): boolean {
 		const separator = Array.from(this.#anatomy.separators).find(([, index]) => index === column)
 		if (separator === undefined)
-			throw new VeneerError('RESIZER_COLUMN', 'The column holds no separator', { column })
+			throw new VeneerError('The column holds no separator', {
+				code: 'RESIZER_COLUMN',
+				context: { column },
+			})
 		if (!isFiniteNumber(size))
-			throw new VeneerError('RESIZER_SIZE', 'The requested column percentage must be finite')
+			throw new VeneerError('The requested column percentage must be finite', {
+				code: 'RESIZER_SIZE',
+			})
 		if (this.resizing || !this.#available(separator[0])) return false
 		const geometry = this.#measure()
 		return geometry !== undefined && this.#propose(geometry, column, size, 'api')

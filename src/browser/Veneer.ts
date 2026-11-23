@@ -37,7 +37,7 @@ export class Veneer implements VeneerInterface {
 	constructor(root: Document | HTMLElement = document, plugins: readonly PluginInterface[] = []) {
 		const existing = Veneer.#scopes.get(root)
 		if (existing && !existing.destroyed)
-			throw new VeneerError('VENEER_ROOT', 'The root has a live scope', { root })
+			throw new VeneerError('The root has a live scope', { code: 'VENEER_ROOT', context: { root } })
 		this.#root = root
 		this.#document = isRealmDocument(root) ? root : root.ownerDocument
 		this.#plugins = resolvePlugins(plugins)
@@ -47,7 +47,10 @@ export class Veneer implements VeneerInterface {
 			context: (plugin) => this.#componentContext(registry, plugin),
 			settle: (plugin, element, options, build) => {
 				if (this.destroyed)
-					throw new VeneerError('VENEER_DESTROYED', 'The scope is destroyed', { root: this.#root })
+					throw new VeneerError('The scope is destroyed', {
+						code: 'VENEER_DESTROYED',
+						context: { root: this.#root },
+					})
 				return registry.settle(plugin, element, options, () =>
 					build(this.#componentContext(registry, plugin)),
 				)
@@ -144,7 +147,10 @@ export class Veneer implements VeneerInterface {
 		}
 		if (Veneer.#scopes.get(this.#root) === this) Veneer.#scopes.delete(this.#root)
 		if (errors.length)
-			throw new VeneerError('VENEER_DESTROY', 'Component teardown failed', { errors })
+			throw new VeneerError('Component teardown failed', {
+				code: 'VENEER_DESTROY',
+				context: { errors },
+			})
 	}
 
 	#componentContext<T extends ComponentInterface>(
@@ -157,11 +163,17 @@ export class Veneer implements VeneerInterface {
 			component: (element) => context.component(element),
 			own: (component) => {
 				if (this.destroyed)
-					throw new VeneerError('VENEER_DESTROYED', 'The scope is destroyed', { root: this.#root })
+					throw new VeneerError('The scope is destroyed', {
+						code: 'VENEER_DESTROYED',
+						context: { root: this.#root },
+					})
 				context.own(component)
 				if (this.destroyed) {
 					context.release(component)
-					throw new VeneerError('VENEER_DESTROYED', 'The scope is destroyed', { root: this.#root })
+					throw new VeneerError('The scope is destroyed', {
+						code: 'VENEER_DESTROYED',
+						context: { root: this.#root },
+					})
 				}
 				if (component.destroyed) return
 				this.#owned.set(component, plugin)

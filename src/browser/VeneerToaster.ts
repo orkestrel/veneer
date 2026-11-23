@@ -85,8 +85,10 @@ export class VeneerToaster implements VeneerToasterInterface {
 			(resolved.delay !== undefined && (!Number.isFinite(resolved.delay) || resolved.delay < 0))
 		)
 			throw new VeneerError(
-				'TOASTER_OPTIONS',
 				'Toast capacity must be positive and delay must be finite and nonnegative',
+				{
+					code: 'TOASTER_OPTIONS',
+				},
 			)
 		this.#element = element
 		this.#context = context
@@ -194,7 +196,9 @@ export class VeneerToaster implements VeneerToasterInterface {
 		const text = toast.querySelector(`[${ATTRIBUTE_NAMES.veneer.toaster.text}]`)
 		if (!text) return undefined
 		if (input.delay !== undefined && (!Number.isFinite(input.delay) || input.delay < 0))
-			throw new VeneerError('TOASTER_OPTIONS', 'Toast delay must be finite and nonnegative')
+			throw new VeneerError('Toast delay must be finite and nonnegative', {
+				code: 'TOASTER_OPTIONS',
+			})
 		text.textContent = input.text
 		toast.setAttribute(ATTRIBUTE_NAMES.veneer.toaster.severity, input.severity ?? 'status')
 		toast.toggleAttribute(ATTRIBUTE_NAMES.veneer.toaster.silent, input.silent ?? false)

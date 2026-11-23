@@ -43,7 +43,9 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	) {
 		const realm = element.ownerDocument.defaultView ?? window
 		if (!isBrowserButton(element))
-			throw new VeneerError('CONFIRM_BUTTON', 'The confirmation host must be a native button')
+			throw new VeneerError('The confirmation host must be a native button', {
+				code: 'CONFIRM_BUTTON',
+			})
 		this.#element = element
 		this.#context = context
 		this.#options = Object.freeze({ ...VENEER_CONFIRM_DEFAULTS, ...options })

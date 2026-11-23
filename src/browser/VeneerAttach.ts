@@ -70,19 +70,23 @@ export class VeneerAttach implements VeneerAttachInterface {
 			list.textContent.trim() !== ''
 		)
 			throw new VeneerError(
-				'ATTACH_ANATOMY',
 				`Attach requires a ${ATTRIBUTE_NAMES.veneer.intake.host} host with ${names.host} and one empty ul[${names.files}]`,
+				{ code: 'ATTACH_ANATOMY' },
 			)
 		const resolved = Object.freeze({ ...readAttachMarkup(element), ...options })
 		if (
 			resolved.limit !== undefined &&
 			(!isInteger(resolved.limit) || !Number.isSafeInteger(resolved.limit) || resolved.limit <= 0)
 		)
-			throw new VeneerError('ATTACH_LIMIT', 'The retained limit requires a positive safe integer')
+			throw new VeneerError('The retained limit requires a positive safe integer', {
+				code: 'ATTACH_LIMIT',
+			})
 		const intake = resolveCollaborator(element, intakes, (supplied) => {
 			const input = readIntakeInput(element)
 			if (input === undefined)
-				throw new VeneerError('INTAKE_INPUT', 'The intake marker requires an exact native input id')
+				throw new VeneerError('The intake marker requires an exact native input id', {
+					code: 'INTAKE_INPUT',
+				})
 			return new VeneerIntake(element, input, supplied)
 		})
 		this.#element = element

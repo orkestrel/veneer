@@ -98,7 +98,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	show(): void {
 		if (this.destroyed || isDisabled(this.#element) || this.visible) return
 		const menu = this.#menu
-		if (!menu) throw new VeneerError('DROPDOWN_MENU', 'Dropdown toggle requires a menu')
+		if (!menu) throw new VeneerError('Dropdown toggle requires a menu', { code: 'DROPDOWN_MENU' })
 		const detail: MenuDetail = { related: this.#element }
 		if (
 			emitEvent(this.#element, BOOTSTRAP_DROPDOWN_EVENTS.show, detail).defaultPrevented ||

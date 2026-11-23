@@ -76,15 +76,14 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			tokens.textContent.trim() !== ''
 		)
 			throw new VeneerError(
-				'TAGGER_CONTROL',
 				`Tagger requires a multiple select and an empty ul[${ATTRIBUTE_NAMES.veneer.tagger.tokens}]`,
+				{ code: 'TAGGER_CONTROL' },
 			)
 		const anatomy = readListboxAnatomy(element)
 		if (element.parentNode === null)
-			throw new VeneerError(
-				'TAGGER_PARENT',
-				'Tagger requires a host that has a parent for the status output',
-			)
+			throw new VeneerError('Tagger requires a host that has a parent for the status output', {
+				code: 'TAGGER_PARENT',
+			})
 		if (
 			!hasListboxPopover(anatomy) ||
 			anatomy.frame.closest('.input-group') !== null ||
@@ -92,15 +91,17 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			anatomy.frame.contains(tokens)
 		)
 			throw new VeneerError(
-				'TAGGER_PRESENTATION',
 				'Tagger requires a manual popup outside input groups, the select, and tokens',
+				{ code: 'TAGGER_PRESENTATION' },
 			)
 		const resolved = Object.freeze({ ...options })
 		if (
 			resolved.maximum !== undefined &&
 			(!Number.isInteger(resolved.maximum) || resolved.maximum < 0)
 		)
-			throw new VeneerError('TAGGER_LIMIT', 'The tag maximum must be a nonnegative integer')
+			throw new VeneerError('The tag maximum must be a nonnegative integer', {
+				code: 'TAGGER_LIMIT',
+			})
 		this.#element = element
 		this.#context = context
 		this.#anatomy = anatomy

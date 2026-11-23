@@ -2268,17 +2268,21 @@ export function readSplitterAnatomy(element: HTMLElement): VeneerSplitterAnatomy
 		!first.id
 	)
 		throw new VeneerError(
-			'SPLITTER_ANATOMY',
 			'The host requires distinct direct primary, separator, and secondary markers',
+			{ code: 'SPLITTER_ANATOMY' },
 		)
 	if (
 		Array.from(element.ownerDocument.querySelectorAll('[id]')).filter(
 			(node) => node.id === first.id,
 		).length !== 1
 	)
-		throw new VeneerError('SPLITTER_ID', 'The primary pane requires a unique document id')
+		throw new VeneerError('The primary pane requires a unique document id', {
+			code: 'SPLITTER_ID',
+		})
 	if (!hasAuthoredName(separator))
-		throw new VeneerError('SPLITTER_NAME', 'The separator requires an authored accessible name')
+		throw new VeneerError('The separator requires an authored accessible name', {
+			code: 'SPLITTER_NAME',
+		})
 	return Object.freeze({ primary: first, separator, secondary: second })
 }
 
@@ -2401,7 +2405,9 @@ export function readToasterMarkup(element: HTMLElement): VeneerToasterOptions {
 export function readResizerAnatomy(element: HTMLTableElement): VeneerResizerAnatomy {
 	const row = element.tHead?.rows[element.tHead.rows.length - 1]
 	if (!element.hasAttribute(ATTRIBUTE_NAMES.veneer.resizer.host) || row === undefined)
-		throw new VeneerError('RESIZER_ANATOMY', 'The table requires its marker and a header row')
+		throw new VeneerError('The table requires its marker and a header row', {
+			code: 'RESIZER_ANATOMY',
+		})
 	const cells = Array.from(row.cells)
 	const separators = new Map<HTMLElement, number>()
 	for (const [index, cell] of cells.entries())
@@ -2416,15 +2422,19 @@ export function readResizerAnatomy(element: HTMLTableElement): VeneerResizerAnat
 				Array.from(separators.values()).includes(index)
 			)
 				throw new VeneerError(
-					'RESIZER_ANATOMY',
 					'A separator requires its own unspanned header cell and an unspanned next cell',
+					{ code: 'RESIZER_ANATOMY' },
 				)
 			if (!hasAuthoredName(child))
-				throw new VeneerError('RESIZER_NAME', 'The separator requires an authored accessible name')
+				throw new VeneerError('The separator requires an authored accessible name', {
+					code: 'RESIZER_NAME',
+				})
 			separators.set(child, index)
 		}
 	if (separators.size === 0)
-		throw new VeneerError('RESIZER_ANATOMY', 'The header row requires at least one separator')
+		throw new VeneerError('The header row requires at least one separator', {
+			code: 'RESIZER_ANATOMY',
+		})
 	return Object.freeze({ cells: Object.freeze(cells), separators })
 }
 
@@ -2618,25 +2628,30 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
 	const input = inputs[0]
 	if (inputs.length !== 1 || !isBrowserInput(input))
 		throw new VeneerError(
-			'LISTBOX_ANATOMY',
 			'The listbox host requires exactly one text, search, email, url, or tel input',
+			{ code: 'LISTBOX_ANATOMY' },
 		)
 	if (input.getAttribute('autocomplete')?.trim().toLowerCase() !== 'off')
-		throw new VeneerError('LISTBOX_ANATOMY', 'The listbox input requires autocomplete="off"')
+		throw new VeneerError('The listbox input requires autocomplete="off"', {
+			code: 'LISTBOX_ANATOMY',
+		})
 	const lists = Array.from(element.querySelectorAll('[role="listbox"]'))
 	const listbox = lists[0]
 	if (lists.length !== 1 || !isBrowserElement(listbox))
-		throw new VeneerError(
-			'LISTBOX_ANATOMY',
-			'The listbox host requires exactly one [role="listbox"] element',
-		)
+		throw new VeneerError('The listbox host requires exactly one [role="listbox"] element', {
+			code: 'LISTBOX_ANATOMY',
+		})
 	const group = listbox.closest(`.${CLASS_NAMES.bootstrap.components.input.group.base}`)
 	if (group !== null && element.contains(group))
-		throw new VeneerError('LISTBOX_ANATOMY', 'The listbox cannot sit inside an input group')
+		throw new VeneerError('The listbox cannot sit inside an input group', {
+			code: 'LISTBOX_ANATOMY',
+		})
 	const popover = listbox.closest('[popover]')
 	const popup = popover !== null && popover !== element && element.contains(popover)
 	if (popup && popover.getAttribute('popover')?.toLowerCase() !== 'manual')
-		throw new VeneerError('LISTBOX_ANATOMY', 'The listbox frame requires popover="manual"')
+		throw new VeneerError('The listbox frame requires popover="manual"', {
+			code: 'LISTBOX_ANATOMY',
+		})
 	const frame = popup ? popover : listbox.parentElement
 	if (
 		!isBrowserElement(frame) ||
@@ -2645,8 +2660,8 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
 		frame.contains(input)
 	)
 		throw new VeneerError(
-			'LISTBOX_ANATOMY',
 			'The listbox requires a frame inside its host that does not hold the input',
+			{ code: 'LISTBOX_ANATOMY' },
 		)
 	const rows = Array.from(frame.querySelectorAll(`[${ATTRIBUTE_NAMES.veneer.listbox.empty}]`))
 	const empty = rows[0]
@@ -2654,10 +2669,9 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
 		rows.length > 1 ||
 		(empty !== undefined && (listbox.contains(empty) || !isBrowserElement(empty)))
 	)
-		throw new VeneerError(
-			'LISTBOX_ANATOMY',
-			'The listbox frame holds at most one empty row, beside the listbox',
-		)
+		throw new VeneerError('The listbox frame holds at most one empty row, beside the listbox', {
+			code: 'LISTBOX_ANATOMY',
+		})
 	return Object.freeze({
 		host: element,
 		input,
@@ -2730,10 +2744,12 @@ export function readTreeEntries(host: HTMLElement): readonly VeneerTreeEntry[] {
 	const parents: HTMLElement[] = []
 	for (const node of host.querySelectorAll('[role="treeitem"]')) {
 		if (!isBrowserElement(node) || node.parentElement !== host)
-			throw new VeneerError('TREE_ANATOMY', 'Tree rows must be direct HTML children')
+			throw new VeneerError('Tree rows must be direct HTML children', { code: 'TREE_ANATOMY' })
 		const level = Number(node.getAttribute('aria-level') ?? '1')
 		if (!Number.isSafeInteger(level) || level < 1 || level > parents.length + 1)
-			throw new VeneerError('TREE_LEVEL', 'Tree levels must be positive integers without gaps')
+			throw new VeneerError('Tree levels must be positive integers without gaps', {
+				code: 'TREE_LEVEL',
+			})
 		entries.push(Object.freeze({ node, level, parent: parents[level - 2] }))
 		parents.length = level - 1
 		parents.push(node)

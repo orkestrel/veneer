@@ -175,7 +175,7 @@ export class BootstrapTip<
 	show(): void {
 		if (this.destroyed) return
 		if (this.#element.style.display === 'none')
-			throw new VeneerError('TIP_HIDDEN', 'Use show on visible elements')
+			throw new VeneerError('Use show on visible elements', { code: 'TIP_HIDDEN' })
 		const title =
 			this.#options.content?.title || this.#element.getAttribute('data-bs-original-title') || ''
 		const configured = { title, body: this.#options.content?.body ?? '' }

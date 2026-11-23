@@ -655,8 +655,8 @@ const copies = Object.entries({
 	copy: await import(pathToFileURL(copy).href),
 })
 const readVerdict = (guard, origin) => {
-	const error = new origin.VeneerError('TIP_HIDDEN', 'Hidden')
-	const subclass = Reflect.construct(origin.VeneerError, ['TIP_HIDDEN', 'Hidden'], class extends origin.VeneerError {})
+	const error = new origin.VeneerError('Hidden', { code: 'TIP_HIDDEN' })
+	const subclass = Reflect.construct(origin.VeneerError, ['Hidden', { code: 'TIP_HIDDEN' }], class extends origin.VeneerError {})
 	const lookalike = Object.assign(Object.create(origin.VeneerError.prototype), { code: 'TIP_HIDDEN', message: 'Hidden' })
 	const plain = { code: 'TIP_HIDDEN' }
 	Object.defineProperty(plain, origin.VENEER_ERROR_BRAND, { value: plain })
