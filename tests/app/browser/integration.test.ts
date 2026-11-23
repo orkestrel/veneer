@@ -253,6 +253,7 @@ const STATES: readonly string[] = Object.freeze([
 	'focus-management-popover',
 	'focus-management-trap',
 	'dropdowns-options',
+	'dropdowns-context',
 	'offcanvas-options',
 	'carousel-options',
 	'modal-options',
@@ -8640,6 +8641,72 @@ describe('showcase journeys', () => {
 			await waitForCondition(
 				'Escape closes the menu',
 				() => !readStates(resolveAccessible('button', 'Close outside')).includes('expanded'),
+				COMPONENT_WAIT,
+			)
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'RF1 dropdowns opens its context menu on the manifest card',
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'dropdowns'),
+				states: ['dropdowns-context'],
+				variant: VARIANT,
+				timeout: 180_000,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, false)
+			await clickContents('Dropdowns')
+			const card = resolveRendered('group', 'manifest.pdf')
+			const toggle = resolveRendered('button', 'Actions for manifest.pdf')
+			// F10 alone opens nothing: the card keeps focus and the menu stays closed.
+			await userEvent.click(card)
+			await waitForCondition(
+				'the click focuses the manifest card',
+				() => readFocus() === 'manifest.pdf',
+				COMPONENT_WAIT,
+			)
+			await pressKeys('{F10}')
+			expect(readStates(toggle)).not.toContain('expanded')
+			expect(readFocus()).toBe('manifest.pdf')
+			proven.add('Refusal')
+			// A secondary click opens the menu on its toggle, and Escape returns focus to the card.
+			await userEvent.click(card, { button: 'right' })
+			await waitForState('button', 'Actions for manifest.pdf', 'expanded')
+			expect(readFocus()).toBe('Actions for manifest.pdf')
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'Escape closes the menu and returns focus to the card',
+				() => !readStates(toggle).includes('expanded') && readFocus() === 'manifest.pdf',
+				COMPONENT_WAIT,
+			)
+			// Shift+F10 opens the menu with focus on its first item.
+			await userEvent.click(card)
+			await pressKeys('{Shift>}{F10}{/Shift}')
+			await waitForState('button', 'Actions for manifest.pdf', 'expanded')
+			await waitForCondition(
+				'focus lands on the first item',
+				() => readFocus() === 'Open manifest',
+				COMPONENT_WAIT,
+			)
+			expect(readFocus()).toBe('Open manifest')
+			await waitForAnimations(document.body, COMPONENT_WAIT)
+			await parkPointer()
+			await placeShowcaseCapture(
+				PORTFOLIO,
+				'dropdowns-context',
+				CAPTURE,
+				requireValue(document.getElementById('dropdowns-context')),
+			)
+			placed.add('dropdowns-context')
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'Escape closes the menu and returns focus to the card',
+				() => !readStates(toggle).includes('expanded') && readFocus() === 'manifest.pdf',
 				COMPONENT_WAIT,
 			)
 			proven.add('Journey')
