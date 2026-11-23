@@ -3148,12 +3148,12 @@ describe('Wave 1 specimens', () => {
 		expect(plain.length).toBeGreaterThan(10)
 		for (const theme of ['light', 'dark']) {
 			await applyTheme(theme)
-			// Bootstrap's `.btn` transitions its fill, so a reading taken the frame after a theme or media
-			// change holds the fill it left: each reading waits until no mark has a running transition.
+			// Bootstrap's `.btn` transitions its fill, and a keyed mark or any surface behind it, up to the
+			// card, the shell, and the body, can transition too, so a reading taken the frame after a theme
+			// or media change holds the fill it left: each reading waits until nothing in the document has
+			// a running transition. A running `CSSAnimation`, such as a spinner, never holds the wait.
 			await waitForCondition(`${theme} placeholders settle`, () =>
-				plain.every((mark) =>
-					mark.getAnimations().every((animation) => !(animation instanceof CSSTransition)),
-				),
+				document.getAnimations().every((animation) => !(animation instanceof CSSTransition)),
 			)
 			const rest = keyed.map((mark) => readStyle(mark, 'background-color'))
 			// Each plain fill reads whether it is the text color, beside the placeholder's own color
@@ -3171,9 +3171,7 @@ describe('Wave 1 specimens', () => {
 			await stageMedia({ forced: true })
 			try {
 				await waitForCondition(`${theme} forced placeholders settle`, () =>
-					plain.every((mark) =>
-						mark.getAnimations().every((animation) => !(animation instanceof CSSTransition)),
-					),
+					document.getAnimations().every((animation) => !(animation instanceof CSSTransition)),
 				)
 				expect(
 					plain.map((mark) => [
