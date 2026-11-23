@@ -1,0 +1,16 @@
+// An image, initials, or an icon takes one round square, so no identity form decides its own size.
+// The square follows the avatar's font size, so a font-size utility sizes it, and the avatar's own
+// `--vn-avatar-size` replaces it. It keeps its size in a flex row, and an image covers the circle.
+@layer components {
+	.avatar {
+		--vn-avatar-size: 2.5em;
+		display: inline-flex;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		inline-size: var(--vn-avatar-size);
+		block-size: var(--vn-avatar-size);
+		border-radius: 50%;
+		object-fit: cover;
+	}
+}

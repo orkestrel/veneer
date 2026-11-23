@@ -1,6 +1,6 @@
 # Performance plan (2026-11-16)
 
-The `planner` ruled Veneer's test, journey, and capture performance plan on 2026-11-16, from the performance probe of that day (ledger rows of 2026-11-16) and the user's instruction to make capture, journey, and tests "fully performant". This file is the specification for units P1 to P3; `plan.md` § State orders them.
+The `planner` ruled Veneer's test, journey, and capture performance plan on 2026-11-16, from the performance probe of that day (ledger rows of 2026-11-16) and the user's instruction to make capture, journey, and tests "fully performant". This file is the specification for units P1 to P3; `53a3d4b`, `557dd8c`, and `a0bc02d` record their landings in order.
 
 **One brief fact is false; I proceeded because it does not change the ruling.** The brief says the migration branch rewrites parts of `tests/setup.ts`. At `t3/adopt-scaffold-137-capture` (`4dd38f2`) it does not. `git diff --stat main...t3/adopt-scaffold-137-capture` lists eight files, and the runner-adjacent ones are only `tests/setup.test.ts` (hunks at lines 1, 533, 555, 1856, 2031, 2092, none in the `split runner` block at 59 to about 330) and `package.json` (the `progress` script and the `test:journey` line). This makes the runner work conflict less, not more.
 

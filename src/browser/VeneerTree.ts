@@ -12,6 +12,7 @@ import { VENEER_TREE_EVENTS, VENEER_TREE_SETTLE } from './constants.js'
 import {
 	bindEventMap,
 	computeFolding,
+	computeMatch,
 	emitEngineEvent,
 	isVisible,
 	projectEngineProperty,
@@ -20,7 +21,7 @@ import {
 } from './helpers.js'
 import { isBrowserElement, isRealmElement } from './validators.js'
 
-/** Owns flat tree disclosure, roving focus, typeahead, and abortable lazy children. */
+/** Owns flat tree disclosure, roving focus, typeahead, filtering, and abortable lazy children. */
 export class VeneerTree implements VeneerTreeInterface {
 	#element: HTMLElement
 	#context: ComponentContext<VeneerTreeInterface>
@@ -35,12 +36,18 @@ export class VeneerTree implements VeneerTreeInterface {
 	#unbind: (() => void) | undefined
 	#prefix = ''
 	#typed = 0
+	#match: VeneerTreeOptions['match']
+	#query = ''
+	// The reader's expansion by branch while a nonblank filter projects the rows; absent otherwise.
+	#captured: Map<HTMLElement, boolean> | undefined
+	// The row that held the tab stop when the filter began.
+	#origin: HTMLElement | undefined
 
 	/**
 	 * Adopts direct tree rows and binds navigation without selecting a row.
 	 * @param element - Named role=tree host containing flat role=treeitem rows.
 	 * @param context - Component registry ownership.
-	 * @param options - Lazy child event hooks.
+	 * @param options - Event hooks and the filter matcher.
 	 * @throws Thrown for invalid hierarchy; partial projections are restored.
 	 */
 	constructor(
@@ -54,6 +61,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		const resolved = Object.freeze({ ...options })
 		this.#element = element
 		this.#context = context
+		this.#match = resolved.match
 		try {
 			context.own(this)
 			this.#unbind = bindEventMap(element, VENEER_TREE_EVENTS, resolved.on)
@@ -102,6 +110,12 @@ export class VeneerTree implements VeneerTreeInterface {
 
 	/** Reconciles the authored hierarchy and the visible tab stop without stealing outside focus. */
 	refresh(): void {
+		this.#reconcile(true, false)
+	}
+
+	// Reconciles the authored rows; `focus` admits moving platform focus with the tab stop, and
+	// `open` projects a new filter query onto the branches that hold its matches.
+	#reconcile(focus: boolean, open: boolean): void {
 		if (this.destroyed) return
 		const entries = readTreeEntries(this.#element)
 		const removed = this.#entries.filter(
@@ -113,17 +127,31 @@ export class VeneerTree implements VeneerTreeInterface {
 			restoreEngineProperties(projections)
 			this.#projections = this.#projections.filter((projection) => projection.element !== node)
 		}
-		const prior = this.#entries.find(({ node }) => node === this.#active)
+		const previous = this.#entries
+		const prior = previous.find(({ node }) => node === this.#active)
 		const focused = this.#element.contains(this.#element.ownerDocument.activeElement)
 		this.#entries = entries
+		const captured = this.#captured
+		const matched =
+			captured === undefined ? [] : entries.filter(({ node }) => this.#matches(node, this.#query))
+		// Current rows replace the lineage of rows that moved; removed rows keep their last lineage.
+		const lineage = this.#lineage([...previous, ...entries])
+		// A holder is a branch that holds a match; the filter shows matches and their holders.
+		const holders = new Set(matched.flatMap(({ node }) => lineage.get(node) ?? []))
+		const shown = new Set([...holders, ...matched.map(({ node }) => node)])
 		const groups = new Map<HTMLElement | undefined, readonly VeneerTreeEntry[]>()
 		for (const entry of entries)
 			groups.set(entry.parent, [...(groups.get(entry.parent) ?? []), entry])
 		for (const siblings of groups.values()) {
-			for (const [index, { node, level }] of siblings.entries()) {
+			// Under a filter, a shown row's position and set size count only the siblings it shows.
+			const members =
+				captured === undefined ? siblings : siblings.filter(({ node }) => shown.has(node))
+			for (const [index, entry] of siblings.entries()) {
+				const { node, level } = entry
+				const rank = members.indexOf(entry)
 				this.#set(node, 'aria-level', String(level))
-				this.#set(node, 'aria-setsize', String(siblings.length))
-				this.#set(node, 'aria-posinset', String(index + 1))
+				this.#set(node, 'aria-setsize', String(rank === -1 ? siblings.length : members.length))
+				this.#set(node, 'aria-posinset', String(rank === -1 ? index + 1 : rank + 1))
 				if (groups.has(node) || node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.lazy))
 					this.#set(
 						node,
@@ -133,18 +161,44 @@ export class VeneerTree implements VeneerTreeInterface {
 				else this.#set(node, 'aria-expanded', null)
 			}
 		}
+		if (open && captured !== undefined)
+			for (const { node } of entries) {
+				if (!node.hasAttribute('aria-expanded')) continue
+				if (!captured.has(node)) captured.set(node, node.getAttribute('aria-expanded') === 'true')
+				this.#set(
+					node,
+					'aria-expanded',
+					holders.has(node) || captured.get(node) === true ? 'true' : 'false',
+				)
+			}
 		for (const { node, parent } of entries) {
 			const hidden =
-				parent !== undefined && (parent.hidden || parent.getAttribute('aria-expanded') !== 'true')
+				(parent !== undefined &&
+					(parent.hidden || parent.getAttribute('aria-expanded') !== 'true')) ||
+				(captured !== undefined && !shown.has(node))
 			this.#set(node, 'hidden', hidden ? '' : null)
 			if (hidden) this.#abort(node)
 		}
 		const visible = this.#visible()
+		const ancestor = (prior === undefined ? [] : (lineage.get(prior.node) ?? [])).find((node) =>
+			visible.includes(node),
+		)
 		const next = visible.includes(this.#active ?? this.#element)
 			? this.#active
-			: (visible.find((node) => node === prior?.parent) ?? visible[0])
+			: (ancestor ?? visible[0])
 		this.#mark(next)
-		if (focused && next && this.#element.ownerDocument.activeElement !== next) next.focus()
+		if (focus && focused && next && this.#element.ownerDocument.activeElement !== next) next.focus()
+		if (captured !== undefined && !this.destroyed)
+			emitEngineEvent(
+				this.#element,
+				VENEER_TREE_EVENTS.filter,
+				{
+					query: this.#query,
+					count: matched.filter(({ node }) => !node.hidden).length,
+					partial: entries.some(({ node }) => node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.lazy)),
+				},
+				false,
+			)
 	}
 
 	/**
@@ -175,6 +229,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			return false
 		if (node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.lazy)) return this.#request(node)
 		this.#set(node, 'aria-expanded', 'true')
+		this.#captured?.set(node, true)
 		this.refresh()
 		return true
 	}
@@ -193,6 +248,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			return false
 		this.#abort(node)
 		this.#set(node, 'aria-expanded', 'false')
+		this.#captured?.set(node, false)
 		const index = this.#entries.findIndex((entry) => entry.node === node)
 		const branch = this.#entries[index]
 		if (branch) {
@@ -204,6 +260,64 @@ export class VeneerTree implements VeneerTreeInterface {
 		}
 		this.refresh()
 		return true
+	}
+
+	/**
+	 * Shows the rows that match a query with their ancestors; a blank query clears the filter.
+	 *
+	 * @remarks
+	 * The first nonblank query captures the reader's expansion and the clear restores it. Filtering
+	 * starts no lazy request and moves no focus.
+	 * @param query - Text each row is matched against.
+	 */
+	filter(query: string): void {
+		if (this.destroyed) return
+		if (query.trim() !== '') {
+			if (this.#captured === undefined) {
+				this.#captured = new Map()
+				this.#origin = this.#active
+			}
+			this.#query = query
+			this.#reconcile(false, true)
+			return
+		}
+		const captured = this.#captured
+		const origin = this.#origin
+		this.#captured = undefined
+		this.#origin = undefined
+		this.#query = ''
+		for (const [node, open] of captured ?? [])
+			if (node.hasAttribute('aria-expanded') && this.#entries.some((entry) => entry.node === node))
+				this.#set(node, 'aria-expanded', open ? 'true' : 'false')
+		this.#reconcile(false, false)
+		if (origin !== undefined && this.#visible().includes(origin)) this.#mark(origin)
+		if (!this.destroyed)
+			emitEngineEvent(
+				this.#element,
+				VENEER_TREE_EVENTS.filter,
+				{ query, count: 0, partial: false },
+				false,
+			)
+	}
+
+	/**
+	 * Expands every ancestor of a row, and under a nonblank filter the captured expansion too.
+	 *
+	 * @remarks
+	 * The row shows once the filter clears. Moves neither focus nor the tab stop.
+	 * @param node - Direct tree row.
+	 * @returns True if the row is shown after the call; false otherwise.
+	 */
+	reveal(node: HTMLElement): boolean {
+		if (this.destroyed) return false
+		const ancestors = this.#lineage(this.#entries).get(node)
+		if (ancestors === undefined) return false
+		for (const parent of ancestors) {
+			this.#set(parent, 'aria-expanded', 'true')
+			this.#captured?.set(parent, true)
+		}
+		this.#reconcile(false, false)
+		return !this.destroyed && this.#visible().includes(node)
 	}
 
 	/** Releases requests, listeners, the observer, registry ownership, and still-owned projections. */
@@ -219,12 +333,30 @@ export class VeneerTree implements VeneerTreeInterface {
 		this.#projections = []
 		this.#entries = []
 		this.#active = undefined
+		this.#captured = undefined
+		this.#origin = undefined
+		this.#query = ''
 		this.#context.release(this)
 	}
 
 	#set(node: HTMLElement, name: string, value: string | null): void {
 		if (!this.destroyed && node.getAttribute(name) !== value)
 			this.#projections = projectEngineProperty(this.#projections, node, name, value, 'attribute')
+	}
+
+	// Maps each row to its ancestors, nearest first; a later preorder run replaces an earlier lineage.
+	#lineage(rows: readonly VeneerTreeEntry[]): ReadonlyMap<HTMLElement, readonly HTMLElement[]> {
+		const lineage = new Map<HTMLElement, readonly HTMLElement[]>()
+		for (const { node, parent } of rows)
+			lineage.set(node, parent === undefined ? [] : [parent, ...(lineage.get(parent) ?? [])])
+		return lineage
+	}
+
+	#matches(node: HTMLElement, query: string): boolean {
+		const match = this.#match
+		return match === undefined
+			? computeMatch(node.getAttribute('aria-label') ?? node.textContent, query) !== undefined
+			: match(node, query)
 	}
 
 	#visible(): readonly HTMLElement[] {
@@ -251,7 +383,12 @@ export class VeneerTree implements VeneerTreeInterface {
 			this.#set(entry.node, 'tabindex', entry.node === node ? '0' : '-1')
 			this.#set(entry.node, ATTRIBUTE_NAMES.veneer.tree.active, entry.node === node ? '' : null)
 		}
-		this.#set(this.#element, 'tabindex', node ? null : '0')
+		// A filter that shows no row leaves the tree without a tab stop.
+		this.#set(
+			this.#element,
+			'tabindex',
+			node === undefined && this.#captured === undefined ? '0' : null,
+		)
 	}
 
 	#target(event: Event): HTMLElement | undefined {
@@ -417,6 +554,8 @@ export class VeneerTree implements VeneerTreeInterface {
 			for (const child of children) this.#set(child, 'aria-level', String(level + 1))
 			this.#children = [...this.#children, ...children]
 			node.after(...children)
+			// The reconciliation below adopts these rows, so the observer projects them no second time.
+			this.#observer?.takeRecords()
 			if (controller.signal.aborted || this.destroyed) {
 				for (const child of children) if (child.parentElement === this.#element) child.remove()
 				this.#children = this.#children.filter((child) => !children.includes(child))
@@ -432,6 +571,9 @@ export class VeneerTree implements VeneerTreeInterface {
 			}
 			this.#set(node, ATTRIBUTE_NAMES.veneer.tree.lazy, null)
 			this.#set(node, 'aria-expanded', children.length ? 'true' : null)
+			// The load answers the reader's own expansion, so it stands in the captured state.
+			if (children.length) this.#captured?.set(node, true)
+			else this.#captured?.delete(node)
 			this.#requests.delete(node)
 			this.#set(node, 'aria-busy', null)
 			this.refresh()

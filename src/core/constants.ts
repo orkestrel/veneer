@@ -1183,6 +1183,9 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 			color: '--vn-status-color' as const,
 			icon: '--vn-status-icon' as const,
 		} as const),
+		avatar: /* @__PURE__ */ Object.freeze({
+			size: '--vn-avatar-size' as const,
+		} as const),
 		drag: /* @__PURE__ */ Object.freeze({
 			color: '--vn-drag-color' as const,
 			size: '--vn-drag-size' as const,
@@ -4305,6 +4308,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 	veneer: /* @__PURE__ */ Object.freeze({
 		components: /* @__PURE__ */ Object.freeze({
 			disabled: 'disabled' as const,
+			avatar: 'avatar' as const,
 			keycap: 'keycap' as const,
 			steps: 'steps' as const,
 			timeline: 'timeline' as const,

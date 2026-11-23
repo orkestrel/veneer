@@ -25,12 +25,28 @@ export interface VeneerTreeInterface extends ComponentInterface {
 	 * @returns True if disclosure or pending work changed; false otherwise.
 	 */
 	collapse(node: HTMLElement): boolean
+	/** Shows the rows that match a query with their ancestors; a blank query clears the filter.
+	 * @param query - Text each row is matched against.
+	 */
+	filter(query: string): void
+	/** Expands every ancestor of a row, and under a nonblank filter the captured expansion too.
+	 * @param node - Direct tree row.
+	 * @returns True if the row is shown after the call; false otherwise.
+	 */
+	reveal(node: HTMLElement): boolean
 }
 
-/** Configures navigation tree event hooks. */
+/** Configures navigation tree event hooks and the filter matcher. */
 export interface VeneerTreeOptions {
-	/** Supplies request, load, and error hooks; {@link VeneerTreeEventMap} declares cancelability. */
+	/** Supplies request, load, error, and filter hooks; {@link VeneerTreeEventMap} declares cancelability. */
 	readonly on?: ComponentHooks<VeneerTreeEventMap>
+	/**
+	 * Decides whether a row matches a nonblank filter query.
+	 *
+	 * @remarks
+	 * Default: `computeMatch` over the row's `aria-label`, or its text when it has none.
+	 */
+	readonly match?: (node: HTMLElement, query: string) => boolean
 }
 
 /** Carries a lazy parent and the lifetime of its child request. */
@@ -41,7 +57,7 @@ export interface VeneerTreeRequest {
 	readonly respond: (children: readonly HTMLElement[] | Promise<readonly HTMLElement[]>) => void
 }
 
-/** Maps lazy child requests and their settled outcomes to DOM notifications. */
+/** Maps lazy child requests, their settled outcomes, and filter projections to DOM notifications. */
 export interface VeneerTreeEventMap {
 	/** Cancelable. Requests detached children; prevention refuses the request. */
 	readonly request: ComponentEvent<VeneerTreeRequest>
@@ -52,6 +68,18 @@ export interface VeneerTreeEventMap {
 	}>
 	/** Not cancelable. Reports a hierarchy or lazy child failure. */
 	readonly error: ComponentEvent<{ readonly node: HTMLElement; readonly error: unknown }>
+	/**
+	 * Not cancelable. Reports one filter projection.
+	 *
+	 * @remarks
+	 * `count` is the number of matched rows shown. `partial` is true when a lazy branch is unloaded,
+	 * pending, or failed. A blank query reports a zero `count` and a false `partial`.
+	 */
+	readonly filter: ComponentEvent<{
+		readonly query: string
+		readonly count: number
+		readonly partial: boolean
+	}>
 }
 
 /** Carries a validated flat row and its structural parent. */

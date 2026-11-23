@@ -11,7 +11,7 @@ Standing directives for the Veneer campaign. `.orkestrel/veneer/README.md` holds
 ## Work (W)
 
 - **W1.** Before acting, read the scaffold contract, `.agents/orchestration.md`, your harness's bridge where one exists, every rule whose paths match your files, and the skill your task names, resolved as Veneer's `AGENTS.md` directs. When one of them conflicts with this file, follow the scaffold file and report the conflict.
-- **W2.** Shape every brief by scaffold `.agents/templates/brief.md`, and name in it the scaffold files W1 lists, `.orkestrel/veneer/README.md` § Read order, and the open chunk the unit serves.
+- **W2.** Shape every brief by scaffold `.agents/templates/brief.md`, and name in it the scaffold files W1 lists, `.orkestrel/veneer/README.md` § Read order, and the open chunk the unit serves. Name as law in every `planner` brief scaffold `AGENTS.md`, `.agents/orchestration.md`, the rules its rule map names, and the `enterprise-bootstrap` and `enterprise-veneer` skills, and have the `planner` check each ruling against them (the user's standing ruling of 2026-11-17).
 - **W3.** Route every lane by scaffold `.agents/orchestration.md` § Engines, § Roles, and § Routing, and name it in this folder by its role.
 - **W4.** Launch every lane as scaffold `.agents/skills/orkestrel-parallel/SKILL.md` § Keep lanes visible directs, by the user's ruling of 2026-10-19.
 - **W5.** Run independent units in parallel within scaffold `.agents/skills/orkestrel-parallel/SKILL.md` § Bound the host, with a lane bound of three, by the user's ruling of 2026-10-19. Give each unit the cheapest role its judgment load admits, and trade no quality for speed or usage.
@@ -23,7 +23,7 @@ Standing directives for the Veneer campaign. `.orkestrel/veneer/README.md` holds
 - **W11.** Put foundation work first, within each sitting and across chunks: engine contracts, lifecycle and ownership, types, accessibility, Bootstrap fidelity, test and harness reliability, and documentation parity. Complete the foundation list before a feature addition. Record every idea set aside in `.orkestrel/veneer/ideas.md` with its reason and its reopen trigger, retaining existing deferred items and their triggers; never leave an idea only in a session or an untracked file.
 - **W12.** Run only the tests your change touches, and leave the tree-wide gates to the Orchestrator, who runs them one time through `verifier`.
 - **W13.** Edit text only with the harness's file-editing tools, never through a shell text substitution; scaffold `.agents/platforms/` owns each host shell's quirks.
-- **W14.** Delete a `tmp/` file only when no tracked file cites it by path, and only after its unit's findings live in a tracked home. Before you delete a cited file, rewrite every citation of it to name the commit that carries the evidence. An output directory returns when the tool that writes it runs: the journey cases write `tmp/journey` and `tmp/captures/states`.
+- **W14.** Delete a unit's scratch files as scaffold `.agents/orchestration.md` § Cleanup directs, only after its findings live in a tracked home. An output directory returns when the tool that writes it runs: the journey cases write the journey's output directory, and `@orkestrel/capture` writes its states directory.
 
 ## Repository (R)
 
@@ -97,7 +97,7 @@ Standing directives for the Veneer campaign. `.orkestrel/veneer/README.md` holds
 ## Showcase (H)
 
 - **H1.** Build the showcase as a Bootstrap workbench, judged by independent verdict lanes on captured evidence; `.orkestrel/veneer/plan.md` § Goal states the closing condition.
-- **H2.** Author the showcase from these alone: Bootstrap registry classes, Veneer registry classes, the markers in `UNDECLARED_CLASS_NAMES`, and Bootstrap Icons tokens. Load no application stylesheet, write no `style` attribute, and hook script and tests to `data-*` attributes.
+- **H2.** Author the showcase from these alone: Bootstrap registry classes, Veneer registry classes, the markers in `UNDECLARED_CLASS_NAMES`, and Bootstrap Icons tokens. Load no application stylesheet, write no `style` attribute and no script-written style, and hook script and tests to `data-*` attributes. Engine writes, such as Splitter's size and the palette's `display`, are the only inline styles. The user's standing ruling of 2026-11-17 governs: the app writes no inline style and no custom style, and `skills/enterprise-veneer/SKILL.md` § Compose the surface applies it.
 - **H3.** When those classes cannot express a need, compose the nearest stock answer and record the need in `.orkestrel/veneer/gaps.md`. Never patch it with application CSS.
 - **H4.** Add a library class, token, or engine only through a concrete showcase use. Prove it, register it in `src/core/constants.ts`, and document it in `guides/veneer.md`, as the consistency rules list.
 - **H5.** Give every library addition a reference section in its group of `GROUPS` in `app/browser/constants.ts`, so Contents and Go to find it and the journeys and captures reach it.

@@ -290,6 +290,7 @@ describe('section census', () => {
 
 	it('gives the status marks to Status dots and the Scrollspy state to the section that spies, and keeps no selection scope', () => {
 		expect(OWNERSHIP.find((owner) => owner.prefix === 'status-dot')?.section).toBe('status-dots')
+		expect(OWNERSHIP.find((owner) => owner.prefix === 'avatar')?.section).toBe('avatars')
 		// Selection is Bootstrap's own solid fill, so no Veneer class or section owns it.
 		expect(OWNERSHIP.filter((owner) => owner.prefix.startsWith('select'))).toStrictEqual([])
 		const row = requireValue(ENGINE_ROWS.find((entry) => entry.module === 'Scrollspy'))

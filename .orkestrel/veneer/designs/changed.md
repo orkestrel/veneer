@@ -123,7 +123,7 @@ Other cases:
 
 ## Evidence
 
-- Probe: the gap 63 probe of 2026-11-12, whose readings this file and `plan.md` § State carry.
+- Probe: the gap 63 probe of 2026-11-12, whose readings this file and `4c1aeb6` carry.
 - Engine: `src/browser/VeneerForm.ts:113-127` and `187-203`; `src/browser/helpers.ts:1962-2009`.
 - Paint: `src/styles/components/_flush.scss:9-33`.
 - Binding: its observer filters attributes, so the write causes no render (the `@orkestrel/form` browser binding's mutation observer); `extractChanges` returns a `ReadonlySet<string>` (the `@orkestrel/form` core declarations).

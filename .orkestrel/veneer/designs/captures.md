@@ -23,7 +23,7 @@ Veneer edits no scaffold-owned file; a change to one is a scaffold commit and a 
 | `tests/setupBrowser.ts` and its proof | Veneer | birth-owned in the scaffold blueprint |
 | The `test:journey` script | scaffold, in the part of `package.json` that `scaffold repair` writes | scaffold `src/core/compilers.ts` |
 | The `journey` and `capture` scripts | Veneer; `scaffold repair` writes only the names its blueprint carries | `repair` keeps both |
-| Vitest tags, the `--tags-filter`, `-t`, `--project`, and `--bail` flags, task `meta`, and the task tree | installed Vitest | `node_modules/vitest` |
+| Vitest tags, the `--tags-filter`, `-t`, `--project`, and `--bail` flags, task `meta`, and the task tree | installed Vitest | the installed `vitest` package |
 | `createPortfolio` and `expandCaptures` | installed `@orkestrel/test/browser` | its declaration entry |
 | The journey runner, the capture runner, and the staleness reader | The installed `@orkestrel/capture` commands | § Fail first |
 | Skill text: `references/captures.md` and `SKILL.md` of `orkestrel-journey`, and `references/capture-harness.md` of `orkestrel-polish` | scaffold | scaffold canon skill files |
@@ -87,7 +87,7 @@ Veneer edits no scaffold-owned file; a change to one is a scaffold commit and a 
 
 A source change to that destination makes the frame stale. A pack-sheet change falls under the shared population (§ Taxonomy, Sources) until § Change to state narrows it.
 
-**Drawer and narrow states.** `contents-first-focused` belongs to `shell:contents` and keeps its own portfolio, restricted to the 390 variants. `files-reading` stays outside `STATES`, in the auxiliary `files-focused` portfolio owned by `examples:files`: output variant `<theme>-320`, width 320, written under `tmp/captures/files-focused`. The `light-390` project writes `light-320` and the `dark-1280` project writes `dark-320`; no other project collects the case. The `Files keeps long names and native controls readable at 320` case, as its collected full name reads, has `meta.owner` `examples:files`, declares `meta.states: ['files-reading']`, and carries the `examples` and `examples:files` capture tags, and § Suite structure checks the auxiliary portfolio apart from the primary `STATES`. Keep the Files example's `files-*` states separate from the File drop reference's `file-drop-*` states.
+**Drawer and narrow states.** `contents-first-focused` belongs to `shell:contents` and keeps its own portfolio, restricted to the 390 variants. `files-reading` stays outside `STATES`, in the auxiliary `files-focused` portfolio owned by `examples:files`: output variant `<theme>-320`, width 320, written under `captures/files-focused` in the checkout's tmp directory. The `light-390` project writes `light-320` and the `dark-1280` project writes `dark-320`; no other project collects the case. The `Files keeps long names and native controls readable at 320` case, as its collected full name reads, has `meta.owner` `examples:files`, declares `meta.states: ['files-reading']`, and carries the `examples` and `examples:files` capture tags, and § Suite structure checks the auxiliary portfolio apart from the primary `STATES`. Keep the Files example's `files-*` states separate from the File drop reference's `file-drop-*` states.
 
 **Sources.** `resolveCaptureSources(groups, part, sources)` in `tests/setupBrowser.ts` derives each part's own sources, where `sources` carries the `FRAGMENTS` and `PAGE_FRAGMENTS` keys and the `EXAMPLE_SOURCES` and `CAPTURE_SHARED` tables:
 
@@ -293,22 +293,22 @@ The group-list assertion already lists the groups in the order `GROUPS` holds; S
   - full case names are unique within the project;
   - a registered state with no declaring case fails by name, even when its owner was not selected; the failing control for the `placement` rule removes the sole declaration and keeps the state registered;
   - the existing refusal controls stay, and in a scoped run they apply to a registry fixture, so absence from the selected union cannot make a control vacuous.
-- Complete run: the existing assertions stay unchanged. The `placed` set equals `STATES` plus the drawer state; placements equal `STATES` when capturing and are empty otherwise; the written names and the variant's disk listing equal the expansion when capturing; the `proven` families equal `FAMILIES`. The run writes `tmp/journey/<variant>.txt`. A project's run is complete when every owner-bearing case collected in it has `result.state === 'pass'`. Read results, never modes. Harness cases carry no owner and are exempt; an owner-bearing case whose `meta.eligible` is false and a row the tables place in another project are absent from the requirement. A complete `CAPTURE=1` run stays complete with its disabled-output control skipped, and selecting all capture cases alone claims no whole-suite acceptance.
+- Complete run: the existing assertions stay unchanged. The `placed` set equals `STATES` plus the drawer state; placements equal `STATES` when capturing and are empty otherwise; the written names and the variant's disk listing equal the expansion when capturing; the `proven` families equal `FAMILIES`. The run writes `journey/<variant>.txt` in the checkout's tmp directory. A project's run is complete when every owner-bearing case collected in it has `result.state === 'pass'`. Read results, never modes. Harness cases carry no owner and are exempt; an owner-bearing case whose `meta.eligible` is false and a row the tables place in another project are absent from the requirement. A complete `CAPTURE=1` run stays complete with its disabled-output control skipped, and selecting all capture cases alone claims no whole-suite acceptance.
 - Scoped run:
   - every eligible owner-bearing case collected in the project inside the provided selection has passed; otherwise the closing case fails and names it;
   - `placed`, `PORTFOLIO.placements` (when capturing), and the written names equal the union of the ran cases' states, except the requested-state projection (§ Integrity);
   - the variant's disk listing is a superset of the written names and a subset of the full expansion, so no orphan file survives;
   - `proven` is a subset of `FAMILIES`;
-  - the run writes `tmp/journey/<variant>-scoped.txt`, which names the provided selection (or `unrecorded` for a run without one), its case-scoped label for an exact-case request, and the parts, sections, cases, and requested state that ran, so a partial artifact never overwrites the complete one.
+  - the run writes `journey/<variant>-scoped.txt` in the checkout's tmp directory, which names the provided selection (or `unrecorded` for a run without one), its case-scoped label for an exact-case request, and the parts, sections, cases, and requested state that ran, so a partial artifact never overwrites the complete one.
 - The closing case carries every defined tag, so any positive filter selects it. Give it `meta.states: []`, so it obeys the capture-tag invariant. It places no frame. The runner adds its full name to every `-t` pattern, and `-t` alone cannot reach a case that a tag filter excludes. The runner, not the closing case, judges an empty workload over the invocation (§ Fail first).
 
 **The single-placement guard stays.** The installed `createPortfolio().place` from `@orkestrel/test/browser` refuses an unregistered state and a second placement per portfolio, enabled or not; `placeShowcaseCapture` and the recorded portfolio call it. The disjointness proof adds the static form of that refusal, and observed placement equality stays a separate proof.
 
 ## Integrity
 
-**Directories.** Frames go to `tmp/captures/states/<scope>/<state>--<variant>.png`, inside the `tmp/captures/` home that scaffold `.agents/orchestration.md` § tmp layout names.
+**Directories.** Frames go to `captures/states/<scope>/<state>--<variant>.png` in the checkout's tmp directory, inside the captures home that scaffold `.agents/orchestration.md` § tmp layout names.
 
-- The wrapper provides `directory`: `tmp/captures/states` when capturing, and `tmp/captures/no-capture-<variant>` otherwise.
+- The wrapper provides `directory`: `captures/states` when capturing, and `captures/no-capture-<variant>` otherwise, each in the checkout's tmp directory.
 - `createScopedPortfolio` in `tests/setupBrowser.ts` composes one installed `createPortfolio` per scope and routes `place` by `resolveCapturePart`. It is a composition and no rename; call sites keep passing `PORTFOLIO`. (superseded on 2026-11-16 by the capture 0.0.10 adoption: the installed `createPortfolio` takes a `scope` handler, `buildCaptureScope`, and Veneer's local composition is gone.)
 - The drawer portfolio writes under `shell/`.
 - The wrapper's `showcaseFiles` command lists `<scope>/<name>`. (superseded on 2026-11-16 by the capture 0.0.10 adoption: `@orkestrel/capture`'s `buildCaptureWrapper` supplies the wrapper, and its `readCaptureFrames` command replaces `showcaseFiles`.)
@@ -319,7 +319,7 @@ The group-list assertion already lists the groups in the order `GROUPS` holds; S
 - The scoped portfolio calls the installed `PortfolioInterface.place` method only for the requested state, on a portfolio that its `enabled` option from `PortfolioOptions` turns on. Its `placements`, `paths`, written-name check, and run-record entries equal that singleton projection, and no other frame is stamped. Without `--state`, these sets equal the full selected union.
 - Carry the validated state in the selection request (§ Selection), never through a second capture environment variable. A plain whole-suite invocation has no request. A stale request provides nothing and a mismatched one makes the wrapper throw (§ Selection, Selection request); the runner also refuses to stamp when the run record's state differs from the requested one. Serialize runner use on this host. Change no root environment loading and add no `it.runIf` selection (scaffold `.claude/rules/workspace.md` § Configuration authority).
 
-**Run record.** The closing proof writes one record per variant through the installed `commands.writeFile`: `tmp/captures/states/runs/<id>/<stage>/<variant>.json` for a runner stage, keyed by the selection request's id and stage, and `runs/direct-<uuid>/<variant>.json` for a direct run.
+**Run record.** The closing proof writes one record per variant through the installed `commands.writeFile`: `captures/states/runs/<id>/<stage>/<variant>.json` in the checkout's tmp directory for a runner stage, keyed by the selection request's id and stage, and `runs/direct-<uuid>/<variant>.json` for a direct run.
 - The record holds:
   - the request (command, owner selector, optional case and state);
   - `complete`, for whole-suite completeness, and `reference`, for complete reference coverage, each recomputed by the engine from the reporter;
@@ -327,10 +327,10 @@ The group-list assertion already lists the groups in the order `GROUPS` holds; S
   - `artifact`, the file and sha256 of this invocation's journey artifact;
   - the entries.
 - Each entry is a registry destination with `case`, `duration`, and `sources` (`own`, `shared`, and `tests` patterns). Only reference entries carry `section`.
-- The journey artifact for an invocation is `tmp/journey/runs/<id>/<stage>/<variant>.txt`, with a byte-identical copy at `tmp/journey/<variant>.txt` or `<variant>-scoped.txt`. The engine refuses a stamp whose artifact digest differs from its record. The preflight reads the artifact each judged stamp's record names.
+- The journey artifact for an invocation is `journey/runs/<id>/<stage>/<variant>.txt` in the checkout's tmp directory, with a byte-identical copy at `journey/<variant>.txt` or `<variant>-scoped.txt`. The engine refuses a stamp whose artifact digest differs from its record. The preflight reads the artifact each judged stamp's record names.
 - The type of record is `CaptureRun` from `@orkestrel/capture`.
 
-**Manifest.** The capture runner is the single writer, after a successful Vitest process exits. Never stamp a failed or bailed stage, and never let a journey run stamp frames. Validate the run record against the invocation's selector and variant before merging it. Each entry lands in `tmp/captures/states/manifest.json`, keyed `<scope>/<state>--<variant>.png`, so the key carries the canonical owner, state, and variant tuple:
+**Manifest.** The capture runner is the single writer, after a successful Vitest process exits. Never stamp a failed or bailed stage, and never let a journey run stamp frames. Validate the run record against the invocation's selector and variant before merging it. Each entry lands in the manifest, `captures/states/manifest.json` in the checkout's tmp directory, keyed `<scope>/<state>--<variant>.png`, so the key carries the canonical owner, state, and variant tuple:
 
 - `time`, `commit` (from `git rev-parse HEAD`), and `dirty` (the paths from `git status --porcelain`);
 - `own` (a map from path to sha256) and `shared` (one sha256 over the expanded `CAPTURE_SHARED` globs, sorted);
@@ -377,7 +377,7 @@ Rules for both commands:
 - The `--variant <name>` flag restricts the default set. When the `light-390` variant is selected, it runs alone first and the remaining selected variants share the next process; when it is not selected, the selected variants run in one process. Never add a variant the caller did not select.
 - Stop at the first non-zero exit. Run one Vitest process at a time on the host (W5). Refuse a bare or empty selection before treating a proof-only run as success.
 - Before each stage, the runner writes the selection request (§ Selection) and removes it in a `finally` block.
-- Each stage writes `<stage>.log` and its JSON report `<stage>.json` under the invocation's directory, `tmp/capture/runs/<invocation>/`. After the last stage, the runner sums the owner-bearing passed cases across every stage's report, attributed by `meta.owner` and `meta.variant`, and prints each project's work count. Only a successful capture stage stamps the manifest. One runner invocation runs its stages as separate Vitest processes in sequence; it is no single-process portfolio.
+- Each stage writes `<stage>.log` and its JSON report `<stage>.json` under the invocation's directory, `capture/runs/<invocation>/` in the checkout's tmp directory. After the last stage, the runner sums the owner-bearing passed cases across every stage's report, attributed by `meta.owner` and `meta.variant`, and prints each project's work count. Only a successful capture stage stamps the manifest. One runner invocation runs its stages as separate Vitest processes in sequence; it is no single-process portfolio.
 - A failure or a rerun confers no currency on earlier frames. The manifest, its digests, and preflight decide what a round can judge (V4).
 - The group rung and the destination-projections shell exception are separately named selections, never an automatic tail of a section command.
 - The section ladder runs: instrument and mirrored file, with the sheet built before any browser style assertion; touched project and its declared check; section behavior at the `light-390` variant; narrow capture; remaining captures; group closure. A stock checkpoint skips the touched-project rung unless it becomes a sitting (`.orkestrel/veneer/plan.md` § Review cadence for S9 to S13), and scaffold `AGENTS.md` § Work loop and its size gate still govern the work performed.
@@ -389,7 +389,7 @@ From S7, the permanent entry points are the installed `@orkestrel/capture` comma
 
 - In the rest stage, the requested `journey:<variant>` projects run in one Vitest process. The narrow stage has already exited, so no two Vitest processes overlap on the host.
 - Projects in one execution group run concurrently, and the wrapper sets `groupOrder` to `Math.floor(index / 4) + 1`. Keep the bound at four Chromium instances; a fifth variant would wait in the second group. Each project runs its one file on one page: the wrapper's `appJourney` override sets `fileParallelism: true` and `maxWorkers` to the variant count (`917a32f`), and every project in one execution group must agree on `maxWorkers`.
-- Frames, `tmp/journey/*` files, and run records are named by variant. The runner alone writes the manifest, after the process exits. No port is fixed.
+- Frames, the journey artifacts, and run records are named by variant. The runner alone writes the manifest, after the process exits. No port is fixed.
 - The `--bail=1` flag cancels the sibling projects of one execution group at the first red; a later execution group continues after a failure, so the rest stage stays in one group.
 - Size every case budget from contended runs, never from an isolated one (scaffold `.claude/rules/tests.md` § Expensive proofs).
 - The recorded gain for four variants in one process against four in sequence is in § Measurements; the narrow-then-rest stage wall clocks are there too.
@@ -435,7 +435,7 @@ Closed 2026-10-29 at `6ebf9be`; read the contract with `git show d9105fd:.orkest
 | Registry refresh, four variants in sequence | 8,651,518 ms for one `npm run registry` invocation; Vitest durations light-1280 2,020 s, dark-1280 2,287 s, light-390 2,144 s, and dark-390 2,189 s | invocation `0a925414-b84b-4ef9-8f6e-94b52f1d5abf` of `@orkestrel/capture` 0.0.1 on 2026-10-29, 1,407 cases passed |
 | Registry refresh, four variants in one stage | 1,978 s wall for one `npm run registry` invocation through the shared lane; Vitest 1,968.07 s, 4 files, 1,407 passed and 4 skipped; 1,220 registry entries, digest `75ed7183f747de68662b56cd7af029938e57300a776721c631f55627a0d9349d` | `@orkestrel/capture` 0.0.6 on 2026-11-10 at Veneer `42f6b4c` |
 
-The four-variant reading does not measure the narrow-then-rest order. S4's readings are in commit `ddf9a77`. The 2026-10-29 publication refused the retired runner's `lookups.json`, which was set aside; the 2026-11-10 refresh published `tmp/captures/states/registry.json` under capture 0.0.6, whose registrar runs every selected variant in one stage (capture `372a864`).
+The four-variant reading does not measure the narrow-then-rest order. S4's readings are in commit `ddf9a77`. The 2026-10-29 publication refused the retired runner's `lookups.json`, which was set aside; the 2026-11-10 refresh published the capture registry under capture 0.0.6, whose registrar runs every selected variant in one stage (capture `372a864`).
 
 ## Risks
 

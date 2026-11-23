@@ -554,12 +554,13 @@ export const VENEER_RESIZER_DEFAULTS: Required<Omit<VeneerResizerOptions, 'on'>>
 	step: 2,
 })
 
-/** Maps lazy tree hooks to their wire events. */
+/** Maps lazy and filter tree hooks to their wire events. */
 export const VENEER_TREE_EVENTS: Readonly<Record<keyof VeneerTreeEventMap, string>> = Object.freeze(
 	{
 		request: 'request.vn.tree',
 		load: 'load.vn.tree',
 		error: 'error.vn.tree',
+		filter: 'filter.vn.tree',
 	},
 )
 

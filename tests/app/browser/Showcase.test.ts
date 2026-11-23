@@ -3449,6 +3449,38 @@ describe('Showcase', () => {
 		}
 	})
 
+	it('counts only link rows in the Contents search for a query that names a group, and shows the empty state when no link matches', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			await showcase.ready
+			await openContents()
+			const tree = page.getByRole('tree', { name: 'Sections', exact: true })
+			const field = resolveRendered('searchbox', 'Find a section')
+			const results = requireValue(document.getElementById('contents-results'))
+			const empty = requireValue(document.getElementById('contents-empty'))
+			// Helpers names a group and one section: the group shows as the holder and counts nothing.
+			await typeAccessible('Find a section', 'helpers')
+			expect(readDestinations().contents).toStrictEqual(['#position-helpers'])
+			expect(results.textContent).toBe('1 matching section')
+			expect(
+				isRendered(tree.getByRole('treeitem', { name: 'Helpers', exact: true }).element()),
+			).toBe(true)
+			// Components names a group and no section, so nothing matches and the empty state shows.
+			await typeAccessible('Find a section', 'components')
+			expect(readDestinations().contents).toStrictEqual([])
+			expect(results.textContent).toBe(
+				'No matching sections. Clear your search to see all sections.',
+			)
+			expect(isRendered(empty)).toBe(true)
+			expect(tree.element().querySelector('[role="treeitem"]:not([hidden])')).toBeNull()
+			await pressKeys('{Enter}')
+			expect(document.activeElement).toBe(field)
+		} finally {
+			showcase.destroy()
+		}
+	})
+
 	it('opens the real responsive drawer, traps focus, dismisses it, and releases it across lg', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const href = location.href

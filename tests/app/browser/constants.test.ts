@@ -154,6 +154,7 @@ describe('run labels', () => {
 				'accordion',
 				'details',
 				'alerts',
+				'avatars',
 				'badge',
 				'status-dots',
 				'breadcrumb',

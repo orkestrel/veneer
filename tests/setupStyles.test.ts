@@ -1035,8 +1035,12 @@ describe('sheet placement readers', () => {
 	})
 
 	it('derives the forced admission under forced colors and refuses, each alone, a fill with no currentcolor twin, a fill in another color, a fill that keeps the forced repaint, a ring in another color, a ring with no zero-outline twin, another property, an opacity other than 1, an opacity beside no fill, and an opacity that Bootstrap does not lower, beside a fill, a ring, and a restored opacity that meet it', () => {
-		// Chromium serializes a literal outline with its color first, so the ring with no zero-outline twin
-		// also reads Highlight at the front of its value, and the token-routed ring reads it at the end.
+		// Chromium's serialization of a literal outline sets where its color sits, so the refused ring's
+		// expected text reads the browser's own serialization; the token-routed ring reads its color last.
+		const literal = new CSSStyleSheet()
+		literal.replaceSync('.btn:focus-visible { outline: 2px solid red }')
+		const ring = literal.cssRules[0]
+		const serialized = ring instanceof CSSStyleRule ? ring.style.getPropertyValue('outline') : ''
 		const stock = new CSSStyleSheet()
 		stock.replaceSync(
 			'.placeholder { background-color: currentcolor; opacity: 0.5 } .btn:focus-visible { outline: 0; box-shadow: var(--bs-btn-focus-box-shadow) } .vr { background-color: currentcolor; opacity: 0.25 } .pier { background-color: currentcolor } .badge { color: var(--bs-badge-color) } .dropdown-item:focus { color: var(--bs-dropdown-link-hover-color) }',
@@ -1095,7 +1099,7 @@ describe('sheet placement readers', () => {
 				{
 					selector: '.btn:focus-visible',
 					admission: 'forced',
-					refusals: ['outline: red solid 2px names no system color'],
+					refusals: [`outline: ${serialized} names no system color`],
 				},
 			],
 			[

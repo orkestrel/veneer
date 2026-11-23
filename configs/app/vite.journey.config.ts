@@ -80,6 +80,7 @@ const OWNERS: readonly string[] = Object.freeze([
 	'reference:components:accordion',
 	'reference:components:details',
 	'reference:components:alerts',
+	'reference:components:avatars',
 	'reference:components:badge',
 	'reference:components:status-dots',
 	'reference:components:breadcrumb',
