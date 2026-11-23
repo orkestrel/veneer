@@ -101,6 +101,12 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - Keep at most one Veneer light ticket live at a time.
   - Defer full suites, captures, journeys, raises, and release chains to the windows brokerage announces. Writer, review, and consultation work, which runs no host process, goes on in parallel within tenet W5's bound.
   - Batch merges so one gate covers several units.
+- **Focused runs (2026-11-23, the user).** "make sure that you are scoping and making sure you are only running focused and necessary runs for your work." Standing from then:
+  - A unit runs only its touched test files, as light single-file tickets, plus `test:guides` when it changes the guide.
+  - Each mutation runs its target file filtered to the cases that should kill it, mutated and restored.
+  - The project-wide runs (`test:src:browser`, `npm test`, `test:app`) run once per batch of units, at the merge gate.
+  - A capture runs only the owners a change touches; the registry refreshes only when declarations change, once per batch.
+  - A failing file reruns alone as a light ticket, never as a project rerun.
 - **Claims, bar, stops, and trigger owners (2026-11-22, the `planner`, `be59b59f`).** The `planner` ruled them in the user's stead under the delegation of 2026-11-16. § Claims and release bar, § Stops, and § Deferred triggers hold them.
 
 | Unit | Branch and head | State | Next |
