@@ -5154,7 +5154,7 @@ describe('showcase journeys', () => {
 				behavior: 'instant',
 			})
 			await settleShowcaseScroll()
-			await page.getByRole('combobox', { name: 'Cargo class', exact: true }).fill('bulk')
+			await page.getByRole('combobox', { name: 'Cargo class', exact: true }).fill('grain')
 			const cargo = page.getByRole('listbox', { name: 'Cargo classes', exact: true })
 			await expect.element(cargo).toBeVisible()
 			expect(cargo.getByRole('option').elements().map(readName)).toEqual(['Bulk grain'])
