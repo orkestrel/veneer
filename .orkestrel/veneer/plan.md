@@ -110,7 +110,8 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - Done on 2026-11-22 after the resume: U5 and `no-style-specimens` merged (`4bf1c44`, `c5e6fbb`); `vitest` and `@vitest/browser-playwright` raised to `^5.1.1` (`1d4a6bcc`); `error-shape` merged (`d1d38671`); one gate over that tree passed (`test:app` 1,313 of 1,313, `test:distribution` 45).
 - Done the same night: U4 merged after its fix round and a fresh re-audit ruled ACCEPT (`1285fbcf`); `i1-proof` and `reuse` merged (`c90721ef`); one batched gate passed (`test:app` 1,315 of 1,315, `test:distribution` 45; showcase `f705dc41`).
 - Next, in this order:
-  - Running under brokerage's go: `refresh-1`, the registry refresh and the `reference:components`, `reference:search-selection`, and `reference:platform` frames. Hold `main` while it runs and while the `planner` rules S12's batches A and B and S13's no-build batch on its frames, with the open decisions of § Open decisions in the same brief.
+  - Done under brokerage's go: `refresh-1` on `8916afd4` published the registry (1,272 entries, 2,604 s), captured `reference:components`, `reference:search-selection`, and `reference:platform` (571 s, 195 s, 86 s), read every frame current (260, 116, 20), and passed parity. Hold `main` while the `planner` rules S12's batches A and B and S13's no-build batch on those frames, with the open decisions of § Open decisions and the two Tagger needs of the `s13-probes` report in the same brief. A `distiller` updates the sitting digest first.
+  - The `s13-probes` outcomes by their rows' rules: gap 36 builds the hidden-state rule alone (`s13-listbox`, building, with gap 52's classes), and gap 72 closes under D4 with a Tagger specimen.
   - Then U6's review cycle, U7 after U6 merges, and the S13 units the probes size.
 
 ## Open decisions
