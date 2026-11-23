@@ -7,7 +7,10 @@ import type {
 	RelatedDetail,
 	VeneerRegistryInterface,
 	VeneerToasterEventMap,
+	VeneerTreeCommand,
 	VeneerTreeOptions,
+	VeneerTreePlacement,
+	VeneerTreeRow,
 } from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import {
@@ -142,6 +145,10 @@ import {
 	readListboxAnatomy,
 	hasListboxPopover,
 	describeListboxCount,
+	describeTreeMove,
+	readTreeBranch,
+	resolveTreeMove,
+	resolveTreeStep,
 } from '@src/browser'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import * as browser from '@src/browser'
@@ -4277,5 +4284,401 @@ describe('immutable DOM walks', () => {
 		} finally {
 			root.remove()
 		}
+	})
+})
+
+describe('structural tree resolver', () => {
+	// The builder brief's outline: Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1).
+	const outline: ReadonlyArray<VeneerTreeRow<string>> = [
+		{ node: 'Guides', level: 1 },
+		{ node: 'Setup', level: 2 },
+		{ node: 'Install', level: 2 },
+		{ node: 'Reference', level: 1 },
+		{ node: 'Events', level: 2 },
+		{ node: 'Archive', level: 1 },
+	]
+	const cases: ReadonlyArray<{
+		readonly name: string
+		readonly rows: ReadonlyArray<VeneerTreeRow<string>>
+		readonly node: string
+		readonly target: VeneerTreePlacement<string> | VeneerTreeCommand
+		readonly depth?: number
+		readonly expected: string
+	}> = [
+		{
+			name: 'moves Guides down past the Reference branch',
+			rows: outline,
+			node: 'Guides',
+			target: 'down',
+			expected: 'Reference(1), Events(2), Guides(1), Setup(2), Install(2), Archive(1)',
+		},
+		{
+			name: 'indents Archive under Reference',
+			rows: outline,
+			node: 'Archive',
+			target: 'indent',
+			expected: 'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(2)',
+		},
+		{
+			name: 'outdents Events after the rest of the Reference branch',
+			rows: outline,
+			node: 'Events',
+			target: 'outdent',
+			expected: 'Guides(1), Setup(2), Install(2), Reference(1), Events(1), Archive(1)',
+		},
+		{
+			name: 'moves the whole Reference branch up',
+			rows: outline,
+			node: 'Reference',
+			target: 'up',
+			expected: 'Reference(1), Events(2), Guides(1), Setup(2), Install(2), Archive(1)',
+		},
+		{
+			name: 'moves Archive up across a sibling branch',
+			rows: outline,
+			node: 'Archive',
+			target: 'up',
+			expected: 'Guides(1), Setup(2), Install(2), Archive(1), Reference(1), Events(2)',
+		},
+		{
+			name: 'indents Reference under Guides to three levels',
+			rows: outline,
+			node: 'Reference',
+			target: 'indent',
+			expected: 'Guides(1), Setup(2), Install(2), Reference(2), Events(3), Archive(1)',
+		},
+		{
+			name: 'places a row into an empty marked container',
+			rows: [
+				...outline.slice(0, 5),
+				{ node: 'Archive', level: 1, container: true },
+				{ node: 'Notes', level: 1 },
+			],
+			node: 'Notes',
+			target: { parent: 'Archive' },
+			expected: 'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1), Notes(2)',
+		},
+		{
+			name: 'refuses Guides under its own child',
+			rows: outline,
+			node: 'Guides',
+			target: { parent: 'Setup' },
+			expected: 'refused:cycle',
+		},
+		{
+			name: 'refuses Reference under itself',
+			rows: outline,
+			node: 'Reference',
+			target: { parent: 'Reference' },
+			expected: 'refused:cycle',
+		},
+		{
+			name: 'refuses a branch whose descendants pass the depth cap',
+			rows: outline,
+			node: 'Reference',
+			target: 'indent',
+			depth: 2,
+			expected: 'refused:depth',
+		},
+		{
+			name: 'admits a leaf that fits the depth cap',
+			rows: outline,
+			node: 'Archive',
+			target: 'indent',
+			depth: 2,
+			expected: 'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(2)',
+		},
+		{
+			name: 'refuses a placement that changes nothing',
+			rows: outline,
+			node: 'Events',
+			target: { parent: 'Reference' },
+			expected: 'refused:unchanged',
+		},
+		{
+			name: 'refuses moving the first root up',
+			rows: outline,
+			node: 'Guides',
+			target: 'up',
+			expected: 'refused:boundary',
+		},
+		{
+			name: 'refuses moving the last root down',
+			rows: outline,
+			node: 'Archive',
+			target: 'down',
+			expected: 'refused:boundary',
+		},
+		{
+			name: 'refuses outdenting a root',
+			rows: outline,
+			node: 'Guides',
+			target: 'outdent',
+			expected: 'refused:boundary',
+		},
+		{
+			name: 'refuses indenting a first child',
+			rows: outline,
+			node: 'Setup',
+			target: 'indent',
+			expected: 'refused:boundary',
+		},
+		{
+			name: 'never turns a leaf into a folder',
+			rows: outline,
+			node: 'Install',
+			target: 'indent',
+			expected: 'refused:leaf',
+		},
+		{
+			name: 'refuses a following row outside the chosen parent',
+			rows: outline,
+			node: 'Archive',
+			target: { parent: 'Reference', before: 'Setup' },
+			expected: 'refused:before',
+		},
+		{
+			name: 'refuses a repeated row',
+			rows: [...outline, { node: 'Setup', level: 1 }],
+			node: 'Archive',
+			target: 'up',
+			expected: 'refused:duplicate',
+		},
+		{
+			name: 'refuses a level gap',
+			rows: [
+				{ node: 'A', level: 1 },
+				{ node: 'B', level: 3 },
+			],
+			node: 'A',
+			target: 'down',
+			expected: 'refused:preorder',
+		},
+		{
+			name: 'refuses a disabled root',
+			rows: outline.map((row) => (row.node === 'Guides' ? { ...row, disabled: true } : row)),
+			node: 'Guides',
+			target: 'down',
+			expected: 'refused:disabled',
+		},
+		{
+			name: 'refuses a branch holding a disabled descendant',
+			rows: outline.map((row) => (row.node === 'Setup' ? { ...row, disabled: true } : row)),
+			node: 'Guides',
+			target: 'down',
+			expected: 'refused:disabled',
+		},
+		{
+			name: 'refuses a branch holding a pending descendant',
+			rows: outline.map((row) => (row.node === 'Setup' ? { ...row, pending: true } : row)),
+			node: 'Guides',
+			target: 'down',
+			expected: 'refused:pending',
+		},
+		{
+			name: 'refuses a pending parent',
+			rows: outline.map((row) => (row.node === 'Reference' ? { ...row, pending: true } : row)),
+			node: 'Archive',
+			target: 'indent',
+			expected: 'refused:pending',
+		},
+		{
+			name: 'refuses an authored branch under a Tree-created parent',
+			rows: [
+				{ node: 'Archive', level: 1 },
+				{ node: 'September', level: 2, created: true },
+				{ node: 'Week', level: 3, created: true },
+				{ node: 'Shared', level: 1 },
+			],
+			node: 'Shared',
+			target: { parent: 'September' },
+			expected: 'refused:ownership',
+		},
+		{
+			name: 'refuses extracting a Tree-created row from its loading branch',
+			rows: [
+				{ node: 'Archive', level: 1 },
+				{ node: 'September', level: 2, created: true },
+				{ node: 'October', level: 2, created: true },
+				{ node: 'Shared', level: 1 },
+			],
+			node: 'October',
+			target: 'outdent',
+			expected: 'refused:ownership',
+		},
+		{
+			name: 'refuses nesting a Tree-created row under a sibling',
+			rows: [
+				{ node: 'Archive', level: 1 },
+				{ node: 'September', level: 2, created: true, container: true },
+				{ node: 'October', level: 2, created: true },
+			],
+			node: 'October',
+			target: 'indent',
+			expected: 'refused:ownership',
+		},
+		{
+			name: 'reorders Tree-created rows within their loading branch',
+			rows: [
+				{ node: 'Archive', level: 1 },
+				{ node: 'September', level: 2, created: true },
+				{ node: 'October', level: 2, created: true },
+			],
+			node: 'October',
+			target: 'up',
+			expected: 'Archive(1), October(2), September(2)',
+		},
+		{
+			name: 'moves an authored branch with its Tree-created rows',
+			rows: [
+				{ node: 'Archive', level: 1 },
+				{ node: 'September', level: 2, created: true },
+				{ node: 'Shared', level: 1 },
+			],
+			node: 'Archive',
+			target: 'down',
+			expected: 'Shared(1), Archive(1), September(2)',
+		},
+		{
+			name: 'refuses an absent row',
+			rows: outline,
+			node: 'Notes',
+			target: 'up',
+			expected: 'refused:missing',
+		},
+		{
+			name: 'refuses an absent parent',
+			rows: outline,
+			node: 'Archive',
+			target: { parent: 'Notes' },
+			expected: 'refused:missing',
+		},
+	]
+
+	it.each(cases)('$name', ({ rows, node, target, depth, expected }) => {
+		const result = resolveTreeMove(rows, node, target, depth)
+		expect(
+			result.success
+				? result.value.rows.map((row) => `${row.node}(${row.level})`).join(', ')
+				: `refused:${result.error}`,
+		).toBe(expected)
+	})
+
+	it('reads whole-branch membership, collapsed descendants included', () => {
+		const levels = [
+			{ node: 'A', level: 1 },
+			{ node: 'B', level: 2 },
+			{ node: 'C', level: 3 },
+			{ node: 'D', level: 2 },
+			{ node: 'E', level: 1 },
+		]
+		expect({
+			leaf: outline.slice(2, readTreeBranch(outline, 2)).map((row) => row.node),
+			branch: outline.slice(0, readTreeBranch(outline, 0)).map((row) => row.node),
+			last: outline.slice(5, readTreeBranch(outline, 5)).map((row) => row.node),
+			deep: levels.slice(0, readTreeBranch(levels, 0)).map((row) => row.node),
+			absent: readTreeBranch(outline, 9),
+		}).toStrictEqual({
+			leaf: ['Install'],
+			branch: ['Guides', 'Setup', 'Install'],
+			last: ['Archive'],
+			deep: ['A', 'B', 'C', 'D'],
+			absent: 6,
+		})
+	})
+
+	it('reports the members, placements, shift, and direct-sibling ranks of each worked case', () => {
+		const worked: ReadonlyArray<readonly [string, VeneerTreeCommand]> = [
+			['Guides', 'down'],
+			['Archive', 'indent'],
+			['Events', 'outdent'],
+		]
+		const read = worked.map(([node, command]) => {
+			const result = resolveTreeMove(outline, node, command)
+			return result.success ? { ...result.value, rows: undefined } : result.error
+		})
+		expect(read).toEqual([
+			{
+				rows: undefined,
+				members: ['Guides', 'Setup', 'Install'],
+				source: { parent: undefined, before: 'Reference' },
+				target: { parent: undefined, before: 'Archive' },
+				delta: 0,
+				from: 0,
+				to: 2,
+				position: 2,
+				total: 3,
+			},
+			{
+				rows: undefined,
+				members: ['Archive'],
+				source: { parent: undefined, before: undefined },
+				target: { parent: 'Reference', before: undefined },
+				delta: 1,
+				from: 5,
+				to: 5,
+				position: 2,
+				total: 2,
+			},
+			{
+				rows: undefined,
+				members: ['Events'],
+				source: { parent: 'Reference', before: undefined },
+				target: { parent: undefined, before: 'Archive' },
+				delta: -1,
+				from: 4,
+				to: 4,
+				position: 3,
+				total: 4,
+			},
+		])
+	})
+
+	it('resolves each step to the placement the rows imply', () => {
+		const steps: ReadonlyArray<readonly [string, VeneerTreeCommand]> = [
+			['Guides', 'down'],
+			['Archive', 'up'],
+			['Archive', 'indent'],
+			['Events', 'outdent'],
+			['Install', 'up'],
+			['Setup', 'down'],
+			['Install', 'down'],
+			['Notes', 'up'],
+		]
+		expect(
+			steps.map(([node, command]) => {
+				const result = resolveTreeStep(outline, node, command)
+				return result.success ? result.value : result.error
+			}),
+		).toEqual([
+			{ parent: undefined, before: 'Archive' },
+			{ parent: undefined, before: 'Reference' },
+			{ parent: 'Reference' },
+			{ parent: undefined, before: 'Archive' },
+			{ parent: 'Guides', before: 'Setup' },
+			{ parent: 'Guides', before: undefined },
+			'boundary',
+			'missing',
+		])
+	})
+
+	it('describes the output and each move in English with direct-sibling counts', () => {
+		expect([
+			describeTreeMove(),
+			describeTreeMove({
+				label: 'Archive',
+				parent: 'Reference',
+				position: 2,
+				total: 2,
+				descendants: 0,
+			}),
+			describeTreeMove({ label: 'Guides', parent: '', position: 2, total: 3, descendants: 1 }),
+			describeTreeMove({ label: 'Guides', parent: '', position: 2, total: 3, descendants: 2 }),
+		]).toStrictEqual([
+			'Move status',
+			'Moved Archive into Reference, position 2 of 2',
+			'Moved Guides to the top level, position 2 of 3, with 1 nested item',
+			'Moved Guides to the top level, position 2 of 3, with 2 nested items',
+		])
 	})
 })

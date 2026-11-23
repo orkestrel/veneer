@@ -201,6 +201,96 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tree-reorder-title">
+			<div class="card-body vstack gap-2">
+				<p id="tree-reorder-help" class="small text-body-secondary mb-0">
+					Alt with Up or Down moves the focused section past its neighbor. Alt with Right indents it
+					under the section above, and Alt with Left outdents it.
+				</p>
+				<div class="btn-toolbar gap-1" role="toolbar" aria-label="Move section">
+					<button
+						type="button"
+						class="btn btn-sm btn-outline-secondary"
+						command="--previous"
+						commandfor="tree-reorder"
+					>
+						Move up
+					</button>
+					<button
+						type="button"
+						class="btn btn-sm btn-outline-secondary"
+						command="--next"
+						commandfor="tree-reorder"
+					>
+						Move down
+					</button>
+					<button
+						type="button"
+						class="btn btn-sm btn-outline-secondary"
+						command="--indent"
+						commandfor="tree-reorder"
+					>
+						Indent
+					</button>
+					<button
+						type="button"
+						class="btn btn-sm btn-outline-secondary"
+						command="--outdent"
+						commandfor="tree-reorder"
+					>
+						Outdent
+					</button>
+				</div>
+				<div
+					id="tree-reorder"
+					class="list-group"
+					role="tree"
+					aria-label="Voyage plan"
+					aria-describedby="tree-reorder-help"
+					data-vn-tree
+					data-vn-reorder
+				>
+					<div
+						class="list-group-item list-group-item-action"
+						role="treeitem"
+						aria-level="1"
+						aria-expanded="true"
+					>
+						Departure
+					</div>
+					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="2">
+						Crew briefing
+					</div>
+					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="2">
+						Cargo checks
+					</div>
+					<div
+						class="list-group-item list-group-item-action"
+						role="treeitem"
+						aria-level="1"
+						aria-expanded="true"
+					>
+						At sea
+					</div>
+					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="2">
+						Watch rota
+					</div>
+					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="1">
+						Arrival
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tree-reorder-title" class="d-block fw-semibold">Reorderable outline</span>
+				<span class="d-block text-body-secondary"
+					>Sample voyage plan. A section moves with every section inside it. The buttons move the
+					section that holds the outline's focus, and the line under the outline reports where it
+					landed.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="tree-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
@@ -245,8 +335,8 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="tree-options-title" class="d-block fw-semibold">Options and events</span>
 				<span class="d-block text-body-secondary"
-					>The engine writes no status text. The application words any loading or failure
-					message.</span
+					>The engine writes only a reorderable outline's move sentence. The application words any
+					loading or failure message.</span
 				>
 			</figcaption>
 		</figure>

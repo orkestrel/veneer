@@ -34,11 +34,23 @@ export interface VeneerTreeInterface extends ComponentInterface {
 	 * @returns True if the row is shown after the call; false otherwise.
 	 */
 	reveal(node: HTMLElement): boolean
+	/** Reports whether a branch move would be accepted, without moving, emitting, or announcing.
+	 * @param node - Root row of the branch.
+	 * @param placement - Destination parent and following sibling.
+	 * @returns True in reorder mode when the move would be accepted; false otherwise.
+	 */
+	can(node: HTMLElement, placement: VeneerTreePlacement): boolean
+	/** Moves a branch with its descendants to a placement and announces the verified result.
+	 * @param node - Root row of the branch.
+	 * @param placement - Destination parent and following sibling.
+	 * @returns True only for an accepted and verified structural change; false otherwise.
+	 */
+	move(node: HTMLElement, placement: VeneerTreePlacement): boolean
 }
 
-/** Configures navigation tree event hooks and the filter matcher. */
+/** Configures navigation tree event hooks, the filter matcher, and structural reorder. */
 export interface VeneerTreeOptions {
-	/** Supplies request, load, error, and filter hooks; {@link VeneerTreeEventMap} declares cancelability. */
+	/** Supplies request, load, error, filter, move, and change hooks; {@link VeneerTreeEventMap} declares cancelability. */
 	readonly on?: ComponentHooks<VeneerTreeEventMap>
 	/**
 	 * Decides whether a row matches a nonblank filter query.
@@ -47,6 +59,137 @@ export interface VeneerTreeOptions {
 	 * Default: `computeMatch` over the row's `aria-label`, or its text when it has none.
 	 */
 	readonly match?: (node: HTMLElement, query: string) => boolean
+	/**
+	 * Turns on structural reorder: Alt+Arrow keys, the four tree commands, `can`, and `move`. Default: off.
+	 *
+	 * @remarks
+	 * The host's `data-vn-reorder` attribute turns it on with no options. Tree moves its own rows in
+	 * reorder mode: each accepted move is one contiguous block move plus one level shift, and the
+	 * committed order and levels are document state that teardown keeps.
+	 */
+	readonly reorder?: VeneerTreeReorder
+}
+
+/** Configures a tree's structural reorder. */
+export interface VeneerTreeReorder {
+	/** Caps the level any moved row may reach; the whole branch must fit. Default: no cap. */
+	readonly depth?: number
+	/** Admits a structurally valid move; a false return refuses it before the `move` event. Default: every move. */
+	readonly accept?: (move: VeneerTreeMove) => boolean
+	/** Words the live output's name, called with no argument, and each verified move's sentence. Default: `describeTreeMove`. */
+	readonly describe?: VeneerTreeDescribeHandler
+}
+
+/**
+ * Names where a moved branch lands.
+ *
+ * @remarks
+ * In DOM mode a node is the exact row. `parent` is absent for the root level, and `before` is a
+ * direct child of that parent, absent to append the branch as the last child.
+ */
+export interface VeneerTreePlacement<T = HTMLElement> {
+	readonly parent?: T | undefined
+	readonly before?: T | undefined
+}
+
+/** Names a structural step: a sibling exchange or a change of parent. */
+export type VeneerTreeCommand = 'up' | 'down' | 'indent' | 'outdent'
+
+/**
+ * Names why the structural resolver refused a move.
+ *
+ * @remarks
+ * `preorder` is a level gap or a nonpositive level, `duplicate` a repeated row, `missing` an
+ * absent row or parent, `disabled` a disabled root or descendant, `pending` an unloaded or loading
+ * branch or parent, `ownership` an authored branch under a Tree-created parent or a Tree-created
+ * row leaving its parent, `cycle` a parent inside the branch, `leaf` a parent that takes no
+ * children, `depth` a branch past the depth cap, `before` a following row outside the parent,
+ * `unchanged` a placement that keeps the order and levels, and `boundary` a step with no sibling
+ * or parent to move across.
+ */
+export type VeneerTreeRefusal =
+	| 'preorder'
+	| 'duplicate'
+	| 'missing'
+	| 'disabled'
+	| 'pending'
+	| 'ownership'
+	| 'cycle'
+	| 'leaf'
+	| 'depth'
+	| 'before'
+	| 'unchanged'
+	| 'boundary'
+
+/** Carries one row of the flat preorder the structural resolver reads. */
+export interface VeneerTreeRow<T = HTMLElement> {
+	readonly node: T
+	readonly level: number
+	/** Refuses moving the row or a branch that contains it. Default: `false`. */
+	readonly disabled?: boolean
+	/** Admits children while the row has none. Default: `false`. */
+	readonly container?: boolean
+	/** Marks an unloaded or loading lazy branch, which no move touches. Default: `false`. */
+	readonly pending?: boolean
+	/** Marks a row Tree created from a lazy response, which keeps its parent. Default: `false`. */
+	readonly created?: boolean
+}
+
+/** Carries an accepted structural move over a flat preorder. */
+export interface VeneerTreeResolution<T = HTMLElement> {
+	/** Holds the whole preorder after the move. */
+	readonly rows: ReadonlyArray<VeneerTreeRow<T>>
+	/** Lists the branch root and its descendants in preorder. */
+	readonly members: readonly T[]
+	/** Names the parent and following sibling before the move. */
+	readonly source: VeneerTreePlacement<T>
+	/** Names the parent and following sibling after the move. */
+	readonly target: VeneerTreePlacement<T>
+	/** Shifts every member's level by this amount. */
+	readonly delta: number
+	/** Indexes the root before the move. */
+	readonly from: number
+	/** Indexes the root after the move. */
+	readonly to: number
+	/** Counts the root's one-based position among its direct siblings after the move. */
+	readonly position: number
+	/** Counts the root's direct siblings after the move, itself included. */
+	readonly total: number
+}
+
+/** Carries a structural tree move to its `move` and `change` notifications and the `accept` predicate. */
+export interface VeneerTreeMove {
+	/** Names the branch root. */
+	readonly node: HTMLElement
+	/** Lists the root and its descendants in preorder, collapsed rows included. */
+	readonly members: readonly HTMLElement[]
+	/** Names the parent and following sibling before the move. */
+	readonly source: VeneerTreePlacement
+	/** Names the parent and following sibling after the move. */
+	readonly target: VeneerTreePlacement
+	/** Names the root's level after the move. */
+	readonly level: number
+	/** Counts the root's one-based position among its direct siblings after the move. */
+	readonly position: number
+	/** Counts the root's direct siblings after the move, itself included. */
+	readonly total: number
+}
+
+/** Words a structural tree output's name, with no argument, or one verified move. */
+export type VeneerTreeDescribeHandler = (move?: VeneerTreeAnnouncement) => string
+
+/** Carries the values a verified structural move announces. */
+export interface VeneerTreeAnnouncement {
+	/** Names the moved branch. */
+	readonly label: string
+	/** Names the destination parent, or carries empty text at the root level. */
+	readonly parent: string
+	/** Counts the one-based position among direct siblings. */
+	readonly position: number
+	/** Counts the direct siblings, the branch included. */
+	readonly total: number
+	/** Counts the rows inside the branch. */
+	readonly descendants: number
 }
 
 /** Carries a lazy parent and the lifetime of its child request. */
@@ -57,7 +200,7 @@ export interface VeneerTreeRequest {
 	readonly respond: (children: readonly HTMLElement[] | Promise<readonly HTMLElement[]>) => void
 }
 
-/** Maps lazy child requests, their settled outcomes, and filter projections to DOM notifications. */
+/** Maps lazy child requests, their settled outcomes, filter projections, and structural moves to DOM notifications. */
 export interface VeneerTreeEventMap {
 	/** Cancelable. Requests detached children; prevention refuses the request. */
 	readonly request: ComponentEvent<VeneerTreeRequest>
@@ -80,6 +223,10 @@ export interface VeneerTreeEventMap {
 		readonly count: number
 		readonly partial: boolean
 	}>
+	/** Cancelable. Proposes a structurally valid move before any mutation; prevention refuses it. */
+	readonly move: ComponentEvent<VeneerTreeMove>
+	/** Not cancelable. Reports a move after Tree verified the resulting order and levels. */
+	readonly change: ComponentEvent<VeneerTreeMove>
 }
 
 /** Carries a validated flat row and its structural parent. */
