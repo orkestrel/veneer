@@ -4528,6 +4528,49 @@ it('moves a grid tile into the place of the nearest center in the rendered row b
 	}
 })
 
+it('keys a CSS grid host by its rendered rows, mirrored under RTL: Alt+ArrowLeft and Alt+ArrowRight step one tile in DOM order, and Alt+ArrowUp and Alt+ArrowDown move between rows', async () => {
+	// A CSS grid host computes no flex axis, so its keys come from the grid layout alone.
+	for (const direction of ['ltr', 'rtl']) {
+		const root = render(
+			`<div data-vn-drag data-vn-layout="grid" style="position:fixed;top:20px;left:20px;display:grid;grid-template-columns:repeat(4,80px);gap:10px;direction:${direction}">${Array.from({ length: 7 }, (_, index) => `<div style="height:60px"><span draggable="true" tabindex="0">${index + 1}</span></div>`).join('')}</div>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			requireValue(host.children[1]?.querySelector<HTMLElement>('[draggable]')).focus()
+			// The key toward the row's reading end steps the tile one place later in DOM order.
+			await userEvent.keyboard(
+				direction === 'rtl' ? '{Alt>}{ArrowLeft}{/Alt}' : '{Alt>}{ArrowRight}{/Alt}',
+			)
+			expect([direction, Array.from(host.children, (child) => Number(child.textContent))]).toEqual([
+				direction,
+				[1, 3, 2, 4, 5, 6, 7],
+			])
+			await userEvent.keyboard(
+				direction === 'rtl' ? '{Alt>}{ArrowRight}{/Alt}' : '{Alt>}{ArrowLeft}{/Alt}',
+			)
+			expect([direction, Array.from(host.children, (child) => Number(child.textContent))]).toEqual([
+				direction,
+				[1, 2, 3, 4, 5, 6, 7],
+			])
+			// The second tile takes the second place of the row below, and back.
+			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+			expect([direction, Array.from(host.children, (child) => Number(child.textContent))]).toEqual([
+				direction,
+				[1, 3, 4, 5, 6, 2, 7],
+			])
+			await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+			expect([direction, Array.from(host.children, (child) => Number(child.textContent))]).toEqual([
+				direction,
+				[1, 2, 3, 4, 5, 6, 7],
+			])
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	}
+})
+
 it('resolves layout as default, plugin option, host markup, then factory option, and reports it through the registry', () => {
 	const root = render(
 		['', ' data-vn-layout="linear"', ' data-vn-layout="grid"', ' data-vn-layout="masonry"']
@@ -4571,5 +4614,36 @@ it('resolves layout as default, plugin option, host markup, then factory option,
 	} finally {
 		for (const drag of built) drag.destroy()
 		root.remove()
+	}
+})
+
+it("builds the peer a crossing constructs from its own host's layout markup, not from its creator's layout", async () => {
+	for (const [creator, markup] of [
+		['grid', 'linear'],
+		['linear', 'grid'],
+	] as const) {
+		const root = renderDragGroup()
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		target.setAttribute('data-vn-layout', markup)
+		const item = requireValue(source.querySelector<HTMLElement>('[aria-label="Desk lamp"]'))
+		const forward = requireValue(
+			item.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --forward"]'),
+		)
+		const plugin = createVeneerDragPlugin()
+		const registry = new VeneerRegistry(document)
+		const drag = createVeneerDrag(source, { layout: creator })
+		// The plain context routes nothing, so the consumer hands the command click to the controller.
+		source.addEventListener('click', (event) => drag.receive(event, item))
+		try {
+			expect(registry.component(plugin, target)).toBeUndefined()
+			await userEvent.click(forward)
+			expect(item.parentElement).toBe(target)
+			expect([drag.layout, registry.component(plugin, target)?.layout]).toEqual([creator, markup])
+		} finally {
+			await parkPointer()
+			drag.destroy()
+			root.remove()
+		}
 	}
 })

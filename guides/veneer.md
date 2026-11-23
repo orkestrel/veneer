@@ -3367,11 +3367,14 @@ case drives a real pointer across both hosts, and the
 `drops by the geometry after a resize during the drag, not the geometry the drag started on`, and
 `groups tiles of varied heights into one rendered row by vertical overlap under a real pointer drop`
 cases pin RTL, a resize, and varied heights. The
-`steps a grid tile one visual neighbor with Alt+ArrowLeft and Alt+ArrowRight, mirrored under RTL, and keeps its command buttons in DOM order`
-and `moves a grid tile into the place of the nearest center in the rendered row below or above, and claims the chord at the last and first rows without a move`
-cases pin the keys, and the
+`steps a grid tile one visual neighbor with Alt+ArrowLeft and Alt+ArrowRight, mirrored under RTL, and keeps its command buttons in DOM order`,
+`moves a grid tile into the place of the nearest center in the rendered row below or above, and claims the chord at the last and first rows without a move`,
+and `keys a CSS grid host by its rendered rows, mirrored under RTL: Alt+ArrowLeft and Alt+ArrowRight step one tile in DOM order, and Alt+ArrowUp and Alt+ArrowDown move between rows`
+cases pin the keys. The
 `resolves layout as default, plugin option, host markup, then factory option, and reports it through the registry`
-case pins the precedence; see the [Drag proofs](../tests/src/browser/VeneerDrag.test.ts).
+case pins the precedence, and the
+`builds the peer a crossing constructs from its own host's layout markup, not from its creator's layout`
+case pins a constructed peer's layout; see the [Drag proofs](../tests/src/browser/VeneerDrag.test.ts).
 
 The mouse keeps native drag and drop. Touch and pen input take the touch and pen path instead,
 because HTML fires `pointercancel` at the source after `dragstart`, so one gesture can't run
