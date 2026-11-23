@@ -1823,23 +1823,26 @@ export function buildConfirmIcon(document: Document): SVGSVGElement {
 }
 
 /**
- * Infers the success class that replaces a button's resting theme variant.
+ * Infers the success and danger classes a button wears in place of its resting theme variant.
+ * @remarks
+ * A button that rests in the success or the danger class of its fill names that class as its
+ * resting one too, so the button keeps that class for that result.
  * @param button - Button whose classes are read.
- * @returns The resting `btn-KEY` or `btn-outline-KEY` class and its success counterpart, or
- * undefined when the button carries no theme variant or already carries a success one.
+ * @returns The resting `btn-KEY` or `btn-outline-KEY` class with its success and danger
+ * counterparts of the same fill, or undefined when the button carries no theme variant.
  * @example
  * const button = document.createElement('button')
  * button.className = 'btn btn-outline-secondary'
- * inferCopierPaint(button) // { rest: 'btn-outline-secondary', success: 'btn-outline-success' }
+ * inferCopierPaint(button) // { rest: 'btn-outline-secondary', success: 'btn-outline-success', failure: 'btn-outline-danger' }
  */
 export function inferCopierPaint(button: Element): VeneerCopierPaint | undefined {
 	const btn = CLASS_NAMES.bootstrap.components.btn
 	for (const [key, outline] of Object.entries(btn.outline)) {
 		if (button.classList.contains(outline))
-			return key === 'success' ? undefined : { rest: outline, success: btn.outline.success }
+			return { rest: outline, success: btn.outline.success, failure: btn.outline.danger }
 		const fill = `${btn.base}-${key}`
 		if (button.classList.contains(fill))
-			return key === 'success' ? undefined : { rest: fill, success: btn.success }
+			return { rest: fill, success: btn.success, failure: btn.danger }
 	}
 	return undefined
 }

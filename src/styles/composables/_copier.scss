@@ -1,10 +1,12 @@
 @layer composables {
-	// A copied outline button keeps its outline and rests on the success surface, under the pointer as
-	// well, so the report reads as success at a glance in both modes and inside a contrast scope. Its
-	// label takes the emphasis ink Bootstrap pairs with that surface, and a press keeps the outline
-	// variant's own paint.
-	.btn-outline-success[data-vn-copied]:not(:active, .active) {
-		color: var(--bs-success-text-emphasis);
-		background-color: var(--bs-success-bg-subtle);
+	// A copied or failed outline button keeps its outline and rests on its result's subtle surface,
+	// under the pointer as well, so the report reads at a glance in both modes and inside a contrast
+	// scope. Its label takes the emphasis ink Bootstrap pairs with that surface, and a press keeps the
+	// outline variant's own paint.
+	@each $key, $state in (success: copied, danger: failed) {
+		.btn-outline-#{$key}[data-vn-#{$state}]:not(:active, .active) {
+			color: var(--bs-#{$key}-text-emphasis);
+			background-color: var(--bs-#{$key}-bg-subtle);
+		}
 	}
 }

@@ -486,16 +486,35 @@ describe('touch workaround ownership', () => {
 		expect(icon.querySelector('path')?.getAttribute('d')).toBe(VENEER_CONFIRM_ICON)
 		expect(icon.textContent).toBe('')
 	})
-	it('infers the success class of the same fill for a theme button only', () => {
+	it('infers the success and danger classes of the same fill for a theme button only', () => {
 		const cases = [
 			[
 				'btn btn-sm btn-outline-secondary',
-				{ rest: 'btn-outline-secondary', success: 'btn-outline-success' },
+				{
+					rest: 'btn-outline-secondary',
+					success: 'btn-outline-success',
+					failure: 'btn-outline-danger',
+				},
 			],
-			['btn btn-primary', { rest: 'btn-primary', success: 'btn-success' }],
-			['btn btn-danger', { rest: 'btn-danger', success: 'btn-success' }],
-			['btn btn-outline-success', undefined],
-			['btn btn-success', undefined],
+			['btn btn-primary', { rest: 'btn-primary', success: 'btn-success', failure: 'btn-danger' }],
+			['btn btn-danger', { rest: 'btn-danger', success: 'btn-success', failure: 'btn-danger' }],
+			[
+				'btn btn-outline-danger',
+				{
+					rest: 'btn-outline-danger',
+					success: 'btn-outline-success',
+					failure: 'btn-outline-danger',
+				},
+			],
+			[
+				'btn btn-outline-success',
+				{
+					rest: 'btn-outline-success',
+					success: 'btn-outline-success',
+					failure: 'btn-outline-danger',
+				},
+			],
+			['btn btn-success', { rest: 'btn-success', success: 'btn-success', failure: 'btn-danger' }],
 			['btn btn-link', undefined],
 			['dropdown-item', undefined],
 			['btn-outline-primary-subtle', undefined],

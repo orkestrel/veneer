@@ -380,6 +380,7 @@ describe('styles entry', () => {
 			'data-vn-changed',
 			'data-vn-copied',
 			'data-vn-dragging',
+			'data-vn-failed',
 			'data-vn-insert',
 			'data-vn-over',
 			'data-vn-resizing',
