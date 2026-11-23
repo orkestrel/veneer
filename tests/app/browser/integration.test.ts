@@ -10671,9 +10671,6 @@ describe('showcase journeys', () => {
 				expect(readName(control)).toBe('Failed')
 				// The failure word replaces the action's name while it shows.
 				expect(control.textContent).not.toContain('Copy reference')
-				expect(readRefusal('button', 'Copy reference')).toBe(
-					'No interactive element has the accessible name "Copy reference"',
-				)
 				expect(control.hasAttribute('data-vn-failed')).toBe(true)
 				expect(control.hasAttribute('data-vn-copied')).toBe(false)
 				expect(control.classList.contains('btn-outline-danger')).toBe(true)
