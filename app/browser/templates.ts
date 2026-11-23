@@ -37,7 +37,6 @@ import funnel from 'bootstrap-icons/icons/funnel.svg?raw'
 import gear from 'bootstrap-icons/icons/gear.svg?raw'
 import grid1x2 from 'bootstrap-icons/icons/grid-1x2.svg?raw'
 import gripVertical from 'bootstrap-icons/icons/grip-vertical.svg?raw'
-import hash from 'bootstrap-icons/icons/hash.svg?raw'
 import house from 'bootstrap-icons/icons/house.svg?raw'
 import inbox from 'bootstrap-icons/icons/inbox.svg?raw'
 import infoCircle from 'bootstrap-icons/icons/info-circle.svg?raw'
@@ -128,7 +127,6 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			gear,
 			'grid-1x2': grid1x2,
 			'grip-vertical': gripVertical,
-			hash,
 			house,
 			inbox,
 			'info-circle': infoCircle,

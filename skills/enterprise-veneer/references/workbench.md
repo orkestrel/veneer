@@ -393,23 +393,20 @@ Take these answers from the Harborline pages:
   the `[data-vn-recent]` Recent group first, then one group per Contents group, then the
   empty row.
 - Write every group label, Recent included, as
-  `small fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-3 px-3 pt-2 pb-1`
-  with `role="presentation"`, a glyph first (`clock-history` for Recent and the Contents
-  group's icon for every other group), then the title. Write each option as
-  `a.dropdown-item.text-wrap.hstack.gap-2.ps-5[role=option]` with its own leading glyph (the
-  section's icon, else `hash`), so its glyph starts under the label's text and its text sits
-  further in, as a tree sets its rows. Take
-  `text-body-secondary` in place of `dropdown-header`, whose menu ink reads 3.29:1 on a menu
-  in the dark color mode.
+  `small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1` with
+  `role="presentation"` and no glyph, then the title. Write each option as
+  `a.dropdown-item.text-wrap.ps-4[role=option]` with no glyph, so its text starts 0.5rem in
+  from its label's text, as the grouped combobox sets its options. Write the Veneer mark as
+  `badge text-bg-secondary ms-2`. Take `text-body-secondary` in place of `dropdown-header`,
+  whose menu ink reads 3.29:1 on a menu in the dark color mode.
 - Show the `↑ ↓ to move` and `Enter to go` hints at every width and `Esc to close` from
   `sm`, beside the header's close button, so the footer keeps one row from 320 px.
 - Read the alignment through ranges at 1280 and 390 px, on the first open and after a Recent
-  pick: each option's glyph starts at its label's text, within half a pixel, and its text sits
-  further in by at least four spacer steps, 0.25rem. Plant a text-only `dropdown-item` as the
-  control, which starts left of the label's
-  text. A grouped
-  listbox the engine renders, as the Combobox does from an `optgroup`, takes its inset from
-  the engine, which writes `ps-4` on each grouped option, and takes none from authored markup.
+  pick: each option's text starts 0.5rem in from its label's text, within half a pixel, and no
+  label or option holds a glyph. Plant a text-only `dropdown-item` as the control, which
+  starts at the label's text. A grouped listbox the engine renders, as the Combobox does from
+  an `optgroup`, takes its label and inset from the engine, which writes `ps-4` on each
+  grouped option, and takes none from authored markup.
 - Show the header button from `md`, and bind Control+K and Meta+K at every width. Refuse
   the shortcut while an `aria-modal="true"` dialog or drawer is open, and dismiss the
   palette on a departure it did not start before the arriving heading takes focus.

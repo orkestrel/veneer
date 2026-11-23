@@ -4109,18 +4109,14 @@ page's sections and actions:
 					<div role="listbox" aria-label="Actions">
 						<div role="group" aria-labelledby="actions-recent" data-vn-recent>
 							<div role="presentation" id="actions-recent"
-								class="dropdown-header fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-3 pb-1">
-									<svg class="bi bi-clock-history" width="16" height="16" aria-hidden="true">…</svg>Recent</div>
+								class="small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1">Recent</div>
 						</div>
 						<div role="group" aria-labelledby="actions-sections">
 							<div role="presentation" id="actions-sections"
-								class="dropdown-header fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-3 pb-1">
-									<svg class="bi bi-layout-text-window" width="16" height="16" aria-hidden="true">…</svg>Sections</div>
-							<a role="option" class="dropdown-item text-wrap hstack gap-2 ps-5" href="#board">
-									<svg class="bi bi-kanban flex-shrink-0" width="16" height="16" aria-hidden="true">…</svg>Board</a>
-							<button role="option" type="button" class="dropdown-item text-wrap hstack gap-2 ps-5"
-								command="--copy" commandfor="reference">
-								<svg class="bi bi-clipboard flex-shrink-0" width="16" height="16" aria-hidden="true">…</svg>Copy the reference</button>
+								class="small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1">Sections</div>
+							<a role="option" class="dropdown-item text-wrap ps-4" href="#board">Board</a>
+							<button role="option" type="button" class="dropdown-item text-wrap ps-4"
+								command="--copy" commandfor="reference">Copy the reference</button>
 						</div>
 					</div>
 					<p class="dropdown-item-text mb-0" data-vn-empty>No matching actions</p>
@@ -4131,16 +4127,15 @@ page's sections and actions:
 </div>
 ```
 
-Set each group label apart from its options: give the label a dropdown header's type in the
-body's secondary ink, `d-flex align-items-center gap-3`, and a leading `16px` glyph, as the
-preceding markup does. Give each option `hstack gap-2` with its own leading glyph and `ps-5` when
-it sits under a label, so the option's glyph starts under the label's text and its own text sits
-further in, as a file tree sets its children. A flat list drops `ps-5`. Use `hstack`, never `d-flex`,
-because the utility's `!important` display would outrank the `[hidden]` of a filtered option, as the
-showcase's Go to and Command palette draw them. Bootstrap's `dropdown-header` reads
-`--bs-dropdown-header-color`, which the styles sheet keeps at Bootstrap's `$gray-600` on every
-menu without `dropdown-menu-dark` in both color modes, 3.29:1 on the dark menu, so the label
-carries `text-body-secondary` instead.
+Set each group label apart from its options as the grouped Combobox does: write the label as
+`small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1` with no glyph, and give each
+option under it `dropdown-item text-wrap ps-4` with no glyph, so the option's text starts 0.5rem in
+from the label's text, as a nested list sets its children. A flat list drops `ps-4`. A flat option
+that leads with a glyph takes `hstack gap-2`, never `d-flex`, because the utility's `!important`
+display would outrank the `[hidden]` of a filtered option, as the showcase's Command palette draws
+its Dispatch actions. Bootstrap's `dropdown-header` reads `--bs-dropdown-header-color`, which the
+styles sheet keeps at Bootstrap's `$gray-600` on every menu without `dropdown-menu-dark` in both
+color modes, 3.29:1 on the dark menu, so the label carries `text-body-secondary` instead.
 
 The palette borrows the live `BootstrapModal` on its host through the registry, or constructs one and
 registers it there; `destroy` destroys only a modal the palette constructed. Open and close the
@@ -6859,15 +6854,15 @@ shell appends it after the footer as `div#go-to.modal[data-vn-palette]` without 
 `modal-dialog-scrollable` dialog, a visually hidden `Go to` title, and the search field beside the
 close button. The field has no label, so it takes the words it shows, `Find a section`, as its
 `aria-label`, and the dialog keeps the name Go to. The list is a static `dropdown-menu position-static d-block w-100 border-0 rounded-0`
-frame with a listbox whose active option takes the dropdown's solid active fill: an empty `[data-vn-recent]` Recent group labelled with the `clock-history` icon, then one
-group per populated registry group, labelled with the Contents label's type classes and icon, the icon set
-`gap-3` from the title, then the centred `No matching sections` icon, heading, and guidance block.
+frame with a listbox whose active option takes the dropdown's solid active fill: an empty `[data-vn-recent]` Recent group, then one
+group per populated registry group, each labelled with the classes the grouped Combobox writes for an
+`optgroup` label and no glyph, then the centred `No matching sections` icon, heading, and guidance block.
 The modal footer shows arrows to move and Enter to go in `kbd` elements at every width, and Esc to
 close from `sm`, where the header's close button stands for it below, so the hints keep one row
-from 320 px. Each option is an `a.dropdown-item.text-wrap.hstack.gap-2.ps-5[role="option"]` linking
-to its section. It leads with its own icon (the section's `icon`, else `hash`) under its group
-label's text, and its text sits further in, as a tree row does. Its accessible name is the
-section title, and its Veneer mark is described separately. The field declares
+from 320 px. Each option is an `a.dropdown-item.text-wrap.ps-4[role="option"]` linking to its
+section, with no icon, so its text starts 0.5rem in from its group label's text, as a Combobox
+option does. Its accessible name is the section title, and its Veneer mark, `badge text-bg-secondary
+ms-2`, is described separately. The field declares
 `autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`, and `enterkeyhint="go"`.
 
 `Showcase.start` composes `createVeneerPalette` on it with `key: 'k'` and `describeSections` for the
@@ -6890,7 +6885,7 @@ as the `dismisses Go to on Back before focusing the arriving page heading` case 
 `renders one Go to option per Contents destination in Contents order under the Contents group labels`
 case reads its anatomy, the field's name included, against the Contents; see the
 [factory proofs](../tests/app/browser/factories.test.ts). The
-`sets each Go to option's glyph under its group label's text and its text further in, at %i`
+`starts each Go to option's text 0.5rem in from its group label's text with no glyph on either, at %i`
 case reads that alignment at 1280 and 390 px before and after a Recent pick, the
 `keeps the Go to key hints on one row and the Contents tree under its field without a blank band at %i`
 case reads the footer and the Contents field at 320, 360, 390, and 440 px, and the

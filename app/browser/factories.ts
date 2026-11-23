@@ -1196,13 +1196,11 @@ export function createContents(
  * shows, beside the close button and one static `dropdown-menu` list.
  *
  * @remarks
- * The listbox opens with an empty `[data-vn-recent]` Recent group labelled with the
- * `clock-history` icon, then one group per contents group that holds a section, labelled by a
- * `dropdown-header` with the contents group label's type classes and icon, the icon set `gap-3` from
- * the title. Each option is
- * an `a.dropdown-item.text-wrap.hstack.ps-5[role="option"]` linking to its section. It leads with its
- * own glyph (the section's icon, else `hash`) under its group label's text, and its text sits
- * further in; its text is the section title, with
+ * The listbox opens with an empty `[data-vn-recent]` Recent group, then one group per contents group
+ * that holds a section. Each group's label is text only, drawn with the classes the grouped
+ * Combobox writes for an `optgroup` label, and each option is an
+ * `a.dropdown-item.text-wrap.ps-4[role="option"]` linking to its section, so its text starts 0.5rem
+ * in from its label's text, as a Combobox option does. Its text is the section title, with
  * provenance supplied through its description, so its text equals the matching contents link. The
  * empty row `No matching sections` sits beside the listbox. The footer's key hints read
  * `↑ ↓ to move` and `Enter to go` at every width and `Esc to close` from `sm`, beside the header's
@@ -1216,7 +1214,7 @@ export function createContents(
  */
 export function createGoTo(
 	document: Document,
-	groups: ReadonlyArray<Pick<Group, 'id' | 'title'> & Partial<Pick<Group, 'icon'>>>,
+	groups: ReadonlyArray<Pick<Group, 'id' | 'title'>>,
 	sections: readonly Section[],
 ): HTMLElement {
 	const modal = buildElement(document, 'div', 'modal')
@@ -1258,19 +1256,17 @@ export function createGoTo(
 	listbox.id = 'go-to-list'
 	listbox.setAttribute('role', 'listbox')
 	listbox.setAttribute('aria-labelledby', 'go-to-title')
-	// Bootstrap's dropdown header supplies the label's size and inset. Its own gray reads under 4.5:1
-	// on the dark menu, so the label keeps the secondary text color.
-	const labels =
-		'dropdown-header fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-3 pb-1'
+	// The label takes the grouped Combobox's classes, so the nested list reads the same in both. Its
+	// secondary text color reads over 4.5:1 on the dark menu, where a dropdown header's own gray does
+	// not.
+	const labels = 'small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1'
 	const recent = buildElement(document, 'div')
 	recent.setAttribute('role', 'group')
 	recent.setAttribute('aria-labelledby', 'go-to-recent')
 	recent.setAttribute('data-vn-recent', '')
-	const recentLabel = buildElement(document, 'div', labels)
+	const recentLabel = buildElement(document, 'div', labels, 'Recent')
 	recentLabel.id = 'go-to-recent'
 	recentLabel.setAttribute('role', 'presentation')
-	// Every label hangs a glyph, so the copies under Recent align with every other group's options.
-	recentLabel.append(createIcon(document, 'clock-history'), 'Recent')
 	recent.append(recentLabel)
 	listbox.append(recent)
 	for (const group of groups) {
@@ -1279,26 +1275,21 @@ export function createGoTo(
 		const entry = buildElement(document, 'div')
 		entry.setAttribute('role', 'group')
 		entry.setAttribute('aria-labelledby', `go-to-group-${group.id}`)
-		const label = buildElement(document, 'div', labels)
+		const label = buildElement(document, 'div', labels, group.title)
 		label.id = `go-to-group-${group.id}`
 		label.setAttribute('role', 'presentation')
-		if (group.icon !== undefined) label.append(createIcon(document, group.icon))
-		label.append(group.title)
 		entry.append(label)
 		for (const section of members) {
-			// Each option leads with its own glyph and ps-5 sets it under its label's text, as a tree row
-			// is. It is hstack, not d-flex, so a filtered option's [hidden] still wins.
-			const option = buildElement(document, 'a', 'dropdown-item text-wrap hstack gap-2 ps-5')
-			const glyph = createIcon(document, section.icon ?? 'hash')
-			glyph.classList.add('flex-shrink-0')
-			option.append(glyph, section.title)
+			// The option takes the grouped Combobox's classes: ps-4 sets its text 0.5rem in from its
+			// label's text, and text-wrap lets a long title wrap at a narrow width.
+			const option = buildElement(document, 'a', 'dropdown-item text-wrap ps-4', section.title)
 			option.href = `#${section.id}`
 			option.setAttribute('role', 'option')
 			if (
 				['layout', 'content', 'forms', 'components', 'helpers', 'utilities'].includes(group.id) &&
 				(section.kind === 'veneer-class' || section.kind === 'native')
 			) {
-				const mark = buildElement(document, 'span', 'badge text-bg-secondary', 'Veneer')
+				const mark = buildElement(document, 'span', 'badge text-bg-secondary ms-2', 'Veneer')
 				mark.setAttribute('aria-hidden', 'true')
 				option.setAttribute('aria-describedby', provenance.id)
 				option.append(mark)
@@ -1324,7 +1315,6 @@ export function createGoTo(
 	empty.append(emptyBody)
 	empty.setAttribute('data-vn-empty', '')
 	frame.append(listbox, empty)
-	for (const glyph of listbox.querySelectorAll('svg')) glyph.classList.add('fs-6')
 	body.append(frame)
 	const footer = buildElement(
 		document,
