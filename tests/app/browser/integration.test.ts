@@ -4937,6 +4937,23 @@ describe('showcase journeys', () => {
 			])
 			await placeViewportCapture(PORTFOLIO, 'command-palette-recent', CAPTURE)
 			placed.add('command-palette-recent')
+			// A query that matches a Recent copy leaves the one route option, and the Recent label hides
+			// with its copies; a blank field brings all five back.
+			const recent = page.getByRole('group', { name: 'Recent', exact: true })
+			expect(recent.elements()).toHaveLength(1)
+			const route = page.getByRole('combobox', { name: 'Find a route', exact: true })
+			await route.fill('hamburg')
+			expect(dialog.getByRole('option').elements().map(readName)).toEqual(['Plan Hamburg'])
+			expect(recent.elements()).toHaveLength(0)
+			await route.fill('')
+			expect(dialog.getByRole('option').elements().map(readName)).toEqual([
+				'Plan Antwerp',
+				'Plan Hamburg',
+				'Plan Rotterdam',
+				'Plan Hamburg',
+				'Plan Antwerp',
+			])
+			expect(recent.elements()).toHaveLength(1)
 			await pressKeys('{Escape}')
 			expect(countDialogs('Routes')).toBe(0)
 		},
