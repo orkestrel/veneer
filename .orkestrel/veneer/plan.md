@@ -100,7 +100,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - Keep at most one Veneer light ticket live at a time.
   - Defer full suites, captures, journeys, raises, and release chains to the windows brokerage announces. Writer, review, and consultation work, which runs no host process, goes on in parallel within tenet W5's bound.
   - Batch merges so one gate covers several units.
-- **Claims, bar, stops, and trigger owners (2026-11-22, the `planner`, the sittings records commit).** The `planner` ruled them in the user's stead under the delegation of 2026-11-16. § Claims and release bar, § Stops, and § Deferred triggers hold them.
+- **Claims, bar, stops, and trigger owners (2026-11-22, the `planner`, `be59b59f`).** The `planner` ruled them in the user's stead under the delegation of 2026-11-16. § Claims and release bar, § Stops, and § Deferred triggers hold them.
 
 | Unit | Branch and head | State | Next |
 | --- | --- | --- | --- |
@@ -115,7 +115,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - Done on 2026-11-22 after the resume: U5 and `no-style-specimens` merged (`4bf1c44`, `c5e6fbb`); `vitest` and `@vitest/browser-playwright` raised to `^5.1.1` (`1d4a6bcc`); `error-shape` merged (`d1d38671`); one gate over that tree passed (`test:app` 1,313 of 1,313, `test:distribution` 45).
 - Done the same night: U4 merged after its fix round and a fresh re-audit ruled ACCEPT (`1285fbcf`); `i1-proof` and `reuse` merged (`c90721ef`); one batched gate passed (`test:app` 1,315 of 1,315, `test:distribution` 45; showcase `f705dc41`).
 - Next, in this order:
-  - Done under brokerage's go: `refresh-1` on `8916afd4` published the registry (1,272 entries, 2,604 s), captured `reference:components`, `reference:search-selection`, and `reference:platform` (571 s, 195 s, 86 s), read every frame current (260, 116, 20), and passed parity. On those frames the `planner` ruled S12's batches A and B and S13's no-build batch, the claims, the bar, the stops, and the trigger owners, and the two Tagger needs as gaps 86 and 87 (the sittings records commit).
+  - Done under brokerage's go: `refresh-1` on `8916afd4` published the registry (1,272 entries, 2,604 s), captured `reference:components`, `reference:search-selection`, and `reference:platform` (571 s, 195 s, 86 s), read every frame current (260, 116, 20), and passed parity. On those frames the `planner` ruled S12's batches A and B and S13's no-build batch, the claims, the bar, the stops, and the trigger owners, and the two Tagger needs as gaps 86 and 87 (`be59b59f`).
   - Dispatch `wave2-fixes` and `meter-fill`; both merge under one batched gate before the second refresh. Gap 80 closes DONE when `wave2-fixes`' mutation check reads red, and gap 76a when `dropdowns-context` merges.
   - The `s13-probes` outcomes by their rows' rules: gap 36 builds the hidden-state rule alone (`s13-listbox`, building, with gap 52's classes), and gap 72 closes under D4 at the `combobox` sitting when gap 86's specimen merges. `s13-tagger` follows `s13-listbox`'s merge, and `copier-failure` builds beside it; both sit in the Build batch.
   - Then U6's review cycle, U7 after U6 merges, and the second refresh.
