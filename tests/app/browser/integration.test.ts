@@ -10187,6 +10187,67 @@ describe('showcase journeys', () => {
 	)
 
 	it(
+		'moves a Tile grid document into the row below and back with Alt and the arrow keys',
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Sortable list')
+			const grid = page.getByRole('list', { name: 'Shipping documents', exact: true }).element()
+			const names = [
+				'Invoice',
+				'Manifest',
+				'Packing slip',
+				'Customs form',
+				'Delivery note',
+				'Label sheet',
+				'Receipt',
+			]
+			// The tiles run two to a row at 390 and four at 1280, by the grid's row-cols classes.
+			const tops = Array.from(grid.children, (tile) => Math.round(tile.getBoundingClientRect().top))
+			const columns = tops.filter((top) => top === tops[0]).length
+			expect(columns).toBe(OWN.width < 576 ? 2 : OWN.width < 992 ? 3 : 4)
+			const below: Readonly<Record<number, readonly string[]>> = {
+				2: [
+					'Manifest',
+					'Packing slip',
+					'Invoice',
+					'Customs form',
+					'Delivery note',
+					'Label sheet',
+					'Receipt',
+				],
+				4: [
+					'Manifest',
+					'Packing slip',
+					'Customs form',
+					'Delivery note',
+					'Invoice',
+					'Label sheet',
+					'Receipt',
+				],
+			}
+			expect(Array.from(grid.children, (tile) => tile.textContent.trim())).toStrictEqual(names)
+			await clickAccessible('button', 'Move Invoice')
+			await pressKeys('{Alt>}{ArrowDown}{/Alt}')
+			expect(Array.from(grid.children, (tile) => tile.textContent.trim())).toStrictEqual(
+				requireValue(below[columns]),
+			)
+			expect(readPerception('Sort status')).toBe(`Moved to position ${columns + 1} of 7`)
+			expect(document.activeElement).toBe(resolveAccessible('button', 'Move Invoice'))
+			await pressKeys('{Alt>}{ArrowUp}{/Alt}')
+			expect(Array.from(grid.children, (tile) => tile.textContent.trim())).toStrictEqual(names)
+			expect(readPerception('Sort status')).toBe('Moved to position 1 of 7')
+			expect(document.activeElement).toBe(resolveAccessible('button', 'Move Invoice'))
+		},
+	)
+
+	it(
 		'enters and leaves fullscreen through the toggle button',
 		buildCaptureTest(
 			{
