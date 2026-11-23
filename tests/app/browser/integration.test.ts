@@ -367,6 +367,8 @@ const STATES: readonly string[] = Object.freeze([
 	'remote-suggestions-results',
 	'remote-suggestions-empty',
 	'combobox-open',
+	'combobox-refused',
+	'combobox-grouped',
 	'tags-input-open',
 	'tags-input-committed',
 	'tags-input-duplicate',
@@ -409,6 +411,7 @@ const STATES: readonly string[] = Object.freeze([
 	'suggestion-lists-matched',
 	'suggestion-lists-tall',
 	'suggestion-lists-flipped',
+	'suggestion-lists-large',
 	'suggestion-lists-source',
 	'status-dots-rest',
 	'avatars-rest',
@@ -4131,6 +4134,7 @@ describe('showcase journeys', () => {
 					'suggestion-lists-matched',
 					'suggestion-lists-tall',
 					'suggestion-lists-flipped',
+					'suggestion-lists-large',
 					'suggestion-lists-source',
 				],
 				owner: resolveRegistryOwner(GROUPS, 'suggestion-lists'),
@@ -4194,6 +4198,26 @@ describe('showcase journeys', () => {
 			)
 			await placeViewportCapture(PORTFOLIO, 'suggestion-lists-flipped', CAPTURE)
 			placed.add('suggestion-lists-flipped')
+			await pressKeys('{Escape}')
+			// The Anchorage host wears listbox-lg, so its open list reaches past the rows the tall list
+			// shows and stops on a part-shown row. The person brings the field to mid-window, where the
+			// room under it holds the whole list.
+			resolveRendered('combobox', 'Anchorage').scrollIntoView({
+				block: 'center',
+				behavior: 'instant',
+			})
+			await settleShowcaseScroll()
+			await clickAccessible('combobox', 'Anchorage')
+			await pressKeys('{ArrowDown}')
+			const anchorages = page.getByRole('listbox', { name: 'Anchorages', exact: true })
+			await expect.element(anchorages).toBeVisible()
+			expect(anchorages.getByRole('option').elements()).toHaveLength(20)
+			const anchorage = requireValue(anchorages.element().parentElement)
+			expect(anchorage.getBoundingClientRect().height).toBeGreaterThan(256)
+			expect(anchorage.scrollHeight).toBeGreaterThan(anchorage.clientHeight)
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			await placeShowcaseCapture(PORTFOLIO, 'suggestion-lists-large', CAPTURE, region)
+			placed.add('suggestion-lists-large')
 			await pressKeys('{Escape}')
 			const directory = requireValue(
 				region.querySelector<HTMLElement>('[data-vn-autocomplete][data-vn-filter="none"]'),
@@ -4913,6 +4937,23 @@ describe('showcase journeys', () => {
 			])
 			await placeViewportCapture(PORTFOLIO, 'command-palette-recent', CAPTURE)
 			placed.add('command-palette-recent')
+			// A query that matches a Recent copy leaves the one route option, and the Recent label hides
+			// with its copies; a blank field brings all five back.
+			const recent = page.getByRole('group', { name: 'Recent', exact: true })
+			expect(recent.elements()).toHaveLength(1)
+			const route = page.getByRole('combobox', { name: 'Find a route', exact: true })
+			await route.fill('hamburg')
+			expect(dialog.getByRole('option').elements().map(readName)).toEqual(['Plan Hamburg'])
+			expect(recent.elements()).toHaveLength(0)
+			await route.fill('')
+			expect(dialog.getByRole('option').elements().map(readName)).toEqual([
+				'Plan Antwerp',
+				'Plan Hamburg',
+				'Plan Rotterdam',
+				'Plan Hamburg',
+				'Plan Antwerp',
+			])
+			expect(recent.elements()).toHaveLength(1)
 			await pressKeys('{Escape}')
 			expect(countDialogs('Routes')).toBe(0)
 		},
@@ -5039,7 +5080,125 @@ describe('showcase journeys', () => {
 			await pressKeys('{Escape}')
 			expect(page.getByRole('listbox', { name: 'Ports', exact: true }).elements()).toHaveLength(0)
 			proven.add('Journey')
+		},
+	)
+
+	it(
+		'Combobox refuses text that names no port and reports a listed one',
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'combobox'),
+				states: ['combobox-refused'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Combobox')
+			const region = page.getByRole('region', { name: 'Combobox', exact: true }).element()
+			await typeAccessible('Destination port (required)', 'Paris')
+			await pressKeys('{Tab}')
+			expect(readFocus()).toBe('Check')
+			await pressKeys('{Enter}')
+			await waitForText(
+				'the refusal is reported',
+				() => readPerception('Port check'),
+				'Choose an option from the list.',
+				{ exact: true },
+			)
+			const field = resolveRendered('combobox', 'Destination port (required)')
+			expect(readControlValue('combobox', 'Destination port (required)')).toBe('Paris')
+			expect(field.getAttribute('aria-invalid')).toBe('true')
+			expect(page.getByRole('listbox', { name: 'Ports', exact: true }).elements()).toHaveLength(0)
+			await parkPointer()
+			await placeShowcaseCapture(PORTFOLIO, 'combobox-refused', CAPTURE, region)
+			placed.add('combobox-refused')
+			// A name from the list ends the refusal, and Check reports its port.
+			await typeAccessible('Destination port (required)', 'Gdynia')
+			await pressKeys('{Tab}')
+			expect(readFocus()).toBe('Check')
+			await pressKeys('{Enter}')
+			await waitForText(
+				'the port is reported',
+				() => readPerception('Port check'),
+				'Port: Gdynia',
+				{
+					exact: true,
+				},
+			)
+			expect(readControlValue('combobox', 'Destination port (required)')).toBe('Gdynia')
+			expect(field.hasAttribute('aria-invalid')).toBe(false)
 			proven.add('Refusal')
+		},
+	)
+
+	it(
+		'Combobox sets each grouped option further in than its group label',
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'combobox'),
+				states: ['combobox-grouped'],
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Combobox')
+			// The person brings the field to mid-window, where the whole list shows.
+			resolveRendered('combobox', 'Cargo class').scrollIntoView({
+				block: 'center',
+				behavior: 'instant',
+			})
+			await settleShowcaseScroll()
+			await page.getByRole('combobox', { name: 'Cargo class', exact: true }).fill('grain')
+			const cargo = page.getByRole('listbox', { name: 'Cargo classes', exact: true })
+			await expect.element(cargo).toBeVisible()
+			expect(cargo.getByRole('option').elements().map(readName)).toEqual(['Bulk grain'])
+			await pressKeys('{Enter}')
+			expect(readControlValue('combobox', 'Cargo class')).toBe('Bulk grain')
+			await pressKeys('{ArrowDown}')
+			await expect.element(cargo).toBeVisible()
+			const options = cargo.getByRole('option').elements()
+			expect(options.map(readName)).toEqual([
+				'Choose a class',
+				'Containers',
+				'Bulk grain',
+				'Breakbulk',
+				'Chilled goods',
+				'Hazardous goods',
+				'Oversize loads',
+			])
+			expect(
+				options.filter((option) => option.hasAttribute('data-vn-active')).map(readName),
+			).toEqual(['Bulk grain'])
+			const labels = [...cargo.element().querySelectorAll('[role="group"]')].map((group) =>
+				requireValue(group.firstElementChild),
+			)
+			expect(labels.map((label) => label.textContent)).toEqual(['Dry cargo', 'Special cargo'])
+			// The text of each reading starts where its first character is drawn.
+			const starts = [...options, ...labels].map((element) => {
+				const range = document.createRange()
+				range.selectNodeContents(element)
+				return range.getBoundingClientRect().left
+			})
+			const [plain, ...rest] = starts
+			const grouped = rest.slice(0, 6)
+			const heads = rest.slice(6)
+			// Control: the option outside any group starts at its group labels' text.
+			expect(plain).toBeCloseTo(requireValue(heads[0]), 0)
+			expect(plain).toBeCloseTo(requireValue(heads[1]), 0)
+			// Each of the three options in a group starts further in than its label's text.
+			for (const [index, start] of grouped.entries())
+				expect(start).toBeGreaterThan(requireValue(heads[Math.floor(index / 3)]) + 4)
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			await placeViewportCapture(PORTFOLIO, 'combobox-grouped', CAPTURE)
+			placed.add('combobox-grouped')
+			await pressKeys('{Escape}')
+			proven.add('Journey')
 		},
 	)
 

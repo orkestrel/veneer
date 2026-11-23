@@ -121,8 +121,12 @@ const ROUTES =
 // engine reveals the input; no other element of a section is hidden.
 const PROGRESSIVE_INPUT = '[data-vn-combobox] > input[type="text"]'
 const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT})`
-// The sections that hold one Combobox: its own and the Clear button's combobox figure.
-const COMBOBOX_SECTIONS: ReadonlySet<string> = new Set(['combobox', 'clear-button'])
+// The Combobox hosts each section holds: its own searchable and grouped figures, and the Clear
+// button's combobox figure.
+const COMBOBOX_SECTIONS: ReadonlyMap<string, number> = new Map([
+	['combobox', 2],
+	['clear-button', 1],
+])
 const LISTBOX_HOSTS = '[data-vn-autocomplete], [data-vn-combobox], [data-vn-tagger]'
 // The tolerance of the host-box reading, in pixels.
 const HOST_TOLERANCE = 0.5
@@ -131,10 +135,12 @@ const POPUP_FIELDS: readonly string[] = [
 	'autocomplete-port',
 	'clear-destination',
 	'clear-harbor',
+	'combobox-cargo',
 	'combobox-port',
 	'environments-port',
 	'mail-compose-recipients',
 	'remote-port',
+	'suggestion-lists-anchorage',
 	'suggestion-lists-directory',
 	'suggestion-lists-port',
 	'suggestion-lists-vessel',
@@ -284,7 +290,7 @@ describe('section census', () => {
 			).toStrictEqual([])
 			expect(element.querySelectorAll(UNADMITTED_HIDDEN)).toHaveLength(0)
 			expect(element.querySelectorAll(`${PROGRESSIVE_INPUT}[hidden]`)).toHaveLength(
-				COMBOBOX_SECTIONS.has(section.id) ? 1 : 0,
+				COMBOBOX_SECTIONS.get(section.id) ?? 0,
 			)
 		},
 	)

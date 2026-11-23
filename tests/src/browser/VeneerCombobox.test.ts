@@ -119,7 +119,14 @@ describe('Combobox', () => {
 				'',
 				...LISTBOX_PORTS.map(({ value }) => value),
 			])
-			expect(options.every((option) => option.className === 'dropdown-item')).toBe(true)
+			// The top-level option stays as Bootstrap writes it; each option inside a group takes ps-4
+			// on top, so its text starts further in than its group label's text.
+			expect(
+				options.map((option) => [option.className, option.closest('[role="group"]') !== null]),
+			).toEqual([
+				['dropdown-item', false],
+				...LISTBOX_PORTS.map(() => ['dropdown-item ps-4', true]),
+			])
 			const groups = Array.from(fixture.listbox.querySelectorAll('[role="group"]'))
 			expect(
 				groups.map((group) => {

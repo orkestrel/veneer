@@ -109,8 +109,8 @@ glyph starts under the label's text and its text sits further in, as a tree sets
 `hstack`, never `d-flex`, so a filtered option's `[hidden]` still wins.
 Write the label in `text-body-secondary`, because Bootstrap's dropdown header
 ink falls under the 4.5:1 bar on a menu in the dark color mode. Where the engine writes the group label and the
-options itself, as the combobox does from an `optgroup`, compose no inset in the markup and
-report the need to the owning package as a gap.
+options itself, as the combobox does from an `optgroup`, compose no inset in the markup: the
+engine writes `ps-4` on each grouped option.
 
 When the installed package ships theme packs, load its themes sheet after its styles
 sheet, which follows the Bootstrap sheet. Keep the color mode on `data-bs-theme`, set
