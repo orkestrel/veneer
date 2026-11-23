@@ -2848,8 +2848,35 @@ export interface VeneerDragSlotInput {
 export interface VeneerDragSlotResult {
 	/** Gives the insertion index after removing every source member. */
 	readonly index: number
-	/** Names the next item's leading edge, or the last item's trailing edge at the end. */
+	/** Names the next item's leading edge, or the trailing edge of the item before the slot at the end of the list or, in grid geometry, of a rendered row. */
 	readonly edge: 'top' | 'right' | 'bottom' | 'left'
+}
+
+/** Names a sortable host's slot geometry: one axis, or rendered rows that wrap. */
+export type VeneerDragLayout = 'linear' | 'grid'
+
+/** Supplies ordered item geometry, a pointer, and the inline direction for wrapped-grid slot resolution. */
+export interface VeneerDragGridInput {
+	/** Supplies item rectangles in DOM order, including every source member. */
+	readonly boxes: VeneerDragSlotInput['boxes']
+	/** Supplies viewport coordinates in the rectangles' coordinate space. */
+	readonly point: VeneerDragSlotInput['point']
+	/** Reports whether DOM order runs right to left along each rendered row, as on an RTL host. */
+	readonly reversed: boolean
+	/** Identifies unique source indexes in the rectangles; an empty collection crosses hosts. */
+	readonly sources: readonly number[]
+}
+
+/** Supplies ordered item geometry, the anchor, and a direction for one row step in a wrapped grid. */
+export interface VeneerDragStepInput {
+	/** Supplies item rectangles in DOM order, including every source member. */
+	readonly boxes: VeneerDragSlotInput['boxes']
+	/** Identifies the anchor's index in the rectangles. */
+	readonly anchor: number
+	/** If `true`, steps to a rendered row after the anchor's; if `false`, to a row before it. */
+	readonly forward: boolean
+	/** Identifies unique source indexes in the rectangles; a step never lands on one. */
+	readonly sources: readonly number[]
 }
 
 /** Supplies a scroll container's visible rectangle and a pointer for auto-scroll. */
@@ -2870,6 +2897,12 @@ export interface VeneerDragScrollResult {
 
 /** Describes a list controller that receives native pointer and keyboard input. */
 export interface VeneerDragInterface extends ComponentInterface {
+	/**
+	 * Reports the slot geometry the controller resolved at construction.
+	 * @remarks
+	 * A composer that must refuse a grid host, such as a structural reorder policy, reads it through the registry.
+	 */
+	readonly layout: VeneerDragLayout
 	/** Routes native input for a direct child or drag target input for the host. */
 	receive(event: Event, item: HTMLElement): void
 	/**
@@ -2986,6 +3019,12 @@ export interface VeneerDragOptions {
 	 * The host's `data-vn-availability` attribute turns it on. A served button is a `button[command][commandfor]` with one of the six sortable commands in a row the host holds. Availability recomputes at construction, when the host mounts, after each verified move on every participating host that has it on, and on `refresh()`. A button keeps the `disabled` state it had when a host first served it, once per document, and teardown restores that state, as does a host without availability that receives the row by a verified move.
 	 */
 	readonly availability?: boolean
+	/**
+	 * Selects the slot geometry: `'linear'` resolves one axis, and `'grid'` resolves rendered rows that wrap. Default: `'linear'`.
+	 * @remarks
+	 * The host's `data-vn-layout` attribute, with the value `linear` or `grid`, sets it; another value sets nothing. Under `'grid'`, a pointer slot takes the rendered row whose center is nearest the pointer and inserts before the first item in it whose center lies at or past the pointer along the host's inline direction. Alt+ArrowLeft and Alt+ArrowRight step one item in DOM order, mirrored on an RTL host, and Alt+ArrowUp and Alt+ArrowDown take the place of the unselected item whose center is nearest the anchor's in the nearest rendered row above or below that holds one. No Alt key crosses hosts under `'grid'`. Item rectangles are measured at each slot and step. Command buttons keep DOM order.
+	 */
+	readonly layout?: VeneerDragLayout
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<VeneerDragEventMap>
 }

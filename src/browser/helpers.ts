@@ -36,6 +36,9 @@ import type {
 	VeneerDragScrollResult,
 	VeneerDragSlotInput,
 	VeneerDragSlotResult,
+	VeneerDragGridInput,
+	VeneerDragStepInput,
+	VeneerDragOptions,
 	EngineProjection,
 	VeneerIntakeIssue,
 	VeneerIntakePayload,
@@ -1840,6 +1843,21 @@ export function resolveClearTargets(trigger: Element): readonly HTMLElement[] {
 }
 
 /**
+ * Checks whether drag source indexes are distinct integers from 0 up to a rectangle count.
+ * @param sources - Source indexes into an ordered rectangle list.
+ * @param count - Number of rectangles the indexes address.
+ * @returns True if every index is an integer at least 0 and below `count` and no index repeats; false otherwise. An empty collection holds, and `-0` repeats `0`.
+ * @example
+ * matchesDragSources([0, 2], 3) // true
+ */
+export function matchesDragSources(sources: readonly number[], count: number): boolean {
+	return (
+		new Set(sources).size === sources.length &&
+		sources.every((index) => Number.isInteger(index) && index >= 0 && index < count)
+	)
+}
+
+/**
  * Resolves a pointer to an insertion index and a physical edge without reading the DOM.
  * @param input - Ordered rectangles, pointer coordinates, resolved axis, and source indexes.
  * @returns The slot among unselected rectangles, or undefined for duplicate, fractional, or out-of-range source indexes. An empty collection counts every slot, and an empty list resolves to index 0.
@@ -1853,11 +1871,7 @@ export function resolveClearTargets(trigger: Element): readonly HTMLElement[] {
  */
 export function findSlot(input: VeneerDragSlotInput): VeneerDragSlotResult | undefined {
 	const { sources } = input
-	if (
-		new Set(sources).size !== sources.length ||
-		sources.some((index) => !Number.isInteger(index) || index < 0 || index >= input.boxes.length)
-	)
-		return undefined
+	if (!matchesDragSources(sources, input.boxes.length)) return undefined
 	const { horizontal, reversed } = input.axis
 	const remaining = input.boxes.filter((_, index) => !sources.includes(index))
 	const coordinate = horizontal ? input.point.x : input.point.y
@@ -1868,6 +1882,116 @@ export function findSlot(input: VeneerDragSlotInput): VeneerDragSlotResult | und
 	const index = next === -1 ? remaining.length : next
 	const leading = index < remaining.length !== reversed
 	return { index, edge: horizontal ? (leading ? 'left' : 'right') : leading ? 'top' : 'bottom' }
+}
+
+/**
+ * Groups item rectangles into rendered rows by vertical overlap, walking them in DOM order.
+ * @param boxes - Item rectangles in DOM order.
+ * @returns The frozen rows, each a frozen list of rectangle indexes in DOM order. A rectangle joins the row before it when its vertical extent overlaps the union of that row's extents, and starts a row otherwise; touching edges do not overlap.
+ * @example
+ * collectGridRows([
+ *   { top: 0, left: 0, width: 80, height: 40 },
+ *   { top: 10, left: 90, width: 80, height: 80 },
+ *   { top: 100, left: 0, width: 80, height: 40 },
+ * ]) // [[0, 1], [2]]
+ */
+export function collectGridRows(
+	boxes: VeneerDragSlotInput['boxes'],
+): ReadonlyArray<readonly number[]> {
+	const rows: Array<{ indexes: number[]; top: number; bottom: number }> = []
+	for (const [index, box] of boxes.entries()) {
+		const row = rows.at(-1)
+		const bottom = box.top + box.height
+		if (row && box.top < row.bottom && bottom > row.top) {
+			row.indexes.push(index)
+			row.top = Math.min(row.top, box.top)
+			row.bottom = Math.max(row.bottom, bottom)
+		} else rows.push({ indexes: [index], top: box.top, bottom })
+	}
+	return Object.freeze(rows.map((row) => Object.freeze(row.indexes)))
+}
+
+/**
+ * Resolves a pointer to an insertion index and a physical edge among wrapped rows without reading the DOM.
+ * @param input - Ordered rectangles, pointer coordinates, the inline direction, and source indexes.
+ * @returns The slot among unselected rectangles, or undefined for duplicate, fractional, or out-of-range source indexes. It takes the rendered row whose vertical center is nearest the pointer, the earlier row on a tie, and inserts before the first unselected rectangle in that row whose center lies at or past the pointer along the inline direction, so a pointer on a center takes the earlier DOM position. With none, it inserts after the row's last unselected rectangle. The edge is the next rectangle's leading inline edge, or the trailing inline edge of the rectangle before the slot when the slot ends its row. An empty collection counts every slot, and an empty list resolves to index 0.
+ * @example
+ * findGridSlot({
+ *   boxes: [
+ *     { top: 0, left: 0, width: 80, height: 40 },
+ *     { top: 0, left: 90, width: 80, height: 40 },
+ *     { top: 50, left: 0, width: 80, height: 40 },
+ *   ],
+ *   point: { x: 150, y: 20 },
+ *   reversed: false,
+ *   sources: [0],
+ * }) // { index: 1, edge: 'right' }
+ */
+export function findGridSlot(input: VeneerDragGridInput): VeneerDragSlotResult | undefined {
+	const { boxes, point, reversed, sources } = input
+	if (!matchesDragSources(sources, boxes.length)) return undefined
+	const leading = reversed ? 'right' : 'left'
+	const trailing = reversed ? 'left' : 'right'
+	const nearest = collectGridRows(boxes).reduce<
+		{ readonly row: readonly number[]; readonly distance: number } | undefined
+	>((best, row) => {
+		const top = Math.min(...row.map((index) => boxes[index]?.top ?? Infinity))
+		const bottom = Math.max(
+			...row.map((index) => (boxes[index]?.top ?? -Infinity) + (boxes[index]?.height ?? 0)),
+		)
+		const distance = Math.abs(point.y - (top + bottom) / 2)
+		return best && best.distance <= distance ? best : { row, distance }
+	}, undefined)
+	if (!nearest) return { index: 0, edge: leading }
+	const next = nearest.row.find((index) => {
+		const box = boxes[index]
+		if (!box || sources.includes(index)) return false
+		const center = box.left + box.width / 2
+		return reversed ? center <= point.x : center >= point.x
+	})
+	const end = next ?? (nearest.row.at(-1) ?? -1) + 1
+	const index = boxes.filter((_, position) => position < end && !sources.includes(position)).length
+	return { index, edge: next !== undefined || index === 0 ? leading : trailing }
+}
+
+/**
+ * Resolves the insertion index of one row step in a wrapped grid without reading the DOM.
+ * @param input - Ordered rectangles, the anchor's index, the direction, and source indexes.
+ * @returns The insertion index among unselected rectangles that puts the members in the place of the target, or undefined at the first or last row, for an out-of-range anchor, or for duplicate, fractional, or out-of-range source indexes. The target is the unselected rectangle whose horizontal center is nearest the anchor's in the nearest rendered row after or before the anchor's row that holds one, the earlier DOM position on a tie. A forward step inserts after the target and a backward step before it.
+ * @example
+ * findGridStep({
+ *   boxes: [
+ *     { top: 0, left: 0, width: 80, height: 40 },
+ *     { top: 0, left: 90, width: 80, height: 40 },
+ *     { top: 50, left: 0, width: 80, height: 40 },
+ *     { top: 50, left: 90, width: 80, height: 40 },
+ *   ],
+ *   anchor: 1,
+ *   forward: true,
+ *   sources: [1],
+ * }) // 3
+ */
+export function findGridStep(input: VeneerDragStepInput): number | undefined {
+	const { boxes, anchor, forward, sources } = input
+	const origin = boxes[anchor]
+	if (!origin || !matchesDragSources(sources, boxes.length)) return undefined
+	const rows = collectGridRows(boxes)
+	const current = rows.findIndex((row) => row.includes(anchor))
+	const candidates = (forward ? rows.slice(current + 1) : rows.slice(0, current).toReversed())
+		.map((row) => row.filter((index) => !sources.includes(index)))
+		.find((row) => row.length > 0)
+	const center = origin.left + origin.width / 2
+	const target = candidates?.reduce((best, index) =>
+		Math.abs((boxes[index]?.left ?? 0) + (boxes[index]?.width ?? 0) / 2 - center) <
+		Math.abs((boxes[best]?.left ?? 0) + (boxes[best]?.width ?? 0) / 2 - center)
+			? index
+			: best,
+	)
+	if (target === undefined) return undefined
+	return (
+		boxes.filter((_, position) => position < target && !sources.includes(position)).length +
+		(forward ? 1 : 0)
+	)
 }
 
 /**
@@ -1914,6 +2038,22 @@ export function readDragKeys(element: HTMLElement): readonly string[] | undefine
 		seen.add(key)
 	}
 	return keys
+}
+
+/**
+ * Reads the sortable-list leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Sortable-list host.
+ * @returns Only the declared leaves. The `data-vn-availability` presence only turns availability on, and `data-vn-layout` sets the layout only for the value `linear` or `grid`.
+ * @example
+ * readDragMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.drag.host}]`))
+ */
+export function readDragMarkup(element: HTMLElement): VeneerDragOptions {
+	const names = ATTRIBUTE_NAMES.veneer.drag
+	const layout = element.getAttribute(names.layout)
+	return {
+		...(element.hasAttribute(names.availability) ? { availability: true } : {}),
+		...(layout === 'linear' || layout === 'grid' ? { layout } : {}),
+	}
 }
 
 /**

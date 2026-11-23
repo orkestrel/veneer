@@ -10,12 +10,14 @@ import type {
 	VeneerDragSession,
 	VeneerDragOutcome,
 	VeneerDragDescribeHandler,
+	VeneerDragLayout,
 } from './types.js'
 import { attempt, isInstance } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES } from '@src/core'
 import { bindEventMap, emitEngineEvent, describeDragMove, executeCleanup } from './helpers.js'
 import { VENEER_DRAG_DEFAULTS, VENEER_DRAG_EVENTS, VENEER_DRAG_SLOP } from './constants.js'
 import { computeScroll, findSlot, readDragKeys, isDisabled } from './helpers.js'
+import { findGridSlot, findGridStep, readDragMarkup } from './helpers.js'
 import {
 	isBrowserButton,
 	isBrowserElement,
@@ -77,6 +79,7 @@ export class VeneerDrag implements VeneerDragInterface {
 	#announcement: number | undefined
 	#peers: readonly VeneerDrag[] = []
 	#availability: boolean
+	#layout: VeneerDragLayout
 	#connection: MutationObserver | undefined
 	#connected: boolean
 
@@ -93,9 +96,7 @@ export class VeneerDrag implements VeneerDragInterface {
 	) {
 		const resolved = Object.freeze({
 			...VENEER_DRAG_DEFAULTS,
-			...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.drag.availability)
-				? { availability: true }
-				: {}),
+			...readDragMarkup(element),
 			...options,
 		})
 		this.#element = element
@@ -104,6 +105,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#selection = resolved.selection
 		this.#describe = resolved.describe ?? describeDragMove
 		this.#availability = resolved.availability ?? false
+		this.#layout = resolved.layout === 'grid' ? 'grid' : 'linear'
 		this.#connected = element.isConnected
 		const label = this.#describe()
 		this.#output = element.ownerDocument.createElement('output')
@@ -136,6 +138,11 @@ export class VeneerDrag implements VeneerDragInterface {
 	/** Reports whether teardown ran. */
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
+	}
+
+	/** Reports the slot geometry the controller resolved at construction. */
+	get layout(): VeneerDragLayout {
+		return this.#layout
 	}
 
 	/**
@@ -473,6 +480,14 @@ export class VeneerDrag implements VeneerDragInterface {
 		}
 	}
 
+	// Grid geometry reads only the host's direction; vertical writing modes are outside its scope.
+	#rtl(): boolean {
+		return (
+			(this.#element.ownerDocument.defaultView ?? window).getComputedStyle(this.#element)
+				.direction === 'rtl'
+		)
+	}
+
 	// Accessible name computation prefers aria-labelledby over aria-label.
 	#label(): string {
 		const document = this.#element.ownerDocument
@@ -740,12 +755,16 @@ export class VeneerDrag implements VeneerDragInterface {
 		const owner = this.#session ? this : (this.#visitor ?? this.#owner())
 		const session = owner && owner.#session
 		if (!owner || !session || !owner.#fresh(session)) return undefined
-		const slot = findSlot({
+		// Every call measures, so a gesture that outlives a resize slots by the new geometry.
+		const geometry = {
 			boxes: children.map((child) => child.getBoundingClientRect()),
 			point: { x: event.clientX, y: event.clientY },
-			axis: this.#axis(),
 			sources: owner === this ? session.from : [],
-		})
+		}
+		const slot =
+			this.#layout === 'grid'
+				? findGridSlot({ ...geometry, reversed: this.#rtl() })
+				: findSlot({ ...geometry, axis: this.#axis() })
 		if (!slot || item !== session.anchor) return undefined
 		const remaining = children.filter(
 			(child) => !session.members.some((member) => member === child),
@@ -767,7 +786,13 @@ export class VeneerDrag implements VeneerDragInterface {
 		const remaining = this.#children().filter(
 			(child) => !members.some((member) => member === child),
 		)
-		const adjacent = slot ? (remaining[slot.index] ?? remaining.at(-1)) : undefined
+		// A grid slot that ends a rendered row marks the trailing edge of the item before it, so the
+		// line stays in the row under the pointer.
+		const adjacent = !slot
+			? undefined
+			: this.#layout === 'grid'
+				? remaining[slot.edge === (this.#rtl() ? 'right' : 'left') ? slot.index : slot.index - 1]
+				: (remaining[slot.index] ?? remaining.at(-1))
 		if (!slot || !adjacent) {
 			this.#clearIndicator()
 			return
@@ -818,7 +843,12 @@ export class VeneerDrag implements VeneerDragInterface {
 			return
 		if (item.getAttribute('draggable') !== 'true' && !item.querySelector('[draggable="true"]'))
 			return
-		const { horizontal, reversed } = this.#axis()
+		// A grid's rows run along the inline axis, so its row keys are the left and right pair,
+		// mirrored on an RTL host, and its up and down pair steps between rendered rows.
+		const grid = this.#layout === 'grid'
+		const { horizontal, reversed } = grid
+			? { horizontal: true, reversed: this.#rtl() }
+			: this.#axis()
 		const previous = horizontal ? 'ArrowLeft' : 'ArrowUp'
 		const next = horizontal ? 'ArrowRight' : 'ArrowDown'
 		const backward = horizontal ? 'ArrowUp' : 'ArrowLeft'
@@ -829,6 +859,19 @@ export class VeneerDrag implements VeneerDragInterface {
 		// The engine owns the chord once a session resolves, so a refused step at either end of the
 		// list or the group never falls through to the browser's history navigation.
 		event.preventDefault()
+		if (grid && (event.key === backward || event.key === forward)) {
+			this.#move(
+				session,
+				findGridStep({
+					boxes: session.children.map((child) => child.getBoundingClientRect()),
+					anchor: session.children.indexOf(session.anchor),
+					forward: event.key === forward,
+					sources: session.from,
+				}) ?? -1,
+				'keyboard',
+			)
+			return
+		}
 		this.#execute(
 			session,
 			event.key === backward
