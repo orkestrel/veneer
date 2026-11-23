@@ -45,6 +45,7 @@ describe('app browser entry', () => {
 			'FILE_PANES',
 			'FLUID_TEMPLATES',
 			'FRAGMENTS',
+			'FULLSCREEN_STATUS',
 			'Files',
 			'GROUPS',
 			'ICONS',

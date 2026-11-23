@@ -604,6 +604,38 @@ describe('Showcase', () => {
 		}
 	})
 
+	it('declares spellcheck off on every combobox field across the mounted app', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			await showcase.ready
+			const fields = [...document.querySelectorAll<HTMLElement>('[role="combobox"]')]
+			expect(fields.map((field) => field.id)).toEqual(
+				expect.arrayContaining(['remote-port', 'clear-destination', 'go-to-input']),
+			)
+			// Control: a planted combobox field with no spellcheck attribute is the one the census reports.
+			const readings: string[][] = []
+			for (const planted of [false, true]) {
+				const control = document.createElement('input')
+				control.id = 'planted-combobox'
+				control.setAttribute('role', 'combobox')
+				if (planted) page.getByRole('main').element().append(control)
+				try {
+					readings.push(
+						[...document.querySelectorAll<HTMLElement>('[role="combobox"]')]
+							.filter((field) => field.getAttribute('spellcheck') !== 'false')
+							.map((field) => field.id),
+					)
+				} finally {
+					control.remove()
+				}
+			}
+			expect(readings).toEqual([[], ['planted-combobox']])
+		} finally {
+			showcase.destroy()
+		}
+	})
+
 	it('names every required field with (required) in its label across the mounted app', async () => {
 		const showcase = new Showcase(document)
 		try {

@@ -107,6 +107,7 @@ import {
 	readTheme,
 	readTokenRows,
 	readTreeLines,
+	resolveSpecimen,
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
@@ -2255,6 +2256,190 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 				const [low, high] = width === 1280 ? [60, 60] : [50.5, 59.5]
 				expect(largest).toBeGreaterThanOrEqual(low)
 				expect(largest).toBeLessThanOrEqual(high)
+				scrollTo(0, scrollY)
+				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			} finally {
+				await page.viewport(VIEWPORT.width, VIEWPORT.height)
+			}
+		},
+	)
+
+	it.each([
+		[1280, 'light'],
+		[390, 'dark'],
+	] as const)(
+		'reads the chevrons of both Options carousels at 3:1 or more on their slides at %s in %s, where the same carousels on adaptive slides read under it',
+		async (width, mode) => {
+			await page.viewport(width, 844)
+			try {
+				await buildShowcase()
+				await applyTheme(`${mode}-${width}`)
+				await enterShowcaseRegion('Carousel')
+				const figure = requireValue(document.getElementById('carousel-options'))
+				const carousels = [...figure.querySelectorAll<HTMLElement>('.carousel')]
+				expect(carousels.map((carousel) => carousel.id)).toStrictEqual([
+					'carousel-options-ride',
+					'carousel-options-inert',
+				])
+				// A chevron is the control's white mark, or its black mark where the mode's filter inverts it,
+				// drawn at the control's own opacity over the slide it overlays.
+				const readings: Array<readonly number[]> = []
+				for (const adaptive of [false, true]) {
+					if (adaptive) {
+						// The planted control is the same figure with no color-mode scope on adaptive slides.
+						for (const carousel of carousels) {
+							carousel.removeAttribute('data-bs-theme')
+							for (const slide of carousel.querySelectorAll('.text-bg-dark'))
+								slide.classList.replace('text-bg-dark', 'bg-body-secondary')
+						}
+					}
+					readings.push(
+						carousels.flatMap((carousel) =>
+							['prev', 'next'].map((side) => {
+								const control = requireValue(carousel.querySelector(`.carousel-control-${side}`))
+								const slide = requireValue(
+									carousel.querySelector('.carousel-item.active .ratio > div'),
+								)
+								// Bootstrap sets the mode's filter on the control, which inverts the white chevron.
+								const ink =
+									readStyle(control, 'filter') === 'none' ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)'
+								return readColorContrast(slide, ink, { opacity: readOpacityChain(control) })
+							}),
+						),
+					)
+				}
+				const [scoped, planted] = readings
+				expect(requireValue(scoped), `${mode} ${width}`).toHaveLength(4)
+				for (const ratio of requireValue(scoped))
+					expect(ratio, `${mode} ${width}`).toBeGreaterThanOrEqual(3)
+				for (const ratio of requireValue(planted)) expect(ratio, `${mode} ${width}`).toBeLessThan(3)
+			} finally {
+				await page.viewport(VIEWPORT.width, VIEWPORT.height)
+			}
+		},
+	)
+
+	it('gives the Offcanvas Options buttons one class set, and a solid button planted among them reads differently', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Offcanvas')
+		const figure = requireValue(document.getElementById('offcanvas-options'))
+		const buttons = [...figure.querySelectorAll<HTMLElement>(':scope > .card-body > button')]
+		expect(buttons.map(readName)).toStrictEqual([
+			'Scrolling page',
+			'No backdrop',
+			'Static backdrop',
+			'Escape ignored',
+		])
+		expect(buttons.map((button) => button.className)).toStrictEqual(
+			buttons.map(() => 'btn btn-outline-secondary'),
+		)
+		const fills = buttons.map((button) => readStyle(button, 'background-color'))
+		expect(new Set(fills).size).toBe(1)
+		// Control: the solid class the figure's first button carried before reads another fill.
+		const planted = requireValue(buttons[0]).cloneNode(true)
+		if (!(planted instanceof HTMLElement)) throw new TypeError('The button is not an HTML element')
+		planted.className = 'btn btn-secondary'
+		requireValue(figure.querySelector(':scope > .card-body')).append(planted)
+		try {
+			expect(readStyle(planted, 'background-color')).not.toBe(requireValue(fills[0]))
+		} finally {
+			planted.remove()
+		}
+	})
+
+	it('reads each Timeline and Grouped history timestamp at 4.5:1 or more against its row in every look, where a current row dimmed by a color class reads under it', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Steps and timeline')
+		const stamps = ['Timeline', 'Grouped history'].flatMap((title) => [
+			...resolveSpecimen(title).querySelectorAll<HTMLElement>('.timeline > .list-group-item > p'),
+		])
+		expect(stamps.map((stamp) => stamp.innerText)).toStrictEqual([
+			'Oct 14, 2026, 09:00 UTC',
+			'Oct 14, 2026, 10:00 UTC',
+			'Oct 14, 2026, 11:00 UTC',
+			'09:00 UTC',
+			'10:00 UTC',
+			'08:30 UTC',
+			'14:00 UTC',
+		])
+		const current = stamps.filter(
+			(stamp) => stamp.parentElement?.hasAttribute('aria-current') === true,
+		)
+		expect(current.map((stamp) => stamp.innerText)).toStrictEqual([
+			'Oct 14, 2026, 11:00 UTC',
+			'14:00 UTC',
+		])
+		for (const [pack, mode] of [
+			[false, 'light'],
+			[false, 'dark'],
+			[true, 'light'],
+			[true, 'dark'],
+		] as const) {
+			await applyPack(pack)
+			await applyTheme(mode)
+			const look = `${pack ? 'One Half ' : ''}${mode}`
+			for (const stamp of stamps)
+				expect(readContrast(stamp), `${look} ${stamp.innerText}`).toBeGreaterThanOrEqual(4.5)
+			// Control: the current row's time dimmed through the secondary text class reads under the bar.
+			for (const stamp of current) {
+				stamp.classList.add('text-body-secondary')
+				try {
+					expect(readContrast(stamp), `${look} dimmed ${stamp.innerText}`).toBeLessThan(4.5)
+				} finally {
+					stamp.classList.remove('text-body-secondary')
+				}
+			}
+		}
+	})
+
+	it.each([1280, 390])(
+		'draws Grouped history as two timelines named by their day labels with times alone, its current row equal to an .active row, and no sideways scroll at %s',
+		async (width) => {
+			await page.viewport(width, 844)
+			try {
+				await buildShowcase()
+				await enterShowcaseRegion('Steps and timeline')
+				const figure = resolveSpecimen('Grouped history')
+				const lists = [...figure.querySelectorAll<HTMLElement>('ol.timeline')]
+				expect(lists.map(readName)).toStrictEqual(['Oct 14, 2026', 'Oct 15, 2026'])
+				expect(
+					lists.map((list) =>
+						[...list.querySelectorAll<HTMLElement>('p')].map((stamp) => stamp.innerText),
+					),
+				).toStrictEqual([
+					['09:00 UTC', '10:00 UTC'],
+					['08:30 UTC', '14:00 UTC'],
+				])
+				// The one current row sits last, in the later day.
+				const row = requireValue(requireValue(lists[1]).lastElementChild)
+				expect([...figure.querySelectorAll('[aria-current]')]).toStrictEqual([row])
+				const properties = [
+					'color',
+					'background-color',
+					'border-top-color',
+					'font-weight',
+					'z-index',
+				]
+				const current = [
+					...properties.map((property) => readStyle(row, property)),
+					readStyle(row, 'background-color', '::before'),
+				]
+				row.removeAttribute('aria-current')
+				row.classList.add('active')
+				try {
+					expect([
+						...properties.map((property) => readStyle(row, property)),
+						readStyle(row, 'background-color', '::before'),
+					]).toStrictEqual(current)
+				} finally {
+					row.classList.remove('active')
+					row.setAttribute('aria-current', 'step')
+				}
+				// Control: a rest row of the same list reads another paint.
+				const rest = requireValue(requireValue(lists[1]).firstElementChild)
+				expect(readStyle(rest, 'background-color')).not.toBe(requireValue(current[1]))
+				for (const list of lists) expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth)
+				expect(figure.scrollWidth).toBeLessThanOrEqual(figure.clientWidth)
 				scrollTo(0, scrollY)
 				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
 			} finally {

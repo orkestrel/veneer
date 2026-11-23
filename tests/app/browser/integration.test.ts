@@ -96,6 +96,7 @@ import {
 	BEHAVIORS,
 	ENGINE_SECTION,
 	FRAGMENTS,
+	FULLSCREEN_STATUS,
 	GROUPS,
 	VERSIONS,
 	PACK_STORAGE,
@@ -253,6 +254,7 @@ const STATES: readonly string[] = Object.freeze([
 	'focus-management-popover',
 	'focus-management-trap',
 	'dropdowns-options',
+	'dropdowns-context',
 	'offcanvas-options',
 	'carousel-options',
 	'modal-options',
@@ -389,6 +391,9 @@ const STATES: readonly string[] = Object.freeze([
 	'borders-scrolled',
 	'clipboard-copy-copied',
 	'clipboard-copy-unavailable',
+	'wake-lock-held',
+	'wake-lock-refused',
+	'fullscreen-refused',
 	'data-tables-ascending',
 	'data-tables-descending',
 	'data-tables-restored',
@@ -4858,6 +4863,13 @@ describe('showcase journeys', () => {
 				'',
 			)
 			expect(document.activeElement).toBe(harbor.element())
+			// The frame holds the cleared combobox field with its focus ring, and the plain inputs still
+			// hold their values.
+			expect(readControlValue('textbox', 'Delivery note')).toBe('Leave at the gatehouse')
+			expect(readControlValue('searchbox', 'Consignment lookup')).toBe('NWF-55120')
+			await parkPointer()
+			await placeShowcaseCapture(PORTFOLIO, 'clear-button-combobox', CAPTURE, region)
+			placed.add('clear-button-combobox')
 			await clickAccessible('button', 'Clear note')
 			expect(readControlValue('textbox', 'Delivery note')).toBe('')
 			expect(document.activeElement).toBe(
@@ -4865,8 +4877,6 @@ describe('showcase journeys', () => {
 			)
 			await clickAccessible('button', 'Clear lookup')
 			expect(readControlValue('searchbox', 'Consignment lookup')).toBe('')
-			await placeShowcaseCapture(PORTFOLIO, 'clear-button-combobox', CAPTURE, region)
-			placed.add('clear-button-combobox')
 			await clickAccessible('button', 'Clear locked reference')
 			expect(readControlValue('textbox', 'Locked reference')).toBe('LF-2041')
 			await clickAccessible('button', 'Clear closed reference')
@@ -8647,6 +8657,73 @@ describe('showcase journeys', () => {
 	)
 
 	it(
+		'RF1 dropdowns opens its context menu on the manifest card',
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'dropdowns'),
+				states: ['dropdowns-context'],
+				variant: VARIANT,
+				timeout: 180_000,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, false)
+			await clickContents('Dropdowns')
+			const card = resolveRendered('group', 'manifest.pdf')
+			const toggle = resolveRendered('button', 'Actions for manifest.pdf')
+			// F10 alone opens nothing: the card keeps focus and the menu stays closed.
+			await userEvent.click(card)
+			await waitForCondition(
+				'the click focuses the manifest card',
+				() => readFocus() === 'manifest.pdf',
+				COMPONENT_WAIT,
+			)
+			await pressKeys('{F10}')
+			expect(readStates(toggle)).not.toContain('expanded')
+			expect(readFocus()).toBe('manifest.pdf')
+			proven.add('Refusal')
+			// A secondary click opens the menu with focus on its toggle, and Escape returns focus to the
+			// card; a keyboard open (Shift+F10, below) puts focus on the first item instead.
+			await userEvent.click(card, { button: 'right' })
+			await waitForState('button', 'Actions for manifest.pdf', 'expanded')
+			expect(readFocus()).toBe('Actions for manifest.pdf')
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'Escape closes the menu and returns focus to the card',
+				() => !readStates(toggle).includes('expanded') && readFocus() === 'manifest.pdf',
+				COMPONENT_WAIT,
+			)
+			// Shift+F10 opens the menu with focus on its first item.
+			await userEvent.click(card)
+			await pressKeys('{Shift>}{F10}{/Shift}')
+			await waitForState('button', 'Actions for manifest.pdf', 'expanded')
+			await waitForCondition(
+				'focus lands on the first item',
+				() => readFocus() === 'Open manifest',
+				COMPONENT_WAIT,
+			)
+			expect(readFocus()).toBe('Open manifest')
+			await waitForAnimations(document.body, COMPONENT_WAIT)
+			await parkPointer()
+			await placeShowcaseCapture(
+				PORTFOLIO,
+				'dropdowns-context',
+				CAPTURE,
+				requireValue(document.getElementById('dropdowns-context')),
+			)
+			placed.add('dropdowns-context')
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'Escape closes the menu and returns focus to the card',
+				() => !readStates(toggle).includes('expanded') && readFocus() === 'manifest.pdf',
+				COMPONENT_WAIT,
+			)
+			proven.add('Journey')
+		},
+	)
+
+	it(
 		'RF1 offcanvas reaches its option figures',
 		buildCaptureTest(
 			{
@@ -9311,6 +9388,7 @@ describe('showcase journeys', () => {
 		buildCaptureTest(
 			{
 				owner: resolveRegistryOwner(GROUPS, 'wake-lock'),
+				states: ['wake-lock-held'],
 				variant: VARIANT,
 			},
 			RULES,
@@ -9341,6 +9419,15 @@ describe('showcase journeys', () => {
 				)
 				expect(detail.childElementCount).toBe(0)
 				expect(detail.textContent).toBe('')
+				await waitForAnimations(document.body, COMPONENT_WAIT)
+				await parkPointer()
+				await placeShowcaseCapture(
+					PORTFOLIO,
+					'wake-lock-held',
+					CAPTURE,
+					requireValue(document.getElementById('dispatch-checklist')),
+				)
+				placed.add('wake-lock-held')
 				await clickContents('Records')
 				const focus = document.activeElement
 				await waitForCondition(
@@ -9428,6 +9515,7 @@ describe('showcase journeys', () => {
 		buildCaptureTest(
 			{
 				owner: resolveRegistryOwner(GROUPS, 'wake-lock'),
+				states: ['wake-lock-refused'],
 				variant: VARIANT,
 			},
 			RULES,
@@ -9479,6 +9567,19 @@ describe('showcase journeys', () => {
 					'visibilityState at request: visible',
 				])
 				expect(lines.slice(8)).toEqual(['permission screen-wake-lock: denied'])
+				// The refusal sentence and the deciding facts wrap inside the card at every width.
+				const card = requireValue(document.getElementById('dispatch-checklist'))
+				const status = requireValue(card.querySelector('output'))
+				expect(status.getBoundingClientRect().right).toBeLessThanOrEqual(
+					card.getBoundingClientRect().right + 0.5,
+				)
+				expect(detail.scrollWidth).toBeLessThanOrEqual(detail.clientWidth)
+				expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
+				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+				await waitForAnimations(document.body, COMPONENT_WAIT)
+				await parkPointer()
+				await placeShowcaseCapture(PORTFOLIO, 'wake-lock-refused', CAPTURE, card)
+				placed.add('wake-lock-refused')
 			} finally {
 				await sendProtocol('Browser.resetPermissions', { browserContextId })
 				window.dispatchEvent(new PageTransitionEvent('pagehide'))
@@ -9922,6 +10023,58 @@ describe('showcase journeys', () => {
 			} finally {
 				if (document.fullscreenElement !== null) await document.exitFullscreen()
 				window.dispatchEvent(new PageTransitionEvent('pagehide'))
+			}
+		},
+	)
+
+	it(
+		'names a refused fullscreen request in the preview status and keeps the preview windowed',
+		buildCaptureTest(
+			{
+				states: ['fullscreen-refused'],
+				owner: resolveRegistryOwner(GROUPS, 'fullscreen'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Fullscreen')
+			expect(readPerception('Fullscreen status')).toBe('Windowed')
+			const descriptor = requireValue(
+				Object.getOwnPropertyDescriptor(Element.prototype, 'requestFullscreen'),
+			)
+			try {
+				// A browser without the request refuses it: the engine reports the rejection.
+				Reflect.deleteProperty(Element.prototype, 'requestFullscreen')
+				expect(document.createElement('div').requestFullscreen).toBeUndefined()
+				await clickAccessible('button', 'Fullscreen')
+				await waitForText(
+					'the refused request is named',
+					() => readPerception('Fullscreen status'),
+					FULLSCREEN_STATUS.refused,
+					{ exact: true },
+				)
+				expect(document.fullscreenElement).toBeNull()
+				expect(resolveAccessible('button', 'Fullscreen').getAttribute('aria-pressed')).toBe('false')
+				// The sentence wraps inside the preview at every width.
+				const preview = requireValue(document.getElementById('fullscreen-preview'))
+				const status = requireValue(preview.querySelector('output'))
+				expect(status.getBoundingClientRect().right).toBeLessThanOrEqual(
+					preview.getBoundingClientRect().right + 0.5,
+				)
+				expect(preview.scrollWidth).toBeLessThanOrEqual(preview.clientWidth)
+				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+				await parkPointer()
+				await placeShowcaseCapture(
+					PORTFOLIO,
+					'fullscreen-refused',
+					CAPTURE,
+					page.getByRole('region', { name: 'Fullscreen', exact: true }).element(),
+				)
+				placed.add('fullscreen-refused')
+			} finally {
+				Object.defineProperty(Element.prototype, 'requestFullscreen', descriptor)
 			}
 		},
 	)
