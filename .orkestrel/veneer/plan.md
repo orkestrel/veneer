@@ -115,7 +115,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 
 | Unit | Branch and head | State | Next |
 | --- | --- | --- | --- |
-| `batch-c-fixes` (small, `opus`) | `t3/batch-c-fixes` from `0f1980c3` | building | scoped journey pass on the Orchestrator's go; closure check; merge |
+| `batch-c-fixes` (small, `opus`) | merged `066a1e90` | closure check passed; gap 79 closed DONE; ideas 426 and 450 closed | frame check of `tree-reordered` (gap 71), `sortable-list-emptied`, and `tree-expanded` at 390 after the next registry refresh |
 | `s13-reference` (small, `builder`) | merged `40d49523` | closure check passed; gap 52 closed DONE | frame check of `suggestion-lists-large`, `combobox-grouped` (gap 44), and `combobox-refused` after the next registry refresh |
 | `combobox-contract` (medium, `opus`) | `t3/combobox-contract-research` from `0f1980c3` | phase 1 done; shape ruled, accepted with four changes | phase 2 after `s13-reference` merges (merge `main` first); review sequence |
 
