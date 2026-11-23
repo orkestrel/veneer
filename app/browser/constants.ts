@@ -4407,8 +4407,10 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 			load: 'node, children',
 			error: 'node, error',
 			filter: 'query, count, partial',
+			move: 'node, members, source, target, level, position, total',
+			change: 'node, members, source, target, level, position, total',
 		}),
-		cancelable: Object.freeze(['request']),
+		cancelable: Object.freeze(['request', 'move']),
 	}),
 	Object.freeze({
 		component: 'Wake lock',
