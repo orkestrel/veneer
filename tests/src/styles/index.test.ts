@@ -4,7 +4,9 @@ import {
 	readRootToken,
 	readStyle,
 	readToken,
+	releaseMedia,
 	render,
+	stageMedia,
 } from '@orkestrel/test/browser'
 import sheet from '../../../dist/src/styles/index.css?raw'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
@@ -44,6 +46,22 @@ const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 // The modal dialog's slide and every carousel-fade item state, which the `.fade` sample leaves out.
 const SLIDES =
 	'<div class="modal fade"><div class="modal-dialog"></div></div><div class="modal fade show"><div class="modal-dialog"></div></div><div class="carousel slide carousel-fade"><div class="carousel-inner"><div class="carousel-item active"></div><div class="carousel-item"></div><div class="carousel-item active carousel-item-start"></div><div class="carousel-item carousel-item-next carousel-item-start"></div></div></div>'
+// Bootstrap's modal as its script leaves it before `.show`, displayed so its dialog renders, and after, with its backdrop in both states and a bare open dialog.
+const MODALS =
+	'<div class="modal fade" style="display: block"><div class="modal-dialog"><div class="modal-content"></div></div></div><div class="modal fade show"><div class="modal-dialog"><div class="modal-content"></div></div></div><div class="modal-backdrop fade"></div><div class="modal-backdrop fade show"></div><dialog open></dialog>'
+// Every property a scale, a slide, a blur, or a fade of a dialog would write.
+const MOTION: readonly string[] = Object.freeze([
+	'opacity',
+	'transform',
+	'translate',
+	'scale',
+	'filter',
+	'transition-property',
+	'transition-duration',
+	'transition-timing-function',
+	'transition-delay',
+	'animation-name',
+])
 // A plain striped, hoverable table, whose first body row is an odd, striped row.
 const STRIPES =
 	'<table class="table table-striped table-hover"><tbody><tr><td>One</td></tr><tr><td>Two</td></tr></tbody></table>'
@@ -672,6 +690,65 @@ describe('styles entry', () => {
 			)
 		} finally {
 			fixture.remove()
+		}
+	})
+
+	it("leaves a bare dialog Bootstrap's opacity fade only, before and after .show and under reduced motion, beside a planted scale and blur (I-1)", async () => {
+		const planted =
+			'@layer components { .modal, .modal-dialog, .modal-backdrop, dialog { transition: transform 0.2s ease; transform: scale(0.96); filter: blur(2px); } }'
+		try {
+			const looks: string[][][] = []
+			for (const motion of [true, false]) {
+				await stageMedia({ motion })
+				// Each reading adopts its sheets before the fixture exists, so no fade is mid-flight when it reads.
+				looks.push(
+					[[bootstrap], [bootstrap, sheet], [bootstrap, sheet, planted]].map((texts) => {
+						const sheets = texts.map((text) => adoptSheet(text))
+						const fixture = render(MODALS)
+						try {
+							return Array.from(
+								fixture.querySelectorAll('.modal, .modal-dialog, .modal-backdrop, dialog'),
+								(element) =>
+									`${element.className || element.localName} | ${MOTION.map((property) => readStyle(element, property)).join(' | ')}`,
+							)
+						} finally {
+							fixture.remove()
+							for (const adopted of sheets) adopted.release()
+						}
+					}),
+				)
+			}
+			const [full, reduced] = looks
+			expect(requireValue(full)[0]).toEqual([
+				'modal fade | 0 | none | none | none | none | opacity | 0.15s | linear | 0s | none',
+				'modal-dialog | 1 | matrix(1, 0, 0, 1, 0, -50) | none | none | none | transform | 0.3s | ease-out | 0s | none',
+				'modal fade show | 1 | none | none | none | none | opacity | 0.15s | linear | 0s | none',
+				'modal-dialog | 1 | none | none | none | none | transform | 0.3s | ease-out | 0s | none',
+				'modal-backdrop fade | 0 | none | none | none | none | opacity | 0.15s | linear | 0s | none',
+				'modal-backdrop fade show | 0.5 | none | none | none | none | opacity | 0.15s | linear | 0s | none',
+				'dialog | 1 | none | none | none | none | all | 0s | ease | 0s | none',
+			])
+			// Reduced motion keeps Bootstrap's transforms and opacities and drops only its transitions.
+			expect(requireValue(reduced)[0]).toEqual([
+				'modal fade | 0 | none | none | none | none | none | 0s | ease | 0s | none',
+				'modal-dialog | 1 | matrix(1, 0, 0, 1, 0, -50) | none | none | none | none | 0s | ease | 0s | none',
+				'modal fade show | 1 | none | none | none | none | none | 0s | ease | 0s | none',
+				'modal-dialog | 1 | none | none | none | none | none | 0s | ease | 0s | none',
+				'modal-backdrop fade | 0 | none | none | none | none | none | 0s | ease | 0s | none',
+				'modal-backdrop fade show | 0.5 | none | none | none | none | none | 0s | ease | 0s | none',
+				'dialog | 1 | none | none | none | none | all | 0s | ease | 0s | none',
+			])
+			for (const look of looks) {
+				const [stock, styled, scaled] = look
+				expect(requireValue(styled)).toEqual(requireValue(stock))
+				expect(
+					requireValue(scaled)
+						.filter((reading, index) => reading !== requireValue(stock)[index])
+						.map((reading) => requireValue(reading.split(' | ')[0])),
+				).toEqual(requireValue(stock).map((reading) => requireValue(reading.split(' | ')[0])))
+			}
+		} finally {
+			await releaseMedia()
 		}
 	})
 

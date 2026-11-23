@@ -411,6 +411,7 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.drag).toStrictEqual({
 			host: 'data-vn-drag',
 			availability: 'data-vn-availability',
+			layout: 'data-vn-layout',
 			key: 'data-vn-key',
 			dragging: 'data-vn-dragging',
 			over: 'data-vn-over',
@@ -448,10 +449,11 @@ describe('src core entry', () => {
 			host: 'data-vn-form',
 			changed: 'data-vn-changed',
 		})
+		expect(ATTRIBUTE_NAMES.veneer.drag.layout).toBe('data-vn-layout')
 		expect(ATTRIBUTE_NAMES.veneer.tree.reorder).toBe('data-vn-reorder')
 		expect(ATTRIBUTE_NAMES.veneer.tree.container).toBe('data-vn-container')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
-		expect(leaves).toHaveLength(74)
+		expect(leaves).toHaveLength(75)
 		for (const [path, name] of leaves) {
 			expect(path).toHaveLength(3)
 			expect(name.startsWith(path[0] === 'veneer' ? 'data-vn-' : 'data-bs-')).toBe(true)

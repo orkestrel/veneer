@@ -6,8 +6,8 @@ import {
 	arrayOf,
 	isArray,
 	isBoolean,
-	isNumber,
 	isRecord,
+	isSafeInteger,
 	parseJSON,
 	isString,
 	literalOf,
@@ -515,7 +515,7 @@ export function buildSplitPatterns(
  * @example readSplitReport({ success: true, numPassedTests: 0, numFailedTests: 0, numPendingTests: 0, numTodoTests: 0, testResults: [] }).files // []
  */
 export function readSplitReport(value: unknown): SplitReport {
-	const count = whereOf(isFiniteNumber, (number) => Number.isSafeInteger(number) && number >= 0)
+	const count = whereOf(isSafeInteger, (number) => number >= 0)
 	if (
 		!objectOf({
 			success: isBoolean,
@@ -1511,11 +1511,11 @@ export const isEngineRecord: Guard<EngineRecord> = whereOf(
 							recordOf(
 								{
 									file: isString,
-									line: whereOf(isNumber, (line) => Number.isSafeInteger(line) && line > 0),
+									line: whereOf(isSafeInteger, (line) => line > 0),
 									text: whereOf(isString, (text) => text.length > 0 && text === text.trim()),
 									source: recordOf({
 										file: isString,
-										line: whereOf(isNumber, (line) => Number.isSafeInteger(line) && line > 0),
+										line: whereOf(isSafeInteger, (line) => line > 0),
 									}),
 								},
 								['source'],
@@ -1893,16 +1893,10 @@ export const INVENTORY_SAMPLE: InventoryRecord = Object.freeze<InventoryRecord>(
 })
 
 /** Admits a count the inventory carries: a safe integer of zero or more. */
-const isInventoryCount: Guard<number> = whereOf(
-	isNumber,
-	(count) => Number.isSafeInteger(count) && count >= 0,
-)
+const isInventoryCount: Guard<number> = whereOf(isSafeInteger, (count) => count >= 0)
 
 /** Admits a one-based line the inventory carries: a safe integer of one or more. */
-const isInventoryLine: Guard<number> = whereOf(
-	isNumber,
-	(line) => Number.isSafeInteger(line) && line >= 1,
-)
+const isInventoryLine: Guard<number> = whereOf(isSafeInteger, (line) => line >= 1)
 
 /** Admits a style or frame rule's own fields; its declarations are checked whole. */
 const isInventoryRuleShape = recordOf({
@@ -2596,7 +2590,7 @@ export const isSassPassRecord: Guard<SassPassRecord> = recordOf({
 	digest: whereOf(isString, (value) => /^[a-f0-9]{64}$/u.test(value)),
 	pairs: arrayOf(
 		recordOf({
-			index: whereOf(isNumber, (value) => Number.isSafeInteger(value) && value >= 0),
+			index: whereOf(isSafeInteger, (value) => value >= 0),
 			before: isString,
 			after: isString,
 		}),

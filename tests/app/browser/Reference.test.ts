@@ -1999,6 +1999,67 @@ describe('reference actions with nothing to do', () => {
 	})
 })
 
+describe('Sortable list tile grid', () => {
+	it.each([
+		[390, 2],
+		[1280, 4],
+	])(
+		'keeps the Tile grid inside the page at %i with %i tiles to a row, and moves a tile into the row below and back with Alt and the arrow keys',
+		async (width, columns) => {
+			await page.viewport(width, 844)
+			try {
+				await buildShowcase()
+				await clickContents('Sortable list')
+				const grid = requireValue(
+					document.querySelector<HTMLElement>('ul[aria-label="Shipping documents"]'),
+				)
+				const names = [
+					'Invoice',
+					'Manifest',
+					'Packing slip',
+					'Customs form',
+					'Delivery note',
+					'Label sheet',
+					'Receipt',
+				]
+				expect(Array.from(grid.children, (tile) => tile.textContent.trim())).toEqual(names)
+				// The seven tiles fill rows of the breakpoint's count and leave the last row uneven.
+				const tops = Array.from(grid.children, (tile) =>
+					Math.round(tile.getBoundingClientRect().top),
+				)
+				expect(new Set(tops).size).toBe(Math.ceil(names.length / columns))
+				expect(tops.filter((top) => top === tops[0])).toHaveLength(columns)
+				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+				const manifest = requireValue(grid.children[1])
+				// The click scrolls the grip into view, so each reading is relative to the grid.
+				await clickAccessible('button', 'Move Manifest')
+				const origin = grid.getBoundingClientRect()
+				const before = manifest.getBoundingClientRect()
+				await pressKeys('{Alt>}{ArrowDown}{/Alt}')
+				// The tile takes the place of the nearest center in the next row: the same column.
+				const moved = grid.getBoundingClientRect()
+				const after = manifest.getBoundingClientRect()
+				expect(after.top - moved.top).toBeGreaterThan(before.bottom - origin.top)
+				expect(Math.abs(after.left - moved.left - (before.left - origin.left))).toBeLessThan(1)
+				const position = columns + 2
+				expect(
+					Array.from(grid.children, (tile) => tile.textContent.trim()).indexOf('Manifest'),
+				).toBe(position - 1)
+				await waitForCondition(
+					'the grid announces the move',
+					() => grid.nextElementSibling?.textContent === `Moved to position ${position} of 7`,
+				)
+				expect(document.activeElement?.getAttribute('aria-label')).toBe('Move Manifest')
+				await pressKeys('{Alt>}{ArrowUp}{/Alt}')
+				expect(Array.from(grid.children, (tile) => tile.textContent.trim())).toEqual(names)
+			} finally {
+				await page.viewport(VIEWPORT.width, VIEWPORT.height)
+			}
+		},
+		120_000,
+	)
+})
+
 describe('Suggestion lists, Status dots, and Scrollspy', () => {
 	it('filters the tall port list by folded words, paints each match, writes the count sentence after the settle, and bounds the open list at its height token', async () => {
 		await buildShowcase()

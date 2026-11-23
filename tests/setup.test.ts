@@ -274,6 +274,17 @@ describe('split runner', () => {
 			),
 		).toBe('units=1 processes=1 distributed=0 passed=1 failed=1 skipped=2 wallMs=30')
 		expect(() => readSplitReport({ success: true })).toThrow('merged report')
+		for (const count of [0.5, -1, Number.MAX_SAFE_INTEGER + 1])
+			expect(() =>
+				readSplitReport({
+					success: true,
+					numPassedTests: count,
+					numFailedTests: 0,
+					numPendingTests: 0,
+					numTodoTests: 0,
+					testResults: [],
+				}),
+			).toThrow('merged report')
 		expect(() =>
 			readSplitReport({
 				success: true,
@@ -2362,6 +2373,25 @@ describe('class projections', () => {
 			{},
 			{ ...ENGINE_SAMPLE, files: { bad: '0'.repeat(64) } },
 			{ ...ENGINE_SAMPLE, writes: Array(1) },
+			...[1.5, 0, Number.MAX_SAFE_INTEGER + 1].flatMap((line) => [
+				{
+					...ENGINE_SAMPLE,
+					writes: ENGINE_SAMPLE.writes.map((write) => ({
+						...write,
+						sites: write.sites.map((site) => ({ ...site, line })),
+					})),
+				},
+				{
+					...ENGINE_SAMPLE,
+					writes: ENGINE_SAMPLE.writes.map((write) => ({
+						...write,
+						sites: write.sites.map((site) => ({
+							...site,
+							source: { file: site.file, line },
+						})),
+					})),
+				},
+			]),
 			{ ...ENGINE_SAMPLE, writes: [{ name: 'x', operation: 'contains', sites: [] }] },
 			{ ...ENGINE_SAMPLE, writes: [...ENGINE_SAMPLE.writes, ...ENGINE_SAMPLE.writes] },
 			buildHostileRecord(ENGINE_SAMPLE, 'files'),
@@ -2414,6 +2444,8 @@ describe('inventory projections', () => {
 			{ ...record, digest: 'bad' },
 			{ ...record, pairs: [{}] },
 			{ ...record, pairs: [{ index: -1, before: '', after: '' }] },
+			{ ...record, pairs: [{ index: 1.5, before: '', after: '' }] },
+			{ ...record, pairs: [{ index: Number.MAX_SAFE_INTEGER + 1, before: '', after: '' }] },
 			{ ...record, pairs: [{ index: 0, before: 1, after: '' }] },
 			{ ...record, pairs: Array(1) },
 			buildHostileRecord(record, 'pairs'),
@@ -2431,6 +2463,10 @@ describe('inventory projections', () => {
 			{ ...INVENTORY_SAMPLE, lines: NaN },
 			{ ...INVENTORY_SAMPLE, bytes: Infinity },
 			{ ...INVENTORY_SAMPLE, census: { rules: -1, important: 0 } },
+			{ ...INVENTORY_SAMPLE, census: { rules: 0.5, important: 0 } },
+			{ ...INVENTORY_SAMPLE, bytes: Number.MAX_SAFE_INTEGER + 1 },
+			{ ...INVENTORY_SAMPLE, lines: 1.5 },
+			{ ...INVENTORY_SAMPLE, lines: 0 },
 			{
 				...INVENTORY_SAMPLE,
 				regions: [{ partial: 'bad', firstLine: 2, lastLine: 1, important: 0 }],
