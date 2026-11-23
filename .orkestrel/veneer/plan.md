@@ -120,7 +120,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - Done on 2026-11-23: `meter-fill` merged after its closure check (`88df6cda`); `copier-failure` merged after its review, fix rounds, fresh re-audit, and closure check (`b5512c77`), its unavailable case passing in all four variants on main. Both push with the next batched gate. U7 merged after its fix round, a fresh re-audit, a clean project run, and a specimen-case fix (`49016f95`, guide table `0445830f`).
 - Done on 2026-11-23: one batched gate over `meter-fill`, `copier-failure`, and U7 passed, with one Placeholders reading that passed alone (idea 446), and the tree was pushed with its showcase.
 - Done on 2026-11-23: `s13-tagger` merged after its review, fix round, fresh re-audit, and closure check (`ac7eda1c`, guide table `b7684aae`), and `idea446` merged (`32a4b9b8`); their gate passed with the one Placeholders reading, now known to be deterministic (idea 446), and the tree was pushed with its showcase.
-- Next: the second refresh as one full registry run (about 45 minutes) and two frame pieces, after the Agent session's arm F and brokerage's commit gate, on brokerage's go; `idea446-diagnose` meanwhile, on light tickets; then sitting batch C (`sortable-list`, `tree`) and the S13 Build batch (`suggestion-lists`, `combobox`, `command-palette`).
+- Next: the second refresh as one full registry run (about 45 minutes) and two frame pieces, after the Agent session's arm F and brokerage's commit gate, on brokerage's go (`idea446-diagnose` closed idea 446 meanwhile, `1e13b5ff`); then sitting batch C (`sortable-list`, `tree`) and the S13 Build batch (`suggestion-lists`, `combobox`, `command-palette`).
 
 ## Open decisions
 
