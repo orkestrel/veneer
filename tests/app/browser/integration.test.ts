@@ -375,6 +375,7 @@ const STATES: readonly string[] = Object.freeze([
 	'tree-expanded',
 	'tree-lazy-loaded',
 	'tree-lazy-failed',
+	'tree-reordered',
 	'tags-input-maximum',
 	'tags-input-listed',
 	'command-palette-recent',
@@ -401,6 +402,7 @@ const STATES: readonly string[] = Object.freeze([
 	'data-tables-descending',
 	'data-tables-restored',
 	'sortable-list-dragging',
+	'sortable-list-emptied',
 	'visually-hidden-skip-focused',
 	'visually-hidden-specimen-focused',
 	'form-state-dirty',
@@ -4696,7 +4698,12 @@ describe('showcase journeys', () => {
 			const region = page.getByRole('region', { name: 'Tree', exact: true }).element()
 			await clickAccessible('treeitem', 'Projects')
 			await expect
-				.element(page.getByRole('treeitem', { name: 'Baltic service', exact: true }))
+				.element(
+					page.getByRole('treeitem', {
+						name: 'Baltic service timetables, crossings, and port calls',
+						exact: true,
+					}),
+				)
 				.toBeVisible()
 			await pressKeys('{ArrowRight}{ArrowRight}{ArrowRight}')
 			expect(document.activeElement).toBe(
@@ -4718,7 +4725,12 @@ describe('showcase journeys', () => {
 			placed.add('tree-expanded')
 			await pressKeys('{Home}{ArrowLeft}')
 			expect(
-				page.getByRole('treeitem', { name: 'Baltic service', exact: true }).elements(),
+				page
+					.getByRole('treeitem', {
+						name: 'Baltic service timetables, crossings, and port calls',
+						exact: true,
+					})
+					.elements(),
 			).toHaveLength(0)
 		},
 	)
@@ -4769,6 +4781,67 @@ describe('showcase journeys', () => {
 			await parkPointer()
 			await placeShowcaseCapture(PORTFOLIO, 'tree-lazy-failed', CAPTURE, region)
 			placed.add('tree-lazy-failed')
+		},
+	)
+
+	it(
+		'moves a Tree voyage plan section above its neighbor with Alt and Up, and refuses a second Up at the top',
+		buildCaptureTest(
+			{
+				states: ['tree-reordered'],
+				owner: resolveRegistryOwner(GROUPS, 'tree'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Tree')
+			const region = page.getByRole('region', { name: 'Tree', exact: true }).element()
+			const outline = page.getByRole('tree', { name: 'Voyage plan', exact: true }).element()
+			const figure = requireValue(outline.closest('figure'))
+			const order =
+				'At sea(1), Watch rota(2), Departure(1), Crew briefing(2), Cargo checks(2), Arrival(1)'
+			const sentence = 'Moved At sea to the top level, position 1 of 3, with 1 nested item'
+			// The outline's one tab stop is Departure, and a click on a parent row toggles it, so Right
+			// opens it again and Down walks its two sections to At sea.
+			await clickAccessible('treeitem', 'Departure')
+			await pressKeys('{ArrowRight}{ArrowDown}{ArrowDown}{ArrowDown}')
+			const moved = page.getByRole('treeitem', { name: 'At sea', exact: true }).element()
+			expect(document.activeElement).toBe(moved)
+			await pressKeys('{Alt>}{ArrowUp}{/Alt}')
+			expect(
+				Array.from(
+					outline.children,
+					(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
+				).join(', '),
+			).toBe(order)
+			const status = requireValue(outline.nextElementSibling)
+			await waitForCondition(
+				'the voyage plan reports the move',
+				() => status.textContent === sentence,
+			)
+			expect(readPerception('Move status')).toBe(sentence)
+			// At sea is first now, so a second Up has nowhere to go: the rows, levels, sentence, and focus stay.
+			await pressKeys('{Alt>}{ArrowUp}{/Alt}')
+			expect(
+				Array.from(
+					outline.children,
+					(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
+				).join(', '),
+			).toBe(order)
+			expect(readPerception('Move status')).toBe(sentence)
+			expect(document.activeElement).toBe(moved)
+			expect(moved.matches(':focus-visible')).toBe(true)
+			// The host's Drag makes no sentence of its own, so the figure reads one sentence.
+			expect(
+				Array.from(figure.querySelectorAll('output'), (output) => output.textContent).filter(
+					Boolean,
+				),
+			).toStrictEqual([sentence])
+			await parkPointer()
+			await placeShowcaseCapture(PORTFOLIO, 'tree-reordered', CAPTURE, region)
+			placed.add('tree-reordered')
 		},
 	)
 
@@ -10222,6 +10295,125 @@ describe('showcase journeys', () => {
 			await placeShowcaseCapture(PORTFOLIO, 'sortable-list-roles', CAPTURE, region)
 			placed.add('sortable-list-roles')
 			await pressKeys('{Alt>}{ArrowUp}{/Alt}')
+		},
+	)
+
+	it(
+		'moves both open orders into Shipped with Alt and Right, and the emptied Open orders shows its hint',
+		buildCaptureTest(
+			{
+				states: ['sortable-list-emptied'],
+				owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Sortable list')
+			const region = page.getByRole('region', { name: 'Sortable list', exact: true }).element()
+			const open = page.getByRole('list', { name: 'Open orders', exact: true }).element()
+			const shipped = page.getByRole('list', { name: 'Shipped', exact: true }).element()
+			const hint = '"Drop an order here"'
+			expect([shipped.children.length, readStyle(shipped, 'content', '::before')]).toStrictEqual([
+				0,
+				hint,
+			])
+			// Control: Open orders holds its orders, so it shows no hint.
+			expect(readStyle(open, 'content', '::before')).toBe('none')
+			await page.getByText('Order 1043', { exact: true }).click()
+			await pressKeys('{Alt>}{ArrowRight}{/Alt}')
+			expect(
+				[open, shipped].map((list) => Array.from(list.children, (item) => item.textContent)),
+			).toStrictEqual([['Order 1042'], ['Order 1043']])
+			expect(shipped.nextElementSibling?.textContent).toBe('Moved to Shipped, position 1 of 1')
+			await page.getByText('Order 1042', { exact: true }).click()
+			await pressKeys('{Alt>}{ArrowRight}{/Alt}')
+			expect(
+				[open, shipped].map((list) => Array.from(list.children, (item) => item.textContent)),
+			).toStrictEqual([[], ['Order 1042', 'Order 1043']])
+			expect(document.activeElement?.textContent).toBe('Order 1042')
+			const status = requireValue(shipped.nextElementSibling)
+			expect(readPerception('Sort status')).toBe('Moved to Shipped, position 1 of 2')
+			// The source's sentence clears once its orders leave, so the figure reads one sentence.
+			expect(open.nextElementSibling?.textContent).toBe('')
+			// The emptied list shows the hint and keeps about one row's height, a row adding its border.
+			expect([
+				readStyle(open, 'content', '::before'),
+				readStyle(shipped, 'content', '::before'),
+			]).toStrictEqual([hint, 'none'])
+			const row = requireValue(shipped.lastElementChild).getBoundingClientRect().height
+			expect(Math.abs(open.getBoundingClientRect().height - row)).toBeLessThan(3)
+			// The sentence wraps inside its column at every width.
+			expect(status.scrollWidth).toBeLessThanOrEqual(status.clientWidth)
+			expect(status.getBoundingClientRect().right).toBeLessThanOrEqual(
+				requireValue(shipped.parentElement).getBoundingClientRect().right + 0.5,
+			)
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			await parkPointer()
+			await placeShowcaseCapture(PORTFOLIO, 'sortable-list-emptied', CAPTURE, region)
+			placed.add('sortable-list-emptied')
+		},
+	)
+
+	it(
+		'moves a Tile grid document into the row below and back with Alt and the arrow keys',
+		buildCaptureTest(
+			{
+				owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Sortable list')
+			const grid = page.getByRole('list', { name: 'Shipping documents', exact: true }).element()
+			const names = [
+				'Invoice',
+				'Manifest',
+				'Packing slip',
+				'Customs form',
+				'Delivery note',
+				'Label sheet',
+				'Receipt',
+			]
+			// The tiles run two to a row at 390 and four at 1280, by the grid's row-cols classes.
+			const tops = Array.from(grid.children, (tile) => Math.round(tile.getBoundingClientRect().top))
+			const columns = tops.filter((top) => top === tops[0]).length
+			expect(columns).toBe(OWN.width < 576 ? 2 : OWN.width < 992 ? 3 : 4)
+			const below: Readonly<Record<number, readonly string[]>> = {
+				2: [
+					'Manifest',
+					'Packing slip',
+					'Invoice',
+					'Customs form',
+					'Delivery note',
+					'Label sheet',
+					'Receipt',
+				],
+				4: [
+					'Manifest',
+					'Packing slip',
+					'Customs form',
+					'Delivery note',
+					'Invoice',
+					'Label sheet',
+					'Receipt',
+				],
+			}
+			expect(Array.from(grid.children, (tile) => tile.textContent.trim())).toStrictEqual(names)
+			await clickAccessible('button', 'Move Invoice')
+			await pressKeys('{Alt>}{ArrowDown}{/Alt}')
+			expect(Array.from(grid.children, (tile) => tile.textContent.trim())).toStrictEqual(
+				requireValue(below[columns]),
+			)
+			expect(readPerception('Sort status')).toBe(`Moved to position ${columns + 1} of 7`)
+			expect(document.activeElement).toBe(resolveAccessible('button', 'Move Invoice'))
+			await pressKeys('{Alt>}{ArrowUp}{/Alt}')
+			expect(Array.from(grid.children, (tile) => tile.textContent.trim())).toStrictEqual(names)
+			expect(readPerception('Sort status')).toBe('Moved to position 1 of 7')
+			expect(document.activeElement).toBe(resolveAccessible('button', 'Move Invoice'))
 		},
 	)
 

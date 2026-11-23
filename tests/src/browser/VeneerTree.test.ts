@@ -2051,9 +2051,12 @@ describe('Tree pointer reorder', () => {
 			const [guides, , , reference] = rows
 			const recording = new AbortController()
 			const events = recordTreePointer(host, recording.signal)
+			const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
 			const scope = createVeneer(root, {
 				plugins: order.map((engine) =>
-					engine === 'drag' ? createVeneerDragPlugin() : createVeneerTreePlugin(),
+					engine === 'drag'
+						? createVeneerDragPlugin({ on: { end: ends.handler } })
+						: createVeneerTreePlugin(),
 				),
 			})
 			try {
@@ -2073,6 +2076,8 @@ describe('Tree pointer reorder', () => {
 				expect(readTreeOrder(host)).toBe(
 					'Reference(1), Events(2), Guides(1), Setup(2), Install(2), Archive(1)',
 				)
+				// Drag reports the branch it grabbed as moved, which a grab of the one row does not reach.
+				expect(ends.calls.map(([event]) => event.detail.outcome)).toStrictEqual(['moved'])
 				expect(tree.active).toBe(guides)
 				const output = requireValue(root.querySelector('output[aria-label="Move status"]'))
 				await waitForCondition(
@@ -2539,6 +2544,65 @@ describe('Tree pointer reorder', () => {
 			])
 		} finally {
 			root.removeEventListener('move.vn.drag', moves.handler)
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses a branch drop whose host stops reordering while the drop settles its slot, before any Drag move', async () => {
+		const { root, host } = renderTreeGrips()
+		const [guides, , , reference] = Array.from(host.children)
+		const recording = new AbortController()
+		const events = recordTreePointer(host, recording.signal)
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		// The window's capture phase sees the drop before Drag does, so the accept predicate below knows
+		// the drop is landing; the recording's abort removes the listener.
+		const dropping = new AbortController()
+		window.addEventListener('drop', () => dropping.abort(), {
+			capture: true,
+			signal: recording.signal,
+		})
+		const registry = new VeneerRegistry(document)
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerDragPlugin({ on: { end: ends.handler } }),
+				// The application ends reordering as the landing slot is settled, so the branch, grabbed
+				// and placed as a structural move, arrives at a flat host.
+				createVeneerTreePlugin({
+					reorder: {
+						accept: () => {
+							if (dropping.signal.aborted)
+								registry.component(createVeneerTreePlugin(), host)?.destroy()
+							return true
+						},
+					},
+				}),
+			],
+		})
+		try {
+			const target = requireValue(reference)
+			await dropTreeGrip(
+				requireValue(requireValue(guides).querySelector('[draggable]')),
+				target,
+				target.getBoundingClientRect().height - 3,
+			)
+			await waitForCondition('the drag ends', () => ends.count === 1)
+			expect([
+				dropping.signal.aborted,
+				registry.component(createVeneerTreePlugin(), host),
+				events.calls.map(([type]) => type),
+				ends.calls[0]?.[0].detail.outcome,
+				readTreeOrder(host),
+			]).toStrictEqual([
+				true,
+				undefined,
+				['start.vn.drag', 'end.vn.drag'],
+				'unchanged',
+				'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1)',
+			])
+		} finally {
+			await releaseNativeDrag()
+			recording.abort()
 			scope.destroy()
 			root.remove()
 		}

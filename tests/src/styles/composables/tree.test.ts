@@ -53,6 +53,58 @@ describe('tree composables', () => {
 		}
 	})
 
+	it("starts every wrapped line of a long label at its first line's text edge, for a parent and a leaf, in both directions", () => {
+		for (const sheet of [bootstrap, styles]) teardown.add(adoptSheet(sheet).release)
+		const { host, nodes } = renderTreeFixture()
+		teardown.add(() => host.remove())
+		// A narrow host wraps the label onto several lines beside the chevron's reserved box.
+		host.style.inlineSize = '14rem'
+		const rows = [requireValue(nodes[1]), requireValue(nodes[3])]
+		for (const row of rows) row.textContent = 'Baltic service timetables, crossings, and port calls'
+		const readings: Record<string, readonly number[]> = {}
+		for (const direction of ['ltr', 'rtl']) {
+			host.dir = direction
+			for (const row of rows) {
+				const range = document.createRange()
+				range.selectNodeContents(row)
+				// Each line's text starts at its leftmost fragment, or its rightmost under right to left.
+				const starts = new Map<number, number>()
+				for (const box of range.getClientRects()) {
+					const top = Math.round(box.top)
+					const start = direction === 'ltr' ? box.left : box.right
+					const known = starts.get(top)
+					starts.set(
+						top,
+						known === undefined
+							? start
+							: direction === 'ltr'
+								? Math.min(known, start)
+								: Math.max(known, start),
+					)
+				}
+				const lines = Array.from(starts.values())
+				readings[`${row.getAttribute('aria-expanded') === null ? 'leaf' : 'parent'} ${direction}`] =
+					lines.map((start) => Math.abs(Math.round(start - requireValue(lines[0]))))
+			}
+		}
+		// A label that wraps and starts every line at one edge reads aligned; any other reads its offsets.
+		expect(
+			Object.fromEntries(
+				Object.entries(readings).map(([name, offsets]) => [
+					name,
+					offsets.length > 1 && offsets.every((offset) => offset === 0)
+						? 'aligned'
+						: offsets.join(' '),
+				]),
+			),
+		).toStrictEqual({
+			'parent ltr': 'aligned',
+			'leaf ltr': 'aligned',
+			'parent rtl': 'aligned',
+			'leaf rtl': 'aligned',
+		})
+	})
+
 	it("draws Bootstrap's own focus ring inside a focused row, with no outline beside it", () => {
 		for (const sheet of [bootstrap, styles]) teardown.add(adoptSheet(sheet).release)
 		const { host, nodes } = renderTreeFixture()
