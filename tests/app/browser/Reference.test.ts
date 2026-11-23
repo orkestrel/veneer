@@ -2211,6 +2211,61 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 		}
 	})
 
+	it.each([[1280], [390]])(
+		'bounds the open anchorage list at 24rem under listbox-lg, and at 16rem once the class is removed, at %s',
+		async (width) => {
+			await page.viewport(width, 1000)
+			try {
+				await buildShowcase()
+				await clickContents('Suggestion lists')
+				const field = resolveRendered('combobox', 'Anchorage')
+				const host = requireValue(field.closest<HTMLElement>('[data-vn-autocomplete]'))
+				const frame = requireValue(host.querySelector<HTMLElement>('.dropdown-menu'))
+				const options = [...host.querySelectorAll<HTMLElement>('[role="option"]')]
+				// The field lands mid-window, so the room under it holds the tallest list.
+				field.scrollIntoView({ block: 'center', behavior: 'instant' })
+				expect(host.classList.contains('listbox-lg')).toBe(true)
+				expect(readToken(host, '--vn-listbox-height')).toBe('24rem')
+				await clickAccessible('combobox', 'Anchorage')
+				await pressKeys('{ArrowDown}')
+				await waitForCondition(
+					'the list opens',
+					() => frame.matches(':popover-open'),
+					COMPONENT_WAIT,
+				)
+				// The options pass 24rem, so the frame stops at the token and scrolls.
+				expect(frame.scrollHeight).toBeGreaterThan(384)
+				expect(frame.getBoundingClientRect().height).toBeCloseTo(384, 0)
+				expect(frame.scrollHeight).toBeGreaterThan(frame.clientHeight)
+				// The last row shown is cut by the frame's end, so the list reads as longer than it shows.
+				const end = frame.getBoundingClientRect().bottom
+				expect(
+					options.filter((option) => {
+						const box = option.getBoundingClientRect()
+						return box.top < end && box.bottom > end
+					}),
+				).toHaveLength(1)
+				expect(host.getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth)
+				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+				await pressKeys('{Escape}')
+				// Control: with the class removed, the same options stop at the 16rem default.
+				host.classList.remove('listbox-lg')
+				expect(readToken(host, '--vn-listbox-height')).toBe('16rem')
+				await pressKeys('{ArrowDown}')
+				await waitForCondition(
+					'the list reopens',
+					() => frame.matches(':popover-open'),
+					COMPONENT_WAIT,
+				)
+				expect(frame.getBoundingClientRect().height).toBeCloseTo(256, 0)
+				expect(frame.scrollHeight).toBeGreaterThan(frame.clientHeight)
+				await pressKeys('{Escape}')
+			} finally {
+				await page.viewport(VIEWPORT.width, VIEWPORT.height)
+			}
+		},
+	)
+
 	it('draws each status key in a glyph of its own beside its word, names each mark that stands alone, and leaves Steps and timeline its steps and timeline', async () => {
 		await buildShowcase()
 		await clickContents('Status dots')

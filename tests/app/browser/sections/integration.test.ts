@@ -135,6 +135,7 @@ const POPUP_FIELDS: readonly string[] = [
 	'environments-port',
 	'mail-compose-recipients',
 	'remote-port',
+	'suggestion-lists-anchorage',
 	'suggestion-lists-directory',
 	'suggestion-lists-port',
 	'suggestion-lists-vessel',

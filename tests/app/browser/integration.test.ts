@@ -409,6 +409,7 @@ const STATES: readonly string[] = Object.freeze([
 	'suggestion-lists-matched',
 	'suggestion-lists-tall',
 	'suggestion-lists-flipped',
+	'suggestion-lists-large',
 	'suggestion-lists-source',
 	'status-dots-rest',
 	'avatars-rest',
@@ -4131,6 +4132,7 @@ describe('showcase journeys', () => {
 					'suggestion-lists-matched',
 					'suggestion-lists-tall',
 					'suggestion-lists-flipped',
+					'suggestion-lists-large',
 					'suggestion-lists-source',
 				],
 				owner: resolveRegistryOwner(GROUPS, 'suggestion-lists'),
@@ -4194,6 +4196,26 @@ describe('showcase journeys', () => {
 			)
 			await placeViewportCapture(PORTFOLIO, 'suggestion-lists-flipped', CAPTURE)
 			placed.add('suggestion-lists-flipped')
+			await pressKeys('{Escape}')
+			// The Anchorage host wears listbox-lg, so its open list reaches past the rows the tall list
+			// shows and stops on a part-shown row. The person brings the field to mid-window, where the
+			// room under it holds the whole list.
+			resolveRendered('combobox', 'Anchorage').scrollIntoView({
+				block: 'center',
+				behavior: 'instant',
+			})
+			await settleShowcaseScroll()
+			await clickAccessible('combobox', 'Anchorage')
+			await pressKeys('{ArrowDown}')
+			const anchorages = page.getByRole('listbox', { name: 'Anchorages', exact: true })
+			await expect.element(anchorages).toBeVisible()
+			expect(anchorages.getByRole('option').elements()).toHaveLength(20)
+			const anchorage = requireValue(anchorages.element().parentElement)
+			expect(anchorage.getBoundingClientRect().height).toBeGreaterThan(256)
+			expect(anchorage.scrollHeight).toBeGreaterThan(anchorage.clientHeight)
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			await placeShowcaseCapture(PORTFOLIO, 'suggestion-lists-large', CAPTURE, region)
+			placed.add('suggestion-lists-large')
 			await pressKeys('{Escape}')
 			const directory = requireValue(
 				region.querySelector<HTMLElement>('[data-vn-autocomplete][data-vn-filter="none"]'),
