@@ -119,7 +119,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - Done on 2026-11-22 and 2026-11-23: U6 merged (`581e80e0`, with the Events rows in `aa09ed5c`); `s13-listbox` merged after a fresh re-audit ruled ACCEPT (`91cb988f`); `wave2-fixes` merged (`230e954d`), closing gaps 80 and 76a DONE. One batched gate over that tree passed, with one Placeholders reading that passed alone (idea 446).
 - Done on 2026-11-23: `meter-fill` merged after its closure check (`88df6cda`); `copier-failure` merged after its review, fix rounds, fresh re-audit, and closure check (`b5512c77`), its unavailable case passing in all four variants on main. Both push with the next batched gate. U7 merged after its fix round, a fresh re-audit, a clean project run, and a specimen-case fix (`49016f95`, guide table `0445830f`).
 - Done on 2026-11-23: one batched gate over `meter-fill`, `copier-failure`, and U7 passed, with one Placeholders reading that passed alone (idea 446), and the tree was pushed with its showcase.
-- Next: `s13-tagger`'s re-audit and merge, with `idea446`, in the following gate; then the second refresh, then sitting batch C (`sortable-list`, `tree`) and the S13 Build batch (`suggestion-lists`, `combobox`, `command-palette`), with `s13-tagger`.
+- Next: `s13-tagger`'s re-audit and merge, with `idea446`, in the following gate; then the second refresh, then sitting batch C (`sortable-list`, `tree`) and the S13 Build batch (`suggestion-lists`, `combobox`, `command-palette`).
 
 ## Open decisions
 
