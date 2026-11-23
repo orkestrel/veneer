@@ -471,7 +471,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VENEER_TIME_DEFAULTS`           | const     | `VeneerTimeOptions`                                                                                                                                                                                                                          | Supplies relative-time options with no initial hooks.                                                                                                                        |
 | `createVeneerTime`               | function  | `(element: HTMLElement, options?: VeneerTimeOptions) => VeneerTimeInterface`                                                                                                                                                                 | Creates or returns the registered relative-time controller for a host.                                                                                                       |
 | `createVeneerTimePlugin`         | function  | `(options?: VeneerTimeOptions) => PluginInterface<VeneerTimeInterface>`                                                                                                                                                                      | Creates the relative-time plugin without registering components or listeners.                                                                                                |
-| `VeneerForm`                     | class     | `new (element: HTMLFormElement, document: FormInterface, context: ComponentContext<VeneerFormInterface>, options?: VeneerFormOptions) => VeneerFormInterface`                                                                                | Presents a native form binding with Bootstrap feedback, changed-control marks, and unsaved departure protection.                                                             |
+| `VeneerForm`                     | class     | `new (element: HTMLFormElement, document: FormInterface, context: ComponentContext<VeneerFormInterface>, comboboxes: ComponentContext<VeneerComboboxInterface>, options?: VeneerFormOptions) => VeneerFormInterface`                         | Presents a native form binding with Bootstrap feedback, changed-control marks, and unsaved departure protection.                                                             |
 | `VeneerFormInterface`            | interface | `{ element, document, binding, destroy() }`                                                                                                                                                                                                  | Presents a borrowed form document through its native binding, Bootstrap feedback, and changed-control marks.                                                                 |
 | `VeneerFormOptions`              | interface | `{ binding?, guard?, reserve?, on? }`                                                                                                                                                                                                        | Configures native form binding, departure protection, and dirtiness notifications.                                                                                           |
 | `VeneerFormEventMap`             | interface | `{ dirty, clean, render }`                                                                                                                                                                                                                   | Maps form dirtiness transitions and binding renders to their notifications.                                                                                                  |
@@ -2728,8 +2728,15 @@ The adapter emits the noncancelable `dirty.vn.form` and `clean.vn.form` on trans
 These events describe comparison with the acknowledged baseline, never persistence by themselves.
 After construction and after each binding render, once its own projection ran, the adapter emits the
 noncancelable `render.vn.form` on the form, so a component that presents a control the binding
-writes without an event, such as the combobox field's select, rereads it in the same task, as the
-`emits render after each binding render, after its own projection, without a veto` case pins. The
+writes without an event, such as the tags input's select, rereads it in the same task, as the
+`emits render after each binding render, after its own projection, without a veto` case pins.
+The adapter presents each live combobox field to the binding, whether the combobox or the adapter
+was constructed first: the binding reads the combobox's input as its select's `presentations`
+entry, and the adapter refreshes the combobox when the binding writes its select and when the
+document clears. Authored `presentations` entries win over a combobox's, and an authored
+`on.write` hook runs after the refresh, its throw reaching the binding's `error` handler, as the
+`refreshes a live combobox before the caller's write hook, routes the hook's throw to the binding error, and keeps an authored presentation`
+case pins. The
 `dispatches every form event with the cancelability its event map declares` case reads each event's
 cancelability against the map.
 
@@ -4325,14 +4332,20 @@ starts further in than its group label's text, and it leaves a top-level option 
 or an option of a disabled group renders with `aria-disabled="true"`. The engine projects
 `visually-hidden`, `tabindex="-1"`, and `aria-hidden="true"` on the select, removes `hidden` from
 the input, labels the input with the select's `label` elements through `aria-labelledby`, and moves
-focus that reaches the select, from its label or a form summary link, to the input. An attribute
-observer mirrors the select's `aria-invalid`, `aria-describedby`, `required` as `aria-required`,
-`disabled`, and `is-invalid` onto the input. `destroy` removes the rendered options, restores each
-projected attribute and class, and leaves the select's value. The
+focus that reaches the select, from its label or a form summary link, to the input. Under a
+`VeneerForm`, the binding presents the field through the input: its summary link names the input,
+a refused submit focuses it, and the binding writes `aria-invalid` and its feedback token on it. An
+attribute observer mirrors the select's `aria-invalid`, `aria-describedby`, `required` as
+`aria-required`, `disabled`, and `is-invalid` onto the input. `destroy` removes the rendered
+options, restores each projected attribute and class, and leaves the select's value. Destroy the
+`VeneerForm` before the combobox: a combobox destroyed first leaves the binding's `aria-invalid`
+and feedback token on its hidden input until the adapter is destroyed. The
 `renders options and groups from the select and rereads on mutation`,
 `mirrors aria-invalid, describedby, required, disabled, and is-invalid onto the input`,
-`focuses the input from the form summary link and a label without touching the field`, and
-`restores the select and removes generated options on destroy` cases pin the projection.
+`moves focus from the label through the select to the input without touching the field, %s`,
+`focuses the input from a refused submit and the form summary link and marks it invalid, %s`,
+`leaves a bound field to its select when the combobox is destroyed and restores the input after the adapter`,
+and `restores the select and removes generated options on destroy` cases pin the projection.
 
 A press on the input opens and closes the whole list with the chosen option active and an empty
 query, as a select's picker does. ArrowDown opens the same list while the input shows the chosen
@@ -4363,11 +4376,19 @@ the empty-value option or none, and clears the refusal. The
 and `clears the committed value and validity through clear` cases pin the rule.
 
 The engine rereads the select after a mutation of its options, their labels, `disabled`, or
-`selected`, a task after the form's `reset`, and on `render.vn.form`, which `VeneerForm` emits
-after the binding writes the document into the controls, so a document fill shows in the input
-before that event reaches the window. A reread that leaves the select's value unchanged keeps text
-the person typed. Call `refresh()` after a script writes `select.value` directly. The
-`reflects a document fill through render.vn.form and a reset` case pins the rereads. The combobox
+`selected`, and a task after a native `reset` that no listener cancels. A reread that leaves the
+select's value unchanged keeps text the person typed. Call `refresh()` after a script writes
+`select.value` directly. Under a `VeneerForm`, the adapter calls `refresh()` when the binding
+writes the select and when the document clears, so a document fill and a form reset show in the
+input in either construction order, and discard text the person typed with its refusal. Leaving
+the input touches the field once, and focus that moves from the select to the input touches
+nothing. A form bound directly through `createFormBinding` passes the select and the input in
+`presentations` and refreshes the combobox from its own `write` hook. The
+`shows a document fill and a reset to a changed answer in the input, %s`,
+`shows the label and clears the refusal on a reset to an unchanged answer, %s`,
+`touches the field once when focus leaves the input, %s`, and
+`rereads the select a task after a native reset of an unbound form and keeps its text over a direct value write`
+cases pin the rereads. The combobox
 host shares the autocomplete field's popup geometry, touch targets, and active paint in the styles
 sheet. Its frame reads `--vn-listbox-height` from the host or an ancestor and falls back to 16rem.
 See the [combobox proofs](../tests/src/browser/VeneerCombobox.test.ts).

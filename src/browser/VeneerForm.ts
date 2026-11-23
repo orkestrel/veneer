@@ -1,8 +1,9 @@
 import type { FormInterface } from '@orkestrel/form'
-import type { FormBindingInterface } from '@orkestrel/form/browser'
+import type { FormBindingInterface, FormBindingOptions, FormControl } from '@orkestrel/form/browser'
 import type {
 	ComponentContext,
 	EngineProjection,
+	VeneerComboboxInterface,
 	VeneerFormInterface,
 	VeneerFormOptions,
 } from './types.js'
@@ -24,10 +25,12 @@ export class VeneerForm implements VeneerFormInterface {
 	readonly #element: HTMLFormElement
 	readonly #document: FormInterface
 	readonly #context: ComponentContext<VeneerFormInterface>
+	readonly #comboboxes: ComponentContext<VeneerComboboxInterface>
 	readonly #options: VeneerFormOptions
 	readonly #lifetime = new AbortController()
 	readonly #unbind: (() => void) | undefined
 	readonly #render = this.#onRender.bind(this)
+	readonly #clear = this.#onClear.bind(this)
 	#projections: readonly EngineProjection[] = []
 	#binding: FormBindingInterface | undefined
 	#observed: boolean
@@ -36,28 +39,35 @@ export class VeneerForm implements VeneerFormInterface {
 	 * @param element - The native form.
 	 * @param document - The caller-owned document.
 	 * @param context - Registry ownership for this component kind.
+	 * @param comboboxes - Combobox registry lookup, which presents each live combobox's input to the binding for its select and refreshes the combobox when the binding writes that select.
 	 * @param options - Native binding, departure guard, and DOM hooks.
 	 */
 	constructor(
 		element: HTMLFormElement,
 		document: FormInterface,
 		context: ComponentContext<VeneerFormInterface>,
+		comboboxes: ComponentContext<VeneerComboboxInterface>,
 		options: VeneerFormOptions = {},
 	) {
 		this.#element = element
 		this.#document = document
 		this.#context = context
+		// The binding's first projection writes inside its constructor, so the lookup comes first.
+		this.#comboboxes = comboboxes
 		this.#options = Object.freeze({ ...VENEER_FORM_DEFAULTS, ...options })
 		this.#observed = document.dirty
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_FORM_EVENTS, this.#options.on)
-			this.#binding = createFormBinding(element, document, this.#options.binding)
+			this.#binding = createFormBinding(element, document, this.#compose(this.#options.binding))
 			if (this.destroyed) {
 				this.#binding.destroy()
 				return
 			}
 			this.#binding.emitter.on('render', this.#render)
+			// A clear that leaves a select's answer as it was writes nothing, yet a reset still
+			// discards a refusal the person typed; this runs after the binding's own projection.
+			document.emitter.on('clear', this.#clear)
 			if (this.#options.guard !== false)
 				element.ownerDocument.defaultView?.addEventListener(
 					'beforeunload',
@@ -95,6 +105,7 @@ export class VeneerForm implements VeneerFormInterface {
 		executeCleanup([
 			() => this.#lifetime.abort(),
 			() => this.#binding?.emitter.off('render', this.#render),
+			() => this.#document.emitter.off('clear', this.#clear),
 			() => this.#binding?.destroy(),
 			() => restoreEngineProperties(this.#projections),
 			() => {
@@ -103,6 +114,82 @@ export class VeneerForm implements VeneerFormInterface {
 			() => this.#unbind?.(),
 			() => this.#context.release(this),
 		])
+	}
+
+	// Hands the binding the caller's options with each live combobox presented and refreshed beside
+	// the caller's own presentations and write hook.
+	#compose(binding: FormBindingOptions | undefined): FormBindingOptions {
+		const authored = binding?.presentations
+		const hook = binding?.on?.write
+		return {
+			...binding,
+			presentations: this.#present(authored),
+			on: { ...binding?.on, write: (control) => this.#write(control, hook) },
+		}
+	}
+
+	// Refreshes the combobox the binding wrote, then runs the caller's hook, whose throw reaches the
+	// binding's error handler.
+	#write(control: FormControl, hook: ((control: FormControl) => void) | undefined): void {
+		try {
+			this.#combobox(control)?.refresh()
+		} finally {
+			hook?.(control)
+		}
+	}
+
+	// A view over the authored pairs and the live comboboxes, read at each use, so a combobox
+	// constructed before or after this adapter presents its input to the binding.
+	#present(
+		authored: ReadonlyMap<FormControl, HTMLElement> | undefined,
+	): ReadonlyMap<FormControl, HTMLElement> {
+		return Object.freeze({
+			get: (control: FormControl) => authored?.get(control) ?? this.#combobox(control)?.input,
+			has: (control: FormControl) => this.#pairs(authored).has(control),
+			forEach: (
+				callback: (
+					value: HTMLElement,
+					key: FormControl,
+					map: ReadonlyMap<FormControl, HTMLElement>,
+				) => void,
+				receiver?: unknown,
+			) => this.#pairs(authored).forEach(callback, receiver),
+			entries: () => this.#pairs(authored).entries(),
+			keys: () => this.#pairs(authored).keys(),
+			values: () => this.#pairs(authored).values(),
+			get size(): number {
+				return Array.from(this.keys()).length
+			},
+			[Symbol.iterator]() {
+				return this.entries()
+			},
+		})
+	}
+
+	#pairs(
+		authored: ReadonlyMap<FormControl, HTMLElement> | undefined,
+	): Map<FormControl, HTMLElement> {
+		return new Map<FormControl, HTMLElement>([
+			...Array.from(this.#element.elements).flatMap(
+				(element): ReadonlyArray<readonly [FormControl, HTMLElement]> => {
+					const combobox = isFormControl(element) ? this.#combobox(element) : undefined
+					return combobox === undefined ? [] : [[combobox.control, combobox.input]]
+				},
+			),
+			...(authored ?? []),
+		])
+	}
+
+	#combobox(control: FormControl): VeneerComboboxInterface | undefined {
+		const host = control.closest<HTMLElement>(`[${ATTRIBUTE_NAMES.veneer.combobox.host}]`)
+		const combobox = host === null ? undefined : this.#comboboxes.component(host)
+		return combobox?.control === control ? combobox : undefined
+	}
+
+	#onClear(): void {
+		if (this.destroyed) return
+		for (const element of this.#element.elements)
+			if (isFormControl(element)) this.#combobox(element)?.refresh()
 	}
 
 	#onRender(): void {

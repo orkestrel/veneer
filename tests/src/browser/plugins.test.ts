@@ -64,7 +64,11 @@ import type {
 	createVeneerTreePlugin,
 } from '@src/browser'
 import { FormError } from '@orkestrel/form'
-import { createAdapterFormDocument, createAdapterTableDocument } from '../../setupBrowser.js'
+import {
+	createAdapterFormDocument,
+	createAdapterTableDocument,
+	createPortFormDocument,
+} from '../../setupBrowser.js'
 import {
 	BOOTSTRAP_PLUGIN_SITES,
 	DRAG_COMMAND_CASES,
@@ -99,6 +103,7 @@ import {
 	startTouchDrag,
 } from '../../setupBrowser.js'
 import { STRING_LIMIT } from '@orkestrel/contract'
+import { ATTRIBUTE_NAMES } from '@src/core'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	build,
@@ -3171,6 +3176,32 @@ it('boots marked combobox hosts and reports a refused select without stopping bo
 		root.remove()
 	}
 })
+
+it.each(['form-first', 'combobox-first'] as const)(
+	'shows a document fill in a combobox that a scope boots beside its form, plugins %s',
+	(order) => {
+		const fixture = renderComboboxFixture({ form: true })
+		fixture.root.setAttribute(ATTRIBUTE_NAMES.veneer.form.host, '')
+		const root = document.createElement('section')
+		root.append(fixture.root)
+		document.body.append(root)
+		const model = createPortFormDocument({ default: 'gdansk' })
+		const form = createVeneerFormPlugin(() => model, { guard: false })
+		const combobox = createVeneerComboboxPlugin()
+		const scope = createVeneer(root, {
+			plugins: order === 'form-first' ? [form, combobox] : [combobox, form],
+		})
+		try {
+			expect([fixture.control.value, fixture.input.value]).toEqual(['gdansk', 'Gdańsk'])
+			model.fill('port', 'riga')
+			expect([fixture.control.value, fixture.input.value]).toEqual(['riga', 'Rīga'])
+		} finally {
+			scope.destroy()
+			model.destroy()
+			root.remove()
+		}
+	},
+)
 
 it('boots marked palette hosts over their modals and reports a second shortcut claim without stopping boot', () => {
 	const first = renderPaletteFixture()

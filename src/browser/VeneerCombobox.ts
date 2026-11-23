@@ -11,11 +11,7 @@ import type {
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { attempt } from '@orkestrel/contract'
-import {
-	VENEER_COMBOBOX_DEFAULTS,
-	VENEER_COMBOBOX_EVENTS,
-	VENEER_FORM_EVENTS,
-} from './constants.js'
+import { VENEER_COMBOBOX_DEFAULTS, VENEER_COMBOBOX_EVENTS } from './constants.js'
 import {
 	bindEventMap,
 	computeFolding,
@@ -63,7 +59,6 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#options: readonly HTMLElement[] = []
 	#value = ''
 	#text = ''
-	#reset: Event | undefined
 	#timer: ReturnType<typeof setTimeout> | undefined
 	#reopening = false
 	#busy = false
@@ -148,27 +143,11 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				},
 				settings,
 			)
-			// The select holds focus only on its way to the input, so a form binding never reads that
-			// hop as the person leaving the field.
-			control.addEventListener(
-				'focusout',
-				(event) => {
-					if (event.relatedTarget === input) event.stopPropagation()
-				},
-				settings,
-			)
 			element.addEventListener('focusout', (event) => this.#leave(event), settings)
 			document.addEventListener('reset', (event) => this.#schedule(event), {
 				capture: true,
 				signal: this.#lifetime.signal,
 			})
-			document.addEventListener(
-				VENEER_FORM_EVENTS.render,
-				(event) => {
-					if (event.target === control.form) this.#reflect(this.#reset !== undefined)
-				},
-				settings,
-			)
 			this.#listbox = new VeneerListbox(anatomy, {
 				query: (query) => {
 					emitEngineEvent(element, VENEER_COMBOBOX_EVENTS.query, query, false)
@@ -324,7 +303,6 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			},
 			() => {
 				this.#timer = undefined
-				this.#reset = undefined
 			},
 			() => this.#listbox?.destroy(),
 			() => {
@@ -513,13 +491,11 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 
 	#schedule(event: Event): void {
 		if (this.destroyed || event.target !== this.#control.form) return
-		this.#reset = event
 		if (this.#timer !== undefined) clearTimeout(this.#timer)
-		// A native reset writes the controls after its event's dispatch; a form binding that cancels
-		// the reset renders inside it, and that render rereads at once while the reset is pending.
+		// A native reset writes the controls after its event's dispatch, so the reread waits a task;
+		// a reset a listener cancels leaves the field as it stands.
 		this.#timer = setTimeout(() => {
 			this.#timer = undefined
-			this.#reset = undefined
 			if (!event.defaultPrevented) this.#reflect(true)
 		})
 	}
@@ -596,17 +572,10 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	}
 
 	#leave(event: Event): void {
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		if (this.destroyed || !isRealmFocusEvent(event) || event.target !== this.input) return
 		const next = event.relatedTarget
 		if (isRealmNode(next) && this.#element.contains(next)) return
 		this.#settle('blur')
-		if (this.destroyed) return
-		// A form binding touches a field when focus leaves its control, and the person left this
-		// field from the input.
-		this.#control.dispatchEvent(
-			new realm.FocusEvent('focusout', { bubbles: true, relatedTarget: next }),
-		)
 	}
 
 	#settle(by: VeneerListboxSelection['by']): void {

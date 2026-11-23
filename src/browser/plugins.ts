@@ -827,10 +827,16 @@ export function createVeneerFormPlugin(
 	return buildPlugin<VeneerFormInterface>({
 		name: 'form',
 		is: (value): value is VeneerForm => isInstance(value, VeneerForm),
-		create: (element, context) => {
+		create: (element, context, registry) => {
 			if (!isBrowserForm(element))
 				throw new VeneerError('The form host must be a native form', { code: 'FORM_HOST' })
-			return new VeneerForm(element, resolve(element), context, options)
+			return new VeneerForm(
+				element,
+				resolve(element),
+				context,
+				registry.context(createVeneerComboboxPlugin()),
+				options,
+			)
 		},
 		defer: (error) => isFormError(error) || isFormBindingError(error),
 		routes: ['focusin', 'pointerdown', 'beforeinput', 'input', 'change', 'reset', 'submit'].map(

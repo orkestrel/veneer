@@ -557,7 +557,14 @@ export function createVeneerForm(
 		plugin,
 		element,
 		options,
-		(context) => new VeneerForm(element, document, context, options),
+		(context) =>
+			new VeneerForm(
+				element,
+				document,
+				context,
+				registry.context(createVeneerComboboxPlugin()),
+				options,
+			),
 	)
 }
 

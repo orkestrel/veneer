@@ -8,7 +8,6 @@ import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@o
 import {
 	VENEER_COMBOBOX_EVENTS,
 	VeneerCombobox,
-	VENEER_FORM_EVENTS,
 	VeneerRegistry,
 	createVeneerCombobox,
 	createVeneerComboboxPlugin,
@@ -578,70 +577,296 @@ describe('Combobox', () => {
 		}
 	})
 
-	it('focuses the input from the form summary link and a label without touching the field', async () => {
+	it.each(['form-first', 'combobox-first'] as const)(
+		'shows a document fill and a reset to a changed answer in the input, %s',
+		async (order) => {
+			const fixture = renderComboboxFixture({ form: true })
+			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+			const model = createPortFormDocument({ default: 'gdansk' })
+			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
+			const adapter = createVeneerForm(form, model, { guard: false })
+			const combobox = early ?? createVeneerCombobox(fixture.host)
+			try {
+				expect([fixture.control.value, fixture.input.value]).toEqual(['gdansk', 'Gdańsk'])
+				model.fill('port', 'riga')
+				expect([fixture.control.value, fixture.input.value]).toEqual(['riga', 'Rīga'])
+				fixture.input.focus()
+				await userEvent.keyboard('{Control>}a{/Control}Ri{Escape}{Tab}')
+				expect(fixture.input.validity.customError).toBe(true)
+				form.reset()
+				expect([fixture.control.value, fixture.input.value]).toEqual(['gdansk', 'Gdańsk'])
+				expect([fixture.input.validity.valid, fixture.control.validity.valid]).toEqual([true, true])
+			} finally {
+				combobox.destroy()
+				adapter.destroy()
+				model.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it.each(['form-first', 'combobox-first'] as const)(
+		'shows the label and clears the refusal on a reset to an unchanged answer, %s',
+		async (order) => {
+			const fixture = renderComboboxFixture({ form: true })
+			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+			const model = createPortFormDocument({ default: 'gdansk' })
+			const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
+			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
+			const adapter = createVeneerForm(form, model, {
+				binding: { on: { submit: receipts.handler } },
+				guard: false,
+			})
+			const combobox = early ?? createVeneerCombobox(fixture.host)
+			try {
+				fixture.input.focus()
+				await userEvent.keyboard('{Control>}a{/Control}Ri{Escape}{Tab}')
+				expect([
+					fixture.control.value,
+					fixture.input.value,
+					fixture.input.validity.customError,
+					fixture.control.validity.customError,
+				]).toEqual(['gdansk', 'Ri', true, true])
+				form.reset()
+				expect([
+					fixture.control.value,
+					fixture.input.value,
+					fixture.input.validity.valid,
+					fixture.control.validity.valid,
+				]).toEqual(['gdansk', 'Gdańsk', true, true])
+				form.requestSubmit()
+				expect(receipts.count).toBe(1)
+			} finally {
+				combobox.destroy()
+				adapter.destroy()
+				model.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it.each(['form-first', 'combobox-first', 'rebuilt'] as const)(
+		'touches the field once when focus leaves the input, %s',
+		async (row) => {
+			const fixture = renderComboboxFixture({ form: true })
+			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+			const model = createPortFormDocument({ default: 'gdansk' })
+			const touches = createRecorder<readonly [string]>()
+			model.emitter.on('touch', touches.handler)
+			const departures = createRecorder<readonly [EventTarget | null]>()
+			const listening = new AbortController()
+			document.addEventListener('focusout', (event) => departures.handler(event.target), {
+				signal: listening.signal,
+			})
+			const early = row === 'form-first' ? undefined : createVeneerCombobox(fixture.host)
+			const adapter = createVeneerForm(form, model, { guard: false })
+			const combobox =
+				row === 'rebuilt'
+					? createVeneerCombobox(fixture.host, { message: 'Choose a port.' })
+					: (early ?? createVeneerCombobox(fixture.host))
+			try {
+				expect(early?.destroyed ?? false).toBe(row === 'rebuilt')
+				fixture.input.focus()
+				await userEvent.keyboard('{Tab}')
+				expect(document.activeElement).toBe(fixture.next)
+				expect(touches.calls).toEqual([['port']])
+				expect(
+					departures.calls.filter(
+						([target]) => target === fixture.input || target === fixture.control,
+					),
+				).toEqual([[fixture.input]])
+			} finally {
+				listening.abort()
+				combobox.destroy()
+				early?.destroy()
+				adapter.destroy()
+				model.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it.each(['form-first', 'combobox-first'] as const)(
+		'moves focus from the label through the select to the input without touching the field, %s',
+		async (order) => {
+			const fixture = renderComboboxFixture({ form: true })
+			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+			const model = createPortFormDocument({ required: true })
+			const touches = createRecorder<readonly [string]>()
+			model.emitter.on('touch', touches.handler)
+			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
+			const adapter = createVeneerForm(form, model, { guard: false })
+			const combobox = early ?? createVeneerCombobox(fixture.host)
+			try {
+				await userEvent.click(fixture.label)
+				expect(document.activeElement).toBe(fixture.input)
+				expect(touches.count).toBe(0)
+				expect(model.touched.has('port')).toBe(false)
+			} finally {
+				combobox.destroy()
+				adapter.destroy()
+				model.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it.each(['form-first', 'combobox-first'] as const)(
+		'focuses the input from a refused submit and the form summary link and marks it invalid, %s',
+		async (order) => {
+			const fixture = renderComboboxFixture({ form: true })
+			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+			const summary = document.createElement('aside')
+			fixture.root.after(summary)
+			const model = createPortFormDocument({ required: true })
+			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
+			const adapter = createVeneerForm(form, model, { binding: { summary }, guard: false })
+			const combobox = early ?? createVeneerCombobox(fixture.host)
+			try {
+				fixture.next.focus()
+				form.requestSubmit()
+				expect(document.activeElement).toBe(fixture.input)
+				fixture.next.focus()
+				const link = requireValue(
+					summary.querySelector<HTMLAnchorElement>('a[data-form-field="port"]'),
+				)
+				expect(fixture.input.id).not.toBe('')
+				expect(link.getAttribute('href')).toBe(`#${fixture.input.id}`)
+				await userEvent.click(link)
+				expect(document.activeElement).toBe(fixture.input)
+				expect(fixture.input.getAttribute('aria-invalid')).toBe('true')
+				const feedback = requireValue(
+					form.querySelector<HTMLElement>('[data-form-feedback="port"]'),
+				)
+				expect(fixture.input.getAttribute('aria-describedby')?.split(' ')).toContain(feedback.id)
+				expect(fixture.input.classList.contains('is-invalid')).toBe(true)
+			} finally {
+				combobox.destroy()
+				adapter.destroy()
+				model.destroy()
+				fixture.root.remove()
+				summary.remove()
+			}
+		},
+	)
+
+	it.each(['form-first', 'combobox-first'] as const)(
+		'adds no write listener to the binding and releases the document clear listener on destroy, %s',
+		(order) => {
+			const fixture = renderComboboxFixture({ form: true })
+			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+			const model = createPortFormDocument({ default: 'gdansk' })
+			const clears = model.emitter.count('clear')
+			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
+			const adapter = createVeneerForm(form, model, { guard: false })
+			const combobox = early ?? createVeneerCombobox(fixture.host)
+			const binding = adapter.binding
+			try {
+				const writes = binding.emitter.count('write')
+				combobox.destroy()
+				expect(binding.emitter.count('write')).toBe(writes)
+				adapter.destroy()
+				expect(binding.destroyed).toBe(true)
+				expect(model.emitter.count('clear')).toBe(clears)
+			} finally {
+				combobox.destroy()
+				adapter.destroy()
+				model.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it('leaves a bound field to its select when the combobox is destroyed and restores the input after the adapter', () => {
 		const fixture = renderComboboxFixture({ form: true })
 		const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
-		const summary = document.createElement('aside')
-		fixture.root.after(summary)
+		const names = ['id', 'aria-invalid', 'aria-describedby', 'hidden', 'class']
+		const authored = names.map((name) => fixture.input.getAttribute(name))
 		const model = createPortFormDocument({ required: true })
-		const adapter = createVeneerForm(form, model, { binding: { summary }, guard: false })
 		const combobox = createVeneerCombobox(fixture.host)
+		const adapter = createVeneerForm(form, model, { guard: false })
 		try {
-			await userEvent.click(fixture.label)
-			expect(document.activeElement).toBe(fixture.input)
-			expect(model.touched.has('port')).toBe(false)
 			fixture.next.focus()
 			form.requestSubmit()
 			expect(document.activeElement).toBe(fixture.input)
-			fixture.next.focus()
-			const link = requireValue(
-				summary.querySelector<HTMLAnchorElement>('a[data-form-field="port"]'),
-			)
-			expect(link.getAttribute('href')).toBe(`#${fixture.control.id}`)
-			await userEvent.click(link)
-			expect(document.activeElement).toBe(fixture.input)
 			expect(fixture.input.getAttribute('aria-invalid')).toBe('true')
-			expect(fixture.input.classList.contains('is-invalid')).toBe(true)
+			combobox.destroy()
+			expect(fixture.input.hidden).toBe(true)
+			expect(fixture.input.classList.contains('is-invalid')).toBe(false)
+			fixture.next.focus()
+			form.requestSubmit()
+			expect(document.activeElement).toBe(fixture.control)
+			adapter.destroy()
+			expect(names.map((name) => fixture.input.getAttribute(name))).toEqual(authored)
 		} finally {
 			combobox.destroy()
 			adapter.destroy()
 			model.destroy()
 			fixture.root.remove()
-			summary.remove()
 		}
 	})
 
-	it('reflects a document fill through render.vn.form and a reset', async () => {
+	it('restores the input of a bound field when the adapter is destroyed before the combobox', () => {
 		const fixture = renderComboboxFixture({ form: true })
 		const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
-		const plain = renderComboboxFixture({ form: true, value: 'riga' })
-		const plainForm = requireValue(plain.root instanceof HTMLFormElement ? plain.root : undefined)
-		const model = createPortFormDocument({ default: 'gdansk' })
+		const names = ['id', 'aria-invalid', 'aria-describedby', 'hidden', 'class']
+		const authored = names.map((name) => fixture.input.getAttribute(name))
+		const model = createPortFormDocument({ required: true })
 		const combobox = createVeneerCombobox(fixture.host)
-		const other = createVeneerCombobox(plain.host)
-		const readings: string[] = []
-		const listening = new AbortController()
-		window.addEventListener(
-			VENEER_FORM_EVENTS.render,
-			() => {
-				readings.push(fixture.input.value)
-			},
-			{ signal: listening.signal },
-		)
-		expect(fixture.input.value).toBe('')
 		const adapter = createVeneerForm(form, model, { guard: false })
 		try {
-			expect([fixture.control.value, fixture.input.value]).toEqual(['gdansk', 'Gdańsk'])
-			expect(readings).toEqual(['Gdańsk'])
-			model.fill('port', 'riga')
-			expect(fixture.input.value).toBe('Rīga')
-			expect(readings.at(-1)).toBe('Rīga')
-			fixture.input.focus()
-			await userEvent.keyboard('{Control>}a{/Control}Ri{Escape}{Tab}')
-			expect(fixture.input.validity.customError).toBe(true)
-			form.reset()
-			expect([fixture.control.value, fixture.input.value]).toEqual(['gdansk', 'Gdańsk'])
-			expect(fixture.input.validity.valid).toBe(true)
+			fixture.next.focus()
+			form.requestSubmit()
+			expect(fixture.input.getAttribute('aria-invalid')).toBe('true')
+			adapter.destroy()
+			combobox.destroy()
+			expect(names.map((name) => fixture.input.getAttribute(name))).toEqual(authored)
+		} finally {
+			combobox.destroy()
+			adapter.destroy()
+			model.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it.each(['form-first', 'combobox-first'] as const)(
+		'closes the popup and clears a standing refusal on a document fill, %s',
+		async (order) => {
+			const fixture = renderComboboxFixture({ form: true })
+			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+			const model = createPortFormDocument({ default: 'gdansk' })
+			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
+			const adapter = createVeneerForm(form, model, { guard: false })
+			const combobox = early ?? createVeneerCombobox(fixture.host)
+			try {
+				fixture.input.focus()
+				await userEvent.keyboard('{Control>}a{/Control}Ri{Escape}{Tab}')
+				fixture.input.focus()
+				expect(combobox.show()).toBe(true)
+				expect([combobox.visible, fixture.input.value, fixture.input.validity.customError]).toEqual(
+					[true, 'Ri', true],
+				)
+				model.fill('port', 'riga')
+				expect([
+					combobox.visible,
+					fixture.input.value,
+					fixture.input.validity.valid,
+					fixture.control.validity.valid,
+				]).toEqual([false, 'Rīga', true, true])
+			} finally {
+				combobox.destroy()
+				adapter.destroy()
+				model.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it('rereads the select a task after a native reset of an unbound form and keeps its text over a direct value write', async () => {
+		const plain = renderComboboxFixture({ form: true, value: 'riga' })
+		const plainForm = requireValue(plain.root instanceof HTMLFormElement ? plain.root : undefined)
+		const other = createVeneerCombobox(plain.host)
+		try {
 			plain.input.focus()
 			await userEvent.keyboard('{Control>}a{/Control}hamb{Enter}')
 			expect(plain.control.value).toBe('hamburg')
@@ -655,12 +880,7 @@ describe('Combobox', () => {
 			await waitForDelay()
 			expect(plain.input.value).toBe('Rīga')
 		} finally {
-			listening.abort()
-			combobox.destroy()
 			other.destroy()
-			adapter.destroy()
-			model.destroy()
-			fixture.root.remove()
 			plain.root.remove()
 		}
 	})

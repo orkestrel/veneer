@@ -2,11 +2,17 @@ import type { FormSubmission } from '@orkestrel/form'
 import type { PluginInterface, VeneerFormEventMap, VeneerFormInterface } from '@src/browser'
 import { attempt, STRING_LIMIT } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
-import { createAdapterFormDocument } from '../../setupBrowser.js'
+import {
+	createAdapterFormDocument,
+	createPortFormDocument,
+	renderComboboxFixture,
+} from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { readContrast, readPixels, readStyle, render } from '@orkestrel/test/browser'
 import {
 	VeneerForm,
+	createVeneerCombobox,
+	createVeneerComboboxPlugin,
 	createVeneerForm,
 	createVeneerFormPlugin,
 	VeneerRegistry,
@@ -678,6 +684,7 @@ it.each([false, true])(
 								if (throwing) throw cleanup
 							},
 						},
+						registry.context(createVeneerComboboxPlugin()),
 						{
 							on: {
 								get render(): never {
@@ -1188,5 +1195,49 @@ it('marks a changed invalid control with both is-invalid and the changed mark', 
 		adapter.destroy()
 		model.destroy()
 		root.remove()
+	}
+})
+
+it("refreshes a live combobox before the caller's write hook, routes the hook's throw to the binding error, and keeps an authored presentation", () => {
+	const fixture = renderComboboxFixture({ form: true })
+	const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+	const presenter = document.createElement('button')
+	presenter.type = 'button'
+	presenter.textContent = 'Port'
+	document.body.append(presenter)
+	const model = createPortFormDocument({ required: true })
+	const writes = createRecorder<readonly [HTMLElement, string]>()
+	const errors = createRecorder<readonly [unknown, PropertyKey]>()
+	const failure = new Error('Write hook failed')
+	const combobox = createVeneerCombobox(fixture.host)
+	const adapter = createVeneerForm(form, model, {
+		guard: false,
+		binding: {
+			presentations: new Map([[fixture.control, presenter]]),
+			error: errors.handler,
+			on: {
+				write: (control) => {
+					writes.handler(control, fixture.input.value)
+					throw failure
+				},
+			},
+		},
+	})
+	try {
+		model.fill('port', 'riga')
+		expect(writes.calls).toEqual([[fixture.control, 'Rīga']])
+		expect(errors.calls).toEqual([[failure, 'write']])
+		expect(fixture.input.value).toBe('Rīga')
+		model.fill('port', undefined)
+		fixture.next.focus()
+		form.requestSubmit()
+		expect(document.activeElement).toBe(presenter)
+		expect(presenter.getAttribute('aria-invalid')).toBe('true')
+	} finally {
+		combobox.destroy()
+		adapter.destroy()
+		model.destroy()
+		fixture.root.remove()
+		presenter.remove()
 	}
 })
