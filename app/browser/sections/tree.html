@@ -232,8 +232,13 @@
 						the parent into a leaf.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">error.vn.tree</dt>
-					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+					<dd class="col-12 col-md-8 text-body-secondary">
 						Follows a failed response with the node and the error. The parent stays retryable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">filter.vn.tree</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Follows each filter projection with { query, count, partial }: the query, the matched
+						rows shown, and whether a lazy branch has not loaded. A blank query clears the filter.
 					</dd>
 				</dl>
 			</div>
