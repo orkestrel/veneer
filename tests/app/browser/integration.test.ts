@@ -10665,10 +10665,20 @@ describe('showcase journeys', () => {
 					'Clipboard copying is unavailable. Select and copy the text instead.',
 					{ exact: true },
 				)
-				// A failure leaves the button at rest; the visually hidden status announces the reason.
-				const control = resolveRendered('button', 'Copy reference')
+				// The button names the failure itself, in the danger paint of its own outline style; the
+				// visually hidden status announces the reason.
+				const control = resolveRendered('button', 'Failed')
+				expect(readName(control)).toBe('Failed')
+				// The failure word replaces the action's name while it shows.
+				expect(control.textContent).not.toContain('Copy reference')
+				expect(readRefusal('button', 'Copy reference')).toBe(
+					'No interactive element has the accessible name "Copy reference"',
+				)
+				expect(control.hasAttribute('data-vn-failed')).toBe(true)
 				expect(control.hasAttribute('data-vn-copied')).toBe(false)
-				expect(control.classList.contains('btn-outline-secondary')).toBe(true)
+				expect(control.classList.contains('btn-outline-danger')).toBe(true)
+				expect(control.querySelector('svg')).not.toBeNull()
+				expect(readContrast(control)).toBeGreaterThanOrEqual(4.5)
 				await placeShowcaseCapture(
 					PORTFOLIO,
 					'clipboard-copy-unavailable',

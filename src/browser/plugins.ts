@@ -563,7 +563,7 @@ export function createBootstrapPlugins(): readonly PluginInterface[] {
  * Routes the click of a `--copy` button to the element its `commandfor` attribute names, so a host
  * that receives any other command gains no copier; the browser still dispatches the native
  * `command` event on the host for the page's own listeners.
- * @param options - Result and success-label wording, success feedback duration, and initial event hooks.
+ * @param options - Result and success-label wording, the failure word, the success and failure feedback duration, and initial event hooks.
  * @returns The frozen copy plugin.
  * @example
  * createVeneerCopierPlugin()

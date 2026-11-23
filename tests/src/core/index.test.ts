@@ -453,7 +453,11 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.tree.reorder).toBe('data-vn-reorder')
 		expect(ATTRIBUTE_NAMES.veneer.tree.container).toBe('data-vn-container')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
-		expect(leaves).toHaveLength(75)
+		expect(leaves).toHaveLength(76)
+		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
+			copied: 'data-vn-copied',
+			failed: 'data-vn-failed',
+		})
 		for (const [path, name] of leaves) {
 			expect(path).toHaveLength(3)
 			expect(name.startsWith(path[0] === 'veneer' ? 'data-vn-' : 'data-bs-')).toBe(true)

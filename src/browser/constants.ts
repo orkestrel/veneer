@@ -387,9 +387,12 @@ export const VENEER_COPIER_EVENTS: Readonly<Record<keyof VeneerCopierEventMap, s
 
 /** Supplies copy options with no initial hooks. */
 export const VENEER_COPIER_DEFAULTS: VeneerCopierOptions &
-	Required<Pick<VeneerCopierOptions, 'duration'>> = Object.freeze({ duration: 2000 })
+	Required<Pick<VeneerCopierOptions, 'duration' | 'failure'>> = Object.freeze({
+	duration: 2000,
+	failure: 'Failed',
+})
 
-/** Sets how long a copy button shows its success label and paint, in milliseconds. */
+/** Sets how long a copy button shows its result label and paint, success or failure, in milliseconds. */
 export const VENEER_COPIER_DURATION = VENEER_COPIER_DEFAULTS.duration
 
 /** Maps confirmation hooks to their wire events. */

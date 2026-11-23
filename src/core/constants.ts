@@ -4782,6 +4782,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		copier: /* @__PURE__ */ Object.freeze({
 			copied: 'data-vn-copied' as const,
+			failed: 'data-vn-failed' as const,
 		}),
 		confirm: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-confirm' as const,

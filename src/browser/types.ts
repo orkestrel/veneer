@@ -2852,7 +2852,7 @@ export interface BootstrapSwipeInterface extends ComponentInterface {
 export interface VeneerCopierInterface extends ComponentInterface {
 	/** Returns a fresh snapshot of error feedback outputs and their restoration owners. Empty before error feedback and after cleanup; the parent owns the live values and releases them when feedback clears or the parent is destroyed. */
 	readonly alerts: ReadonlyMap<HTMLOutputElement, VeneerHoldInterface>
-	/** Returns a fresh snapshot of success feedback buttons and their restoration owners. Empty before successful feedback and after restoration; the parent owns the live values and releases them on restoration or destruction. */
+	/** Returns a fresh snapshot of result feedback buttons, success or failure, and their restoration owners. Empty before result feedback and after restoration; the parent owns the live values and releases them on restoration or destruction. */
 	readonly buttons: ReadonlyMap<HTMLButtonElement, VeneerHoldInterface>
 	/** Copies the current host text after a cancelable notification and reports the settled write. */
 	copy(trigger?: HTMLButtonElement): Promise<void>
@@ -2871,28 +2871,35 @@ export interface VeneerCopierEventMap {
  * @remarks
  * After a successful write, each copy button shows the success wording as its label, trades its
  * theme variant class for the success class of the same fill, and carries `data-vn-copied` for
- * `duration` milliseconds before its resting label and paint return. A button that wears a role
- * other than `button`, such as a palette option, keeps its label and paint.
+ * `duration` milliseconds before its resting label and paint return. After a failed write, the
+ * same buttons show the `failure` word as their label, trade the theme variant class for the danger
+ * class of the same fill, and carry `data-vn-failed` for the same `duration`, beside the alert the
+ * output writes. A button that wears a role other than `button`, such as a palette option, keeps
+ * its label and paint.
  */
 export interface VeneerCopierOptions {
-	/** Describes success or a platform failure; the success wording also labels the button. Default: `describeCopyResult`. */
+	/** Describes success or a platform failure in the output; the success wording also labels the button. Default: `describeCopyResult`. */
 	readonly describe?: (error: DOMException | undefined) => string
-	/** Keeps the success label, the success paint, and data-vn-copied on the button for this duration in milliseconds. Default: 2000; zero or a value that is not finite turns the feedback off. */
+	/** Keeps the result label, its paint, and its state attribute on the button for this duration in milliseconds. Default: 2000; zero or a value that is not finite turns the success and failure feedback off. */
 	readonly duration?: number
+	/** Labels the button while it reports a failed write. Default: `'Failed'`. */
+	readonly failure?: string
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<VeneerCopierEventMap>
 }
 
 /**
- * Pairs a button's resting theme variant class with the success class of the same fill.
+ * Maps a button's resting theme variant class to the success and danger classes of the same fill.
  * @example
- * const paint: VeneerCopierPaint = { rest: 'btn-outline-secondary', success: 'btn-outline-success' }
+ * const paint: VeneerCopierPaint = { rest: 'btn-outline-secondary', success: 'btn-outline-success', failure: 'btn-outline-danger' }
  */
 export interface VeneerCopierPaint {
 	/** Names the resting variant class. */
 	readonly rest: string
-	/** Names the success class that replaces it while the button reports success. */
+	/** Names the success class the button wears while it reports success. */
 	readonly success: string
+	/** Names the danger class the button wears while it reports a failed write. */
+	readonly failure: string
 }
 
 /**

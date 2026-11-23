@@ -13,9 +13,9 @@
 	// The outline scope lifts ink and borders only. Focus keeps Bootstrap's own button shadow.
 	@scope (.contrast-outline:not(.contrast-none)) to (.contrast-none) {
 		@each $key in secondary, primary, success, danger {
-			// A copied button owns its subtle pair even inside the page's contrast scope; the copied label
-			// reads 4.5:1 on the success surface in every look.
-			$outline: '.btn-outline-#{$key}:not(:where([data-vn-copied]))';
+			// A copied or failed button owns its subtle pair even inside the page's contrast scope; its
+			// label reads 4.5:1 on its result's surface in every look.
+			$outline: '.btn-outline-#{$key}:not(:where([data-vn-copied], [data-vn-failed]))';
 			$ink: var(--bs-emphasis-color);
 			@if $key != secondary {
 				// Retain semantic hue while lifting it across the other alert families' surfaces.

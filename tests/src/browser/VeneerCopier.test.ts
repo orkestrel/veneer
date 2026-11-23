@@ -10,6 +10,7 @@ import {
 	readAccessibilityNode,
 } from '@orkestrel/test/browser'
 import {
+	VENEER_COPIER_DEFAULTS,
 	VENEER_COPIER_EVENTS,
 	createVeneerCopier,
 	createVeneerCopierPlugin,
@@ -88,7 +89,9 @@ describe('Copier', () => {
 			const retained = copier.alerts
 			const hold = requireValue(retained.get(output))
 			expect(output.getAttribute('role')).toBe('alert')
-			expect(copier.buttons.size).toBe(0)
+			// The failure holds its button too, beside the alert.
+			expect(copier.buttons.size).toBe(1)
+			expect(button.hasAttribute('data-vn-failed')).toBe(true)
 			hold.attributes.acquire(output, 'data-export-proof')
 			output.setAttribute('data-export-proof', 'held')
 			const cleared = copier.alerts
@@ -97,6 +100,8 @@ describe('Copier', () => {
 			expect(copier.alerts.get(output)).toBe(hold)
 			copier.destroy()
 			expect(copier.alerts.size).toBe(0)
+			expect(copier.buttons.size).toBe(0)
+			expect(button.hasAttribute('data-vn-failed')).toBe(false)
 			expect(retained.get(output)).toBe(hold)
 			expect(output.getAttribute('role')).toBe('status')
 			expect(output.hasAttribute('data-export-proof')).toBe(false)
@@ -248,6 +253,285 @@ describe('Copier', () => {
 		}
 	})
 
+	it('labels each invoking button with the failure word in its danger paint until the duration ends', async () => {
+		const root = render(
+			'<pre id="failure-host">Dispatch note</pre><pre id="failure-custom-host">Custom note</pre><button id="failure-outline" class="btn btn-sm btn-outline-secondary" command="--copy" commandfor="failure-host"><svg aria-hidden="true" width="16" height="16"></svg> Copy note</button><button id="failure-fill" class="btn btn-primary" command="--copy" commandfor="failure-host">Copy<span class="visually-hidden"> link</span></button><button id="failure-icon" class="btn btn-outline-secondary" command="--copy" commandfor="failure-host"><svg aria-hidden="true" width="16" height="16"></svg><span class="visually-hidden">Copy number</span></button><button id="failure-item" class="dropdown-item" command="--copy" commandfor="failure-host">Copy</button><button id="failure-success" class="btn btn-outline-success" command="--copy" commandfor="failure-host">Copy code</button><button id="failure-danger" class="btn btn-danger" command="--copy" commandfor="failure-host">Copy alert</button><button id="failure-option" role="option" class="btn btn-outline-secondary" command="--copy" commandfor="failure-host">Copy the note</button><button id="failure-custom" class="btn btn-outline-secondary" command="--copy" commandfor="failure-custom-host">Copy</button>',
+		)
+		document.body.append(root)
+		const [host, custom] = Array.from(root.querySelectorAll('pre'))
+		const [outline, fill, icon, item, success, danger, option, worded] = Array.from(
+			root.querySelectorAll('button'),
+		)
+		if (
+			!host ||
+			!custom ||
+			!outline ||
+			!fill ||
+			!icon ||
+			!item ||
+			!success ||
+			!danger ||
+			!option ||
+			!worded
+		)
+			throw new Error('Missing copy fixture')
+		const shown = [outline, fill, icon, item, success, danger, worded]
+		const resting = new Map(
+			shown.map((button) => [
+				button,
+				{ nodes: Array.from(button.childNodes), classes: button.className },
+			]),
+		)
+		const widths = new Map(shown.map((button) => [button, button.getBoundingClientRect().width]))
+		const copier = createVeneerCopier(host, { duration: 150 })
+		const worder = createVeneerCopier(custom, { duration: 150, failure: 'Not copied' })
+		// Without the clipboard API and with the selection copy canceled, every write fails.
+		const listeners = new AbortController()
+		document.addEventListener('copy', (event) => event.preventDefault(), {
+			signal: listeners.signal,
+		})
+		Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+		try {
+			for (const button of [outline, fill, icon, item, success, danger, option])
+				await copier.copy(button)
+			await worder.copy(worded)
+			// An option names its action, so it keeps its label and paint; its output reports the failure.
+			expect(option.textContent).toBe('Copy the note')
+			expect(option.className).toBe('btn btn-outline-secondary')
+			expect(option.hasAttribute('data-vn-failed')).toBe(false)
+			expect(VENEER_COPIER_DEFAULTS.failure).toBe('Failed')
+			expect(outline.textContent).toBe(' Failed')
+			expect(outline.firstElementChild?.tagName.toLowerCase()).toBe('svg')
+			expect(outline.className).toBe('btn btn-sm btn-outline-danger')
+			expect(fill.textContent).toBe('Failed')
+			expect(fill.className).toBe('btn btn-danger')
+			expect(icon.firstElementChild?.tagName.toLowerCase()).toBe('svg')
+			expect(icon.querySelector('.visually-hidden')?.textContent).toBe('Failed')
+			expect(icon.className).toBe('btn btn-outline-danger')
+			expect(item.textContent).toBe('Failed')
+			expect(item.className).toBe('dropdown-item')
+			// A button that rests in success paint still reports the failure in danger paint.
+			expect(success.textContent).toBe('Failed')
+			expect(success.className).toBe('btn btn-outline-danger')
+			// A button that rests in danger paint keeps it.
+			expect(danger.textContent).toBe('Failed')
+			expect(danger.className).toBe('btn btn-danger')
+			expect(worded.textContent).toBe('Not copied')
+			expect(worded.className).toBe('btn btn-outline-danger')
+			for (const button of shown) {
+				expect(button.hasAttribute('data-vn-failed')).toBe(true)
+				expect(button.hasAttribute('data-vn-copied')).toBe(false)
+				expect(button.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+					requireValue(widths.get(button)) - 0.5,
+				)
+			}
+			await waitForCondition('every failed button rests again', () =>
+				shown.every((button) => !button.hasAttribute('data-vn-failed')),
+			)
+			for (const [button, rest] of resting) {
+				expect(Array.from(button.childNodes)).toEqual(rest.nodes)
+				expect(button.className).toBe(rest.classes)
+				expect(button.hasAttribute('style')).toBe(false)
+			}
+		} finally {
+			Reflect.deleteProperty(navigator, 'clipboard')
+			listeners.abort()
+			copier.destroy()
+			worder.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps failure feedback off for a zero or non-finite duration and restores an armed failure label on destroy', async () => {
+		const root = render(
+			'<pre id="failure-quiet-host">Dispatch note</pre><button id="failure-quiet-copy" class="btn btn-outline-secondary" command="--copy" commandfor="failure-quiet-host">Copy</button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const listeners = new AbortController()
+		document.addEventListener('copy', (event) => event.preventDefault(), {
+			signal: listeners.signal,
+		})
+		Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+		try {
+			for (const duration of [0, Number.POSITIVE_INFINITY, Number.NaN]) {
+				const quiet = createVeneerCopier(host, { duration })
+				try {
+					await quiet.copy(button)
+					expect(button.textContent, `${duration}`).toBe('Copy')
+					expect(button.className, `${duration}`).toBe('btn btn-outline-secondary')
+					expect(button.hasAttribute('data-vn-failed'), `${duration}`).toBe(false)
+					expect(quiet.buttons.size, `${duration}`).toBe(0)
+				} finally {
+					quiet.destroy()
+				}
+			}
+			const lasting = createVeneerCopier(host)
+			try {
+				await lasting.copy(button)
+				expect(button.textContent).toBe('Failed')
+				expect(button.className).toBe('btn btn-outline-danger')
+				expect(button.hasAttribute('data-vn-failed')).toBe(true)
+				lasting.destroy()
+				expect(button.textContent).toBe('Copy')
+				expect(button.className).toBe('btn btn-outline-secondary')
+				expect(button.hasAttribute('data-vn-failed')).toBe(false)
+				expect(button.hasAttribute('style')).toBe(false)
+			} finally {
+				lasting.destroy()
+			}
+		} finally {
+			Reflect.deleteProperty(navigator, 'clipboard')
+			listeners.abort()
+			root.remove()
+		}
+	})
+
+	it('keeps every overlapping result where one write fails while only the last attempt fills feedback', async () => {
+		const root = render(
+			'<pre id="mixed-host">Dispatch note</pre><button id="mixed-first" class="btn btn-outline-secondary" command="--copy" commandfor="mixed-host">First copy</button><output for="mixed-first"></output><button id="mixed-last" class="btn btn-outline-secondary" command="--copy" commandfor="mixed-host">Last copy</button><output for="mixed-last"></output>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('pre'))
+		const first = requireValue(root.querySelector<HTMLButtonElement>('#mixed-first'))
+		const last = requireValue(root.querySelector<HTMLButtonElement>('#mixed-last'))
+		const firstOutput = requireValue(root.querySelector('output[for="mixed-first"]'))
+		const lastOutput = requireValue(root.querySelector('output[for="mixed-last"]'))
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(host, { duration: 150, on: { result: results.handler } })
+		const listeners = new AbortController()
+		document.addEventListener('copy', (event) => event.preventDefault(), {
+			signal: listeners.signal,
+		})
+		try {
+			await userEvent.click(host)
+			// The clipboard API is absent only while the failing attempt starts.
+			Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+			const failing = copier.copy(first)
+			Reflect.deleteProperty(navigator, 'clipboard')
+			await Promise.all([failing, copier.copy(last)])
+			expect(results.count).toBe(2)
+			expect(results.calls.map(([event]) => event.detail.error?.name)).toEqual(
+				expect.arrayContaining(['NotSupportedError', undefined]),
+			)
+			expect(firstOutput.textContent).toBe('')
+			expect(lastOutput.textContent).toBe('Copied')
+			expect(first.textContent).toBe('First copy')
+			expect(first.className).toBe('btn btn-outline-secondary')
+			expect(first.hasAttribute('data-vn-failed')).toBe(false)
+			expect(last.textContent).toBe('Copied')
+			expect(last.className).toBe('btn btn-outline-success')
+			await waitForCondition(
+				'the success feedback ends',
+				() => !last.hasAttribute('data-vn-copied'),
+			)
+			const succeeding = copier.copy(first)
+			Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+			const failed = copier.copy(last)
+			Reflect.deleteProperty(navigator, 'clipboard')
+			await Promise.all([succeeding, failed])
+			expect(results.count).toBe(4)
+			expect(results.calls.slice(2).map(([event]) => event.detail.error?.name)).toEqual(
+				expect.arrayContaining(['NotSupportedError', undefined]),
+			)
+			expect(firstOutput.textContent).toBe('')
+			expect(lastOutput.textContent).toBe(
+				'Clipboard copying is unavailable. Select and copy the text instead.',
+			)
+			expect(first.textContent).toBe('First copy')
+			expect(first.className).toBe('btn btn-outline-secondary')
+			expect(first.hasAttribute('data-vn-copied')).toBe(false)
+			expect(last.textContent).toBe('Failed')
+			expect(last.className).toBe('btn btn-outline-danger')
+			expect(last.hasAttribute('data-vn-failed')).toBe(true)
+		} finally {
+			Reflect.deleteProperty(navigator, 'clipboard')
+			listeners.abort()
+			copier.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+
+	it('restores the resting classes after a button crossed by two copiers, one failing, ends both windows', async () => {
+		const root = render(
+			'<pre id="cross-first">First note</pre><pre id="cross-second">Second note</pre><button id="cross-copy" class="btn btn-outline-secondary" command="--copy" commandfor="cross-first">Copy</button>',
+		)
+		document.body.append(root)
+		const [first, second] = Array.from(root.querySelectorAll('pre'))
+		const button = requireValue(root.querySelector('button'))
+		if (!first || !second) throw new Error('Missing copy hosts')
+		const one = createVeneerCopier(first, { duration: 150 })
+		const two = createVeneerCopier(second, { duration: 150 })
+		const listeners = new AbortController()
+		document.addEventListener('copy', (event) => event.preventDefault(), {
+			signal: listeners.signal,
+		})
+		try {
+			await userEvent.click(first)
+			await one.copy(button)
+			expect(button.className).toBe('btn btn-outline-success')
+			button.setAttribute('commandfor', 'cross-second')
+			Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+			await two.copy(button)
+			Reflect.deleteProperty(navigator, 'clipboard')
+			expect(button.textContent).toBe('Failed')
+			expect(button.className).toBe('btn btn-outline-danger')
+			expect(button.hasAttribute('data-vn-failed')).toBe(true)
+			await waitForCondition(
+				'both feedback windows end',
+				() => !button.hasAttribute('data-vn-copied') && !button.hasAttribute('data-vn-failed'),
+			)
+			expect(button.textContent).toBe('Copy')
+			expect(button.className).toBe('btn btn-outline-secondary')
+			expect(button.hasAttribute('style')).toBe(false)
+		} finally {
+			Reflect.deleteProperty(navigator, 'clipboard')
+			listeners.abort()
+			one.destroy()
+			two.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+
+	it('names a labeled button by the failure word while it shows and returns its label after', async () => {
+		const root = render(
+			'<pre id="failure-name-host">Tracking note</pre><button id="failure-name-copy" class="btn btn-outline-secondary" aria-label="Copy tracking number" command="--copy" commandfor="failure-name-host">Copy</button><span id="failure-name-by">Copy by reference</span><button id="failure-name-linked" class="btn btn-outline-secondary" aria-labelledby="failure-name-by" command="--copy" commandfor="failure-name-host">Copy</button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('pre'))
+		const labeled = requireValue(root.querySelector<HTMLButtonElement>('#failure-name-copy'))
+		const linked = requireValue(root.querySelector<HTMLButtonElement>('#failure-name-linked'))
+		const copier = createVeneerCopier(host, { duration: 150 })
+		const listeners = new AbortController()
+		document.addEventListener('copy', (event) => event.preventDefault(), {
+			signal: listeners.signal,
+		})
+		Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+		try {
+			expect((await readAccessibilityNode(labeled)).name).toBe('Copy tracking number')
+			await copier.copy(labeled)
+			await copier.copy(linked)
+			expect((await readAccessibilityNode(labeled)).name).toBe('Failed')
+			expect((await readAccessibilityNode(linked)).name).toBe('Failed')
+			await waitForCondition(
+				'failure windows end',
+				() => !labeled.hasAttribute('data-vn-failed') && !linked.hasAttribute('data-vn-failed'),
+			)
+			expect(labeled.getAttribute('aria-label')).toBe('Copy tracking number')
+			expect(linked.getAttribute('aria-labelledby')).toBe('failure-name-by')
+			expect((await readAccessibilityNode(labeled)).name).toBe('Copy tracking number')
+			expect((await readAccessibilityNode(linked)).name).toBe('Copy by reference')
+		} finally {
+			Reflect.deleteProperty(navigator, 'clipboard')
+			listeners.abort()
+			copier.destroy()
+			root.remove()
+		}
+	})
+
 	it('restores the resting label after a button moves between two copiers within the success window', async () => {
 		const root = render(
 			'<pre id="move-first">First note</pre><pre id="move-second">Second note</pre><button id="move-copy" class="btn btn-outline-secondary" command="--copy" commandfor="move-first">Copy</button>',
@@ -362,10 +646,14 @@ describe('Copier', () => {
 			await copier.copy(button)
 			expect(output.value).toBe('Clipboard access was denied. Select and copy the text instead.')
 			expect(output.getAttribute('role')).toBe('alert')
-			expect(button.textContent).toBe('Copy')
+			// The button shows the failure word beside the alert, never the success state.
+			expect(button.textContent).toBe('Failed')
+			expect(button.hasAttribute('data-vn-failed')).toBe(true)
 			expect(button.hasAttribute('data-vn-copied')).toBe(false)
 			copier.destroy()
 			expect(output.getAttribute('role')).toBe('status')
+			expect(button.textContent).toBe('Copy')
+			expect(button.hasAttribute('data-vn-failed')).toBe(false)
 		} finally {
 			copier.destroy()
 			frame.remove()
