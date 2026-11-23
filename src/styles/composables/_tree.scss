@@ -1,5 +1,8 @@
 @use '../mixins' as *;
 
+// The chevron's box and the gap after it, the space a row's text starts past.
+$reserve: calc(var(--bs-border-width) * 7 + 0.375em);
+
 @layer composables {
 	[data-vn-tree] {
 		--vn-tree-indent: 1.25rem;
@@ -8,15 +11,18 @@
 	[data-vn-tree] > [role='treeitem'] {
 		padding-inline-start: calc(
 			var(--bs-list-group-item-padding-x) + (attr(aria-level type(<integer>), 1) - 1) *
-				var(--vn-tree-indent, 1.25rem)
+				var(--vn-tree-indent, 1.25rem) + #{$reserve}
 		);
 		cursor: pointer;
 	}
 
-	// Every row reserves the chevron's box, so a leaf's text lines up with a parent's. The chevron
-	// points toward the reading direction while its branch is closed and turns down as it opens.
+	// Every row reserves the chevron's box, so a leaf's text lines up with a parent's. The padding
+	// holds the reserve and the chevron pulls back into it, so a wrapped label's later lines start
+	// under its first line's text. The chevron points toward the reading direction while its branch
+	// is closed and turns down as it opens.
 	[data-vn-tree] > [role='treeitem']::before {
 		@include chevron($side: start);
+		margin-inline-start: calc(-1 * #{$reserve});
 		transform: rotate(-45deg);
 		visibility: hidden;
 	}

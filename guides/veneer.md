@@ -4634,7 +4634,9 @@ role, level, focus, and expansion through `readAccessibilityNode`. Chromium's ac
 The sheet derives indentation from typed `attr(aria-level)` and `--vn-tree-indent`, with a 1.25rem
 default. Its empty border chevron, the one a summary and a table detail toggle draw, adds no
 accessible text, follows RTL, retains its stroke in forced colors, and turns over 0.2 seconds
-`ease-in-out`, not at all under reduced motion. A current row that is a `list-group-item` takes the
+`ease-in-out`, not at all under reduced motion. The row's padding holds the chevron's box and gap,
+and the chevron pulls back into it, so a wrapped label's later lines start under its first line's
+text in either direction. A current row that is a `list-group-item` takes the
 list group's solid active fill, and the chevron takes the row's ink. A focused row draws
 Bootstrap's own ring as an inset shadow and no outline, and under forced colors a `Highlight`
 outline of twice the border width. See the

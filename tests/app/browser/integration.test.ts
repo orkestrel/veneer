@@ -4674,7 +4674,12 @@ describe('showcase journeys', () => {
 			const region = page.getByRole('region', { name: 'Tree', exact: true }).element()
 			await clickAccessible('treeitem', 'Projects')
 			await expect
-				.element(page.getByRole('treeitem', { name: 'Baltic service', exact: true }))
+				.element(
+					page.getByRole('treeitem', {
+						name: 'Baltic service timetables, crossings, and port calls',
+						exact: true,
+					}),
+				)
 				.toBeVisible()
 			await pressKeys('{ArrowRight}{ArrowRight}{ArrowRight}')
 			expect(document.activeElement).toBe(
@@ -4696,7 +4701,12 @@ describe('showcase journeys', () => {
 			placed.add('tree-expanded')
 			await pressKeys('{Home}{ArrowLeft}')
 			expect(
-				page.getByRole('treeitem', { name: 'Baltic service', exact: true }).elements(),
+				page
+					.getByRole('treeitem', {
+						name: 'Baltic service timetables, crossings, and port calls',
+						exact: true,
+					})
+					.elements(),
 			).toHaveLength(0)
 		},
 	)
