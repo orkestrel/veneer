@@ -21,6 +21,7 @@ import {
 	executeCleanup,
 	emitEngineEvent,
 	findOpener,
+	hasHiddenAncestor,
 	returnFocus,
 	projectEngineProperty,
 	readListboxAnatomy,
@@ -54,6 +55,8 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#owned: boolean
 	#key: string | undefined
 	#group: HTMLElement | undefined
+	// The Recent group's authored `hidden` attribute, absent as null, which destroy restores.
+	#hidden: string | null = null
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	#listbox: VeneerListboxInterface | undefined
@@ -113,6 +116,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			`[role="group"][${ATTRIBUTE_NAMES.veneer.palette.recent}]`,
 		)
 		this.#group = isBrowserElement(group) ? group : undefined
+		this.#hidden = this.#group?.getAttribute('hidden') ?? null
 		const modal = resolveCollaborator(
 			element,
 			modals,
@@ -151,7 +155,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				},
 				settings,
 			)
-			// Recent copies leave the list before the listbox's own window listener filters typed text.
+			// The Recent group hides before the listbox's own window listener filters typed text.
 			realm.addEventListener(
 				'input',
 				(event) => {
@@ -231,7 +235,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		return this.#commit(option, 'api')
 	}
 
-	/** Removes the recent copies, the shortcut and its claim, destroys a modal the palette constructed, and releases the listbox, hooks, and registry entry. */
+	/** Removes the recent copies and restores the Recent group's authored `hidden` state, releases the shortcut and its claim, destroys a modal the palette constructed, and releases the listbox, hooks, and registry entry. */
 	destroy(): void {
 		if (this.destroyed) return
 		executeCleanup([
@@ -247,6 +251,11 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			),
 			() => {
 				this.#recent = []
+			},
+			// The listbox reads this write as the author's before it restores its own projections.
+			() => {
+				if (this.#hidden === null) this.#group?.removeAttribute('hidden')
+				else this.#group?.setAttribute('hidden', this.#hidden)
 			},
 			() => this.#listbox?.destroy(),
 			() => {
@@ -308,10 +317,14 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		const group = this.#group
 		if (!group) return
 		const blank = query.trim() === ''
-		for (const [source, copy] of this.#recent) {
-			if (blank && source.isConnected && this.#anatomy.listbox.contains(source)) group.append(copy)
-			else copy.remove()
-		}
+		// The copies stay while the query is nonblank; the group's own `hidden` state keeps them out of
+		// the listbox's candidates.
+		if (blank)
+			for (const [source, copy] of this.#recent) {
+				if (source.isConnected && this.#anatomy.listbox.contains(source)) group.append(copy)
+				else copy.remove()
+			}
+		group.hidden = !blank
 	}
 
 	#record(source: HTMLElement): void {
@@ -348,6 +361,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			option.getAttribute('role') !== 'option' ||
 			!this.#anatomy.listbox.contains(option) ||
 			option.hidden ||
+			hasHiddenAncestor(option, this.#anatomy.listbox) ||
 			option.getAttribute('aria-disabled') === 'true'
 		)
 			return false

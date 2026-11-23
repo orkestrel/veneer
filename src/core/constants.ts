@@ -4524,6 +4524,10 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				dark: 'drag-dark' as const,
 			}),
 			level: 'level' as const,
+			listbox: /* @__PURE__ */ Object.freeze({
+				sm: 'listbox-sm' as const,
+				lg: 'listbox-lg' as const,
+			}),
 			sticky: /* @__PURE__ */ Object.freeze({
 				below: 'sticky-below' as const,
 				offset: 'sticky-offset' as const,

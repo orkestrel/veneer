@@ -113,7 +113,7 @@
 		<div class="card-body vstack row-gap-3">
 			<div>
 				<label class="form-label" for="suggestion-lists-vessel">Vessel</label>
-				<div data-vn-autocomplete>
+				<div data-vn-autocomplete class="listbox-sm">
 					<input
 						class="form-control"
 						id="suggestion-lists-vessel"
@@ -148,6 +148,11 @@
 				<dd class="col-sm-8">The list flips above the field.</dd>
 				<dt class="col-sm-4">Neither side</dt>
 				<dd class="col-sm-8">The list shrinks into the room above the field.</dd>
+				<dt class="col-sm-4"><code>listbox-sm</code>, <code>listbox-lg</code></dt>
+				<dd class="col-sm-8">
+					On the host, the list stops at 10rem or 24rem in place of 16rem. The vessels stop at
+					10rem.
+				</dd>
 				<dt class="col-sm-4">Viewport under 36rem</dt>
 				<dd class="col-sm-8">The list takes the side with more room and shrinks to it.</dd>
 				<dt class="col-sm-4">Touch or under md</dt>
@@ -175,7 +180,10 @@
 				<dt class="col-sm-4"><code>aria-selected</code></dt>
 				<dd class="col-sm-8">On the active option, beside <code>data-vn-active</code>.</dd>
 				<dt class="col-sm-4"><code>hidden</code></dt>
-				<dd class="col-sm-8">On each option, group, and empty row the filter leaves out.</dd>
+				<dd class="col-sm-8">
+					On each option, group, and empty row the filter leaves out. An option or group the page
+					hides stays hidden and out of the count under every query.
+				</dd>
 				<dt class="col-sm-4"><code>aria-busy</code></dt>
 				<dd class="col-sm-8">On the host, true while a source search runs.</dd>
 				<dt class="col-sm-4">Count sentence</dt>

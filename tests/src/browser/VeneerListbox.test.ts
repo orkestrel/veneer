@@ -251,6 +251,197 @@ describe('Listbox', () => {
 		}
 	})
 
+	it('leaves an author-hidden option out of matching, paint, counts, traversal, activation, and the empty row under every query, and hidden after destroy', async () => {
+		const fixture = renderListboxFixture({ empty: true })
+		const gdynia = requireValue(fixture.options.find(({ textContent }) => textContent === 'Gdynia'))
+		const gdansk = requireValue(fixture.options.find(({ textContent }) => textContent === 'Gdańsk'))
+		gdynia.hidden = true
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('gd')
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk'])
+			expect(gdynia.hidden).toBe(true)
+			expect(listbox.count).toBe(1)
+			expect(readHighlightText(HIGHLIGHT_NAMES.match)).toEqual(['Gd'])
+			await userEvent.keyboard('{ArrowDown}')
+			expect(listbox.active).toBe(gdansk)
+			await userEvent.keyboard('{ArrowDown}')
+			expect(listbox.active).toBe(gdansk)
+			await userEvent.keyboard('{ArrowUp}')
+			expect(listbox.active).toBe(gdansk)
+			expect(listbox.activate(gdynia)).toBe(false)
+			await userEvent.keyboard('{Backspace}{Backspace}gdy')
+			expect(listbox.count).toBe(0)
+			expect(fixture.empty?.hidden).toBe(false)
+			await userEvent.keyboard('{Backspace}{Backspace}{Backspace}')
+			expect(gdynia.hidden).toBe(true)
+			expect(listbox.count).toBe(fixture.options.length - 1)
+			listbox.destroy()
+			expect(fixture.options.filter((option) => option.hidden)).toEqual([gdynia])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('keeps an author-hidden group hidden and its options out of the candidates without writing on them, and includes them once the author shows the group', async () => {
+		const fixture = renderListboxFixture({ groups: true })
+		const north = requireValue(
+			Array.from(fixture.listbox.querySelectorAll<HTMLElement>('[role="group"]'))[1],
+		)
+		north.hidden = true
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			fixture.input.focus()
+			// "r" matches Rīga, Göteborg, Århus, Aalborg, Hamburg, Bremerhaven, Rotterdam, and Antwerp.
+			await userEvent.keyboard('r')
+			expect(north.hidden).toBe(true)
+			expect(listbox.count).toBe(1)
+			expect(readListboxOptions(fixture.listbox)).toContain('Rīga')
+			expect(
+				Array.from(north.querySelectorAll('[role="option"]')).some((option) =>
+					option.hasAttribute('hidden'),
+				),
+			).toBe(false)
+			expect(readHighlightText(HIGHLIGHT_NAMES.match)).toEqual(['R'])
+			north.hidden = false
+			await userEvent.keyboard('{Backspace}r')
+			expect(listbox.count).toBe(8)
+			listbox.destroy()
+			expect(north.hidden).toBe(false)
+			expect(fixture.options.some((option) => option.hasAttribute('hidden'))).toBe(false)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('returns query-hidden options while the author-hidden one stays, and includes it again after the author shows it', async () => {
+		const fixture = renderListboxFixture()
+		const gdynia = requireValue(fixture.options.find(({ textContent }) => textContent === 'Gdynia'))
+		const gdansk = requireValue(fixture.options.find(({ textContent }) => textContent === 'Gdańsk'))
+		gdynia.hidden = true
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('szcz')
+			expect(gdansk.hidden).toBe(true)
+			await userEvent.keyboard('{Backspace}{Backspace}{Backspace}{Backspace}gd')
+			expect(gdansk.hidden).toBe(false)
+			expect(gdynia.hidden).toBe(true)
+			gdynia.hidden = false
+			await userEvent.keyboard('{Backspace}d')
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
+			expect(listbox.count).toBe(2)
+			listbox.destroy()
+			expect(gdynia.hidden).toBe(false)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	for (const write of ['attribute', 'property'] as const) {
+		it(`hands a query-hidden option to the author on a same-value ${write} write of hidden`, async () => {
+			const fixture = renderListboxFixture()
+			const gdynia = requireValue(
+				fixture.options.find(({ textContent }) => textContent === 'Gdynia'),
+			)
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				select: () => undefined,
+			})
+			try {
+				fixture.input.focus()
+				await userEvent.keyboard('szcz')
+				expect(gdynia.hidden).toBe(true)
+				if (write === 'attribute') gdynia.setAttribute('hidden', '')
+				else gdynia.hidden = true
+				await userEvent.keyboard('{Backspace}{Backspace}{Backspace}{Backspace}gd')
+				expect(gdynia.hidden).toBe(true)
+				expect(listbox.count).toBe(1)
+				listbox.destroy()
+				expect(gdynia.hidden).toBe(true)
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		})
+	}
+
+	it('leaves a same-value author write of hidden made just before destroy as the author set it', async () => {
+		const fixture = renderListboxFixture()
+		const gdynia = requireValue(fixture.options.find(({ textContent }) => textContent === 'Gdynia'))
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('szcz')
+			expect(gdynia.hidden).toBe(true)
+			gdynia.setAttribute('hidden', '')
+			listbox.destroy()
+			expect(gdynia.hidden).toBe(true)
+			expect(fixture.options.filter((option) => option.hidden)).toEqual([gdynia])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('reads a same-value author write of hidden between two filters in one task', () => {
+		const fixture = renderListboxFixture()
+		const gdynia = requireValue(fixture.options.find(({ textContent }) => textContent === 'Gdynia'))
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			listbox.filter('szcz')
+			expect(gdynia.hidden).toBe(true)
+			gdynia.setAttribute('hidden', '')
+			expect(listbox.filter('gd')).toBe(1)
+			expect(gdynia.hidden).toBe(true)
+			expect(listbox.count).toBe(1)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('opens no list when every match sits in an author-hidden group and no empty row exists', () => {
+		const fixture = renderListboxFixture({ groups: true })
+		const north = requireValue(
+			Array.from(fixture.listbox.querySelectorAll<HTMLElement>('[role="group"]'))[1],
+		)
+		north.hidden = true
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			fixture.input.focus()
+			fixture.input.value = 'hamb'
+			expect(listbox.expand()).toBe(false)
+			expect(listbox.expanded).toBe(false)
+			expect(fixture.frame.matches(':popover-open')).toBe(false)
+			// The control: a match outside the hidden group opens the list.
+			fixture.input.value = 'kiel'
+			expect(listbox.expand()).toBe(true)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('counts and activates options under a listbox element the author hid, which conceals none of them', async () => {
+		const fixture = renderListboxFixture()
+		const gdansk = requireValue(fixture.options.find(({ textContent }) => textContent === 'Gdańsk'))
+		fixture.listbox.hidden = true
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('gd')
+			expect(listbox.count).toBe(2)
+			expect(listbox.activate(gdansk)).toBe(true)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	for (const automatic of [true, false]) {
 		it(`clears an invalid active option on collapsed refresh with automatic ${automatic}`, async () => {
 			const fixture = renderListboxFixture()
