@@ -104,7 +104,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 | Unit | Branch and head | State | Next |
 | --- | --- | --- | --- |
 | U6 (gap 71 resolver, commands, keys) | its own worktree, cut from `78d16758` | Building (`opus`); single test files run light, and its project-wide runs wait for a brokerage window | Its report, then an independent review on Sonnet, a fix round, a re-audit, merge, and gate |
-| `s13-probes` (gaps 36 and 72) | its own worktree, cut from `c90721ef` | Running both deciding probes as throwaway prototypes under its `tmp/probes/s13/`, with an approved browser probe config there | Its readings size the `listbox`, `combobox`, and `multiple` units under each row's outcome rule |
+| `s13-probes` (gaps 36 and 72) | its own worktree, cut from `c90721ef` | Running both deciding probes as throwaway prototypes in its worktree's probe folder, with an approved browser probe config beside them | Its readings size the `listbox`, `combobox`, and `multiple` units under each row's outcome rule |
 | U7 (gap 71 Drag seam, pointer path, grid refusal) | not started | No brief; scope in `.orkestrel/veneer/designs/s12.md` § Gap 71 | Dispatch after U4 and U6 merge |
 
 - Done on 2026-11-22 after the resume: U5 and `no-style-specimens` merged (`4bf1c44`, `c5e6fbb`); `vitest` and `@vitest/browser-playwright` raised to `^5.1.1` (`1d4a6bcc`); `error-shape` merged (`d1d38671`); one gate over that tree passed (`test:app` 1,313 of 1,313, `test:distribution` 45).
