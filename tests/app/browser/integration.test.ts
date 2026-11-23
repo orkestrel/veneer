@@ -4275,18 +4275,15 @@ describe('showcase journeys', () => {
 			await clickContents('Avatars')
 			expect(document.title).toBe(`Avatars · ${TITLE}`)
 			const forms = page.getByRole('figure', { name: 'Identity forms', exact: true })
-			const override = page.getByRole('figure', { name: 'Size override', exact: true })
-			const bands = [
-				...forms.getByRole('group').elements(),
-				...override.getByRole('group').elements(),
-			]
+			const own = page.getByRole('figure', { name: 'Size on the avatar', exact: true })
+			const bands = [...forms.getByRole('group').elements(), ...own.getByRole('group').elements()]
 			expect(bands.map(readName)).toEqual([
 				'35 px in small text',
 				'40 px in body text',
 				'50 px in fs-5 text',
 				'60 px in fs-4 text from 1200 px wide',
 				'35 px from small text alone',
-				'48 px from --vn-avatar-size: 3rem in small text',
+				'50 px from fs-5 on each avatar in small text',
 			])
 			const people = [
 				'Ines Duarte',
@@ -4309,7 +4306,7 @@ describe('showcase journeys', () => {
 				return requireValue(boxes[0]).width
 			})
 			const [small, body, larger, largest, alone, sized] = sides
-			expect([small, body, larger, alone, sized]).toEqual([35, 40, 50, 35, 48])
+			expect([small, body, larger, alone, sized]).toEqual([35, 40, 50, 35, 50])
 			// Bootstrap's responsive fs-4 reaches 1.5rem from 1200 px and stays above fs-5 below it.
 			const [low, high] = OWN.width >= 1200 ? [60, 60] : [50.5, 59.5]
 			assert.isAtLeast(requireValue(largest), low)

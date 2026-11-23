@@ -3480,9 +3480,10 @@ the touch and pen path.
 Author `data-vn-hint` on a host to show its text while the host is empty, inside a dashed outline;
 both read in `--bs-secondary-color`, so the hint reads 4.5:1 and the outline 3:1 on the page and in
 a card in every look. No engine writes the attribute, and a Listbox frame that holds a hinted host
-keeps its own `data-vn-empty` row. The hint wraps inside the host at 320. Set `--vn-drag-empty` on
-a grouped host to give its empty drop area a height of its own; a host without the attribute paints
-as before. Assistive technology's reading of the generated text is unmeasured. The
+keeps its own `data-vn-empty` row. The hint wraps inside the host at 320. An empty grouped host
+keeps a drop area one list item tall until it holds an item, and `--vn-drag-empty` stays the
+package hook for a height of its own; no class sets it yet (gap 85). A host without the attribute
+paints as before. Assistive technology's reading of the generated text is unmeasured. The
 `shows an empty host its authored hint at 4.5:1 inside a dashed outline at 3:1, on the page and in a card, in $name`,
 `keeps a long hint inside its empty host at 320, wrapping it within the host`,
 `lets a Listbox frame beside a hinted Drag host construct and never toggles the host hidden`, and
@@ -6032,19 +6033,22 @@ takes the same round square. The `components/_avatar.scss` partial declares
 square of that side, which centers its content, keeps its size in a flex row, takes a 50% radius,
 and fits an image with `object-fit: cover`. The square follows the avatar's font size, so a
 font-size class sizes it: 35 px in `small` text, 40 px in body text, 50 px under `fs-5`, and 60 px
-under `fs-4` from 1200 px wide, where Bootstrap's responsive font size stops growing. Set
-`--vn-avatar-size` on the avatar itself, as you set a Bootstrap component variable, for a square
-that ignores its font size. Paint initials and an icon with Bootstrap's background and text
+under `fs-4` from 1200 px wide, where Bootstrap's responsive font size stops growing. Put a
+font-size class on the avatar itself, such as `fs-5`, for a square that ignores the text around it;
+initials and an icon scale with it. `--vn-avatar-size` stays the package hook for a size of its own;
+no class sets it yet (gap 84). Paint initials and an icon with Bootstrap's background and text
 classes, such as `bg-secondary-subtle text-secondary-emphasis`. Name a photo in its `alt` text,
 and give an initials or icon avatar `role="img"` and an `aria-label`, or `aria-hidden="true"`
 beside a visible name. No engine runs. The
 `gives the six identity forms one round $size px square in $text text, centered with no overflow, where a padded stock composition lets each form decide its size`,
-`takes the size an avatar sets on itself over its font-size square, for every identity form`, and
+`takes the size an avatar sets on itself over its font-size square, for every identity form`,
+`takes the size a font-size class sets on the avatar over the text around it, for every identity form, where a twin row without the class reads the text size`,
+and
 `keeps its square beside text that overfills a narrow flex row, where an unclassed twin of the same size shrinks`
 cases read a square, a wide, and a tall photo, one initial, two initials, and an icon; see the
 [styles proofs](../tests/src/styles/components/avatar.test.ts). The Avatars reference shows the
-six forms at each size and the 3rem override, as the
-`gives each Avatars row one round square per identity form, holds the 3rem override, and wraps every row inside its card with no sideways scroll at %s in %s`
+six forms at each size and the size a font-size class sets on the avatar, as the
+`gives each Avatars row one round square per identity form, holds the size a font-size class sets on the avatar, and wraps every row inside its card with no sideways scroll at %s in %s`
 case reads at 1280 px and at 390 px in light and dark; see the
 [reference proofs](../tests/app/browser/Reference.test.ts).
 
