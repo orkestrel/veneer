@@ -373,6 +373,7 @@ const STATES: readonly string[] = Object.freeze([
 	'tree-expanded',
 	'tree-lazy-loaded',
 	'tree-lazy-failed',
+	'tree-reordered',
 	'tags-input-maximum',
 	'tags-input-listed',
 	'command-palette-recent',
@@ -4745,6 +4746,66 @@ describe('showcase journeys', () => {
 			await parkPointer()
 			await placeShowcaseCapture(PORTFOLIO, 'tree-lazy-failed', CAPTURE, region)
 			placed.add('tree-lazy-failed')
+		},
+	)
+
+	it(
+		'moves a Tree voyage plan section above its neighbor with Alt and Up, and refuses a second Up at the top',
+		buildCaptureTest(
+			{
+				states: ['tree-reordered'],
+				owner: resolveRegistryOwner(GROUPS, 'tree'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Tree')
+			const region = page.getByRole('region', { name: 'Tree', exact: true }).element()
+			const outline = page.getByRole('tree', { name: 'Voyage plan', exact: true }).element()
+			const figure = requireValue(outline.closest('figure'))
+			const order =
+				'At sea(1), Watch rota(2), Departure(1), Crew briefing(2), Cargo checks(2), Arrival(1)'
+			const sentence = 'Moved At sea to the top level, position 1 of 3, with 1 nested item'
+			// A click on a parent row toggles it, so the leaf above At sea takes focus and Down reaches it.
+			await clickAccessible('treeitem', 'Cargo checks')
+			await pressKeys('{ArrowDown}')
+			const moved = page.getByRole('treeitem', { name: 'At sea', exact: true }).element()
+			expect(document.activeElement).toBe(moved)
+			await pressKeys('{Alt>}{ArrowUp}{/Alt}')
+			expect(
+				Array.from(
+					outline.children,
+					(row) => `${readName(row)}(${row.getAttribute('aria-level')})`,
+				).join(', '),
+			).toBe(order)
+			const status = requireValue(outline.nextElementSibling)
+			await waitForCondition(
+				'the voyage plan reports the move',
+				() => status.textContent === sentence,
+			)
+			expect(readPerception('Move status')).toBe(sentence)
+			// At sea is first now, so a second Up has nowhere to go: the rows, levels, sentence, and focus stay.
+			await pressKeys('{Alt>}{ArrowUp}{/Alt}')
+			expect(
+				Array.from(
+					outline.children,
+					(row) => `${readName(row)}(${row.getAttribute('aria-level')})`,
+				).join(', '),
+			).toBe(order)
+			expect(readPerception('Move status')).toBe(sentence)
+			expect(document.activeElement).toBe(moved)
+			expect(moved.matches(':focus-visible')).toBe(true)
+			// The host's Drag makes no sentence of its own, so the figure reads one sentence.
+			expect(
+				Array.from(figure.querySelectorAll('output'), (output) => output.textContent).filter(
+					Boolean,
+				),
+			).toStrictEqual([sentence])
+			await parkPointer()
+			await placeShowcaseCapture(PORTFOLIO, 'tree-reordered', CAPTURE, region)
+			placed.add('tree-reordered')
 		},
 	)
 
