@@ -122,7 +122,8 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - Done on 2026-11-23: one batched gate over `meter-fill`, `copier-failure`, and U7 passed, with one Placeholders reading that passed alone (idea 446), and the tree was pushed with its showcase.
 - Done on 2026-11-23: `s13-tagger` merged after its review, fix round, fresh re-audit, and closure check (`ac7eda1c`, guide table `b7684aae`), and `idea446` merged (`32a4b9b8`); their gate passed with the one Placeholders reading, now known to be deterministic (idea 446), and the tree was pushed with its showcase.
 - Done on 2026-11-23: the tags-journey fix (`5b01de45`) and `idea446-diagnose` (`1e13b5ff`, closing idea 446) were pushed with a light showcase rebuild (`b097889d`).
-- Next: the second refresh as one full registry run (about 45 minutes) and two frame pieces, after the Agent session's arm F and brokerage's commit gate, on brokerage's go; then sitting batch C (`sortable-list`, `tree`) and the S13 Build batch (`suggestion-lists`, `combobox`, `command-palette`).
+- Done on 2026-11-23: `refresh-2` on brokerage's go refreshed the registry (1,292 entries) and the frames of `tree`, `sortable-list`, `meters`, `reference:search-selection`, and `clipboard-copy`, and every frame of the five sitting sections reads current (`tmp/units/refresh-2/freshness.md`).
+- Next: `digest-3` writes the evidence (`tmp/units/wave3-evidence.md`); then the `planner` rules sitting batch C (`sortable-list`, `tree`) and the S13 Build batch (`suggestion-lists`, `combobox`, `command-palette`) in parallel, and the fix units they name follow.
 
 ## Open decisions
 
