@@ -115,7 +115,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 | --- | --- | --- | --- |
 | `batch-c-fixes` (small, `opus`) | `t3/batch-c-fixes` from `0f1980c3` | building | scoped journey pass on the Orchestrator's go; closure check; merge |
 | `s13-reference` (small, `builder`) | `t3/s13-reference-unit` from `0f1980c3` | building | scoped journey pass on the Orchestrator's go; closure check; merge first of the Combobox pair |
-| `combobox-contract` (medium, `opus`) | `t3/combobox-contract-research` from `0f1980c3` | phase 1 probes | `planner` shape ruling; phase 2 after `s13-reference` merges; review sequence |
+| `combobox-contract` (medium, `opus`) | `t3/combobox-contract-research` from `0f1980c3` | phase 1 done; shape ruled, accepted with four changes | phase 2 after `s13-reference` merges (merge `main` first); review sequence |
 
 - Done on 2026-11-22 after the resume: U5 and `no-style-specimens` merged (`4bf1c44`, `c5e6fbb`); `vitest` and `@vitest/browser-playwright` raised to `^5.1.1` (`1d4a6bcc`); `error-shape` merged (`d1d38671`); one gate over that tree passed (`test:app` 1,313 of 1,313, `test:distribution` 45).
 - Done the same night: U4 merged after its fix round and a fresh re-audit ruled ACCEPT (`1285fbcf`); `i1-proof` and `reuse` merged (`c90721ef`); one batched gate passed (`test:app` 1,315 of 1,315, `test:distribution` 45; showcase `f705dc41`).
@@ -193,7 +193,7 @@ Scaffold `.agents/orchestration.md` § Depth, breadth, and machinery and § Size
 | S17, platform evidence | § S17 holds it. | The user supplies a reading. |
 | S19, the skill trials | § S19 holds it. | The `planner`'s ruling after a second failed trial. |
 | S20, the release claims | Run one `orkestrel-falsify` round and its fix round. | A served-package or clean-consumer reading that differs from a release claim. |
-| Upstream packages: gap 48 in `@orkestrel/test`, gap 83 in `@orkestrel/capture` | Build no local substitute, and hold no chunk for either (W10). | The owning package publishes the mechanism. |
+| Upstream packages: gap 48 in `@orkestrel/test`, gap 83 in `@orkestrel/capture`, gap 88 in `@orkestrel/form` | Build no local substitute, and hold no chunk for either (W10). | The owning package publishes the mechanism. |
 | Scope | Keep the scope reservation and candidates C13 to C18 out. | The user's authorization. The reopen trigger in `ideas.md` § uiCookies candidate parts. |
 | Spend | § State holds the ceiling and the stop line (the re-baseline of 2026-11-22). | A report under that stop line, with a cut, a deferral, or an extension. |
 
