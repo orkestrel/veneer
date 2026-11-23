@@ -3499,6 +3499,21 @@ describe('Showcase', () => {
 			expect(
 				isRendered(tree.getByRole('treeitem', { name: 'Helpers', exact: true }).element()),
 			).toBe(true)
+			// A shown row counts only the rows the search shows beside it: Position helpers, sixth of
+			// the Helpers rows, and its group, one of the groups, each read 1 of 1.
+			const row = requireValue(
+				tree.element().querySelector('a[href="#position-helpers"]')?.parentElement,
+			)
+			const group = tree.getByRole('treeitem', { name: 'Helpers', exact: true }).element()
+			expect(
+				[row, group].map((node) => [
+					node.getAttribute('aria-posinset'),
+					node.getAttribute('aria-setsize'),
+				]),
+			).toStrictEqual([
+				['1', '1'],
+				['1', '1'],
+			])
 			// Components names a group and no section, so nothing matches and the empty state shows.
 			await typeAccessible('Find a section', 'components')
 			expect(readDestinations().contents).toStrictEqual([])
