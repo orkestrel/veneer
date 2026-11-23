@@ -400,6 +400,7 @@ const STATES: readonly string[] = Object.freeze([
 	'data-tables-descending',
 	'data-tables-restored',
 	'sortable-list-dragging',
+	'sortable-list-emptied',
 	'visually-hidden-skip-focused',
 	'visually-hidden-specimen-focused',
 	'form-state-dirty',
@@ -10124,6 +10125,64 @@ describe('showcase journeys', () => {
 			await placeShowcaseCapture(PORTFOLIO, 'sortable-list-roles', CAPTURE, region)
 			placed.add('sortable-list-roles')
 			await pressKeys('{Alt>}{ArrowUp}{/Alt}')
+		},
+	)
+
+	it(
+		'moves both open orders into Shipped with Alt and Right, and the emptied Open orders shows its hint',
+		buildCaptureTest(
+			{
+				states: ['sortable-list-emptied'],
+				owner: resolveRegistryOwner(GROUPS, 'sortable-list'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Sortable list')
+			const region = page.getByRole('region', { name: 'Sortable list', exact: true }).element()
+			const open = page.getByRole('list', { name: 'Open orders', exact: true }).element()
+			const shipped = page.getByRole('list', { name: 'Shipped', exact: true }).element()
+			const hint = '"Drop an order here"'
+			expect([shipped.children.length, readStyle(shipped, 'content', '::before')]).toStrictEqual([
+				0,
+				hint,
+			])
+			// Control: Open orders holds its orders, so it shows no hint.
+			expect(readStyle(open, 'content', '::before')).toBe('none')
+			await page.getByText('Order 1043', { exact: true }).click()
+			await pressKeys('{Alt>}{ArrowRight}{/Alt}')
+			expect(
+				[open, shipped].map((list) => Array.from(list.children, (item) => item.textContent)),
+			).toStrictEqual([['Order 1042'], ['Order 1043']])
+			expect(shipped.nextElementSibling?.textContent).toBe('Moved to Shipped, position 1 of 1')
+			await page.getByText('Order 1042', { exact: true }).click()
+			await pressKeys('{Alt>}{ArrowRight}{/Alt}')
+			expect(
+				[open, shipped].map((list) => Array.from(list.children, (item) => item.textContent)),
+			).toStrictEqual([[], ['Order 1042', 'Order 1043']])
+			expect(document.activeElement?.textContent).toBe('Order 1042')
+			const status = requireValue(shipped.nextElementSibling)
+			expect(readPerception('Sort status')).toBe('Moved to Shipped, position 1 of 2')
+			// The source's sentence clears once its orders leave, so the figure reads one sentence.
+			expect(open.nextElementSibling?.textContent).toBe('')
+			// The emptied list shows the hint and keeps about one row's height, a row adding its border.
+			expect([
+				readStyle(open, 'content', '::before'),
+				readStyle(shipped, 'content', '::before'),
+			]).toStrictEqual([hint, 'none'])
+			const row = requireValue(shipped.lastElementChild).getBoundingClientRect().height
+			expect(Math.abs(open.getBoundingClientRect().height - row)).toBeLessThan(3)
+			// The sentence wraps inside its column at every width.
+			expect(status.scrollWidth).toBeLessThanOrEqual(status.clientWidth)
+			expect(status.getBoundingClientRect().right).toBeLessThanOrEqual(
+				requireValue(shipped.parentElement).getBoundingClientRect().right + 0.5,
+			)
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			await parkPointer()
+			await placeShowcaseCapture(PORTFOLIO, 'sortable-list-emptied', CAPTURE, region)
+			placed.add('sortable-list-emptied')
 		},
 	)
 
