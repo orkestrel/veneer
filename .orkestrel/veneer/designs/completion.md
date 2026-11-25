@@ -15,6 +15,8 @@
 
 ## The ring
 
+Done on 2026-11-25 as the unit `ring` (`.orkestrel/veneer/plan.md` § State).
+
 - **What the user sees** is the browser's own focus outline, `outline: auto`, which Chromium draws near black. Bootstrap replaces it on buttons, fields, nav links, page links, and close buttons, and leaves it on a plain link, a dropdown item, an actionable list row, a summary, a scroll region with `tabindex="0"`, and a heading or a region that takes focus by script.
 - **It is in Veneer.** The work of 2026-10-15 removed Veneer's own black ring and left the browser's. The guard accepts it: `collectHeavyRings` in `tests/setupBrowser.ts` looks for a solid 4-pixel ring alone, and `collectBareFocus` counts `auto` as shown.
 - **The change.** In `./styles`, every element that can take focus draws the pack's ring, and the browser's outline shows nowhere: the default pack draws Bootstrap's halo, and One Half a 2-pixel ring in its own blue, never black. A heading or a region that takes focus by script and is no Tab stop draws none. `./bootstrap` stays byte for byte (P1), and forced colors keep system colors.
@@ -115,7 +117,7 @@ Stage 4 waits for brokerage's asking and changes screens, and can move ahead of 
 
 ## After completion
 
-- **Adoption.** brokerage takes the sheets and drops its palette, then its overlays and its bar's list; terrain and lloyds drop Halfmoon, their toasts, and their ledger code at a visit the user opens.
+- **Adoption.** brokerage takes the sheets and drops its palette and its three focus rules, which the user allowed on 2026-11-25 ("allow brokerage those three rules, just until it adopts Veneer"), then its overlays and its bar's list; terrain and lloyds drop Halfmoon, their toasts, and their ledger code at a visit the user opens.
 - **Vue.** The user adds it after Veneer is finished. The ground for it: the Vue face dropped on 2026-10-28 was empty, so the ruling cost no code. A Vue workspace is held at TypeScript 6 by the checker that reads `.vue` files, and a composables-only face holds none, but scaffold holds any workspace that selects Vue. Every engine has one shape, a factory with `destroy()`, so one composable constructs on mount and destroys on unmount, and the rest are a few lines over it. No Veneer proof renders under Vue, so each composable owes one for a re-render while open and an unmount mid-transition. The row stays a recipe: one inside, five hosts. Until then brokerage keeps its `useHost` and passes Veneer's factories as `create`.
 
 ## How brokerage and Veneer work together
