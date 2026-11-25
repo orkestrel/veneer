@@ -19,6 +19,11 @@
 		opacity: var(--bs-btn-disabled-opacity);
 	}
 
+	// Bootstrap compiles the button ring at 0.25rem and 0.5 of the variant's channels.
+	.btn {
+		--bs-btn-focus-box-shadow: #{'0 0 0 var(--bs-focus-ring-width) rgba(var(--bs-btn-focus-shadow-rgb), var(--vn-btn-focus-opacity))'};
+	}
+
 	@each $key, $fill in maps.$theme-colors {
 		.btn-#{$key} {
 			--bs-btn-bg: #{$fill};
@@ -37,8 +42,7 @@
 			--bs-btn-border-color: var(--vn-btn-outline-#{$key}-ink);
 			--bs-btn-hover-bg: #{$fill};
 			--bs-btn-hover-border-color: #{$fill};
-			// The maps mirror carries no rgb family, and Bootstrap's root declares this companion per key.
-			--bs-btn-focus-shadow-rgb: var(--bs-#{$key}-rgb);
+			--bs-btn-focus-shadow-rgb: var(--vn-btn-outline-#{$key}-focus-rgb);
 			--bs-btn-active-bg: #{$fill};
 			--bs-btn-active-border-color: #{$fill};
 			--bs-btn-disabled-color: var(--vn-btn-outline-#{$key}-ink);
@@ -103,6 +107,15 @@
 
 	.nav-link:focus-visible {
 		box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
+	}
+
+	// Bootstrap draws the toggler's ring in the toggler's own ink.
+	.navbar {
+		--bs-navbar-toggler-focus-width: var(--bs-focus-ring-width);
+	}
+
+	.navbar-toggler:focus {
+		box-shadow: 0 0 0 var(--bs-navbar-toggler-focus-width) var(--vn-navbar-toggler-focus-ring);
 	}
 
 	// Bootstrap compiles the navbar ink at 0.65 of the emphasis color. The token holds the opacity and

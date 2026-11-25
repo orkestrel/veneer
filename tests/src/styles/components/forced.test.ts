@@ -59,8 +59,9 @@ const RINGS: ReadonlyArray<readonly [string, string]> = [
 	['.btn-close:focus', '<button type="button" class="btn-close" aria-label="Close"></button>'],
 	['.focus-ring:focus', '<a class="focus-ring" href="#forced">Ring</a>'],
 ]
-// Controls: a dropdown item declares no zero outline and keeps the browser's own ring, and a
-// plaintext field declares a zero outline with no shadow, so the ring rule leaves both out.
+// Controls: a dropdown item declares no zero outline, so Bootstrap alone leaves it the browser's own
+// ring and the reset floor draws it; a plaintext field declares a zero outline with no shadow, so the
+// ring rule leaves it out.
 const CONTROLS: ReadonlyArray<readonly [string, string]> = [
 	['.dropdown-item:focus', '<a class="dropdown-item" href="#forced">Kiel</a>'],
 	[
@@ -229,7 +230,7 @@ describe('forced components', () => {
 		expect(marks[1]).toEqual(marks[0])
 	})
 
-	it("draws a Highlight outline on each Bootstrap focus that rings by shadow under forced colors, reached by Tab, where Bootstrap alone draws none, and leaves the dropdown item's ring and the plaintext field as Bootstrap draws them", async () => {
+	it('draws a Highlight outline on each Bootstrap focus that rings by shadow under forced colors, reached by Tab, where Bootstrap alone draws none, and leaves the plaintext field as Bootstrap draws it', async () => {
 		teardown.add(() => releaseMedia())
 		const subjects = [...RINGS, ...CONTROLS]
 		const markup = MODES.map(
@@ -302,11 +303,22 @@ describe('forced components', () => {
 				.filter((reading) => selectors.includes(requireValue(reading[1])))
 				.map((reading) => reading.slice(0, 3)),
 		).toEqual(pairs.map((pair) => [...pair, 'none']))
-		// The controls read alike in both arrangements, and the plaintext field draws no outline.
+		// The dropdown item reads the browser's ring in Bootstrap alone and the floor's Highlight ring added.
 		expect(
-			requireValue(added).filter((reading) => !selectors.includes(requireValue(reading[1]))),
+			requireValue(alone)
+				.filter((reading) => reading[1] === '.dropdown-item:focus')
+				.map((reading) => reading[2]),
+		).toEqual(['auto', 'auto'])
+		expect(
+			requireValue(added)
+				.filter((reading) => reading[1] === '.dropdown-item:focus')
+				.map((reading) => reading.slice(0, 5)),
+		).toEqual(MODES.map((mode) => [mode, '.dropdown-item:focus', 'solid', '2px', 'Highlight']))
+		// The plaintext field reads alike in both arrangements and draws no outline.
+		expect(
+			requireValue(added).filter((reading) => reading[1] === '.form-control-plaintext:focus'),
 		).toEqual(
-			requireValue(alone).filter((reading) => !selectors.includes(requireValue(reading[1]))),
+			requireValue(alone).filter((reading) => reading[1] === '.form-control-plaintext:focus'),
 		)
 		expect(
 			requireValue(added)

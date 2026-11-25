@@ -16,9 +16,11 @@ import {
 	applyTheme,
 	buildShowcase,
 	collectBareFocus,
+	collectBrowserOutlines,
 	collectHeavyRings,
 	destroyShowcase,
 	enterPage,
+	plantBrowserOutline,
 	plantHeavyRing,
 	readFocusRing,
 	settleShowcaseScroll,
@@ -326,7 +328,7 @@ describe('Launch', () => {
 		}
 	})
 
-	it("leaves the confirmation that takes focus after a keyboard send to the browser's own ring, beside a planted heavy ring", async () => {
+	it('draws no ring on the confirmation that takes focus after a keyboard send, beside a planted browser outline and a planted heavy ring', async () => {
 		try {
 			await page.viewport(1280, 900)
 			await buildShowcase()
@@ -349,17 +351,27 @@ describe('Launch', () => {
 			const sent = requireValue(dialog.getByRole('status').elements()[0])
 			if (!(sent instanceof HTMLElement)) throw new Error('The confirmation is not an HTML element')
 			expect(sent.matches(':focus-visible')).toBe(true)
-			// Bootstrap draws no ring on an alert, so the shell leaves it the browser's own ring.
+			// The confirmation is a place that script focuses and a person never tabs to, so the reset
+			// layer draws it no ring.
 			const ring = readFocusRing(sent)
-			expect(ring.style).toBe('auto')
-			expect(collectBareFocus([ring])).toEqual([])
+			expect(ring.style).toBe('none')
+			expect(ring.shadow).toBe('none')
+			expect(collectBrowserOutlines([ring])).toEqual([])
 			expect(collectHeavyRings([ring])).toEqual([])
 			// Control: under a planted heavy ring the same alert draws the heavy solid ring.
-			const release = plantHeavyRing(requireValue(document.querySelector('[data-workbench]')))
+			const scope = requireValue(document.querySelector('[data-workbench]'))
+			const release = plantHeavyRing(scope)
 			try {
 				expect(collectHeavyRings([readFocusRing(sent)])).toHaveLength(1)
 			} finally {
 				release()
+			}
+			// Control: under a planted browser outline it draws the browser's own outline.
+			const releaseOutline = plantBrowserOutline(scope)
+			try {
+				expect(collectBrowserOutlines([readFocusRing(sent)])).toHaveLength(1)
+			} finally {
+				releaseOutline()
 			}
 		} finally {
 			destroyShowcase()
@@ -385,12 +397,13 @@ describe('Launch', () => {
 				])
 				requireValue(controls[0]).focus({ preventScroll: true })
 				await pressKeys('{Tab}')
-				// The indicators keep the browser's own ring and the arrows Bootstrap's button shadow.
+				// The indicators draw the floor's outline and the arrows Bootstrap's button shadow.
 				const readings = controls.map((control) => {
 					control.focus({ preventScroll: true })
 					return readFocusRing(control)
 				})
 				expect(collectBareFocus(readings), `${look.name}`).toEqual([])
+				expect(collectBrowserOutlines(readings), `${look.name}`).toEqual([])
 				expect(collectHeavyRings(readings), `${look.name}`).toEqual([])
 				destroyShowcase()
 			}

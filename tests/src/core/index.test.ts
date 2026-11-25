@@ -84,6 +84,8 @@ describe('src core entry', () => {
 		expect(TOKEN_NAMES.veneer.btn.primary.hover.bg).toBe('--vn-btn-primary-hover-bg')
 		expect(TOKEN_NAMES.veneer.btn.dark.focus.rgb).toBe('--vn-btn-dark-focus-rgb')
 		expect(TOKEN_NAMES.veneer.btn.outline.warning.ink).toBe('--vn-btn-outline-warning-ink')
+		expect(TOKEN_NAMES.veneer.btn.outline.dark.focus.rgb).toBe('--vn-btn-outline-dark-focus-rgb')
+		expect(TOKEN_NAMES.veneer.btn.focus.opacity).toBe('--vn-btn-focus-opacity')
 		expect(TOKEN_NAMES.veneer.table.dark.striped.bg).toBe('--vn-table-dark-striped-bg')
 		expect(TOKEN_NAMES.veneer.table.info.ink).toBe('--vn-table-info-ink')
 		expect(TOKEN_NAMES.veneer.form).toStrictEqual({
@@ -93,7 +95,10 @@ describe('src core entry', () => {
 			valid: { icon: '--vn-form-valid-icon' },
 			invalid: { icon: '--vn-form-invalid-icon' },
 		})
-		expect(TOKEN_NAMES.veneer.navbar).toStrictEqual({ opacity: '--vn-navbar-opacity' })
+		expect(TOKEN_NAMES.veneer.navbar).toStrictEqual({
+			opacity: '--vn-navbar-opacity',
+			toggler: { focus: { ring: '--vn-navbar-toggler-focus-ring' } },
+		})
 		expectTypeOf(TOKEN_NAMES.veneer.navbar.opacity).toEqualTypeOf<'--vn-navbar-opacity'>()
 		expect(TOKEN_NAMES.veneer.carousel).toStrictEqual({ opacity: '--vn-carousel-opacity' })
 		expectTypeOf(TOKEN_NAMES.veneer.carousel.opacity).toEqualTypeOf<'--vn-carousel-opacity'>()
@@ -118,6 +123,7 @@ describe('src core entry', () => {
 			'--vn-btn-dark-focus-rgb',
 			'--vn-btn-dark-hover-bg',
 			'--vn-btn-dark-hover-border',
+			'--vn-btn-focus-opacity',
 			'--vn-btn-info-active-bg',
 			'--vn-btn-info-active-border',
 			'--vn-btn-info-focus-rgb',
@@ -128,13 +134,21 @@ describe('src core entry', () => {
 			'--vn-btn-light-focus-rgb',
 			'--vn-btn-light-hover-bg',
 			'--vn-btn-light-hover-border',
+			'--vn-btn-outline-danger-focus-rgb',
 			'--vn-btn-outline-danger-ink',
+			'--vn-btn-outline-dark-focus-rgb',
 			'--vn-btn-outline-dark-ink',
+			'--vn-btn-outline-info-focus-rgb',
 			'--vn-btn-outline-info-ink',
+			'--vn-btn-outline-light-focus-rgb',
 			'--vn-btn-outline-light-ink',
+			'--vn-btn-outline-primary-focus-rgb',
 			'--vn-btn-outline-primary-ink',
+			'--vn-btn-outline-secondary-focus-rgb',
 			'--vn-btn-outline-secondary-ink',
+			'--vn-btn-outline-success-focus-rgb',
 			'--vn-btn-outline-success-ink',
+			'--vn-btn-outline-warning-focus-rgb',
 			'--vn-btn-outline-warning-ink',
 			'--vn-btn-primary-active-bg',
 			'--vn-btn-primary-active-border',
@@ -168,6 +182,7 @@ describe('src core entry', () => {
 			'--vn-form-valid-icon',
 			'--vn-listbox-height',
 			'--vn-navbar-opacity',
+			'--vn-navbar-toggler-focus-ring',
 			'--vn-splitter-handle',
 			'--vn-splitter-size',
 			'--vn-status-color',

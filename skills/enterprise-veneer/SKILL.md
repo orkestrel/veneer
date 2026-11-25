@@ -182,8 +182,11 @@ Fit copy and layout to the task around each control:
 - Draw every active or selected item with Bootstrap's native solid active paint, as
   `nav-pills`, tabs, `list-group-item.active`, and `dropdown-item.active` draw it. Add no
   tinted fill and no edge mark to show a selection.
-- Leave focus to Bootstrap's own ring and focus border, which every pack draws by
-  Bootstrap's formulas over its own primary. Add no solid, dark, or contrast-stepped outline.
+- Leave focus to the pack's own ring and focus border, which the `./styles` reset layer and the
+  pack's tokens draw: Bootstrap's own ring in the default pack and one opaque blue ring in One
+  Half. Show no browser outline, and add no solid, dark, or contrast-stepped outline. Give a place
+  that script focuses a negative `tabindex` and no widget role, so it draws no ring, and give a
+  roving item its widget role so it keeps one.
 - Put a field's feedback after its control and before its help text, and put a dialog's
   validation summary ahead of its fields.
 - Declare `autocomplete` on every `textarea`, every `select`, and every `input` of a type
@@ -280,7 +283,7 @@ boundary of an unchecked check box, radio, or switch and of a text control, sele
 group addon in the contrast population, name each exclusion, and read disabled subjects
 separately. Opt in to the `contrast-check`, `contrast-field`, and `contrast-disabled`
 classes on the page root and leave focus to
-Bootstrap's own treatment, which no Veneer class replaces with a heavy ring; read
+the pack's own treatment, which no Veneer class replaces with a heavy ring; read
 every control Tab reaches for a visible focus treatment in every look, and read a control
 that overlays a surface only a sibling paints against that surface.
 

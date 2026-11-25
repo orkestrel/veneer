@@ -89,6 +89,7 @@ import {
 	matchesColor,
 	measureContrast,
 	measureLuminance,
+	paintImage,
 	parkPointer,
 	parseCSSColor,
 	pressKeys,
@@ -5263,11 +5264,12 @@ export async function readFocusWalk(
  *
  * @param readings - Ring readings taken after a keyboard focus.
  * @returns Each reading that is not visible, or whose outline is `none`, `hidden`, or zero wide while
- * its `box-shadow` is `none`. The browser's own `auto` outline counts as shown at any resolved width.
+ * its `box-shadow` is `none`. The browser's own `auto` outline counts as shown at any resolved width,
+ * and `collectBrowserOutlines` is the reading that refuses it.
  *
  * @remarks
- * Bootstrap's own focus treatment is a translucent shadow on its components and the browser's ring
- * elsewhere, so this reading asks only that focus shows, not that it reaches a contrast bar.
+ * The pack's ring is a shadow on a component and the floor's outline elsewhere, translucent in the
+ * default pack, so this reading asks only that focus shows, not that it reaches a contrast bar.
  *
  * @example
  * ```ts
@@ -5287,12 +5289,12 @@ export function collectBareFocus(readings: readonly RingReading[]): readonly Rin
 }
 
 /**
- * Collects the readings that draw the heavy ring: one solid outline of Bootstrap's ring width in the
- * control's own emphasis color, black on the light body and white on the dark one.
+ * Collects the readings that draw the heavy ring: one solid outline, of any width, in the control's
+ * own emphasis color, near black on the light body and near white on the dark one.
  *
  * @param readings - Ring readings taken after a keyboard focus.
  * @returns Each visible reading whose outline is
- * solid, 4 px wide, and the color of its `--bs-emphasis-color`.
+ * solid, wider than 0, and the color of its `--bs-emphasis-color`.
  *
  * @remarks
  * No Veneer sheet draws this ring. `plantHeavyRing` plants it as the control a proof of its absence
@@ -5309,11 +5311,79 @@ export function collectHeavyRings(readings: readonly RingReading[]): readonly Ri
 			(reading) =>
 				reading.visible &&
 				reading.style === 'solid' &&
-				reading.width === 4 &&
+				reading.width > 0 &&
 				reading.emphasis !== '' &&
 				matchesColor(reading.color, reading.emphasis),
 		),
 	)
+}
+
+// One ring of a resolved `box-shadow`: a color, no offset, no blur, and a spread.
+const RING_SHADOW_PATTERN = /([a-z-]+\([^)]*\)) 0px 0px 0px ([0-9.]+)px/gu
+
+/**
+ * Collects the readings that draw a near-black ring: an outline, or a shadow of a spread with no
+ * offset and no blur, over half opaque and under 3:1 against black.
+ *
+ * @param readings - Ring readings taken after a keyboard focus.
+ * @returns Each visible reading that paints such a ring.
+ *
+ * @remarks
+ * No Veneer sheet draws one in the One Half pack. The default pack keeps Bootstrap's own marks, so a
+ * proof reads the One Half looks alone. `plantHeavyRing` plants one in a light mode.
+ *
+ * @example
+ * ```ts
+ * collectDarkRings(await readShowcaseRings()) // []
+ * ```
+ */
+export function collectDarkRings(readings: readonly RingReading[]): readonly RingReading[] {
+	return Object.freeze(
+		readings.filter((reading) => {
+			if (!reading.visible) return false
+			const outlined = reading.style !== 'none' && reading.style !== 'hidden' && reading.width > 0
+			const colors = [
+				...(outlined ? [reading.color] : []),
+				...Array.from(reading.shadow.matchAll(RING_SHADOW_PATTERN), ([, color, spread]) =>
+					Number(spread) > 0 ? color : undefined,
+				),
+			]
+			return colors.some((color) => {
+				const parsed = color === undefined ? undefined : parseCSSColor(color)
+				return (
+					parsed !== undefined && parsed[3] > 0.5 && (measureLuminance(parsed) + 0.05) / 0.05 < 3
+				)
+			})
+		}),
+	)
+}
+
+/**
+ * Counts the near-black pixels an element's screenshot paints.
+ *
+ * @param element - The rendered element to shoot.
+ * @returns The count of opaque pixels whose red, green, and blue channels are each under 24, which is
+ * under the darkest surface of either pack.
+ * @throws Thrown when the browser hands out no 2D canvas, or the shot is not an image it decodes.
+ *
+ * @remarks
+ * The runner scales a wide tester to fit its window, which blends a thin line into its neighbors, so
+ * a proof of absence reads in a frame it does not scale, beside a planted line it must count.
+ *
+ * @example
+ * ```ts
+ * await countDarkPixels(select) // 0
+ * ```
+ */
+export async function countDarkPixels(element: Element): Promise<number> {
+	const context = requireValue(await paintImage(await page.screenshot({ element, save: false })))
+	const { data } = context.getImageData(0, 0, context.canvas.width, context.canvas.height)
+	let count = 0
+	for (let index = 0; index < data.length; index += 4) {
+		const [red = 255, green = 255, blue = 255, alpha = 0] = data.subarray(index, index + 4)
+		if (red < 24 && green < 24 && blue < 24 && alpha === 255) count++
+	}
+	return count
 }
 
 // The heavy ring a proof of its absence plants as its control, unlayered so it wins over every
@@ -5342,6 +5412,229 @@ export function plantHeavyRing(scope: Element): () => void {
 		scope.removeAttribute('data-heavy-ring')
 		planted.release()
 	}
+}
+
+/** Carries the outline the browser paints on the picker button inside a native date, time, month, or week field. */
+export interface PickerOutline {
+	/** Holds the resolved `outline-style` of the picker button. */
+	readonly style: string
+	/** Holds the resolved `outline-width` of the picker button. */
+	readonly width: string
+	/** Holds the resolved `outline-color` of the picker button. */
+	readonly color: string
+}
+
+/**
+ * Finds the node that wears a pseudo attribute inside a protocol node description, shadow roots
+ * included.
+ *
+ * @param node - A node description from the browser protocol.
+ * @param pseudo - The value of the node's `pseudo` attribute.
+ * @returns The backend id of the first node that wears the attribute, or `undefined` when none does.
+ *
+ * @example
+ * ```ts
+ * findProtocolPseudo({ backendNodeId: 7, attributes: ['pseudo', 'x'] }, 'x') // 7
+ * ```
+ */
+export function findProtocolPseudo(node: unknown, pseudo: string): number | undefined {
+	if (!isRecord(node)) return undefined
+	const attributes = Array.isArray(node['attributes']) ? node['attributes'] : []
+	for (let index = 0; index + 1 < attributes.length; index += 2)
+		if (
+			attributes[index] === 'pseudo' &&
+			attributes[index + 1] === pseudo &&
+			typeof node['backendNodeId'] === 'number'
+		)
+			return node['backendNodeId']
+	for (const key of ['shadowRoots', 'children']) {
+		const list = node[key]
+		if (!Array.isArray(list)) continue
+		for (const child of list) {
+			const found = findProtocolPseudo(child, pseudo)
+			if (found !== undefined) return found
+		}
+	}
+	return undefined
+}
+
+/**
+ * Reads the outline the picker button paints inside a native date, time, month, or week field.
+ *
+ * @param field - The `input` whose picker button is read.
+ * @returns The picker button's resolved outline, or `undefined` when the field has no picker button.
+ * @throws Thrown when the provider exposes no DevTools session, or a command fails.
+ *
+ * @remarks
+ * The button sits in the browser's own shadow tree, so the field's computed style never reaches it.
+ * The reading pierces the tree through the browser protocol and asks for the button's computed
+ * style, so it reads the paint a page rule on the field cannot change. It reads no pixels, so the
+ * runner frame's scale does not enter it. The button's outline is `none` until a Tab press lands
+ * focus on it.
+ *
+ * @example
+ * ```ts
+ * await pressKeys('{Tab}{Tab}{Tab}')
+ * (await readPickerOutline(dateField))?.style // 'solid'
+ * ```
+ */
+export async function readPickerOutline(field: Element): Promise<PickerOutline | undefined> {
+	const nodeId = await readProtocolNode(field)
+	const described = await sendProtocol('DOM.describeNode', { nodeId, depth: -1, pierce: true })
+	const backend = isRecord(described)
+		? findProtocolPseudo(described['node'], '-webkit-calendar-picker-indicator')
+		: undefined
+	if (backend === undefined) return undefined
+	await sendProtocol('CSS.enable')
+	const pushed = await sendProtocol('DOM.pushNodesByBackendIdsToFrontend', {
+		backendNodeIds: [backend],
+	})
+	const ids = isRecord(pushed) && Array.isArray(pushed['nodeIds']) ? pushed['nodeIds'] : []
+	const picker = ids[0]
+	if (typeof picker !== 'number') throw new Error('The picker button has no frontend node')
+	const computed = await sendProtocol('CSS.getComputedStyleForNode', { nodeId: picker })
+	const entries =
+		isRecord(computed) && Array.isArray(computed['computedStyle']) ? computed['computedStyle'] : []
+	const values = new Map<string, string>()
+	for (const entry of entries)
+		if (isRecord(entry) && typeof entry['name'] === 'string' && typeof entry['value'] === 'string')
+			values.set(entry['name'], entry['value'])
+	return Object.freeze({
+		style: values.get('outline-style') ?? '',
+		width: values.get('outline-width') ?? '',
+		color: values.get('outline-color') ?? '',
+	})
+}
+
+/**
+ * Reads the focus ring width a scope resolves, in pixels.
+ *
+ * @param scope - The element whose `--bs-focus-ring-width` is read.
+ * @returns The width of the ring in pixels: 4 in Bootstrap's own look and 2 in the One Half pack.
+ *
+ * @remarks
+ * A probe on the body takes the token's text as its margin, so a token in `rem` resolves against the
+ * root font size, and a field, which renders no child, reads as a box does.
+ *
+ * @example
+ * ```ts
+ * readRingWidth(button) // 4
+ * ```
+ */
+export function readRingWidth(scope: Element): number {
+	const probe = document.createElement('span')
+	probe.style.marginLeft = readToken(scope, '--bs-focus-ring-width')
+	document.body.append(probe)
+	try {
+		return readPixels(probe, 'margin-left')
+	} finally {
+		probe.remove()
+	}
+}
+
+/**
+ * Tests whether a resolved `box-shadow` is the ring a scope draws: a shadow of its ring width, in its
+ * ring color.
+ *
+ * @param shadow - The resolved `box-shadow`, such as one `readFocusRing` reads.
+ * @param scope - The element whose ring tokens the shadow must match.
+ * @param inset - Whether the shadow must be inset. Default: `false`.
+ * @returns `true` when the shadow is one spread of the ring width in the ring color.
+ *
+ * @example
+ * ```ts
+ * matchesRingShadow(readStyle(field, 'box-shadow'), field) // true
+ * ```
+ */
+export function matchesRingShadow(shadow: string, scope: Element, inset = false): boolean {
+	const found = /^(.+) 0px 0px 0px ([0-9]+(?:[.][0-9]+)?)px( inset)?$/u.exec(shadow)
+	return (
+		found !== null &&
+		Number(found[2]) === readRingWidth(scope) &&
+		(found[3] !== undefined) === inset &&
+		matchesColor(requireValue(found[1]), readToken(scope, '--bs-focus-ring-color'))
+	)
+}
+
+/**
+ * Collects the readings that draw the browser's own focus outline.
+ *
+ * @param readings - Ring readings taken after a keyboard focus.
+ * @returns Each visible reading whose resolved `outline-style` is `auto`.
+ *
+ * @remarks
+ * The reset floor replaces that outline on every element that matches `:focus-visible`, so no sheet
+ * of the package leaves one. `plantBrowserOutline` plants it as the control a proof of its absence
+ * must be able to fail on.
+ *
+ * @example
+ * ```ts
+ * collectBrowserOutlines(await readShowcaseRings()) // []
+ * ```
+ */
+export function collectBrowserOutlines(readings: readonly RingReading[]): readonly RingReading[] {
+	return Object.freeze(readings.filter((reading) => reading.visible && reading.style === 'auto'))
+}
+
+// The browser's own outline a proof of its absence plants as its control, unlayered so it wins over
+// every layered ring.
+const BROWSER_OUTLINE = '[data-browser-outline] :focus-visible { outline: auto; box-shadow: none; }'
+
+/**
+ * Plants the browser's own focus outline on every focused descendant of a scope, as the control a
+ * proof that the page never draws it must be able to fail on.
+ *
+ * @param scope - The element whose descendants draw the planted outline.
+ * @returns The release operation, which removes the planted outline.
+ *
+ * @example
+ * ```ts
+ * const release = plantBrowserOutline(scope)
+ * collectBrowserOutlines([readFocusRing(button)]) // [the button's reading]
+ * release()
+ * ```
+ */
+export function plantBrowserOutline(scope: Element): () => void {
+	const planted = adoptSheet(BROWSER_OUTLINE)
+	scope.setAttribute('data-browser-outline', '')
+	return () => {
+		scope.removeAttribute('data-browser-outline')
+		planted.release()
+	}
+}
+
+/**
+ * Reads the ring of every element with a negative `tabindex` on the mounted page, the places that
+ * script focuses and Tab never reaches.
+ *
+ * @returns One reading per rendered target outside every inert subtree, in document order.
+ * @throws Thrown when a target does not take focus.
+ *
+ * @remarks
+ * A key press opens the keyboard modality, so each target that script then focuses matches
+ * `:focus-visible` as it would after a keyboard action. The population is collected before the first
+ * focus.
+ *
+ * @example
+ * ```ts
+ * collectBrowserOutlines(await readShowcaseTargets()) // []
+ * ```
+ */
+export async function readShowcaseTargets(): Promise<readonly RingReading[]> {
+	const targets = [...document.querySelectorAll<HTMLElement>('[tabindex^="-"]')].filter(
+		(target) => isRendered(target) && target.closest('[inert]') === null,
+	)
+	const first = document.querySelector<HTMLElement>('button, a[href], input, select, textarea')
+	if (first !== null) first.focus({ preventScroll: true })
+	await pressKeys('{Tab}')
+	const readings: RingReading[] = []
+	for (const target of targets) {
+		target.focus({ preventScroll: true })
+		if (document.activeElement !== target)
+			throw new Error(`The target ${readName(target)} did not take focus`)
+		readings.push(readFocusRing(target))
+	}
+	return Object.freeze(readings)
 }
 
 /**

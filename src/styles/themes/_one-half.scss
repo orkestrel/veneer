@@ -66,6 +66,7 @@ $modes: (
 		'tertiary-bar': 3.12,
 		'fill-on-body': true,
 		'validation': 'fill',
+		'ring': 'primary',
 	),
 	'dark': (
 		'scheme': dark,
@@ -81,6 +82,7 @@ $modes: (
 		'tertiary-bar': 4.09,
 		'fill-on-body': false,
 		'validation': 'emphasis',
+		'ring': 'blue',
 	),
 );
 
@@ -97,11 +99,15 @@ $hues: (
 );
 $neutral: ('light', 'dark');
 
-// Bootstrap 5.3.8 draws the focus ring as the primary at $focus-ring-opacity and a focused field's
-// border as the primary tinted toward white by 50% (`tint-color($component-active-bg, 50%)`), in
-// light and dark alike. The pack applies both to its own primary fill and steps neither.
-$focus-ring-opacity: 0.25;
-$focus-border-tint: 50%;
+// The pack draws one opaque ring of this width on every control but a validated field, which keeps
+// Bootstrap's halo in its state color, and the field's focus border in the ring's color. The ring
+// color reads no opacity: the opacity reaches Bootstrap's `focus-ring-KEY`
+// utilities alone, where Bootstrap's own button ring takes 0.5, and a button's ring reads the button
+// opacity. The ring is the primary fill in light and the scheme's blue in dark, where the primary
+// reads under 3:1 on the tertiary surface.
+$focus-ring-width: 0.125rem;
+$focus-ring-opacity: 0.5;
+$btn-focus-opacity: 1;
 
 $maps: ();
 @each $mode, $rule in $modes {
@@ -283,8 +289,14 @@ $maps: ();
 	$link: step('--bs-link-color', $blue, $away, $text);
 	$link-hover: blend($away, $link, 20%);
 	$primary: map.get($fills, '--bs-primary');
-	$focus: blend(variants.$white, $primary, $focus-border-tint);
-	$ring: color.change($primary, $alpha: $focus-ring-opacity);
+	$ring: $primary;
+	@if require-key($rule, 'ring', 'The #{$mode} mode') == 'blue' {
+		$ring: $blue;
+	}
+	@each $surface in $surfaces {
+		$checked: require-contrast('--bs-focus-ring-color', $ring, $surface, 3);
+	}
+	$focus: $ring;
 	$valid: map.get($fills, '--bs-success');
 	$invalid: map.get($fills, '--bs-danger');
 	@if require-key($rule, 'validation', 'The #{$mode} mode') == 'emphasis' {
@@ -347,6 +359,8 @@ $maps: ();
 				),
 			'--bs-border-color-translucent':
 				color.change($foreground, $alpha: require-key($rule, 'translucent', 'The #{$mode} mode')),
+			'--bs-focus-ring-width': $focus-ring-width,
+			'--bs-focus-ring-opacity': $focus-ring-opacity,
 			'--bs-focus-ring-color': $ring,
 			'--bs-form-valid-color': $valid,
 			'--bs-form-valid-border-color':
@@ -366,7 +380,10 @@ $maps: ();
 			$navbar-opacity,
 			$carousel-opacity,
 			$valid,
-			$invalid
+			$invalid,
+			$btn-focus-opacity,
+			$ring,
+			$ring
 		)
 	);
 	$maps: map.set($maps, $mode, $map);

@@ -32,6 +32,7 @@ import {
 	readPanelReach,
 	recordBlockSizes,
 	resetShowcase,
+	matchesRingShadow,
 } from '../../setupBrowser.js'
 
 // The correspondents in `MAIL_MESSAGES` order, written out rather than derived, without the
@@ -94,9 +95,7 @@ describe('Mail', () => {
 				document.documentElement.setAttribute('data-bs-theme', theme)
 				// The field eases its shadow toward the mode's ring color, so it is read once it settles.
 				await waitForAnimations(document.body)
-				expect
-					.soft(readStyle(field, 'box-shadow'), `${theme}`)
-					.toBe(`${readToken(field, '--bs-focus-ring-color')} 0px 0px 0px 4px`)
+				expect.soft(matchesRingShadow(readStyle(field, 'box-shadow'), field), `${theme}`).toBe(true)
 				expect
 					.soft(
 						matchesColor(

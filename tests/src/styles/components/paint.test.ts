@@ -80,7 +80,7 @@ const NAVBARS = [
 	)
 	.join('')
 // The controls whose focus ring Bootstrap draws and the paint partial re-expresses, in Tab order.
-const NAMES = ['Berth', 'Pier', 'Ready', 'Dock', 'Next', 'Shipping', 'Close']
+const NAMES = ['Berth', 'Pier', 'Ready', 'Dock', 'Next', 'Shipping', 'Close', 'Send', 'Menu']
 const STATES =
 	'<input class="form-control" data-state="control"><select class="form-select" data-state="select"><option>Pier</option></select><input type="checkbox" class="form-check-input" data-state="focus" aria-label="Focus"><input type="checkbox" class="form-check-input" data-state="checked" checked aria-label="Checked"><input type="radio" class="form-check-input" data-state="radio" checked aria-label="Radio"><input type="checkbox" class="form-check-input" data-state="mixed" aria-label="Mixed"><input class="form-control is-invalid" data-state="invalid"><form class="was-validated"><input type="checkbox" class="form-check-input" data-state="valid" checked aria-label="Valid"><input type="checkbox" class="form-check-input" data-state="disabled" checked disabled aria-label="Disabled"></form><input type="range" class="form-range" data-state="range" aria-label="Range"><input type="range" class="form-range" data-state="inert" disabled aria-label="Inert">'
 
@@ -102,6 +102,7 @@ describe('paint components', () => {
 		})
 		const selectors = [
 			'.btn[aria-disabled="true"]:not(.disabled, :disabled), .btn[aria-busy="true"]:not(.disabled, :disabled)',
+			'.btn',
 			...THEME_KEYS.flatMap((key) => [`.btn-${key}`, `.btn-outline-${key}`, `.table-${key}`]),
 			'.btn-link',
 			'.dropdown-menu',
@@ -113,6 +114,8 @@ describe('paint components', () => {
 			'.accordion',
 			'.btn-close',
 			'.nav-link:focus-visible',
+			'.navbar',
+			'.navbar-toggler:focus',
 			'.navbar:not(.navbar-dark, [data-bs-theme="dark"])',
 			'.form-floating > label',
 			'.blockquote-footer, .form-floating > :disabled ~ label, .form-floating > .form-control:disabled ~ label',
@@ -479,7 +482,7 @@ describe('paint components', () => {
 			teardown.add(() => adopted.release())
 		}
 		const fixture = render(
-			'<div class="bg-body text-body p-3"><button type="button" data-start>Start</button><input class="form-control" aria-label="Berth"><select class="form-select" aria-label="Pier"><option>North</option></select><input type="checkbox" class="form-check-input" aria-label="Ready"><ul class="nav"><li class="nav-item"><a class="nav-link" href="#dock">Dock</a></li></ul><ul class="pagination"><li class="page-item"><a class="page-link" href="#next">Next</a></li></ul><div class="accordion"><button type="button" class="accordion-button">Shipping</button></div><button type="button" class="btn-close" aria-label="Close"></button></div>',
+			'<div class="bg-body text-body p-3"><button type="button" data-start>Start</button><input class="form-control" aria-label="Berth"><select class="form-select" aria-label="Pier"><option>North</option></select><input type="checkbox" class="form-check-input" aria-label="Ready"><ul class="nav"><li class="nav-item"><a class="nav-link" href="#dock">Dock</a></li></ul><ul class="pagination"><li class="page-item"><a class="page-link" href="#next">Next</a></li></ul><div class="accordion"><button type="button" class="accordion-button">Shipping</button></div><button type="button" class="btn-close" aria-label="Close"></button><button type="button" class="btn btn-primary">Send</button><nav class="navbar"><button type="button" class="navbar-toggler" aria-label="Menu"><span class="navbar-toggler-icon"></span></button></nav></div>',
 		)
 		teardown.add(() => fixture.remove())
 		const root = requireValue(fixture.firstElementChild)
@@ -518,9 +521,15 @@ describe('paint components', () => {
 			try {
 				return {
 					rows: scopes.map((scope) =>
-						ROWS.map(({ property, token, prefix }, index) => {
+						ROWS.map(({ property, token, prefix, suffix, channels }, index) => {
 							const subject = requireValue(collectOwnedElements(scope, `[data-row="${index}"]`)[0])
-							return readToken(subject, property) === prefix + readToken(scope, token)
+							return (
+								readToken(subject, property) ===
+								prefix +
+									(channels === undefined ? '' : `${readToken(scope, channels)}, `) +
+									readToken(scope, token) +
+									(suffix ?? '')
+							)
 						}),
 					),
 					values: scopes.map((scope) =>
@@ -574,13 +583,25 @@ describe('paint components', () => {
 				requireValue(painted.colors[1]).includes(color),
 			),
 		).toEqual([])
+		// A width token carries no mode sentinel, so its row reads one width in both scopes; the rows
+		// reading above hold it to each scope's own width.
 		expect(
 			requireValue(painted.values[0]).filter(
-				(value, index) => value === requireValue(painted.values[1])[index],
+				(value, index) =>
+					value === requireValue(painted.values[1])[index] &&
+					requireValue(ROWS[index]).token !== '--bs-focus-ring-width',
 			),
 		).toEqual([])
 		expect(painted.inks).toEqual(bootstrapInks)
-		expect(bare.rows.flat().filter(Boolean)).toEqual([])
+		// Bootstrap alone compiles the toggler's width as the token's own default, so its row reads true there.
+		expect(
+			bare.rows.flatMap((row) =>
+				row.filter(
+					(matched, index) =>
+						matched && requireValue(ROWS[index]).token !== '--bs-focus-ring-width',
+				),
+			),
+		).toEqual([])
 		expect(bare.text.flat().filter(Boolean)).toEqual([])
 		expect(bare.labels.flat().filter(Boolean)).toEqual([])
 	})

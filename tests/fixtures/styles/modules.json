@@ -53,6 +53,7 @@
 			"form-floating-label-opacity",
 			"navbar-opacity",
 			"carousel-opacity",
+			"btn-focus-opacity",
 			"roles"
 		],
 		"emits": false
@@ -68,8 +69,9 @@
 			"modes",
 			"hues",
 			"neutral",
+			"focus-ring-width",
 			"focus-ring-opacity",
-			"focus-border-tint",
+			"btn-focus-opacity",
 			"maps"
 		],
 		"emits": true

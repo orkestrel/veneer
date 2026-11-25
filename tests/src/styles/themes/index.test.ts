@@ -7,11 +7,15 @@ import {
 	adoptSheet,
 	buildContrast,
 	matchesColor,
+	pressKeys,
+	readColorContrast,
 	readContrast,
 	readLayerNames,
+	releaseMedia,
 	readStyle,
 	readToken,
 	render,
+	stageMedia,
 } from '@orkestrel/test/browser'
 import { TOKEN_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -24,13 +28,13 @@ import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves } from '../../../setup.js'
 import {
 	collectLiteralTokens,
 	collectTokenMisses,
-	computeTint,
 	readIconColor,
 	readTokens,
 	resolveColor,
 } from '../../../setupBrowser.js'
 import {
 	buildPackBars,
+	THEME_KEYS,
 	flattenRules,
 	readPlacement,
 	readScopes,
@@ -250,40 +254,139 @@ describe('theme packs', () => {
 		code.remove()
 	})
 
-	it("draws the One Half focus ring and focus border by Bootstrap's formula over the pack's primary in light and dark", () => {
+	it("draws the One Half ring 0.125rem wide and opaque in the pack's own blue, with the focus border in that blue, on a field, every button variant, and the navbar toggler, beside the default pack's halo", async () => {
+		// Each control kind is one focusable: the field, a solid and an outline button per theme color, and the toggler.
+		const markup = `<input class="form-control" aria-label="Berth" data-kind="field">${THEME_KEYS.map(
+			(key) =>
+				`<button type="button" class="btn btn-${key}" data-kind="btn-${key}">Go</button><button type="button" class="btn btn-outline-${key}" data-kind="btn-outline-${key}">Go</button>`,
+		).join(
+			'',
+		)}<nav class="navbar"><button type="button" class="navbar-toggler" aria-label="Menu" data-kind="toggler"><span class="navbar-toggler-icon"></span></button></nav>`
+		const kinds = Array.from(markup.matchAll(/data-kind="([^"]+)"/gu), ([, kind]) =>
+			requireValue(kind),
+		)
+		const spread = /^(.+) 0px 0px 0px ([0-9]+)px$/u
+		// Reduced motion drops each shadow transition, so a reading takes the settled ring.
+		teardown.add(() => releaseMedia())
+		await stageMedia({ motion: false })
+		// Each look reads both modes: Bootstrap's own page is the control, and the default pack must read each of its marks.
+		const looks = {
+			alone: [[compiled], ''],
+			default: [[stock, styles, sheet], 'data-vn-theme="default"'],
+			'one-half': [[stock, styles, sheet], 'data-vn-theme="one-half"'],
+		} as const
+		const readings: Record<string, ReadonlyArray<ReadonlyArray<Record<string, string>>>> = {}
+		for (const [look, [texts, scope]] of Object.entries(looks)) {
+			const adopted = texts.map((text) => adoptSheet(text))
+			const fixture = render(
+				['light', 'dark']
+					.map(
+						(mode) =>
+							`<div ${scope} data-bs-theme="${mode}" class="bg-body text-body">${markup}</div>`,
+					)
+					.join(''),
+			)
+			try {
+				// A key press opens the keyboard modality, so each control that script then focuses matches `:focus-visible`.
+				requireValue(fixture.querySelector<HTMLElement>('[data-kind="field"]')).focus()
+				await pressKeys('{Tab}')
+				readings[look] = Array.from(fixture.children).map((root) =>
+					kinds.map((kind) => {
+						const control = requireValue(root.querySelector<HTMLElement>(`[data-kind="${kind}"]`))
+						control.focus()
+						const reading = {
+							kind,
+							shadow: readStyle(control, 'box-shadow'),
+							border: readStyle(control, 'border-color'),
+							ring: readToken(control, '--bs-focus-ring-color'),
+						}
+						control.blur()
+						return reading
+					}),
+				)
+			} finally {
+				fixture.remove()
+				for (const entry of adopted) entry.release()
+			}
+		}
+		const [bootstrapAlone, defaults, halves] = ['alone', 'default', 'one-half'].map((look) =>
+			requireValue(readings[look]),
+		)
+		expect(
+			requireValue(defaults).map((root) => root.map(({ kind, shadow }) => [kind, shadow])),
+		).toEqual(
+			requireValue(bootstrapAlone).map((root) => root.map(({ kind, shadow }) => [kind, shadow])),
+		)
+		expect(
+			requireValue(bootstrapAlone)
+				.flat()
+				.map(({ shadow }) => spread.exec(shadow ?? '')?.[2]),
+			'Bootstrap draws its 0.25rem ring on every control',
+		).toEqual(
+			requireValue(bootstrapAlone)
+				.flat()
+				.map(() => '4'),
+		)
+		expect(requireValue(defaults)[0]?.map(({ kind, border }) => [kind, border])).toEqual(
+			requireValue(bootstrapAlone)[0]?.map(({ kind, border }) => [kind, border]),
+		)
+		for (const [index, mode] of (['light', 'dark'] as const).entries()) {
+			const ringColor = requireValue(FIXTURE[mode]['--bs-focus-ring-color'])
+			for (const { kind, shadow, ring } of requireValue(requireValue(halves)[index])) {
+				const parts = spread.exec(shadow ?? '')
+				expect(parts, `${mode} ${kind}: ${shadow}`).not.toBeNull()
+				expect(parts?.[2], `${mode} ${kind} ring width`).toBe('2')
+				expect(
+					matchesColor(requireValue(parts?.[1]), ringColor),
+					`${mode} ${kind} ring color: ${shadow}`,
+				).toBe(true)
+				expect(ring).toBe(ringColor)
+			}
+			// The focus border is the ring's blue, so border and ring read as one mark.
+			const field = requireValue(requireValue(halves)[index]?.find(({ kind }) => kind === 'field'))
+			expect(matchesColor(requireValue(field.border), ringColor)).toBe(true)
+			expect(FIXTURE[mode]['--vn-form-focus-border']).toBe(ringColor)
+			expect(FIXTURE[mode]['--vn-navbar-toggler-focus-ring']).toBe(ringColor)
+		}
+		// The pack's tokens: a 0.125rem ring whose own color carries no opacity.
 		for (const text of [stock, styles, sheet]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
 		}
+		const roots = render(
+			`<div data-vn-theme="one-half" data-bs-theme="light"></div><div data-vn-theme="one-half" data-bs-theme="dark"></div>`,
+		)
+		teardown.add(() => roots.remove())
+		for (const root of Array.from(roots.children)) {
+			expect(readToken(root, '--bs-focus-ring-width')).toBe('0.125rem')
+			expect(resolveColor(root, '--bs-focus-ring-color')[3]).toBe(1)
+			expect(readToken(root, '--vn-btn-primary-focus-rgb')).toBe(
+				resolveColor(root, '--bs-focus-ring-color').slice(0, 3).join(', '),
+			)
+		}
+	})
+
+	it("keeps One Half's focus-ring-dark helper from drawing a near-black ring", () => {
+		for (const text of [stock, styles, sheet]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		// The second root plants an opaque ring opacity, the control that shows the reading can tell a dark ring.
 		const fixture = render(
-			`<div data-vn-theme="one-half" data-bs-theme="light"><input class="form-control" /><button type="button" class="btn btn-primary">Go</button></div><div data-vn-theme="one-half" data-bs-theme="dark"><input class="form-control" /><button type="button" class="btn btn-primary">Go</button></div>`,
+			`<div data-vn-theme="one-half" data-bs-theme="light" class="bg-body"><a class="focus-ring focus-ring-dark" href="#harbor">Berths</a></div><div data-vn-theme="one-half" data-bs-theme="light" class="bg-body" style="--bs-focus-ring-opacity: 1"><a class="focus-ring focus-ring-dark" href="#harbor">Berths</a></div>`,
 		)
 		teardown.add(() => fixture.remove())
-		for (const root of Array.from(fixture.children)) {
-			// A span resolves each token through the browser, so a hex and an rgba token read alike.
-			const primary = resolveColor(root, '--bs-primary')
-			// Bootstrap's ring is the primary at its quarter focus-ring opacity.
-			expect(resolveColor(root, '--bs-focus-ring-color')).toEqual([
-				primary[0],
-				primary[1],
-				primary[2],
-				0.25,
-			])
-			const border = resolveColor(root, '--vn-form-focus-border')
-			// Bootstrap's focus border is the primary tinted halfway to white.
-			expect(border.slice(0, 3)).toEqual([
-				computeTint(primary[0]),
-				computeTint(primary[1]),
-				computeTint(primary[2]),
-			])
-			// A focused field and a focused button still show a ring.
-			for (const control of Array.from(root.children)) {
-				if (!(control instanceof HTMLElement)) continue
-				control.focus()
-				expect(readStyle(control, 'box-shadow')).not.toBe('none')
-				control.blur()
-			}
-		}
+		const ratios = Array.from(fixture.querySelectorAll<HTMLElement>('a')).map((link) => {
+			link.focus()
+			const shadow = readStyle(link, 'box-shadow')
+			const color = /^(.+) 0px 0px 0px [0-9]+px$/u.exec(shadow)?.[1]
+			expect(color, `the helper paints a ring: ${shadow}`).toBeDefined()
+			const ratio = readColorContrast(link, requireValue(color))
+			link.blur()
+			return ratio
+		})
+		expect(requireValue(ratios[0]), 'the pack opacity paints a half ring').toBeLessThan(4.5)
+		expect(requireValue(ratios[1]), 'an opaque ring reads dark').toBeGreaterThanOrEqual(4.5)
 	})
 
 	it.each([false, true])(

@@ -927,8 +927,17 @@ export function readScopeBounds(rule: CSSRule | null): readonly string[] {
 	return [...bounds, ...readScopeBounds(rule.parentRule)]
 }
 
-/** Names the admission a rule on Bootstrap classes alone takes: a routed token, an ARIA state paint, a reduced-motion stop, or a mark restored under forced colors. */
-export type SheetAdmission = 'token' | 'state' | 'motion' | 'forced'
+/** Names the admission a rule on Bootstrap classes alone takes: a routed token, an ARIA state paint, a reduced-motion stop, a mark restored under forced colors, or the placement of the focus ring the reset floor draws. */
+export type SheetAdmission = 'token' | 'state' | 'motion' | 'forced' | 'focus'
+
+// A `var()` of a ring token: one of Bootstrap's focus ring tokens, or a paint token for focus.
+const RING_TOKEN_PATTERN = /var\(--(?:bs-focus-ring-|vn-(?:[a-z]+-)*focus-)/u
+
+/** Names the two properties a `focus` rule declares: where the ring sits and what color it takes. */
+export const FOCUS_PROPERTIES: readonly string[] = Object.freeze([
+	'outline-offset',
+	'outline-color',
+])
 
 /** Names the CSS system colors in lower case, the case Chromium serializes a system color keyword in. */
 export const SYSTEM_COLORS: readonly string[] = Object.freeze([
@@ -1053,15 +1062,22 @@ export function inferTwin(complex: string): StateTwin | undefined {
  * Infers the D-6 admission of a rule on Bootstrap classes alone.
  * @param selector - The rule's selector list.
  * @param condition - The rule's grouping condition.
- * @returns `motion` under the reduced-motion query, `forced` under the forced-colors query, `state` when every complex selector keys on an ARIA state, and `token` otherwise.
+ * @param layer - The rule's cascade layer. Default: `undefined`.
+ * @returns `motion` under the reduced-motion query, `forced` under the forced-colors query, `focus` in the `reset` layer, `state` when every complex selector keys on an ARIA state, and `token` otherwise.
  * @example
  * ```ts
  * inferAdmission('.btn-primary', 'all') // 'token'
+ * inferAdmission(':where(.dropdown-item):where(:focus-visible)', 'all', 'reset') // 'focus'
  * ```
  */
-export function inferAdmission(selector: string, condition: string): SheetAdmission {
+export function inferAdmission(
+	selector: string,
+	condition: string,
+	layer?: string,
+): SheetAdmission {
 	if (condition.includes('prefers-reduced-motion: reduce')) return 'motion'
 	if (condition.includes('forced-colors: active')) return 'forced'
+	if (layer === 'reset') return 'focus'
 	return extractSelectors(selector).every((complex) => inferTwin(complex) !== undefined)
 		? 'state'
 		: 'token'
@@ -1073,6 +1089,7 @@ export function inferAdmission(selector: string, condition: string): SheetAdmiss
  * @param stock - The parsed Bootstrap sheet, whose classes bound the rules read, whose state rules each `state` rule must repeat, and whose fill and zero outline each `forced` selector must carry.
  * @returns Unique rules in encounter order; a rule repeated under one layer and condition appears once, with the declarations and refusals of every repeat.
  * @remarks A name inside a negation counts as named, so `.btn:not(.chip)` is no redeclaration when `chip` is not a Bootstrap class. A scope's bounds count as part of the selector, so a rule inside `@scope (.chip)` is none either.
+ * A `focus` rule refuses a property other than `FOCUS_PROPERTIES`, a value that names no ring token, a complex selector without `:focus-visible`, and one that names a class of a Bootstrap rule declaring an `outline`.
  * A `motion` rule refuses each value other than `none`, read as the CSSOM serializes `none` for the property. A `state` rule refuses a complex selector that no negation keeps off the state class, and a declaration that no Bootstrap rule declares for the twin. A `forced` rule refuses a property other than `background-color`, `forced-color-adjust`, `opacity`, or `outline`; an `opacity` other than `1`, one beside no `background-color` fill, and one on a complex selector for which Bootstrap declares no opacity below `1`; a fill or an outline that names no `SYSTEM_COLORS` entry at either end of its value; a fill without `forced-color-adjust: none`; and a complex selector for which Bootstrap declares no `FORCED_MARKS` value of a property the rule declares, read as the CSSOM serializes that value. Whether Bootstrap draws the selector's focus as a `box-shadow` stays unread. A `token` rule refuses a value that holds no `var()`.
  * @example
  * ```ts
@@ -1106,6 +1123,15 @@ export function readRedeclarations(
 				: [],
 		),
 	)
+	// The classes of every Bootstrap rule that declares an outline.
+	const outlined = new Set(
+		scanSheetRules(stock).flatMap(({ rule }) =>
+			rule instanceof CSSStyleRule &&
+			readDeclarations(rule.style).some(({ property }) => property === 'outline')
+				? collectSelectorClasses(rule.selectorText)
+				: [],
+		),
+	)
 	const entries = scanSheetRules(sheet).flatMap(({ rule, context, layer }) => {
 		if (!(rule instanceof CSSStyleRule)) return []
 		const selectors = [rule.selectorText, ...readScopeBounds(rule.parentRule)]
@@ -1117,7 +1143,7 @@ export function readRedeclarations(
 		)
 			return []
 		const condition = context || 'all'
-		const admission = inferAdmission(rule.selectorText, condition)
+		const admission = inferAdmission(rule.selectorText, condition, layer)
 		const declarations = readDeclarations(rule.style)
 		const refusals =
 			admission === 'motion'
@@ -1128,75 +1154,96 @@ export function readRedeclarations(
 							? []
 							: [`${property}: ${value} is not none`]
 					})
-				: admission === 'state'
-					? extractSelectors(rule.selectorText).flatMap((complex) => {
-							const { state, twin } = requireValue(inferTwin(complex))
-							const excluded = Array.from(complex.matchAll(NEGATION_PATTERN), ([, list]) =>
-								extractSelectors(list ?? ''),
-							).some((list) => list.includes(`.${state}`))
-							return [
-								...(excluded ? [] : [`${complex} matches .${state}`]),
-								...declarations
-									.filter(({ property, value }) => !declared.has(`${twin} ${property}: ${value}`))
-									.map(({ property, value }) => `${property}: ${value} is not declared by ${twin}`),
-							]
-						})
-					: admission === 'forced'
-						? [
-								...declarations.flatMap(({ property, value }) => {
-									if (property === 'forced-color-adjust') return []
-									if (property === 'opacity')
-										return [
-											...(value === '1' ? [] : [`${property}: ${value} is not 1`]),
-											...(declarations.some((entry) => entry.property === 'background-color')
-												? []
-												: [`${property}: ${value} without a background-color fill`]),
-										]
-									if (!(property in FORCED_MARKS))
-										return [
-											`${property}: ${value} is not background-color, forced-color-adjust, opacity, or outline`,
-										]
-									// Chromium's build sets where a literal outline's color serializes, and a `var()`
-									// shorthand keeps its authored order, so either end may name the color.
-									const tokens = value.trim().split(/\s+/u)
-									const named = [tokens[0], tokens.at(-1)].some((token) =>
-										SYSTEM_COLORS.includes((token ?? '').toLowerCase()),
-									)
-									const adjusted = declarations.some(
-										(entry) => entry.property === 'forced-color-adjust' && entry.value === 'none',
-									)
-									return [
-										...(named ? [] : [`${property}: ${value} names no system color`]),
-										...(property === 'background-color' && !adjusted
-											? [`${property}: ${value} without forced-color-adjust: none`]
-											: []),
-									]
-								}),
-								...extractSelectors(rule.selectorText)
-									.filter(
-										(complex) =>
-											declarations.some((entry) => entry.property === 'opacity') &&
-											!lowered.has(complex),
-									)
-									.map((complex) => `${complex} declares no opacity below 1`),
-								...extractSelectors(rule.selectorText).flatMap((complex) =>
-									Object.entries(FORCED_MARKS)
-										.filter(([property]) =>
-											declarations.some((entry) => entry.property === property),
+				: admission === 'focus'
+					? [
+							...declarations.flatMap(({ property, value }) => [
+								...(FOCUS_PROPERTIES.includes(property)
+									? []
+									: [`${property}: ${value} is not outline-offset or outline-color`]),
+								...(RING_TOKEN_PATTERN.test(value)
+									? []
+									: [`${property}: ${value} names no ring token`]),
+							]),
+							...extractSelectors(rule.selectorText).flatMap((complex) => [
+								...(complex.includes(':focus-visible')
+									? []
+									: [`${complex} names no :focus-visible`]),
+								...(collectSelectorClasses(complex).some((name) => outlined.has(name))
+									? [`${complex} names a class that Bootstrap gives an outline`]
+									: []),
+							]),
+						]
+					: admission === 'state'
+						? extractSelectors(rule.selectorText).flatMap((complex) => {
+								const { state, twin } = requireValue(inferTwin(complex))
+								const excluded = Array.from(complex.matchAll(NEGATION_PATTERN), ([, list]) =>
+									extractSelectors(list ?? ''),
+								).some((list) => list.includes(`.${state}`))
+								return [
+									...(excluded ? [] : [`${complex} matches .${state}`]),
+									...declarations
+										.filter(({ property, value }) => !declared.has(`${twin} ${property}: ${value}`))
+										.map(
+											({ property, value }) => `${property}: ${value} is not declared by ${twin}`,
+										),
+								]
+							})
+						: admission === 'forced'
+							? [
+									...declarations.flatMap(({ property, value }) => {
+										if (property === 'forced-color-adjust') return []
+										if (property === 'opacity')
+											return [
+												...(value === '1' ? [] : [`${property}: ${value} is not 1`]),
+												...(declarations.some((entry) => entry.property === 'background-color')
+													? []
+													: [`${property}: ${value} without a background-color fill`]),
+											]
+										if (!(property in FORCED_MARKS))
+											return [
+												`${property}: ${value} is not background-color, forced-color-adjust, opacity, or outline`,
+											]
+										// Chromium's build sets where a literal outline's color serializes, and a `var()`
+										// shorthand keeps its authored order, so either end may name the color.
+										const tokens = value.trim().split(/\s+/u)
+										const named = [tokens[0], tokens.at(-1)].some((token) =>
+											SYSTEM_COLORS.includes((token ?? '').toLowerCase()),
 										)
-										.filter(([property, mark]) => {
-											const reference = document.createElement('div').style
-											reference.setProperty(property, mark)
-											return !declared.has(
-												`${complex} ${property}: ${reference.getPropertyValue(property)}`,
+										const adjusted = declarations.some(
+											(entry) => entry.property === 'forced-color-adjust' && entry.value === 'none',
+										)
+										return [
+											...(named ? [] : [`${property}: ${value} names no system color`]),
+											...(property === 'background-color' && !adjusted
+												? [`${property}: ${value} without forced-color-adjust: none`]
+												: []),
+										]
+									}),
+									...extractSelectors(rule.selectorText)
+										.filter(
+											(complex) =>
+												declarations.some((entry) => entry.property === 'opacity') &&
+												!lowered.has(complex),
+										)
+										.map((complex) => `${complex} declares no opacity below 1`),
+									...extractSelectors(rule.selectorText).flatMap((complex) =>
+										Object.entries(FORCED_MARKS)
+											.filter(([property]) =>
+												declarations.some((entry) => entry.property === property),
 											)
-										})
-										.map(([property, mark]) => `${complex} declares no ${property}: ${mark}`),
-								),
-							]
-						: declarations
-								.filter(({ value }) => !value.includes('var('))
-								.map(({ property, value }) => `${property}: ${value} holds no var()`)
+											.filter(([property, mark]) => {
+												const reference = document.createElement('div').style
+												reference.setProperty(property, mark)
+												return !declared.has(
+													`${complex} ${property}: ${reference.getPropertyValue(property)}`,
+												)
+											})
+											.map(([property, mark]) => `${complex} declares no ${property}: ${mark}`),
+									),
+								]
+							: declarations
+									.filter(({ value }) => !value.includes('var('))
+									.map(({ property, value }) => `${property}: ${value} holds no var()`)
 		return [{ selector: rule.selectorText, layer, condition, admission, declarations, refusals }]
 	})
 	const keys = [
@@ -1239,12 +1286,16 @@ export interface PaintRow {
 	readonly token: string
 	/** Carries the text the resolved property holds before the token's value. */
 	readonly prefix: string
+	/** Carries the text the resolved property holds after the token's value. Default: the empty text. */
+	readonly suffix?: string
+	/** Carries the token whose value, then a comma, the resolved property holds between the prefix and the token's value. Default: none. */
+	readonly channels?: string
 }
 
 /**
  * Builds the component custom properties the paint partial re-expresses, each with the root token it reads.
  * @returns One row per variant property of every theme-color key, then one per shared component property.
- * @remarks A focus shadow reads the focus ring token after Bootstrap's spread; every other row reads its token alone.
+ * @remarks A focus shadow reads the focus ring token after Bootstrap's spread; the button's focus shadow reads its variant's channels, then the button ring's opacity inside `rgba()`; every other row reads its token alone.
  * @example
  * ```ts
  * buildPaintRows().find(({ property }) => property === '--bs-btn-hover-bg')?.token
@@ -1252,7 +1303,7 @@ export interface PaintRow {
  * ```
  */
 export function buildPaintRows(): readonly PaintRow[] {
-	const { accordion, btn, dropdown, list, nav, pagination, progress, table } =
+	const { accordion, btn, dropdown, list, nav, navbar, pagination, progress, table } =
 		CLASS_NAMES.bootstrap.components
 	const ring = '0 0 0 0.25rem '
 	const rows: PaintRow[] = []
@@ -1276,7 +1327,7 @@ export function buildPaintRows(): readonly PaintRow[] {
 			[outline, '--bs-btn-border-color', ink],
 			[outline, '--bs-btn-hover-bg', fill],
 			[outline, '--bs-btn-hover-border-color', fill],
-			[outline, '--bs-btn-focus-shadow-rgb', `${fill}-rgb`],
+			[outline, '--bs-btn-focus-shadow-rgb', `--vn-btn-outline-${key}-focus-rgb`],
 			[outline, '--bs-btn-active-bg', fill],
 			[outline, '--bs-btn-active-border-color', fill],
 			[outline, '--bs-btn-disabled-color', ink],
@@ -1310,8 +1361,17 @@ export function buildPaintRows(): readonly PaintRow[] {
 		[progress.stacked, '--bs-progress-bar-bg', '--bs-primary', ''],
 		[accordion.base, '--bs-accordion-btn-focus-box-shadow', '--bs-focus-ring-color', ring],
 		[btn.close.base, '--bs-btn-close-focus-shadow', '--bs-focus-ring-color', ring],
+		[navbar.base, '--bs-navbar-toggler-focus-width', '--bs-focus-ring-width', ''],
 	] as const)
 		rows.push({ subject, property, token, prefix })
+	rows.push({
+		subject: `${btn.base} btn-primary`,
+		property: '--bs-btn-focus-box-shadow',
+		token: '--vn-btn-focus-opacity',
+		prefix: '0 0 0 0.25rem rgba(',
+		suffix: ')',
+		channels: '--vn-btn-primary-focus-rgb',
+	})
 	return rows
 }
 
@@ -1406,6 +1466,9 @@ export function buildPackBars(): readonly BarRow[] {
 		)
 	}
 	groups.push(
+		[both, '--bs-focus-ring-color', text, 3],
+		[both, '--vn-form-focus-border', text, 3],
+		[both, '--vn-navbar-toggler-focus-ring', text, 3],
 		[both, '--bs-body-color', neutral, 4.5],
 		[both, '--bs-emphasis-color', neutral, 4.5],
 		[both, '--bs-secondary-color', text, 4.5],

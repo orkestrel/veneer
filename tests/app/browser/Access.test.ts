@@ -1,13 +1,11 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	isReachable,
-	matchesColor,
 	pressKeys,
 	readContrast,
 	readPerception,
 	readStyle,
 	readText,
-	readToken,
 	traverseAccessible,
 	waitForAnimations,
 } from '@orkestrel/test/browser'
@@ -23,6 +21,7 @@ import {
 	readPaneNames,
 	recordAttribute,
 	recordFrameStep,
+	matchesRingShadow,
 } from '../../setupBrowser.js'
 
 describe('Access', () => {
@@ -378,14 +377,8 @@ describe('Access', () => {
 			await waitForAnimations(password)
 			const ring = readFocusRing(password)
 			expect(ring.style).toBe('none')
-			expect(ring.shadow).toMatch(/ 0px 0px 0px 4px$/)
-			// The field takes Bootstrap's translucent focus ring, a quarter of the primary.
-			expect(
-				matchesColor(
-					ring.shadow.slice(0, ring.shadow.indexOf(')') + 1),
-					readToken(password, '--bs-focus-ring-color'),
-				),
-			).toBe(true)
+			// The field takes the pack's focus ring: the ring width in the ring color.
+			expect(matchesRingShadow(ring.shadow, password)).toBe(true)
 			expect(collectHeavyRings([ring])).toEqual([])
 			// Control: the Show button beside it keeps Bootstrap's own button shadow.
 			await pressKeys('{Tab}')

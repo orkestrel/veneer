@@ -213,6 +213,7 @@ import {
 	visitPackScreen,
 	waitForPaint,
 	writePreferenceFixture,
+	matchesRingShadow,
 } from '../../setupBrowser.js'
 import { DRAG_EDGES, readSortMark } from '../../setupStyles.js'
 
@@ -3200,9 +3201,7 @@ describe('showcase journeys', () => {
 			const field = requireValue(recipient.parentElement)
 			await waitForAnimations(document.body)
 			expect(readStyle(recipient, 'outline-style')).toBe('none')
-			expect(readStyle(field, 'box-shadow')).toBe(
-				`${readToken(field, '--bs-focus-ring-color')} 0px 0px 0px 4px`,
-			)
+			expect(matchesRingShadow(readStyle(field, 'box-shadow'), field)).toBe(true)
 			await placeShowcaseCapture(
 				PORTFOLIO,
 				'mail-compose-focus',

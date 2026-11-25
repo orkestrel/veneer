@@ -761,6 +761,93 @@ describe('theme pack instruments', () => {
 		expect(readScopes(empty.sheet)).toEqual([])
 	})
 
+	it('derives the focus admission in the reset layer and refuses, each alone, another property, a value that names no ring token, a selector with no :focus-visible, and a class that Bootstrap gives an outline, beside a rule that meets it and the same rule in another layer', () => {
+		const stock = new CSSStyleSheet()
+		stock.replaceSync(
+			'.dropdown-item:focus-visible { color: var(--bs-dropdown-link-hover-color) } .btn:focus-visible { outline: 0; box-shadow: var(--bs-btn-focus-box-shadow) } .dropdown-item.active { color: var(--bs-dropdown-link-active-color) } .list-group-item { color: var(--bs-list-group-color) } .modal { outline: 0 }',
+		)
+		const rules = [
+			'@layer reset { :where(.dropdown-item):where(:focus-visible) { outline-offset: calc(var(--bs-focus-ring-width) * -1) } }',
+			'@layer reset { :where(.dropdown-item):where(.active:focus-visible) { outline-color: color-mix(in srgb, var(--bs-white) calc(var(--vn-btn-focus-opacity) * 100%), transparent) } }',
+			'@layer reset { :where(.dropdown-item):where(:focus-visible) { outline-color: var(--bs-black) } }',
+			'@layer reset { :where(.dropdown-item) { outline-color: var(--bs-focus-ring-color) } }',
+			'@layer reset { :where(.modal):where(:focus-visible) { outline-offset: calc(var(--bs-focus-ring-width) * -1) } }',
+			'@layer reset { :where(.dropdown-item):where(.active:focus-visible) { outline-color: color-mix(in srgb, currentcolor 50%, transparent) } }',
+			'@layer reset { :where(.list-group-item):where(:focus-visible) { outline-offset: calc(var(--bs-focus-ring-width) * -1); color: var(--bs-body-color) } }',
+			'@layer reset { :where(.btn):where(:focus-visible) { outline-offset: calc(var(--bs-focus-ring-width) * -1) } }',
+			'@layer components { :where(.dropdown-item):where(:focus-visible) { outline-offset: calc(var(--bs-focus-ring-width) * -1) } }',
+		]
+		expect(
+			rules.map((rule) => {
+				const sheet = new CSSStyleSheet()
+				sheet.replaceSync(rule)
+				return readRedeclarations(sheet, stock).map(({ layer, admission, refusals }) => ({
+					layer,
+					admission,
+					refusals,
+				}))
+			}),
+		).toEqual([
+			[{ layer: 'reset', admission: 'focus', refusals: [] }],
+			[{ layer: 'reset', admission: 'focus', refusals: [] }],
+			[
+				{
+					layer: 'reset',
+					admission: 'focus',
+					refusals: ['outline-color: var(--bs-black) names no ring token'],
+				},
+			],
+			[
+				{
+					layer: 'reset',
+					admission: 'focus',
+					refusals: [':where(.dropdown-item) names no :focus-visible'],
+				},
+			],
+			[
+				{
+					layer: 'reset',
+					admission: 'focus',
+					refusals: [
+						':where(.modal):where(:focus-visible) names a class that Bootstrap gives an outline',
+					],
+				},
+			],
+			[
+				{
+					layer: 'reset',
+					admission: 'focus',
+					refusals: [
+						'outline-color: color-mix(in srgb, currentcolor, transparent) names no ring token',
+					],
+				},
+			],
+			[
+				{
+					layer: 'reset',
+					admission: 'focus',
+					refusals: [
+						'color: var(--bs-body-color) is not outline-offset or outline-color',
+						'color: var(--bs-body-color) names no ring token',
+					],
+				},
+			],
+			[
+				{
+					layer: 'reset',
+					admission: 'focus',
+					refusals: [
+						':where(.btn):where(:focus-visible) names a class that Bootstrap gives an outline',
+					],
+				},
+			],
+			[{ layer: 'components', admission: 'token', refusals: [] }],
+		])
+		expect(inferAdmission(':where(.btn)', 'all', 'reset')).toBe('focus')
+		expect(inferAdmission(':where(.btn)', 'all', 'components')).toBe('token')
+		expect(inferAdmission(':where(.btn)', '@media (forced-colors: active)', 'reset')).toBe('forced')
+	})
+
 	it('builds one paint row per re-expressed component property, each a property Bootstrap declares on its subject, beside a planted property', () => {
 		const rows = buildPaintRows()
 		expect(THEME_KEYS).toEqual([
@@ -787,6 +874,21 @@ describe('theme pack instruments', () => {
 				.map(([, name]) => name)
 				.sort(),
 		)
+		// The button's ring reads its variant's channels, then the button ring's opacity, inside rgba().
+		expect(rows).toContainEqual({
+			subject: 'btn btn-primary',
+			property: '--bs-btn-focus-box-shadow',
+			token: '--vn-btn-focus-opacity',
+			prefix: '0 0 0 0.25rem rgba(',
+			suffix: ')',
+			channels: '--vn-btn-primary-focus-rgb',
+		})
+		expect(rows).toContainEqual({
+			subject: 'btn btn-outline-dark',
+			property: '--bs-btn-focus-shadow-rgb',
+			token: '--vn-btn-outline-dark-focus-rgb',
+			prefix: '',
+		})
 		expect(rows).toContainEqual({
 			subject: 'pagination',
 			property: '--bs-pagination-focus-box-shadow',
@@ -822,6 +924,21 @@ describe('theme pack instruments', () => {
 			),
 		).toEqual([])
 		expect(tokens.has('--bs-emphasis-color-rgb')).toBe(true)
+		// The ring, the field's focus border, and the toggler's ring read 3:1 on the three text surfaces.
+		for (const foreground of [
+			'--bs-focus-ring-color',
+			'--vn-form-focus-border',
+			'--vn-navbar-toggler-focus-ring',
+		])
+			expect(
+				['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg'].map((background) =>
+					rows.find((row) => row.foreground === foreground && row.background === background),
+				),
+			).toEqual(
+				['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg'].map((background) =>
+					buildSolidBar(['light', 'dark'], foreground, background, 3),
+				),
+			)
 		expect(rows.filter(({ modes }) => modes.length === 1)).toEqual([
 			buildSolidBar(['light'], '--bs-primary', '--bs-body-bg', 4.5),
 			buildSolidBar(['light'], '--bs-secondary', '--bs-body-bg', 4.5),
@@ -864,11 +981,9 @@ describe('theme pack instruments', () => {
 		expect(rows).not.toContainEqual(
 			expect.objectContaining({ foreground: '--bs-info', background: '--bs-body-bg' }),
 		)
-		// The focus border follows Bootstrap's own tint of the primary, so it carries no bar.
-		expect(rows).not.toContainEqual(
-			expect.objectContaining({ foreground: '--vn-form-focus-border' }),
-		)
-		expect(rows).toHaveLength(146)
+		// The focus border is the ring's color, so it carries the ring's bar on the three text surfaces.
+		expect(rows.filter(({ foreground }) => foreground === '--vn-form-focus-border')).toHaveLength(3)
+		expect(rows).toHaveLength(155)
 		// The navbar ink at the styles sheet's root default is the color Bootstrap alone paints a navbar
 		// link with, beside an opaque control. Each reading mounts its own nodes.
 		const adopted = adoptSheet(bootstrap)

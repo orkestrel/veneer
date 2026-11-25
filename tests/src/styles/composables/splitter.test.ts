@@ -21,16 +21,20 @@ import {
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { CONTRAST_LOOKS, renderSplitterLook } from '../../../setupBrowser.js'
+import {
+	CONTRAST_LOOKS,
+	matchesRingShadow,
+	readRingWidth,
+	renderSplitterLook,
+} from '../../../setupBrowser.js'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
-// The grip is two rem long and three border widths thick; its ring is Bootstrap's four-pixel shadow.
+// The grip is two rem long and three border widths thick; its ring is a shadow of the pack's ring width.
 const GRIP = 32
 const THICK = 3
-const RING = 4
 
 describe('splitter composables', () => {
 	it('places interaction chrome in composables and scopes every selector to the splitter host', () => {
@@ -171,17 +175,18 @@ describe('splitter composables', () => {
 				// Bootstrap's ring, a shadow of the ring width in the ring color, haloes the grip pill.
 				expect(readStyle(separator, 'outline-style', '::after'), `${label}`).toBe('none')
 				const ring = readToken(separator, '--bs-focus-ring-color')
-				expect(readStyle(separator, 'box-shadow', '::after'), `${label}`).toBe(
-					`${ring} 0px 0px 0px ${String(RING)}px`,
-				)
+				expect(
+					matchesRingShadow(readStyle(separator, 'box-shadow', '::after'), separator),
+					`${label}`,
+				).toBe(true)
 				expect(readStyle(separator, 'border-top-left-radius', '::after'), `${label}`).not.toBe(
 					'0px',
 				)
-				// Every look, One Half included, draws Bootstrap's translucent ring, which reads under 3:1.
-				expect(readColorContrast(separator, ring) >= 3, `${label}`).toBe(false)
+				// Bootstrap's own look draws its translucent ring, which reads under 3:1, and One Half draws its opaque ring at 3:1.
+				expect(readColorContrast(separator, ring) >= 3, `${label}`).toBe(look.pack)
 				// The ring's outer edge lies inside the separator on both axes.
 				const box = separator.getBoundingClientRect()
-				const reach = RING * 2
+				const reach = readRingWidth(separator) * 2
 				expect(vertical ? box.width : box.height, `${label}`).toBeGreaterThan(GRIP + reach)
 				expect(vertical ? box.height : box.width, `${label}`).toBeGreaterThan(THICK + reach)
 				// The resting colors stay on the grip while it holds the ring.
@@ -220,9 +225,10 @@ describe('splitter composables', () => {
 					expect(document.activeElement, `${label}`).toBe(separator)
 					expect(separator.matches(':focus-visible'), `${label}`).toBe(true)
 					expect(readStyle(separator, 'visibility', '::after'), `${label}`).toBe('visible')
-					expect(readStyle(separator, 'box-shadow', '::after'), `${label}`).toBe(
-						`${readToken(separator, '--bs-focus-ring-color')} 0px 0px 0px ${String(RING)}px`,
-					)
+					expect(
+						matchesRingShadow(readStyle(separator, 'box-shadow', '::after'), separator),
+						`${label}`,
+					).toBe(true)
 					// The grip sits half a rem inside the pane's leading edge, so the ring clears the edge.
 					const side = vertical ? 'top' : direction === 'rtl' ? 'right' : 'left'
 					expect(readStyle(separator, side, '::after'), `${label}`).toBe('8px')

@@ -1152,30 +1152,57 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 					rgb: '--vn-btn-dark-focus-rgb' as const,
 				} as const),
 			} as const),
+			focus: /* @__PURE__ */ Object.freeze({
+				opacity: '--vn-btn-focus-opacity' as const,
+			} as const),
 			outline: /* @__PURE__ */ Object.freeze({
 				primary: /* @__PURE__ */ Object.freeze({
 					ink: '--vn-btn-outline-primary-ink' as const,
+					focus: /* @__PURE__ */ Object.freeze({
+						rgb: '--vn-btn-outline-primary-focus-rgb' as const,
+					} as const),
 				} as const),
 				secondary: /* @__PURE__ */ Object.freeze({
 					ink: '--vn-btn-outline-secondary-ink' as const,
+					focus: /* @__PURE__ */ Object.freeze({
+						rgb: '--vn-btn-outline-secondary-focus-rgb' as const,
+					} as const),
 				} as const),
 				success: /* @__PURE__ */ Object.freeze({
 					ink: '--vn-btn-outline-success-ink' as const,
+					focus: /* @__PURE__ */ Object.freeze({
+						rgb: '--vn-btn-outline-success-focus-rgb' as const,
+					} as const),
 				} as const),
 				info: /* @__PURE__ */ Object.freeze({
 					ink: '--vn-btn-outline-info-ink' as const,
+					focus: /* @__PURE__ */ Object.freeze({
+						rgb: '--vn-btn-outline-info-focus-rgb' as const,
+					} as const),
 				} as const),
 				warning: /* @__PURE__ */ Object.freeze({
 					ink: '--vn-btn-outline-warning-ink' as const,
+					focus: /* @__PURE__ */ Object.freeze({
+						rgb: '--vn-btn-outline-warning-focus-rgb' as const,
+					} as const),
 				} as const),
 				danger: /* @__PURE__ */ Object.freeze({
 					ink: '--vn-btn-outline-danger-ink' as const,
+					focus: /* @__PURE__ */ Object.freeze({
+						rgb: '--vn-btn-outline-danger-focus-rgb' as const,
+					} as const),
 				} as const),
 				light: /* @__PURE__ */ Object.freeze({
 					ink: '--vn-btn-outline-light-ink' as const,
+					focus: /* @__PURE__ */ Object.freeze({
+						rgb: '--vn-btn-outline-light-focus-rgb' as const,
+					} as const),
 				} as const),
 				dark: /* @__PURE__ */ Object.freeze({
 					ink: '--vn-btn-outline-dark-ink' as const,
+					focus: /* @__PURE__ */ Object.freeze({
+						rgb: '--vn-btn-outline-dark-focus-rgb' as const,
+					} as const),
 				} as const),
 			} as const),
 		} as const),
@@ -1215,6 +1242,11 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 		} as const),
 		navbar: /* @__PURE__ */ Object.freeze({
 			opacity: '--vn-navbar-opacity' as const,
+			toggler: /* @__PURE__ */ Object.freeze({
+				focus: /* @__PURE__ */ Object.freeze({
+					ring: '--vn-navbar-toggler-focus-ring' as const,
+				} as const),
+			} as const),
 		} as const),
 		carousel: /* @__PURE__ */ Object.freeze({
 			opacity: '--vn-carousel-opacity' as const,

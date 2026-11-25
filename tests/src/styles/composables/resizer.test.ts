@@ -18,7 +18,7 @@ import {
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { CONTRAST_LOOKS, renderResizerLook } from '../../../setupBrowser.js'
+import { CONTRAST_LOOKS, matchesRingShadow, renderResizerLook } from '../../../setupBrowser.js'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
@@ -119,12 +119,13 @@ describe('resizer composables', () => {
 			// Bootstrap's ring, a shadow of the ring width in the ring color, haloes the divider as a pill.
 			expect(readStyle(separator, 'outline-style', '::after'), `${label}`).toBe('none')
 			const ring = readToken(separator, '--bs-focus-ring-color')
-			expect(readStyle(separator, 'box-shadow', '::after'), `${label}`).toBe(
-				`${ring} 0px 0px 0px 4px`,
-			)
+			expect(
+				matchesRingShadow(readStyle(separator, 'box-shadow', '::after'), separator),
+				`${label}`,
+			).toBe(true)
 			expect(readStyle(separator, 'border-top-left-radius', '::after'), `${label}`).toBe('800px')
-			// Every look, One Half included, draws Bootstrap's translucent ring, which reads under 3:1.
-			expect(readColorContrast(separator, ring) >= 3, `${label}`).toBe(false)
+			// Bootstrap's own look draws its translucent ring, which reads under 3:1, and One Half draws its opaque ring at 3:1.
+			expect(readColorContrast(separator, ring) >= 3, `${label}`).toBe(look.pack)
 		}
 	})
 

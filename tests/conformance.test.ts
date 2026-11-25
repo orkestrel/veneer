@@ -1059,7 +1059,7 @@ describe('styles paint tokens', () => {
 		const styles = compileEntry("@use 'src/styles/tokens'; @use 'src/styles/defaults';")
 		expect(styles.startsWith(LAYER_STATEMENT)).toBe(true)
 		expect([...styles.matchAll(/:where\(:root\)/gu)]).toHaveLength(1)
-		expect([...styles.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(103)
+		expect([...styles.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(113)
 		const themes = compileEntry("@use 'src/styles/themes';")
 		expect(themes.startsWith(LAYER_STATEMENT)).toBe(true)
 		expect(themes).not.toContain(':where(:root)')

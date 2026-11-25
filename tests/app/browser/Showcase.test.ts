@@ -88,9 +88,15 @@ import {
 	readMarkContrast,
 	readOpacityChain,
 	readShowcaseRings,
+	readShowcaseTargets,
 	collectBareFocus,
+	collectBrowserOutlines,
+	collectDarkRings,
 	collectHeavyRings,
+	matchesRingShadow,
+	plantBrowserOutline,
 	plantHeavyRing,
+	readRingWidth,
 	openContents,
 	openGoTo,
 	clickContents,
@@ -2344,7 +2350,7 @@ describe('Showcase', () => {
 		}
 	}, 300_000)
 
-	it("shows Bootstrap's own focus, never the heavy solid ring, on every control Tab reaches on the Overview, every example, and every page in light, dark, and One Half, beside a planted heavy ring", async () => {
+	it("shows each pack's own focus, never the browser's outline or the heavy solid ring, on every control Tab reaches and every target script focuses on the Overview, every example, and every page in light, dark, and One Half, beside a planted browser outline and a planted heavy ring", async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const showcase = new Showcase(document)
 		try {
@@ -2370,10 +2376,20 @@ describe('Showcase', () => {
 							COMPONENT_WAIT,
 						)
 						const readings = await readShowcaseRings()
+						const targets = await readShowcaseTargets()
 						expect(readings.length, `${look} ${destination.id}`).toBeGreaterThan(5)
-						counts.push(readings.length)
+						expect(targets.length, `${look} ${destination.id} targets`).toBeGreaterThan(0)
+						counts.push(readings.length + targets.length)
 						failures.push(
-							...[...collectBareFocus(readings), ...collectHeavyRings(readings)].map(
+							...[
+								...collectBareFocus(readings),
+								...collectHeavyRings(readings),
+								...collectBrowserOutlines(readings),
+								...targets.filter(({ visible }) => !visible),
+								...collectHeavyRings(targets),
+								...collectBrowserOutlines(targets),
+								...(packed ? collectDarkRings([...readings, ...targets]) : []),
+							].map(
 								({ name, label, style, width, shadow }) =>
 									`${look} ${destination.id} ${name} "${label}" ${style} ${String(width)} ${shadow}`,
 							),
@@ -2392,9 +2408,35 @@ describe('Showcase', () => {
 							`${look}`,
 						).toEqual(['Planted'])
 						expect(collectBareFocus(readings), `${look}`).toEqual([])
+						expect(collectBrowserOutlines(readings), `${look}`).toEqual([])
 					} finally {
 						release()
 						scope.remove()
+					}
+					// Control: a second planted button under a planted browser outline is the collector's only finding.
+					const outlined = document.body.appendChild(document.createElement('div'))
+					const second = outlined.appendChild(document.createElement('button'))
+					second.className = 'btn btn-primary'
+					second.textContent = 'Planted outline'
+					const releaseOutline = plantBrowserOutline(outlined)
+					try {
+						const readings = await readShowcaseRings()
+						expect(
+							collectBrowserOutlines(readings).map(({ label }) => label),
+							`${look}`,
+						).toEqual(['Planted outline'])
+						expect(collectBareFocus(readings), `${look}`).toEqual([])
+					} finally {
+						releaseOutline()
+						outlined.remove()
+					}
+					// Control: under a planted browser outline every target draws it.
+					const releaseTargets = plantBrowserOutline(document.body)
+					try {
+						const targets = await readShowcaseTargets()
+						expect(collectBrowserOutlines(targets), `${look}`).toEqual(targets)
+					} finally {
+						releaseTargets()
 					}
 				}
 				await applyPack(false)
@@ -2414,6 +2456,73 @@ describe('Showcase', () => {
 			await page.viewport(original.width, original.height)
 		}
 	}, 600_000)
+
+	it('draws no browser outline, no heavy solid ring, and no near-black ring on every control Tab reaches and every target script focuses on every reference page in One Half light and dark, beside a planted browser outline', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(1280, 800)
+			showcase.start()
+			await showcase.ready
+			const failures: string[] = []
+			const counts: number[] = []
+			for (const theme of THEMES) {
+				await applyTheme(theme.value)
+				await applyPack(true)
+				for (const section of SECTIONS) {
+					location.hash = `#${section.id}`
+					await waitForCondition(
+						`${section.title} arrives`,
+						() => document.title === `${section.title} · ${TITLE}`,
+						COMPONENT_WAIT,
+					)
+					// A specimen may show a Bootstrap class that draws no focus, such as a plaintext field, so the
+					// pass reads no bare focus.
+					const controls = await readShowcaseRings()
+					const targets = await readShowcaseTargets()
+					expect(controls.length, `${theme.value} ${section.id}`).toBeGreaterThan(5)
+					expect(targets.length, `${theme.value} ${section.id} targets`).toBeGreaterThan(0)
+					const readings = [...controls, ...targets]
+					counts.push(readings.length)
+					failures.push(
+						...[
+							...readings.filter(({ visible }) => !visible),
+							...collectHeavyRings(readings),
+							...collectBrowserOutlines(readings),
+							...collectDarkRings(readings),
+						].map(
+							({ name, label, visible, style, color, shadow }) =>
+								`${theme.value} ${section.id} ${name} "${label}" ${String(visible)} ${style} ${color} ${shadow}`,
+						),
+					)
+				}
+				// Control: under a planted browser outline the last page's controls and every target draw it.
+				const release = plantBrowserOutline(document.body)
+				try {
+					const controls = await readShowcaseRings()
+					const targets = await readShowcaseTargets()
+					expect(collectBrowserOutlines(controls).length, `${theme.value}`).toBeGreaterThan(5)
+					expect(collectBrowserOutlines(targets), `${theme.value}`).toEqual(targets)
+				} finally {
+					release()
+				}
+			}
+			console.info(
+				'Reference ring sweep',
+				JSON.stringify({
+					sections: SECTIONS.length,
+					reached: counts.reduce((total, count) => total + count, 0),
+					failures: failures.length,
+				}),
+			)
+			expect(failures).toEqual([])
+		} finally {
+			await parkPointer()
+			showcase.destroy()
+			localStorage.removeItem(PACK_STORAGE)
+			await page.viewport(original.width, original.height)
+		}
+	}, 300_000)
 
 	it("draws Bootstrap's focus ring around the focused Contents result pill and inside the tree row in light, dark, and One Half at 1280 and 390 px", async () => {
 		const original = { width: innerWidth, height: innerHeight }
@@ -2457,26 +2566,19 @@ describe('Showcase', () => {
 						const scroller = requireValue(result.closest('.offcanvas-body'))
 						const clip = scroller.getBoundingClientRect().left + scroller.clientLeft
 						const pill = result.getBoundingClientRect()
+						const reach = readRingWidth(result)
 						expect(
-							[pill.left - 4 >= clip, pill.right + 4 <= clip + scroller.clientWidth],
+							[pill.left - reach >= clip, pill.right + reach <= clip + scroller.clientWidth],
 							`${label}`,
 						).toEqual([true, true])
-						for (const [control, ring, shadow] of [
-							[result, linked, / 0px 0px 0px 4px$/],
-							[group, readFocusRing(group), / 0px 0px 0px 4px inset$/],
+						for (const [control, ring, inset] of [
+							[result, linked, false],
+							[group, readFocusRing(group), true],
 						] as const) {
 							expect(ring.visible, `${label}`).toBe(true)
-							// Bootstrap's 0.25rem translucent ring, around the pill and inside the group row, with
-							// no outline beside it.
+							// The pack's ring, around the pill and inside the group row, with no outline beside it.
 							expect(ring.style, `${label}`).toBe('none')
-							expect(ring.shadow, `${label}`).toMatch(shadow)
-							expect(
-								matchesColor(
-									ring.shadow.slice(0, ring.shadow.indexOf(')') + 1),
-									readToken(control, '--bs-focus-ring-color'),
-								),
-								`${label}`,
-							).toBe(true)
+							expect(matchesRingShadow(ring.shadow, control, inset), `${label}`).toBe(true)
 							expect(collectHeavyRings([ring]), `${label}`).toEqual([])
 						}
 						await clickAccessible('button', 'Clear')

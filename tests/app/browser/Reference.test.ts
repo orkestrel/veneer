@@ -110,6 +110,7 @@ import {
 	readTreeLines,
 	releaseNativeDrag,
 	resolveSpecimen,
+	matchesRingShadow,
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
@@ -2952,9 +2953,7 @@ describe('reference foundations', () => {
 		expect(document.activeElement).toBe(first)
 		// The focused field draws Bootstrap's ring, no outline, and keeps its invalid border.
 		expect(readStyle(first, 'outline-style')).toBe('none')
-		expect(readStyle(first, 'box-shadow')).toBe(
-			`${readToken(first, '--bs-focus-ring-color')} 0px 0px 0px 4px`,
-		)
+		expect(matchesRingShadow(readStyle(first, 'box-shadow'), first)).toBe(true)
 		// Control: a field given a valid value leaves the marked set.
 		await typeAccessible('Port name (required)', 'Gdańsk')
 		expect(collectMarkedInvalid(fields, invalid)).toStrictEqual(fields.slice(1))

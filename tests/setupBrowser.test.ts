@@ -18,6 +18,7 @@ import type { CapturePlacement, CaptureSourceOptions } from './setupBrowser.js'
 import derived from './fixtures/styles/one-half.json'
 import bootstrap from '../dist/src/bootstrap/index.css?raw'
 import styles from '../dist/src/styles/index.css?raw'
+import themes from '../dist/src/styles/themes/index.css?raw'
 import {
 	DOCUMENT_SEEDS,
 	EXAMPLE_SECTIONS,
@@ -160,6 +161,7 @@ import {
 	readShotPixel,
 	readStates,
 	readStyle,
+	readToken,
 	releaseMedia,
 	releasePane,
 	removeDatabase,
@@ -1628,6 +1630,9 @@ import {
 	collectBoundaryBoxes,
 	collectContrastSubjects,
 	collectDisabledSubjects,
+	collectBrowserOutlines,
+	collectDarkRings,
+	countDarkPixels,
 	collectHeavyRings,
 	collectOverlays,
 	collectPlaceholderSubjects,
@@ -1652,11 +1657,13 @@ import {
 	fillStorage,
 	indexByName,
 	isDimension,
+	matchesRingShadow,
 	matchesTipAnchors,
 	normalizeTipTranscript,
 	parseTheme,
 	placeShowcaseCapture,
 	placeViewportCapture,
+	plantBrowserOutline,
 	plantHeavyRing,
 	buildBadgeMarkup,
 	buildShadowCell,
@@ -1687,6 +1694,9 @@ import {
 	readRunBoxes,
 	readScrollOffsets,
 	readShowcaseRings,
+	readPickerOutline,
+	readRingWidth,
+	readShowcaseTargets,
 	readTextEdge,
 	readTheme,
 	readTipTranscript,
@@ -4622,7 +4632,7 @@ describe('focus ring readings', () => {
 		expect(requireValue(ring).ratio).toBeUndefined()
 	})
 
-	it("names the readings that show no focus and the ones that draw the heavy ring, beside Bootstrap's own treatment", async () => {
+	it("names the readings that show no focus, the ones that draw the heavy ring, and the ones that draw the browser's own outline, beside the pack's treatment", async () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
@@ -4635,7 +4645,7 @@ describe('focus ring readings', () => {
 		teardown.add(() => heavy.remove())
 		const release = plantHeavyRing(requireValue(heavy.firstElementChild))
 		teardown.add(release)
-		// Bootstrap's shadow on the button and field and the browser's ring on the link all show focus.
+		// Bootstrap's shadow on the button and field and the floor's outline on the link all show focus.
 		const readings = await readFocusWalk(stock)
 		expect(readings.map(({ label }) => label)).toEqual([
 			'Button',
@@ -4648,13 +4658,26 @@ describe('focus ring readings', () => {
 		expect(readings.map(({ shadow, style }) => (shadow === 'none' ? style : 'shadow'))).toEqual([
 			'shadow',
 			'shadow',
-			'auto',
+			'solid',
 			'shadow',
 			'shadow',
-			'auto',
+			'solid',
 		])
 		expect(collectBareFocus(readings)).toEqual([])
 		expect(collectHeavyRings(readings)).toEqual([])
+		expect(collectBrowserOutlines(readings)).toEqual([])
+		// Control: the planted browser outline draws on every one of the same controls, and shows focus.
+		const outlined = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), '', controls)
+		teardown.add(() => outlined.remove())
+		const releaseOutline = plantBrowserOutline(requireValue(outlined.firstElementChild))
+		teardown.add(releaseOutline)
+		const autos = await readFocusWalk(outlined)
+		expect(collectBrowserOutlines(autos).map(({ label }) => label)).toEqual(
+			autos.map(({ label }) => label),
+		)
+		expect(collectBareFocus(autos)).toEqual([])
+		releaseOutline()
+		expect(collectBrowserOutlines(await readFocusWalk(outlined))).toEqual([])
 		// Control: the planted heavy ring draws on every one of the same controls.
 		const scoped = await readFocusWalk(heavy)
 		expect(collectHeavyRings(scoped).map(({ label }) => label)).toEqual(
@@ -4673,16 +4696,163 @@ describe('focus ring readings', () => {
 			{ ...requireValue(button), style: 'auto', shadow: 'none' },
 		]
 		expect(collectBareFocus(planted)).toEqual(planted.slice(0, 3))
-		// A ring in another color or width is not the heavy ring, and an owned control's heavy ring is.
+		// The browser's outline counts only on a visible reading.
+		expect(
+			collectBrowserOutlines([
+				{ ...requireValue(button), visible: false, style: 'auto' },
+				{ ...requireValue(button), style: 'solid' },
+			]),
+		).toEqual([])
+		// A ring in another color or of no width is not the heavy ring; a thinner one and an owned
+		// control's are.
 		const [ring] = scoped
+		const thin = { ...requireValue(ring), width: 2 }
 		const owned = { ...requireValue(ring), owned: true }
 		expect(
 			collectHeavyRings([
 				{ ...requireValue(ring), color: 'rgb(13, 110, 253)' },
-				{ ...requireValue(ring), width: 2 },
+				{ ...requireValue(ring), width: 0 },
 			]),
 		).toEqual([])
-		expect(collectHeavyRings([owned])).toEqual([owned])
+		expect(collectHeavyRings([thin, owned])).toEqual([thin, owned])
+	})
+
+	it('names a near-black ring in an outline or a spread shadow, and no blurred shadow, half-opaque ring, bright ring, or ring that does not show', async () => {
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = renderContrastLook(
+			requireValue(CONTRAST_LOOKS[2]),
+			'',
+			'<button type="button" class="btn btn-secondary">Button</button><a href="#focus-link">Link</a>',
+		)
+		teardown.add(() => fixture.remove())
+		const readings = await readFocusWalk(fixture)
+		expect(readings).not.toHaveLength(0)
+		expect(collectDarkRings(readings)).toEqual([])
+		// Control: the planted heavy ring is near black in a light mode, on every one of the same controls.
+		const release = plantHeavyRing(requireValue(fixture.firstElementChild))
+		teardown.add(release)
+		const heavy = await readFocusWalk(fixture)
+		expect(collectDarkRings(heavy).map(({ label }) => label)).toEqual(
+			heavy.map(({ label }) => label),
+		)
+		const ring = requireValue(readings[0])
+		const shadows = [
+			'rgb(16, 16, 16) 0px 0px 0px 2px',
+			'rgba(0, 0, 0, 0.8) 0px 0px 0px 2px inset',
+			'rgb(255, 255, 255) 0px 0px 0px 1px, rgb(40, 44, 52) 0px 0px 0px 3px',
+			'rgba(0, 0, 0, 0.5) 0px 0px 0px 2px',
+			'rgb(0, 0, 0) 0px 8px 16px 0px',
+			'rgb(0, 0, 0) 0px 0px 0px 0px',
+			'rgb(97, 175, 239) 0px 0px 0px 2px',
+			'none',
+		]
+		expect(
+			shadows.map((shadow) => collectDarkRings([{ ...ring, style: 'none', shadow }]).length),
+		).toEqual([1, 1, 1, 0, 0, 0, 0, 0])
+		expect(
+			collectDarkRings([
+				{ ...ring, shadow: 'none', style: 'solid', width: 0, color: 'rgb(0, 0, 0)' },
+				{
+					...ring,
+					shadow: 'none',
+					style: 'solid',
+					width: 2,
+					color: 'rgb(0, 0, 0)',
+					visible: false,
+				},
+			]),
+		).toEqual([])
+	})
+
+	it('counts the near-black pixels of a black box and none of a dark surface', async () => {
+		const fixture = render(
+			'<div style="width: 20px; height: 20px; background: rgb(33, 37, 41)" data-surface></div><div style="width: 20px; height: 20px; background: rgb(16, 16, 16)" data-black></div>',
+		)
+		teardown.add(() => fixture.remove())
+		expect(await countDarkPixels(requireValue(fixture.querySelector('[data-surface]')))).toBe(0)
+		expect(
+			await countDarkPixels(requireValue(fixture.querySelector('[data-black]'))),
+		).toBeGreaterThan(0)
+	})
+
+	it('reads the ring width and matches the ring shadow of a field, which renders no child, and of a box in the default look and One Half, and refuses another width, color, or inset', () => {
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		for (const look of CONTRAST_LOOKS) {
+			const fixture = renderContrastLook(
+				look,
+				'',
+				'<input class="form-control" aria-label="Field"><div class="card">Box</div>',
+			)
+			teardown.add(() => fixture.remove())
+			const width = look.pack ? 2 : 4
+			for (const scope of fixture.querySelectorAll('input, .card')) {
+				const label = `${look.name} ${scope.localName}`
+				const ring = `${readToken(scope, '--bs-focus-ring-color')} 0px 0px 0px`
+				expect(readRingWidth(scope), `${label}`).toBe(width)
+				expect(
+					[
+						`${ring} ${String(width)}px`,
+						`${ring} ${String(width)}px inset`,
+						`${ring} 3px`,
+						`rgb(0, 0, 0) 0px 0px 0px ${String(width)}px`,
+						'none',
+					].map((shadow) => [
+						matchesRingShadow(shadow, scope),
+						matchesRingShadow(shadow, scope, true),
+					]),
+					`${label}`,
+				).toEqual([
+					[true, false],
+					[false, true],
+					[false, false],
+					[false, false],
+					[false, false],
+				])
+			}
+		}
+	})
+
+	it('reads the outline of the picker button inside a date field after Tab presses reach it, and none on a text field', async () => {
+		const fixture = render(
+			'<button type="button" data-start>Start</button><input type="date" aria-label="Day" data-date><input type="text" aria-label="Note" data-text>',
+		)
+		teardown.add(() => fixture.remove())
+		const date = requireValue(fixture.querySelector<HTMLInputElement>('[data-date]'))
+		const text = requireValue(fixture.querySelector<HTMLInputElement>('[data-text]'))
+		requireValue(fixture.querySelector<HTMLElement>('[data-start]')).focus()
+		expect(requireValue(await readPickerOutline(date)).style).toBe('none')
+		let outline = await readPickerOutline(date)
+		for (let presses = 0; presses < 8 && outline?.style === 'none'; presses++) {
+			await userEvent.tab()
+			outline = await readPickerOutline(date)
+		}
+		expect(requireValue(outline).style).not.toBe('none')
+		expect(document.activeElement).toBe(date)
+		expect(await readPickerOutline(text)).toBeUndefined()
+	})
+
+	it("reads each target that script focuses and the browser draws its own outline on, beside the pack's floor that replaces it", async () => {
+		const fixture = render(
+			'<button type="button">Start</button><h2 tabindex="-1">Delivery</h2><a href="#harbor" tabindex="-1">Berths</a><div inert><a href="#harbor" tabindex="-1">Held</a></div><div hidden><a href="#harbor" tabindex="-1">Away</a></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const bare = await readShowcaseTargets()
+		expect(bare.map(({ label }) => label)).toEqual(['Delivery', 'Berths'])
+		expect(collectBrowserOutlines(bare).map(({ label }) => label)).toEqual(['Delivery', 'Berths'])
+		// Control: with the floor adopted the heading draws no ring and the link draws the pack's.
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const floored = await readShowcaseTargets()
+		expect(floored.map(({ style }) => style)).toEqual(['none', 'solid'])
+		expect(collectBrowserOutlines(floored)).toEqual([])
 	})
 
 	it('reads every reachable control of the mounted page, leaving out the overlaid quote controls by default', async () => {

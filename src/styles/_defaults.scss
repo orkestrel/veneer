@@ -15,7 +15,9 @@
 				variants.$navbar-opacity,
 				variants.$carousel-opacity,
 				map.get(variants.$variants, 'success', 'fill'),
-				map.get(variants.$variants, 'danger', 'fill')
+				map.get(variants.$variants, 'danger', 'fill'),
+				variants.$btn-focus-opacity,
+				currentcolor
 			)
 	{
 		#{$name}: #{$value};

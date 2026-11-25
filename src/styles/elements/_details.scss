@@ -31,7 +31,7 @@
 	}
 
 	// The turned chevron's corners reach past the summary's start edge, so the focus ring, which hugs
-	// that edge, would run through them. The ring keeps Bootstrap's treatment and steps out of their way.
+	// that edge, would run through them. The ring is the pack's and steps out of their way.
 	:where(summary:focus-visible) {
 		outline-offset: calc(var(--bs-border-width) * 3);
 	}

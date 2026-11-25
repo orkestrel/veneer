@@ -1,10 +1,13 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
+import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/elements/_details.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	adoptSheet,
+	matchesColor,
 	pressKeys,
 	readStyle,
+	readToken,
 	releaseMedia,
 	render,
 	stageMedia,
@@ -86,7 +89,7 @@ describe('element-local details', () => {
 		async (width, theme) => {
 			await page.viewport(width, 800)
 			teardown.add(() => page.viewport(1280, 720))
-			for (const text of [bootstrap, partial]) {
+			for (const text of [bootstrap, styles]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
@@ -99,7 +102,14 @@ describe('element-local details', () => {
 			await pressKeys('{Tab}')
 			expect(document.activeElement, 'Tab reaches the summary').toBe(summary)
 			expect(summary.matches(':focus-visible'), 'the keyboard focus draws the ring').toBe(true)
-			expect(readStyle(summary, 'outline-style'), 'the ring is the browser focus ring').toBe('auto')
+			expect(readStyle(summary, 'outline-style'), 'the ring is the pack ring').toBe('solid')
+			expect(
+				matchesColor(
+					readStyle(summary, 'outline-color'),
+					readToken(summary, '--bs-focus-ring-color'),
+				),
+				'the ring is the pack ring color',
+			).toBe(true)
 			// The ring's inner edge is the summary's border box pushed out by the outline offset.
 			const box = summary.getBoundingClientRect()
 			const offset = Number.parseFloat(readStyle(summary, 'outline-offset'))

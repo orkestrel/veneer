@@ -161,7 +161,7 @@ describe('styles entry', () => {
 				.filter(([path]) => ['btn', 'carousel', 'form', 'navbar', 'table'].includes(path[0] ?? ''))
 				.map(([, name]) => name)
 				.sort()
-			expect(paint).toHaveLength(103)
+			expect(paint).toHaveLength(113)
 			expect(
 				declared
 					.filter(({ sites }) =>
@@ -594,6 +594,7 @@ describe('styles entry', () => {
 			const owned = [
 				'--bs-accordion-btn-focus-box-shadow',
 				'--bs-btn-close-focus-shadow',
+				'--bs-btn-focus-box-shadow',
 				'--bs-btn-focus-shadow-rgb',
 				'--bs-pagination-focus-box-shadow',
 				'--bs-progress-border-radius',
@@ -937,6 +938,7 @@ describe('styles entry', () => {
 					'.placeholder, .spinner-grow | components | @media (forced-colors: active)',
 					'.vr | components | @media (forced-colors: active)',
 					`${FORCED_RINGS} | components | @media (forced-colors: active)`,
+					':where(.dropdown-item, .list-group-item):where(:not([class~="list-group-item-primary"].active, [class~="list-group-item-secondary"].active, [class~="list-group-item-success"].active, [class~="list-group-item-info"].active, [class~="list-group-item-warning"].active, [class~="list-group-item-danger"].active, [class~="list-group-item-light"].active, [class~="list-group-item-dark"].active)):where(:focus-visible) | reset | all',
 				]),
 			)
 			// An opt-in class, a scope bound, or an engine attribute keeps a rule out of the record.
@@ -1026,14 +1028,20 @@ describe('styles entry', () => {
 					'.table-dark --bs-table-hover-bg',
 					'.pagination --bs-pagination-focus-box-shadow',
 					'.progress-stacked --bs-progress-bar-bg',
+					'.btn --bs-btn-focus-box-shadow',
+					'.btn-outline-dark --bs-btn-focus-shadow-rgb',
+					'.navbar --bs-navbar-toggler-focus-width',
 				]),
 			)
 			expect(requireValue(alone).flatMap(({ tokens }) => tokens)).toContain(
 				'light .btn-primary --bs-btn-hover-bg #0b5ed7',
 			)
+			// A bare `.btn` carries no variant channels, so Bootstrap's own ring resolves to nothing there; the
+			// paint cases read that ring on `btn-primary`.
 			expect(
 				requireValue(alone)
 					.flatMap(({ tokens }) => tokens)
+					.filter((reading) => !/ .btn --bs-btn-focus-box-shadow $/u.test(reading))
 					.every((reading) => !reading.endsWith(' ')),
 			).toBe(true)
 			expect(requireValue(added).map(({ tokens }) => tokens)).toEqual(
@@ -1064,6 +1072,10 @@ describe('styles entry', () => {
 					'.placeholder, .spinner-grow | components | @media (forced-colors: active) | forced',
 					'.vr | components | @media (forced-colors: active) | forced',
 					`${FORCED_RINGS} | components | @media (forced-colors: active) | forced`,
+					'.btn | components | all | token',
+					'.navbar-toggler:focus | components | all | token',
+					':where(.dropdown-item, .list-group-item):where(:not([class~="list-group-item-primary"].active, [class~="list-group-item-secondary"].active, [class~="list-group-item-success"].active, [class~="list-group-item-info"].active, [class~="list-group-item-warning"].active, [class~="list-group-item-danger"].active, [class~="list-group-item-light"].active, [class~="list-group-item-dark"].active)):where(:focus-visible) | reset | all | focus',
+					':where(.dropdown-item, .list-group-item):where(:not([class~="list-group-item-primary"].active, [class~="list-group-item-secondary"].active, [class~="list-group-item-success"].active, [class~="list-group-item-info"].active, [class~="list-group-item-warning"].active, [class~="list-group-item-danger"].active, [class~="list-group-item-light"].active, [class~="list-group-item-dark"].active)):where(.active:focus-visible) | reset | all | focus',
 				]),
 			)
 			expect({

@@ -1,2 +1,94 @@
+@use 'sass:list';
+@use 'sass:map';
+@use 'mixins' as *;
+@use 'variants';
+
+// A link, a button, a field, and a summary take focus natively, so a negative `tabindex` on one marks
+// a control that script moves focus to, and never a place.
+$native: 'a, area, button, input, select, textarea, summary, [contenteditable]';
+// The roles of an item inside a menu, a list box, or a tree, which sits flush with its neighbours.
+$items: "[role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [role='option'], [role='treeitem']";
+// The landmark, live-region, window, and structure roles: none is a widget, so one that script
+// focuses is a place focus lands and no control. A role this list leaves out keeps its ring.
+$places: ();
+@each $role in alert, alertdialog, article, banner, complementary, contentinfo, dialog, document,
+	form, group, heading, log, main, marquee, navigation, note, region, search, status, tabpanel,
+	timer
+{
+	$places: list.append($places, "[role='#{$role}']", comma);
+}
+// Bootstrap's contextual active rows, whose fill and ink swap with the color mode. The layer excludes
+// them by attribute and paints none.
+$contextual: ();
+@each $key in map.keys(variants.$roles) {
+	$contextual: list.append($contextual, "[class~='list-group-item-#{$key}'].active", comma);
+}
+
 @layer reset {
+	// The floor: this layer precedes `bootstrap`, so the rule replaces the browser's outline and
+	// loses to every focus rule Bootstrap or a later layer writes. The ring sits half inside the box's
+	// edge and half outside it, so a clipping ancestor leaves the inner half, and content that covers
+	// the box leaves the outer half.
+	:where(:focus-visible) {
+		outline: var(--bs-focus-ring-width) solid var(--bs-focus-ring-color);
+		outline-offset: calc(var(--bs-focus-ring-width) / -2);
+		@include forced-ring;
+	}
+
+	// The browser draws a near-black outline on two parts that it focuses itself: the picker button
+	// inside a date, time, month, or week field, and an option of a list-box select. No author selector
+	// matches either state, so each rule leaves the browser's outline style, which is `none` until then.
+	:where(input)::-webkit-calendar-picker-indicator {
+		outline-width: var(--bs-focus-ring-width);
+		outline-color: var(--bs-focus-ring-color);
+
+		@media (forced-colors: active) {
+			outline-width: calc(var(--bs-border-width) * 2);
+			outline-color: Highlight;
+		}
+	}
+
+	// Chromium paints an option's outline at its own width, inside a rim that is near black in dark, so
+	// the clip leaves the rim out.
+	:where(option) {
+		outline-color: var(--bs-focus-ring-color);
+		outline-offset: 0;
+		clip-path: inset(0);
+
+		@media (forced-colors: active) {
+			outline-color: Highlight;
+		}
+	}
+
+	// A menu, list, or tree item draws the whole ring inside, where its neighbours don't cut it.
+	:where(#{$items}):where(:focus-visible) {
+		outline-offset: calc(var(--bs-focus-ring-width) * -1);
+	}
+
+	// Bootstrap's own rows, which are links and buttons. A contextual active row keeps the floor's ring
+	// across its edge, where Bootstrap raises it over its neighbours: no one tone shows on its fill in
+	// both modes, and its own ink is dark in dark.
+	:where(.dropdown-item, .list-group-item):where(:not(#{$contextual})):where(:focus-visible) {
+		outline-offset: calc(var(--bs-focus-ring-width) * -1);
+	}
+
+	// A solid active row would hide a ring in the primary, so its ring is white, which is Bootstrap's
+	// ink on the solid primary.
+	:where(.dropdown-item, .list-group-item):where(:not(#{$contextual})):where(
+			.active:focus-visible
+		) {
+		outline-color: color-mix(
+			in srgb,
+			var(--bs-white) calc(var(--vn-btn-focus-opacity) * 100%),
+			transparent
+		);
+	}
+
+	// An element that script focuses and Tab never reaches, and that is no control, no widget, and no
+	// item a person drags, draws no ring: a heading, a region, a dialog, a status.
+	:where([tabindex^='-']:not(#{$native}, [draggable='true'])):where(:not([role]), #{$places}):where(
+			:focus-visible
+		) {
+		outline: 0;
+	}
 }

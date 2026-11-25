@@ -9,7 +9,8 @@ $colors: (
 	'--bs-gray-600',
 	'--bs-secondary-color',
 	'--vn-form-focus-border',
-	'--vn-form-range-active-bg'
+	'--vn-form-range-active-bg',
+	'--vn-navbar-toggler-focus-ring'
 );
 $triples: ();
 @each $key in map.keys(maps.$theme-colors) {
@@ -32,22 +33,25 @@ $triples: ();
 	);
 	$triples: list.join(
 		$triples,
-		('--bs-#{$key}-rgb', '--vn-btn-#{$key}-focus-rgb'),
+		('--vn-btn-outline-#{$key}-focus-rgb', '--vn-btn-#{$key}-focus-rgb'),
 		$separator: comma
 	);
 }
 
-// The floating label paints the scope's body channels at the scope's opacity, so both take a
-// sentinel per mode: the opacity is a number, not a color, and the channels are a triple.
+// The floating label paints the scope's body channels at the scope's opacity, and a button paints
+// its variant's channels at the button ring's opacity, so each takes a sentinel per mode: an opacity
+// is a number, not a color, and the channels are a triple.
 $light: (
 	'--bs-focus-ring-color': rgba(1, 2, 3, 0.5),
 	'--bs-body-color-rgb': '7, 10, 20',
 	'--vn-form-floating-label-opacity': 0.3,
+	'--vn-btn-focus-opacity': 0.35,
 );
 $dark: (
 	'--bs-focus-ring-color': rgba(4, 5, 6, 0.5),
 	'--bs-body-color-rgb': '8, 30, 40',
 	'--vn-form-floating-label-opacity': 0.45,
+	'--vn-btn-focus-opacity': 0.6,
 );
 @each $name in list.join($colors, $triples) {
 	$index: list.index(list.join($colors, $triples), $name);

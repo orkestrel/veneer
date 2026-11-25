@@ -222,9 +222,11 @@ $icons: (
 
 // Returns every `--vn-*` paint token from one role map per theme-color key, the focus border, the
 // pressed range thumb, the enabled floating label's opacity, the navbar ink's opacity, the resting
-// carousel control's opacity, and the valid and invalid feedback icons drawn in the two feedback
-// colors. A function returns this map because the alternative is the same declarations written by
-// hand for the defaults and for each pack mode.
+// carousel control's opacity, the valid and invalid feedback icons drawn in the two feedback colors,
+// the button ring's opacity, and the navbar toggler's ring color. A `$ring` paints every button's
+// ring in one color, and none keeps Bootstrap's own mix of each variant's channels. A function
+// returns this map because the alternative is the same declarations written by hand for the
+// defaults and for each pack mode.
 @function paint-tokens(
 	$roles,
 	$focus,
@@ -233,7 +235,10 @@ $icons: (
 	$navbar-opacity,
 	$carousel-opacity,
 	$valid,
-	$invalid
+	$invalid,
+	$btn-focus-opacity,
+	$toggler-focus,
+	$ring: null
 ) {
 	$tokens: ();
 	@each $key, $role in $roles {
@@ -247,6 +252,12 @@ $icons: (
 		@each $state, $value in $states {
 			$tokens: map.set($tokens, '--vn-btn-#{$key}-#{$state}', $value);
 		}
+		$outline-rgb: channels(require-key($role, 'fill', $label));
+		@if $ring != null {
+			$tokens: map.set($tokens, '--vn-btn-#{$key}-focus-rgb', channels($ring));
+			$outline-rgb: channels($ring);
+		}
+		$tokens: map.set($tokens, '--vn-btn-outline-#{$key}-focus-rgb', $outline-rgb);
 		$tokens: map.set(
 			$tokens,
 			'--vn-btn-outline-#{$key}-ink',
@@ -265,6 +276,8 @@ $icons: (
 		$tokens,
 		(
 			'--vn-form-focus-border': $focus,
+			'--vn-btn-focus-opacity': $btn-focus-opacity,
+			'--vn-navbar-toggler-focus-ring': $toggler-focus,
 			'--vn-form-range-active-bg': $range,
 			'--vn-form-floating-label-opacity': $label-opacity,
 			'--vn-navbar-opacity': $navbar-opacity,

@@ -577,10 +577,11 @@ showcase's `tests/setupBrowser.ts` does; no package exports them.
   that row's fill.
 - Read a focus ring after a key press, so each control that script focuses matches
   `:focus-visible`: its outline style and width, its box shadow, and the contrast of its
-  color against the surface behind it. Where the shell leaves focus to Bootstrap, collect
-  every reading that shows no outline and no shadow, and every reading that draws the heavy
-  solid emphasis ring, and plant a control under a planted heavy ring as the one heavy
-  reading. Read a control that
+  color against the surface behind it. Where the shell leaves focus to the pack, collect
+  every reading that shows no outline and no shadow, every reading that draws the browser's
+  own outline, and every reading that draws the heavy solid emphasis ring, and plant a
+  control under a planted outline and under a planted heavy ring as the one reading of each.
+  Read the targets that script focuses the same way. Read a control that
   overlays a surface only a sibling paints against that surface.
 - Census each `input`, `textarea`, and `select` with its token and whether the HTML
   standard applies the `autocomplete` attribute to it.
