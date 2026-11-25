@@ -134,11 +134,12 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - Scoped stop (2026-11-23, the user): "focus and scope to just that and get that done and then come to a good stop and settle veneer for now and let brokerage proceed alone." Veneer finished `refresh-3` and the `palette-style` unit, then stopped and runs nothing on the host lane.
 - Done on 2026-11-23: `refresh-3` refreshed the registry (1,312 entries), and every new frame met its criterion, closing gaps 44 and 71. `palette-style` merged (`dea09c77`) after its closure check and a scoped journey pass of 22 of 22; its gate passed (`npm test`; `test:app` 1,327 of 1,328, the one failure the known rest-clearance load flake, which passed alone twice; `test:distribution` 45), and the tree was pushed with its showcase (`92ea53dd`).
 - Paused on 2026-11-23 at `92ea53dd`, with the tree clean, no unit running, and no ticket on the lane. Brokerage proceeds alone on the host lane.
-- Next, at the resume: S14's closing pass. It runs `capture registry` and `capture frames reference` and recaptures the shell's Go to, then reads `capture stale`, preflight, and the verifier gates. Its frames carry the palette's and Go to's check against the `palette-style` ruling, and the `command-palette` row closes when they meet it. Then S15 onward. Send brokerage the lane list before the first heavy ticket.
+- Direction (2026-11-25, the user, relayed by the brokerage Orchestrator): "I really want veneer to be built to serve brokerage, as well as applications like lloyds and terrain ... I don't want veneer to implement anything more yet but I want it to know and learn about them and this that I want, and I want it to plan for it". `.orkestrel/veneer/research/applications.md` holds what was learned, and `.orkestrel/veneer/designs/completion.md` the proposed plan and the decisions only the user can make. The pause stands: nothing is implemented, and § Sequence is unchanged until the user says to proceed. The records of 2026-11-25 are committed and unpushed, because a push rebuilds the showcase (R6).
+- Next: wait for the user's word on `designs/completion.md`. On it, the `planner` re-baselines this plan to it before any unit. When the user resumes Veneer without it, the next action is S14's closing pass. It runs `capture registry` and `capture frames reference` and recaptures the shell's Go to, then reads `capture stale`, preflight, and the verifier gates. Its frames carry the palette's and Go to's check against the `palette-style` ruling, and the `command-palette` row closes when they meet it. Then S15 onward. Send brokerage the lane list before the first heavy ticket.
 
 ## Open decisions
 
-- No decision is open.
+- The six decisions of `.orkestrel/veneer/designs/completion.md` § Decisions for the user are the user's.
 
 ## Claims and release bar
 
