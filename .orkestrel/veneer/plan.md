@@ -230,6 +230,7 @@ Each trigger names its owner: the party that watches for the trigger and acts on
 - When a task proposes candidate C13, candidate C14, candidate C15, candidate C16, candidate C17, or candidate C18 as a baseline engine, keep it declined unless the reopen trigger in `.orkestrel/veneer/ideas.md` § uiCookies candidate parts holds. Owner: the Orchestrator holds the decline; the `planner` rules a proposal that cites the reopen trigger.
 - When `pins.ts` (scaffold `.agents/skills/orkestrel-publish/scripts/pins.ts`) reports the synthetic `0.0.1` at the vendored `tests/setupPolicy.ts` row (unrelated to `@orkestrel/capture` 0.0.1), leave it; the row is not a self-pin. Owner: the Orchestrator, at each release visit.
 - When the user takes a device or headed reading that § S17 lists, record it with its date in its guide home, and settle gap 2 or gap 38 on it. Owner: the user takes the reading; the Orchestrator records it.
+- When the user resumes Veneer, send the `planner` `.orkestrel/veneer/ideas.md` § Brokerage's request of 2026-11-25 (ideas 460 to 472) for a ruling, and build none of it before that ruling. Ideas 460 and 469 also wait for the user. Owner: the Orchestrator sends the brief; the `planner` rules.
 
 ## Sequence
 
