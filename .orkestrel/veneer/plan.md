@@ -180,7 +180,18 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - S21 closed on 2026-12-24 at the commit this line ships in, pushed to `main` at the user's word. What backs it, read on a clean checkout of that commit: `format:check`, `lint:check`, `check`, `build`, and `npm run test:guides` at exit 0; `scaffold audit` with no drifted path and no differing Orkestrel version (it still reports the manifest's own script values and `sass` one major behind); the `tree` project; and the single-file readings each unit's ledger row names. No cross-file run backs it (V7), and the journey file was read on `light-390` only.
 - S22's instruments stand on 2026-12-24 at commit `0d97353`: ten decision matrices and six concurrency models in the `tree` project (27 of 27), which named 15 engine defects, each repaired after a mirrored case read red. The Orchestrator's rulings on the owed rows: an engine acts on no key another listener prevented; an engine leaves Escape to a text composition in flight; a Palette recent copy follows its source's disabled state.
 - The journey runs two variants, `light-390` and `dark-390`, each browsing half of the destinations (commit `e8da578`); the browse case measures 1.2 s a destination on the run of 2026-12-24 and stays as it is.
-- In flight on 2026-12-24: `tla-c` (Collapse, Tab, Toast, Carousel, Alert models) and `matrix-c` (the six owed rows under the three rulings).
+- In flight on 2026-12-24: `tla-c` (Collapse, Tab, Toast, Carousel, Alert models), `matrix-c` (the six owed rows under the three rulings), and `matrix-e` (Attach, Intake, Form, Table). Briefed and waiting on a free lane: `matrix-d` (Tree, Menu, Confirm, Resizer) and `tla-d` (Toaster, Tip, and Combobox timers).
+- The journey read whole one time on a clean checkout of `0b56578`: `light-390`, 165 of 165 in 276 s.
+- The census of 2026-12-24 over `src/browser`: `implements`, `state`, and `compound` read 0; `arity` reads 31, each the `(element, context, options)` constructor the component contract of `@orkestrel/browser` fixes, so no row enters the defect matrix.
+- Owed to S26's document pass, in `guides/veneer.md` unless named otherwise:
+  - Delete what describes deleted test machinery: § Statecharts, the J-numbered journey tables, the Variant placement table, every `dark-1280` and `light-1280` line, and the "research identifiers" sentence.
+  - § Copy lifecycle and the `VeneerCopier.copy` TSDoc remark: the selection path runs "while transient activation remains and no later copy on the page has started".
+  - § Fullscreen: a second `exit()` joins the exit in flight and fires no second `exit` event.
+  - § Engine departures: an Offcanvas completion that a later `show` or `hide` superseded is dropped, so no late `shown.bs.offcanvas` fires.
+  - § Pane interaction: a collapsed pane opens only when the pointer travels toward a larger size.
+  - § Toast stack: a toast that leaves from under the pointer ends the pointer's hold.
+  - § Command palette: an option the author hides or disables takes its recent copy with it.
+  - One sentence for the two key rulings: an engine acts on no key another listener prevented, and leaves Escape to a text composition in flight.
 - Next: accept `tla-c` and `matrix-c`; read each journey variant one time for the kept scopes and repair what it names; then S22's deep round and the Orchestrator's ruling of the re-baseline.
 
 ## Open decisions
