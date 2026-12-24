@@ -368,6 +368,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			gesture.size +
 			((coordinate - gesture.coordinate) * gesture.geometry.sign * 100) / gesture.geometry.available
 		event.preventDefault()
+		if (this.collapsed && size <= 0) return
 		this.#change(Math.max(this.#options.min, Math.min(this.#options.max, size)), 'pointer')
 	}
 

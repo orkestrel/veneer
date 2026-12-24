@@ -113,6 +113,10 @@ export class VeneerToaster implements VeneerToasterInterface {
 			const settings = { signal: this.#lifetime.signal }
 			for (const name of ['mouseover', 'mouseout', 'focusin', 'focusout'])
 				element.addEventListener(name, (event) => this.#interact(event), settings)
+			document.addEventListener('mouseover', (event) => this.#depart(event), {
+				...settings,
+				capture: true,
+			})
 			element.addEventListener('keydown', (event) => this.#escape(event), settings)
 			element.addEventListener('shown.bs.toast', (event) => this.#shown(event), settings)
 			element.addEventListener('hide.bs.toast', (event) => this.#hide(event), settings)
@@ -495,6 +499,12 @@ export class VeneerToaster implements VeneerToasterInterface {
 		} finally {
 			this.#draining = draining
 		}
+	}
+
+	#depart(event: Event): void {
+		if (!this.#hover || (isRealmNode(event.target) && this.#element.contains(event.target))) return
+		this.#hover = false
+		this.#refresh()
 	}
 
 	#interact(event: Event): void {

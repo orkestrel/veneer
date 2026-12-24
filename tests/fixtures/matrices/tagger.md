@@ -47,21 +47,21 @@ Which rule a `VeneerTagger` token meets first, what each key in the field does, 
 
 ## Field keys
 
-| id        | key       | guard                               | draft | active | tokens | act     | default   | why                                                             | state           | today |
-| --------- | --------- | ----------------------------------- | ----- | ------ | ------ | ------- | --------- | --------------------------------------------------------------- | --------------- | ----- |
-| tagger-9  |           | control \| meta \| alt \| composing |       |        |        | nothing | kept      | Composition and a modifier key pass every key through.          | holds           |       |
-| tagger-22 |           | prevented                           |       |        |        |         | prevented | A key another listener prevented stays prevented.               | holds           |       |
-| tagger-23 | not Enter | prevented                           |       |        |        | nothing |           | A key another listener prevented changes no token.              | holds           |       |
-| tagger-24 | Enter     | prevented                           |       | false  |        | nothing |           | A key another listener prevented commits no typed text.         | holds           |       |
-| tagger-25 | Enter     | prevented                           |       | true   |        | nothing |           | A key another listener prevented commits no suggestion.         | owed prevention | picks |
-| tagger-10 | Enter     | nothing \| shift                    |       | true   |        | picks   | prevented | Enter commits the active suggestion before the typed text.      | holds           |       |
-| tagger-11 | Enter     | nothing \| shift                    | true  | false  |        | adds    | prevented | Enter with no active suggestion commits the typed text.         | holds           |       |
-| tagger-12 | Enter     | nothing \| shift                    | false | false  |        | nothing | prevented | Enter with no text and no active suggestion submits no form.    | holds           |       |
-| tagger-13 | Backspace | nothing \| shift                    | true  |        |        | nothing | kept      | Backspace over text edits the text.                             | holds           |       |
-| tagger-14 | Backspace | nothing \| shift                    | false |        | true   | removes | kept      | Backspace with no text removes the last token.                  | holds           |       |
-| tagger-15 | Backspace | nothing \| shift                    | false |        | false  | nothing | kept      | Backspace with no text and no token has nothing to remove.      | holds           |       |
-| tagger-16 | ArrowLeft | nothing \| shift                    |       |        | true   | enters  | prevented | ArrowLeft at the start of the text moves focus into the tokens. | holds           |       |
-| tagger-17 | ArrowLeft | nothing \| shift                    |       |        | false  | nothing | kept      | ArrowLeft with no token stays in the text.                      | holds           |       |
+| id        | key       | guard                               | draft | active | tokens | act     | default   | why                                                             | state | today |
+| --------- | --------- | ----------------------------------- | ----- | ------ | ------ | ------- | --------- | --------------------------------------------------------------- | ----- | ----- |
+| tagger-9  |           | control \| meta \| alt \| composing |       |        |        | nothing | kept      | Composition and a modifier key pass every key through.          | holds |       |
+| tagger-22 |           | prevented                           |       |        |        |         | prevented | A key another listener prevented stays prevented.               | holds |       |
+| tagger-23 | not Enter | prevented                           |       |        |        | nothing |           | A key another listener prevented changes no token.              | holds |       |
+| tagger-24 | Enter     | prevented                           |       | false  |        | nothing |           | A key another listener prevented commits no typed text.         | holds |       |
+| tagger-25 | Enter     | prevented                           |       | true   |        | nothing |           | A key another listener prevented commits no suggestion.         | holds |       |
+| tagger-10 | Enter     | nothing \| shift                    |       | true   |        | picks   | prevented | Enter commits the active suggestion before the typed text.      | holds |       |
+| tagger-11 | Enter     | nothing \| shift                    | true  | false  |        | adds    | prevented | Enter with no active suggestion commits the typed text.         | holds |       |
+| tagger-12 | Enter     | nothing \| shift                    | false | false  |        | nothing | prevented | Enter with no text and no active suggestion submits no form.    | holds |       |
+| tagger-13 | Backspace | nothing \| shift                    | true  |        |        | nothing | kept      | Backspace over text edits the text.                             | holds |       |
+| tagger-14 | Backspace | nothing \| shift                    | false |        | true   | removes | kept      | Backspace with no text removes the last token.                  | holds |       |
+| tagger-15 | Backspace | nothing \| shift                    | false |        | false  | nothing | kept      | Backspace with no text and no token has nothing to remove.      | holds |       |
+| tagger-16 | ArrowLeft | nothing \| shift                    |       |        | true   | enters  | prevented | ArrowLeft at the start of the text moves focus into the tokens. | holds |       |
+| tagger-17 | ArrowLeft | nothing \| shift                    |       |        | false  | nothing | kept      | ArrowLeft with no token stays in the text.                      | holds |       |
 
 ## Reentrant calls
 

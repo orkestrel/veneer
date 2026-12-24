@@ -89,6 +89,49 @@ describe('Palette', () => {
 		}
 	})
 
+	it.each(['option', 'group'])(
+		'hides a recent copy with its source when the author hides the %s, and returns it with the source',
+		async (level) => {
+			const fixture = renderPaletteFixture()
+			const palette = createVeneerPalette(fixture.host)
+			const [first, second] = [requireValue(fixture.options[0]), requireValue(fixture.options[4])]
+			const concealed = level === 'group' ? requireValue(second.parentElement) : second
+			try {
+				palette.modal.show()
+				palette.select(first)
+				palette.modal.show()
+				palette.select(second)
+				palette.modal.show()
+				const recent = requireValue(fixture.recent)
+				const [copy, other] = Array.from(recent.querySelectorAll<HTMLElement>('[role="option"]'))
+				expect([copy?.hidden, other?.hidden]).toEqual([false, false])
+				concealed.setAttribute('hidden', '')
+				await waitForCondition('the copy hides', () => copy?.hidden === true)
+				expect([other?.hidden, recent.hidden]).toEqual([false, false])
+				expect(palette.active).not.toBe(copy)
+				palette.modal.hide()
+				palette.modal.show()
+				expect([copy?.hidden, other?.hidden]).toEqual([true, false])
+				expect(palette.active).toBe(other)
+				await userEvent.keyboard('board')
+				await userEvent.clear(fixture.input)
+				expect([copy?.hidden, other?.hidden]).toEqual([true, false])
+				first.setAttribute('hidden', '')
+				await waitForCondition('the emptied group hides', () => recent.hidden === true)
+				first.removeAttribute('hidden')
+				concealed.removeAttribute('hidden')
+				await waitForCondition(
+					'the copies return',
+					() => !recent.hidden && other?.hidden === false && copy?.hidden === false,
+				)
+				expect(palette.select(requireValue(copy))).toBe(true)
+			} finally {
+				palette.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
 	it('stops a press on an option while the modal opens or hides', async () => {
 		const fixture = renderPaletteFixture({ fade: true })
 		const palette = createVeneerPalette(fixture.host)

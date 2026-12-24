@@ -1,13 +1,19 @@
 import type { MatrixCase } from '@orkestrel/test'
 import type {
+	BootstrapDropdownInterface,
+	BootstrapTooltipInterface,
 	VeneerAutocompleteInterface,
 	VeneerComboboxInterface,
+	VeneerDragInterface,
 	VeneerListboxInterface,
 	VeneerPaletteInterface,
+	VeneerSplitterInterface,
 	VeneerTaggerInterface,
+	VeneerToasterInterface,
 } from '@src/browser'
 import {
 	buildMatrixSubjects,
+	captureError,
 	createRecorder,
 	filterMatrixDistinct,
 	filterMatrixRows,
@@ -18,17 +24,30 @@ import {
 	waitForCondition,
 	waitForDelay,
 } from '@orkestrel/test'
-import { build, createKeyboardEvent, render, sendProtocol } from '@orkestrel/test/browser'
+import {
+	build,
+	createDragEvent,
+	createKeyboardEvent,
+	createPointerEvent,
+	readProtocolPoint,
+	render,
+	sendProtocol,
+} from '@orkestrel/test/browser'
 import {
 	VENEER_AUTOCOMPLETE_EVENTS,
 	VENEER_COMBOBOX_EVENTS,
 	VENEER_PALETTE_EVENTS,
+	VENEER_SPLITTER_EVENTS,
 	VENEER_TAGGER_EVENTS,
 	VeneerListbox,
 	createVeneerAutocomplete,
 	createVeneerCombobox,
+	createVeneerDrag,
+	createVeneerDragPlugin,
 	createVeneerPalette,
+	createVeneerSplitter,
 	createVeneerTagger,
+	createVeneerToaster,
 	readListboxAnatomy,
 	createBootstrapAlert,
 	createBootstrapPlugins,
@@ -47,6 +66,7 @@ import {
 	createBootstrapToast,
 	createBootstrapTooltip,
 } from '@src/browser'
+import { isVeneerError } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import {
 	BROWSER_PROOFS,
@@ -54,10 +74,17 @@ import {
 	buildDropdown,
 	buildModal,
 	createOracle,
+	dragMouse,
+	pressMouse,
 	readTouchListeners,
+	recordWindowErrors,
+	releaseMouse,
+	releaseNativeDrag,
 	renderComboboxFixture,
+	renderDragGroup,
 	renderListboxFixture,
 	renderPaletteFixture,
+	renderSplitterFixture,
 	renderStatusFixture,
 	DepartureLedger,
 } from '../../setupBrowser.js'
@@ -67,8 +94,13 @@ import guide from '../../../guides/veneer.md?raw'
 import autocompleteMatrix from '../../fixtures/matrices/autocomplete.md?raw'
 import comboboxMatrix from '../../fixtures/matrices/combobox.md?raw'
 import listboxMatrix from '../../fixtures/matrices/listbox.md?raw'
+import dragMatrix from '../../fixtures/matrices/drag.md?raw'
+import dropdownMatrix from '../../fixtures/matrices/dropdown.md?raw'
 import paletteMatrix from '../../fixtures/matrices/palette.md?raw'
+import splitterMatrix from '../../fixtures/matrices/splitter.md?raw'
 import taggerMatrix from '../../fixtures/matrices/tagger.md?raw'
+import tipMatrix from '../../fixtures/matrices/tip.md?raw'
+import toasterMatrix from '../../fixtures/matrices/toaster.md?raw'
 
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'integration')
 
@@ -345,6 +377,314 @@ const PALETTE_VERDICTS: Readonly<Record<string, readonly string[]>> = {
 	allowed: [],
 	vetoed: [VENEER_PALETTE_EVENTS.select],
 	blocked: ['hide.bs.modal'],
+}
+
+const PALETTE_WRITES: Readonly<Record<string, (option: HTMLElement) => void>> = {
+	kept: () => undefined,
+	hidden: (option) => option.setAttribute('hidden', ''),
+	disabled: (option) => option.setAttribute('aria-disabled', 'true'),
+}
+
+const SPLITTER_POINTER = 1
+
+const SPLITTER_KEYS: Readonly<Record<string, string>> = {
+	arrow: 'ArrowRight',
+	home: 'Home',
+	enter: 'Enter',
+	escape: 'Escape',
+}
+
+const SPLITTER_CALLS: Readonly<
+	Record<
+		string,
+		(
+			splitter: VeneerSplitterInterface,
+			separator: HTMLElement,
+			options?: KeyboardEventInit,
+		) => unknown
+	>
+> = {
+	resize: (splitter) => splitter.resize(60),
+	collapse: (splitter) => splitter.collapse(),
+	expand: (splitter) => splitter.expand(),
+	...Object.fromEntries(
+		Object.entries(SPLITTER_KEYS).map(([name, key]) => [
+			name,
+			(_splitter: VeneerSplitterInterface, separator: HTMLElement, options?: KeyboardEventInit) =>
+				separator.dispatchEvent(createKeyboardEvent('keydown', { key, ...options })),
+		]),
+	),
+	press: (_splitter, separator) => pressMouse(readProtocolPoint(separator, { x: 12, y: 20 })),
+	drag: (_splitter, separator) => dragMouse(readProtocolPoint(separator, { x: 132, y: 20 })),
+	release: (_splitter, separator) => releaseMouse(readProtocolPoint(separator, { x: 12, y: 20 })),
+	cancel: (_splitter, separator) =>
+		separator.dispatchEvent(createPointerEvent('pointercancel', { pointerId: SPLITTER_POINTER })),
+	lost: async (_splitter, separator) => {
+		await dragMouse(readProtocolPoint(separator, { x: 12, y: 24 }))
+		separator.releasePointerCapture(SPLITTER_POINTER)
+		await dragMouse(readProtocolPoint(separator, { x: 12, y: 28 }))
+	},
+	blur: () => window.dispatchEvent(new Event('blur')),
+	disable: ({ element }) => element.setAttribute('aria-disabled', 'true'),
+	disconnect: ({ element }) => element.remove(),
+	geometry: ({ element }) => {
+		element.style.width = '640px'
+	},
+	destroy: (splitter) => splitter.destroy(),
+}
+
+const SPLITTER_STATES: Readonly<Record<string, readonly string[]>> = {
+	expanded: [],
+	collapsed: ['collapse'],
+	grabbed: ['press'],
+	destroyed: ['destroy'],
+}
+
+const SPLITTER_TRAVEL: Readonly<Record<string, readonly [number, number]>> = {
+	larger: [120, 0],
+	smaller: [-8, 0],
+	across: [0, 30],
+}
+
+const SPLITTER_READY: Readonly<Record<string, (splitter: VeneerSplitterInterface) => unknown>> = {
+	expand: (splitter) => splitter.collapse(),
+	'expand/same': () => undefined,
+	'collapse/same': (splitter) => splitter.collapse(),
+	'resize/same': (splitter) => splitter.resize(60),
+	'arrow/same': (splitter) => splitter.resize(90),
+	'home/same': (splitter) => splitter.resize(10),
+}
+
+const SPLITTER_FAULTS: Readonly<Record<string, (host: HTMLElement, signal: AbortSignal) => void>> =
+	{
+		host: (host) => host.setAttribute('aria-disabled', 'true'),
+		separator: (host) =>
+			requireValue(host.querySelector('[data-vn-separator]')).setAttribute('aria-disabled', 'true'),
+		hidden: (host) => {
+			host.hidden = true
+			host.style.display = 'none'
+		},
+		vetoed: (host, signal) => {
+			for (const name of [VENEER_SPLITTER_EVENTS.resize, VENEER_SPLITTER_EVENTS.start])
+				host.addEventListener(name, (event) => event.preventDefault(), { signal })
+		},
+		prevented: (_host, signal) =>
+			window.addEventListener('keydown', (event) => event.preventDefault(), {
+				capture: true,
+				signal,
+			}),
+	}
+
+const DROPDOWN_MARKUP =
+	'<div class="dropdown"><button type="button">Actions</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Archive</button><p>Recent files</p><input aria-label="File name" /></div></div><button type="button" data-page>Page</button>'
+
+const DROPDOWN_TARGETS: Readonly<Record<string, string>> = {
+	toggle: '.dropdown > button',
+	item: '.dropdown-item',
+	content: 'p',
+	field: 'input',
+	page: '[data-page]',
+}
+
+const DROPDOWN_RELEASES: Readonly<Record<string, (target: Element) => void>> = {
+	click: (target) =>
+		void target.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })),
+	secondary: (target) =>
+		void target.dispatchEvent(
+			new MouseEvent('click', { bubbles: true, composed: true, button: 2 }),
+		),
+	tab: (target) => void target.dispatchEvent(createKeyboardEvent('keyup', { key: 'Tab' })),
+	enter: (target) => void target.dispatchEvent(createKeyboardEvent('keyup', { key: 'Enter' })),
+}
+
+const DROPDOWN_CALLS: Readonly<Record<string, (dropdown: BootstrapDropdownInterface) => void>> = {
+	show: (dropdown) => dropdown.show(),
+	hide: (dropdown) => dropdown.hide(),
+	toggle: (dropdown) => dropdown.toggle(),
+	destroy: (dropdown) => dropdown.destroy(),
+}
+
+const DROPDOWN_REQUESTS: Readonly<
+	Record<string, { readonly call: 'show' | 'hide'; readonly event: string; readonly end: string }>
+> = {
+	show: { call: 'show', event: 'show.bs.dropdown', end: 'shown.bs.dropdown' },
+	open: { call: 'show', event: 'shown.bs.dropdown', end: 'shown.bs.dropdown' },
+	hide: { call: 'hide', event: 'hide.bs.dropdown', end: 'hidden.bs.dropdown' },
+	close: { call: 'hide', event: 'hidden.bs.dropdown', end: 'hidden.bs.dropdown' },
+}
+
+const TOASTER_CONTROL = '<button type="button">Open</button>'
+
+const TOASTER_TEMPLATE =
+	'<template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span class="toast-body" data-vn-toast-text></span></div></template>'
+
+const TOASTER_DOORS: Readonly<
+	Record<string, (toaster: VeneerToasterInterface) => HTMLElement | undefined>
+> = {
+	push: (toaster) => toaster.push({ text: 'Order received' }),
+	adopt: ({ element }) => {
+		const toast = build('div', {
+			classes: 'toast',
+			attributes: { 'data-bs-animation': 'false', 'data-bs-autohide': 'false' },
+			text: 'Order received',
+		})
+		element.append(toast)
+		return toast
+	},
+}
+
+const TOASTER_VERDICTS: Readonly<Record<string, readonly string[]>> = {
+	allowed: [],
+	refused: ['admit.vn.toaster'],
+	blocked: ['show.bs.toast'],
+}
+
+const TOASTER_ENDINGS: Readonly<
+	Record<string, (toaster: VeneerToasterInterface, toast: HTMLElement) => unknown>
+> = {
+	moved: (_toaster, toast) =>
+		toast.contains(document.activeElement)
+			? toast.querySelector('button')?.blur()
+			: sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 }),
+	hidden: (toaster, toast) => toaster.toasts.get(toast)?.hide(),
+	removed: (_toaster, toast) => toast.remove(),
+}
+
+const TOASTER_SEATS: Readonly<Record<string, string>> = {
+	shown: '#shown',
+	waiting: '#waiting',
+	host: '[data-vn-toaster]',
+}
+
+const TIP_MARKUP =
+	'<button type="button" data-bs-animation="false" data-bs-title="Opens the order">Order</button>'
+
+const TIP_EVENTS: Readonly<
+	Record<string, (tip: BootstrapTooltipInterface, trigger: HTMLElement) => unknown>
+> = {
+	enter: (_tip, trigger) =>
+		trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, cancelable: true })),
+	exit: (_tip, trigger) =>
+		trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, cancelable: true })),
+	elapse: () => waitForDelay(300),
+	show: (tip) => tip.show(),
+	hide: (tip) => tip.hide(),
+	toggle: (tip) => tip.toggle(),
+	destroy: (tip) => tip.destroy(),
+}
+
+const TIP_STATES: Readonly<Record<string, readonly string[]>> = {
+	hidden: [],
+	crossed: ['enter', 'exit', 'elapse'],
+	waiting: ['enter'],
+	held: ['enter', 'elapse'],
+	shown: ['show'],
+	leaving: ['show', 'toggle'],
+	destroyed: ['destroy'],
+}
+
+const TIP_TRIGGERS: Readonly<Record<string, () => Event>> = {
+	hover: () => new MouseEvent('mouseover', { bubbles: true }),
+	focus: () => new FocusEvent('focusin', { bubbles: true }),
+	click: () => new MouseEvent('click', { bubbles: true }),
+	mouseout: () => new MouseEvent('mouseout', { bubbles: true }),
+	focusout: () => new FocusEvent('focusout', { bubbles: true }),
+}
+
+const TIP_FAULTS: Readonly<
+	Record<string, (tip: BootstrapTooltipInterface, trigger: HTMLElement) => void>
+> = {
+	nothing: () => undefined,
+	empty: () => undefined,
+	vetoed: (_tip, trigger) =>
+		trigger.addEventListener('show.bs.tooltip', (event) => event.preventDefault()),
+	detached: (_tip, trigger) => trigger.remove(),
+	destroyed: (tip) => tip.destroy(),
+}
+
+const DRAG_POINT: Readonly<PointerEventInit> = {
+	pointerType: 'touch',
+	clientX: 40,
+	clientY: 40,
+	button: 0,
+}
+
+const DRAG_EVENTS: Readonly<
+	Record<
+		string,
+		(drag: VeneerDragInterface, grip: HTMLElement, options?: KeyboardEventInit) => Event | undefined
+	>
+> = {
+	dragstart: () => createDragEvent('dragstart', { clientX: 40, clientY: 40 }),
+	press: () => createPointerEvent('pointerdown', DRAG_POINT),
+	slide: () => createPointerEvent('pointermove', { ...DRAG_POINT, clientY: 60 }),
+	lift: () => createPointerEvent('pointerup', { ...DRAG_POINT, clientY: 30 }),
+	drop: () => createDragEvent('drop', { clientX: 40, clientY: 30 }),
+	dragend: () => createDragEvent('dragend'),
+	abort: () => createPointerEvent('pointercancel', DRAG_POINT),
+	escape: () => createKeyboardEvent('keydown', { key: 'Escape' }),
+	key: (_drag, _grip, options) =>
+		createKeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, ...options }),
+	command: (_drag, grip) => {
+		grip.parentElement?.querySelector<HTMLElement>('[command="--next"]')?.click()
+		return undefined
+	},
+	end: (drag) => {
+		drag.end()
+		return undefined
+	},
+	destroy: (drag) => {
+		drag.destroy()
+		return undefined
+	},
+}
+
+const DRAG_STATES: Readonly<Record<string, readonly string[]>> = {
+	idle: [],
+	armed: ['press'],
+	native: ['dragstart'],
+	touch: ['press', 'slide'],
+	destroyed: ['destroy'],
+}
+
+const DRAG_GRABS: Readonly<Record<string, readonly string[]>> = {
+	drag: ['dragstart'],
+	touch: ['press', 'slide'],
+	key: ['key'],
+	command: ['command'],
+}
+
+const DRAG_FAULTS: Readonly<
+	Record<string, (host: HTMLElement, item: HTMLElement, signal: AbortSignal) => void>
+> = {
+	disabled: (_host, item) => item.setAttribute('aria-disabled', 'true'),
+	button: (_host, item) => {
+		item.querySelector('[draggable]')?.removeAttribute('draggable')
+		item.draggable = true
+	},
+	vetoed: (host, _item, signal) =>
+		host.addEventListener('start.vn.drag', (event) => event.preventDefault(), { signal }),
+	prevented: (_host, _item, signal) =>
+		window.addEventListener('keydown', (event) => event.preventDefault(), {
+			capture: true,
+			signal,
+		}),
+}
+
+const DRAG_ACTS: Readonly<Record<string, (event: Event, drag: VeneerDragInterface) => void>> = {
+	nothing: () => undefined,
+	veto: (event) => event.preventDefault(),
+	end: (_event, drag) => drag.end(),
+	destroy: (_event, drag) => drag.destroy(),
+	reorder: (_event, { element }) => element.prepend(...Array.from(element.children).slice(-1)),
+}
+
+const DRAG_GUARDS: Readonly<Record<string, KeyboardEventInit>> = {
+	bare: { altKey: false },
+	shift: { shiftKey: true },
+	control: { ctrlKey: true },
+	meta: { metaKey: true },
+	composing: { isComposing: true },
 }
 
 describe('decision matrix parity', () => {
@@ -849,6 +1189,496 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it('draws a recent copy as palette.md rules when the author changes its source', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('palette', paletteMatrix),
+			(row) => row.section === 'Recent copies',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			source: Object.keys(PALETTE_WRITES),
+			moment: ['closed', 'shown'],
+		})) {
+			const fixture = renderPaletteFixture()
+			const palette = createVeneerPalette(fixture.host)
+			const source = requireValue(fixture.options[4])
+			const write = requireValue(PALETTE_WRITES[String(subject.source)])
+			try {
+				palette.modal.show()
+				expect(palette.select(source)).toBe(true)
+				for (const modal of subject.moment === 'shown' ? [palette.modal] : []) modal.show()
+				write(source)
+				for (const modal of subject.moment === 'closed' ? [palette.modal] : []) modal.show()
+				await waitForDelay(0)
+				const copy = requireValue(fixture.recent).querySelector('[role="option"]')
+				cases.push({
+					subject,
+					observed: {
+						copy: requireValue(
+							[
+								{ name: 'absent', held: !copy?.checkVisibility() },
+								{ name: 'disabled', held: copy?.getAttribute('aria-disabled') === 'true' },
+								{ name: 'enabled', held: true },
+							].find(({ held }) => held),
+						).name,
+					},
+				})
+			} finally {
+				palette.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('moves the tip between the states tip.md rules for every event', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tip', tipMatrix),
+			(row) => row.section === 'Lifecycle transitions',
+		)
+		const cases = await Promise.all(
+			buildMatrixSubjects({
+				from: Object.keys(TIP_STATES),
+				event: Object.keys(TIP_EVENTS),
+			}).map(async (subject): Promise<MatrixCase> => {
+				const root = render(TIP_MARKUP)
+				const trigger = requireValue(root.querySelector('button'))
+				const tip = createBootstrapTooltip(trigger, {
+					delay: { show: 150, hide: 150 },
+					trigger: { hover: true, focus: false, click: false },
+				})
+				const readings: string[] = []
+				try {
+					for (const step of requireValue(TIP_STATES[String(subject.from)]))
+						await requireValue(TIP_EVENTS[step])(tip, trigger)
+					await requireValue(TIP_EVENTS[String(subject.event)])(tip, trigger)
+					readings.push(tip.visible ? 'open' : 'closed')
+					await waitForDelay(300)
+					readings.push(tip.visible ? 'open' : 'closed')
+					tip[tip.visible ? 'toggle' : 'show']()
+					await waitForDelay(300)
+					readings.push(tip.visible ? 'open' : 'closed')
+					const states: Readonly<Record<string, string>> = {
+						'closed closed open': 'hidden',
+						'closed closed closed': tip.destroyed ? 'destroyed' : 'crossed',
+						'closed open open': 'waiting',
+						'closed open closed': 'waiting',
+						'open open open': 'held',
+						'open open closed': 'shown',
+						'open closed open': 'leaving',
+						'open closed closed': 'leaving',
+					}
+					return { subject, observed: { to: requireValue(states[readings.join(' ')]) } }
+				} finally {
+					tip.destroy()
+					root.remove()
+				}
+			}),
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('holds and releases the tip as tip.md rules for every active trigger', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tip', tipMatrix),
+			(row) => row.section === 'Trigger holds',
+		)
+		const flags = [true, false]
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			hover: flags,
+			focus: flags,
+			click: flags,
+			exit: ['mouseout', 'focusout', 'click'],
+		}).filter(({ hover, focus, click }) => hover === true || focus === true || click === true)) {
+			const root = render(TIP_MARKUP)
+			const trigger = requireValue(root.querySelector('button'))
+			const tip = createBootstrapTooltip(trigger, {
+				trigger: { hover: true, focus: true, click: true },
+			})
+			try {
+				for (const name of ['hover', 'focus', 'click'].filter((each) => subject[each] === true))
+					trigger.dispatchEvent(requireValue(TIP_TRIGGERS[name])())
+				await waitForCondition('the tip shows', () => tip.visible)
+				trigger.dispatchEvent(requireValue(TIP_TRIGGERS[String(subject.exit)])())
+				await waitForDelay(20)
+				cases.push({ subject, observed: { tip: tip.visible ? 'stays' : 'hides' } })
+			} finally {
+				tip.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers each tip request as tip.md rules under every fault', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tip', tipMatrix),
+			(row) => row.section === 'Requests',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			door: ['show', 'toggle'],
+			displayed: [true, false],
+			enabled: [true, false],
+			fault: Object.keys(TIP_FAULTS),
+		})) {
+			const root = render(TIP_MARKUP)
+			const trigger = requireValue(root.querySelector('button'))
+			trigger.toggleAttribute('data-bs-title', subject.fault !== 'empty')
+			const tip = createBootstrapTooltip(trigger, {
+				trigger: { hover: false, focus: false, click: false },
+			})
+			const errors = createRecorder<readonly [unknown]>()
+			const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+			try {
+				trigger.style.display = subject.displayed === true ? '' : 'none'
+				for (const target of subject.enabled === true ? [] : [tip]) target.disable()
+				requireValue(TIP_FAULTS[String(subject.fault)])(tip, trigger)
+				const thrown = captureError(() => TIP_EVENTS[String(subject.door)]?.(tip, trigger))
+				await waitForDelay(20)
+				cases.push({
+					subject,
+					observed: {
+						answer: requireValue(
+							[
+								{ name: 'throws', held: isVeneerError(thrown ?? errors.calls[0]?.[0]) },
+								{ name: 'opens', held: tip.visible },
+								{ name: 'refused', held: true },
+							].find(({ held }) => held),
+						).name,
+					},
+				})
+			} finally {
+				stop()
+				tip.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('dismisses the tip on Escape as tip.md rules under every guard', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tip', tipMatrix),
+			(row) => row.section === 'Escape',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			persistent: [true, false],
+			visible: [true, false],
+			guard: ['nothing', 'composing', 'prevented'],
+		})) {
+			const root = render(TIP_MARKUP)
+			const trigger = requireValue(root.querySelector('button'))
+			const stop = new AbortController()
+			const tip = createBootstrapTooltip(trigger, { persistent: subject.persistent === true })
+			const event = createKeyboardEvent('keydown', {
+				key: 'Escape',
+				isComposing: subject.guard === 'composing',
+			})
+			try {
+				for (const target of subject.visible === true ? [tip] : []) target.show()
+				for (const target of subject.guard === 'prevented' ? [window] : [])
+					target.addEventListener('keydown', (each) => each.preventDefault(), {
+						capture: true,
+						signal: stop.signal,
+					})
+				trigger.dispatchEvent(event)
+				cases.push({
+					subject,
+					observed: {
+						escape: tip.visible === subject.visible ? 'stays' : 'hides',
+						default: event.defaultPrevented ? 'prevented' : 'kept',
+					},
+				})
+			} finally {
+				stop.abort()
+				tip.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('admits a toast as toaster.md rules for every door, place, and verdict', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('toaster', toasterMatrix),
+			(row) => row.section === 'Admission',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			by: Object.keys(TOASTER_DOORS),
+			place: ['free', 'full'],
+			modal: [true, false],
+			verdict: Object.keys(TOASTER_VERDICTS),
+		})) {
+			const occupant =
+				subject.place === 'full'
+					? '<div class="toast" data-bs-animation="false" data-bs-autohide="false">First</div>'
+					: ''
+			const root = render(
+				`<div data-vn-toaster data-vn-limit="1" data-vn-overlay>${TOASTER_TEMPLATE}${occupant}</div>`,
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const asks = createRecorder<readonly [Event]>()
+			const toaster = createVeneerToaster(host)
+			try {
+				host.addEventListener('admit.vn.toaster', asks.handler)
+				for (const name of requireValue(TOASTER_VERDICTS[String(subject.verdict)]))
+					host.addEventListener(name, (event) => event.preventDefault())
+				root.append(
+					...(subject.modal === true
+						? [build('div', { attributes: { 'aria-modal': 'true' } })]
+						: []),
+				)
+				const toast = requireValue(TOASTER_DOORS[String(subject.by)]?.(toaster))
+				await waitForDelay(0)
+				cases.push({
+					subject,
+					observed: {
+						toast: requireValue(
+							[
+								{ name: 'removed', held: !toast.isConnected },
+								{ name: 'shown', held: toast.classList.contains('show') },
+								{ name: 'waiting', held: toaster.toasts.has(toast) },
+								{ name: 'hidden', held: true },
+							].find(({ held }) => held),
+						).name,
+						asked: asks.count > 0 ? 'yes' : 'no',
+					},
+				})
+			} finally {
+				toaster.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('leaves a toast on the timer toaster.md rules for every severity, control, and autohide', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('toaster', toasterMatrix),
+			(row) => row.section === 'Persistence',
+		)
+		const subjects = buildMatrixSubjects({
+			severity: ['status', 'alert'],
+			interactive: [true, false],
+			autohide: ['absent', 'on', 'off'],
+		})
+		const root = render(
+			`<div data-vn-toaster data-vn-limit="${subjects.length}">${subjects
+				.map(
+					({ severity, interactive, autohide }) =>
+						`<div class="toast" data-bs-animation="false" data-bs-delay="20" data-vn-severity="${severity}"${autohide === 'absent' ? '' : ` data-bs-autohide="${autohide === 'on'}"`}><span class="toast-body">Sent</span><button data-bs-dismiss="toast">Close</button>${interactive === true ? TOASTER_CONTROL : ''}</div>`,
+				)
+				.join('')}</div>`,
+		)
+		const toasts = Array.from(root.querySelectorAll('.toast'))
+		const toaster = createVeneerToaster(
+			requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]')),
+		)
+		try {
+			expect(toasts.every((toast) => toast.classList.contains('show'))).toBe(true)
+			await waitForDelay(250)
+			const cases = subjects.map((subject, index) => ({
+				subject,
+				observed: { leaves: toasts[index]?.classList.contains('show') ? 'stays' : 'elapses' },
+			}))
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		} finally {
+			toaster.destroy()
+			root.remove()
+		}
+	})
+
+	it('pauses the stack timers as toaster.md rules under every hold', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('toaster', toasterMatrix),
+			(row) => row.section === 'Timer holds',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			hover: [true, false],
+			focus: [true, false],
+			modal: [true, false],
+		})) {
+			const root = render(
+				`<div data-vn-toaster data-vn-overlay><div class="toast" data-bs-animation="false" data-bs-delay="60" data-bs-autohide="true">${TOASTER_CONTROL}</div></div>`,
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const toast = requireValue(host.querySelector('.toast'))
+			const toaster = createVeneerToaster(host)
+			try {
+				expect(toast.classList.contains('show')).toBe(true)
+				for (const target of subject.hover === true ? [toast] : [])
+					target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+				for (const target of subject.focus === true ? [toast] : [])
+					target.querySelector('button')?.focus()
+				root.append(
+					...(subject.modal === true
+						? [build('div', { attributes: { 'aria-modal': 'true' } })]
+						: []),
+				)
+				await waitForDelay(200)
+				cases.push({
+					subject,
+					observed: { timers: toast.classList.contains('show') ? 'paused' : 'run' },
+				})
+			} finally {
+				toaster.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('resumes the stack timers as toaster.md rules when a hold ends', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('toaster', toasterMatrix),
+			(row) => row.section === 'Hold endings',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of [
+			...buildMatrixSubjects({ holder: ['pointer'], ended: Object.keys(TOASTER_ENDINGS) }),
+			...buildMatrixSubjects({ holder: ['focus'], ended: ['moved', 'removed'] }),
+		]) {
+			const root = render(
+				`<div data-vn-toaster><div class="toast" id="held" style="position:fixed;left:200px;top:100px;width:200px;height:60px" data-bs-animation="false" data-bs-autohide="false">${TOASTER_CONTROL}</div><div class="toast" id="other" style="position:fixed;left:200px;top:300px;width:200px;height:60px" data-bs-animation="false" data-bs-autohide="true" data-bs-delay="400">Other</div></div>`,
+			)
+			const held = requireValue(root.querySelector<HTMLElement>('#held'))
+			const other = requireValue(root.querySelector<HTMLElement>('#other'))
+			const toaster = createVeneerToaster(
+				requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]')),
+			)
+			try {
+				for (const target of subject.holder === 'focus' ? [held] : [])
+					target.querySelector('button')?.focus()
+				for (const target of subject.holder === 'pointer' ? [held] : [])
+					await sendProtocol('Input.dispatchMouseEvent', {
+						type: 'mouseMoved',
+						...readProtocolPoint(target, { x: 150, y: 40 }),
+					})
+				await waitForDelay(500)
+				expect(other.classList.contains('show')).toBe(true)
+				await requireValue(TOASTER_ENDINGS[String(subject.ended)])(toaster, held)
+				held.style.display = subject.ended === 'hidden' ? 'none' : ''
+				await waitForDelay(900)
+				cases.push({
+					subject,
+					observed: { resumes: other.classList.contains('show') ? 'no' : 'yes' },
+				})
+			} finally {
+				toaster.destroy()
+				root.remove()
+				await releaseNativeDrag()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('hands focus off from a hidden toast as toaster.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('toaster', toasterMatrix),
+			(row) => row.section === 'Focus hand-off',
+		)
+		const flags = [true, false]
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			focused: flags,
+			next: flags,
+			previous: flags,
+			origin: flags,
+		})) {
+			const root = render(
+				`<button type="button" data-origin>Page</button><div data-vn-toaster>${[
+					subject.previous,
+					true,
+					subject.next,
+				]
+					.map(
+						(control, index) =>
+							`<div class="toast" data-order="${index}" data-bs-animation="false" data-bs-autohide="false">${control === true ? TOASTER_CONTROL : 'Sent'}</div>`,
+					)
+					.join('')}</div>`,
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const origin = requireValue(root.querySelector<HTMLElement>('[data-origin]'))
+			const toaster = createVeneerToaster(host)
+			const [previous, middle, next] = Array.from(host.querySelectorAll<HTMLElement>('.toast'))
+			try {
+				origin.focus()
+				for (const target of subject.focused === true ? [middle] : [])
+					target?.querySelector('button')?.focus()
+				for (const target of subject.origin === true ? [] : [origin]) target.remove()
+				const before = document.activeElement
+				toaster.toasts.get(requireValue(middle))?.hide()
+				const focused = document.activeElement
+				cases.push({
+					subject,
+					observed: {
+						lands: requireValue(
+							[
+								{ name: 'kept', held: focused === before },
+								{ name: 'next', held: next?.contains(focused) === true },
+								{ name: 'previous', held: previous?.contains(focused) === true },
+								{ name: 'origin', held: focused === origin },
+								{ name: 'host', held: focused === host },
+								{ name: 'another', held: true },
+							].find(({ held }) => held),
+						).name,
+					},
+				})
+			} finally {
+				toaster.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers Escape in the toast stack as toaster.md rules under every guard', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('toaster', toasterMatrix),
+			(row) => row.section === 'Escape',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			seat: Object.keys(TOASTER_SEATS),
+			guard: ['nothing', 'composing', 'prevented', 'vetoed'],
+		})) {
+			const root = render(
+				'<div data-vn-toaster data-vn-limit="1"><div class="toast" id="shown" data-bs-animation="false" data-bs-autohide="false">Sent</div><div class="toast" id="waiting" data-bs-animation="false" data-bs-autohide="false">Saved</div></div>',
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const shown = requireValue(host.querySelector('#shown'))
+			const seat = requireValue(root.querySelector(TOASTER_SEATS[String(subject.seat)] ?? 'none'))
+			const toaster = createVeneerToaster(host)
+			const event = createKeyboardEvent('keydown', {
+				key: 'Escape',
+				isComposing: subject.guard === 'composing',
+			})
+			try {
+				for (const name of { prevented: ['keydown'], vetoed: ['hide.bs.toast'] }[
+					String(subject.guard)
+				] ?? [])
+					root.addEventListener(name, (each) => each.preventDefault(), { capture: true })
+				seat.dispatchEvent(event)
+				cases.push({
+					subject,
+					observed: {
+						escape: shown.classList.contains('show') ? 'stays' : 'hides',
+						default: event.defaultPrevented ? 'prevented' : 'kept',
+					},
+				})
+			} finally {
+				toaster.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
 	it('admits and refuses tagger tokens in the order tagger.md rules', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('tagger', taggerMatrix),
@@ -1017,6 +1847,609 @@ describe('decision matrix parity', () => {
 				fixture.root.remove()
 			}
 		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('moves the dropdown between the states dropdown.md rules for every event', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('dropdown', dropdownMatrix),
+			(row) => row.section === 'Lifecycle transitions',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			from: ['closed', 'open', 'destroyed'],
+			event: ['show', 'hide', 'toggle', 'click', 'tab', 'destroy'],
+			disabled: [true, false],
+			vetoed: [true, false],
+		})) {
+			const root = render(DROPDOWN_MARKUP)
+			const toggle = requireValue(root.querySelector<HTMLElement>('.dropdown > button'))
+			const page = requireValue(root.querySelector('[data-page]'))
+			const dropdown = createBootstrapDropdown(toggle)
+			const event = String(subject.event)
+			const steps = { open: ['show'], destroyed: ['destroy'] }[String(subject.from)] ?? []
+			try {
+				for (const step of steps) requireValue(DROPDOWN_CALLS[step])(dropdown)
+				toggle.classList.toggle('disabled', subject.disabled === true)
+				for (const name of subject.vetoed === true ? ['show', 'hide'] : [])
+					toggle.addEventListener(`${name}.bs.dropdown`, (request) => request.preventDefault())
+				for (const type of ['click', 'keyup'])
+					page.addEventListener(type, (release) => dropdown.dismiss(release))
+				DROPDOWN_CALLS[event]?.(dropdown)
+				DROPDOWN_RELEASES[event]?.(page)
+				cases.push({
+					subject,
+					observed: {
+						to: requireValue(
+							[
+								{ name: 'destroyed', held: dropdown.destroyed },
+								{ name: 'open', held: dropdown.visible },
+								{ name: 'closed', held: true },
+							].find(({ held }) => held),
+						).name,
+					},
+				})
+			} finally {
+				dropdown.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('dismisses a dropdown on the events dropdown.md rules for every option', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('dropdown', dropdownMatrix),
+			(row) => row.section === 'Dismissal',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			inside: [true, false],
+			outside: [true, false],
+			release: Object.keys(DROPDOWN_RELEASES),
+			target: Object.keys(DROPDOWN_TARGETS),
+		})) {
+			const root = render(DROPDOWN_MARKUP)
+			const dropdown = createBootstrapDropdown(
+				requireValue(root.querySelector<HTMLElement>('.dropdown > button')),
+				{ dismiss: { inside: subject.inside === true, outside: subject.outside === true } },
+			)
+			const target = root.querySelector(requireValue(DROPDOWN_TARGETS[String(subject.target)]))
+			try {
+				dropdown.show()
+				for (const type of ['click', 'keyup'])
+					root.addEventListener(type, (release) => dropdown.dismiss(release))
+				requireValue(DROPDOWN_RELEASES[String(subject.release)])(requireValue(target))
+				cases.push({
+					subject,
+					observed: { menu: dropdown.visible ? 'open' : 'closed' },
+				})
+			} finally {
+				dropdown.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('returns focus after a dropdown close as dropdown.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('dropdown', dropdownMatrix),
+			(row) => row.section === 'Focus after a close',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			returnFocus: [true, false],
+			by: ['item', 'content', 'page', 'hide'],
+			focus: ['menu', 'body', 'elsewhere'],
+		})) {
+			const root = render(DROPDOWN_MARKUP)
+			const toggle = requireValue(root.querySelector<HTMLElement>('.dropdown > button'))
+			const dropdown = createBootstrapDropdown(toggle, {
+				returnFocus: subject.returnFocus === true,
+			})
+			const target = root.querySelector(DROPDOWN_TARGETS[String(subject.by)] ?? 'none')
+			const seat = {
+				menu: root.querySelector<HTMLElement>('.dropdown-item'),
+				elsewhere: root.querySelector<HTMLElement>('[data-page]'),
+			}[String(subject.focus)]
+			try {
+				dropdown.show()
+				toggle.blur()
+				seat?.focus()
+				const before = document.activeElement
+				expect(before).toBe(seat ?? document.body)
+				root.addEventListener('click', (release) => dropdown.dismiss(release))
+				for (const element of target ? [target] : []) DROPDOWN_RELEASES.click?.(element)
+				dropdown.hide()
+				expect(dropdown.visible).toBe(false)
+				cases.push({
+					subject,
+					observed: {
+						lands:
+							[
+								{ name: 'toggle', element: toggle },
+								{ name: 'kept', element: before },
+							].find(({ element }) => element === document.activeElement)?.name ?? 'another',
+					},
+				})
+			} finally {
+				dropdown.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers the calls dropdown.md rules inside each dropdown event', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('dropdown', dropdownMatrix),
+			(row) => row.section === 'Calls inside events',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			during: Object.keys(DROPDOWN_REQUESTS),
+			call: Object.keys(DROPDOWN_CALLS),
+		})) {
+			const root = render(DROPDOWN_MARKUP)
+			const toggle = requireValue(root.querySelector<HTMLElement>('.dropdown > button'))
+			const dropdown = createBootstrapDropdown(toggle)
+			const { call, event, end } = requireValue(DROPDOWN_REQUESTS[String(subject.during)])
+			const inner = requireValue(DROPDOWN_CALLS[String(subject.call)])
+			const ends = createRecorder<readonly [Event]>()
+			try {
+				for (const opened of call === 'hide' ? [dropdown] : []) opened.show()
+				toggle.addEventListener(end, ends.handler)
+				toggle.addEventListener(event, () => inner(dropdown), { once: true })
+				dropdown[call]()
+				cases.push({
+					subject,
+					observed: {
+						leaves: dropdown.visible ? 'open' : 'closed',
+						completes: ['never', 'once', 'twice'][ends.count] ?? 'again',
+					},
+				})
+			} finally {
+				dropdown.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('moves the drag host between the states drag.md rules for every event', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('drag', dragMatrix),
+			(row) => row.section === 'Lifecycle transitions',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			from: Object.keys(DRAG_STATES),
+			event: Object.keys(DRAG_EVENTS),
+		})) {
+			const root = renderDragGroup()
+			const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+			const item = requireValue(host.firstElementChild)
+			const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+			const drag = createVeneerDrag(host)
+			const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+			const states: string[] = []
+			try {
+				for (const step of [
+					...requireValue(DRAG_STATES[String(subject.from)]),
+					String(subject.event),
+				]) {
+					const event = requireValue(DRAG_EVENTS[step])(drag, grip)
+					for (const each of event ? [event] : []) grip.dispatchEvent(each)
+				}
+				const held = item.hasAttribute('data-vn-dragging')
+				for (const each of held ? [drag] : []) each.end(true)
+				for (const event of held ? [] : [DRAG_EVENTS.slide?.(drag, grip)])
+					grip.dispatchEvent(requireValue(event))
+				states.push(held ? 'held' : 'free', String(item.hasAttribute('data-vn-dragging')))
+				cases.push({
+					subject,
+					observed: {
+						to: drag.destroyed
+							? 'destroyed'
+							: requireValue(
+									{
+										'held true': 'touch',
+										'held false': 'native',
+										'free true': 'armed',
+										'free false': 'idle',
+									}[states.join(' ')],
+								),
+					},
+				})
+			} finally {
+				scope.destroy()
+				drag.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('admits a grab as drag.md rules for every input and fault', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('drag', dragMatrix),
+			(row) => row.section === 'Grab admission',
+		)
+		const common = ['nothing', 'disabled', 'vetoed', 'unresolved']
+		const cases: MatrixCase[] = []
+		for (const subject of [
+			...buildMatrixSubjects({ by: ['drag', 'touch'], fault: [...common, 'handle', 'button'] }),
+			...buildMatrixSubjects({
+				by: ['key'],
+				fault: [...common, 'button', 'prevented', ...Object.keys(DRAG_GUARDS)],
+			}),
+			...buildMatrixSubjects({ by: ['command'], fault: common }),
+		]) {
+			const root = renderDragGroup()
+			const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+			const item = requireValue(host.querySelector<HTMLElement>('li'))
+			const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+			const fault = String(subject.fault)
+			const seat = fault === 'handle' ? item : grip
+			const stop = new AbortController()
+			const starts = createRecorder<readonly [Event]>()
+			const drag = createVeneerDrag(host, {
+				selection: () => (fault === 'unresolved' ? [item, item] : []),
+			})
+			const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+			try {
+				DRAG_FAULTS[fault]?.(host, item, stop.signal)
+				host.addEventListener('start.vn.drag', starts.handler, { signal: stop.signal })
+				const events = requireValue(DRAG_GRABS[String(subject.by)]).map((step) => {
+					const event = DRAG_EVENTS[step]?.(drag, grip, DRAG_GUARDS[fault])
+					for (const each of event ? [event] : []) seat.dispatchEvent(each)
+					return event
+				})
+				cases.push({
+					subject,
+					observed: {
+						answer: starts.calls.some(([event]) => !event.defaultPrevented) ? 'starts' : 'refused',
+						...Object.fromEntries(
+							events
+								.filter((event) => event !== undefined && !event.type.startsWith('pointer'))
+								.map((event) => ['default', event?.defaultPrevented ? 'prevented' : 'kept']),
+						),
+					},
+				})
+			} finally {
+				stop.abort()
+				scope.destroy()
+				drag.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('drops an item where drag.md rules for a native drag and a touch', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('drag', dragMatrix),
+			(row) => row.section === 'Drops',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of [
+			...buildMatrixSubjects({ by: ['drag', 'touch'], target: ['own'], slot: ['same', 'other'] }),
+			...buildMatrixSubjects({
+				by: ['drag', 'touch'],
+				target: ['group', 'foreign', 'page'],
+				slot: ['other'],
+			}),
+		]) {
+			const root = renderDragGroup(
+				subject.target === 'foreign' ? ['parcels', 'letters'] : ['parcels', 'parcels'],
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+			const dock = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+			const grip = requireValue(host.querySelector<HTMLElement>('[draggable]'))
+			const ends = createRecorder<readonly [CustomEvent<{ readonly outcome: string }>]>()
+			const drag = createVeneerDrag(host, { on: { end: ends.handler } })
+			const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+			const list = subject.target === 'own' ? host : dock
+			const box = list.getBoundingClientRect()
+			const point =
+				subject.target === 'page'
+					? { clientX: 500, clientY: 100 }
+					: {
+							clientX: box.left + 20,
+							clientY: subject.slot === 'same' ? box.top + 5 : box.bottom - 5,
+						}
+			const land = document.elementFromPoint(point.clientX, point.clientY) ?? document.body
+			const steps: Readonly<Record<string, ReadonlyArray<readonly [Element, Event]>>> = {
+				drag: [
+					[grip, createDragEvent('dragstart', { clientX: 40, clientY: 40 })],
+					[land, createDragEvent('dragover', point)],
+					[land, createDragEvent('drop', point)],
+					[grip, createDragEvent('dragend')],
+				],
+				touch: [
+					[grip, createPointerEvent('pointerdown', DRAG_POINT)],
+					[grip, createPointerEvent('pointermove', { ...DRAG_POINT, clientY: 60 })],
+					[grip, createPointerEvent('pointermove', { ...DRAG_POINT, ...point })],
+					[grip, createPointerEvent('pointerup', { ...DRAG_POINT, ...point })],
+				],
+			}
+			try {
+				for (const [target, event] of requireValue(steps[String(subject.by)]))
+					target.dispatchEvent(event)
+				cases.push({
+					subject,
+					observed: { result: ends.calls.map(([{ detail }]) => detail.outcome).join('|') },
+				})
+			} finally {
+				scope.destroy()
+				drag.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('ends a drag step as drag.md rules when a listener interferes', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('drag', dragMatrix),
+			(row) => row.section === 'Interference',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			by: ['key', 'command'],
+			during: ['start', 'move'],
+			act: Object.keys(DRAG_ACTS),
+		})) {
+			const root = renderDragGroup()
+			const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+			const grip = requireValue(host.querySelector<HTMLElement>('[draggable]'))
+			const ends = createRecorder<readonly [CustomEvent<{ readonly outcome: string }>]>()
+			const drag = createVeneerDrag(host, { on: { end: ends.handler } })
+			const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+			try {
+				host.addEventListener(`${String(subject.during)}.vn.drag`, (event) =>
+					DRAG_ACTS[String(subject.act)]?.(event, drag),
+				)
+				const event = DRAG_EVENTS[String(subject.by)]?.(drag, grip)
+				for (const each of event ? [event] : []) grip.dispatchEvent(each)
+				cases.push({
+					subject,
+					observed: {
+						ended: ends.calls.map(([{ detail }]) => detail.outcome).join('|') || 'nothing',
+					},
+				})
+			} finally {
+				scope.destroy()
+				drag.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('moves the splitter between the states splitter.md rules for every event', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('splitter', splitterMatrix),
+			(row) => row.section === 'Lifecycle transitions',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			from: Object.keys(SPLITTER_STATES),
+			event: [
+				...['resize', 'collapse', 'expand', 'arrow', 'home', 'enter', 'press', 'drag'],
+				...['release', 'escape', 'cancel', 'lost', 'blur', 'disable', 'destroy'],
+			],
+			collapsible: [true, false],
+			origin: ['expanded', 'collapsed'],
+		}).filter(
+			({ from, collapsible, origin }) =>
+				(from !== 'collapsed' || (collapsible === true && origin === 'expanded')) &&
+				(origin !== 'collapsed' || (collapsible === true && from === 'grabbed')),
+		)) {
+			const { host, separator } = renderSplitterFixture()
+			const splitter = createVeneerSplitter(host, { collapsible: subject.collapsible === true })
+			try {
+				for (const step of [subject.origin, subject.from].flatMap(
+					(state) => SPLITTER_STATES[String(state)] ?? [],
+				))
+					await requireValue(SPLITTER_CALLS[step])(splitter, separator)
+				expect(splitter.resizing).toBe(subject.from === 'grabbed')
+				await requireValue(SPLITTER_CALLS[String(subject.event)])(splitter, separator)
+				await waitForDelay(0)
+				cases.push({
+					subject,
+					observed: {
+						to: requireValue(
+							[
+								{ name: 'destroyed', held: splitter.destroyed },
+								{ name: 'grabbed', held: splitter.resizing },
+								{ name: 'collapsed', held: splitter.collapsed },
+								{ name: 'expanded', held: true },
+							].find(({ held }) => held),
+						).name,
+					},
+				})
+			} finally {
+				splitter.destroy()
+				host.remove()
+				await releaseNativeDrag()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('restores and reports each splitter gesture ending as splitter.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('splitter', splitterMatrix),
+			(row) => row.section === 'Gesture endings',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			origin: ['expanded', 'collapsed'],
+			moved: [true, false],
+			ending: [
+				...['release', 'escape', 'cancel', 'lost', 'blur'],
+				...['disable', 'disconnect', 'geometry', 'destroy'],
+			],
+		})) {
+			const { host, separator } = renderSplitterFixture()
+			const changes = createRecorder<readonly [CustomEvent<{ readonly by: string }>]>()
+			const ends = createRecorder<readonly [CustomEvent<{ readonly canceled: boolean }>]>()
+			const splitter = createVeneerSplitter(host, {
+				collapsible: true,
+				on: { change: changes.handler, end: ends.handler },
+			})
+			try {
+				for (const step of requireValue(SPLITTER_STATES[String(subject.origin)]))
+					await requireValue(SPLITTER_CALLS[step])(splitter, separator)
+				const origin = splitter.size
+				await requireValue(SPLITTER_CALLS.press)(splitter, separator)
+				for (const step of subject.moved === true ? ['drag'] : []) {
+					await requireValue(SPLITTER_CALLS[step])(splitter, separator)
+					await waitForCondition('the gesture changes the size', () => splitter.size !== origin)
+				}
+				const before = splitter.size
+				changes.clear()
+				await requireValue(SPLITTER_CALLS[String(subject.ending)])(splitter, separator)
+				await waitForCondition('the gesture ends', () => !splitter.resizing)
+				cases.push({
+					subject,
+					observed: {
+						size:
+							[
+								{ name: 'kept', size: before },
+								{ name: 'origin', size: origin },
+							].find(({ size }) => size === splitter.size)?.name ?? 'another',
+						restore: changes.calls.some(([{ detail }]) => detail.by === 'restore')
+							? 'sent'
+							: 'nothing',
+						end:
+							ends.calls
+								.map(([{ detail }]) => (detail.canceled ? 'aborted' : 'committed'))
+								.join('|') || 'nothing',
+					},
+				})
+			} finally {
+				splitter.destroy()
+				host.remove()
+				await releaseNativeDrag()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('moves a splitter pane along the travel splitter.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('splitter', splitterMatrix),
+			(row) => row.section === 'Gesture travel',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			origin: ['expanded', 'collapsed'],
+			travel: Object.keys(SPLITTER_TRAVEL),
+		})) {
+			const { host, separator } = renderSplitterFixture()
+			const moves = createRecorder<readonly [Event]>()
+			const splitter = createVeneerSplitter(host, { collapsible: true })
+			try {
+				for (const step of requireValue(SPLITTER_STATES[String(subject.origin)]))
+					await requireValue(SPLITTER_CALLS[step])(splitter, separator)
+				const origin = splitter.size
+				const point = readProtocolPoint(separator, { x: 12, y: 20 })
+				const [x, y] = requireValue(SPLITTER_TRAVEL[String(subject.travel)])
+				await pressMouse(point)
+				separator.addEventListener('pointermove', moves.handler)
+				await dragMouse({ x: point.x + x, y: point.y + y })
+				await waitForCondition('the separator reads the move', () => moves.count > 0)
+				cases.push({
+					subject,
+					observed: { pane: splitter.size === origin ? 'kept' : 'moves' },
+				})
+			} finally {
+				splitter.destroy()
+				host.remove()
+				await releaseNativeDrag()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers each splitter request as splitter.md rules under every fault', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('splitter', splitterMatrix),
+			(row) => row.section === 'Requests',
+		)
+		const keys = ['arrow', 'home', 'enter']
+		const cases: MatrixCase[] = []
+		for (const subject of [
+			...buildMatrixSubjects({
+				door: ['resize', 'collapse', 'expand', ...keys],
+				fault: ['nothing', 'host', 'separator', 'hidden', 'vetoed', 'reentrant'],
+			}),
+			...buildMatrixSubjects({
+				door: keys,
+				fault: ['shift', 'control', 'meta', 'alt', 'composing', 'prevented'],
+			}),
+			...buildMatrixSubjects({
+				door: ['resize', 'collapse', 'expand', 'arrow', 'home'],
+				fault: ['same'],
+			}),
+			...buildMatrixSubjects({
+				door: ['press'],
+				fault: ['nothing', 'host', 'separator', 'vetoed'],
+			}),
+		]) {
+			const { host, separator } = renderSplitterFixture()
+			const splitter = createVeneerSplitter(host, { collapsible: true })
+			const stop = new AbortController()
+			const fault = String(subject.fault)
+			const request = requireValue(SPLITTER_CALLS[String(subject.door)])
+			const ready =
+				SPLITTER_READY[`${String(subject.door)}/${fault}`] ?? SPLITTER_READY[String(subject.door)]
+			const { signal } = stop
+			const events = createRecorder<readonly [Event]>()
+			const answers: boolean[] = []
+			try {
+				ready?.(splitter)
+				const before = splitter.size
+				SPLITTER_FAULTS[fault]?.(host, signal)
+				for (const name of ['keydown', 'pointerdown'])
+					window.addEventListener(name, events.handler, { signal })
+				for (const inner of fault === 'reentrant' ? [request] : []) {
+					host.addEventListener(
+						VENEER_SPLITTER_EVENTS.resize,
+						() => {
+							void inner(splitter, separator)
+							answers.push(splitter.size !== before)
+						},
+						{ once: true },
+					)
+					expect(splitter.resize(55)).toBe(true)
+				}
+				for (const outer of fault === 'reentrant' ? [] : [request]) {
+					await outer(splitter, separator, KEY_GUARDS[fault])
+					answers.push(splitter.size !== before || splitter.resizing)
+				}
+				cases.push({
+					subject,
+					observed: {
+						answer: requireValue(answers[0]) ? 'accepted' : 'refused',
+						...Object.fromEntries(
+							events.calls.map(([event]) => [
+								'default',
+								event.defaultPrevented ? 'prevented' : 'kept',
+							]),
+						),
+					},
+				})
+			} finally {
+				stop.abort()
+				splitter.destroy()
+				host.remove()
+				await releaseNativeDrag()
+			}
+		}
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 })

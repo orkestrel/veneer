@@ -741,6 +741,52 @@ describe('Dropdown oracle', () => {
 			}
 		},
 	)
+	it('removes every touch workaround listener after a show nested in the show event', async () => {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		const markup =
+			'<section id="sentinel"></section><section><div class="dropdown"><button id="toggle" data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu">Item</div></div></section>'
+		const native = await createOracle({ plugin: 'Dropdown', markup })
+		const oracle = await createOracle({ plugin: 'Dropdown', markup })
+		const component = createBootstrapDropdown(
+			requireValue(native.document.querySelector<HTMLElement>('#toggle')),
+		)
+		const toggle = requireValue(oracle.document.querySelector<HTMLElement>('#toggle'))
+		try {
+			const readings = []
+			for (const realm of [
+				{
+					document: oracle.document,
+					toggle,
+					show: oracle.call.bind(oracle, toggle, 'show'),
+					hide: oracle.call.bind(oracle, toggle, 'hide'),
+				},
+				{
+					document: native.document,
+					toggle: component.element,
+					show: component.show.bind(component),
+					hide: component.hide.bind(component),
+				},
+			]) {
+				const sentinel = requireValue(realm.document.getElementById('sentinel'))
+				const before = await readTouchListeners(sentinel)
+				realm.toggle.addEventListener('show.bs.dropdown', () => void realm.show(), { once: true })
+				realm.show()
+				const shown = (await readTouchListeners(sentinel)) - before
+				realm.hide()
+				readings.push([shown, (await readTouchListeners(sentinel)) - before])
+			}
+			expect(readings).toEqual([
+				[1, 0],
+				[1, 0],
+			])
+		} finally {
+			component.destroy()
+			native.destroy()
+			oracle.destroy()
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		}
+	})
+
 	it('opens under touch emulation in a fresh frame, as Bootstrap does', async () => {
 		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 		const markup =

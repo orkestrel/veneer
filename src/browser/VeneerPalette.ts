@@ -64,6 +64,8 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#recent: ReadonlyArray<readonly [HTMLElement, HTMLElement]> = []
 	#opener: HTMLElement | undefined
 	#pending: HTMLElement | undefined
+	#observer: MutationObserver | undefined
+	#blank = true
 	#busy = false
 	#dispatching = false
 
@@ -180,6 +182,14 @@ export class VeneerPalette implements VeneerPaletteInterface {
 					this.#commit(option, by)
 				},
 			})
+			if (this.#group) {
+				this.#observer = new realm.MutationObserver(() => this.#follow())
+				this.#observer.observe(anatomy.listbox, {
+					attributes: true,
+					attributeFilter: ['hidden'],
+					subtree: true,
+				})
+			}
 			if (key !== undefined) {
 				const letter = key.toUpperCase()
 				this.#projections = projectEngineProperty(
@@ -240,6 +250,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		if (this.destroyed) return
 		executeCleanup([
 			() => this.#lifetime.abort(),
+			() => this.#observer?.disconnect(),
 			() => {
 				this.#pending = undefined
 				this.#opener = undefined
@@ -323,7 +334,9 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		const blank = query.trim() === ''
 		// The copies stay while the query is nonblank; the group's own `hidden` state keeps them out of
 		// the listbox's candidates.
-		if (blank)
+		this.#blank = blank
+		if (blank) {
+			if (this.#recent.some(([source]) => this.#concealed(source))) this.#listbox?.filter('')
 			for (const [source, copy] of this.#recent) {
 				const disabled = source.getAttribute('aria-disabled')
 				if (disabled === null) copy.removeAttribute('aria-disabled')
@@ -331,7 +344,28 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				if (source.isConnected && this.#anatomy.listbox.contains(source)) group.append(copy)
 				else copy.remove()
 			}
+			this.#mirror()
+		}
 		group.hidden = !blank
+	}
+
+	#concealed(option: HTMLElement): boolean {
+		return option.hasAttribute('hidden') || hasHiddenAncestor(option, this.#anatomy.listbox)
+	}
+
+	#mirror(): void {
+		for (const [source, copy] of this.#recent) {
+			const hidden = this.#concealed(source)
+			if (copy.hidden !== hidden) copy.hidden = hidden
+		}
+	}
+
+	#follow(): void {
+		const group = this.#group
+		if (this.destroyed || !group || !this.#blank || this.#recent.length === 0) return
+		this.#mirror()
+		const hidden = group.querySelector('[role="option"]:not([hidden])') === null
+		if (group.hidden !== hidden) group.hidden = hidden
 	}
 
 	#record(source: HTMLElement): void {

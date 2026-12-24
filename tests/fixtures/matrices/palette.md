@@ -21,10 +21,13 @@ When the `VeneerPalette` shortcut acts, and when an option the person or a scrip
 | target  | condition | source, copy, stale, disabled, or foreign, against the listbox and the Recent group |
 | verdict | condition | allowed, vetoed through `select.vn.palette`, or blocked through `hide.bs.modal`     |
 | by      | condition | `select`, a press, or a script's own `click()`                                      |
+| source  | condition | what the author did to a chosen option: kept, hidden, or disabled                   |
+| moment  | condition | whether the author writes while the modal is closed or shown                        |
 | act     | outcome   | opens, closes, or nothing                                                           |
 | default | outcome   | prevented or kept                                                                   |
 | runs    | outcome   | how often the option's own click runs: once or never                                |
 | shown   | outcome   | whether the modal ends shown or hidden                                              |
+| copy    | outcome   | how the Recent group draws the option: enabled, disabled, or absent                 |
 
 ## Shortcut
 
@@ -49,3 +52,12 @@ When the `VeneerPalette` shortcut acts, and when an option the person or a scrip
 | palette-12 | hiding  |                              |                   |                 | never | hidden | A choice that arrives while the modal hides runs nothing.                            | holds |       |
 | palette-13 | showing |                              |                   |                 | never | shown  | A choice that arrives while the modal opens runs nothing.                            | holds |       |
 | palette-14 | hidden  |                              |                   | select          | never | hidden | A hidden palette refuses a choice.                                                   | holds |       |
+
+## Recent copies
+
+| id         | source   | moment | copy     | why                                                             | state       | today   |
+| ---------- | -------- | ------ | -------- | --------------------------------------------------------------- | ----------- | ------- |
+| palette-15 | kept     |        | enabled  | A chosen option keeps an enabled recent copy.                   | holds       |         |
+| palette-16 | hidden   |        | absent   | An option the author hides takes its recent copy with it.       | holds       |         |
+| palette-17 | disabled | closed | disabled | The next opening draws the copy of a disabled option disabled.  | holds       |         |
+| palette-18 | disabled | shown  | disabled | A copy that refuses a press must not be drawn as one that runs. | owed copies | enabled |

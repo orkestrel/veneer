@@ -640,7 +640,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		} else if (event.key === 'Home' || event.key === 'End') {
 			if (active) this.#activate(undefined)
 		} else if (event.key === 'Enter') {
-			if (event.altKey || !this.#expanded) return
+			if (event.defaultPrevented || event.altKey || !this.#expanded) return
 			if (active) {
 				event.preventDefault()
 				this.#options.select(active, 'keyboard')

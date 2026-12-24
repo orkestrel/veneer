@@ -14,6 +14,10 @@ import { userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
 import {
 	createEngineErrorListener,
+	dragMouse,
+	pressMouse,
+	releaseMouse,
+	releaseNativeDrag,
 	renderSplitterFixture,
 	waitForPointerDown,
 } from '../../setupBrowser.js'
@@ -780,6 +784,35 @@ describe('Splitter', () => {
 				buttons: 0,
 			})
 			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+		}
+	})
+
+	it('keeps a collapsed pane collapsed until the pointer travels toward a larger size', async () => {
+		const { host, separator } = renderSplitterFixture()
+		const moves = createRecorder<readonly [PointerEvent]>()
+		const splitter = createVeneerSplitter(host, { collapsible: true })
+		try {
+			expect(splitter.collapse()).toBe(true)
+			const point = readProtocolPoint(separator, { x: 12, y: 20 })
+			await pressMouse(point)
+			expect(splitter.resizing).toBe(true)
+			separator.addEventListener('pointermove', moves.handler)
+			for (const step of [
+				{ x: point.x, y: point.y + 30 },
+				{ x: point.x - 8, y: point.y },
+			]) {
+				moves.clear()
+				await dragMouse(step)
+				await waitForCondition('the separator reads the move', () => moves.count > 0)
+				expect(splitter.size).toBe(0)
+			}
+			await dragMouse({ x: point.x + 120, y: point.y })
+			await waitForCondition('the pane opens', () => splitter.size > 0)
+			await releaseMouse(point)
+		} finally {
+			splitter.destroy()
+			host.remove()
+			await releaseNativeDrag()
 		}
 	})
 

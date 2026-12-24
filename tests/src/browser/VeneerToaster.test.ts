@@ -1,4 +1,4 @@
-import type { VeneerRegistryInterface } from '@src/browser'
+import type { VeneerRegistryInterface, VeneerToasterInterface } from '@src/browser'
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
 import {
@@ -25,6 +25,13 @@ import {
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import 'bootstrap/dist/css/bootstrap.css'
+
+const HELD_TOAST_ENDINGS: Readonly<
+	Record<'hidden' | 'removed', (stack: VeneerToasterInterface, toast: HTMLElement) => void>
+> = {
+	hidden: (stack, toast) => stack.toasts.get(toast)?.hide(),
+	removed: (_stack, toast) => toast.remove(),
+}
 
 describe('VeneerToaster', () => {
 	it('matches every event cancelability to the stack contract', () => {
@@ -546,6 +553,30 @@ describe('VeneerToaster', () => {
 			root.remove()
 		}
 	})
+
+	it.each(['hidden', 'removed'] as const)(
+		'resumes the other timers after the toast under the pointer is %s',
+		async (ending) => {
+			const root = render(
+				'<button>Outside</button><div data-vn-toaster><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span></div></template><div class="toast" data-bs-animation="false" data-bs-delay="800" data-bs-autohide="true">Saved</div></div>',
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const other = requireValue(host.querySelector('.toast'))
+			const stack = createVeneerToaster(host)
+			const held = requireValue(stack.push({ text: 'Sent' }))
+			try {
+				await userEvent.hover(held)
+				await waitForDelay(900)
+				expect(other.classList.contains('show')).toBe(true)
+				HELD_TOAST_ENDINGS[ending](stack, held)
+				expect(held.isConnected).toBe(false)
+				await expect.poll(() => other.classList.contains('show'), { timeout: 2000 }).toBe(false)
+			} finally {
+				stack.destroy()
+				root.remove()
+			}
+		},
+	)
 
 	it('boots before first use, cancels admission once, emits release, and adopts later renderer nodes', async () => {
 		const root = render(

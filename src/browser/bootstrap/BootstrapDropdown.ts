@@ -201,6 +201,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 			'ontouchstart' in this.#element.ownerDocument.documentElement &&
 			!parent?.closest(`.${CLASS_NAMES.bootstrap.components.navbar.nav.base}`)
 		) {
+			this.#touch?.abort()
 			this.#touch = new AbortController()
 			bindTouch(this.#element.ownerDocument, this.#touch.signal)
 		}

@@ -15,6 +15,7 @@ import {
 } from '../../setupBrowser.js'
 import {
 	adoptSheet,
+	createKeyboardEvent,
 	readAccessibilityNode,
 	readProtocolPoint,
 	sendProtocol,
@@ -66,6 +67,38 @@ describe('Listbox', () => {
 			fixture.root.remove()
 		}
 	})
+
+	it.each([true, false])(
+		'commits nothing and keeps the list on an Enter another listener prevented: popup=%s',
+		(popup) => {
+			const fixture = renderListboxFixture({ popup })
+			const commits = createRecorder<readonly [HTMLElement, string]>()
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				select: commits.handler,
+			})
+			const stop = new AbortController()
+			const option = requireValue(fixture.options[1])
+			try {
+				listbox.expand()
+				listbox.activate(option)
+				window.addEventListener('keydown', (event) => event.preventDefault(), {
+					capture: true,
+					signal: stop.signal,
+				})
+				fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter' }))
+				expect(commits.count).toBe(0)
+				expect(listbox.expanded).toBe(true)
+				expect(listbox.active).toBe(option)
+				stop.abort()
+				fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter' }))
+				expect(commits.calls).toStrictEqual([[option, 'keyboard']])
+			} finally {
+				stop.abort()
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
 
 	it('opens with no option active on Alt+ArrowDown under automatic activation', async () => {
 		const fixture = renderListboxFixture()

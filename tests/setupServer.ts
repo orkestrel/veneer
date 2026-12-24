@@ -6,6 +6,7 @@ import type {
 	PackageImport,
 	ScriptCommand,
 } from './setup.js'
+import type { TLACase } from '@orkestrel/test'
 import { execFile, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
@@ -26,13 +27,267 @@ export const WORKSPACE_ROOT = fileURLToPath(resolveRoot(import.meta))
 /** Names the directory holding the decision matrices. */
 export const MATRIX_ROOT = join(WORKSPACE_ROOT, 'tests', 'fixtures', 'matrices')
 
+/** Names the directory holding the TLA-ts specifications. */
+export const TLA_DIRECTORY = join(WORKSPACE_ROOT, 'tests', 'fixtures', 'tla')
+
+/** Lists every TLA-ts specification the tree project verifies, with its bounds and planted controls. */
+export const TLA_CASES: readonly TLACase[] = Object.freeze([
+	Object.freeze({
+		name: 'copier',
+		subjects: Object.freeze(['src/browser/VeneerCopier.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'keepsNewestCopy',
+			'fillsNewestAttempt',
+			'alertsWithText',
+			'restoresOnDestroy',
+			'reportsWhileLive',
+		]),
+		states: 426,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'keepsNewestCopy',
+				from: 'state.newest === attempt && active',
+				to: 'active',
+			}),
+			Object.freeze({
+				target: 'fillsNewestAttempt',
+				from: '!state.destroyed && state.newest === attempt) {',
+				to: '!state.destroyed) {',
+			}),
+			Object.freeze({
+				target: 'alertsWithText',
+				from: '	if (!state.text[other]) state.alert[other] = false\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'restoresOnDestroy',
+				from: '!state.destroyed && state.newest === attempt) {',
+				to: 'state.newest === attempt) {',
+			}),
+			Object.freeze({
+				target: 'reportsWhileLive',
+				from: '	if (state.destroyed) return\n	state.reported[attempt]',
+				to: '	state.reported[attempt]',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'wake',
+		subjects: Object.freeze(['src/browser/VeneerWake.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'holdsEveryLock',
+			'locksOnlyWithIntent',
+			'keepsNewestRequest',
+			'releasesOnDestroy',
+		]),
+		states: 51,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'holdsEveryLock',
+				from: "state.destroyed || state.held !== 'none'",
+				to: 'state.destroyed',
+			}),
+			Object.freeze({
+				target: 'locksOnlyWithIntent',
+				from: '	if (state.destroyed || state.current !== slot) {\n		state.live[slot] = false\n		return\n	}\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'keepsNewestRequest',
+				from: '	if (state.destroyed || state.current !== slot) return\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: "	state.destroyed = true\n	if (state.held !== 'none') state.live[state.held] = false\n",
+				to: '	state.destroyed = true\n',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'fullscreen',
+		subjects: Object.freeze(['src/browser/VeneerFullscreen.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'keepsOuterSession',
+			'relaysPageRefusal',
+			'reportsOwnRefusalOnce',
+			'projectsActive',
+		]),
+		states: 232,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'keepsOuterSession',
+				from: '	if (state.exits.first || state.exits.second) return\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'relaysPageRefusal',
+				from: '		state.refusals -= 1\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'reportsOwnRefusalOnce',
+				from: '	state.refusals += 1\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'projectsActive',
+				from: '	if (state.destroyed) return\n	state.pressed = state.active',
+				to: '	state.pressed = state.active',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'modal',
+		subjects: Object.freeze([
+			'src/browser/bootstrap/BootstrapModal.ts',
+			'src/browser/bootstrap/BootstrapBackdrop.ts',
+		]),
+		contract: 'tests/src/browser/bootstrap/BootstrapModal.test.ts:934',
+		deadlock: false,
+		invariants: Object.freeze([
+			'marksBodyWhileVisible',
+			'locksWhileVisible',
+			'trapsOnlyShown',
+			'restoresOverflow',
+			'stopsBounceOnDestroy',
+		]),
+		states: 756,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'marksBodyWhileVisible',
+				from: "state.phase.second === 'waiting' ||",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'locksWhileVisible',
+				from: '	state.lock.first = false\n	state.marker = false\n',
+				to: '	state.marker = false\n',
+			}),
+			Object.freeze({
+				target: 'trapsOnlyShown',
+				from: "	state.phase.first = 'closing'\n	if (state.trap === 'first') state.trap = 'none'\n",
+				to: "	state.phase.first = 'closing'\n",
+			}),
+			Object.freeze({
+				target: 'restoresOverflow',
+				from: "	state.bounce[attempt] = 'idle'\n	state.overflow = 'authored'\n",
+				to: "	state.bounce[attempt] = 'idle'\n",
+			}),
+			Object.freeze({
+				target: 'stopsBounceOnDestroy',
+				from: "	state.bounce.late = 'idle'\n",
+				to: '',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'offcanvas',
+		subjects: Object.freeze([
+			'src/browser/bootstrap/BootstrapOffcanvas.ts',
+			'src/browser/bootstrap/BootstrapBackdrop.ts',
+		]),
+		contract: 'src/browser/bootstrap/BootstrapOffcanvas.ts:155',
+		deadlock: false,
+		invariants: Object.freeze([
+			'trapsOnlyVisible',
+			'reportsPendingTransition',
+			'settlesClosed',
+			'settlesOpen',
+			'dimsWhileOpen',
+			'releasesOnDestroy',
+		]),
+		states: 421,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'trapsOnlyVisible',
+				from: 'if (visible()) state.trap = true',
+				to: 'state.trap = true',
+			}),
+			Object.freeze({
+				target: 'reportsPendingTransition',
+				from: '	if (!visible()) state.lock = false\n	state.settled = turn\n	if (turn === state.turn) state.resting',
+				to: '	if (!visible()) state.lock = false\n	state.settled = turn\n	state.resting',
+			}),
+			Object.freeze({
+				target: 'settlesClosed',
+				from: 'state.destroyed || turn < state.settled) return\n	if (visible())',
+				to: 'state.destroyed) return\n	if (visible())',
+			}),
+			Object.freeze({
+				target: 'settlesOpen',
+				from: 'state.destroyed || turn < state.settled) return\n	state.shown = false',
+				to: 'state.destroyed) return\n	state.shown = false',
+			}),
+			Object.freeze({
+				target: 'dimsWhileOpen',
+				from: "	else state.backdrop = 'shown'\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: 'state.destroyed || turn < state.settled) return\n	if (visible())',
+				to: 'turn < state.settled) return\n	if (visible())',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'branch',
+		subjects: Object.freeze(['src/browser/VeneerTree.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'settlesOnlyLiveRequest',
+			'abortsOnlyOwnRequest',
+			'marksBusyWhilePending',
+			'clearsStaleSentence',
+			'releasesOnDestroy',
+		]),
+		states: 492,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'settlesOnlyLiveRequest',
+				from: "state.aborted[request] === 'none' && ",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'abortsOnlyOwnRequest',
+				from: 'if (state.slot === request) ',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'marksBusyWhilePending',
+				from: "	state.slot = 'none'\n	state.busy = false\n}\n\nexport function expand",
+				to: "	state.slot = 'none'\n}\n\nexport function expand",
+			}),
+			Object.freeze({
+				target: 'clearsStaleSentence',
+				from: "		if (state.records) state.sentence = 'none'\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: "	state.destroyed = true\n	abort('caller')\n",
+				to: '	state.destroyed = true\n',
+			}),
+		]),
+	}),
+])
+
 /** Lists every decision-matrix scope proved under {@link MATRIX_ROOT}. */
 export const MATRIX_SCOPES = Object.freeze([
 	'autocomplete',
 	'combobox',
+	'drag',
+	'dropdown',
 	'listbox',
 	'palette',
+	'splitter',
 	'tagger',
+	'tip',
+	'toaster',
 ] as const)
 
 /**

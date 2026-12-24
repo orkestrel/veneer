@@ -1,0 +1,79 @@
+# Drag
+
+Which gesture a `VeneerDrag` host is in after each event, which grabs it refuses, where a drop moves the item, and what a listener that interferes leaves behind.
+
+## Reading
+
+- Each row is one rule: all non-blank condition cells must match for the row to fire.
+- Blank condition cells impose no restriction on that column.
+- `holds` rows describe implemented behavior verified against `'ruled'` and `'today'`.
+- `owed <unit>` rows record target behavior not yet delivered; `out` rows are retired.
+
+## Axes
+
+| column  | part      | from                                                                                      |
+| ------- | --------- | ----------------------------------------------------------------------------------------- |
+| from    | condition | idle, armed, native, touch, or destroyed                                                  |
+| event   | condition | a drag, touch, key, or click event on the item, or a call                                 |
+| by      | condition | drag, touch, key, or command, the input that asks                                         |
+| fault   | condition | nothing, or the one reason to refuse that the grab meets                                  |
+| target  | condition | own, group, foreign, or page, where the pointer ends                                      |
+| slot    | condition | same or other, against the item's place in its own list                                   |
+| during  | condition | start or move, the event whose listener interferes                                        |
+| act     | condition | nothing, veto, end, destroy, or reorder, what the listener does                           |
+| to      | outcome   | the gesture after the event: armed is a press before it travels, and touch a held item    |
+| answer  | outcome   | starts or refused                                                                         |
+| default | outcome   | prevented or kept, on a drag start and a key                                              |
+| result  | outcome   | the end event's outcome after a drop: moved or unchanged                                  |
+| ended   | outcome   | the end event's outcome after a step: moved, unchanged, interrupted, or nothing if unsent |
+
+## Lifecycle transitions
+
+| id      | from          | event                                                                        | to        | why                                                                   | state | today |
+| ------- | ------------- | ---------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------- | ----- | ----- |
+| drag-1  | idle          | dragstart                                                                    | native    | A drag from the grip holds the item.                                  | holds |       |
+| drag-2  | idle          | press                                                                        | armed     | A finger on the grip waits for travel.                                | holds |       |
+| drag-3  | idle          | slide \| lift \| drop \| dragend \| abort \| escape \| key \| command \| end | idle      | Nothing is held, and a key or command step ends where it begins.      | holds |       |
+| drag-4  | armed         | slide                                                                        | touch     | Travel past the slop holds the item.                                  | holds |       |
+| drag-5  | armed         | lift \| abort \| escape \| end                                               | idle      | A finger that leaves before it travels holds nothing.                 | holds |       |
+| drag-6  | armed         | dragstart \| press \| drop \| dragend \| key \| command                      | armed     | A finger on the grip refuses every other gesture.                     | holds |       |
+| drag-7  | native        | dragstart                                                                    | native    | A second drag start replaces the first drag.                          | holds |       |
+| drag-8  | native        | press \| slide \| lift \| abort \| key \| command                            | native    | A drag in progress refuses a finger, a key, and a command.            | holds |       |
+| drag-9  | native        | drop \| dragend \| escape \| end                                             | idle      | A drop, the end of the drag, Escape, and an end call let the item go. | holds |       |
+| drag-10 | touch         | lift \| abort \| escape \| end                                               | idle      | A lift, an interruption, Escape, and an end call let the item go.     | holds |       |
+| drag-11 | touch         | dragstart \| press \| slide \| drop \| dragend \| key \| command             | touch     | A finger that holds an item refuses every other gesture.              | holds |       |
+| drag-12 | not destroyed | destroy                                                                      | destroyed | Teardown ends every live state.                                       | holds |       |
+| drag-13 | destroyed     |                                                                              | destroyed | A destroyed host answers nothing.                                     | holds |       |
+
+## Grab admission
+
+| id      | by            | fault                                                   | answer  | default   | why                                                                   | state           | today  |
+| ------- | ------------- | ------------------------------------------------------- | ------- | --------- | --------------------------------------------------------------------- | --------------- | ------ |
+| drag-14 |               | nothing                                                 | starts  |           | A grab with no fault starts a gesture.                                | holds           |        |
+| drag-15 |               | disabled \| vetoed \| unresolved                        | refused |           | A disabled item, a veto, and a selection that repeats an item refuse. | holds           |        |
+| drag-16 | drag \| touch | handle \| button                                        | refused |           | A grab off the handle or on a button inside it starts nothing.        | holds           |        |
+| drag-17 | key           | button \| bare \| shift \| control \| meta \| composing | refused |           | Only Alt with an arrow, on the item or its handle, moves the item.    | holds           |        |
+| drag-18 | key           | prevented                                               | refused |           | A key another listener prevented moves nothing.                       | owed prevention | starts |
+| drag-19 | drag          | nothing                                                 |         | kept      | The browser runs an admitted drag.                                    | holds           |        |
+| drag-20 | drag          | not nothing                                             |         | prevented | The browser runs no refused drag.                                     | holds           |        |
+| drag-21 | key           | nothing \| vetoed \| prevented                          |         | prevented | The host claims the chord on every item it can move, vetoed or not.   | holds           |        |
+| drag-22 | key           | none nothing \| vetoed \| prevented                     |         | kept      | A key the host does not take keeps its default.                       | holds           |        |
+
+## Drops
+
+| id      | target          | slot  | result    | why                                                            | state | today |
+| ------- | --------------- | ----- | --------- | -------------------------------------------------------------- | ----- | ----- |
+| drag-23 | own             | other | moved     | A drop at another slot of the list moves the item there.       | holds |       |
+| drag-24 | own             | same  | unchanged | A drop at the slot the item already fills moves nothing.       | holds |       |
+| drag-25 | group           |       | moved     | A drop on another host of the group moves the item into it.    | holds |       |
+| drag-26 | foreign \| page |       | unchanged | A host of another group and the rest of the page take no item. | holds |       |
+
+## Interference
+
+| id      | during | act         | ended       | why                                                                      | state | today |
+| ------- | ------ | ----------- | ----------- | ------------------------------------------------------------------------ | ----- | ----- |
+| drag-27 |        | nothing     | moved       | A step that no listener touches moves the item.                          | holds |       |
+| drag-28 | start  | not nothing | nothing     | A step stopped in the start event never began, so no end is sent.        | holds |       |
+| drag-29 | move   | veto \| end | unchanged   | A step stopped in the move event leaves the order as it was.             | holds |       |
+| drag-30 | move   | reorder     | interrupted | A listener that reorders the list in the move event keeps its own order. | holds |       |
+| drag-31 | move   | destroy     | nothing     | Teardown in the move event sends no end.                                 | holds |       |
