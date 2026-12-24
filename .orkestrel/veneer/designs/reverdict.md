@@ -171,7 +171,7 @@ Judge each item as found; no repair is claimed. An item reads `RENDERED-PROVEN` 
 
 - I-14 is closed. Mail's tracking Copy button has the id `mail-copy-tracking`, and its adjacent `output` element carries the `for="mail-copy-tracking"` attribute (commit `5159737`; `app/browser/pages/mail.html`; asserted in `tests/app/browser/Mail.test.ts`).
 - D-10 judges the in-place armed Confirm on Workspace Remove, not an authored dialog with the `alertdialog` role. Workspace Remove opens no dialog. The authored dialog of S-31 is the reference specimen in Focus management.
-- D-1's Board clause is ruled: the selected Board card takes Bootstrap's solid fill, `text-bg-primary`, at S15 (`.orkestrel/veneer/plan.md` § State, Selected Board card paint). At S16, judge the rendered card against the solid fill and report a tint that still shows.
+- D-1's Board clause was ruled again on 2026-12-24: the selected Board card keeps `border-primary bg-primary-subtle` with its checked box (`.orkestrel/veneer/plan.md` § State, Selected Board card paint). Judge the rendered card against that paint.
 - D-24 judges the current sequence step as built: `src/styles/components/_steps.scss` paints the primary subtle triad on the `aria-current="step"` item at weight 600. Gap 69 repairs it to Bootstrap's solid active paint at S12. Repaired 2026-11-17 by U1b (`e2b73ef`): the current-step block is deleted, and `_current.scss` paints the step solid with Bootstrap's `.active` sibling seam. At S16, judge the solid paint and report a primary subtle triad that still shows.
 - The journey-repair work is closed by commits `94ef70f` and `cfb9973`. No item judges it.
 - Held rulings are decisions, not defects. Report none of these as a rejection:

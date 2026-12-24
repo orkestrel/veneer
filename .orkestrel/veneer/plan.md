@@ -56,7 +56,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
     - At every width, a scroll region inside another scroll region other than the page is a defect: one scroller per pane.
     - A scroll host that an engine's contract requires scrolls at every width, at a bounded height, and holds no scroll region. The Log tail keeps `overflow-auto svh-25`.
     - The Scrollspy regions keep `overflow-y-lg-auto svh-lg-25`, because that engine observes the viewport where the region does not scroll.
-  - Selected Board card paint. The selected Board card takes Bootstrap's solid fill, `text-bg-primary`. The Board exception to P6 ends.
+  - Selected Board card paint. Superseded on 2026-12-24 by the Orchestrator, as design authority under the user's direction of that day: the selected Board card keeps `border-primary bg-primary-subtle` with its checked box. Garage paints a taken choice with the same two classes and a check (`garage:app/vue/components/ChoiceInput.vue:212`), and brokerage tints its current row; P6 governs the one current item of a set, and a checked item among many is no current item.
   - Prices required marking. A column header that names its cells' controls is label text. Each required header keeps `(required)`.
   - Scrollspy repeated links. `BootstrapScrollspy` keeps one link per hash, with one region per navigation. Gap 51 closes as OBSOLETE.
   - Engine design points at S12. Each ruling confirms the engine design's recommendation. The user adopted candidates C9 and C10 on 2026-10-20 (`.orkestrel/veneer/designs/engines.md` § Ruling). The sitting obligations in `.orkestrel/veneer/gaps.md` (gap 76a, gap 76b, and gap 77) stand.
@@ -578,11 +578,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 
 - Resume the parked scopes through their narrow selectors, and verify their reference links against S2's accepted ids.
 - Adopt the proven library mechanisms in their original consumers, prove the consumer behaviors, retire the workarounds, and close the deferred gaps under D4 and the `gap` rule; `.orkestrel/veneer/gaps.md` § Closing a gap holds the closing rule.
-- Apply the Selected Board card paint ruling (§ State) in `app/browser/Board.ts`:
-  - change the classes to Bootstrap's `text-bg-primary`, stock classes only (H2);
-  - hold every inner text and control at its contrast bar on the fill in the light, dark, One Half light, and One Half dark looks; when a stock class cannot hold one, record a gap (H3) and report it, and never return to the tint;
-  - replace the case `distinguishes a selected card by its border and surface` in `tests/app/browser/Board.test.ts` with one at least as strong (H8);
-  - rewrite the Board sentence of `guides/veneer.md` that names `border-primary bg-primary-subtle`, and the exception sentence of P6 in `.orkestrel/veneer/tenets.md`, with the source.
+- The Selected Board card paint ruling was superseded on 2026-12-24 (§ State): the card keeps its classes, its case, and its guide sentence.
 - Apply the Nested scroll ruling (P7 in `.orkestrel/veneer/tenets.md`) to the examples, the pages, and the Log tail: read each example and page window against the rule through the existing cases `D9 Shipments has no nested scrolling at %s` and `D3 keeps Mail panes out of nested scrollers at %s`.
 - Adopt `min-w-max` on Prices' Category select (`PRICE_ROW_TEMPLATE`), remove the `invisible` sizer under the Category header and the gap 64 sentence in `PRICES_TEMPLATE`, flip the whole-values case's control to removing the class, rewrite the guide's Prices sentence, and close gap 64 DONE (the gap 64 ruling of 2026-11-12, § State).
 - Keep each local Prices, Mail, and Settings workaround until its installed adoption preserves the behavior. A mechanical route correction in S2 closes no consumer-adoption gap.
