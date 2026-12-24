@@ -149,12 +149,12 @@ Where `VeneerTree` moves focus and the tab stop on each key, when each branch op
 
 ## Calls inside move events
 
-| id      | during | call              | outer   | sentence | why                                                                          | state         | today |
-| ------- | ------ | ----------------- | ------- | -------- | ---------------------------------------------------------------------------- | ------------- | ----- |
-| tree-62 | move   | move              | refused | inner    | A move nested in the move event leaves the outer proposal stale.             | holds         |       |
-| tree-63 | move   | filter \| disable | refused | nothing  | A filter or a disabled host refuses the proposal that is still in the event. | holds         |       |
-| tree-64 | move   | destroy           | refused | nothing  | A destroyed tree moves nothing in the move event.                            | holds         |       |
-| tree-65 | change | move              | moved   |          | A move is complete before a listener of the change event nests another.      | holds         |       |
-| tree-66 | change | filter \| disable | moved   | outer    | A move is complete in the change event.                                      | holds         |       |
-| tree-67 | change | destroy           | moved   | nothing  | A tree destroyed in the change event has no output left.                     | holds         |       |
-| tree-68 | change | move              |         | inner    | The output names the last move, whose sentence is true of the rows.          | owed announce | outer |
+| id      | during | call              | outer   | sentence | why                                                                          | state | today |
+| ------- | ------ | ----------------- | ------- | -------- | ---------------------------------------------------------------------------- | ----- | ----- |
+| tree-62 | move   | move              | refused | inner    | A move nested in the move event leaves the outer proposal stale.             | holds |       |
+| tree-63 | move   | filter \| disable | refused | nothing  | A filter or a disabled host refuses the proposal that is still in the event. | holds |       |
+| tree-64 | move   | destroy           | refused | nothing  | A destroyed tree moves nothing in the move event.                            | holds |       |
+| tree-65 | change | move              | moved   |          | A move is complete before a listener of the change event nests another.      | holds |       |
+| tree-66 | change | filter \| disable | moved   | outer    | A move is complete in the change event.                                      | holds |       |
+| tree-67 | change | destroy           | moved   | nothing  | A tree destroyed in the change event has no output left.                     | holds |       |
+| tree-68 | change | move              |         | inner    | The output names the last move, whose sentence is true of the rows.          | holds |       |

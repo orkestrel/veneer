@@ -814,8 +814,8 @@ export class VeneerTree implements VeneerTreeInterface {
 			(prior === source || this.#element.contains(prior))
 		)
 			prior.focus({ preventScroll: input !== 'keyboard' })
-		emitEngineEvent(this.#element, VENEER_TREE_EVENTS.change, detail, false)
 		const parent = resolution.target.parent
+		// The sentence is written first, so a move a `change` listener nests names the final rows.
 		this.#announce(
 			this.#describe({
 				label: this.#label(node),
@@ -825,6 +825,7 @@ export class VeneerTree implements VeneerTreeInterface {
 				descendants: members.length - 1,
 			}),
 		)
+		emitEngineEvent(this.#element, VENEER_TREE_EVENTS.change, detail, false)
 		return true
 	}
 
