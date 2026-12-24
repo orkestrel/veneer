@@ -21,7 +21,7 @@ import {
 	readIntakeSnapshot,
 	restoreEngineProperties,
 } from './helpers.js'
-import { isBrowserInput, isRealmDragEvent } from './validators.js'
+import { isBrowserInput, isRealmDragEvent, isRealmNode } from './validators.js'
 
 /** Owns atomic file admission from a contained native input and external file drops. */
 export class VeneerIntake implements VeneerIntakeInterface {
@@ -129,7 +129,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 			element.ownerDocument.addEventListener(
 				'keydown',
 				(event) => {
-					if (event.key === 'Escape') this.#clear()
+					if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing) this.#clear()
 				},
 				settings,
 			)
@@ -207,7 +207,10 @@ export class VeneerIntake implements VeneerIntakeInterface {
 			.find((candidate) => candidate && !candidate.destroyed)
 		if (owner !== this || !hasIntakeFiles(event.dataTransfer)) return
 		if (event.type === 'dragleave') {
-			this.#depth = Math.max(0, this.#depth - 1)
+			this.#depth =
+				isRealmNode(event.relatedTarget) && !this.#element.contains(event.relatedTarget)
+					? 0
+					: Math.max(0, this.#depth - 1)
 			if (!this.over) this.#clear()
 			return
 		}
@@ -233,7 +236,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 				'',
 				'attribute',
 			)
-		}
+		} else this.#clear()
 	}
 
 	#admit(

@@ -171,6 +171,26 @@ describe('VeneerForm', () => {
 		}
 	})
 
+	it('frees the departure of a dirty document that ended', async () => {
+		const root = render('<form><input name="title"></form>')
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const model = createAdapterFormDocument()
+		const adapter = createVeneerForm(host, model)
+		try {
+			await userEvent.type(requireValue(host.querySelector('input')), ' revised')
+			model.destroy()
+			expect(model.status).not.toBe('editing')
+			const departure = new Event('beforeunload', { cancelable: true })
+			window.dispatchEvent(departure)
+			expect(departure.defaultPrevented).toBe(false)
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
 	it('guards dirty departure and releases only its binding when destroyed', async () => {
 		const root = render('<form><input name="title"></form>')
 		document.body.append(root)

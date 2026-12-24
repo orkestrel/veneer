@@ -72,7 +72,8 @@ export class VeneerForm implements VeneerFormInterface {
 				element.ownerDocument.defaultView?.addEventListener(
 					'beforeunload',
 					(event) => {
-						if (!this.destroyed && this.#document.dirty) event.preventDefault()
+						if (!this.destroyed && this.#document.status === 'editing' && this.#document.dirty)
+							event.preventDefault()
 					},
 					{ signal: this.#lifetime.signal },
 				)

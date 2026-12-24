@@ -236,10 +236,10 @@ export class VeneerTable implements VeneerTableInterface {
 				this.#document.expansion.clear(change.key)
 				continue
 			}
+			if (!list.some((collapse) => !collapse.destroyed && collapse.phase === 'shown')) continue
 			for (const collapse of list) {
-				if (collapse.destroyed || collapse.phase !== 'shown') continue
-				collapse.hide()
-				if (collapse.destroyed || collapse.visible) continue
+				if (!collapse.destroyed && collapse.phase === 'shown') collapse.hide()
+				if (collapse.destroyed || collapse.phase !== 'hiding') continue
 				this.#closing.add(collapse.element)
 				collapse.element.addEventListener(BOOTSTRAP_COLLAPSE_EVENTS.close, this.#hidden, {
 					signal: this.#lifetime.signal,
@@ -262,7 +262,7 @@ export class VeneerTable implements VeneerTableInterface {
 		const collaborator = this.#panels.get(panel)
 		if (collaborator === undefined || collaborator.component.destroyed || this.destroyed) return
 		const { key } = collaborator
-		for (const other of this.#closing) if (this.#panels.get(other)?.key === key) return
+		if (this.#collapsesOf(key).some((collapse) => collapse.phase !== 'hidden')) return
 		this.#document.expansion.clear(key)
 	}
 

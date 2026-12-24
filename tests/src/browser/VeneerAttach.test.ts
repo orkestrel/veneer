@@ -502,6 +502,78 @@ describe('Attach', () => {
 		}
 	})
 
+	it('moves focus to the row that stays when the removed entry repeats a File reference', () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const attach = createVeneerAttach(host)
+		const alpha = new File(['alpha'], 'alpha.txt')
+		try {
+			dispatchFilesDrop(host, [alpha, alpha])
+			const [first, second] = list.querySelectorAll('button')
+			requireValue(first).focus()
+			requireValue(first).click()
+			expect(attach.files).toEqual([alpha])
+			expect(input.files).toHaveLength(1)
+			expect(list.children).toHaveLength(1)
+			expect(list.querySelector('button')).toBe(second)
+			expect(document.activeElement).toBe(second)
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
+	it('disables the removal controls while a fieldset disables the input and enables them after', async () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const fieldset = document.createElement('fieldset')
+		const alpha = new File(['alpha'], 'alpha.txt')
+		const beta = new File(['beta'], 'beta.txt')
+		dispatchIntakeSelection(input, [alpha, beta])
+		input.replaceWith(fieldset)
+		fieldset.append(input)
+		fieldset.disabled = true
+		const attach = createVeneerAttach(host)
+		try {
+			const button = requireValue(list.querySelector('button'))
+			expect(button.disabled).toBe(true)
+			fieldset.disabled = false
+			await waitForCondition('the released fieldset enables the control', () => !button.disabled)
+			fieldset.disabled = true
+			await waitForCondition('the fieldset disables the control', () => button.disabled)
+			fieldset.disabled = false
+			await waitForCondition('the control is enabled again', () => !button.disabled)
+			button.click()
+			expect(attach.files).toEqual([beta])
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
+	it('reads no files after an unprevented reset, before the reset reports its change', async () => {
+		const { form, host, input } = renderAttachFixture()
+		const changes = createRecorder<readonly [CustomEvent<VeneerAttachChange>]>()
+		const attach = createVeneerAttach(host)
+		const alpha = new File(['alpha'], 'alpha.txt')
+		try {
+			dispatchIntakeSelection(input, [alpha])
+			host.addEventListener('change.vn.attach', (event) => {
+				if (event instanceof CustomEvent) changes.handler(event)
+			})
+			form.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+			form.reset()
+			expect(attach.files).toEqual([alpha])
+			form.reset()
+			expect(input.files).toHaveLength(0)
+			expect(attach.files).toEqual([])
+			expect(changes.count).toBe(0)
+			await waitForCondition('the reset reports its change', () => changes.count === 1)
+			expect(attach.files).toEqual([])
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
 	it('keeps the files on destroy and returns the input to native replacement, destroying only an intake it constructed', async () => {
 		const { form, host, input, list } = renderAttachFixture()
 		const types = ['change', 'accept.vn.intake', 'change.vn.attach']

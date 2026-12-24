@@ -23,7 +23,12 @@ import {
 	returnFocus,
 	writeAttachFiles,
 } from './helpers.js'
-import { isBrowserUList, isRealmElement } from './validators.js'
+import {
+	isBrowserUList,
+	isRealmDocument,
+	isRealmDocumentFragment,
+	isRealmElement,
+} from './validators.js'
 import { VeneerIntake } from './VeneerIntake.js'
 
 /** Owns a retained file selection that keeps an intake's accepted files in its native input across picker visits. */
@@ -117,7 +122,15 @@ export class VeneerAttach implements VeneerAttachInterface {
 			})
 			const realm = element.ownerDocument.defaultView ?? window
 			this.#observer = new realm.MutationObserver(() => this.#render())
-			this.#observer.observe(input, { attributes: true, attributeFilter: ['disabled'] })
+			const root = input.getRootNode()
+			const fieldsets =
+				isRealmDocument(root) || isRealmDocumentFragment(root)
+					? Array.from(root.querySelectorAll('fieldset')).filter((fieldset) =>
+							fieldset.contains(input),
+						)
+					: []
+			for (const target of [input, ...fieldsets])
+				this.#observer.observe(target, { attributes: true, attributeFilter: ['disabled'] })
 			this.#files = Object.freeze(Array.from(input.files ?? []))
 			this.#render()
 		} catch (error) {
@@ -140,7 +153,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 	}
 	/** Returns the retained files in submission order, equal to the native input's files. */
 	get files(): readonly File[] {
-		return this.#files
+		return this.#cleared() ? Object.freeze([]) : this.#files
 	}
 
 	/**
@@ -222,15 +235,18 @@ export class VeneerAttach implements VeneerAttachInterface {
 	}
 
 	#flush(): void {
-		const held = this.#pending
-		if (
-			held.length === 0 ||
-			held.some((event) => event.eventPhase !== event.NONE) ||
-			this.destroyed
-		)
-			return
+		if (this.destroyed || !this.#delivered()) return
+		const cleared = this.#cleared()
 		this.#pending = []
-		if (held.some((event) => !event.defaultPrevented)) this.#commit(Object.freeze([]))
+		if (cleared) this.#commit(Object.freeze([]))
+	}
+
+	#delivered(): boolean {
+		return this.#pending.every((event) => event.eventPhase === event.NONE)
+	}
+
+	#cleared(): boolean {
+		return this.#delivered() && this.#pending.some((event) => !event.defaultPrevented)
 	}
 
 	#drop(index: number): boolean {
@@ -269,6 +285,8 @@ export class VeneerAttach implements VeneerAttachInterface {
 				returnFocus(row, this.#rows[removed + 1]?.[1].querySelector('button') ?? undefined, {
 					fallback: [input],
 				})
+			row?.remove()
+			this.#rows = this.#rows.filter(([, held]) => held !== row)
 		}
 		this.#store(files)
 		return !this.destroyed

@@ -782,6 +782,59 @@ describe('VeneerTable', () => {
 		}
 	})
 
+	it('leaves the key open when one of several panels vetoes its hide, until the last one hides', async () => {
+		const { root, body, model, adapter, rows } = renderDetailTable({ panels: 2 })
+		const button = requireValue(rows[0])
+		const stop = new AbortController()
+		try {
+			await userEvent.click(button)
+			await waitForCondition('the detail row opens', () => body.rows.length === 3)
+			const [first, second] = body.querySelectorAll<HTMLElement>('td > div')
+			await waitForCondition('both panels settle open', () =>
+				[first, second].every((panel) => panel?.classList.contains('show')),
+			)
+			requireValue(second).addEventListener('hide.bs.collapse', (event) => event.preventDefault(), {
+				signal: stop.signal,
+			})
+			await userEvent.click(button)
+			await waitForCondition('the first panel hides', () => first?.className === 'collapse')
+			expect(model.expansion.keys.size).toBe(1)
+			expect(second?.classList.contains('show')).toBe(true)
+			expect(body.rows.length).toBe(3)
+			stop.abort()
+			await userEvent.click(button)
+			await waitForCondition('the detail row closes', () => body.rows.length === 2)
+			expect(model.expansion.keys.size).toBe(0)
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('closes the row when a panel the page was already hiding ends after the pressed ones', async () => {
+		const { root, body, model, adapter, rows } = renderDetailTable({ panels: 2 })
+		const button = requireValue(rows[0])
+		try {
+			await userEvent.click(button)
+			await waitForCondition(
+				'both panels settle open',
+				() => Array.from(adapter.collapses.values(), ({ phase }) => phase).join() === 'shown,shown',
+			)
+			const [first, second] = adapter.collapses.values()
+			requireValue(first).element.style.transition = 'none'
+			requireValue(second).hide()
+			button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+			expect(requireValue(second).phase).toBe('hiding')
+			await waitForCondition('the detail row closes', () => body.rows.length === 2)
+			expect(model.expansion.keys.size).toBe(0)
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
 	it('ignores replacement completion after the owner destroys a borrowed collapse during close', async () => {
 		const { root, body, model, adapter } = renderDetailTable({ owned: true })
 		const button = requireValue(body.querySelector<HTMLButtonElement>('button[data-table-expand]'))

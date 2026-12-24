@@ -2,7 +2,7 @@ import type { ComponentHooks, VeneerIntakeEventMap, VeneerIntakeInterface } from
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
 import { createRecorder, requireValue } from '@orkestrel/test'
-import { createDragEvent } from '@orkestrel/test/browser'
+import { createDragEvent, createKeyboardEvent } from '@orkestrel/test/browser'
 import {
 	createVeneerIntake,
 	createVeneerIntakePlugin,
@@ -286,6 +286,78 @@ describe('Intake', () => {
 			host.setAttribute('data-vn-over', 'later')
 			replacement.destroy()
 			expect(host.getAttribute('data-vn-over')).toBe('later')
+		} finally {
+			intake.destroy()
+			host.remove()
+		}
+	})
+
+	it('keeps the hover on an Escape that a composition or another listener takes', () => {
+		const { host, input } = renderIntakeFixture()
+		const intake = createVeneerIntake(host, input)
+		const transfer = new DataTransfer()
+		transfer.items.add(new File([''], 'manifest.txt'))
+		const stop = new AbortController()
+		try {
+			host.dispatchEvent(createDragEvent('dragenter', { dataTransfer: transfer }))
+			input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape', isComposing: true }))
+			expect(intake.over).toBe(true)
+			input.addEventListener('keydown', (event) => event.preventDefault(), { signal: stop.signal })
+			input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(intake.over).toBe(true)
+			expect(host.getAttribute('data-vn-over')).toBe('')
+			stop.abort()
+			input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(intake.over).toBe(false)
+		} finally {
+			intake.destroy()
+			host.remove()
+		}
+	})
+
+	it.each([
+		{ cause: 'the host reads aria-disabled', name: 'dragover' },
+		{ cause: 'the input is disabled', name: 'dragenter' },
+	])('clears the hover on the next $name after $cause under the drag', ({ cause, name }) => {
+		const { host, input } = renderIntakeFixture()
+		const intake = createVeneerIntake(host, input)
+		const transfer = new DataTransfer()
+		transfer.items.add(new File([''], 'manifest.txt'))
+		try {
+			host.dispatchEvent(createDragEvent('dragenter', { dataTransfer: transfer }))
+			expect(intake.over).toBe(true)
+			if (cause === 'the input is disabled') input.disabled = true
+			else host.setAttribute('aria-disabled', 'true')
+			host.dispatchEvent(createDragEvent(name, { dataTransfer: transfer }))
+			expect(intake.over).toBe(false)
+			expect(host.hasAttribute('data-vn-over')).toBe(false)
+		} finally {
+			intake.destroy()
+			host.remove()
+		}
+	})
+
+	it('clears the hover when the drag leaves the host after an entered child left the page', () => {
+		const { host, input } = renderIntakeFixture()
+		const child = document.createElement('p')
+		host.append(child)
+		const intake = createVeneerIntake(host, input)
+		const transfer = new DataTransfer()
+		transfer.items.add(new File([''], 'manifest.txt'))
+		try {
+			host.dispatchEvent(createDragEvent('dragenter', { dataTransfer: transfer }))
+			child.dispatchEvent(createDragEvent('dragenter', { dataTransfer: transfer }))
+			host.dispatchEvent(
+				createDragEvent('dragleave', { dataTransfer: transfer, relatedTarget: child }),
+			)
+			expect(intake.over).toBe(true)
+			child.remove()
+			host.dispatchEvent(createDragEvent('dragenter', { dataTransfer: transfer }))
+			host.dispatchEvent(
+				createDragEvent('dragleave', { dataTransfer: transfer, relatedTarget: document.body }),
+			)
+			expect(intake.over).toBe(false)
+			expect(host.hasAttribute('data-vn-over')).toBe(false)
 		} finally {
 			intake.destroy()
 			host.remove()

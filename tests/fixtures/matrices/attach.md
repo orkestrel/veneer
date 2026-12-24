@@ -1,0 +1,80 @@
+# Attach
+
+Which files `VeneerAttach` retains after each batch, removal, and form reset, what it reports, when its removal controls answer, and where focus goes after a removal.
+
+## Reading
+
+- Each row is one rule: all non-blank condition cells must match for the row to fire.
+- Blank condition cells impose no restriction on that column.
+- `holds` rows describe implemented behavior verified against `'ruled'` and `'today'`.
+- `owed <unit>` rows record target behavior not yet delivered; `out` rows are retired.
+
+## Axes
+
+| column   | part      | from                                                                                        |
+| -------- | --------- | ------------------------------------------------------------------------------------------- |
+| verdict  | condition | accepted, refused, or vetoed by the intake, or empty for a dismissed chooser                |
+| door     | condition | picker or drop for a batch; remove, clear, or press on a row control for a request          |
+| multiple | condition | kept, absent, or lost when a listener removes it while the intake proposes two files        |
+| room     | condition | free or passed, the retained total against the `limit` option                               |
+| fault    | condition | nothing, input or fieldset for what disables the input, foreign for a File never retained   |
+| block    | condition | what disables the input: its attribute, a fieldset around the host, or one around the input |
+| moment   | condition | adopted for a block in place at construction, or later                                      |
+| phase    | condition | blocked, or released after the block ends                                                   |
+| reset    | condition | allowed, or prevented by a listener                                                         |
+| step     | condition | what follows the reset in the same task                                                     |
+| enabled  | condition | whether the input is enabled at the reset                                                   |
+| seat     | condition | where focus is before the removal: removed row, other row, or page                          |
+| next     | condition | whether a row follows the removed one                                                       |
+| twin     | condition | whether that row holds the same File reference                                              |
+| retained | outcome   | appended, replaced, or kept                                                                 |
+| error    | outcome   | the reason of `error.vn.attach`, or nothing without the event                               |
+| answer   | outcome   | accepted or refused                                                                         |
+| control  | outcome   | enabled or disabled                                                                         |
+| files    | outcome   | empty, kept, reduced by the removed file, appended to, or picked for the pick alone         |
+| lands    | outcome   | next, input, or kept                                                                        |
+
+## Batches
+
+| id       | verdict      | door | multiple | room   | retained | error    | why                                                                     | state | today |
+| -------- | ------------ | ---- | -------- | ------ | -------- | -------- | ----------------------------------------------------------------------- | ----- | ----- |
+| attach-1 | accepted     |      | kept     | free   | appended | nothing  | An accepted batch joins the retained files.                             | holds |       |
+| attach-2 | accepted     |      | kept     | passed | kept     | limit    | A batch that passes the retained limit is refused whole.                | holds |       |
+| attach-3 | accepted     |      | absent   |        | replaced | nothing  | An input without multiple holds the newest file.                        | holds |       |
+| attach-4 | accepted     |      | lost     |        | kept     | multiple | Two files for an input that lost multiple are refused before the limit. | holds |       |
+| attach-5 | not accepted |      |          |        | kept     | nothing  | A batch the intake never delivers leaves the submitted files alone.     | holds |       |
+
+## Requests
+
+| id       | door   | fault                          | answer   | why                                                               | state | today |
+| -------- | ------ | ------------------------------ | -------- | ----------------------------------------------------------------- | ----- | ----- |
+| attach-6 |        | nothing                        | accepted | An enabled input takes every removal.                             | holds |       |
+| attach-7 |        | input \| fieldset \| destroyed | refused  | A disabled input and a destroyed selection refuse each request.   | holds |       |
+| attach-8 | remove | foreign                        | refused  | A File that was never retained names no entry, whatever its name. | holds |       |
+
+## Removal controls
+
+| id        | block | moment | phase    | control  | why                                                                     | state | today |
+| --------- | ----- | ------ | -------- | -------- | ----------------------------------------------------------------------- | ----- | ----- |
+| attach-9  |       |        | blocked  | disabled | A blocked input refuses the removal, so its controls read disabled.     | holds |       |
+| attach-10 |       |        | released | enabled  | A released input takes the removal again, so its controls read enabled. | holds |       |
+
+## Form resets
+
+| id        | reset     | step                                        | enabled | files    | why                                                                     | state | today |
+| --------- | --------- | ------------------------------------------- | ------- | -------- | ----------------------------------------------------------------------- | ----- | ----- |
+| attach-11 | allowed   | nothing \| read \| remove \| clear \| press |         | empty    | An allowed reset empties the list and the input together.               | holds |       |
+| attach-12 | allowed   | refused                                     |         | empty    | A refused pick after an allowed reset brings no file back.              | holds |       |
+| attach-13 | allowed   | pick \| drop                                |         | picked   | A batch after an allowed reset stays, without the files the reset took. | holds |       |
+| attach-14 | prevented | nothing \| read \| refused                  |         | kept     | A prevented reset takes no file.                                        | holds |       |
+| attach-15 | prevented | pick \| drop                                |         | appended | A batch after a prevented reset joins the files.                        | holds |       |
+| attach-16 | prevented | remove \| press                             |         | reduced  | A removal after a prevented reset takes its own file.                   | holds |       |
+| attach-17 | prevented | clear                                       |         | empty    | A clear after a prevented reset empties the list itself.                | holds |       |
+
+## Focus after a removal
+
+| id        | seat          | next  | twin | lands | why                                                                               | state | today |
+| --------- | ------------- | ----- | ---- | ----- | --------------------------------------------------------------------------------- | ----- | ----- |
+| attach-18 | other \| page |       |      | kept  | A removal moves no focus that sits outside the removed row.                       | holds |       |
+| attach-19 | removed       | true  |      | next  | The next row's control takes the focus, for a repeated File reference as for any. | holds |       |
+| attach-20 | removed       | false |      | input | After the last row, the focus returns to the native input.                        | holds |       |

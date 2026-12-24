@@ -1,0 +1,77 @@
+# Intake
+
+When `VeneerIntake` shows its file-drag hover, which picks and drops it proposes and delivers, and which refusal leads its issue list.
+
+## Reading
+
+- Each row is one rule: all non-blank condition cells must match for the row to fire.
+- Blank condition cells impose no restriction on that column.
+- `holds` rows describe implemented behavior verified against `'ruled'` and `'today'`.
+- `owed <unit>` rows record target behavior not yet delivered; `out` rows are retired.
+
+## Axes
+
+| column      | part      | from                                                                                             |
+| ----------- | --------- | ------------------------------------------------------------------------------------------------ |
+| from        | condition | away, over, nested for a drag that also entered a child, or destroyed                            |
+| event       | condition | a drag step, a key, or a change outside the engine                                               |
+| receptive   | condition | whether the input is enabled and the host carries no `aria-disabled` of true                     |
+| door        | condition | picker or drop                                                                                   |
+| fault       | condition | nothing, or the one reason to deliver no file that the batch meets                               |
+| surplus     | condition | nothing, or the bound the batch passes: count for the option, multiple for an input without it   |
+| restriction | condition | open for no accept value, match, miss, or malformed                                              |
+| oversize    | condition | whether a file passes the size limit                                                             |
+| to          | outcome   | away, over, nested, or destroyed                                                                 |
+| asked       | outcome   | whether `intake.vn.intake` is sent: yes or no                                                    |
+| answer      | outcome   | accepted through `accept.vn.intake`, refused through `refuse.vn.intake`, or nothing without both |
+| selection   | outcome   | whether the native input still holds the pick: cleared or kept                                   |
+| default     | outcome   | prevented or kept                                                                                |
+| leads       | outcome   | the reason of the first issue: count, payload, format, size, or nothing without an issue         |
+| batch       | outcome   | accepted or refused, always whole                                                                |
+
+## Hover transitions
+
+| id        | from           | event                                       | receptive | to        | why                                                                            | state | today |
+| --------- | -------------- | ------------------------------------------- | --------- | --------- | ------------------------------------------------------------------------------ | ----- | ----- |
+| intake-1  | away           | enter \| move                               | true      | over      | A file drag that enters or moves over a receptive host shows the hover.        | holds |       |
+| intake-2  | away           | enter \| move                               | false     | away      | A host that refuses the drop, as a receptive one does not, shows no hover.     | holds |       |
+| intake-3  | over           | enter                                       | true      | nested    | A drag that enters a child keeps the hover through the leave that follows.     | holds |       |
+| intake-4  | over           | move                                        | true      | over      | A move adds no entry.                                                          | holds |       |
+| intake-5  | nested         | enter \| move                               | true      | nested    | A drag inside the host keeps the hover.                                        | holds |       |
+| intake-6  | over           | enter \| move                               | false     | away      | A host that stops being receptive under the drag drops its hover.              | holds |       |
+| intake-7  | nested         | enter \| move                               | false     | away      | A host that stops being receptive under the drag drops its hover.              | holds |       |
+| intake-8  | over           | leave                                       |           | away      | The last leave ends the hover.                                                 | holds |       |
+| intake-9  | nested         | leave                                       |           | over      | A leave of the child or the host keeps the hover for the other one.            | holds |       |
+| intake-10 | over \| nested | exit                                        |           | away      | A leave toward an element outside the host ends the hover, whatever the count. | holds |       |
+| intake-11 | over \| nested | drop \| inner \| escape \| blur \| exterior |           | away      | A drop, a drop in a child intake, Escape, and leaving the page end the hover.  | holds |       |
+| intake-12 | over           | composing \| prevented                      |           | over      | Escape in a composition, or prevented by another listener, ends no hover.      | holds |       |
+| intake-13 | nested         | composing \| prevented                      |           | nested    | Escape in a composition, or prevented by another listener, ends no hover.      | holds |       |
+| intake-14 | away           | none enter \| move \| destroy               |           | away      | An ending event with no hover changes nothing.                                 | holds |       |
+| intake-15 | not destroyed  | destroy                                     |           | destroyed | Teardown ends every live state.                                                | holds |       |
+| intake-16 | destroyed      |                                             |           | destroyed | A destroyed intake answers no drag.                                            | holds |       |
+
+## Admission
+
+| id        | door   | fault                              | asked | answer   | selection | default   | why                                                                             | state | today |
+| --------- | ------ | ---------------------------------- | ----- | -------- | --------- | --------- | ------------------------------------------------------------------------------- | ----- | ----- |
+| intake-17 |        | nothing                            | yes   | accepted |           |           | A valid batch is proposed and then delivered.                                   | holds |       |
+| intake-18 | drop   | host                               | no    | nothing  |           |           | An aria-disabled host takes no drop and reports nothing.                        | holds |       |
+| intake-19 | picker | host                               | yes   | accepted |           |           | An aria-disabled host refuses drops alone.                                      | holds |       |
+| intake-20 |        | input \| fieldset \| detached      | no    | nothing  |           |           | A disabled input, and a host outside the page, take no batch.                   | holds |       |
+| intake-21 |        | invalid                            | no    | refused  |           |           | An invalid batch is refused before any proposal.                                | holds |       |
+| intake-22 |        | vetoed \| ended                    | yes   | nothing  |           |           | A veto, or a listener that disables the input, ends the proposal with no event. | holds |       |
+| intake-23 |        | busy \| destroyed \| empty \| text | no    | nothing  |           |           | A batch inside a proposal, and one with no file, are ignored.                   | holds |       |
+| intake-24 | picker | none busy \| destroyed             |       |          | cleared   |           | A consumed pick leaves the input empty, so the same file can be picked again.   | holds |       |
+| intake-25 | picker | busy \| destroyed                  |       |          | kept      |           | An ignored pick stays in the native input.                                      | holds |       |
+| intake-26 | drop   | none text \| destroyed             |       |          |           | prevented | A file drop on the host never navigates the page, delivered or not.             | holds |       |
+| intake-27 | drop   | text \| destroyed                  |       |          |           | kept      | A drop without files, and any drop after teardown, stays with the browser.      | holds |       |
+
+## Refusal order
+
+| id        | surplus           | restriction   | oversize | leads   | batch    | why                                                                | state | today |
+| --------- | ----------------- | ------------- | -------- | ------- | -------- | ------------------------------------------------------------------ | ----- | ----- |
+| intake-28 | count \| multiple |               |          | count   | refused  | A surplus batch leads with its count, whatever each file meets.    | holds |       |
+| intake-29 | nothing           | malformed     |          | payload | refused  | A malformed restriction refuses the batch before any file is read. | holds |       |
+| intake-30 | nothing           | miss          |          | format  | refused  | A format miss leads an oversize file.                              | holds |       |
+| intake-31 | nothing           | open \| match | true     | size    | refused  | An oversize file of an admitted format is refused for its size.    | holds |       |
+| intake-32 | nothing           | open \| match | false    | nothing | accepted | A batch inside every bound is delivered whole.                     | holds |       |
