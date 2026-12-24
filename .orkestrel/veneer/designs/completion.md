@@ -25,6 +25,19 @@ Done on 2026-11-25 as the unit `ring` (`.orkestrel/veneer/plan.md` § State).
 - **The color.** In light, the pack's primary, `#0177a9`: 4.78, 4.37, and 3.96 on the body, tertiary, and secondary surfaces. In dark the primary falls under 3 on two surfaces (3.06, 2.65, 2.42), so dark takes the scheme's own blue, `#61afef`: 5.92, 5.13, 4.69. All are computed, and stage 1 reads them in the browser.
 - **The proof.** The sweep fails on any `auto` outline on every control Tab reaches and every target script focuses, in light, dark, the default pack, and One Half, beside a planted one. P5 and the `focus` rule change in the same unit.
 
+## The labels
+
+The user ruled on 2026-12-24: "the buttons have too much words like what runs here and see plans, go for more intuitive buttons, less is more, there are plenty of icons that everyone recognizes, and for the most part a single word makes sense, at most would be 2 when really needed". The Orchestrator fixed the following rule the same day, and `readLabelFindings` in `tests/setupBrowser.ts` checks it over the whole shell.
+
+1. **One word.** A command control (`button`, `a.btn`, a button-type `input`, a `dropdown-item`) shows one word: the verb (`Save`, `Edit`, `Remove`) or the noun it opens (`Plans`, `Log`, `Filters`). The heading, card title, row, or caption beside the control names the object; the control never repeats it.
+2. **An icon alone.** A control shows an icon and no word only where the glyph is one of this set and the control sits in a toolbar, a table row, an input group, or a header: close `x-lg`, menu `list`, search `search`, add `plus-lg`, edit `pencil`, remove `trash`, copy `copy`, download `download`, upload `upload`, settings `gear`, more `three-dots`, filter `funnel`, refresh `arrow-clockwise`, show and hide `eye` and `eye-slash`, about `info-circle`, help `question-circle`, previous and next `chevron-left` and `chevron-right`, up and down `arrow-up` and `arrow-down`, full screen `arrows-fullscreen`, and print `printer`. It carries an `aria-label` of one or two words and a `title` equal to it.
+3. **An icon with a word.** The primary action of a bar or card can show an icon before its word. The primary action of a card or form always shows a word.
+4. **Two words.** A button shows two words only where one word names nothing or names two sibling controls alike, and the label stands in `TWO_WORD_LABELS`. A menu item can show two words. No command shows three.
+5. **A variant specimen.** A specimen button that exists to show a variant shows the one word that differs among its siblings (`Light`, `Static`, `Start`, `Above`); the figure's caption names the component.
+6. **The accessible name.** The visible label is the accessible name. A control takes an `aria-label` only where it shows no word, or where another control in the same region shows the same word; that name starts with the visible word (`Remove manifest.pdf`).
+7. **Content is exempt.** A control that names content keeps its content: a tab, an option, an accordion header, a list row, a navigation or page link, and a person, format, or status in a menu. The check skips each by its class or role.
+8. **Fixed names.** The page-head button reads `About` behind `info-circle`. Sign in: `Plans`, `Fill`, `Forgot password?`, and the tabs, forms, and submit buttons `Sign in` and `Register`. An armed confirmation keeps its resting word and its width: the button takes the danger fill, and the status sentence beside it states what the second press does. A wider armed label moves the neighboring button out from under a press (measured on Settings, Workspace, Prices, and Records on 2026-12-24).
+
 ## The philosophy
 
 The user ruled these for every application on 2026-11-25, and Veneer plans under them:

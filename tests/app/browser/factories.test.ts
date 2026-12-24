@@ -40,6 +40,7 @@ import {
 	createClassList,
 	createContents,
 	createEngineTable,
+	createExample,
 	createFigure,
 	createGoTo,
 	createOverview,
@@ -71,6 +72,7 @@ import {
 	readFrameLabels,
 	readHintedLabels,
 	readImageLuminance,
+	readLabelFindings,
 	readLineBoxes,
 	readPaintContrast,
 	readShadowDarkening,
@@ -1189,7 +1191,7 @@ describe('createSection', () => {
 			codes.filter(
 				(code) =>
 					code.className !==
-						(code.parentElement?.classList.contains('gap-1')
+						(code.parentElement?.classList.contains('gap-2')
 							? 'd-inline-block px-1 border rounded-1 bg-body text-body text-nowrap'
 							: 'text-body-secondary text-nowrap') || /\s/u.test(code.textContent),
 			),
@@ -1250,7 +1252,7 @@ describe('page and overview composition', () => {
 		expect(current[0]?.classList.contains('active')).toBe(true)
 	})
 
-	it.each(['Light', 'Dark', 'One Half', 'Go to'])(
+	it.each(['Light', 'Dark', 'System', 'One Half', 'Go to'])(
 		'gives the %s shell header button an icon',
 		(label) => {
 			const shell = createShell(document, 'light')
@@ -1315,7 +1317,42 @@ describe('page and overview composition', () => {
 			const toggle = requireValue(stage.querySelector('button[data-bs-toggle="collapse"]'))
 			const target = requireValue(toggle.getAttribute('aria-controls'))
 			expect(stage.querySelector(`#${target}`)?.classList.contains('collapse')).toBe(true)
-			expect(toggle.parentElement?.className).toContain('d-flex flex-wrap gap-2 small')
+			expect(readName(toggle)).toBe('About')
+			expect(toggle.firstElementChild?.classList.contains('bi-info-circle')).toBe(true)
+			expect(toggle.parentElement?.className).toContain('d-flex flex-wrap column-gap-2')
+		}
+	})
+
+	it('steps each page head 4, 12, and 24 px from its title to its first card at 390 px', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const adopted = adoptSheet(sheet + appSheet)
+		await browserPage.viewport(390, 844)
+		const host = mount(document.createElement('div'))
+		host.className = 'px-3'
+		try {
+			for (const section of [...EXAMPLE_SECTIONS, ...PAGE_SECTIONS]) {
+				const stage = createExample(document, section)
+				const card = stage.appendChild(document.createElement('div'))
+				card.className = 'card'
+				host.replaceChildren(stage)
+				const title = requireValue(stage.querySelector('h1')).getBoundingClientRect()
+				const button = requireValue(stage.querySelector('button'))
+				const lead = requireValue(button.parentElement?.querySelector('p')).getBoundingClientRect()
+				const badge = requireValue(button.previousElementSibling).getBoundingClientRect()
+				const about = button.getBoundingClientRect()
+				const gaps = [
+					lead.top - title.bottom,
+					about.top - lead.bottom,
+					card.getBoundingClientRect().top - about.bottom,
+				].map((gap) => Math.round(gap * 10) / 10)
+				expect([section.id, ...gaps]).toStrictEqual([section.id, 4, 12, 24])
+				expect(badge.top).toBeGreaterThan(about.top)
+				expect(badge.bottom).toBeLessThan(about.bottom)
+			}
+		} finally {
+			host.remove()
+			adopted.release()
+			await browserPage.viewport(original.width, original.height)
 		}
 	})
 
@@ -1378,8 +1415,8 @@ describe('page and overview composition', () => {
 				expect(plates).toHaveLength(3)
 				for (const plate of plates) expect(getComputedStyle(plate).animationName).toBe('none')
 				expect(overview.querySelector('h1')?.className).toBe('display-3 fw-bold lh-1 mb-4')
-				const action = requireValue(overview.querySelector('a.btn-outline-secondary'))
-				expect(readName(action)).toBe('Open the pages')
+				const action = requireValue(overview.querySelector('a.btn-body'))
+				expect(readName(action)).toBe('Pages')
 				expect(action.getAttribute('href')).toBe('#dispatch')
 				const primary = requireValue(overview.querySelector('a.btn-primary'))
 				expect(primary.getAttribute('href')).toBe('#board')
@@ -1448,7 +1485,7 @@ describe('page and overview composition', () => {
 describe('createClassList', () => {
 	it('renders each class as its own unbreakable code token in a wrapping row', () => {
 		const list = createClassList(document, ' alert  alert-warning\n\tbtn-close ')
-		expect(list.className).toBe('d-flex flex-wrap gap-1')
+		expect(list.className).toBe('d-flex flex-wrap gap-2')
 		expect(
 			[...list.children].map((child) => [child.tagName, child.className, child.textContent]),
 		).toStrictEqual([
@@ -1750,14 +1787,17 @@ describe('createChoices', () => {
 				).toStrictEqual([
 					['Light', 'light', 'button'],
 					['Dark', 'dark', 'button'],
+					['System', 'system', 'button'],
 				])
 				expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toStrictEqual([
 					'false',
 					'true',
+					'false',
 				])
 				expect(buttons.map((button) => button.className)).toStrictEqual([
 					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}`,
 					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'} active`,
+					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}`,
 				])
 			} finally {
 				host.remove()
@@ -1776,15 +1816,23 @@ describe('createShell', () => {
 			expect(controls.map((control) => readName(control))).toStrictEqual([
 				'Light',
 				'Dark',
+				'System',
 				'One Half',
 				'Go to',
 				'Contents',
 			])
-			for (const control of controls) {
-				expect(control.className).toBe(
-					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}${pressed.includes(control) ? ' active' : ''}${readName(control) === 'Go to' ? ' d-none d-md-inline-block' : ''}`,
-				)
-			}
+			const toggles = [...page.querySelectorAll('header .btn[aria-pressed]')]
+			expect(toggles.map((control) => control.className)).toStrictEqual(
+				toggles.map(
+					(control) =>
+						`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}${pressed.includes(control) ? ' active' : ''}`,
+				),
+			)
+			expect(
+				controls
+					.filter((control) => !toggles.includes(control))
+					.map((control) => control.className),
+			).toStrictEqual(['btn btn-sm btn-body d-none d-md-inline-block', 'btn btn-sm btn-body'])
 			// Go to opens the palette through the modal data API from md; Contents stays below lg.
 			const jump = requireValue(controls.find((control) => readName(control) === 'Go to'))
 			expect(
@@ -1825,7 +1873,7 @@ describe('createShell', () => {
 				'Dark color mode with the One Half theme',
 			)
 			expect(plain.querySelector('[role="status"]')?.textContent).toBe('Dark color mode')
-			for (const control of page.querySelectorAll('header .btn')) {
+			for (const control of page.querySelectorAll('header .btn[aria-pressed]')) {
 				expect(control.classList.contains('btn-outline-light')).toBe(true)
 				expect(control.classList.contains('btn-outline-dark')).toBe(false)
 			}
@@ -1921,7 +1969,7 @@ describe('createShell', () => {
 				[...header.querySelectorAll('[aria-label="Color mode"] button')].map((button) =>
 					readName(button),
 				),
-			).toStrictEqual(['Light', 'Dark'])
+			).toStrictEqual(['Light', 'Dark', 'System'])
 			expect(
 				[...header.querySelectorAll('[aria-label="Theme"] button')].map((button) =>
 					readName(button),
@@ -2007,6 +2055,10 @@ describe('createShell', () => {
 		expect(host.querySelector('[data-workbench-examples]')?.classList.contains('d-flex')).toBe(
 			false,
 		)
+	})
+
+	it('labels every command with one word, an icon, or a two-word label the rule lists', () => {
+		expect(readLabelFindings(createShell(document, 'light'))).toStrictEqual([])
 	})
 
 	it('carries only registry, engine marker, and icon class tokens, no style attribute, and unique ids', () => {

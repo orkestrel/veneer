@@ -33,7 +33,7 @@
 						data-bs-toggle="dropdown"
 						aria-expanded="false"
 					>
-						Switch to
+						Switch
 					</button>
 					<ul class="dropdown-menu dropdown-menu-end">
 						<li><a class="dropdown-item" href="#mail">Mail</a></li>
@@ -201,7 +201,7 @@
 											type="button"
 											data-bs-toggle="tooltip"
 											data-bs-title="Shipments that left a Harborline dock in the period."
-											aria-label="About shipments out"
+											aria-label="About shipments"
 										>
 											<span data-workbench-icon="info-circle"></span>
 										</button>
@@ -221,7 +221,7 @@
 											type="button"
 											data-bs-toggle="tooltip"
 											data-bs-title="Delivered shipments that arrived by their ETA."
-											aria-label="About on time"
+											aria-label="About punctuality"
 										>
 											<span data-workbench-icon="info-circle"></span>
 										</button>
@@ -241,7 +241,7 @@
 											type="button"
 											data-bs-toggle="tooltip"
 											data-bs-title="Exceptions waiting for someone to resolve them."
-											aria-label="About open exceptions"
+											aria-label="About exceptions"
 										>
 											<span data-workbench-icon="info-circle"></span>
 										</button>
@@ -359,7 +359,7 @@
 							>0 selected across pages</span
 						>
 						<button class="btn btn-primary" type="button" data-dispatch-deliver disabled>
-							Mark delivered
+							Deliver
 						</button>
 					</div>
 					<p class="form-text d-lg-none" id="dispatch-table-hint">
@@ -413,8 +413,8 @@
 											type="button"
 											data-table-sort="ship"
 										>
-											Ship by</button
-										><span data-vn-separator aria-label="Ship by column width"></span>
+											Ships</button
+										><span data-vn-separator aria-label="Ships column width"></span>
 									</th>
 									<th scope="col" data-table-column="eta" data-table-cell="text">
 										<button
@@ -451,7 +451,7 @@
 								No shipments match these filters. Clear the filters to see every shipment.
 							</p>
 							<button class="btn btn-sm btn-outline-secondary" type="button" data-dispatch-clear>
-								Clear filters
+								Clear
 							</button>
 						</div>
 					</div>
@@ -540,9 +540,7 @@
 				</button>
 				<ul class="dropdown-menu dropdown-menu-end">
 					<li>
-						<button class="dropdown-item" type="button" data-dispatch-deliver-row>
-							Mark delivered
-						</button>
+						<button class="dropdown-item" type="button" data-dispatch-deliver-row>Deliver</button>
 					</li>
 					<li>
 						<button

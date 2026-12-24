@@ -10,7 +10,7 @@
 					data-bs-title="Held at customs"
 					data-bs-content="Upload a commercial invoice before 2026-10-09 to release the parcel."
 				>
-					Customs status
+					Customs
 				</button>
 				<button
 					type="button"
@@ -20,7 +20,7 @@
 					data-bs-title="Out for delivery"
 					data-bs-content="The courier expects to arrive between 14:00 and 16:00."
 				>
-					Delivery status
+					Delivery
 				</button>
 				<button
 					type="button"
@@ -30,13 +30,13 @@
 					data-bs-title="Invoice paid"
 					data-bs-content="Payment for invoice INV-2048 cleared on 2026-09-30."
 				>
-					Billing status
+					Billing
 				</button>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="popovers-live-title" class="d-block fw-semibold">Live popovers</span>
 				<code class="text-body-secondary">popover popover-header popover-body popover-arrow</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>A click on a button opens its popover on the side it names; a second click closes
 					it.</span
 				>
@@ -53,7 +53,7 @@
 					data-bs-trigger="hover focus"
 					data-bs-content="The parcel stays at customs until its commercial invoice is uploaded."
 				>
-					<button class="btn btn-primary" type="button" disabled>Release parcel</button>
+					<button class="btn btn-primary" type="button" disabled>Release</button>
 				</span>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -61,11 +61,11 @@
 				<code class="text-body-secondary"
 					>d-inline-block tabindex="0" data-bs-trigger="hover focus" disabled</code
 				>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>A disabled button takes neither focus nor the pointer, so its popover sits on a
 					<code>d-inline-block</code> wrapper with <code>tabindex="0"</code> that opens on hover and
 					focus, as Bootstrap's documentation writes it. Tab to the wrapper or hover it to read why
-					Release parcel is unavailable.</span
+					Release is unavailable.</span
 				>
 			</figcaption>
 		</figure>
@@ -91,7 +91,7 @@
 				<code class="text-body-secondary"
 					>popover fade show bs-popover-top popover-arrow popover-header popover-body</code
 				>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Static placement preview. Use the live popover triggers in this section.</span
 				>
 			</figcaption>
@@ -116,7 +116,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="popovers-bottom-title" class="d-block fw-semibold">Below its trigger</span>
 				<code class="text-body-secondary">popover bs-popover-bottom</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Static placement preview. Use the live popover triggers in this section.</span
 				>
 			</figcaption>
@@ -141,7 +141,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="popovers-end-title" class="d-block fw-semibold">After its trigger</span>
 				<code class="text-body-secondary">popover bs-popover-end</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Static placement preview. Use the live popover triggers in this section.</span
 				>
 			</figcaption>
@@ -166,7 +166,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="popovers-start-title" class="d-block fw-semibold">Before its trigger</span>
 				<code class="text-body-secondary">popover bs-popover-start</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Static placement preview. Use the live popover triggers in this section.</span
 				>
 			</figcaption>
@@ -197,7 +197,7 @@
 					>Automatic placement, resolved below</span
 				>
 				<code class="text-body-secondary">popover bs-popover-auto data-popper-placement</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Static placement preview. Use the live popover triggers in this section.</span
 				>
 			</figcaption>
@@ -222,7 +222,7 @@
 					data-bs-title="Priority <em>freight</em>"
 					data-bs-content="Ships <strong>first</strong> and arrives <em>early</em>."
 				>
-					HTML content
+					HTML
 				</button>
 				<button
 					type="button"
@@ -233,7 +233,7 @@
 					data-bs-title="Sanitized"
 					data-bs-content="Kept <em>text</em><button>Removed control</button>"
 				>
-					Sanitized HTML
+					Sanitized
 				</button>
 				<button
 					id="popovers-options-container"
@@ -257,7 +257,7 @@
 					data-bs-title="Delay"
 					data-bs-content="Opens on hover or focus after 600 milliseconds."
 				>
-					Hover trigger and delay
+					Delay
 				</button>
 				<button
 					type="button"
@@ -268,7 +268,7 @@
 					data-bs-title="Custom class"
 					data-bs-content="Bold through a custom class."
 				>
-					Custom class
+					Class
 				</button>
 				<div
 					id="popovers-options-delegate"
@@ -286,7 +286,7 @@
 						data-bs-title="First child"
 						data-bs-content="Opened for the first child."
 					>
-						Delegated first
+						First
 					</button>
 					<button
 						type="button"
@@ -295,7 +295,7 @@
 						data-bs-title="Second child"
 						data-bs-content="Opened for the second child."
 					>
-						Delegated second
+						Second
 					</button>
 				</div>
 			</div>
@@ -305,12 +305,12 @@
 					>data-bs-html data-bs-container data-bs-delay data-bs-trigger data-bs-custom-class
 					data-bs-selector</code
 				>
-				<span class="d-block text-body-secondary mt-1"
-					>HTML content reads the title and body as markup. Sanitized HTML drops the button, and
-					markup cannot turn the sanitizer off. Container inserts the popover inside the figure.
-					Hover trigger and delay replaces the click trigger and waits before showing. Custom class
-					adds its classes to the popover. The delegated group opens a popover for each child its
-					selector matches.</span
+				<span class="d-block text-body-secondary"
+					>HTML reads the title and body as markup. Sanitized drops the button, and markup cannot
+					turn the sanitizer off. Container inserts the popover inside the figure. Delay replaces
+					the click trigger with hover or focus and waits before showing. Class adds its custom
+					classes to the popover. The delegated group, First and Second, opens a popover for each
+					child its selector matches.</span
 				>
 			</figcaption>
 		</figure>

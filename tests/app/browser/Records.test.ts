@@ -68,7 +68,7 @@ describe('Records', () => {
 		await region.getByRole('button', { name: 'Next', exact: true }).click()
 		await region.getByRole('checkbox', { name: 'Select Theme contrast', exact: true }).click()
 		expect(region.element().textContent).toContain('2 selected across pages')
-		await region.getByRole('button', { name: 'Mark reviewed', exact: true }).click()
+		await region.getByRole('button', { name: 'Review', exact: true }).click()
 		expect(readPerception('Records status')).toContain('2 selected records marked reviewed')
 		const theme = region.getByRole('row', { name: /Theme contrast/u })
 		expect(theme.element().getAttribute('data-table-key')).toBe('WK-106')

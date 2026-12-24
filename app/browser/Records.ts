@@ -80,8 +80,9 @@ export class Records {
 			},
 		})
 		this.#resizer = createVeneerResizer(table)
-		const warning = 'Reset drops your reviews. Choose Confirm to reset.'
+		const warning = 'Choose Confirm reset to drop your reviews.'
 		this.#confirm = createVeneerConfirm(reset, {
+			describe: () => 'Confirm reset',
 			when: () => this.#changed(),
 			on: {
 				arm: () => {

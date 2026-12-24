@@ -9,7 +9,7 @@
 					data-bs-placement="top"
 					data-bs-title="Tooltip on top"
 				>
-					Hint above
+					Above
 				</button>
 				<button
 					type="button"
@@ -18,7 +18,7 @@
 					data-bs-placement="right"
 					data-bs-title="Tooltip on the right"
 				>
-					Hint to the right
+					Right
 				</button>
 				<button
 					type="button"
@@ -27,7 +27,7 @@
 					data-bs-placement="bottom"
 					data-bs-title="Tooltip below"
 				>
-					Hint below
+					Below
 				</button>
 				<button
 					type="button"
@@ -36,13 +36,13 @@
 					data-bs-placement="left"
 					data-bs-title="Tooltip on the left"
 				>
-					Hint to the left
+					Left
 				</button>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="tooltips-live-title" class="d-block fw-semibold">Live tooltips</span>
 				<code class="text-body-secondary">tooltip tooltip-inner tooltip-arrow</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Hover or focus a button and the engine places its tooltip on the side it names.</span
 				>
 			</figcaption>
@@ -58,16 +58,16 @@
 					data-bs-placement="right"
 					data-bs-title="Berth booking opens at 06:00"
 				>
-					<button class="btn btn-primary" type="button" disabled>Book a berth</button>
+					<button class="btn btn-primary" type="button" disabled>Book</button>
 				</span>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="tooltips-disabled-title" class="d-block fw-semibold">Disabled trigger</span>
 				<code class="text-body-secondary">d-inline-block tabindex="0" disabled</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>A disabled button takes neither focus nor the pointer, so its tooltip sits on a
 					<code>d-inline-block</code> wrapper with <code>tabindex="0"</code>, as Bootstrap's
-					documentation writes it. Tab to the wrapper or hover it to read why Book a berth is
+					documentation writes it. Tab to the wrapper or hover it to read why Book is
 					unavailable.</span
 				>
 			</figcaption>
@@ -151,8 +151,8 @@
 					>tooltip fade show bs-tooltip-top bs-tooltip-bottom bs-tooltip-end bs-tooltip-start
 					tooltip-arrow tooltip-inner</code
 				>
-				<span class="d-block text-body-secondary mt-1"
-					>Static placement preview. Use Hint above for the live example.</span
+				<span class="d-block text-body-secondary"
+					>Static placement preview. Use the Above button for the live example.</span
 				>
 			</figcaption>
 		</figure>
@@ -184,7 +184,7 @@
 					>Automatic placement, resolved above</span
 				>
 				<code class="text-body-secondary">tooltip bs-tooltip-auto data-popper-placement</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>A static state: the engine resolves auto to the side with room and writes
 					<code>data-popper-placement</code>. The Live tooltips specimen above opens real
 					tooltips.</span
@@ -209,7 +209,7 @@
 					data-bs-html="true"
 					data-bs-title="Ships <strong>first</strong>, arrives <em>early</em>"
 				>
-					HTML content
+					HTML
 				</button>
 				<button
 					type="button"
@@ -218,7 +218,7 @@
 					data-bs-html="true"
 					data-bs-title="Kept <em>text</em><button>Removed control</button>"
 				>
-					Sanitized HTML
+					Sanitized
 				</button>
 				<button
 					id="tooltips-options-container"
@@ -246,7 +246,7 @@
 					data-bs-trigger="click"
 					data-bs-title="Opened by a click"
 				>
-					Click trigger
+					Click
 				</button>
 				<button
 					type="button"
@@ -255,7 +255,7 @@
 					data-bs-custom-class="fw-bold"
 					data-bs-title="Bold through a custom class"
 				>
-					Custom class
+					Class
 				</button>
 				<div
 					id="tooltips-options-delegate"
@@ -271,7 +271,7 @@
 						data-tip
 						data-bs-title="Opened for the first child"
 					>
-						Delegated first
+						First
 					</button>
 					<button
 						type="button"
@@ -279,7 +279,7 @@
 						data-tip
 						data-bs-title="Opened for the second child"
 					>
-						Delegated second
+						Second
 					</button>
 				</div>
 			</div>
@@ -289,13 +289,13 @@
 					>data-bs-html data-bs-container data-bs-delay data-bs-trigger data-bs-custom-class
 					data-bs-selector</code
 				>
-				<span class="d-block text-body-secondary mt-1"
-					>HTML content reads the title as markup. Sanitized HTML drops the button because the
-					sanitizer admits no control; markup cannot turn the sanitizer off, because the engine
-					ignores <code>data-bs-sanitize</code>, so only a script option replaces it. Container
-					inserts the tooltip inside the figure. Delay waits before showing and hiding. Click
-					trigger opens on a click alone. Custom class adds its classes to the tooltip. The
-					delegated group opens a tooltip for each child its selector matches.</span
+				<span class="d-block text-body-secondary"
+					>HTML reads the title as markup. Sanitized drops the button because the sanitizer admits
+					no control; markup cannot turn the sanitizer off, because the engine ignores
+					<code>data-bs-sanitize</code>, so only a script option replaces it. Container inserts the
+					tooltip inside the figure. Delay waits before showing and hiding. Click opens on a click
+					alone. Class adds its custom classes to the tooltip. The delegated group, First and
+					Second, opens a tooltip for each child its selector matches.</span
 				>
 			</figcaption>
 		</figure>

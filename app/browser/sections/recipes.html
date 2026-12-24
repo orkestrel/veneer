@@ -1,0 +1,983 @@
+<div class="row row-cols-1 row-cols-xl-2 gx-4 gy-5" data-recipes>
+	<div class="col">
+		<figure id="recipes-row-list" class="mb-0" aria-labelledby="recipes-row-list-title">
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<div class="card shadow-sm">
+					<div class="card-header">
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+							aria-hidden="true"
+						>
+							Parcels at the dock
+						</p>
+					</div>
+					<ul
+						class="list-group list-group-flush list-group-rows"
+						aria-label="Parcels at the dock"
+						data-recipes-rows
+					>
+						<li>
+							<button
+								type="button"
+								class="list-group-item list-group-item-action active"
+								aria-current="true"
+								data-recipes-detail="HB-2041 reaches Gdańsk on 14 January."
+							>
+								<span class="d-flex justify-content-between gap-3"
+									><span class="fw-semibold font-monospace">HB-2041</span>
+									<span>14 pallets</span></span
+								>
+								<span class="d-block small">Northline Freight to Gdańsk</span>
+							</button>
+						</li>
+						<li>
+							<button
+								type="button"
+								class="list-group-item list-group-item-action"
+								data-recipes-detail="HB-2057 reaches Lisbon on 16 January."
+							>
+								<span class="d-flex justify-content-between gap-3"
+									><span class="fw-semibold font-monospace">HB-2057</span>
+									<span>3 pallets</span></span
+								>
+								<span class="d-block small">Tern Haulage to Lisbon</span>
+							</button>
+						</li>
+						<li>
+							<button
+								type="button"
+								class="list-group-item list-group-item-action"
+								data-recipes-detail="HB-2063 reaches Bergen on 19 January."
+							>
+								<span class="d-flex justify-content-between gap-3"
+									><span class="fw-semibold font-monospace">HB-2063</span>
+									<span>27 pallets</span></span
+								>
+								<span class="d-block small">Fjord Lines Cargo to Bergen</span>
+							</button>
+						</li>
+					</ul>
+					<div class="card-body">
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1"
+							aria-hidden="true"
+						>
+							Open parcel
+						</p>
+						<p class="small min-lh-1 mb-0" role="status" aria-label="Open parcel" data-recipes-line>
+							HB-2041 reaches Gdańsk on 14 January.
+						</p>
+					</div>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="recipes-row-list-title" class="d-block fw-semibold mb-1">Row list</span>
+				<span class="d-block text-body-secondary"
+					>Press a row to open its parcel. The open row carries <code>active</code> and
+					<code>aria-current</code>, and both move together.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="recipes-compound-field" class="mb-0" aria-labelledby="recipes-compound-field-title">
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<form class="card shadow-sm" novalidate data-recipes-note>
+					<div class="card-body">
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							aria-hidden="true"
+						>
+							Open a parcel
+						</p>
+						<div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Open a parcel">
+							<button
+								type="button"
+								class="btn btn-body btn-sm font-monospace"
+								data-recipes-pick="HB-2041"
+							>
+								HB-2041
+							</button>
+							<button
+								type="button"
+								class="btn btn-body btn-sm font-monospace"
+								data-recipes-pick="HB-2057"
+							>
+								HB-2057
+							</button>
+							<button
+								type="button"
+								class="btn btn-body btn-sm font-monospace"
+								data-recipes-pick="HB-2063"
+							>
+								HB-2063
+							</button>
+						</div>
+						<label class="form-label" for="recipes-note">Note</label>
+						<div class="form-control tags" data-recipes-field>
+							<span class="chip" data-recipes-chip
+								><span class="font-monospace">HB-2041</span
+								><button
+									type="button"
+									class="btn-close chip-remove"
+									tabindex="-1"
+									aria-label="Remove HB-2041"
+								></button
+							></span>
+							<input
+								id="recipes-note"
+								class="tags-input"
+								type="text"
+								autocomplete="off"
+								aria-describedby="recipes-note-help"
+							/>
+						</div>
+						<div id="recipes-note-help" class="form-text">
+							Press Backspace in the empty field to remove the open parcel.
+						</div>
+					</div>
+					<div
+						class="card-footer d-sm-flex align-items-center justify-content-between gap-3 text-body-secondary"
+					>
+						<p
+							class="small min-lh-1 mb-2 mb-sm-0"
+							role="status"
+							aria-label="Note result"
+							data-recipes-line
+						></p>
+						<div class="d-grid gap-2 d-sm-flex flex-shrink-0">
+							<button type="submit" class="btn btn-primary">Add</button>
+						</div>
+					</div>
+				</form>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="recipes-compound-field-title" class="d-block fw-semibold mb-1"
+					>Compound field</span
+				>
+				<span class="d-block text-body-secondary"
+					>One box holds the open parcel and the note. The box draws the focus border and ring while
+					the note has focus. Open another parcel to replace the first.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-12 col-xl-12">
+		<figure id="recipes-page-drop" class="mb-0" aria-labelledby="recipes-page-drop-title">
+			<div class="bg-page border rounded-3">
+				<div
+					class="rounded-3 p-3"
+					data-vn-intake="recipes-drop-input"
+					data-vn-size="5242880"
+					data-vn-count="5"
+				>
+					<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+						<div>
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1">
+								Harbor desk
+							</p>
+							<h2 class="h5 mb-0">Papers for <span class="font-monospace">HB-2041</span></h2>
+						</div>
+						<p class="small text-body-secondary mb-0">
+							Sails <time datetime="2027-01-14">14 Jan 2027</time>
+						</p>
+					</div>
+					<div class="card shadow-sm">
+						<div class="card-body">
+							<p class="mb-3">
+								Drop files anywhere on this page, or choose them. Each batch holds up to 5 PDF, PNG,
+								JPEG, or plain text files of 5 MiB or less.
+							</p>
+							<div
+								class="d-flex align-items-start gap-2 rounded-2 small bg-secondary-subtle text-secondary-emphasis px-2 py-1"
+								data-recipes-state="secondary"
+							>
+								<span
+									class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+									aria-hidden="true"
+								></span>
+								<span
+									class="d-block flex-grow-1 min-w-0 min-lh-2 text-break"
+									role="status"
+									aria-label="Papers result"
+									>No papers added.</span
+								>
+							</div>
+						</div>
+						<div class="card-footer d-grid gap-2 d-sm-flex justify-content-sm-end">
+							<button type="button" class="btn btn-primary" data-recipes-browse>Browse</button>
+							<input
+								id="recipes-drop-input"
+								class="d-none"
+								type="file"
+								accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain"
+								multiple
+								tabindex="-1"
+								aria-label="Papers"
+							/>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="recipes-page-drop-title" class="d-block fw-semibold mb-1">Page-wide drop</span>
+				<span class="d-block text-body-secondary"
+					>The frame stands for a page. Drag files over any point of it to tint it, and drop them to
+					add them. The page draws no drop boundary at rest, because a dashed line around every part
+					of a page reads as a second frame.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-12 col-xl-12">
+		<figure id="recipes-wide-table" class="mb-0" aria-labelledby="recipes-wide-table-title">
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<div class="card shadow-sm">
+					<div
+						class="card-header d-flex flex-wrap align-items-center justify-content-between column-gap-3"
+					>
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+							aria-hidden="true"
+						>
+							Carrier invoices
+						</p>
+						<p class="d-flex d-lg-none align-items-center gap-2 small text-body-secondary mb-0">
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+								viewBox="0 0 16 16"
+							>
+								<path
+									fill-rule="evenodd"
+									d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+								/></svg
+							>Scroll sideways
+						</p>
+					</div>
+					<div
+						class="table-responsive"
+						tabindex="0"
+						role="region"
+						aria-labelledby="recipes-invoices-caption"
+						data-recipes-scroll
+					>
+						<table class="table text-nowrap align-middle mb-0">
+							<caption id="recipes-invoices-caption" class="caption-top px-2">
+								Carrier invoices due in January 2027
+							</caption>
+							<thead>
+								<tr>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary"
+										aria-label="Invoice"
+									>
+										Invoice
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary"
+										aria-label="Carrier"
+									>
+										Carrier
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary"
+										aria-label="State"
+									>
+										State
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary text-end"
+										aria-label="Due"
+									>
+										Due
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary text-end"
+										aria-label="Pallets"
+									>
+										Pallets
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary text-end"
+										aria-label="Amount in euros"
+									>
+										Amount
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row" class="fw-semibold font-monospace">INV-3079</th>
+									<td>Northline Freight</td>
+									<td>
+										<span class="badge bg-success-subtle text-success-emphasis"
+											><span class="status-dot status-dot-success me-1" aria-hidden="true"></span
+											>Paid</span
+										>
+									</td>
+									<td class="font-monospace text-end">2027-01-08</td>
+									<td class="font-monospace text-end">14</td>
+									<td class="font-monospace text-end">2,072.00</td>
+								</tr>
+								<tr>
+									<th scope="row" class="fw-semibold font-monospace">INV-3081</th>
+									<td>Tern Haulage</td>
+									<td>
+										<span class="badge bg-warning-subtle text-warning-emphasis"
+											><span class="status-dot status-dot-warning me-1" aria-hidden="true"></span
+											>Due</span
+										>
+									</td>
+									<td class="font-monospace text-end">2027-01-15</td>
+									<td class="font-monospace text-end">3</td>
+									<td class="font-monospace text-end">486.50</td>
+								</tr>
+								<tr>
+									<th scope="row" class="fw-semibold font-monospace">INV-3084</th>
+									<td>Fjord Lines Cargo</td>
+									<td>
+										<span class="badge bg-danger-subtle text-danger-emphasis"
+											><span class="status-dot status-dot-danger me-1" aria-hidden="true"></span
+											>Disputed</span
+										>
+									</td>
+									<td class="font-monospace text-end">2027-01-22</td>
+									<td class="font-monospace text-end">27</td>
+									<td class="font-monospace text-end">4,131.00</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="recipes-wide-table-title" class="d-block fw-semibold mb-1">Wide table</span>
+				<span class="d-block text-body-secondary"
+					>Reach the table with Tab and scroll it with the arrow keys. The region takes its name
+					from the caption, and the page stays still.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-12 col-xl-12">
+		<figure id="recipes-working-line" class="mb-0" aria-labelledby="recipes-working-line-title">
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<div class="card shadow-sm">
+					<div class="card-header">
+						<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+							Invoice check
+						</p>
+					</div>
+					<div class="card-body">
+						<div class="row gx-3 gy-2 align-items-center mb-3">
+							<div class="col-12 col-md">
+								<div
+									class="d-flex align-items-center gap-2 rounded-2 bg-secondary-subtle text-secondary-emphasis px-2 py-1"
+									data-recipes-state="secondary"
+								>
+									<span
+										class="status-dot status-dot-secondary flex-shrink-0"
+										aria-hidden="true"
+									></span>
+									<span
+										class="d-block flex-grow-1 min-w-0 min-lh-1"
+										role="status"
+										aria-label="Check phase"
+										>Not started</span
+									>
+								</div>
+							</div>
+							<div class="col col-md-auto small text-body-secondary text-nowrap">
+								<span class="font-monospace" data-recipes-count="0">&nbsp;0 of 12</span> checks
+							</div>
+							<div class="col-auto small text-body-secondary">
+								<span class="visually-hidden">Elapsed </span
+								><time class="font-monospace" datetime="PT0S">0:00</time>
+							</div>
+							<div class="col-auto">
+								<button type="button" class="btn btn-body" data-recipes-run>
+									<span class="tab-content level"
+										><span class="tab-pane active">Run</span
+										><span class="tab-pane">Stop</span></span
+									>
+								</button>
+							</div>
+						</div>
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							aria-hidden="true"
+						>
+							Steps
+						</p>
+						<ul class="list-unstyled vstack gap-2 mb-0" aria-label="Steps" data-recipes-steps>
+							<li class="d-flex align-items-center gap-2" data-recipes-phase="Reading">
+								<span class="status-dot status-dot-light flex-shrink-0" aria-hidden="true"></span>
+								<span>Read the file</span>
+								<span
+									class="badge bg-light-subtle text-light-emphasis ms-auto"
+									data-recipes-state="light"
+									>Waiting</span
+								>
+							</li>
+							<li class="d-flex align-items-center gap-2" data-recipes-phase="Matching">
+								<span class="status-dot status-dot-light flex-shrink-0" aria-hidden="true"></span>
+								<span>Match the parcels</span>
+								<span
+									class="badge bg-light-subtle text-light-emphasis ms-auto"
+									data-recipes-state="light"
+									>Waiting</span
+								>
+							</li>
+							<li
+								class="d-flex align-items-center gap-2"
+								data-recipes-phase="Comparing"
+								data-recipes-fault="Failed. INV-3084 has no rate."
+							>
+								<span class="status-dot status-dot-light flex-shrink-0" aria-hidden="true"></span>
+								<span>Compare the rates</span>
+								<span
+									class="badge bg-light-subtle text-light-emphasis ms-auto"
+									data-recipes-state="light"
+									>Waiting</span
+								>
+							</li>
+							<li class="d-flex align-items-center gap-2" data-recipes-phase="Totaling">
+								<span class="status-dot status-dot-light flex-shrink-0" aria-hidden="true"></span>
+								<span>Total the amounts</span>
+								<span
+									class="badge bg-light-subtle text-light-emphasis ms-auto"
+									data-recipes-state="light"
+									>Waiting</span
+								>
+							</li>
+						</ul>
+					</div>
+					<div class="card-footer">
+						<div class="form-check form-switch mb-0">
+							<input
+								class="form-check-input"
+								type="checkbox"
+								role="switch"
+								id="recipes-work-fault"
+							/>
+							<label class="form-check-label" for="recipes-work-fault"
+								>Include an invoice with no rate</label
+							>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="recipes-working-line-title" class="d-block fw-semibold mb-1">Working line</span>
+				<span class="d-block text-body-secondary"
+					>Run the check, stop it, or let it end. The line announces one word for each phase and one
+					sentence for the ending, and no phase moves a step or a control.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="recipes-save-receipt" class="mb-0" aria-labelledby="recipes-save-receipt-title">
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<form class="card shadow-sm" novalidate data-recipes-rate>
+					<div class="card-body">
+						<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+							Contract rate
+						</p>
+						<label class="form-label" for="recipes-rate">Euros for each pallet</label>
+						<input
+							id="recipes-rate"
+							class="form-control font-monospace"
+							type="text"
+							inputmode="decimal"
+							autocomplete="off"
+							value="148.00"
+							aria-describedby="recipes-rate-help"
+						/>
+						<div class="d-flex align-items-center gap-2 mt-2">
+							<div
+								class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1"
+								data-recipes-state
+							>
+								<span class="status-dot flex-shrink-0 mt-1 invisible" aria-hidden="true"></span>
+								<span
+									class="d-block flex-grow-1 min-w-0 min-lh-1"
+									role="status"
+									aria-label="Rate result"
+								></span>
+							</div>
+							<button
+								type="button"
+								class="btn btn-body btn-sm flex-shrink-0 invisible"
+								data-recipes-undo
+							>
+								Undo
+							</button>
+						</div>
+						<div id="recipes-rate-help" class="form-text">The contract limit is 200.00.</div>
+					</div>
+					<div class="card-footer d-grid gap-2 d-sm-flex justify-content-sm-end">
+						<button type="submit" class="btn btn-primary">
+							<span class="tab-content level"
+								><span class="tab-pane active">Save</span
+								><span class="tab-pane"
+									><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span
+									>Saving</span
+								></span
+							>
+						</button>
+					</div>
+				</form>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="recipes-save-receipt-title" class="d-block fw-semibold mb-1"
+					>Button to receipt</span
+				>
+				<span class="d-block text-body-secondary"
+					>Change the rate and save it. The button keeps its width while it saves, then the receipt
+					offers Undo beside the value. A rate over the limit is refused with its reason.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="recipes-button-count" class="mb-0" aria-labelledby="recipes-button-count-title">
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<div class="card shadow-sm">
+					<div class="card-header">
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+							aria-hidden="true"
+						>
+							Dock notices
+						</p>
+					</div>
+					<div class="card-body">
+						<div
+							class="d-flex flex-wrap align-items-center gap-2"
+							role="group"
+							aria-label="Dock notices"
+						>
+							<button type="button" class="btn btn-body position-relative me-3" data-recipes-read>
+								Mark read
+								<span
+									class="badge rounded-pill text-bg-danger font-monospace position-absolute top-0 start-100 translate-middle invisible"
+									data-recipes-badge="0"
+									><span>0</span><span class="visually-hidden"> unread notices</span></span
+								>
+							</button>
+							<button type="button" class="btn btn-body" data-recipes-add="1">Add 1</button>
+							<button type="button" class="btn btn-body" data-recipes-add="10">Add 10</button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="recipes-button-count-title" class="d-block fw-semibold mb-1"
+					>Count beside a button</span
+				>
+				<span class="d-block text-body-secondary"
+					>Add notices to raise the count, and mark them read to clear it. The count sits on the
+					button's corner, hides at zero, and stops at 99+.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-12 col-xl-12">
+		<figure id="recipes-icon-tile" class="mb-0" aria-labelledby="recipes-icon-tile-title">
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<div class="card shadow-sm">
+					<div class="card-body">
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3"
+							aria-hidden="true"
+						>
+							Record types
+						</p>
+						<ul
+							class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 list-unstyled mb-0"
+							aria-label="Record types"
+							data-recipes-tiles
+						>
+							<li class="col d-flex align-items-center gap-2">
+								<span
+									class="rounded-3 border bg-primary-subtle border-primary-subtle text-primary-emphasis d-inline-flex flex-shrink-0 p-2 lh-1 fs-5"
+									aria-hidden="true"
+									><svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5zm1.294 7.456A2 2 0 0 1 4.732 11h5.536a2 2 0 0 1 .732-.732V3.5a.5.5 0 0 0-.5-.5h-9a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .294.456M12 10a2 2 0 0 1 1.732 1h.768a.5.5 0 0 0 .5-.5V8.35a.5.5 0 0 0-.11-.312l-1.48-1.85A.5.5 0 0 0 13.02 6H12zm-9 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2m9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2"
+										/></svg
+								></span>
+								<span>Carrier</span>
+							</li>
+							<li class="col d-flex align-items-center gap-2">
+								<span
+									class="rounded-3 border bg-success-subtle border-success-subtle text-success-emphasis d-inline-flex flex-shrink-0 p-2 lh-1 fs-5"
+									aria-hidden="true"
+									><svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"
+										/></svg
+								></span>
+								<span>Delivery</span>
+							</li>
+							<li class="col d-flex align-items-center gap-2">
+								<span
+									class="rounded-3 border bg-warning-subtle border-warning-subtle text-warning-emphasis d-inline-flex flex-shrink-0 p-2 lh-1 fs-5"
+									aria-hidden="true"
+									><svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"
+										/></svg
+								></span>
+								<span>Customs hold</span>
+							</li>
+							<li class="col d-flex align-items-center gap-2">
+								<span
+									class="rounded-3 border bg-danger-subtle border-danger-subtle text-danger-emphasis d-inline-flex flex-shrink-0 p-2 lh-1 fs-5"
+									aria-hidden="true"
+									><svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M11.46.146A.5.5 0 0 0 11.107 0H4.893a.5.5 0 0 0-.353.146L.146 4.54A.5.5 0 0 0 0 4.893v6.214a.5.5 0 0 0 .146.353l4.394 4.394a.5.5 0 0 0 .353.146h6.214a.5.5 0 0 0 .353-.146l4.394-4.394a.5.5 0 0 0 .146-.353V4.893a.5.5 0 0 0-.146-.353zM8 4c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995A.905.905 0 0 1 8 4m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"
+										/></svg
+								></span>
+								<span>Damage report</span>
+							</li>
+							<li class="col d-flex align-items-center gap-2">
+								<span
+									class="rounded-3 border bg-purple-subtle border-purple-subtle text-purple-emphasis d-inline-flex flex-shrink-0 p-2 lh-1 fs-5"
+									aria-hidden="true"
+									><svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M5.5 7a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1zM5 9.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0 2a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"
+										/>
+										<path
+											d="M9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.5zm0 1v2A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z"
+										/></svg
+								></span>
+								<span>Contract</span>
+							</li>
+						</ul>
+					</div>
+					<div class="border-top p-3 d-flex align-items-center gap-3">
+						<span
+							class="rounded-3 border bg-primary-subtle border-primary-subtle text-primary-emphasis d-inline-flex flex-shrink-0 p-2 lh-1 fs-5"
+							aria-hidden="true"
+							><svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+								viewBox="0 0 16 16"
+							>
+								<path
+									d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5zm1.294 7.456A2 2 0 0 1 4.732 11h5.536a2 2 0 0 1 .732-.732V3.5a.5.5 0 0 0-.5-.5h-9a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .294.456M12 10a2 2 0 0 1 1.732 1h.768a.5.5 0 0 0 .5-.5V8.35a.5.5 0 0 0-.11-.312l-1.48-1.85A.5.5 0 0 0 13.02 6H12zm-9 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2m9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2"
+								/></svg
+						></span>
+						<span class="flex-grow-1 min-w-0">
+							<span class="d-block fw-semibold">Northline Freight</span>
+							<span class="d-block small text-body-secondary">Carrier in Gdańsk</span>
+						</span>
+						<span class="text-nowrap">14 parcels</span>
+					</div>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="recipes-icon-tile-title" class="d-block fw-semibold mb-1">Icon tile</span>
+				<span class="d-block text-body-secondary"
+					>A glyph in a tinted, bordered square marks a brand or a record. The glyph is decorative,
+					so the name always stands beside it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-12 col-xl-12">
+		<figure id="recipes-footer-band" class="mb-0" aria-labelledby="recipes-footer-band-title">
+			<div class="bg-page border rounded-3 p-2 p-sm-3" data-recipes-page>
+				<div class="card shadow-sm" data-recipes-surface>
+					<div class="card-body">
+						<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1">
+							Invoice <span>INV-3081</span>
+						</p>
+						<h2 class="h5">Approve the Tern Haulage invoice</h2>
+						<p class="mb-0">
+							Tern Haulage bills 486.50 euros for 3 pallets to Lisbon. The amount matches the
+							contract.
+						</p>
+					</div>
+					<div class="card-footer d-sm-flex align-items-center justify-content-between gap-3">
+						<p
+							class="small text-body-secondary min-lh-1 mb-2 mb-sm-0"
+							role="status"
+							aria-label="Invoice state"
+							data-recipes-line
+						>
+							Payment waits for your approval.
+						</p>
+						<div class="d-grid gap-2 d-sm-flex flex-shrink-0">
+							<button
+								type="button"
+								class="btn btn-primary"
+								data-recipes-say="Approved for payment."
+							>
+								Approve
+							</button>
+							<button
+								type="button"
+								class="btn btn-body"
+								data-recipes-say="Returned to Tern Haulage."
+							>
+								Return
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="recipes-footer-band-title" class="d-block fw-semibold mb-1"
+					>Card with a footer band</span
+				>
+				<span class="d-block text-body-secondary"
+					>The card stands one step lighter than the page behind it. The footer holds a quiet
+					sentence and the closing actions, which stack on a phone.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="recipes-loading-block" class="mb-0" aria-labelledby="recipes-loading-block-title">
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<div class="card shadow-sm">
+					<div class="card-body">
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							aria-hidden="true"
+						>
+							Carrier rates
+						</p>
+						<div role="region" aria-label="Carrier rates" aria-busy="false" data-recipes-block>
+							<div class="tab-content level">
+								<div class="tab-pane">
+									<span class="visually-hidden">Loading the carrier rates.</span>
+									<div class="vstack gap-2 placeholder-glow" aria-hidden="true">
+										<div class="d-flex justify-content-between gap-3 min-lh-1">
+											<span class="placeholder rounded-1 col-6"></span>
+											<span class="placeholder rounded-1 col-2"></span>
+										</div>
+										<div class="d-flex justify-content-between gap-3 min-lh-1">
+											<span class="placeholder rounded-1 col-4"></span>
+											<span class="placeholder rounded-1 col-2"></span>
+										</div>
+										<div class="d-flex justify-content-between gap-3 min-lh-1">
+											<span class="placeholder rounded-1 col-7"></span>
+											<span class="placeholder rounded-1 col-2"></span>
+										</div>
+									</div>
+								</div>
+								<div class="tab-pane active">
+									<ul class="list-unstyled vstack gap-2 mb-0">
+										<li class="d-flex justify-content-between gap-3">
+											<span>Northline Freight</span> <span class="font-monospace">148.00</span>
+										</li>
+										<li class="d-flex justify-content-between gap-3">
+											<span>Tern Haulage</span> <span class="font-monospace">162.20</span>
+										</li>
+										<li class="d-flex justify-content-between gap-3">
+											<span>Fjord Lines Cargo</span> <span class="font-monospace">153.00</span>
+										</li>
+									</ul>
+								</div>
+								<div class="tab-pane bg-danger-subtle text-danger-emphasis rounded-2 p-3">
+									<div class="d-flex align-items-start gap-2 mb-2">
+										<span
+											class="status-dot status-dot-danger flex-shrink-0 mt-1"
+											aria-hidden="true"
+										></span>
+										<span role="alert"
+											>The carrier rates failed to load. The rate server is offline.</span
+										>
+									</div>
+									<button type="button" class="btn btn-body btn-sm" data-recipes-retry>
+										Retry
+									</button>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="card-footer d-sm-flex align-items-center justify-content-between gap-3">
+						<div class="form-check form-switch mb-2 mb-sm-0">
+							<input
+								class="form-check-input"
+								type="checkbox"
+								role="switch"
+								id="recipes-block-offline"
+							/>
+							<label class="form-check-label" for="recipes-block-offline"
+								>Take the server offline</label
+							>
+						</div>
+						<div class="d-grid gap-2 d-sm-flex flex-shrink-0">
+							<button type="button" class="btn btn-body" data-recipes-load>Reload</button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="recipes-loading-block-title" class="d-block fw-semibold mb-1"
+					>Loading block and failed block</span
+				>
+				<span class="d-block text-body-secondary"
+					>Load the rates again, with the server online or offline. The block keeps its box while it
+					loads, when it fills, and when it fails.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="recipes-save-state" class="mb-0" aria-labelledby="recipes-save-state-title">
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<form class="card shadow-sm" novalidate data-recipes-address>
+					<div class="card-body">
+						<div class="d-sm-flex align-items-center justify-content-between gap-3 mb-3">
+							<h2 class="h5 mb-2 mb-sm-0">Delivery address</h2>
+							<div
+								class="d-flex align-items-center gap-2 rounded-2 small bg-success-subtle text-success-emphasis px-2 py-1"
+								data-recipes-state="success"
+							>
+								<span class="status-dot status-dot-success flex-shrink-0" aria-hidden="true"></span>
+								<span
+									class="d-block flex-grow-1 min-w-0 min-lh-1"
+									role="status"
+									aria-label="Save state"
+									>Saved at 09:40</span
+								>
+							</div>
+						</div>
+						<label class="form-label" for="recipes-address">Street and city</label>
+						<input
+							id="recipes-address"
+							class="form-control"
+							type="text"
+							autocomplete="off"
+							value="Quay 4, Gdańsk"
+						/>
+					</div>
+					<div class="card-footer d-grid gap-2 d-sm-flex justify-content-sm-end">
+						<button type="submit" class="btn btn-primary">Save</button>
+						<button type="button" class="btn btn-body" data-recipes-fill="Depot 2, Lisbon">
+							Depot
+						</button>
+					</div>
+				</form>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="recipes-save-state-title" class="d-block fw-semibold mb-1"
+					>Save state in words</span
+				>
+				<span class="d-block text-body-secondary"
+					>Edit the address and save it. The line beside the heading says what happened to the edit.
+					An empty address is not saved.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-12 col-xl-12">
+		<figure id="recipes-phone-actions" class="mb-0" aria-labelledby="recipes-phone-actions-title">
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<div class="card shadow-sm">
+					<div class="card-body">
+						<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1">
+							Parcel <span>HB-2063</span>
+						</p>
+						<p class="min-lh-1 mb-0" role="status" aria-label="Parcel state" data-recipes-line>
+							Waiting for a pickup.
+						</p>
+					</div>
+					<div class="card-footer">
+						<div
+							class="d-grid gap-2 d-sm-flex"
+							role="group"
+							aria-label="Parcel actions"
+							data-recipes-actions
+						>
+							<button type="button" class="btn btn-primary" data-recipes-say="Pickup booked.">
+								<span class="d-block py-1 py-md-0">Book</span>
+							</button>
+							<button type="button" class="btn btn-body" data-recipes-say="Held at the dock.">
+								<span class="d-block py-1 py-md-0">Hold</span>
+							</button>
+							<button type="button" class="btn btn-body" data-recipes-say="Sent to the yard.">
+								<span class="d-block py-1 py-md-0">Move</span>
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="recipes-phone-actions-title" class="d-block fw-semibold mb-1">Phone actions</span>
+				<span class="d-block text-body-secondary"
+					>The actions stack at full width on a phone with the primary first, and stand in one row
+					on a wider page.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#list-group">List group</a>, <a href="#tags-input">Tags input</a>,
+	<a href="#file-drop">File drop</a>, <a href="#tables">Tables</a>, <a href="#buttons">Buttons</a>,
+	and <a href="#placeholders">Placeholders</a>.
+</p>

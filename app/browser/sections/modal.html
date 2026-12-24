@@ -8,7 +8,7 @@
 					data-bs-toggle="modal"
 					data-bs-target="#modal-live-archive"
 				>
-					Open the archive dialog
+					Default
 				</button>
 				<button
 					type="button"
@@ -16,7 +16,7 @@
 					data-bs-toggle="modal"
 					data-bs-target="#modal-live-static"
 				>
-					Open the static dialog
+					Static
 				</button>
 				<button
 					type="button"
@@ -24,7 +24,7 @@
 					data-bs-toggle="modal"
 					data-bs-target="#modal-live-centered"
 				>
-					Open the centered dialog
+					Centered
 				</button>
 				<button
 					type="button"
@@ -32,7 +32,7 @@
 					data-bs-toggle="modal"
 					data-bs-target="#modal-live-scrollable"
 				>
-					Open the scrollable dialog
+					Scrollable
 				</button>
 				<div
 					id="modal-live-archive"
@@ -62,10 +62,10 @@
 							</div>
 							<div class="modal-footer">
 								<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-									Keep the project
+									Keep
 								</button>
 								<button type="button" class="btn btn-primary" data-bs-dismiss="modal">
-									Archive the project</button
+									Archive</button
 								><button
 									id="modal-disabled-dismiss"
 									type="button"
@@ -73,7 +73,7 @@
 									aria-disabled="true"
 									data-bs-dismiss="modal"
 								>
-									Disabled dialog dismissal
+									Disabled
 								</button>
 							</div>
 						</div>
@@ -100,9 +100,7 @@
 								</p>
 							</div>
 							<div class="modal-footer">
-								<button type="button" class="btn btn-primary" data-bs-dismiss="modal">
-									Save the changes
-								</button>
+								<button type="button" class="btn btn-primary" data-bs-dismiss="modal">Save</button>
 							</div>
 						</div>
 					</div>
@@ -127,9 +125,7 @@
 							</div>
 							<div class="modal-body">Your session ends in 2 minutes.</div>
 							<div class="modal-footer">
-								<button type="button" class="btn btn-primary" data-bs-dismiss="modal">
-									Stay signed in to the workspace
-								</button>
+								<button type="button" class="btn btn-primary" data-bs-dismiss="modal">Stay</button>
 							</div>
 						</div>
 					</div>
@@ -184,7 +180,7 @@
 							</div>
 							<div class="modal-footer">
 								<button type="button" class="btn btn-primary" data-bs-dismiss="modal">
-									Accept the terms
+									Accept
 								</button>
 							</div>
 						</div>
@@ -196,7 +192,7 @@
 				<code class="text-body-secondary"
 					>modal fade modal-dialog modal-dialog-centered modal-dialog-scrollable</code
 				>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Each button opens a real dialog over the page. Escape, the close button, and a click on
 					the backdrop close it, except the static dialog, which closes from its button alone.</span
 				>
@@ -229,7 +225,7 @@
 								</div>
 								<div class="modal-footer">
 									<button type="button" class="btn btn-outline-secondary">Cancel</button>
-									<button type="button" class="btn btn-primary">Archive project</button>
+									<button type="button" class="btn btn-primary">Archive</button>
 								</div>
 							</div>
 						</div>
@@ -242,12 +238,12 @@
 					>modal fade show modal-backdrop modal-dialog modal-content modal-header modal-title
 					modal-body modal-footer</code
 				>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					><code>position-relative</code> and <code>position-absolute</code> hold the dialog and its
 					backdrop inside this frame instead of the viewport.</span
 				>
-				<span class="d-block text-body-secondary mt-1"
-					>Static dialog preview. Use Open the archive dialog for the live example.</span
+				<span class="d-block text-body-secondary"
+					>Static dialog preview. Use Default in Live dialogs for the live example.</span
 				>
 			</figcaption>
 		</figure>
@@ -295,12 +291,12 @@
 					>Elevated dialog beside stock</span
 				>
 				<code class="text-body-secondary">modal-content shadow-lg</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Author <code>shadow-lg</code> on <code>modal-content</code> to lift a dialog over page
 					cards. The shadow shows in light and fades into the dark page.</span
 				>
-				<span class="d-block text-body-secondary mt-1"
-					>Static dialog preview. Use Open the archive dialog for the live example.</span
+				<span class="d-block text-body-secondary"
+					>Static dialog preview. Use Default in Live dialogs for the live example.</span
 				>
 			</figcaption>
 		</figure>
@@ -320,7 +316,7 @@
 									<p class="mb-0">This dialog closes only from its buttons.</p>
 								</div>
 								<div class="modal-footer">
-									<button type="button" class="btn btn-primary">Save and close</button>
+									<button type="button" class="btn btn-primary">Save</button>
 								</div>
 							</div>
 						</div>
@@ -332,11 +328,11 @@
 					>Static backdrop refusing a click</span
 				>
 				<code class="text-body-secondary">modal modal-static</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>The dialog scales up while the engine refuses an outside click.</span
 				>
-				<span class="d-block text-body-secondary mt-1"
-					>Static dialog preview. Use Open the archive dialog for the live example.</span
+				<span class="d-block text-body-secondary"
+					>Static dialog preview. Use Default in Live dialogs for the live example.</span
 				>
 			</figcaption>
 		</figure>
@@ -353,7 +349,7 @@
 								</div>
 								<div class="modal-body">Your session ends in 2 minutes.</div>
 								<div class="modal-footer">
-									<button type="button" class="btn btn-primary">Stay signed in</button>
+									<button type="button" class="btn btn-primary">Stay</button>
 								</div>
 							</div>
 						</div>
@@ -363,8 +359,8 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-centered-title" class="d-block fw-semibold">Vertically centered</span>
 				<code class="text-body-secondary">modal-dialog modal-dialog-centered</code>
-				<span class="d-block text-body-secondary mt-1"
-					>Static dialog preview. Use Open the centered dialog for the live example.</span
+				<span class="d-block text-body-secondary"
+					>Static dialog preview. Use Centered in Live dialogs for the live example.</span
 				>
 			</figcaption>
 		</figure>
@@ -398,8 +394,8 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-scrollable-title" class="d-block fw-semibold">Scrollable body</span>
 				<code class="text-body-secondary">modal-dialog modal-dialog-scrollable</code>
-				<span class="d-block text-body-secondary mt-1"
-					>Static dialog preview. Use Open the scrollable dialog for the live example.</span
+				<span class="d-block text-body-secondary"
+					>Static dialog preview. Use Scrollable in Live dialogs for the live example.</span
 				>
 			</figcaption>
 		</figure>
@@ -436,11 +432,11 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-sizes-title" class="d-block fw-semibold">Dialog sizes</span>
 				<code class="text-body-secondary">modal-dialog modal-sm modal-lg modal-xl</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Each dialog fills the frame when the frame is narrower than its width.</span
 				>
-				<span class="d-block text-body-secondary mt-1"
-					>Static dialog preview. Use Open the archive dialog for the live example.</span
+				<span class="d-block text-body-secondary"
+					>Static dialog preview. Use Default in Live dialogs for the live example.</span
 				>
 			</figcaption>
 		</figure>
@@ -606,12 +602,12 @@
 					>Full screen at and below each breakpoint</span
 				>
 				<code class="text-body-secondary">modal-fullscreen modal-fullscreen-{breakpoint}-down</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>A full screen dialog loses its margin and corners; <code>mw-100</code> holds its width to
 					this frame instead of the viewport.</span
 				>
-				<span class="d-block text-body-secondary mt-1"
-					>Static dialog preview. Use Open the archive dialog for the live example.</span
+				<span class="d-block text-body-secondary"
+					>Static dialog preview. Use Default in Live dialogs for the live example.</span
 				>
 			</figcaption>
 		</figure>
@@ -626,7 +622,7 @@
 					data-bs-toggle="modal"
 					data-bs-target="#modal-options-focus"
 				>
-					Open without moving focus
+					Open
 				</button>
 				<div
 					id="modal-options-focus"
@@ -663,7 +659,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-options-title" class="d-block fw-semibold">Options</span>
 				<code class="text-body-secondary">data-bs-focus</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>With <code>data-bs-focus="false"</code> the dialog opens without taking focus. The
 					backdrop, keyboard, and focus return options appear in Live dialogs and Focus
 					management.</span

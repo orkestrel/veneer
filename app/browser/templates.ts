@@ -15,6 +15,7 @@ import checkCircleFill from 'bootstrap-icons/icons/check-circle-fill.svg?raw'
 import checkLg from 'bootstrap-icons/icons/check-lg.svg?raw'
 import chevronDown from 'bootstrap-icons/icons/chevron-down.svg?raw'
 import chevronRight from 'bootstrap-icons/icons/chevron-right.svg?raw'
+import circleHalf from 'bootstrap-icons/icons/circle-half.svg?raw'
 import clockHistory from 'bootstrap-icons/icons/clock-history.svg?raw'
 import clipboard from 'bootstrap-icons/icons/clipboard.svg?raw'
 import cpu from 'bootstrap-icons/icons/cpu.svg?raw'
@@ -64,10 +65,12 @@ import starFill from 'bootstrap-icons/icons/star-fill.svg?raw'
 import sun from 'bootstrap-icons/icons/sun.svg?raw'
 import table from 'bootstrap-icons/icons/table.svg?raw'
 import tags from 'bootstrap-icons/icons/tags.svg?raw'
+import trash from 'bootstrap-icons/icons/trash.svg?raw'
 import truck from 'bootstrap-icons/icons/truck.svg?raw'
 import uiChecks from 'bootstrap-icons/icons/ui-checks.svg?raw'
 import windowStack from 'bootstrap-icons/icons/window-stack.svg?raw'
 import xLg from 'bootstrap-icons/icons/x-lg.svg?raw'
+import { FILE_LIMITS } from './constants.js'
 
 /**
  * Maps each Bootstrap Icons name the showcase places to its inline `svg.bi` markup.
@@ -105,6 +108,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'check-lg': checkLg,
 			'chevron-down': chevronDown,
 			'chevron-right': chevronRight,
+			'circle-half': circleHalf,
 			'clock-history': clockHistory,
 			clipboard,
 			cpu,
@@ -154,6 +158,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			sun,
 			table,
 			tags,
+			trash,
 			truck,
 			'ui-checks': uiChecks,
 			'window-stack': windowStack,
@@ -171,7 +176,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
  * Holds the session board's toolbar, help, status, column row, and Bootstrap edit dialog.
  *
  * @remarks
- * The selection summary, Clear, and Add card share the toolbar; the help paragraph that every
+ * The selection summary, Clear, and Add share the toolbar; the help paragraph that every
  * column and checkbox names in `aria-describedby` and the polite Board status follow it, before
  * the columns `Board` renders into `[data-board-columns]`. The dialog's footer note shares one cell
  * with the polite discard warning that replaces it while Cancel is armed.
@@ -181,7 +186,7 @@ export const BOARD_TEMPLATE = `
  <span class="small text-body-secondary" data-board-selection aria-live="polite">No cards selected.</span>
  <div class="d-flex align-items-center gap-2 ms-auto">
  <button type="button" class="btn btn-outline-secondary" data-board-clear disabled>Clear</button>
- <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" data-board-add>${ICONS['plus-lg'] ?? ''}Add card</button>
+ <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" data-board-add>${ICONS['plus-lg'] ?? ''}Add</button>
  </div>
 </div>
 <div class="row"><div class="col-lg-8"><p id="board-help" class="small text-body-secondary mb-2">Select cards in one stage to move them together. Use a card's Move menu, drag its grip, or press <kbd class="keycap"><kbd class="keycap">Alt</kbd> + <kbd class="keycap">an arrow key</kbd></kbd> on the grip. An unselected card moves alone.</p></div></div>
@@ -189,7 +194,7 @@ export const BOARD_TEMPLATE = `
 <div class="row g-3" data-board-columns></div>
 <div class="modal fade" id="board-editor" tabindex="-1" aria-labelledby="board-editor-title">
  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-  <div class="modal-header"><h4 class="modal-title fs-5" id="board-editor-title">Add card</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close card editor"></button></div>
+  <div class="modal-header"><h4 class="modal-title fs-5" id="board-editor-title">Add card</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close editor"></button></div>
   <form aria-label="Card editor" novalidate>
    <div class="modal-body">
     <div class="mb-3"><label class="form-label" for="board-card-title">Card title (required)</label><input class="form-control" id="board-card-title" name="title" autocomplete="off" maxlength="120" required aria-describedby="board-error"><div id="board-error" class="invalid-feedback">Enter a card title.</div></div>
@@ -223,7 +228,7 @@ export const RECORDS_TEMPLATE = `
  <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
   <label class="form-check mb-0"><input type="checkbox" class="form-check-input" data-table-page><span class="form-check-label">Select this page</span></label>
   <span data-record-selected class="small text-body-secondary me-md-auto"><span class="badge rounded-pill text-bg-primary">0</span> selected across pages</span>
-  <button type="button" class="btn btn-primary" data-record-review disabled>Mark reviewed</button>
+  <button type="button" class="btn btn-primary" data-record-review disabled>Review</button>
   <button type="button" class="btn btn-outline-secondary" data-record-undo disabled>Undo</button>
  </div>
  <div class="position-relative small mt-2">
@@ -245,7 +250,7 @@ export const RECORDS_TEMPLATE = `
   <span class="fs-1 lh-1 mb-2 text-body-secondary" aria-hidden="true">${ICONS.funnel ?? ''}</span>
   <h2 class="h6 mb-1">No records match these filters</h2>
   <p class="small text-body-secondary mb-3">Clear the filters to see every record.</p>
-  <button type="button" class="btn btn-sm btn-outline-secondary" data-record-clear>Clear filters</button>
+  <button type="button" class="btn btn-sm btn-outline-secondary" data-record-clear>Clear</button>
  </div>
  </td></tr></tfoot></table>
 </div>
@@ -259,137 +264,141 @@ export const RECORDS_TEMPLATE = `
 </div>`
 
 /**
- * Holds the prices example's search toolbar, the price form with its save bar and editable table, and
- * the pager.
+ * Holds the prices example's one card: the search toolbar, then the price form with its editable
+ * table, its pager, and its save footer.
  *
  * @remarks
- * The search and Reset sit outside the form at the toolbar's trailing edge, so a search never reads
- * as a form field. The form wraps the save bar and the table region: the polite Prices status leads
- * the bar over an `invisible` sizer that holds the longest summary, so a status of any length leaves
- * the table in place, and Discard and Save follow it. The region holds `svh-lg-50` from lg and its
- * rows' height below lg. Each editable header carries `px-3`, so its label starts on its control's
- * text, and each required column's label carries "(required)" in a span its controls name. The
- * Category label sits over an `invisible` sizer of the longest category, because a select whose
- * width is a percentage gives its column no minimum (library gap 64). The filtered-empty state is
- * the `tfoot` row `[data-price-empty]`. The pager sits outside the form, and its buttons join the
- * form through their `form` attribute, so a refusal that grows a row as the person leaves a cell
- * waits for their press to land.
+ * The search and Reset sit in the card's body outside the form, so a search never reads as a form
+ * field and Enter in it saves nothing. The form wraps the table region, the pager, and the
+ * `card-footer`. The region holds `svh-lg-50` from lg and its rows' height below lg. Each column label
+ * is an uppercase structural label whose sentence-case name is an `aria-label` on the sort button or
+ * the header cell, so a control's `aria-labelledby` reads words and not the uppercase letters. Pack
+ * size sorts nothing and is required, so a `hidden` span holds the words its controls name. Each
+ * editable header carries `px-3`, so its label sits on its control's text edge, and each required
+ * column's label carries "(required)" in a span its controls name. The filtered-empty state is the
+ * `tfoot` row `[data-price-empty]`. The pager's buttons belong to the form, so a refusal that grows a
+ * row as the person leaves a cell waits for their press to land. In the footer, Save precedes Discard,
+ * and the polite Prices status follows both in the markup and leads them from sm, so a status of any
+ * length moves neither button. `[data-price-strip]` takes the status tone's tint, and each
+ * `[data-price-tone]` glyph shows for the tone it names.
  */
 export const PRICES_TEMPLATE = `
-<div class="row g-2 align-items-end mb-2">
- <div class="col"><label for="prices-search" class="form-label">Find a product</label><div class="input-group"><span class="input-group-text">${ICONS.search ?? ''}</span><input id="prices-search" type="search" class="form-control" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></div></div>
- <div class="col-auto"><button type="button" class="btn btn-outline-secondary" data-vn-confirm data-price-reset>Reset</button></div>
-</div>
-<p id="prices-help" class="small text-body-secondary mb-3">Edit any underlined cell. Enter prices with cents, such as 12.50.</p>
-<form id="prices-form" aria-label="Price list" data-price-form>
- <div class="border rounded-3 bg-body p-2 p-md-3 mb-3">
-  <div class="d-flex flex-wrap align-items-center gap-2">
-   <div class="position-relative small flex-grow-1">
-    <span class="d-block invisible" aria-hidden="true">40 unsaved changes in 8 products. 8 products are out of view. 40 cells need a fix.</span>
-    <output aria-label="Prices status" class="position-absolute top-0 start-0 w-100 text-body-secondary" aria-live="polite">No unsaved changes.</output>
-   </div>
-   <div class="d-flex gap-2 ms-auto">
-    <button type="reset" class="btn btn-outline-secondary" data-vn-confirm data-price-discard disabled>Discard</button>
-    <button type="submit" class="btn btn-primary" data-price-save disabled>Save</button>
-   </div>
-  </div>
+<div class="card shadow-sm">
+<div class="card-body">
+ <p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">Price list</p>
+ <div class="row g-2 align-items-end mb-2">
+  <div class="col"><label for="prices-search" class="form-label">Find a product</label><div class="input-group"><span class="input-group-text">${ICONS.search ?? ''}</span><input id="prices-search" type="search" class="form-control" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></div></div>
+  <div class="col-auto"><button type="button" class="btn btn-body" data-vn-confirm data-price-reset>Reset</button></div>
  </div>
- <p id="prices-table-help" class="form-text mt-0 mb-2">Scroll sideways to compare all columns.</p>
- <div class="table-responsive position-relative border rounded-3 svh-lg-50" role="region" aria-label="Products" aria-describedby="prices-help prices-table-help">
+ <p id="prices-help" class="small text-body-secondary mb-2">Edit any underlined cell. Enter prices with cents, such as 12.50. A dashed underline marks an unsaved change.</p>
+ <p id="prices-table-help" class="form-text mt-0 mb-0">Scroll sideways to compare all columns.</p>
+</div>
+<form id="prices-form" aria-label="Price list" data-price-form>
+ <div class="table-responsive position-relative border-top border-bottom svh-lg-50" role="region" aria-label="Products" aria-describedby="prices-help prices-table-help">
   <table class="table align-middle mb-0 caption-top" data-vn-table data-vn-resizer><caption class="visually-hidden">Price list</caption><thead class="text-nowrap"><tr>
-   <th scope="col">SKU<span data-vn-separator aria-label="SKU column width"></span></th>
-   <th scope="col" class="w-100 px-3"><button type="button" id="prices-column-name" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="name">Product</button> <span id="prices-required-name" class="small fw-normal text-body-secondary">(required)</span><span data-vn-separator aria-label="Product column width"></span></th>
-   <th scope="col" class="px-3"><div class="position-relative"><span class="d-block invisible px-3" aria-hidden="true">Protection</span><span id="prices-column-category" class="position-absolute top-0 start-0">Category</span></div><span data-vn-separator aria-label="Category column width"></span></th>
-   <th scope="col" class="px-3 text-end"><button type="button" id="prices-column-price" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-end" data-table-sort="price">Price</button> <span id="prices-required-price" class="small fw-normal text-body-secondary">(required)</span><span data-vn-separator aria-label="Price column width"></span></th>
-   <th scope="col" class="px-3 text-end"><span id="prices-column-pack">Pack size</span> <span id="prices-required-pack" class="small fw-normal text-body-secondary">(required)</span><span data-vn-separator aria-label="Pack size column width"></span></th>
-   <th scope="col" class="px-3"><button type="button" id="prices-column-effective" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="effective">Effective</button> <span id="prices-required-effective" class="small fw-normal text-body-secondary">(required)</span><span data-vn-separator aria-label="Effective column width"></span></th>
-   <th scope="col" class="text-end">On hand</th>
+   <th scope="col" class="ps-3" aria-label="SKU"><span class="small text-uppercase fw-semibold font-monospace text-body-secondary">SKU</span><span data-vn-separator aria-label="SKU column width"></span></th>
+   <th scope="col" class="w-100 px-3"><button type="button" id="prices-column-name" class="btn btn-link p-0 link-body-emphasis text-decoration-none" data-table-sort="name" aria-label="Product"><span class="small text-uppercase fw-semibold font-monospace text-body-secondary">Product</span></button> <span id="prices-required-name" class="small fw-normal text-body-secondary">(required)</span><span data-vn-separator aria-label="Product column width"></span></th>
+   <th scope="col" id="prices-column-category" class="px-3" aria-label="Category"><span class="small text-uppercase fw-semibold font-monospace text-body-secondary">Category</span><span data-vn-separator aria-label="Category column width"></span></th>
+   <th scope="col" class="px-3 text-end"><button type="button" id="prices-column-price" class="btn btn-link p-0 link-body-emphasis text-decoration-none text-end" data-table-sort="price" aria-label="Price"><span class="small text-uppercase fw-semibold font-monospace text-body-secondary">Price</span></button> <span id="prices-required-price" class="small fw-normal text-body-secondary">(required)</span><span data-vn-separator aria-label="Price column width"></span></th>
+   <th scope="col" class="px-3 text-end" aria-label="Pack size (required)"><span id="prices-column-pack" hidden>Pack size</span><span class="small text-uppercase fw-semibold font-monospace text-body-secondary">Pack size</span> <span id="prices-required-pack" class="small fw-normal text-body-secondary">(required)</span><span data-vn-separator aria-label="Pack size column width"></span></th>
+   <th scope="col" class="px-3 text-end"><button type="button" id="prices-column-effective" class="btn btn-link p-0 link-body-emphasis text-decoration-none text-end" data-table-sort="effective" aria-label="Effective"><span class="small text-uppercase fw-semibold font-monospace text-body-secondary">Effective</span></button> <span id="prices-required-effective" class="small fw-normal text-body-secondary">(required)</span><span data-vn-separator aria-label="Effective column width"></span></th>
+   <th scope="col" class="pe-3 text-end" aria-label="On hand"><span class="small text-uppercase fw-semibold font-monospace text-body-secondary">On hand</span></th>
   </tr></thead><tbody></tbody>
   <tfoot data-price-empty class="border-top-0" hidden><tr><td colspan="7" class="border-0 px-3 py-0">
   <div class="d-flex flex-column align-items-center text-center py-5">
    <span class="fs-1 lh-1 mb-2 text-body-secondary" aria-hidden="true">${ICONS.funnel ?? ''}</span>
    <h2 class="h6 mb-1">No products match this search</h2>
    <p class="small text-body-secondary mb-3">Clear the search to see every product. Unsaved changes stay.</p>
-   <button type="button" class="btn btn-sm btn-outline-secondary" data-price-clear>Clear search</button>
+   <button type="button" class="btn btn-sm btn-body" data-price-clear>Clear</button>
   </div>
   </td></tr></tfoot></table>
  </div>
-</form>
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3 mt-3">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3 p-3">
  <div class="col-12 col-sm-auto d-flex align-items-center gap-2 text-nowrap"><label for="prices-limit">Rows per page</label><select id="prices-limit" class="form-select form-select-sm w-auto" autocomplete="off" data-table-limit><option value="5">5</option><option value="10">10</option></select></div>
  <span class="position-relative small text-body-secondary"><span class="invisible" aria-hidden="true">1–8 of 8 products · Page 1</span><output class="position-absolute top-0 start-0 w-100 h-100" data-table-range></output></span>
  <nav aria-label="Product pages"><ul class="pagination pagination-sm mb-0">
-  <li class="page-item"><button type="button" class="page-link" form="prices-form" data-table-move="previous">Previous</button></li>
-  <li class="page-item"><button type="button" class="page-link" form="prices-form" data-table-move="next">Next</button></li>
+  <li class="page-item"><button type="button" class="page-link" data-table-move="previous">Previous</button></li>
+  <li class="page-item"><button type="button" class="page-link" data-table-move="next">Next</button></li>
  </ul></nav>
+</div>
+<div class="card-footer d-flex flex-column flex-sm-row-reverse align-items-sm-start justify-content-between gap-2 gap-sm-3 p-3">
+ <div class="d-grid gap-2 d-sm-flex flex-shrink-0">
+  <button type="submit" class="btn btn-primary" data-price-save disabled>Save</button>
+  <button type="reset" class="btn btn-body" data-vn-confirm data-price-discard disabled>Discard</button>
+ </div>
+ <div class="d-flex gap-2 small rounded px-2 py-2 min-w-0 text-body-secondary" data-price-strip>
+  <span class="flex-shrink-0" aria-hidden="true" data-price-tone="success" hidden>${ICONS['check-circle-fill'] ?? ''}</span><span class="flex-shrink-0" aria-hidden="true" data-price-tone="warning" hidden>${ICONS['info-circle-fill'] ?? ''}</span><span class="flex-shrink-0" aria-hidden="true" data-price-tone="danger" hidden>${ICONS['exclamation-octagon-fill'] ?? ''}</span>
+  <output aria-label="Prices status" class="min-lh-1" aria-live="polite">No unsaved changes.</output>
+ </div>
+</div>
+</form>
 </div>`
 
 /**
- * Holds one product row of the price list: the SKU row header with its Unsaved badge, the flush
- * controls, and the quantity on hand.
+ * Holds one product row of the price list: the SKU row header, the flush controls, and the quantity
+ * on hand.
  *
  * @remarks
  * Every control carries `autocomplete="off"` and an `aria-labelledby` that names its column header
  * and, for a required column, the header's "(required)" span; `renderPriceRow` appends the row's SKU
- * span to it and names the control `SKU.COLUMN`. The badge stays rendered and `invisible` while its
- * row is clean, so the SKU column keeps one width. Price and Pack size end-align their text, and Pack
- * size takes `step="any"`, so the whole-number rule words its own refusal.
+ * span to it and names the control `SKU.COLUMN`. The Category select carries `min-w-max`, because a
+ * select whose width is a percentage gives its column no minimum. The SKU, the price, the pack size,
+ * the date, and the quantity are monospace, and each but the SKU ends on its column's edge. Price and
+ * Pack size take `step="any"`, so the form's own rules word each refusal.
  */
-export const PRICE_ROW_TEMPLATE = `<th scope="row" class="text-nowrap"><span data-price-sku></span> <span class="badge rounded-pill border bg-warning-subtle text-warning-emphasis border-warning-subtle invisible" data-price-unsaved>Unsaved</span></th><td class="px-1 py-1"><input type="text" class="form-control form-control-flush" autocomplete="off" aria-labelledby="prices-column-name prices-required-name" data-price-cell="name"></td><td class="px-1 py-1"><select class="form-select form-control-flush" autocomplete="off" aria-labelledby="prices-column-category" data-price-cell="category"></select></td><td class="px-1 py-1"><input type="text" inputmode="decimal" class="form-control form-control-flush text-end" autocomplete="off" aria-labelledby="prices-column-price prices-required-price" data-price-cell="price"></td><td class="px-1 py-1"><input type="number" step="any" class="form-control form-control-flush text-end" autocomplete="off" aria-labelledby="prices-column-pack prices-required-pack" data-price-cell="pack"></td><td class="px-1 py-1"><input type="date" class="form-control form-control-flush" autocomplete="off" aria-labelledby="prices-column-effective prices-required-effective" data-price-cell="effective"></td><td class="text-end" data-price-stock></td>`
+export const PRICE_ROW_TEMPLATE = `<th scope="row" class="ps-3 text-nowrap fw-semibold font-monospace"><span data-price-sku></span></th><td class="px-1 py-1"><input type="text" class="form-control form-control-flush" autocomplete="off" aria-labelledby="prices-column-name prices-required-name" data-price-cell="name"></td><td class="px-1 py-1"><select class="form-select form-control-flush min-w-max" autocomplete="off" aria-labelledby="prices-column-category" data-price-cell="category"></select></td><td class="px-1 py-1"><input type="number" step="any" class="form-control form-control-flush font-monospace text-end" autocomplete="off" aria-labelledby="prices-column-price prices-required-price" data-price-cell="price"></td><td class="px-1 py-1"><input type="number" step="any" class="form-control form-control-flush font-monospace text-end" autocomplete="off" aria-labelledby="prices-column-pack prices-required-pack" data-price-cell="pack"></td><td class="px-1 py-1"><input type="date" class="form-control form-control-flush font-monospace text-end" autocomplete="off" aria-labelledby="prices-column-effective prices-required-effective" data-price-cell="effective"></td><td class="pe-3 text-end font-monospace" data-price-stock></td>`
 
 /**
  * Holds the Files window: the intake band, the pane bar, and the splitter frame with the file list
  * and the inspector.
  *
  * @remarks
- * The whole window is the Intake host, a `card`, and carries no background utility, because a
- * `bg-*` utility's important declaration would suppress the composable's over tint. The band is the
- * card's header, whose translucent paint lets that tint show through, so a file drag tints the band
- * with the rest of the window. The pane bar sits outside the collapsing pane, so Hide list and Show
- * list stay reachable. It holds Hide list and Reset, then the List size group at its trailing edge,
- * in the order Tab reaches them: the group is the one part that wraps to a second row where the bar
- * is too narrow for all four, as at 320 px, so Reset never wraps alone. The polite Files status
- * takes the band's last row and stays the template's one `output`; it shares one grid cell with an
- * `invisible` alert-shaped sizer that holds the longest refusal, so a count and a refusal leave the
- * window at one height from lg. Narrow panes take their natural height and scroll with the page.
+ * The whole window is the Intake host, a `card` whose `data-vn-size` and `data-vn-count` state the
+ * limits the engine reads, and carries no background utility, because a `bg-*` utility's important
+ * declaration would suppress the composable's over tint. The band is the card's header, whose
+ * translucent paint lets that tint show through, so a file drag tints the band with the rest of the
+ * window. At rest the one `drop-zone` is the band's block of help and input, because a dashed line
+ * around the window reads as a second frame. The Add files label is uppercase, so the input takes its
+ * sentence-case name from `aria-label`. The polite Files status follows that block and stays the
+ * template's one `output`, inside `[data-files-strip]`, which takes the status tone's tint and
+ * shows the one `[data-files-tone]` glyph that names the tone. The status reserves its lines with
+ * `min-lh-2`, so the pane bar keeps its place as the sentence changes. The pane bar sits outside the
+ * collapsing pane, so Hide and Show stay reachable, and its four controls share equal
+ * columns, two to a row below sm. Narrow panes take their natural height and scroll with the page.
  */
 export const FILES_TEMPLATE = `
-<div class="card svh-lg-75" data-vn-intake="files-input">
+<div class="card shadow-sm svh-lg-75" data-vn-intake="files-input" data-vn-size="${FILE_LIMITS.size}" data-vn-count="${FILE_LIMITS.count}">
  <div class="card-header p-3 flex-shrink-0">
-  <div class="row g-3 align-items-center">
-   <div class="col-12 col-md-7 col-xl-8">
-    <label class="form-label h6 mb-1" for="files-input">Add files</label>
-    <p id="files-help" class="small text-body-secondary mb-0">Drop files on this window or choose them. PDF, PNG, JPEG, or plain text, up to 5 MiB each, 5 at a time, and 10 in all.</p>
-   </div>
-   <div class="col-12 col-md-5 col-xl-4"><input class="form-control" id="files-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain" multiple aria-describedby="files-help"></div>
-   <div class="col-12"><div class="tab-content level">
-    <div class="tab-pane alert py-2 small mb-0 d-none d-lg-flex align-items-center gap-2 invisible" aria-hidden="true"><span class="flex-shrink-0">${ICONS['exclamation-octagon-fill'] ?? ''}</span><ul class="list-unstyled mb-0"><li>No files added. Hold up to 10 files on this page. Remove files or Reset to make room.</li><li>A refusal of a second file reads on its own row.</li></ul></div>
-    <output aria-label="Files status" class="tab-pane active align-self-start py-2 small text-body-secondary" aria-live="polite">No files added.</output>
-   </div></div>
+  <label class="form-label small text-uppercase fw-semibold font-monospace text-body-secondary mb-2" for="files-input">Add files</label>
+  <div class="drop-zone rounded-3 p-3 mb-3"><div class="row g-3 align-items-center">
+   <div class="col-12 col-md-7 col-xl-8"><p id="files-help" class="small text-body-secondary mb-0">Drop files on this window or choose them. PDF, PNG, JPEG, or plain text, up to 5 MiB each, 5 at a time, and 10 in all.</p></div>
+   <div class="col-12 col-md-5 col-xl-4"><input class="form-control" id="files-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain" multiple aria-label="Add files" aria-describedby="files-help"></div>
+  </div></div>
+  <div class="d-flex align-items-start gap-2 small rounded px-2 py-2 bg-secondary-subtle text-secondary-emphasis" data-files-strip>
+   <span class="flex-shrink-0" aria-hidden="true" data-files-tone="secondary">${ICONS['info-circle-fill'] ?? ''}</span><span class="flex-shrink-0" aria-hidden="true" data-files-tone="success" hidden>${ICONS['check-circle-fill'] ?? ''}</span><span class="flex-shrink-0" aria-hidden="true" data-files-tone="warning" hidden>${ICONS['exclamation-triangle-fill'] ?? ''}</span><span class="flex-shrink-0" aria-hidden="true" data-files-tone="danger" hidden>${ICONS['exclamation-octagon-fill'] ?? ''}</span>
+   <output aria-label="Files status" class="flex-grow-1 min-w-0 min-lh-2 text-break" aria-live="polite">No files added.</output>
   </div>
  </div>
- <div class="d-flex flex-wrap flex-shrink-0 align-items-center gap-2 px-3 py-2 border-bottom" role="group" aria-label="Panes">
-  <button type="button" class="btn btn-sm btn-outline-secondary" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide list</button>
-  <button type="button" class="btn btn-sm btn-link" data-vn-confirm data-files-reset>Reset</button>
-  <div class="col-12 col-sm-auto d-flex gap-2 ms-sm-auto" role="group" aria-label="List size">
-   <button type="button" class="btn btn-sm btn-outline-secondary flex-fill flex-sm-grow-0" data-files-smaller>Smaller list</button>
-   <button type="button" class="btn btn-sm btn-outline-secondary flex-fill flex-sm-grow-0" data-files-larger>Larger list</button>
-  </div>
- </div>
+ <div class="flex-shrink-0 px-3 py-2 border-bottom" role="group" aria-label="List pane"><div class="row row-cols-2 row-cols-sm-4 g-2">
+  <div class="col d-grid"><button type="button" class="btn btn-sm btn-body" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide</button></div>
+  <div class="col d-grid"><button type="button" class="btn btn-sm btn-body" data-vn-confirm data-files-reset>Reset</button></div>
+  <div class="col d-grid"><button type="button" class="btn btn-sm btn-body" data-files-smaller>Smaller</button></div>
+  <div class="col d-grid"><button type="button" class="btn btn-sm btn-body" data-files-larger>Larger</button></div>
+ </div></div>
  <div class="flex-grow-1 min-h-0 d-flex flex-column" data-files-frame><div class="flex-grow-1 min-h-0" data-vn-splitter>
   <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break d-flex flex-column" aria-label="File list">
-   <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3"><h2 class="h6 mb-0">Your files</h2><span class="badge rounded-pill text-bg-secondary" data-files-count>0 files</span></div>
+   <div class="d-flex align-items-center justify-content-between gap-2 mb-3"><h2 class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">Your files</h2><span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle" data-files-count>0 files</span></div>
    <div class="flex-grow-1" data-files-empty>
     <div class="d-flex flex-column align-items-center justify-content-center text-center py-5 h-100"><div>
     <span class="d-block fs-1 lh-1 mb-2 text-body-secondary" aria-hidden="true">${ICONS['folder2-open'] ?? ''}</span>
     <h3 class="h6 mb-1">No files yet</h3>
-    <p class="small text-body-secondary mb-0">Choose Add files to get started.</p>
+    <p class="small text-body-secondary mb-0">Choose files, or drop them on this window.</p>
     </div></div>
    </div>
    <ul class="list-group mb-0" data-files-list></ul>
   </section></div>
   <div data-vn-separator aria-label="File list size"></div>
-  <div data-vn-pane="secondary"><section class="h-100 overflow-auto p-3 text-break d-flex flex-column" aria-label="File details"><h2 class="h6 mb-3">File details</h2><div data-files-details class="flex-grow-1"></div></section></div>
+  <div data-vn-pane="secondary"><section class="h-100 overflow-auto p-3 text-break d-flex flex-column" aria-label="File details"><h2 class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3">File details</h2><div data-files-details class="flex-grow-1"></div></section></div>
  </div></div>
 </div>`
 
@@ -406,6 +415,6 @@ export const RECORD_ROW_TEMPLATE = `<td><input type="checkbox" class="form-check
  * Holds the unknown-destination page in the reference index's chrome, with its recovery links.
  *
  * @remarks
- * Go to Overview is the primary action and Browse the reference the secondary one.
+ * Overview is the primary action and Reference the secondary one.
  */
-export const MISSING_TEMPLATE = `<section id="missing" aria-labelledby="missing-title"><p class="d-flex align-items-center gap-2 small fw-semibold text-body-secondary mb-2">${ICONS['layers-half'] ?? ''}Reference</p><h1 id="missing-title" class="h2 fw-semibold mb-2">Destination not found</h1><div class="row"><div class="col-lg-8"><p class="text-body-secondary mb-4">This address does not match an example or a reference page.</p></div></div><div class="d-flex flex-wrap gap-2"><a class="btn btn-primary" href="#overview">Go to Overview</a><a class="btn btn-secondary" href="#reference">Browse the reference</a></div></section>`
+export const MISSING_TEMPLATE = `<section id="missing" aria-labelledby="missing-title"><p class="d-flex align-items-center gap-2 small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">${ICONS['layers-half'] ?? ''}Reference</p><h1 id="missing-title" class="h2 fw-semibold mb-2">Destination not found</h1><p class="text-body-secondary mb-4 mw-measure">This address does not match an example or a reference page.</p><div class="d-grid gap-2 d-sm-flex"><a class="btn btn-primary" href="#overview">Overview</a><a class="btn btn-body" href="#reference">Reference</a></div></section>`

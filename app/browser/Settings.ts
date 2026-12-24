@@ -1,6 +1,12 @@
 import type { FormInterface, FormSubmission } from '@orkestrel/form'
 import type { VeneerConfirmInterface, VeneerFormInterface } from '@src/browser'
-import type { PreferenceRecord, SettingsOptions, SettingsPane, SettingsState } from './types.js'
+import type {
+	PreferenceRecord,
+	SettingsNotice,
+	SettingsOptions,
+	SettingsPane,
+	SettingsState,
+} from './types.js'
 import template from './sections/settings.html?raw'
 import { Form } from '@orkestrel/form'
 import { createVeneerConfirm, createVeneerForm } from '@src/browser'
@@ -14,10 +20,13 @@ import { Preferences } from './Preferences.js'
  * Composes native preference editing with acknowledged device-local persistence.
  *
  * @remarks
- * Discard, Reload while the draft holds unsaved changes, and the recovery Reset each confirm with a
- * second press. The status names what an armed Discard or Reload would lose, from the same render
- * that writes every other status, so no later render overwrites it; the recovery alert already
- * states what Reset removes.
+ * One card holds the slot for the summary and the alerts, the fields, and the footer with the
+ * actions and the status. Each field reserves its feedback line, and the summary waits for a refused
+ * Save, so leaving a field moves nothing. Discard, Reload while the draft holds unsaved changes, and
+ * the recovery Reset each confirm with a second press and take the danger fill while armed. The
+ * status names what an armed Discard or Reload would lose, from the same render that writes every
+ * other status, so no later render overwrites it; the recovery alert already states what Reset
+ * removes.
  */
 export class Settings {
 	#element: HTMLElement
@@ -25,12 +34,15 @@ export class Settings {
 	#form: HTMLFormElement
 	#fields: HTMLFieldSetElement
 	#status: HTMLElement
+	#strip: HTMLElement
 	#spinner: HTMLElement
 	#discard: VeneerConfirmInterface
 	#reloads: readonly VeneerConfirmInterface[]
 	#reset: VeneerConfirmInterface
 	#panes: ReadonlyMap<SettingsPane, HTMLElement>
 	#pane: SettingsPane = 'rest'
+	// Set by a refused Save, so the summary lists what it refused; cleared when nothing is left to list.
+	#listing = false
 	#editing: HTMLElement | undefined
 	#preferences: Preferences
 	#document: FormInterface | undefined
@@ -44,7 +56,7 @@ export class Settings {
 	#listeners = new AbortController()
 	#ready: Promise<void>
 
-	/** Mounts the preferences form, its control bar, its alert slot, and its polite status, then starts the device read.
+	/** Mounts the preferences card with its alert slot, its fields, its actions, and its polite status, then starts the device read.
 	 * @param element - Example region with its title and lead already mounted.
 	 * @param options - Optional IndexedDB database name for isolated proofs.
 	 */
@@ -55,6 +67,7 @@ export class Settings {
 		const form = content?.querySelector('form')
 		const fields = content?.querySelector('[data-settings-fields]')
 		const status = content?.querySelector('[data-settings-status]')
+		const strip = content?.querySelector('[data-settings-strip]')
 		const spinner = content?.querySelector('[data-settings-spinner]')
 		const discard = content?.querySelector('[data-settings-discard]')
 		const recover = content?.querySelector('[data-settings-recover]')
@@ -63,6 +76,7 @@ export class Settings {
 			!(form instanceof HTMLFormElement) ||
 			!(fields instanceof HTMLFieldSetElement) ||
 			!(status instanceof HTMLElement) ||
+			!(strip instanceof HTMLElement) ||
 			!(spinner instanceof HTMLElement) ||
 			!(discard instanceof HTMLButtonElement) ||
 			!(recover instanceof HTMLButtonElement)
@@ -80,9 +94,12 @@ export class Settings {
 		this.#form = form
 		this.#fields = fields
 		this.#status = status
+		this.#strip = strip
 		this.#spinner = spinner
 		this.#panes = panes
-		// Each armed or disarmed gate renders, so the status reads the armed gate's consequence.
+		// Each armed or disarmed gate renders, so the status reads the armed gate's consequence and the
+		// armed button takes the danger fill.
+		// Discard keeps the one-word armed label, because a wider one moves Reload from under a press.
 		this.#discard = createVeneerConfirm(discard, {
 			on: { arm: () => this.#render(), disarm: () => this.#render() },
 		})
@@ -90,11 +107,15 @@ export class Settings {
 			content.querySelectorAll<HTMLButtonElement>('button[data-settings-reload]'),
 			(button) =>
 				createVeneerConfirm(button, {
+					describe: () => 'Confirm reload',
 					when: () => this.#document?.dirty === true,
 					on: { arm: () => this.#render(), disarm: () => this.#render() },
 				}),
 		)
-		this.#reset = createVeneerConfirm(recover)
+		this.#reset = createVeneerConfirm(recover, {
+			describe: () => 'Confirm reset',
+			on: { arm: () => this.#render(), disarm: () => this.#render() },
+		})
 		this.#preferences = new Preferences(options.database)
 		fields.addEventListener(
 			'focusin',
@@ -120,6 +141,16 @@ export class Settings {
 					else if (this.#document === undefined) void this.#load()
 					else this.#form.requestSubmit()
 				}
+			},
+			{ signal: this.#listeners.signal },
+		)
+		// The binding settles a submission on the form itself, so this ancestor reads the outcome.
+		content.addEventListener(
+			'submit',
+			() => {
+				if (this.#document?.pending !== undefined) return
+				this.#listing = true
+				this.#place()
 			},
 			{ signal: this.#listeners.signal },
 		)
@@ -227,6 +258,7 @@ export class Settings {
 		const summary = this.#content.querySelector<HTMLElement>('[data-settings-summary]')
 		try {
 			this.#adapter = createVeneerForm(this.#form, document, {
+				reserve: true,
 				binding: {
 					defer: true,
 					feedback,
@@ -321,36 +353,18 @@ export class Settings {
 		const dirty = this.#document?.dirty === true
 		const pending = this.#saving !== undefined
 		const loading = this.#state === 'loading'
-		// A failed, conflicting, or unavailable state names its sentence in the slot's alert, so the
-		// status carries the draft's own condition there. An armed Discard or Reload names what its
-		// second press would lose ahead of every other sentence.
-		const warning = this.#discard.armed
-			? 'Discard your changes? Choose Confirm to discard them.'
-			: this.#reloads.some((confirm) => confirm.armed)
-				? 'Reload replaces your draft. Choose Confirm to reload.'
-				: undefined
-		const sentence = loading
-			? this.#document === undefined
-				? 'Loading preferences…'
-				: 'Checking device storage… You can keep editing.'
-			: pending
-				? this.#canceling
-					? 'Canceling save…'
-					: 'Saving on this device… You can keep editing.'
-				: this.#state === 'invalid'
-					? 'Saved preferences are unreadable. They have not been changed.'
-					: this.#state === 'canceled'
-						? 'Saving canceled. Your changes are still here.'
-						: this.#state === 'saved'
-							? dirty
-								? 'Saved on this device. Newer changes are not saved.'
-								: 'Saved on this device'
-							: dirty
-								? 'Unsaved changes'
-								: this.#record === undefined
-									? 'No saved preferences on this device yet.'
-									: 'No unsaved changes'
-		this.#status.textContent = warning ?? sentence
+		const notice = this.#describe()
+		this.#status.textContent = notice.text
+		for (const glyph of this.#strip.querySelectorAll<HTMLElement>('[data-settings-tone]')) {
+			const tone = glyph.dataset.settingsTone
+			glyph.hidden = tone !== notice.tone
+			this.#strip.classList.toggle(`bg-${tone}-subtle`, tone === notice.tone)
+			this.#strip.classList.toggle(`text-${tone}-emphasis`, tone === notice.tone)
+		}
+		for (const { element, armed } of [this.#discard, ...this.#reloads, this.#reset]) {
+			element.classList.toggle('btn-danger', armed)
+			element.classList.toggle('btn-body', !armed)
+		}
 		// Nothing is left to save once the saved record matches the draft.
 		const clean = this.#record !== undefined && !dirty
 		this.#spinner.hidden = !pending
@@ -380,19 +394,58 @@ export class Settings {
 				button.disabled = pending || loading
 			}
 		}
-		const explanation = this.#content.querySelector<HTMLElement>('[data-settings-conflict]')
-		if (explanation !== null) explanation.hidden = this.#record === undefined
 		this.#place(held)
 	}
 
-	// Shows one pane in the slot under the control bar and moves focus off a control that left it.
+	// Reads the status sentence and its tone. An armed Discard or Reload names what its second press
+	// would lose ahead of every other sentence. A failed, conflicting, or unavailable state names its
+	// sentence in the slot's alert, so the status carries the draft's own condition there.
+	#describe(): SettingsNotice {
+		const dirty = this.#document?.dirty === true
+		if (this.#discard.armed) return { text: 'Choose Confirm to drop your changes.', tone: 'danger' }
+		if (this.#reloads.some((confirm) => confirm.armed))
+			return { text: 'Choose Confirm reload to replace your draft.', tone: 'danger' }
+		if (this.#state === 'loading')
+			return {
+				text:
+					this.#document === undefined
+						? 'Loading preferences…'
+						: 'Checking device storage… You can keep editing.',
+				tone: 'secondary',
+			}
+		if (this.#saving !== undefined)
+			return {
+				text: this.#canceling ? 'Canceling save…' : 'Saving on this device… You can keep editing.',
+				tone: 'secondary',
+			}
+		if (this.#state === 'invalid')
+			return {
+				text: 'Saved preferences are unreadable. They have not been changed.',
+				tone: 'warning',
+			}
+		if (this.#state === 'canceled')
+			return { text: 'Saving canceled. Your changes are still here.', tone: 'warning' }
+		if (this.#state === 'saved')
+			return dirty
+				? { text: 'Saved on this device. Newer changes are not saved.', tone: 'warning' }
+				: { text: 'Saved on this device', tone: 'success' }
+		if (dirty) return { text: 'Unsaved changes', tone: 'warning' }
+		return {
+			text:
+				this.#record === undefined
+					? 'No saved preferences on this device yet.'
+					: 'No unsaved changes',
+			tone: 'secondary',
+		}
+	}
+
+	// Shows one pane in the slot over the fields and moves focus off a control that left it. A blur
+	// lists its error in the summary at once, so the summary takes the slot only after a refused Save.
 	#place(held = this.#content.ownerDocument.activeElement): void {
 		const list = this.#panes.get('summary')?.querySelector<HTMLElement>('[data-form-summary]')
-		this.#pane = selectSettingsPane(
-			this.#state,
-			list !== null && list !== undefined && !list.hidden,
-			this.#pane,
-		)
+		const listed = list !== null && list !== undefined && !list.hidden
+		if (!listed) this.#listing = false
+		this.#pane = selectSettingsPane(this.#state, listed && this.#listing, this.#pane)
 		// Desktop panes reserve space while visibility keeps their controls unreachable.
 		for (const [name, pane] of this.#panes) {
 			pane.classList.toggle('active', name === this.#pane)
@@ -402,7 +455,10 @@ export class Settings {
 			return
 		const field =
 			this.#editing ?? this.#fields.querySelector<HTMLElement>('input, select, textarea')
-		if (field !== null && field !== undefined && this.#reaches(field)) field.focus()
+		// The actions close a form taller than a phone's window, so the page stays on the pressed button
+		// and the status beside it.
+		if (field !== null && field !== undefined && this.#reaches(field))
+			field.focus({ preventScroll: true })
 	}
 
 	// Reports whether a person can still focus the element: enabled, and neither it nor an ancestor

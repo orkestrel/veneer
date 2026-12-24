@@ -111,7 +111,7 @@ export class Launch implements PageInterface {
 		this.#opener = undefined
 	}
 
-	// Opens the dialog from a Contact sales button and folds the open navbar menu after a link. A
+	// Opens the dialog from a Contact button and folds the open navbar menu after a link. A
 	// link followed while the menu is still opening folds it once the opening finishes, because the
 	// engine refuses a hide during the transition and the person's choice must not be dropped.
 	#act(event: MouseEvent): void {

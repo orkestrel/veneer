@@ -236,9 +236,14 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - `field`: a host that sends queries asks nothing until `compositionend`; every other host filters composing text as it changes.
   - `mode`: a module script paints the first frame only with `blocking="render"`; a classic script needs nothing. `VENEER_MODE_CHOICES` is exported. The shell and the Color modes specimen run on the engine.
   - The Orchestrator added the `state` payload to the four field rows of `EVENT_ROWS` and repaired one `no-branched-case` finding in `tests/src/browser/VeneerIntake.test.ts`.
-- Running since 2026-12-24: `recipes`, `prices`, and `files`. Held: `access`, `shell`, and the `VeneerMode` print option.
-- Nits for the `shell` unit, read by the Orchestrator at 390 px: the footer prints `Build` against its hash with no space; the page still paints the card color until `body` carries `bg-page`; every `btn-outline-dark` action moves to `btn-body`.
-- Next: accept `recipes`, `prices`, and `files` as each returns and read its frames in the four looks; launch `access`, `shell`, and the print option into the freed lanes; write unit `trim`.
+- **Accepted on 2026-12-24, uncommitted until the running lanes return: `prices`, `files`, and `recipes`.** Rulings by the Orchestrator:
+  - A figure inside a sentence keeps the body face; an id, a column figure, a standing counter, and a timer are monospace.
+  - A dashed drop boundary surrounds the block a person drops on, never a whole window or page; the Intake host can be wider than the boundary.
+  - `prices`: the Price cell is a number field (gap 65), and the armed Discard reads "Confirm discard".
+  - `files`: Remove at rest wears `btn-body`; the count wears the reference pill.
+  - `recipes`: a pattern's behavior cases run in one look, and one paint case runs in each other look.
+- Accepted and committed on 2026-12-24: `prices`, `files`, `recipes`, `print`, `access`, `shell`, the caption rhythm, and the three label units. Running: `armed`. No unit is held.
+- Next: read the S25 runs on the commit (the `app:browser` project, `setupBrowser.test.ts`, and the journey in `light-390` and `dark-390`); accept `armed`; read the frames at 390 px; rebuild the showcase and push. Then S26.
 
 ## Open decisions
 
@@ -320,7 +325,6 @@ Scaffold `.claude/rules/campaign.md` § Deferrals owns this table, and `deferral
 | Q4 | Gap 48: the held fullscreen capture state of the `fullscreen` section | 2026-11-22 | `@orkestrel/test@0.0.68` published | 2026-12-24 | HOLD (count=1) | the adopted `guides/test.md` at 0.0.67 names no fullscreen-aware frame; when S26's capture starts without it, the guide names the state unverified (V7) |
 | Q5 | Gap 83: a scoped journey result apart from the stamp | 2026-11-22 | `@orkestrel/capture@0.0.33` published | 2026-12-24 | HOLD (count=1) | the adopted `guides/capture.md` at 0.0.32 states no such result; the row holds no chunk (W10) |
 | Q6 | Gap 88: live presentation reads in the form binding | 2026-11-23 | `@orkestrel/form@0.0.28` published | 2026-12-24 | HOLD (count=1) | the adopted `guides/form.md` at 0.0.27 does not state when `presentations` is read; Veneer's both-order proofs guard the live read; the row holds no chunk (W10) |
-| Q7 | Gap 84: `.avatar` size classes | 2026-11-22 | Sign in or an adopting application measures an avatar size that no font-size class gives | 2026-12-24 | HOLD (count=1) | `designs/completion.md` § What changes in the present plan retargets the trigger from the stopped pages; with no such measure at S26, the gap closes under D4 |
 | Q8 | The scope reservation: dual range, date and time picker grids, ratings, CSV export, the data-grid keyboard model, view transitions, computed outputs, and virtualization | 2026-11-22 | the user authorizes a scope expansion that names the item | 2026-12-24 | HOLD (count=1) | § Claims and release bar excludes each item; § Deferred triggers holds the contract each item needs and the owner of each step |
 | Q9 | Candidates C13 to C18 as baseline engines | 2026-11-11 | the reopen trigger of `ideas.md` § uiCookies candidate parts holds for the proposed candidate | 2026-12-24 | HOLD (count=1) | the uiCookies review of 2026-11-11 (`e5eee43`) declined each; `designs/completion.md` keeps them out |
 | Q10 | The device and headed readings of § S17, with gap 2 and gap 38 | 2026-11-22 | the user supplies a dated reading | 2026-12-24 | HOLD (count=1) | the user takes them; without a reading the guide names each unverified (V7) and S26's `checker` pass closes the claim |
@@ -339,7 +343,6 @@ Each trigger names its owner: the party that watches for the trigger and acts on
 - When `scaffold repair` raises a development tool range, take it as its own change, with the tree-wide format, lint, and conformance gates: the toolchain follows the latest stable releases, with every neighbor compatible (user ruling of 2026-10-28). Owner: the Orchestrator.
 - When an `@orkestrel` release supplies the mechanism a gap names, re-pin, adopt it, and close the gap (the `upstream` rule). Owner: the Orchestrator re-pins; the unit that owns the gap's consumer adopts.
 - When deferral Q4's trigger fires, re-pin, add the held fullscreen state to the `fullscreen` section, capture the section, check the frame with no second sitting, and close gap 48. Owner: the `@orkestrel/test` session builds and releases, on the user's one-time code; the Orchestrator adopts.
-- When deferral Q7's trigger fires, build gap 84's size classes. Owner: the S24 `access` slice reports Sign in's measured size; the Orchestrator closes the gap or opens the build.
 - When deferral Q8's trigger fires, define the consumer and the acceptance contract before you build any item of the scope reservation. Owner: the user authorizes; the `planner` defines the consumer and the acceptance contract. The scope reservation holds these items:
   - dual range: a complete interval accessibility and validation contract;
   - date and time picker grids: locale and time-zone, validation, reset, and complete navigation contracts, with native inputs and `showPicker()` as the baseline;
@@ -593,7 +596,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 - Build one unit per consumer module. A unit can build in a worktree while S12 to S14 are open, and merges only after S14 closes.
 - Before the S15 briefs, settle Article's module in the consumer lookup: the gap 84 trigger names Article as an adopter of `.avatar`, and the following unit table names no unit that owns Article.
 - Where a mechanism has several consumers, merge its first consumer and pass its gate before the others merge.
-- Gap 63: Prices keeps the row's Unsaved badge and the status count as the status words (H9), beside the `data-vn-changed` mark.
+- Gap 63: Prices keeps the status count as the status words (H9), beside the `data-vn-changed` mark; the row's Unsaved badge is retired (the Orchestrator's ruling in the `prices` brief of 2026-12-24).
 
 Each unit owns its module, its templates by declaration name in `app/browser/constants.ts`, and its page test file:
 

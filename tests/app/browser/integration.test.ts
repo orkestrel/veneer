@@ -26,6 +26,7 @@ import {
 	createPortfolio,
 	describeFocus,
 	describeTree,
+	driveTraversal,
 	expandCaptures,
 	extractStyles,
 	hoverAccessible,
@@ -103,6 +104,7 @@ import {
 	JOURNEY_PLACEMENTS,
 	LEAKED_VALUES,
 	PACK_BACKGROUNDS,
+	PAGE_BACKGROUNDS,
 	PACK_LABEL,
 	REFUSED_CONTROLS,
 	THEME_LABELS,
@@ -196,7 +198,7 @@ const PRICES_STATES: readonly string[] = Object.freeze([
 	'prices-empty',
 ])
 const PRICES_TASK = 'Update the price list'
-const PRICES_UNSAVED = '[data-price-unsaved]'
+const PRICES_UNSAVED = '[data-vn-changed]'
 const STATES: readonly string[] = Object.freeze([
 	'arrival',
 	'overview-stack',
@@ -655,11 +657,11 @@ describe('showcase transport', () => {
 					.getByRole('button', { name: 'Reload', exact: true })
 					.click()
 				expect(document.querySelector('[data-settings-status]')?.textContent).toBe(
-					'Reload replaces your draft. Choose Confirm to reload.',
+					'Choose Confirm reload to replace your draft.',
 				)
 				await page
 					.getByRole('region', { name: 'Workspace preferences', exact: true })
-					.getByRole('button', { name: 'Confirm', exact: true })
+					.getByRole('button', { name: 'Confirm reload', exact: true })
 					.click()
 				await waitForCondition(
 					'other connection revision is visible',
@@ -843,7 +845,7 @@ describe('showcase refusals', () => {
 				await clickContents(
 					name === 'Manifest LF-0412'
 						? 'Interactions'
-						: ['Submit order', 'Open invoice'].includes(name)
+						: ['Submit', 'Invoice'].includes(name)
 							? 'Buttons'
 							: 'Form layout',
 				)
@@ -893,10 +895,10 @@ describe('showcase matrix', () => {
 			expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[other])).toBe(false)
 			expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(false)
 			expect(
-				matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[theme]),
+				matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.pack[theme]),
 			).toBe(true)
 			expect(
-				matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[other]),
+				matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.pack[other]),
 			).toBe(false)
 
 			// The control for the sweep reads the same way and refuses a pair under the bar.
@@ -918,7 +920,7 @@ describe('showcase matrix', () => {
 			expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(true)
 			expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[theme])).toBe(false)
 			expect(
-				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS[theme]),
+				matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.default[theme]),
 			).toBe(true)
 		},
 	)
@@ -1044,7 +1046,7 @@ describe('showcase matrix', () => {
 				),
 			).toBe(false)
 			expect(
-				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS[theme]),
+				matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.default[theme]),
 			).toBe(true)
 
 			const control = buildCensus()
@@ -1188,7 +1190,7 @@ describe('getting started journeys', () => {
 			await placeShowcaseCapture(PORTFOLIO, 'events-rest', CAPTURE, region)
 			placed.add('events-rest')
 			const log = requireValue(document.getElementById('events-entries'))
-			await traverseAccessibleWithin('Events', 'button', 'Open dialog')
+			await traverseAccessibleWithin('Events', 'button', 'Dialog')
 			await pressKeys('{Enter}')
 			await waitForCondition(
 				'the dialog opens',
@@ -1201,7 +1203,7 @@ describe('getting started journeys', () => {
 				() => readLogEntries(log).at(-1) === 'hidden.bs.modal',
 				COMPONENT_WAIT,
 			)
-			await traverseAccessibleWithin('Events', 'button', 'Shipment menu')
+			await traverseAccessibleWithin('Events', 'button', 'Menu')
 			await pressKeys('{Enter}')
 			await waitForCondition(
 				'the menu opens',
@@ -1276,17 +1278,21 @@ describe('getting started journeys', () => {
 				(label) =>
 					requireValue(region.querySelector<HTMLOutputElement>(`output[aria-label="${label}"]`)),
 			)
-			await traverseAccessibleWithin('Commands', 'button', 'Copy reference')
+			// Both command buttons show Copy, so each traversal resolves its own by id.
+			const [copy, missing] = ['commands-copy', 'commands-missing'].map((id) =>
+				requireValue(document.getElementById(id)),
+			)
+			await driveTraversal(() => requireValue(copy), 'Copy')
 			await pressKeys('{Enter}')
 			await waitForText('the copy result', () => requireValue(working).value, 'Copied', {
 				exact: true,
 			})
 			assert.equal(readPerception('Reference copy status'), 'Copied')
-			await traverseAccessibleWithin('Commands', 'button', 'Copy archived reference')
+			await driveTraversal(() => requireValue(missing), 'Copy')
 			await pressKeys('{Enter}')
 			await waitForFrame()
 			assert.equal(requireValue(refused).value, '')
-			assert.equal(document.activeElement, resolveRendered('button', 'Copy archived reference'))
+			assert.equal(document.activeElement, missing)
 			await parkPointer()
 			await placeShowcaseCapture(PORTFOLIO, 'commands-copied', CAPTURE, region)
 			placed.add('commands-copied')
@@ -1475,7 +1481,7 @@ describe('showcase journeys', () => {
 			)
 			expect(readPerception('Toast queue')).not.toContain('Receipt refused.')
 			const waiting = stack.element().getAttribute('data-vn-hidden-count')
-			await page.getByRole('button', { name: 'Push receipt', exact: true }).click()
+			await page.getByRole('button', { name: 'Push', exact: true }).click()
 			await waitForText(
 				'the refusal line reads',
 				() => readPerception('Toast queue'),
@@ -1489,7 +1495,7 @@ describe('showcase journeys', () => {
 			placed.add('toast-queue-refused')
 			await page.getByRole('switch', { name: 'Refuse new receipts', exact: true }).click()
 			await waitForState('switch', 'Refuse new receipts', 'checked', { absent: true })
-			await page.getByRole('button', { name: 'Push receipt', exact: true }).click()
+			await page.getByRole('button', { name: 'Push', exact: true }).click()
 			await waitForText(
 				'the next receipt is admitted',
 				() => readPerception('Toast queue'),
@@ -1966,8 +1972,8 @@ describe('showcase journeys', () => {
 					.element(page.getByRole('button', { name: 'Sign out', exact: true }))
 					.toBeVisible()
 				await page.getByRole('button', { name: 'Sign out', exact: true }).click()
-				await page.getByRole('tab', { name: 'Create account', exact: true }).click()
-				await waitForCondition('Create account fields settle', () =>
+				await page.getByRole('tab', { name: 'Register', exact: true }).click()
+				await waitForCondition('Register fields settle', () =>
 					page
 						.getByRole('textbox', { name: 'Name (required)', exact: true })
 						.elements()
@@ -1981,17 +1987,17 @@ describe('showcase journeys', () => {
 					.fill('journey-reader@harborline.test')
 				const credential = crypto.randomUUID()
 				await page
-					.getByRole('form', { name: 'Create account', exact: true })
+					.getByRole('form', { name: 'Register', exact: true })
 					.getByLabelText('Password (required)', { exact: true })
 					.fill(credential)
 				await page
-					.getByRole('form', { name: 'Create account', exact: true })
+					.getByRole('form', { name: 'Register', exact: true })
 					.getByLabelText('Confirm password (required)', { exact: true })
 					.fill(credential)
-				await page.getByRole('button', { name: 'Create', exact: true }).click()
+				await page.getByRole('button', { name: 'Register', exact: true }).click()
 				await expect
 					.element(
-						page.getByText('Account created for this page session. Sign in to continue.', {
+						page.getByText('Account created for this session. Sign in to continue.', {
 							exact: true,
 						}),
 					)
@@ -2072,12 +2078,12 @@ describe('showcase journeys', () => {
 			})
 			expect(location.hash).toBe('#workspace')
 			const status = page.getByRole('status', { name: 'Workspace status', exact: true }).element()
-			await page.getByRole('button', { name: 'What runs here', exact: true }).click()
-			await waitForState('button', 'What runs here', 'expanded')
+			await page.getByRole('button', { name: 'About', exact: true }).click()
+			await waitForState('button', 'About', 'expanded')
 			expect(readPerception('Write session documents')).toContain(
 				'Documents live in this page session. Closing the page clears them.',
 			)
-			await page.getByRole('button', { name: 'What runs here', exact: true }).click()
+			await page.getByRole('button', { name: 'About', exact: true }).click()
 			await waitForCondition(
 				'Workspace details finish closing',
 				() => !isRendered(requireValue(document.getElementById('workspace-runs'))),
@@ -2173,11 +2179,11 @@ describe('showcase journeys', () => {
 				.click()
 			expect(readControlValue('textbox', 'Document text')).toBe('Discard this later draft')
 			expect(readText(status)).toBe(
-				'Discard your changes to release-notes.txt? Its saved text stays. Choose Confirm to discard them.',
+				'Discard your changes to release-notes.txt? Its saved text stays. Choose Confirm discard to continue.',
 			)
 			await page
 				.getByRole('region', { name: 'Write session documents', exact: true })
-				.getByRole('button', { name: 'Confirm', exact: true })
+				.getByRole('button', { name: 'Confirm discard', exact: true })
 				.click()
 			expect(readControlValue('textbox', 'Document text')).toBe('Second acknowledged baseline')
 			expect(readText(status)).toBe('Changes discarded.')
@@ -2201,7 +2207,7 @@ describe('showcase journeys', () => {
 				.click()
 			await page
 				.getByRole('region', { name: 'Write session documents', exact: true })
-				.getByRole('button', { name: 'Confirm', exact: true })
+				.getByRole('button', { name: 'Confirm discard', exact: true })
 				.click()
 			expect(readControlValue('textbox', 'Document text')).toBe('')
 			await page.getByRole('button', { name: 'handoff.txt', exact: true }).click()
@@ -2249,7 +2255,7 @@ describe('showcase journeys', () => {
 			// A person drags a file from the desktop over the empty window. The browser protocol's external
 			// drag carries it in, so the page receives trusted drag events whose types list Files.
 			const drop = requireValue(
-				page.getByRole('group', { name: 'Panes', exact: true }).element().parentElement,
+				page.getByRole('group', { name: 'List pane', exact: true }).element().parentElement,
 			)
 			const rest = readStyle(drop, 'background-color')
 			expect(readStyle(drop, 'outline-style')).not.toBe('dashed')
@@ -2334,48 +2340,48 @@ describe('showcase journeys', () => {
 			expect(separator.getAttribute('aria-valuenow')).toBe('50')
 			await pressKeys('{Home}')
 			expect(separator.getAttribute('aria-valuenow')).toBe('25')
-			expect(readRefusal('button', 'Smaller list')).toBe(
-				'Interactive target "Smaller list" is not visible and focus-reachable',
+			expect(readRefusal('button', 'Smaller')).toBe(
+				'Interactive target "Smaller" is not visible and focus-reachable',
 			)
-			await page.getByRole('button', { name: 'Larger list', exact: true }).click()
-			await page.getByRole('button', { name: 'Smaller list', exact: true }).click()
+			await page.getByRole('button', { name: 'Larger', exact: true }).click()
+			await page.getByRole('button', { name: 'Smaller', exact: true }).click()
 			expect(separator.getAttribute('aria-valuenow')).toBe('25')
-			expect(readName(requireValue(document.activeElement))).toBe('Smaller list')
+			expect(readName(requireValue(document.activeElement))).toBe('Smaller')
 			await pressKeys('{Enter}')
 			expect(separator.getAttribute('aria-valuenow')).toBe('25')
 			await traverseAccessibleWithin('Files', 'separator', 'File list size')
 			await pressKeys('{End}')
 			expect(separator.getAttribute('aria-valuenow')).toBe('55')
-			expect(readRefusal('button', 'Larger list')).toBe(
-				'Interactive target "Larger list" is not visible and focus-reachable',
+			expect(readRefusal('button', 'Larger')).toBe(
+				'Interactive target "Larger" is not visible and focus-reachable',
 			)
-			await page.getByRole('button', { name: 'Smaller list', exact: true }).click()
+			await page.getByRole('button', { name: 'Smaller', exact: true }).click()
 			expect(separator.getAttribute('aria-valuenow')).toBe('50')
-			expect(readName(requireValue(document.activeElement))).toBe('Smaller list')
-			await page.getByRole('button', { name: 'Larger list', exact: true }).click()
+			expect(readName(requireValue(document.activeElement))).toBe('Smaller')
+			await page.getByRole('button', { name: 'Larger', exact: true }).click()
 			expect(separator.getAttribute('aria-valuenow')).toBe('55')
-			expect(readName(requireValue(document.activeElement))).toBe('Larger list')
+			expect(readName(requireValue(document.activeElement))).toBe('Larger')
 			await pressKeys('{Enter}')
 			expect(separator.getAttribute('aria-valuenow')).toBe('55')
-			await page.getByRole('button', { name: 'Hide list', exact: true }).click()
-			await waitForState('button', 'Show list', 'collapsed')
+			await page.getByRole('button', { name: 'Hide', exact: true }).click()
+			await waitForState('button', 'Show', 'collapsed')
 			expect(separator.getAttribute('aria-valuetext')).toBe('Collapsed')
 			expect(readRefusal('button', 'Select planning.txt, file-1')).toBe(
 				'Interactive target "Select planning.txt, file-1" is not visible and focus-reachable',
 			)
-			expect(readRefusal('button', 'Smaller list')).toBe(
-				'Interactive target "Smaller list" is not visible and focus-reachable',
+			expect(readRefusal('button', 'Smaller')).toBe(
+				'Interactive target "Smaller" is not visible and focus-reachable',
 			)
-			expect(readRefusal('button', 'Larger list')).toBe(
-				'Interactive target "Larger list" is not visible and focus-reachable',
+			expect(readRefusal('button', 'Larger')).toBe(
+				'Interactive target "Larger" is not visible and focus-reachable',
 			)
 			await pressKeys('{Shift>}{Tab}{/Shift}')
 			expect(document.activeElement).toBe(input)
 			expect(separator.getAttribute('aria-valuenow')).toBe('0')
 			await placeShowcaseCapture(PORTFOLIO, 'files-collapsed', CAPTURE)
 			placed.add('files-collapsed')
-			await page.getByRole('button', { name: 'Show list', exact: true }).click()
-			await waitForState('button', 'Hide list', 'expanded')
+			await page.getByRole('button', { name: 'Show', exact: true }).click()
+			await waitForState('button', 'Hide', 'expanded')
 			expect(separator.getAttribute('aria-valuenow')).toBe('55')
 			await traverseAccessibleWithin('Files', 'separator', 'File list size')
 			await pressKeys('{Enter}')
@@ -2596,7 +2602,10 @@ describe('showcase journeys', () => {
 				document.addEventListener('copy', (event) => event.preventDefault(), {
 					signal: listeners.signal,
 				})
-				await page.getByRole('button', { name: 'Copy reference', exact: true }).click()
+				await page
+					.elementLocator(requireValue(document.getElementById('clipboard-copy-text')))
+					.getByRole('button', { name: 'Copy', exact: true })
+					.click()
 				await waitForText(
 					'the missing clipboard API is announced',
 					() => readPerception('Reference copy status'),
@@ -2608,7 +2617,7 @@ describe('showcase journeys', () => {
 				const control = resolveRendered('button', 'Failed')
 				expect(readName(control)).toBe('Failed')
 				// The failure word replaces the action's name while it shows.
-				expect(control.textContent).not.toContain('Copy reference')
+				expect(control.textContent).not.toContain('Copy')
 				expect(control.hasAttribute('data-vn-failed')).toBe(true)
 				expect(control.hasAttribute('data-vn-copied')).toBe(false)
 				expect(control.classList.contains('btn-outline-danger')).toBe(true)
@@ -2621,7 +2630,7 @@ describe('showcase journeys', () => {
 					page.getByRole('region', { name: 'Clipboard copy', exact: true }).element(),
 				)
 				placed.add('clipboard-copy-unavailable')
-				JOURNAL.record('copy', 'Copy reference', readPerception('Reference copy status'))
+				JOURNAL.record('copy', 'Copy', readPerception('Reference copy status'))
 			} finally {
 				listeners.abort()
 				Object.defineProperty(Navigator.prototype, 'clipboard', descriptor)
@@ -2824,17 +2833,13 @@ describe('showcase journeys', () => {
 			await placeShowcaseCapture(PORTFOLIO, 'prices-screen', CAPTURE)
 			placed.add('prices-screen')
 			// Keyboard path: Tab into a Price cell, type, Tab on, and save with Enter.
-			await traverseAccessibleWithin(PRICES_TASK, 'textbox', 'Price (required) PL-101')
+			await traverseAccessibleWithin(PRICES_TASK, 'spinbutton', 'Price (required) PL-101')
 			await pressKeys('{Control>}a{/Control}{Backspace}0.95')
-			const edited = resolveRendered('textbox', 'Price (required) PL-101')
+			const edited = resolveRendered('spinbutton', 'Price (required) PL-101')
 			expect(document.activeElement).toBe(edited)
 			expect(edited).toHaveProperty('value', '0.95')
 			expect(readText(status)).toBe('1 unsaved change in 1 product.')
 			expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual(['PL-101'])
-			const badge = requireValue(
-				stage.querySelector<HTMLElement>('tr[data-table-key="PL-101"] [data-price-unsaved]'),
-			)
-			expect(readContrast(badge, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
 			expect(
 				matchesColor(
 					readStyle(edited, 'border-top-color'),
@@ -2848,13 +2853,17 @@ describe('showcase journeys', () => {
 			expect(document.activeElement).toBe(
 				resolveRendered('spinbutton', 'Pack size (required) PL-101'),
 			)
+			expect(readStyle(edited, 'border-bottom-style')).toBe('dashed')
 			await pressKeys('{Enter}')
 			await waitForCondition(
 				'Enter saves the edited price',
 				() => readText(status) === 'Saved 1 change in 1 product.',
 			)
 			expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual([])
-			expect(resolveRendered('textbox', 'Price (required) PL-101')).toHaveProperty('value', '0.95')
+			expect(resolveRendered('spinbutton', 'Price (required) PL-101')).toHaveProperty(
+				'value',
+				'0.95',
+			)
 			JOURNAL.record('save', 'Enter in Pack size (required) PL-101', readText(status))
 			// Pointer path: sort, edit two products, turn the page, and edit a third.
 			await page
@@ -2866,7 +2875,9 @@ describe('showcase journeys', () => {
 				() => readRowKeys(stage).join() === 'PL-101,PL-102,PL-103,PL-106,PL-105',
 			)
 			JOURNAL.record('sort', 'Price', readRowKeys(stage).join())
-			await page.getByRole('textbox', { name: 'Price (required) PL-102', exact: true }).fill('1.35')
+			await page
+				.getByRole('spinbutton', { name: 'Price (required) PL-102', exact: true })
+				.fill('1.35')
 			await page
 				.getByRole('spinbutton', { name: 'Pack size (required) PL-103', exact: true })
 				.fill('30')
@@ -2878,33 +2889,39 @@ describe('showcase journeys', () => {
 				'page 2 draws in saved price order',
 				() => readRowKeys(stage).join() === 'PL-108,PL-104,PL-107',
 			)
-			await page.getByRole('textbox', { name: 'Price (required) PL-107', exact: true }).fill('5.00')
+			await page
+				.getByRole('spinbutton', { name: 'Price (required) PL-107', exact: true })
+				.fill('5.00')
 			expect(readText(status)).toBe('3 unsaved changes in 3 products. 2 products are out of view.')
 			expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual(['PL-107'])
 			JOURNAL.record('page', 'Next', readText(status))
 			await placeShowcaseCapture(PORTFOLIO, 'prices-unsaved', CAPTURE)
 			placed.add('prices-unsaved')
 			// A refused Save: two invalid cells, both flagged, focus on the first.
-			await page.getByRole('textbox', { name: 'Price (required) PL-107', exact: true }).fill('24')
-			await page.getByRole('textbox', { name: 'Price (required) PL-108', exact: true }).fill('0.00')
+			await page
+				.getByRole('spinbutton', { name: 'Price (required) PL-107', exact: true })
+				.fill('24.005')
+			await page
+				.getByRole('spinbutton', { name: 'Price (required) PL-108', exact: true })
+				.fill('0.00')
 			await page.getByRole('button', { name: 'Save', exact: true }).click()
 			// The rows sit in saved price order, so PL-108 is the first refused cell in the document.
-			const first = resolveRendered('textbox', 'Price (required) PL-108')
+			const first = resolveRendered('spinbutton', 'Price (required) PL-108')
 			await waitForCondition(
 				'the refused cells show their refusal and the first takes focus',
 				() =>
 					document.activeElement === first &&
 					first.classList.contains('is-invalid') &&
-					resolveRendered('textbox', 'Price (required) PL-107').classList.contains('is-invalid'),
+					resolveRendered('spinbutton', 'Price (required) PL-107').classList.contains('is-invalid'),
 			)
 			expect(readText(status)).toBe('Fix 2 cells before saving.')
 			expect(readPriceFeedback('Price (required) PL-107')).toBe('Use cents, as in 12.50.')
-			expect(readPriceFeedback('Price (required) PL-108')).toBe('Use more than 0.00.')
+			expect(readPriceFeedback('Price (required) PL-108')).toBe('Use 0.01 or more.')
 			const marks = collectStateMarks(stage)
 			expect(marks.filter((mark) => mark.matches('.is-invalid'))).toHaveLength(2)
 			expect(marks.filter((mark) => readMarkContrast(mark) < 3)).toEqual([])
-			// The sweep holds the typed cell values and the visible Unsaved badges, so a pair under the bar
-			// in either fails it.
+			// The sweep holds the typed values of the two changed cells, so a pair under the bar in either
+			// fails it.
 			const subjects = collectTextSubjects(stage)
 			expect(subjects).toContain(first)
 			expect(subjects.filter((subject) => subject.matches(PRICES_UNSAVED))).toHaveLength(2)
@@ -2925,8 +2942,12 @@ describe('showcase journeys', () => {
 			await placeShowcaseCapture(PORTFOLIO, 'prices-invalid', CAPTURE)
 			placed.add('prices-invalid')
 			// A duplicate product name, after both prices are fixed.
-			await page.getByRole('textbox', { name: 'Price (required) PL-107', exact: true }).fill('5.00')
-			await page.getByRole('textbox', { name: 'Price (required) PL-108', exact: true }).fill('9.95')
+			await page
+				.getByRole('spinbutton', { name: 'Price (required) PL-107', exact: true })
+				.fill('5.00')
+			await page
+				.getByRole('spinbutton', { name: 'Price (required) PL-108', exact: true })
+				.fill('9.95')
 			expect(first.classList.contains('is-invalid')).toBe(false)
 			await page
 				.getByRole('textbox', { name: 'Product (required) PL-108', exact: true })
@@ -2948,8 +2969,11 @@ describe('showcase journeys', () => {
 				.getByRole('textbox', { name: 'Product (required) PL-108', exact: true })
 				.fill('Corner protectors, foam')
 			await page.getByRole('button', { name: 'Discard', exact: true }).click()
-			expect(readText(status)).toBe('Discard drops 5 unsaved changes. Choose Confirm to discard.')
-			expect(resolveRendered('textbox', 'Price (required) PL-107')).toHaveProperty('value', '5.00')
+			expect(readText(status)).toBe('Choose Confirm discard to drop 5 unsaved changes.')
+			expect(resolveRendered('spinbutton', 'Price (required) PL-107')).toHaveProperty(
+				'value',
+				'5.00',
+			)
 			JOURNAL.record('discard', 'Discard armed', readText(status))
 			await placeShowcaseCapture(PORTFOLIO, 'prices-discard', CAPTURE)
 			placed.add('prices-discard')
@@ -2974,7 +2998,10 @@ describe('showcase journeys', () => {
 				'page 1 draws in the saved price order',
 				() => readRowKeys(stage).join() === 'PL-101,PL-102,PL-103,PL-106,PL-107',
 			)
-			expect(resolveRendered('textbox', 'Price (required) PL-102')).toHaveProperty('value', '1.35')
+			expect(resolveRendered('spinbutton', 'Price (required) PL-102')).toHaveProperty(
+				'value',
+				'1.35',
+			)
 			expect(resolveRendered('spinbutton', 'Pack size (required) PL-103')).toHaveProperty(
 				'value',
 				'30',
@@ -2983,24 +3010,29 @@ describe('showcase journeys', () => {
 			await placeShowcaseCapture(PORTFOLIO, 'prices-saved', CAPTURE)
 			placed.add('prices-saved')
 			// A search with no match keeps the edit it holds and offers its recovery.
-			await page.getByRole('textbox', { name: 'Price (required) PL-106', exact: true }).fill('4.10')
+			await page
+				.getByRole('spinbutton', { name: 'Price (required) PL-106', exact: true })
+				.fill('4.10')
 			await page
 				.getByRole('searchbox', { name: 'Find a product', exact: true })
 				.fill('no such product')
 			await waitForCondition('the search matches nothing', () => readRowKeys(stage).length === 0)
 			expect(readText(status)).toBe('1 unsaved change in 1 product. 1 product is out of view.')
-			expect(isReachable(resolveAccessibleWithin(PRICES_TASK, 'button', 'Clear search'))).toBe(true)
+			expect(isReachable(resolveAccessibleWithin(PRICES_TASK, 'button', 'Clear'))).toBe(true)
 			JOURNAL.record('filter', 'Find a product: no such product', readText(status))
 			await placeShowcaseCapture(PORTFOLIO, 'prices-empty', CAPTURE)
 			placed.add('prices-empty')
 			await page
 				.getByRole('region', { name: PRICES_TASK, exact: true })
-				.getByRole('button', { name: 'Clear search', exact: true })
+				.getByRole('button', { name: 'Clear', exact: true })
 				.click()
 			await waitForCondition('the rows return', () => readRowKeys(stage).length === 5)
-			expect(resolveRendered('textbox', 'Price (required) PL-106')).toHaveProperty('value', '4.10')
+			expect(resolveRendered('spinbutton', 'Price (required) PL-106')).toHaveProperty(
+				'value',
+				'4.10',
+			)
 			expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual(['PL-106'])
-			JOURNAL.record('clear', 'Clear search', readText(status))
+			JOURNAL.record('clear', 'Clear', readText(status))
 			expect(JOURNAL.steps.slice(start).map(({ action, trigger }) => [action, trigger])).toEqual([
 				['observe', 'Prices accessibility'],
 				['observe', 'Prices focus order'],
@@ -3013,7 +3045,7 @@ describe('showcase journeys', () => {
 				['discard', 'Discard armed'],
 				['save', 'Save'],
 				['filter', 'Find a product: no such product'],
-				['clear', 'Clear search'],
+				['clear', 'Clear'],
 			])
 			for (const step of JOURNAL.steps.slice(start)) expect(step.result.trim()).not.toBe('')
 			for (const state of PRICES_STATES) expect(placed).toContain(state)
@@ -3142,12 +3174,16 @@ describe('showcase journeys', () => {
 			const modes = page.getByRole('region', { name: 'Color modes', exact: true }).element()
 			const [before, dark, light] = readModeBackgrounds(modes)
 			expect(matchesColor(requireValue(before), BODY_BACKGROUNDS[THEME])).toBe(true)
-			// The other mode button repaints the page reading, and each subtree keeps its own mode.
-			await applyTheme(other)
+			// The other mode button repaints the page reading, and each subtree keeps its own mode. The
+			// Chosen mode specimen shows Light and Dark too, so the header scopes the button.
+			const header = page.getByRole('banner')
+			await header.getByRole('button', { name: THEME_LABELS[other], exact: true }).click()
+			await waitForPaint()
 			const [after, ...subtrees] = readModeBackgrounds(modes)
 			expect(matchesColor(requireValue(after), BODY_BACKGROUNDS[other])).toBe(true)
 			expect(subtrees).toStrictEqual([dark, light])
-			await applyTheme(THEME)
+			await header.getByRole('button', { name: THEME_LABELS[THEME], exact: true }).click()
+			await waitForPaint()
 			proven.add('Journey')
 		},
 	)
@@ -3199,9 +3235,9 @@ describe('showcase journeys', () => {
 				expect(await collectMissingShowcaseClasses()).toEqual([])
 
 				await clickContents('Buttons')
-				await page.getByRole('button', { name: 'Desktop alerts', exact: true }).click()
-				await waitForState('button', 'Desktop alerts', 'pressed=true')
-				expect(readStates(resolveRendered('button', 'Email updates'))).toContain('pressed=true')
+				await page.getByRole('button', { name: 'Alerts', exact: true }).click()
+				await waitForState('button', 'Alerts', 'pressed=true')
+				expect(readStates(resolveRendered('button', 'Updates'))).toContain('pressed=true')
 
 				await clickContents('Carousel')
 				await page.getByRole('button', { name: 'Next route', exact: true }).click()
@@ -3228,7 +3264,7 @@ describe('showcase journeys', () => {
 				expect(location.href).toBe(before)
 
 				await clickContents('Modal')
-				await page.getByRole('button', { name: 'Open the archive dialog', exact: true }).click()
+				await page.getByRole('button', { name: 'Default', exact: true }).click()
 				await waitForCondition(
 					'the archive dialog opens',
 					() => countDialogs('Archive the harbor project?') === 1,
@@ -3249,11 +3285,11 @@ describe('showcase journeys', () => {
 				// Focus returns at the close completion, after the backdrop fade, as in Bootstrap.
 				await waitForCondition(
 					'closing the archive dialog restores focus to its opener',
-					() => readFocus() === 'Open the archive dialog',
+					() => readFocus() === 'Default',
 					COMPONENT_WAIT,
 				)
-				expect(readFocus()).toBe('Open the archive dialog')
-				await page.getByRole('button', { name: 'Open the archive dialog', exact: true }).click()
+				expect(readFocus()).toBe('Default')
+				await page.getByRole('button', { name: 'Default', exact: true }).click()
 				await waitForCondition(
 					'the archive dialog opens again',
 					() => countDialogs('Archive the harbor project?') === 1,
@@ -3291,7 +3327,7 @@ describe('showcase journeys', () => {
 				expect(readPerception('History')).toBe('Created on 2026-09-29 and paid on 2026-09-30.')
 
 				await clickContents('Toasts')
-				await page.getByRole('button', { name: 'Show the upload toast', exact: true }).click()
+				await page.getByRole('button', { name: 'Show', exact: true }).click()
 				await waitForCondition(
 					'the upload toast finishes showing',
 					() => {
@@ -3318,24 +3354,24 @@ describe('showcase journeys', () => {
 				)
 
 				await clickContents('Tooltips')
-				await hoverAccessible('button', 'Hint above')
-				await waitForState('button', 'Hint above', 'described')
+				await hoverAccessible('button', 'Above')
+				await waitForState('button', 'Above', 'described')
 				expect(
 					page.getByRole('tooltip', { name: 'Tooltip on top', exact: true }).elements(),
 				).toHaveLength(1)
-				await hoverAccessible('button', 'Hint below')
-				await waitForState('button', 'Hint above', 'described', { absent: true })
-				await waitForState('button', 'Hint below', 'described')
+				await hoverAccessible('button', 'Below')
+				await waitForState('button', 'Above', 'described', { absent: true })
+				await waitForState('button', 'Below', 'described')
 
 				await clickContents('Popovers')
-				await page.getByRole('button', { name: 'Delivery status', exact: true }).click()
-				await waitForState('button', 'Delivery status', 'described')
+				await page.getByRole('button', { name: 'Delivery', exact: true }).click()
+				await waitForState('button', 'Delivery', 'described')
 				expect(page.getByRole('tooltip', { name: /^Out for delivery/ }).elements()).toHaveLength(1)
-				await page.getByRole('button', { name: 'Delivery status', exact: true }).click()
-				await waitForState('button', 'Delivery status', 'described', { absent: true })
+				await page.getByRole('button', { name: 'Delivery', exact: true }).click()
+				await waitForState('button', 'Delivery', 'described', { absent: true })
 
 				await clickContents('Offcanvas')
-				await page.getByRole('button', { name: 'Open the end panel', exact: true }).click()
+				await page.getByRole('button', { name: 'End', exact: true }).click()
 				await waitForCondition(
 					'the end panel opens',
 					() => countDialogs('Order summary') === 1,
@@ -3349,7 +3385,7 @@ describe('showcase journeys', () => {
 					COMPONENT_WAIT,
 				)
 				await waitForPaint()
-				await page.getByRole('button', { name: 'Open the end panel', exact: true }).click()
+				await page.getByRole('button', { name: 'End', exact: true }).click()
 				await waitForCondition(
 					'the end panel opens again',
 					() => countDialogs('Order summary') === 1,

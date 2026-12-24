@@ -2,7 +2,12 @@
 	<div class="col-12 col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-area-title">
 			<div class="card-body">
-				<div class="drop-zone rounded-3 p-3" data-vn-intake="file-drop-input">
+				<div
+					class="drop-zone rounded-3 p-3"
+					data-vn-intake="file-drop-input"
+					data-vn-size="5242880"
+					data-vn-count="5"
+				>
 					<div class="d-flex align-items-start gap-3">
 						<span
 							class="d-inline-flex flex-shrink-0 rounded-circle bg-primary-subtle text-primary-emphasis p-2 fs-4 lh-1"
@@ -70,7 +75,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="file-drop-area-title" class="d-block fw-semibold">Drop area</span>
 				<code>drop-zone rounded-3</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Drag files over the area to tint it, or reach Add files here with Tab and press Enter to
 					choose them. Each batch is admitted whole or refused whole, and every refused file lists
 					its reason.</span
@@ -85,6 +90,8 @@
 					<div
 						class="drop-zone rounded-3 p-3"
 						data-vn-intake="file-drop-attach-input"
+						data-vn-size="5242880"
+						data-vn-count="5"
 						data-vn-attach
 						data-vn-limit="5"
 					>
@@ -121,7 +128,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="file-drop-attach-title" class="d-block fw-semibold">Attachments form</span>
 				<code>data-vn-attach</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Choose files twice and both visits stay in the list. The list always names the files the
 					form sends: remove one with its button, and Submit reads the form's own data. An intake
 					alone hands each batch to the page and leaves the input empty, so a native form would send

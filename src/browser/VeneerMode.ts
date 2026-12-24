@@ -23,15 +23,17 @@ export class VeneerMode implements VeneerModeInterface {
 	#unbind: (() => void) | undefined
 	#query: MediaQueryList
 	#choice: VeneerModeChoice
-	// Retains the last mode written, which tells a preference change from a repeat and the engine's own write from the page's.
+	// Retains the resolved mode, which tells a preference change from a repeat.
 	#mode: BootstrapMode
+	// Holds the print mode from beforeprint to afterprint, when the host carries it in place of the resolved mode.
+	#held: BootstrapMode | undefined
 	#authored: string | undefined
 
 	/**
 	 * Registers a host and paints the mode its first choice resolves to before it returns.
 	 * @param element - Host that carries the mode, such as the document element.
 	 * @param context - Registry ownership for this component kind.
-	 * @param options - First choice and initial hooks; the choice overrides the host's `data-vn-mode`.
+	 * @param options - First choice, print mode, and initial hooks; the choice overrides the host's `data-vn-mode`, and the print mode its `data-vn-mode-print`.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -40,9 +42,11 @@ export class VeneerMode implements VeneerModeInterface {
 	) {
 		const authored = element.getAttribute(ATTRIBUTE_NAMES.veneer.mode.host)
 		const declared = VENEER_MODE_CHOICES.find((candidate) => candidate === authored)
+		const print = element.getAttribute(ATTRIBUTE_NAMES.veneer.mode.print)
 		const resolved = Object.freeze({
 			...VENEER_MODE_DEFAULTS,
 			...(declared === undefined ? {} : { choice: declared }),
+			...(print === 'light' || print === 'dark' ? { print } : {}),
 			...options,
 		})
 		const realm = element.ownerDocument.defaultView ?? window
@@ -58,6 +62,14 @@ export class VeneerMode implements VeneerModeInterface {
 			this.#query.addEventListener('change', () => this.#follow(), {
 				signal: this.#lifetime.signal,
 			})
+			if (resolved.print !== undefined) {
+				realm.addEventListener('beforeprint', () => this.#hold(resolved.print), {
+					signal: this.#lifetime.signal,
+				})
+				realm.addEventListener('afterprint', () => this.#hold(undefined), {
+					signal: this.#lifetime.signal,
+				})
+			}
 			element.setAttribute('data-bs-theme', this.#mode)
 		} catch (error) {
 			attempt(() => this.destroy())
@@ -80,14 +92,14 @@ export class VeneerMode implements VeneerModeInterface {
 		return this.#choice
 	}
 
-	/** Returns the mode the choice resolves to, which the host carries in `data-bs-theme`. */
+	/** Returns the mode the choice resolves to, which the host carries in `data-bs-theme` outside a print. */
 	get mode(): BootstrapMode {
 		return this.#mode
 	}
 
 	/**
 	 * Takes a choice and paints the mode it resolves to; returns true if the choice changed.
-	 * @remarks The change notification precedes the return, and the engine stores nothing.
+	 * @remarks The change notification precedes the return, and the engine stores nothing. While a page with a print mode prints, the paint waits for `afterprint`.
 	 * @param choice - A Bootstrap mode, or `system` to follow the system's preference.
 	 * @returns True if the choice changed; false when the choice is already in force or teardown ran.
 	 */
@@ -102,7 +114,7 @@ export class VeneerMode implements VeneerModeInterface {
 		if (this.destroyed) return
 		this.#lifetime.abort()
 		this.#unbind?.()
-		if (this.#element.getAttribute('data-bs-theme') === this.#mode) {
+		if (this.#element.getAttribute('data-bs-theme') === (this.#held ?? this.#mode)) {
 			if (this.#authored === undefined) this.#element.removeAttribute('data-bs-theme')
 			else this.#element.setAttribute('data-bs-theme', this.#authored)
 		}
@@ -118,11 +130,16 @@ export class VeneerMode implements VeneerModeInterface {
 		if (this.#resolve(this.#choice) !== this.#mode) this.#change(this.#choice)
 	}
 
+	#hold(print: BootstrapMode | undefined): void {
+		this.#held = print
+		this.#element.setAttribute('data-bs-theme', print ?? this.#mode)
+	}
+
 	#change(choice: VeneerModeChoice): void {
 		const mode = this.#resolve(choice)
 		this.#choice = choice
 		this.#mode = mode
-		this.#element.setAttribute('data-bs-theme', mode)
+		if (this.#held === undefined) this.#element.setAttribute('data-bs-theme', mode)
 		// An attribute reaction can destroy the engine or take another choice, which reports itself.
 		if (this.destroyed || this.#choice !== choice || this.#mode !== mode) return
 		emitEngineEvent(this.#element, VENEER_MODE_EVENTS.change, { choice, mode }, false)

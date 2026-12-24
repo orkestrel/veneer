@@ -1,4 +1,5 @@
 import type { FormInterface, FormSubmission } from '@orkestrel/form'
+import type { FormControl } from '@orkestrel/form/browser'
 import type { GridInterface, GridRow } from '@orkestrel/table'
 import type {
 	VeneerConfirmInterface,
@@ -6,8 +7,9 @@ import type {
 	VeneerFormInterface,
 	VeneerTableInterface,
 } from '@src/browser'
+import type { PriceNotice } from './types.js'
 import { extractChanges, Form } from '@orkestrel/form'
-import { createGrid, filterGridRows, isGridError, sortGridRows } from '@orkestrel/table'
+import { createGrid, isGridError } from '@orkestrel/table'
 import {
 	createVeneerConfirm,
 	createVeneerResizer,
@@ -31,13 +33,13 @@ import { PRICES_TEMPLATE } from './templates.js'
  *
  * @remarks
  * The Table document holds the saved prices, and sort, search, and paging read them; the Form
- * document holds every pending cell, so a row that leaves the view keeps its edits. Each edited row
- * shows its Unsaved badge, and the status counts the changes across every page. Save refuses an
- * invalid cell or a product name another row holds, and shows the first refused cell, clearing the
- * search and turning the page where it must; otherwise it writes one partial row per changed
- * product and acknowledges the receipt. Discard confirms with a second press and returns every
- * cell to the saved list. Reset confirms with a second press while anything differs from the
- * sample, and otherwise clears the search at once.
+ * document holds every pending cell, so a row that leaves the view keeps its edits. The form adapter
+ * marks each edited cell, and the status counts the changes across every page in a tint, a glyph, and
+ * words. Save refuses an invalid cell or a product name another row holds, and shows the first
+ * refused cell, clearing the search and turning the page where it must; otherwise it writes one
+ * partial row per changed product and acknowledges the receipt. Discard confirms with a second press
+ * and returns every cell to the saved list. Reset confirms with a second press while anything differs
+ * from the sample, and otherwise clears the search at once. Each takes the danger fill while armed.
  */
 export class Prices {
 	readonly #host: HTMLElement
@@ -46,6 +48,7 @@ export class Prices {
 	readonly #region: HTMLElement
 	readonly #search: HTMLInputElement
 	readonly #status: HTMLOutputElement
+	readonly #strip: HTMLElement
 	readonly #save: HTMLButtonElement
 	readonly #discard: HTMLButtonElement
 	readonly #table: GridInterface
@@ -58,8 +61,10 @@ export class Prices {
 	readonly #adapter: VeneerFormInterface
 	readonly #observer: ResizeObserver
 	readonly #lifetime = new AbortController()
-	// The sentence a save, a refusal, a discard, or a reset left, which the next edit replaces.
-	#result: string | undefined
+	// What a save, a refusal, a discard, or a reset left, which the next edit replaces.
+	#result: PriceNotice | undefined
+	// What the last reveal changed in the view, which the refusal's sentence takes.
+	#moved = ''
 	// The field edited last, which takes focus when Save and Discard go inactive.
 	#last: string | undefined
 
@@ -74,6 +79,7 @@ export class Prices {
 		const region = host.querySelector<HTMLElement>('[role="region"]')
 		const search = host.querySelector<HTMLInputElement>('#prices-search')
 		const status = host.querySelector<HTMLOutputElement>('output[aria-label="Prices status"]')
+		const strip = host.querySelector<HTMLElement>('[data-price-strip]')
 		const save = host.querySelector<HTMLButtonElement>('button[data-price-save]')
 		const discard = host.querySelector<HTMLButtonElement>('button[data-price-discard]')
 		const reset = host.querySelector<HTMLButtonElement>('button[data-price-reset]')
@@ -83,6 +89,7 @@ export class Prices {
 			region === null ||
 			search === null ||
 			status === null ||
+			strip === null ||
 			save === null ||
 			discard === null ||
 			reset === null
@@ -93,6 +100,7 @@ export class Prices {
 		this.#region = region
 		this.#search = search
 		this.#status = status
+		this.#strip = strip
 		this.#save = save
 		this.#discard = discard
 		this.#table = createGrid(PRICE_SCHEMA, {
@@ -118,9 +126,11 @@ export class Prices {
 			schema.fields.map((field) => [field.name, host.ownerDocument.createElement('div')]),
 		)
 		this.#discarding = createVeneerConfirm(discard, {
+			describe: () => 'Confirm discard',
 			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
 		})
 		this.#resetting = createVeneerConfirm(reset, {
+			describe: () => 'Confirm reset',
 			when: () => this.#changed(),
 			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
 		})
@@ -134,7 +144,7 @@ export class Prices {
 							? 'No matching products'
 							: `${range.first}–${range.last} of ${range.count} products · Page ${range.page}`,
 				},
-				// The pager items, the badges, and the status follow the rows the binding drew last.
+				// The pager items and the status follow the rows the binding drew last.
 				on: {
 					render: () => {
 						this.#pager()
@@ -148,7 +158,11 @@ export class Prices {
 			binding: {
 				defer: true,
 				feedback: this.#feedback,
-				on: { submit: (receipt) => this.#commit(receipt) },
+				reveal: (name) => this.#reveal(name),
+				on: {
+					submit: (receipt) => this.#commit(receipt),
+					write: (control) => this.#price(control),
+				},
 			},
 			on: { render: () => this.#paint() },
 		})
@@ -207,6 +221,14 @@ export class Prices {
 		}
 	}
 
+	// Shows the cents of a price the document wrote. The binding keeps a control's own text while it
+	// parses to the document's number, so this text stands as a typed 1.50 does.
+	#price(control: FormControl): void {
+		if (!(control instanceof HTMLInputElement) || control.value === '') return
+		if (extractPriceCell(this.#document.field(control.name))?.column !== 'price') return
+		control.value = control.valueAsNumber.toFixed(2)
+	}
+
 	// Writes an accepted receipt into the Table document; a duplicate name or a refused write keeps
 	// every edit and leaves the refusal to the submit listener or the status.
 	#commit(receipt: FormSubmission): void {
@@ -217,6 +239,12 @@ export class Prices {
 		if (duplicate !== undefined) {
 			document.invalidate(duplicate, 'Another product has this name.', receipt)
 			document.abort(receipt)
+			// The binding focuses only what it refused before it handed over the receipt, so this refusal
+			// shows and focuses its own cell, after a refresh that names the refusal on it.
+			this.#reveal(duplicate)
+			this.#adapter.binding.refresh()
+			const control = this.#form.elements.namedItem(duplicate)
+			if (control instanceof HTMLInputElement) control.focus()
 			return
 		}
 		const patches = buildPricePatches(receipt.values, changes, document.schema)
@@ -225,8 +253,10 @@ export class Prices {
 		// no row; both leave the table unwritten and take the one refusal below.
 		if (!this.#write(patches)) {
 			document.abort(receipt)
-			this.#result =
-				'The price list refused these values, so nothing was saved. Your changes are still here.'
+			this.#result = {
+				text: 'The price list refused these values, so nothing was saved. Your changes are still here.',
+				tone: 'danger',
+			}
 			this.#paint()
 			return
 		}
@@ -234,7 +264,10 @@ export class Prices {
 		// before the receipt settles and focus is read.
 		this.#binding.binding.refresh()
 		if (!document.accept(receipt)) return
-		this.#result = `Saved ${changes.size} ${changes.size === 1 ? 'change' : 'changes'} in ${patches.length} ${patches.length === 1 ? 'product' : 'products'}.`
+		this.#result = {
+			text: `Saved ${changes.size} ${changes.size === 1 ? 'change' : 'changes'} in ${patches.length} ${patches.length === 1 ? 'product' : 'products'}.`,
+			tone: 'success',
+		}
 		this.#paint()
 		if (held instanceof HTMLElement && !held.isConnected) this.#refocus()
 	}
@@ -264,64 +297,49 @@ export class Prices {
 		)
 	}
 
-	// Reads a submission the binding refused. Where the binding focused no refused cell, the first
-	// one in the list comes into view and takes focus.
+	// Names a refused submission in the status, after the refused cell took focus.
 	#refuse(): void {
 		const document = this.#document
+		const moved = this.#moved
+		this.#moved = ''
 		if (document.pending !== undefined || (document.valid && !this.#form.matches(':invalid')))
 			return
-		const names = [
-			...new Set([
-				...document.errors.map((error) => error.field),
-				...Array.from(
-					this.#form.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
-						'input:invalid, select:invalid',
-					),
-					(control) => control.name,
+		const count = new Set([
+			...document.errors.map((error) => error.field),
+			...Array.from(
+				this.#form.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+					'input:invalid, select:invalid',
 				),
-			]),
-		]
-		const first = names[0]
-		if (first === undefined) return
-		const held = this.#host.ownerDocument.activeElement
-		const shown =
-			(held instanceof HTMLInputElement || held instanceof HTMLSelectElement) &&
-			held.form === this.#form &&
-			names.includes(held.name)
-		const sentence = `Fix ${names.length} ${names.length === 1 ? 'cell' : 'cells'} before saving.`
-		this.#result = shown ? sentence : `${sentence}${this.#reveal(first)}`
+				(control) => control.name,
+			),
+		]).size
+		this.#result = {
+			text: `Fix ${count} ${count === 1 ? 'cell' : 'cells'} before saving.${moved}`,
+			tone: 'danger',
+		}
 		this.#paint()
 	}
 
-	// Brings a field's row into view, clearing the search where it hides the row and turning to the
-	// page that holds it, then focuses the field. Returns what the status adds about the view.
-	#reveal(name: string): string {
+	// Brings a field's row into view for the focus that follows, clearing the search where it hides the
+	// row and turning to the page the table locates, and holds what the status adds about the view.
+	#reveal(name: string): void {
 		const key = extractPriceCell(this.#document.field(name))?.row
-		if (key === undefined) return ''
-		const table = this.#table
-		const matched = filterGridRows(table.schema, table.rows.rows(), table.filter.filters())
-		const cleared = !matched.some((row) => row[table.schema.key] === key)
+		if (key === undefined) return
+		const { filter, pagination } = this.#table
+		const cleared = pagination.locate(key) === undefined
 		if (cleared) {
 			this.#search.value = ''
-			table.filter.remove()
+			filter.remove()
 		}
-		const index = sortGridRows(
-			table.schema,
-			cleared ? table.rows.rows() : matched,
-			table.sort.orders(),
-		).findIndex((row) => row[table.schema.key] === key)
-		const limit = table.pagination.limit
-		const page = limit === undefined ? 1 : Math.floor(index / limit) + 1
-		const moved = page !== table.pagination.page
-		if (moved) table.pagination.move(page)
+		const page = pagination.locate(key)
+		const turned = page !== undefined && page !== pagination.page
+		if (turned) pagination.move(page)
 		this.#binding.binding.refresh()
-		const control = this.#form.elements.namedItem(name)
-		if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement) control.focus()
-		return `${cleared ? ' Search cleared.' : ''}${moved ? ` Showing page ${page}.` : ''}`
+		this.#moved = `${cleared ? ' Search cleared.' : ''}${turned ? ` Showing page ${page}.` : ''}`
 	}
 
 	#discarded(): void {
-		this.#result = 'Unsaved changes discarded.'
+		this.#result = { text: 'Unsaved changes discarded.', tone: 'success' }
 		this.#paint()
 	}
 
@@ -366,7 +384,7 @@ export class Prices {
 		document.fill(buildPriceValues(PRICE_ROWS))
 		const prepared = document.prepare()
 		if (prepared.success) document.accept(prepared.value)
-		this.#result = 'Sample prices restored.'
+		this.#result = { text: 'Sample prices restored.', tone: 'success' }
 		this.#paint()
 		this.#search.focus()
 	}
@@ -387,19 +405,18 @@ export class Prices {
 		)
 	}
 
-	// Projects the form's changes onto the rows, the actions, the empty state, and the status. Each
-	// write is skipped when it would change nothing, because the form binding observes the document.
+	// Projects the form's changes onto the actions, the empty state, and the status. Each write is
+	// skipped when it would change nothing, because the form binding observes the document.
 	#paint(): void {
 		const document = this.#document
 		const table = this.#table
 		const cells = [...extractChanges(document.values, document.baseline)].flatMap(
 			(name) => extractPriceCell(document.field(name)) ?? [],
 		)
-		const changed = new Set(cells.map((cell) => cell.row))
-		for (const row of this.#element.tBodies[0]?.rows ?? [])
-			row
-				.querySelector('[data-price-unsaved]')
-				?.classList.toggle('invisible', !changed.has(row.getAttribute('data-table-key') ?? ''))
+		for (const { element, armed } of [this.#discarding, this.#resetting]) {
+			element.classList.toggle('btn-danger', armed)
+			element.classList.toggle('btn-body', !armed)
+		}
 		const clean = !document.dirty
 		const held = this.#host.ownerDocument.activeElement
 		for (const button of [this.#save, this.#discard])
@@ -423,12 +440,38 @@ export class Prices {
 				.filter((error) => document.touched.has(error.field))
 				.map((error) => error.field),
 		).size
-		const text = this.#discarding.armed
-			? `Discard drops ${cells.length} unsaved ${cells.length === 1 ? 'change' : 'changes'}. Choose Confirm to discard.`
-			: this.#resetting.armed
-				? 'Reset restores the sample prices and drops every change. Choose Confirm to reset.'
-				: (this.#result ?? describePriceChanges(cells, view, invalid))
-		if (this.#status.value !== text) this.#status.value = text
+		if (this.#discarding.armed)
+			this.#announce({
+				text: `Choose Confirm discard to drop ${cells.length} unsaved ${cells.length === 1 ? 'change' : 'changes'}.`,
+				tone: 'danger',
+			})
+		else if (this.#resetting.armed)
+			this.#announce({
+				text: 'Choose Confirm reset to restore the sample prices and drop every change.',
+				tone: 'danger',
+			})
+		else if (this.#result !== undefined) this.#announce(this.#result)
+		else {
+			const text = describePriceChanges(cells, view, invalid)
+			if (invalid > 0) this.#announce({ text, tone: 'danger' })
+			else if (cells.length > 0) this.#announce({ text, tone: 'warning' })
+			else this.#announce({ text })
+		}
+	}
+
+	// Writes the status three ways: its words, and its tone's glyph and subtle tint. Each glyph the
+	// template authors names the tone it stands for.
+	#announce(notice: PriceNotice): void {
+		if (this.#status.value !== notice.text) this.#status.value = notice.text
+		const classes = this.#strip.classList
+		classes.toggle('text-body-secondary', notice.tone === undefined)
+		for (const glyph of this.#strip.querySelectorAll<HTMLElement>('[data-price-tone]')) {
+			const tone = glyph.getAttribute('data-price-tone')
+			const active = tone === notice.tone
+			if (glyph.hidden === active) glyph.hidden = !active
+			classes.toggle(`bg-${tone}-subtle`, active)
+			classes.toggle(`text-${tone}-emphasis`, active)
+		}
 	}
 
 	// Moves focus to the edited cell while it is in view, else to the search field.
@@ -444,6 +487,10 @@ export class Prices {
 		if (hint === null) return
 		const overflows = this.#region.scrollWidth > this.#region.clientWidth
 		hint.classList.toggle('d-none', !overflows)
+		// The last instruction shown carries no margin, so the table keeps one distance from it.
+		const help = this.#host.querySelector('#prices-help')
+		help?.classList.toggle('mb-2', overflows)
+		help?.classList.toggle('mb-0', !overflows)
 	}
 
 	// Marks each page item disabled with the button the binding disabled.

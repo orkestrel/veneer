@@ -2,7 +2,7 @@
 	<figure class="card mb-0" aria-labelledby="color-modes-page-title">
 		<div class="card-body vstack gap-3">
 			<div class="d-flex flex-wrap align-items-center gap-2">
-				<button type="button" class="btn btn-primary">Book the slot</button>
+				<button type="button" class="btn btn-primary">Book</button>
 				<span class="badge text-bg-secondary">Queued</span>
 				<span class="text-body-secondary small">Follows the page's mode.</span>
 			</div>
@@ -43,7 +43,7 @@
 					>
 						<p id="color-modes-subtree-dark-label" class="small fw-semibold mb-2">Dark subtree</p>
 						<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-							<button type="button" class="btn btn-primary">Book the slot</button>
+							<button type="button" class="btn btn-primary">Book</button>
 							<span class="badge text-bg-secondary">Queued</span>
 						</div>
 						<p class="small text-body-secondary mb-0">
@@ -66,7 +66,7 @@
 					>
 						<p id="color-modes-subtree-light-label" class="small fw-semibold mb-2">Light subtree</p>
 						<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-							<button type="button" class="btn btn-primary">Book the slot</button>
+							<button type="button" class="btn btn-primary">Book</button>
 							<span class="badge text-bg-secondary">Queued</span>
 						</div>
 						<p class="small text-body-secondary mb-0">
@@ -107,7 +107,7 @@
 							value="light"
 							aria-pressed="false"
 						>
-							Use light
+							Light
 						</button>
 						<button
 							type="button"
@@ -115,7 +115,7 @@
 							value="dark"
 							aria-pressed="false"
 						>
-							Use dark
+							Dark
 						</button>
 						<button
 							type="button"
@@ -123,7 +123,7 @@
 							value="system"
 							aria-pressed="true"
 						>
-							Use system
+							System
 						</button>
 					</div>
 					<output class="small text-body-secondary" aria-label="Specimen color mode status"
@@ -131,7 +131,7 @@
 					>
 				</div>
 				<div class="d-flex flex-wrap align-items-center gap-2">
-					<button type="button" class="btn btn-primary">Book the slot</button>
+					<button type="button" class="btn btn-primary">Book</button>
 					<span class="badge text-bg-secondary">Queued</span>
 				</div>
 			</div>
@@ -139,7 +139,7 @@
 		<figcaption class="card-footer bg-transparent small">
 			<span id="color-modes-choice-title" class="d-block fw-semibold">Chosen mode</span>
 			<code class="text-body-secondary">createVeneerMode data-vn-mode change.vn.mode</code>
-			<span class="d-block text-body-secondary mt-1"
+			<span class="d-block text-body-secondary"
 				>Each button calls <code>choose</code> with its value. The engine writes
 				<code>data-bs-theme</code> on this frame alone and reports the change. The choice
 				<code>system</code> follows the color scheme the device prefers. The engine stores nothing,
@@ -424,7 +424,7 @@
 				>text-bg-{color} bg-{color}-subtle text-{color}-emphasis border-{color}-subtle
 				btn-close</code
 			>
-			<span class="d-block text-body-secondary mt-1"
+			<span class="d-block text-body-secondary"
 				><code>text-bg-*</code> pairs a fill with a readable text color, and the subtle classes
 				follow the mode. A close button on a dark surface takes the surface's
 				<code>data-bs-theme="dark"</code> in place of the deprecated <code>btn-close-white</code>.

@@ -130,6 +130,15 @@ export interface PriceCell {
 	readonly column: string
 }
 
+/** Names the subtle tint and the glyph a price list status takes. */
+export type PriceTone = 'success' | 'warning' | 'danger'
+
+/** Carries what the price list status reads: its sentence, and its tone unless nothing is pending. */
+export interface PriceNotice {
+	readonly text: string
+	readonly tone?: PriceTone
+}
+
 /** Holds what one bulk Assign or Move wrote, so Undo restores the rows that still hold it. */
 export interface AccountChange {
 	/** Names the column the bulk action wrote. */
@@ -192,6 +201,9 @@ export interface Attachment {
 	readonly file: File
 }
 
+/** Names the subtle tint and the glyph the Files status takes. */
+export type FileTone = 'secondary' | 'success' | 'warning' | 'danger'
+
 /** Names a declared file type's kind label and its `ICONS` glyph name. */
 export interface FileKind {
 	readonly label: string
@@ -253,7 +265,16 @@ export type SettingsState =
 	| 'invalid'
 	| 'canceled'
 
-/** Names the panes that share the one slot under the Settings control bar, one active at a time. */
+/** Names the subtle tint and the glyph the Sign in status and the Settings status take. */
+export type StatusTone = 'secondary' | 'success' | 'warning' | 'danger'
+
+/** Carries what the Settings status reads: its sentence and its tone. */
+export interface SettingsNotice {
+	readonly text: string
+	readonly tone: StatusTone
+}
+
+/** Names the panes that share the one slot over the Settings fields, one active at a time. */
 export type SettingsPane = 'rest' | 'summary' | 'failure' | 'unavailable' | 'conflict' | 'recovery'
 
 /**
@@ -456,7 +477,7 @@ export interface ExampleRun {
  * @remarks
  * `heading` is the task title the example's `h1` reads, `icon` names its `ICONS` glyph, `scope` is
  * the storage boundary its scope badge names, `note` is the sentence beside that badge, `runs`
- * lists the exports "What runs here" names in order, and `links` lists the ids of the reference
+ * lists the exports the About disclosure names in order, and `links` lists the ids of the reference
  * sections that disclosure links to.
  *
  * @example
@@ -718,6 +739,9 @@ export interface WakeReading {
 	readonly agent: string
 	readonly permission: PermissionState | undefined
 }
+
+/** Names a theme color whose tint and glyph a recipe's state wears. */
+export type RecipeTone = 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'light'
 
 /** Names one visible board command group and its movement controls. */
 export interface BoardMovement {

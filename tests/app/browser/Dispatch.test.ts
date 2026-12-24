@@ -33,19 +33,19 @@ describe('Dispatch', () => {
 		await page.getByRole('tab', { name: 'Exceptions', exact: true }).click()
 		expect(document.querySelectorAll('[data-dispatch-exception-item] h3 svg')).toHaveLength(3)
 		await page.getByRole('button', { name: 'Resolve Customs document check', exact: true }).click()
-		await page.getByRole('button', { name: 'Confirm', exact: true }).click()
+		await page.getByRole('button', { name: 'Confirm resolve', exact: true }).click()
 		expect(readPerception('Dispatch status')).toBe(
 			'Customs document check resolved. 2 open exceptions left; Activity lists the change.',
 		)
 		await page.getByRole('button', { name: 'Resolve Carrier delay', exact: true }).click()
-		await page.getByRole('button', { name: 'Confirm', exact: true }).click()
+		await page.getByRole('button', { name: 'Confirm resolve', exact: true }).click()
 		expect(readPerception('Dispatch status')).toBe(
 			'Carrier delay resolved. 1 open exception left; Activity lists the change.',
 		)
 		await page
 			.getByRole('button', { name: 'Resolve Delivery contact missing', exact: true })
 			.click()
-		await page.getByRole('button', { name: 'Confirm', exact: true }).click()
+		await page.getByRole('button', { name: 'Confirm resolve', exact: true }).click()
 		expect(readPerception('Dispatch status')).toBe(
 			'Delivery contact missing resolved. No open exceptions left; Activity lists the change.',
 		)

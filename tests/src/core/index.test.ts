@@ -436,7 +436,10 @@ describe('src core entry', () => {
 			'menu',
 			'mode',
 		])
-		expect(ATTRIBUTE_NAMES.veneer.mode).toStrictEqual({ host: 'data-vn-mode' })
+		expect(ATTRIBUTE_NAMES.veneer.mode).toStrictEqual({
+			host: 'data-vn-mode',
+			print: 'data-vn-mode-print',
+		})
 		expect(ATTRIBUTE_NAMES.veneer.menu).toStrictEqual({
 			host: 'data-vn-menu',
 			context: 'data-vn-context',
@@ -487,7 +490,7 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.tree.reorder).toBe('data-vn-reorder')
 		expect(ATTRIBUTE_NAMES.veneer.tree.container).toBe('data-vn-container')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
-		expect(leaves).toHaveLength(80)
+		expect(leaves).toHaveLength(81)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			copied: 'data-vn-copied',
 			failed: 'data-vn-failed',

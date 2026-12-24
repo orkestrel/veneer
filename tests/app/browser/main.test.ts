@@ -27,8 +27,21 @@ import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
 import { clickContents, enterPage, readShellSheets } from '../../setupBrowser.js'
+import entry from '../../../app/browser/index.html?raw'
 
 describe('application browser entry', () => {
+	it('holds the first frame in the head until the entry script paints the color mode', () => {
+		const document = new DOMParser().parseFromString(entry, 'text/html')
+		expect(
+			Array.from(document.querySelectorAll('script'), (script) => [
+				script.parentElement?.localName,
+				script.type,
+				script.getAttribute('blocking'),
+				script.getAttribute('src'),
+			]),
+		).toStrictEqual([['head', 'module', 'render', '/main.ts']])
+	})
+
 	it('keeps entry components through a persisted pagehide and destroys them on a later departure', async () => {
 		history.replaceState(null, '', location.pathname + location.search)
 		await requireValue(
@@ -43,7 +56,7 @@ describe('application browser entry', () => {
 			expect(Array.from(document.documentElement.style)).toEqual([TOKEN_NAMES.veneer.sticky.size])
 			expect(readShellSheets()).toEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
 			await enterPage('Launch')
-			await page.getByRole('button', { name: 'Next quote', exact: true }).click()
+			await page.getByRole('button', { name: 'Next', exact: true }).click()
 			const launch = createBootstrapCarousel(requireValue(document.getElementById('launch-quotes')))
 			await waitForCondition('the page carousel reaches its second quote', () => launch.index === 1)
 			await enterPage('Article')
@@ -74,7 +87,7 @@ describe('application browser entry', () => {
 			const section = requireValue(document.getElementById('relative-time'))
 			const time = createVeneerTime(requireValue(section.querySelector('time')))
 			const output = requireValue(section.querySelector('output'))
-			await page.getByRole('button', { name: 'Toggle selection', exact: true }).click()
+			await page.getByRole('button', { name: 'Toggle', exact: true }).click()
 			const button = createBootstrapButton(requireValue(document.getElementById('example-button')))
 			await wake.acquire()
 			expect(wake.pressed).toBe(true)
@@ -90,7 +103,7 @@ describe('application browser entry', () => {
 			time.element.setAttribute('datetime', '2000-01-01T00:00:00Z')
 			time.write()
 			expect(output.value).toBe(`${count + 1} changes`)
-			await page.getByRole('button', { name: 'Toggle selection', exact: true }).click()
+			await page.getByRole('button', { name: 'Toggle', exact: true }).click()
 			expect(button.active).toBe(false)
 			window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }))
 			for (const component of components) expect(component.destroyed).toBe(true)
@@ -142,15 +155,15 @@ describe('application browser entry', () => {
 			expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
 			await page.getByRole('button', { name: 'Dismiss notice', exact: true }).click()
 			expect(root.querySelector('#example-alert')).toBeNull()
-			await page.getByRole('button', { name: 'Toggle selection', exact: true }).click()
+			await page.getByRole('button', { name: 'Toggle', exact: true }).click()
 			const button = createBootstrapButton(requireValue(document.getElementById('example-button')))
 			expect(button.active).toBe(true)
-			await page.getByRole('button', { name: 'Show notification', exact: true }).click()
+			await page.getByRole('button', { name: 'Notify', exact: true }).click()
 			const toast = createBootstrapToast(requireValue(document.getElementById('example-toast')))
 			expect(toast.visible).toBe(true)
 			await page.getByRole('button', { name: 'Dismiss notification', exact: true }).click()
 			expect(toast.visible).toBe(false)
-			await page.getByRole('button', { name: 'Expand details', exact: true }).click()
+			await page.getByRole('button', { name: 'Expand', exact: true }).click()
 			const collapse = createBootstrapCollapse(
 				requireValue(document.getElementById('example-collapse')),
 			)
@@ -158,20 +171,20 @@ describe('application browser entry', () => {
 			await page.getByRole('tab', { name: 'Notes', exact: true }).click()
 			const tab = createBootstrapTab(requireValue(document.getElementById('notes-tab')))
 			expect(tab.active).toBe(true)
-			await page.getByRole('button', { name: 'Open dialog', exact: true }).click()
+			await page.getByRole('button', { name: 'Dialog', exact: true }).click()
 			const modal = createBootstrapModal(requireValue(document.getElementById('example-modal')))
 			await waitForCondition(
 				'dialog status reports the open dialog',
 				() => document.getElementById('dialog-status')?.textContent === DIALOG_STATUS.open,
 			)
-			await page.getByRole('button', { name: 'Example menu', exact: true }).click()
+			await page.getByRole('button', { name: 'Menu', exact: true }).click()
 			const dropdown = createBootstrapDropdown(
 				requireValue(document.getElementById('example-dropdown')),
 			)
 			expect(dropdown.visible).toBe(true)
-			await page.getByRole('button', { name: 'Close menu', exact: true }).click()
+			await page.getByRole('button', { name: 'Close', exact: true }).click()
 			expect(dropdown.visible).toBe(false)
-			await page.getByRole('button', { name: 'Show hint', exact: true }).hover()
+			await page.getByRole('button', { name: 'Hint', exact: true }).hover()
 			const tooltip = createBootstrapTooltip(
 				requireValue(document.getElementById('example-tooltip')),
 			)
@@ -182,21 +195,21 @@ describe('application browser entry', () => {
 				() => document.getElementById('dialog-status')?.textContent === DIALOG_STATUS.close,
 			)
 			expect(tooltip.visible).toBe(false)
-			await page.getByRole('button', { name: 'Open side panel', exact: true }).click()
+			await page.getByRole('button', { name: 'Panel', exact: true }).click()
 			const offcanvas = createBootstrapOffcanvas(
 				requireValue(document.getElementById('example-offcanvas')),
 			)
 			await waitForCondition('side panel shown', () => offcanvas.phase === 'shown')
 			await page.getByRole('button', { name: 'Close side panel', exact: true }).click()
 			await waitForCondition('side panel closed', () => offcanvas.phase === 'hidden')
-			await page.getByRole('button', { name: 'More context', exact: true }).click()
+			await page.getByRole('button', { name: 'Context', exact: true }).click()
 			const popover = createBootstrapPopover(
 				requireValue(document.getElementById('example-popover')),
 			)
 			await waitForCondition('context shown', () => popover.visible)
-			await page.getByRole('button', { name: 'More context', exact: true }).click()
+			await page.getByRole('button', { name: 'Context', exact: true }).click()
 			await waitForCondition('context closed', () => !popover.visible)
-			await page.getByRole('button', { name: 'Next slide', exact: true }).click()
+			await page.getByRole('button', { name: 'Next', exact: true }).click()
 			const carousel = createBootstrapCarousel(
 				requireValue(document.getElementById('example-carousel')),
 			)
@@ -223,9 +236,9 @@ describe('application browser entry', () => {
 			main.append(exportLink)
 			await page.getByRole('link', { name: 'Open the export', exact: true }).click()
 			expect(guarded.calls).toEqual([[true], [false]])
-			await page.getByRole('button', { name: 'Toggle selection', exact: true }).click()
+			await page.getByRole('button', { name: 'Toggle', exact: true }).click()
 			expect(button.active).toBe(true)
-			await page.getByRole('button', { name: 'Show notification', exact: true }).click()
+			await page.getByRole('button', { name: 'Notify', exact: true }).click()
 			expect(toast.visible).toBe(false)
 		} finally {
 			listening.abort()

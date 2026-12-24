@@ -4949,6 +4949,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		mode: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-mode' as const,
+			print: 'data-vn-mode-print' as const,
 		}),
 	}),
 	bootstrap: /* @__PURE__ */ Object.freeze({

@@ -100,8 +100,9 @@ Read each example as one composition answer on stock classes:
 - Board: while a column holds no card, its controller toggles `py-5` on the column's
   `drag-primary` list, so the empty target keeps a drop height. Each glyph-only `btn-link`
   button carries `text-decoration-none`.
-- Settings: one control bar, the status line then Reload, Cancel, Discard, and Save, precedes
-  the field groups, so feedback flowing under a field never moves Save. Under the bar, one
+- Settings: one `card shadow-sm` holds the fields, and its `card-footer` holds Save, Discard,
+  Reload, Cancel, and the status after them. `reserve: true` holds each field's feedback line and
+  the summary waits for a refused Save, so a blur never moves Save. Over the first field, one
   `tab-content level` slot holds the form summary, each failure alert with its recovering
   action, and the editing hint as in-place alternatives that no tabs switch: the controller
   toggles `active` on one pane, the tallest pane and an `invisible` copy of the longest
@@ -115,32 +116,35 @@ Read each example as one composition answer on stock classes:
   because a checked box's primary fill reads 3.43:1 on the dark body and 2.96:1 on
   `bg-body-tertiary` in the dark mode under Bootstrap's look, and the paint partial keeps
   Bootstrap's value.
-- Prices: one `form` wraps the save bar and the table region, with the search, Reset, and the
-  pager outside it and the pager's buttons joined to the form by their `form` attribute. The
-  save bar is `border rounded-3 bg-body` with the status over an `invisible` sizer of the
-  longest sentence. The region is
-  `table-responsive position-relative border rounded-3 svh-lg-50` around
+- Prices: one `card shadow-sm` holds a `card-body` with the search and Reset, then one `form` that
+  wraps the table region, the pager, and a `card-footer`. Keep the search outside the form, so Enter
+  in it saves nothing. In the footer, put Save, then Discard, then the status in the markup, in
+  `d-flex flex-column flex-sm-row-reverse`, so a longer status moves neither button under `sm`, and
+  give the status `min-lh-1`. The region is
+  `table-responsive position-relative border-top border-bottom svh-lg-50` around
   `table align-middle mb-0 caption-top`, with Records' top-edge rules. Each
   cell is a `form-control-flush` control, so the underline is the only cue that a cell is
   editable. Give each editable header `px-3`, so its label starts on the control's text edge,
-  and name each control by its header and its SKU through `aria-labelledby`. Show an edited
-  row with a bordered `badge` in a subtle warning tone that stays rendered and takes
-  `invisible` while the row is clean, so the SKU column keeps one width. Show a refusal with
+  and name each control by its header and its SKU through `aria-labelledby`. Leave the sign of an
+  edited cell to the `data-vn-changed` mark, say in the help what the dashed underline means, and
+  count the changes in the status. Show a refusal with
   Bootstrap's `is-invalid` paint and a message under the control, which grows the row and never
-  the save bar. A select whose width is a percentage gives its column no minimum, so lay the
-  Category label over an `invisible` sizer of the longest category. Show the sideways hint
+  the footer. A select whose width is a percentage gives its column no minimum, so give the
+  Category select `min-w-max`. Show the sideways hint
   exactly while the region overflows, measured, and not at a breakpoint class: a breakpoint
   hides it at a width where the region still scrolls. Prove the labels' offsets against the
   controls' text edges, every value whole in its control, one scroller at 390 px, and the hint
   at widths on both sides of the overflow.
-- Files: one `card shadow-sm rounded-3` window is the Intake host and carries no `bg-*`
-  utility, whose important declaration would suppress the drag tint. Its band is the card's
+- Files: one `card shadow-sm` window is the Intake host, states its limits in
+  `data-vn-size` and `data-vn-count`, and carries no `bg-*`
+  utility, whose important declaration would suppress the drag tint. Put `drop-zone` on the block
+  that holds the help and the input, never on the window. Its band is the card's
   `card-header`, whose 3% body-color paint lets the tint show through, where a
-  `bg-body-tertiary` band kept its own tone beside the tint. The band's status shares one
-  `tab-content level` cell with an `invisible` alert-shaped sizer, so a count and a refusal
-  leave the window at one height, and a refusal is `alert alert-danger` with its glyph. The
-  first action that admits no file returns the status to a count. The window is
-  `card svh-lg-75`: from `lg` the splitter frame scrolls its panes inside it, and below `lg`
+  `bg-body-tertiary` band kept its own tone beside the tint. The band's status sits in one strip
+  that takes the subtle tint and the glyph of its tone, and carries `min-lh-2`, so a
+  sentence of up to two lines leaves the pane bar in place. The
+  first action that admits no file returns the status to a count. The window holds
+  `svh-lg-75`: from `lg` the splitter frame scrolls its panes inside it, and below `lg`
   the panes take their natural height and the page scrolls. Under `md` the engine's vertical
   option stacks the panes, and an axis change recreates only the splitter. The separator keeps a transparent fill, so
   the tinted window's surface shows on both sides of its divider, a `::before` line in
@@ -166,10 +170,10 @@ Read each example as one composition answer on stock classes:
 - Every example's header row carries the eyebrow, the task heading, the lead, a scope pill
   naming where its state lives, and a closed disclosure naming each export the example
   runs.
-- Keep the full object words on a reference specimen's controls, such as Save dispatch
-  preferences, Reset dispatch preferences, and Copy reference, consignment number, and note,
-  and on the Fullscreen toggle beside the palette's Full screen, because the proofs address
-  specimens by name. The minimal-label rule governs the application's own controls.
+- Give a reference specimen's command one word, such as Save, Reset, Copy, and Book, as the
+  application's own controls take one. Name the object in the figure's caption, its heading, or
+  the field beside the control. Where one destination shows a word twice, scope the proof to the
+  figure by its id, and add no `aria-label` to tell the two apart.
 
 ## Hold a window at one height
 
@@ -234,8 +238,8 @@ another. The showcase's uses:
 Scroll the part that varies to its top on each change that opens different content:
 
 - Mail: a folder or a query sets the list scroller's `scrollTop` to 0, and a different
-  message sets the reader and its body to 0. Flag and Mark as unread reread the same message
-  and keep the reader's offset beside the More actions control.
+  message sets the reader and its body to 0. Flag and Mark unread reread the same message
+  and keep the reader's offset beside the More control.
 - Dispatch: set the panes' `scrollTop` to 0 on the Tab engine's `show` event from a
   `[data-dispatch-tab]` trigger, which runs before the panes swap, and again after a saved
   view, which can keep Shipments active and fire no tab event.
@@ -292,7 +296,7 @@ Read these in the proofs:
 - Set `binding: { defer: true }` on each Veneer form whose feedback can move an action during
   a pointer press. Associate footer buttons with the form, using `form` for an external
   footer. Keep native button focus and immediate keyboard blur feedback; remove `mousedown`
-  guards. Launch, Sign in, Create account, Accounts, Settings, and Mail Compose use the
+  guards. Launch, Sign in, Register, Accounts, Settings, and Mail Compose use the
   binding's deferral (library gap 40 is closed).
 
 Lay each app bar's columns on the body's column classes, so the brand's leading edge meets
@@ -322,7 +326,7 @@ Take these answers from the Harborline pages:
   one line with `text-nowrap`. Saved views sits in `px-2 pt-3` over a `list-group-flush`, so
   its text aligns with the tab text and the active view's fill reaches the edges. Each
   sortable heading is the link button in the plain heading's weight and size, with
-  `text-nowrap`. The Switch to menu
+  `text-nowrap`. The Switch menu
   carries a name apart from the shell's Go to, because both render from `md`.
 - Mail: the folders and the reader are `offcanvas-lg` panels. Decide whether the reader is
   a drawer from the panel's computed `position` being `fixed`, the test the Offcanvas
@@ -343,25 +347,24 @@ Take these answers from the Harborline pages:
   sideways hint. The detail drawer's tabs share a
   `tab-content level` height. The editor form carries no `h-100`, its summary sits ahead of
   its fields as Mail's does, and each field's feedback follows its control and precedes its
-  help text. The Account and Last contact sort buttons carry `text-start` and the Annual value
+  help text. The Account and Contacted sort buttons carry `text-start` and the Value
   button `text-end`. The proof reads each header's line against its cells' edge at
-  1280 × 800 and 390 × 844, where every header holds one line, beside a Last contact button
+  1280 × 800 and 390 × 844, where every header holds one line, beside a Contacted button
   pushed off the edge with `ms-4` as its control.
 - Launch: the quotes carousel never cycles on its own and inherits the page's color mode.
   Each quote sits on a `card bg-body-tertiary rounded-4` surface, and the controls follow the
-  card in flow: `position-static` indicators painted `bg-secondary`, then Previous quote and
-  Next quote as `btn-outline-secondary` buttons, so every control reads on the body in both
+  card in flow: `position-static` indicators painted `bg-secondary`, then Previous and
+  Next as `btn-outline-secondary` buttons, so every control reads on the body in both
   color modes without an overlay (library gap 17). The Team plan's Most chosen badge sits in
   the card's heading row, inside the card.
-- Sign in: Fill writes the sample credentials through the Form document, and no password
+- Sign in: Fill writes the credentials through the Form document, and no password
   enters a URL, storage, a log, or a capture. The sample alert sits inside the entry form, so
   it hides with the entry after sign-in and Fill never shows where it does nothing. The
   `tab-content level` grid holds a third pane, a copy of the fullest Sign in state that the
   level cascade keeps at `visibility: hidden` with no `inert` or `aria-hidden`, so the frame
-  keeps one height through every outcome and the copy takes no focus, and the status row
-  reserves its longest sentence in an `invisible` sizer. The proof reads the frame after the
-  screen, invalid, refused, accepted, signed-out, and created states at 1280 × 800 and
-  390 × 844, beside a frame whose sizer is removed.
+  keeps one height through every outcome and the copy takes no focus. The status always holds a
+  sentence, on a line `min-lh-1` reserves. The proof reads the frame after the screen, invalid,
+  refused, accepted, signed-out, and created states at 992 and 1280 px.
 - Article: the table of contents is a Scrollspy `list-group` in the sticky aside, created
   with the `edges` option so it marks Intake at rest and Lessons at the page end, with no
   spacer after the last section, and each Copy reports on its own button while its visually
@@ -371,11 +374,14 @@ Take these answers from the Harborline pages:
 
 ## Offer the theme choice
 
-- Put Light and Dark in a `btn-group btn-group-sm` group labelled Color mode and the One
+- Put Light, Dark, and System in a `btn-group btn-group-sm` group labelled Color mode and the One
   Half toggle in its own group labelled Theme. Make each a `btn btn-sm` with
   `btn-outline-dark` in light mode and `btn-outline-light` in dark mode, pressed through
-  `aria-pressed` and `active`.
-- Set `data-bs-theme` for the mode and `data-vn-theme="one-half"` for the pack on the root.
+  `aria-pressed` and `active`. Under `sm`, show each Color mode button as its glyph and keep its
+  name in `aria-label`.
+- Run `createVeneerMode` on the root with the stored choice, or `system` with none, and hand each
+  press to `choose`. Store the choice from the root's own `change` event. Set
+  `data-vn-theme="one-half"` for the pack on the root.
   Remember them under the `veneer.workbench.theme` and `veneer.workbench.pack` keys, and
   remove the pack key when Bootstrap's look applies.
 - Read and write each key in its own `try`, and append

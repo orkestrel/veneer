@@ -27,9 +27,7 @@ describe('Mail', () => {
 		expect(readPerception('Search results')).toBe('6 messages in Inbox, 4 unread.')
 		expect(page.getByRole('button', { name: 'Reply', exact: true }).elements()).toHaveLength(0)
 		expect(page.getByRole('button', { name: 'Copy', exact: true }).elements()).toHaveLength(0)
-		expect(page.getByRole('button', { name: 'More actions', exact: true }).elements()).toHaveLength(
-			0,
-		)
+		expect(page.getByRole('button', { name: 'More', exact: true }).elements()).toHaveLength(0)
 		await expect
 			.element(page.getByText('Sample attachment. There is no file to open.', { exact: true }))
 			.not.toBeVisible()
@@ -44,7 +42,10 @@ describe('Mail', () => {
 		await search.fill('absent-mail')
 		expect(readPerception('Search results')).toBe('No messages in Inbox match “absent-mail”.')
 		expect(readText(screen)).toContain('Clear the search to see the folder.')
-		await page.getByRole('button', { name: 'Clear', exact: true }).click()
+		await page
+			.getByRole('search', { name: 'Search mail', exact: true })
+			.getByRole('button', { name: 'Clear', exact: true })
+			.click()
 		expect(readPerception('Search results')).toBe('6 messages in Inbox, 3 unread.')
 		await page
 			.getByRole('navigation', { name: 'Folders', exact: true })

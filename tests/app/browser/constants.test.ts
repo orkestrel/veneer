@@ -179,6 +179,7 @@ describe('run labels', () => {
 				'popovers',
 				'progress',
 				'meters',
+				'recipes',
 				'scrollspy',
 				'spinners',
 				'toasts',
@@ -849,6 +850,7 @@ describe('choices', () => {
 		expect(THEMES).toStrictEqual([
 			{ value: 'light', label: 'Light' },
 			{ value: 'dark', label: 'Dark' },
+			{ value: 'system', label: 'System' },
 		])
 		expect(PACKS).toStrictEqual([
 			{

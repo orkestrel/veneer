@@ -1318,6 +1318,26 @@ export const BODY_BACKGROUNDS: Readonly<Record<Theme, string>> = Object.freeze({
 })
 
 /**
+ * Holds the page color `bg-page` paints on the showcase's body in each color mode, under Bootstrap's
+ * look and under One Half.
+ *
+ * @remarks
+ * The `default` values are the `--vn-page-bg` declarations of `src/styles`, and the `pack` values are
+ * those of `tests/fixtures/styles/one-half.json`.
+ *
+ * @example
+ * ```ts
+ * matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.default.dark)
+ * ```
+ */
+export const PAGE_BACKGROUNDS: Readonly<
+	Record<'default' | 'pack', Readonly<Record<Theme, string>>>
+> = Object.freeze({
+	default: Object.freeze({ light: '#f8f9fa', dark: '#1c1f23' }),
+	pack: Object.freeze({ light: '#f0f0f0', dark: '#22252c' }),
+})
+
+/**
  * Holds the visible label of the Theme button that toggles the One Half pack.
  *
  * @example
@@ -1566,15 +1586,15 @@ export function readMarkContrast(mark: Element): number {
  *
  * @example
  * ```ts
- * REFUSED_CONTROLS[0] // ['button', 'Submit order']
+ * REFUSED_CONTROLS[0] // ['button', 'Submit']
  * ```
  */
 export const REFUSED_CONTROLS: ReadonlyArray<readonly [string, string]> = Object.freeze([
-	Object.freeze<readonly [string, string]>(['button', 'Submit order']),
+	Object.freeze<readonly [string, string]>(['button', 'Submit']),
 	Object.freeze<readonly [string, string]>(['textbox', 'Ship name']),
 	Object.freeze<readonly [string, string]>(['combobox', 'Berth']),
-	Object.freeze<readonly [string, string]>(['button', 'Request a berth']),
-	Object.freeze<readonly [string, string]>(['button', 'Open invoice']),
+	Object.freeze<readonly [string, string]>(['button', 'Request']),
+	Object.freeze<readonly [string, string]>(['button', 'Invoice']),
 	Object.freeze<readonly [string, string]>(['link', 'Manifest LF-0412']),
 ])
 
@@ -1589,19 +1609,19 @@ export const REFUSED_CONTROLS: ReadonlyArray<readonly [string, string]> = Object
  *
  * @example
  * ```ts
- * FROZEN_CONTROLS[0] // ['Modal', 'Archive project', []]
+ * FROZEN_CONTROLS[0] // ['Modal', 'Archive', []]
  * ```
  */
 export const FROZEN_CONTROLS: ReadonlyArray<readonly [string, string, readonly string[]]> =
 	Object.freeze([
 		Object.freeze<readonly [string, string, readonly string[]]>([
 			'Modal',
-			'Archive project',
+			'Archive',
 			Object.freeze([]),
 		]),
 		Object.freeze<readonly [string, string, readonly string[]]>([
 			'Modal',
-			'Save and close',
+			'Save',
 			Object.freeze([]),
 		]),
 	])
@@ -1615,7 +1635,7 @@ export const FROZEN_CONTROLS: ReadonlyArray<readonly [string, string, readonly s
  *
  * @example
  * ```ts
- * await clickAccessible('button', 'Open the archive dialog')
+ * await clickAccessible('button', 'Default')
  * countDialogs('Archive the harbor project?') // 1 once the dialog shows
  * ```
  */
@@ -1892,7 +1912,7 @@ export async function openGoTo(shortcut = true): Promise<void> {
 				.element()
 			if (!(control instanceof HTMLElement))
 				throw new TypeError('The Light control is not an HTML element')
-			await driveTraversal(() => control, 'Light color mode')
+			await driveTraversal(() => control, 'Light')
 		}
 		await pressKeys('{Control>}k{/Control}')
 	} else await clickAccessible('button', 'Go to')
@@ -2489,10 +2509,31 @@ export function readPressed(label: string): boolean {
 }
 
 /**
+ * Resolves the header's button for a color mode, apart from a specimen that shows the same name.
+ *
+ * @param theme - The color mode the button selects.
+ * @returns The banner's button, or the page's one button of that name where no banner holds it.
+ * @throws Thrown when the page renders no such button, or renders more than one outside a banner.
+ *
+ * @example
+ * ```ts
+ * readName(resolveThemeButton('dark')) // 'Dark'
+ * ```
+ */
+export function resolveThemeButton(theme: Theme): HTMLElement {
+	const button = page
+		.getByRole('banner')
+		.getByRole('button', { name: THEME_LABELS[theme], exact: true })
+		.elements()
+		.find((element) => element instanceof HTMLElement)
+	return button ?? resolveRendered('button', THEME_LABELS[theme])
+}
+
+/**
  * Reads the color mode the Color mode buttons announce as selected.
  *
- * @returns The theme whose button announces itself pressed.
- * @throws Thrown when both buttons, or neither, announce themselves pressed.
+ * @returns The theme whose button announces itself pressed, or the root's mode while System does.
+ * @throws Thrown when Light and Dark both announce themselves pressed, or no button of the group does.
  *
  * @example
  * ```ts
@@ -2500,11 +2541,17 @@ export function readPressed(label: string): boolean {
  * ```
  */
 export function readTheme(): Theme {
-	const light = readPressed(THEME_LABELS.light)
-	if (light === readPressed(THEME_LABELS.dark)) {
+	const [light, dark] = (['light', 'dark'] as const).map((theme) =>
+		readStates(resolveThemeButton(theme)).includes('pressed=true'),
+	)
+	if (light !== dark) return light ? 'light' : 'dark'
+	const followed = document.querySelector(
+		'[data-workbench-banner] button[value="system"][aria-pressed="true"]',
+	)
+	const theme = parseTheme(document.documentElement.getAttribute('data-bs-theme') ?? '')
+	if (light || followed === null || theme === undefined)
 		throw new Error(`The Color mode buttons announce ${light ? 'both' : 'neither'} as pressed`)
-	}
-	return light ? 'light' : 'dark'
+	return theme
 }
 
 /**
@@ -2557,8 +2604,12 @@ export async function applyTheme(name: string, activate = true): Promise<void> {
 	const theme = parseTheme(name)
 	if (theme === undefined) throw new Error(`The name ${name} selects no color mode`)
 	if (activate || readTheme() !== theme) {
-		await clickAccessible('button', THEME_LABELS[theme])
-		await waitForState('button', THEME_LABELS[theme], 'pressed=true')
+		await page.elementLocator(resolveThemeButton(theme)).click()
+		await waitForCondition(
+			`the ${THEME_LABELS[theme]} button announces itself pressed`,
+			() => readStates(resolveThemeButton(theme)).includes('pressed=true'),
+			COMPONENT_WAIT,
+		)
 	}
 	await waitForPaint()
 }
@@ -2744,13 +2795,13 @@ export const DISABLED_SPECIMENS = Object.freeze([
 		id: 'modal-disabled-dismiss',
 		region: 'Modal',
 		target: 'modal-live-archive',
-		opener: 'Open the archive dialog',
+		opener: 'Default',
 	},
 	{
 		id: 'offcanvas-disabled-dismiss',
 		region: 'Offcanvas',
 		target: 'offcanvas-live-start',
-		opener: 'Open the start panel',
+		opener: 'Start',
 	},
 	{ id: 'offcanvas-disabled-toggle', region: 'Offcanvas', target: 'offcanvas-live-start' },
 	{
@@ -3719,7 +3770,7 @@ export function collectTablistLines(region: Element): readonly string[] {
  *
  * @example
  * ```ts
- * readFocusStops(region) // ['button "Customs status"']
+ * readFocusStops(region) // ['button "Customs"']
  * ```
  */
 export function readFocusStops(region: Element): readonly string[] {
@@ -3768,7 +3819,7 @@ export function collectStatusLines(region: Element): readonly string[] {
  *
  * @example
  * ```ts
- * readDisabledStates(section, ['Save dispatch preferences']) // [true]
+ * readDisabledStates(section, ['Save']) // [true]
  * ```
  */
 export function readDisabledStates(
@@ -4960,6 +5011,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'position-helpers',
 				'prices',
 				'range',
+				'recipes',
 				'resize',
 				'scrollspy',
 				'select',
@@ -7527,7 +7579,73 @@ export async function writePreferenceFixture(name: string, value: unknown): Prom
 }
 
 /**
- * Reads the text the Settings slot under the control bar shows.
+ * Lists each two-word label a command control can show. Every other command shows one word, an icon
+ * with one word, or an icon alone.
+ */
+export const TWO_WORD_LABELS: readonly string[] = Object.freeze([
+	'Add 1',
+	'Add 10',
+	'Confirm discard',
+	'Confirm reload',
+	'Confirm reset',
+	'Confirm resolve',
+	'Forgot password?',
+	'Full screen',
+	'Go to',
+	'Mark read',
+	'One Half',
+	'Sign in',
+	'Sign out',
+])
+
+/**
+ * Reads each command control whose label departs from the label rule.
+ * @param root - Holds the controls.
+ * @returns One finding for each `button`, `a.btn`, button-type `input`, and `dropdown-item` that shows more than two words, each button that shows two words absent from `TWO_WORD_LABELS`, and each control that shows no word and carries no accessible name. A finding reads as the id of the nearest `section` or `article`, a colon, and the label. A label counts the words a person sees: text in `visually-hidden`, `d-none`, `kbd`, `badge`, and spinner elements is left out. A control that names content has no finding: a tab, an option, an accordion header, a list row, a navigation or page link, the brand, and the close button.
+ * @example
+ * ```ts
+ * readLabelFindings(document) // ['buttons: Save berth']
+ * ```
+ */
+export function readLabelFindings(root: ParentNode): readonly string[] {
+	const findings: string[] = []
+	const controls = root.querySelectorAll<HTMLElement>(
+		'button, a.btn, input[type="submit"], input[type="button"], input[type="reset"], .dropdown-item',
+	)
+	for (const control of controls) {
+		if (
+			control.matches(
+				'[role="tab"], [role="option"], .accordion-button, .list-group-item, .nav-link, .page-link, .navbar-brand, .btn-close',
+			)
+		)
+			continue
+		const copy = control.cloneNode(true)
+		if (!(copy instanceof HTMLElement)) continue
+		for (const part of copy.querySelectorAll(
+			'.visually-hidden, .d-none, [hidden], kbd, .badge, svg, .spinner-border, .spinner-grow',
+		))
+			part.remove()
+		const label = (control instanceof HTMLInputElement ? control.value : copy.textContent)
+			.replaceAll(/\s+/gu, ' ')
+			.trim()
+		const words = label === '' ? 0 : label.split(' ').length
+		const named =
+			control.hasAttribute('aria-label') ||
+			control.hasAttribute('aria-labelledby') ||
+			control.querySelector('.visually-hidden') !== null
+		const item = control.classList.contains('dropdown-item')
+		if (
+			words > 2 ||
+			(words === 2 && !item && !TWO_WORD_LABELS.includes(label)) ||
+			(words === 0 && !named)
+		)
+			findings.push(`${control.closest('section[id], article[id]')?.id ?? 'shell'}: ${label}`)
+	}
+	return findings
+}
+
+/**
+ * Reads the text the Settings slot over the fields shows.
  * @param root - Holds the mounted Settings section. Default: the document.
  * @returns The active pane's text with its whitespace collapsed, or an empty string when no pane is active.
  * @example
@@ -8481,7 +8599,7 @@ export async function buildContendedWorkspace(): Promise<WorkspaceInterface> {
  * @example
  * ```ts
  * readRowKeys(stage) // ['PL-101', 'PL-102', 'PL-103', 'PL-104', 'PL-105']
- * readRowKeys(stage, '[data-price-unsaved]') // ['PL-101']
+ * readRowKeys(stage, '[data-vn-changed]') // ['PL-101']
  * ```
  */
 export function readRowKeys(root: ParentNode, mark?: string): readonly string[] {

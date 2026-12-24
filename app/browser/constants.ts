@@ -32,8 +32,8 @@ import type {
 	Section,
 	SettingsPane,
 	Template,
-	Theme,
 } from './types.js'
+import type { VeneerModeChoice } from '@src/browser'
 import {
 	BOOTSTRAP_ALERT_EVENTS,
 	VENEER_ATTACH_EVENTS,
@@ -379,7 +379,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				name: 'createBootstrapTabPlugin',
 				label: 'Tab',
 				source: 'veneer',
-				role: 'Sign in and Create account.',
+				role: 'Sign in and Register.',
 			}),
 			Object.freeze({
 				name: 'createBootstrapButtonPlugin',
@@ -832,7 +832,7 @@ export const MAIL_MESSAGES: readonly MailMessage[] = Object.freeze([
 	}),
 ])
 
-/** Names the sample account owners; Assign to me selects Dana Ortiz. */
+/** Names the sample account owners; Claim selects Dana Ortiz. */
 export const ACCOUNT_OWNERS: readonly string[] = Object.freeze([
 	'Dana Ortiz',
 	'Alex Morgan',
@@ -1368,12 +1368,12 @@ export const ACCOUNT_SCHEMA: GridSchema = Object.freeze({
 		Object.freeze({
 			key: 'value',
 			cell: 'number',
-			label: 'Annual value',
+			label: 'Value',
 		}),
 		Object.freeze({
 			key: 'contacted',
 			cell: 'text',
-			label: 'Last contact',
+			label: 'Contacted',
 		}),
 		Object.freeze({
 			key: 'notes',
@@ -1416,7 +1416,7 @@ export const LAUNCH_PLANS: readonly LaunchPlan[] = Object.freeze([
 			'Regional workspaces',
 			'A named onboarding contact',
 		]),
-		terms: 'Custom sample pricing discussed through Contact sales.',
+		terms: 'Custom sample pricing discussed through Contact.',
 	}),
 ])
 
@@ -2279,33 +2279,33 @@ export const PRICE_ROWS: readonly GridRow[] = Object.freeze([
  * Words each named rule's refusal on a price cell, with `{limit}` standing for the rule's operand.
  *
  * @remarks
- * Product takes `required` and `maximum`, Price `required` and `pattern`, Pack size `required`,
+ * Product takes `required` and `maximum`, Price `required` and `minimum`, Pack size `required`,
  * `minimum`, and `integer`, and Effective `required`.
  *
  * @example
  * ```ts
- * PRICE_MESSAGES.pattern // 'Use cents, as in 12.50.'
+ * PRICE_MESSAGES.integer // 'Use a whole number.'
  * ```
  */
 export const PRICE_MESSAGES: Readonly<Partial<Record<FieldRuleName, string>>> = Object.freeze({
 	required: 'Enter a value.',
-	pattern: 'Use cents, as in 12.50.',
 	minimum: 'Use {limit} or more.',
 	maximum: 'Use {limit} characters or fewer.',
 	integer: 'Use a whole number.',
 })
 
 /**
- * Lists the color modes in button order, each with the label of the button that selects it.
+ * Lists the color mode choices in button order, each with the label of the button that selects it.
  *
  * @example
  * ```ts
- * THEMES.map((theme) => theme.label) // ['Light', 'Dark']
+ * THEMES.map((theme) => theme.label) // ['Light', 'Dark', 'System']
  * ```
  */
-export const THEMES: ReadonlyArray<Choice<Theme>> = Object.freeze([
+export const THEMES: ReadonlyArray<Choice<VeneerModeChoice>> = Object.freeze([
 	Object.freeze({ value: 'light', label: 'Light' }),
 	Object.freeze({ value: 'dark', label: 'Dark' }),
+	Object.freeze({ value: 'system', label: 'System' }),
 ])
 
 /**
@@ -2944,6 +2944,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				title: 'Meters',
 				group: 'components',
 				lead: 'Native meter elements that show a measurement within a known range.',
+				kind: 'veneer-class',
+			}),
+			Object.freeze({
+				id: 'recipes',
+				title: 'Recipes',
+				group: 'components',
+				lead: 'Twelve patterns that an application copies, each composed from stock and Veneer classes.',
 				kind: 'veneer-class',
 			}),
 			Object.freeze({

@@ -10,7 +10,7 @@
 						data-bs-toggle="dropdown"
 						aria-expanded="false"
 					>
-						Sharing options
+						Share
 					</button>
 					<div class="dropdown-menu">
 						<button
@@ -19,7 +19,7 @@
 							data-bs-toggle="modal"
 							data-bs-target="#focus-management-confirmation"
 						>
-							Send for review
+							Send
 						</button>
 					</div>
 				</div>
@@ -48,10 +48,10 @@
 							</div>
 							<div class="modal-footer">
 								<button class="btn btn-secondary" type="button" data-bs-dismiss="modal" autofocus>
-									Keep editing
+									Cancel
 								</button>
 								<button class="btn btn-primary" type="button" data-bs-dismiss="modal">
-									Confirm preview
+									Confirm
 								</button>
 							</div>
 						</div>
@@ -62,11 +62,11 @@
 				<span id="focus-management-confirmation-title" class="d-block fw-semibold"
 					>Confirmation and fallback</span
 				>
-				<span class="badge text-bg-secondary mb-1">Veneer</span>
+				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">data-bs-config returnFocus fallback autofocus</code>
-				<span class="d-block text-body-secondary mt-1"
-					>Keep editing receives focus first. Closing returns to Sharing options because the menu
-					item that opened the dialog is hidden.</span
+				<span class="d-block text-body-secondary"
+					>Cancel receives focus first. Closing returns to Share because the menu item that opened
+					the dialog is hidden.</span
 				>
 			</figcaption>
 		</figure>
@@ -86,11 +86,11 @@
 						data-bs-toggle="dropdown"
 						aria-expanded="false"
 					>
-						Default menu
+						Default
 					</button>
 					<ul class="dropdown-menu">
-						<li><button type="button" class="dropdown-item">Choose Rotterdam</button></li>
-						<li><button type="button" class="dropdown-item">Choose Antwerp</button></li>
+						<li><button type="button" class="dropdown-item">Rotterdam</button></li>
+						<li><button type="button" class="dropdown-item">Antwerp</button></li>
 					</ul>
 				</div>
 				<div class="dropdown">
@@ -102,21 +102,21 @@
 						data-bs-return-focus="true"
 						aria-expanded="false"
 					>
-						Returning menu
+						Returning
 					</button>
 					<ul class="dropdown-menu">
-						<li><button type="button" class="dropdown-item">Choose Hamburg</button></li>
-						<li><button type="button" class="dropdown-item">Choose Gdansk</button></li>
+						<li><button type="button" class="dropdown-item">Hamburg</button></li>
+						<li><button type="button" class="dropdown-item">Gdansk</button></li>
 					</ul>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="focus-management-menus-title" class="d-block fw-semibold">Menu focus return</span>
-				<span class="badge text-bg-secondary mb-1">Veneer</span>
+				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">data-bs-return-focus</code>
-				<span class="d-block text-body-secondary mt-1"
-					>Choosing an item closes either menu. Default menu leaves focus on the page; Returning
-					menu moves it back to its toggle. A deliberate focus move elsewhere always wins.</span
+				<span class="d-block text-body-secondary"
+					>Choosing an item closes either menu. Default leaves focus on the page; Returning moves it
+					back to its toggle. A deliberate focus move elsewhere always wins.</span
 				>
 			</figcaption>
 		</figure>
@@ -135,7 +135,7 @@
 					data-bs-toggle="modal"
 					data-bs-target="#focus-management-dialog"
 				>
-					Open a returning dialog
+					Dialog
 				</button>
 				<button
 					id="focus-management-panel-opener"
@@ -145,7 +145,7 @@
 					data-bs-target="#focus-management-panel"
 					aria-controls="focus-management-panel"
 				>
-					Open a returning panel
+					Panel
 				</button>
 				<div
 					id="focus-management-dialog"
@@ -201,9 +201,9 @@
 				<span id="focus-management-surfaces-title" class="d-block fw-semibold"
 					>Dialog and panel focus return</span
 				>
-				<span class="badge text-bg-secondary mb-1">Veneer</span>
+				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">data-bs-return-focus</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Both surfaces name the opener as their return target, so focus lands on it after Escape,
 					the close button, or a backdrop click. A canceled hide and a destroyed surface return no
 					focus.</span
@@ -232,9 +232,9 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="focus-management-helper-title" class="d-block fw-semibold">Exported helper</span>
-				<span class="badge text-bg-secondary mb-1">Veneer</span>
+				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">returnFocus</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Modal, Offcanvas, and Dropdown call this helper for the attribute and option. The
 					<a href="#command-palette">Command palette</a> calls it directly when its dialog
 					closes.</span
@@ -253,16 +253,16 @@
 					data-bs-placement="bottom"
 					title="Drafts stay on this device until you remove them."
 				>
-					Draft storage help
+					Drafts
 				</button>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="focus-management-hint-title" class="d-block fw-semibold"
 					>A tooltip you can read</span
 				>
-				<span class="badge text-bg-secondary mb-1">Veneer</span>
+				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">data-bs-persistent</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Hover over the button, then the hint. Press Escape to dismiss it while keeping focus in
 					place.</span
 				>
@@ -287,16 +287,16 @@
 					data-bs-title="Storage"
 					data-bs-content="Removing a draft deletes its saved copy from this device."
 				>
-					Draft storage details
+					Storage
 				</button>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="focus-management-popover-title" class="d-block fw-semibold"
 					>A popover you can read</span
 				>
-				<span class="badge text-bg-secondary mb-1">Veneer</span>
+				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">data-bs-persistent data-bs-trigger</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>The panel stays open while the pointer is over it and hides after the pointer leaves
 					both, with at least 100 milliseconds allowed for the pointer to cross the gap. Escape
 					dismisses it without moving focus.</span
@@ -318,7 +318,7 @@
 					data-bs-toggle="modal"
 					data-bs-target="#focus-management-trap-dialog"
 				>
-					Open a trapping dialog
+					Shipping
 				</button>
 				<div
 					id="focus-management-trap-dialog"
@@ -361,9 +361,9 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="focus-management-trap-title" class="d-block fw-semibold">Trap</span>
-				<span class="badge text-bg-secondary mb-1">Veneer</span>
+				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">BootstrapTrap</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Tab and Shift+Tab wrap inside the open dialog instead of reaching the page behind it. One
 					trap owns the document at a time: opening another surface replaces it, and closing the
 					last one restores no earlier trap.</span

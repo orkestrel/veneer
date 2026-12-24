@@ -10,7 +10,7 @@
 			>
 		</div>
 		<div class="col-auto col-lg-7 d-flex justify-content-end ps-0 pe-4 px-lg-5 py-2">
-			<a class="btn btn-sm btn-outline-secondary" href="#launch-pricing">See plans</a>
+			<a class="btn btn-sm btn-body" href="#launch-pricing">Plans</a>
 		</div>
 	</div>
 </nav>
@@ -39,7 +39,7 @@
 				<p class="mb-0">“Our next shift can read the whole shipment story in one place.”</p>
 			</blockquote>
 			<figcaption class="d-flex align-items-center gap-3">
-				<span class="rounded-circle bg-body text-body fw-semibold p-3" aria-hidden="true">LC</span>
+				<span class="avatar fs-5 bg-body text-body fw-semibold" aria-hidden="true">LC</span>
 				<span
 					><strong class="d-block">Leah Chen</strong
 					><span class="small">Northwind Freight</span></span
@@ -56,356 +56,389 @@
 			</li>
 		</ul>
 	</div>
-	<div class="col-lg-7 p-4 p-lg-5 d-flex flex-column justify-content-center">
+	<div class="col-lg-7 bg-page p-3 p-lg-5 d-flex flex-column justify-content-center">
 		<div class="row justify-content-center">
 			<div class="col-12 col-xl-9">
-				<ul
-					class="nav nav-underline mb-4"
-					role="tablist"
-					aria-label="Account access"
-					data-sign-in-tabs
-				>
-					<li class="nav-item" role="presentation">
-						<button
-							class="nav-link active"
-							id="sign-in-tab"
-							type="button"
-							role="tab"
-							data-bs-toggle="tab"
-							data-bs-target="#sign-in-pane"
-							aria-controls="sign-in-pane"
-							aria-selected="true"
+				<div class="card shadow-sm">
+					<div class="p-3 pb-0">
+						<h2
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							aria-label="Account access"
 						>
-							Sign in
-						</button>
-					</li>
-					<li class="nav-item" role="presentation">
-						<button
-							class="nav-link"
-							id="sign-in-create-tab"
-							type="button"
-							role="tab"
-							data-bs-toggle="tab"
-							data-bs-target="#sign-in-create"
-							aria-controls="sign-in-create"
-							aria-selected="false"
+							Account access
+						</h2>
+						<ul
+							class="nav nav-underline mb-3"
+							role="tablist"
+							aria-label="Account access"
+							data-sign-in-tabs
 						>
-							Create account
-						</button>
-					</li>
-				</ul>
-				<div class="position-relative small text-body-secondary mb-3">
-					<span class="d-block invisible" aria-hidden="true" data-sign-in-status-size
-						>You left before the account was created, so nothing was added. Create it again to
-						continue.</span
-					><output
-						class="d-block position-absolute bottom-0 start-0 w-100"
-						aria-live="polite"
-						aria-label="Sign in status"
-						data-sign-in-status
-					></output>
-				</div>
-				<div class="tab-content level" data-sign-in-content>
-					<div
-						class="tab-pane fade show active position-relative"
-						id="sign-in-pane"
-						role="tabpanel"
-						aria-labelledby="sign-in-tab"
-						tabindex="0"
-					>
-						<form aria-label="Sign in" novalidate data-sign-in-form>
-							<div class="alert alert-info" data-sign-in-sample>
-								<p class="mb-2">
-									Sample account:
-									<code class="text-reset" data-sign-in-sample-email>dana@harborline.test</code>
-									with the password
-									<code class="text-reset" data-sign-in-sample-password>harbor-sample-2026</code>.
-								</p>
+							<li class="nav-item" role="presentation">
 								<button
-									class="btn btn-sm btn-outline-secondary"
+									class="nav-link active"
+									id="sign-in-tab"
 									type="button"
-									data-sign-in-fill
-									disabled
+									role="tab"
+									data-bs-toggle="tab"
+									data-bs-target="#sign-in-pane"
+									aria-controls="sign-in-pane"
+									aria-selected="true"
 								>
-									Fill
+									Sign in
 								</button>
-							</div>
-							<div
-								class="text-break"
-								tabindex="-1"
-								role="region"
-								aria-label="Check your sign-in"
-								data-sign-in-summary
-								hidden
+							</li>
+							<li class="nav-item" role="presentation">
+								<button
+									class="nav-link"
+									id="sign-in-create-tab"
+									type="button"
+									role="tab"
+									data-bs-toggle="tab"
+									data-bs-target="#sign-in-create"
+									aria-controls="sign-in-create"
+									aria-selected="false"
+								>
+									Register
+								</button>
+							</li>
+						</ul>
+						<div
+							class="d-flex gap-2 small rounded px-2 py-2 bg-secondary-subtle text-secondary-emphasis"
+							data-sign-in-strip
+						>
+							<span class="flex-shrink-0" aria-hidden="true" data-sign-in-tone="secondary"
+								><span data-workbench-icon="info-circle-fill"></span></span
+							><span class="flex-shrink-0" aria-hidden="true" data-sign-in-tone="success" hidden
+								><span data-workbench-icon="check-circle-fill"></span></span
+							><span class="flex-shrink-0" aria-hidden="true" data-sign-in-tone="warning" hidden
+								><span data-workbench-icon="exclamation-triangle-fill"></span></span
+							><span class="flex-shrink-0" aria-hidden="true" data-sign-in-tone="danger" hidden
+								><span data-workbench-icon="exclamation-octagon-fill"></span
+							></span>
+							<output
+								class="min-lh-1 min-w-0"
+								aria-live="polite"
+								aria-label="Sign in status"
+								data-sign-in-status
+								>Not signed in.</output
 							>
-								<h2 class="alert-heading fs-6 d-flex align-items-center gap-2 d-none">
-									<span data-workbench-icon="exclamation-octagon"></span>Check your sign-in
-								</h2>
-							</div>
-							<div class="mb-3">
-								<label class="form-label" for="sign-in-email">Email (required)</label
-								><input
-									class="form-control"
-									id="sign-in-email"
-									name="email"
-									type="email"
-									autocapitalize="none"
-									spellcheck="false"
-									autocomplete="username"
-									required
-								/>
-								<div data-sign-in-feedback="email"></div>
-							</div>
-							<div class="mb-3">
-								<label class="form-label" for="sign-in-password">Password (required)</label>
-								<div class="input-group">
-									<input
-										class="form-control"
-										id="sign-in-password"
-										name="password"
-										type="password"
-										autocomplete="current-password"
-										required
-										data-sign-in-password
-									/><button
-										class="btn btn-outline-secondary"
+						</div>
+					</div>
+					<div class="tab-content level" data-sign-in-content>
+						<div
+							class="tab-pane fade show active"
+							id="sign-in-pane"
+							role="tabpanel"
+							aria-labelledby="sign-in-tab"
+							tabindex="0"
+						>
+							<form
+								class="d-flex flex-column h-100"
+								aria-label="Sign in"
+								novalidate
+								data-sign-in-form
+							>
+								<div class="card-body">
+									<div class="alert alert-info d-flex gap-2" data-sign-in-sample>
+										<span class="flex-shrink-0"
+											><span data-workbench-icon="info-circle-fill"></span
+										></span>
+										<div class="min-w-0">
+											<p class="mb-2">
+												Sample account:
+												<code class="text-reset" data-sign-in-sample-email
+													>dana@harborline.test</code
+												>
+												with the password
+												<code class="text-reset" data-sign-in-sample-password
+													>harbor-sample-2026</code
+												>.
+											</p>
+											<button class="btn btn-sm btn-body" type="button" data-sign-in-fill disabled>
+												Fill
+											</button>
+										</div>
+									</div>
+									<div
+										class="alert alert-danger d-flex gap-2"
+										role="alert"
+										data-sign-in-refused
+										hidden
+									>
+										<span class="flex-shrink-0" aria-hidden="true"
+											><span data-workbench-icon="exclamation-octagon-fill"></span
+										></span>
+										<span>That email and password don't match an account on this page.</span>
+									</div>
+									<div
+										class="text-break"
+										tabindex="-1"
+										role="region"
+										aria-label="Check your sign-in"
+										data-sign-in-summary
+										hidden
+									>
+										<h3 class="alert-heading fs-6 d-flex align-items-center gap-2 d-none">
+											<span data-workbench-icon="exclamation-octagon"></span>Check your sign-in
+										</h3>
+									</div>
+									<div class="mb-1">
+										<label class="form-label" for="sign-in-email">Email (required)</label
+										><input
+											class="form-control"
+											id="sign-in-email"
+											name="email"
+											type="email"
+											autocapitalize="none"
+											spellcheck="false"
+											autocomplete="username"
+											required
+										/>
+										<div data-sign-in-feedback="email"></div>
+									</div>
+									<div class="mb-1">
+										<label class="form-label" for="sign-in-password">Password (required)</label>
+										<div class="input-group">
+											<input
+												class="form-control"
+												id="sign-in-password"
+												name="password"
+												type="password"
+												autocomplete="current-password"
+												required
+												data-sign-in-password
+											/><button
+												class="btn btn-body"
+												type="button"
+												data-bs-toggle="button"
+												aria-pressed="false"
+												aria-label="Show password"
+												title="Show password"
+												aria-controls="sign-in-password"
+												data-sign-in-reveal
+												disabled
+											>
+												<svg
+													xmlns="http://www.w3.org/2000/svg"
+													width="16"
+													height="16"
+													fill="currentColor"
+													class="bi"
+													viewBox="0 0 16 16"
+													aria-hidden="true"
+													data-sign-in-eye
+												>
+													<path
+														d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"
+													/>
+													<path
+														d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"
+													/></svg
+												><svg
+													xmlns="http://www.w3.org/2000/svg"
+													width="16"
+													height="16"
+													fill="currentColor"
+													class="bi d-none"
+													viewBox="0 0 16 16"
+													aria-hidden="true"
+													data-sign-in-conceal
+												>
+													<path
+														d="M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7 7 0 0 0-2.79.588l.77.771A6 6 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755q-.247.248-.517.486z"
+													/>
+													<path
+														d="M11.297 9.176a3.5 3.5 0 0 0-4.474-4.474l.823.823a2.5 2.5 0 0 1 2.829 2.829zm-2.943 1.299.822.822a3.5 3.5 0 0 1-4.474-4.474l.823.823a2.5 2.5 0 0 0 2.829 2.829"
+													/>
+													<path
+														d="M3.35 5.47q-.27.24-.518.487A13 13 0 0 0 1.172 8l.195.288c.335.48.83 1.12 1.465 1.755C4.121 11.332 5.881 12.5 8 12.5c.716 0 1.39-.133 2.02-.36l.77.772A7 7 0 0 1 8 13.5C3 13.5 0 8 0 8s.939-1.721 2.641-3.238l.708.709zm10.296 8.884-12-12 .708-.708 12 12z"
+													/>
+												</svg>
+											</button>
+										</div>
+										<div data-sign-in-feedback="password"></div>
+									</div>
+									<button
+										class="btn btn-sm btn-body"
 										type="button"
-										data-bs-toggle="button"
-										aria-pressed="false"
-										aria-label="Show password"
-										aria-controls="sign-in-password"
-										data-sign-in-reveal
+										data-bs-toggle="collapse"
+										data-bs-target="#sign-in-forgot"
+										aria-expanded="false"
+										aria-controls="sign-in-forgot"
+									>
+										Forgot password?
+									</button>
+									<div class="collapse" id="sign-in-forgot">
+										<p class="small pt-2 mb-0">
+											This sample has no password reset. Use the preceding sample account.
+										</p>
+									</div>
+								</div>
+								<div class="card-footer d-grid p-3">
+									<button
+										class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2"
+										type="submit"
+										data-sign-in-submit
 										disabled
 									>
-										<svg
-											xmlns="http://www.w3.org/2000/svg"
-											width="16"
-											height="16"
-											fill="currentColor"
-											class="bi"
-											viewBox="0 0 16 16"
+										<span
+											class="spinner-border spinner-border-sm"
 											aria-hidden="true"
-											data-sign-in-eye
-										>
-											<path
-												d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"
-											/>
-											<path
-												d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"
-											/></svg
-										><svg
-											xmlns="http://www.w3.org/2000/svg"
-											width="16"
-											height="16"
-											fill="currentColor"
-											class="bi d-none"
-											viewBox="0 0 16 16"
-											aria-hidden="true"
-											data-sign-in-conceal
-										>
-											<path
-												d="M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7 7 0 0 0-2.79.588l.77.771A6 6 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755q-.247.248-.517.486z"
-											/>
-											<path
-												d="M11.297 9.176a3.5 3.5 0 0 0-4.474-4.474l.823.823a2.5 2.5 0 0 1 2.829 2.829zm-2.943 1.299.822.822a3.5 3.5 0 0 1-4.474-4.474l.823.823a2.5 2.5 0 0 0 2.829 2.829"
-											/>
-											<path
-												d="M3.35 5.47q-.27.24-.518.487A13 13 0 0 0 1.172 8l.195.288c.335.48.83 1.12 1.465 1.755C4.121 11.332 5.881 12.5 8 12.5c.716 0 1.39-.133 2.02-.36l.77.772A7 7 0 0 1 8 13.5C3 13.5 0 8 0 8s.939-1.721 2.641-3.238l.708.709zm10.296 8.884-12-12 .708-.708 12 12z"
-											/>
-										</svg>
+											data-sign-in-spinner
+											hidden
+										></span
+										>Sign in
 									</button>
 								</div>
-								<div data-sign-in-feedback="password"></div>
-							</div>
-							<p class="mb-2">
-								<button
-									class="btn btn-link p-0"
-									type="button"
-									data-bs-toggle="collapse"
-									data-bs-target="#sign-in-forgot"
-									aria-expanded="false"
-									aria-controls="sign-in-forgot"
-								>
-									Forgot your password?
-								</button>
-							</p>
-							<div class="collapse" id="sign-in-forgot">
-								<p class="small mb-3">
-									This sample has no password reset. Use the preceding sample account.
-								</p>
-							</div>
-							<button
-								class="btn btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-2 mt-2"
-								type="submit"
-								data-sign-in-submit
-								disabled
+							</form>
+							<div
+								class="d-flex flex-column justify-content-center h-100 p-3"
+								data-sign-in-outcome
+								hidden
 							>
-								<span
-									class="spinner-border spinner-border-sm"
-									aria-hidden="true"
-									data-sign-in-spinner
-									hidden
-								></span
-								>Sign in
-							</button>
-						</form>
-						<div class="alert alert-danger mt-3 mb-0" role="alert" data-sign-in-refused hidden>
-							That email and password don't match an account on this page.
+								<div class="alert alert-success p-4 mb-0" data-sign-in-accepted>
+									<span class="d-block fs-3 mb-3"
+										><span data-workbench-icon="check-circle-fill"></span
+									></span>
+									<p class="mb-3" data-sign-in-welcome></p>
+									<button class="btn btn-body" type="button" data-sign-in-signout>Sign out</button>
+								</div>
+							</div>
 						</div>
 						<div
-							class="alert alert-success p-4 mb-0 position-absolute top-50 start-50 translate-middle w-100"
-							data-sign-in-accepted
-							hidden
+							class="tab-pane fade"
+							id="sign-in-create"
+							role="tabpanel"
+							aria-labelledby="sign-in-create-tab"
+							tabindex="0"
 						>
-							<span class="d-block fs-3 mb-3"
-								><span data-workbench-icon="check-circle-fill"></span
-							></span>
-							<p class="mb-3" data-sign-in-welcome></p>
-							<button class="btn btn-outline-secondary" type="button" data-sign-in-signout>
-								Sign out
-							</button>
-						</div>
-					</div>
-					<div
-						class="tab-pane fade"
-						id="sign-in-create"
-						role="tabpanel"
-						aria-labelledby="sign-in-create-tab"
-						tabindex="0"
-					>
-						<form aria-label="Create account" novalidate data-sign-in-create>
-							<div
-								class="text-break"
-								tabindex="-1"
-								role="region"
-								aria-label="Check your new account"
-								data-sign-in-create-summary
+							<form
+								class="d-flex flex-column h-100"
+								aria-label="Register"
+								novalidate
+								data-sign-in-create
 							>
-								<h2 class="alert-heading fs-6 d-flex align-items-center gap-2 d-none">
-									<span data-workbench-icon="exclamation-octagon"></span>Check your new account
-								</h2>
-							</div>
-							<div class="mb-3">
-								<label class="form-label" for="sign-in-create-name">Name (required)</label
-								><input
-									class="form-control"
-									id="sign-in-create-name"
-									name="name"
-									type="text"
-									autocomplete="name"
-									required
-								/>
-								<div data-sign-in-create-feedback="name"></div>
-							</div>
-							<div class="mb-3">
-								<label class="form-label" for="sign-in-create-email">Work email (required)</label
-								><input
-									class="form-control"
-									id="sign-in-create-email"
-									name="email"
-									type="email"
-									autocapitalize="none"
-									spellcheck="false"
-									autocomplete="email"
-									required
-								/>
-								<div data-sign-in-create-feedback="email"></div>
-							</div>
-							<div class="mb-3">
-								<label class="form-label" for="sign-in-create-password">Password (required)</label
-								><input
-									class="form-control"
-									id="sign-in-create-password"
-									name="password"
-									type="password"
-									autocomplete="new-password"
-									required
-									aria-describedby="sign-in-create-password-help"
-								/>
-								<div class="form-text" id="sign-in-create-password-help">
-									At least 12 characters.
-								</div>
-								<div data-sign-in-create-feedback="password"></div>
-							</div>
-							<div class="mb-3">
-								<label class="form-label" for="sign-in-create-confirm"
-									>Confirm password (required)</label
-								><input
-									class="form-control"
-									id="sign-in-create-confirm"
-									name="confirm"
-									type="password"
-									autocomplete="new-password"
-									required
-								/>
-								<div data-sign-in-create-feedback="confirm"></div>
-							</div>
-							<button
-								class="btn btn-primary w-100 mt-2"
-								type="submit"
-								data-sign-in-create-submit
-								disabled
-							>
-								Create
-							</button>
-						</form>
-					</div>
-					<div class="tab-pane" data-sign-in-sizer>
-						<div class="alert alert-info">
-							<p class="mb-2">
-								Sample account: <code class="text-reset">dana@harborline.test</code> with the
-								password <code class="text-reset">harbor-sample-2026</code>.
-							</p>
-							<button class="btn btn-sm btn-outline-secondary" type="button" tabindex="-1">
-								Fill
-							</button>
-						</div>
-						<div class="alert alert-danger text-break">
-							<h2 class="alert-heading fs-6 d-flex align-items-center gap-2">
-								<span data-workbench-icon="exclamation-octagon"></span>Check your sign-in
-							</h2>
-							<ul class="mb-0">
-								<li>
-									<span class="alert-link"
-										>Email: Enter an email address, like name@example.com.</span
+								<div class="card-body">
+									<div
+										class="text-break"
+										tabindex="-1"
+										role="region"
+										aria-label="Check your new account"
+										data-sign-in-create-summary
+										hidden
 									>
-								</li>
-								<li><span class="alert-link">Password: Enter a value for this field.</span></li>
-							</ul>
-						</div>
-						<div class="mb-3">
-							<span class="form-label d-block">Email (required)</span>
-							<div class="form-control">&nbsp;</div>
-							<div class="invalid-feedback d-block">
-								Enter an email address, like name@example.com.
-							</div>
-						</div>
-						<div class="mb-3">
-							<span class="form-label d-block">Password (required)</span>
-							<div class="input-group">
-								<div class="form-control">&nbsp;</div>
-								<span class="btn btn-outline-secondary"
-									><svg
-										xmlns="http://www.w3.org/2000/svg"
-										width="16"
-										height="16"
-										fill="currentColor"
-										class="bi"
-										viewBox="0 0 16 16"
-										aria-hidden="true"
-									>
-										<path
-											d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"
+										<h3 class="alert-heading fs-6 d-flex align-items-center gap-2 d-none">
+											<span data-workbench-icon="exclamation-octagon"></span>Check your new account
+										</h3>
+									</div>
+									<div class="mb-1">
+										<label class="form-label" for="sign-in-create-name">Name (required)</label
+										><input
+											class="form-control"
+											id="sign-in-create-name"
+											name="name"
+											type="text"
+											autocomplete="name"
+											required
 										/>
-										<path
-											d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"
-										/></svg
-								></span>
-							</div>
-							<div class="invalid-feedback d-block">Enter a value for this field.</div>
+										<div data-sign-in-create-feedback="name"></div>
+									</div>
+									<div class="mb-1">
+										<label class="form-label" for="sign-in-create-email"
+											>Work email (required)</label
+										><input
+											class="form-control"
+											id="sign-in-create-email"
+											name="email"
+											type="email"
+											autocapitalize="none"
+											spellcheck="false"
+											autocomplete="email"
+											required
+										/>
+										<div data-sign-in-create-feedback="email"></div>
+									</div>
+									<div class="mb-1">
+										<label class="form-label" for="sign-in-create-password"
+											>Password (required)</label
+										><input
+											class="form-control"
+											id="sign-in-create-password"
+											name="password"
+											type="password"
+											autocomplete="new-password"
+											required
+											aria-describedby="sign-in-create-password-help"
+										/>
+										<div class="form-text" id="sign-in-create-password-help">
+											At least 12 characters.
+										</div>
+										<div data-sign-in-create-feedback="password"></div>
+									</div>
+									<div>
+										<label class="form-label" for="sign-in-create-confirm"
+											>Confirm password (required)</label
+										><input
+											class="form-control"
+											id="sign-in-create-confirm"
+											name="confirm"
+											type="password"
+											autocomplete="new-password"
+											required
+										/>
+										<div data-sign-in-create-feedback="confirm"></div>
+									</div>
+								</div>
+								<div class="card-footer d-grid p-3">
+									<button class="btn btn-primary" type="submit" data-sign-in-create-submit disabled>
+										Register
+									</button>
+								</div>
+							</form>
 						</div>
-						<p class="mb-2"><span class="btn btn-link p-0">Forgot your password?</span></p>
-						<div class="btn btn-primary w-100 mt-2">Sign in</div>
+						<div class="tab-pane" data-sign-in-sizer>
+							<div class="card-body">
+								<div class="alert alert-info d-flex gap-2">
+									<span class="flex-shrink-0"
+										><span data-workbench-icon="info-circle-fill"></span
+									></span>
+									<div class="min-w-0">
+										<p class="mb-2">
+											Sample account: <code class="text-reset">dana@harborline.test</code> with the
+											password <code class="text-reset">harbor-sample-2026</code>.
+										</p>
+										<span class="btn btn-sm btn-body">Fill</span>
+									</div>
+								</div>
+								<div class="alert alert-danger text-break">
+									<h3 class="alert-heading fs-6 d-flex align-items-center gap-2">
+										<span data-workbench-icon="exclamation-octagon"></span>Check your sign-in
+									</h3>
+									<ul class="mb-0">
+										<li>
+											<span class="alert-link">Email: Enter a valid email address.</span>
+										</li>
+										<li>
+											<span class="alert-link">Password: Enter a value for this field.</span>
+										</li>
+									</ul>
+								</div>
+								<div class="mb-1">
+									<span class="form-label d-block">Email (required)</span>
+									<div class="form-control">&nbsp;</div>
+									<div class="invalid-feedback d-block min-lh-1">Enter a valid email address.</div>
+								</div>
+								<div class="mb-1">
+									<span class="form-label d-block">Password (required)</span>
+									<div class="form-control">&nbsp;</div>
+									<div class="invalid-feedback d-block min-lh-1">Enter a value for this field.</div>
+								</div>
+								<span class="btn btn-sm btn-body">Forgot password?</span>
+							</div>
+							<div class="card-footer d-grid p-3">
+								<span class="btn btn-primary">Sign in</span>
+							</div>
+						</div>
 					</div>
 				</div>
 			</div>

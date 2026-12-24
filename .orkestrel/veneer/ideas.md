@@ -693,3 +693,28 @@ Brokerage's Orchestrator filed the request, at the user's word: "We can also foc
 | 476 | Replace the default pack's three dark focus marks: the navbar toggler's ring in its own ink, and the gray halos of `btn-dark` and `btn-outline-dark`. | the `ring-shape` ruling of 2026-11-25. | deferred | They are Bootstrap's own values, which P3 keeps; One Half draws none of them. | The user rules that the default pack may leave Bootstrap's value here. | user |
 | 477 | Read the Mail unread dot on a selected row in dark. | the Orchestrator's reading of 2026-11-25, computed and not rendered. | follow-up | The dot computes 1.86:1 on the solid selected fill. Mail is a page the completion plan stops. | Mail reopens, or an application shows an unread mark on a selected row. | user |
 | 478 | Read what a phone's back gesture does from Mail's reading pane. | the Orchestrator's reading of 2026-11-25, unmeasured. | follow-up | The pane change writes no history entry, so a back gesture is expected to leave the page. Mail is a page the completion plan stops. | Mail reopens, or an application builds a list and reading pane on a phone. | user |
+
+## Prices adoption of 2026-12-24
+
+| Idea | Subject | Source | Status | Reason | Reopen when | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| 479 | Hold the Form core's `step` rule to a tolerance that grows with the value, so whole cents pass at every amount. | the `prices` unit's reading of `@orkestrel/form` 0.0.28 on 2026-12-24. | deferred | The rule compares `(value - minimum) / step` with its nearest integer at an absolute 1e-9, so with a minimum and step of 0.01 it refuses 128,911 of the 9,999,999 whole-cent amounts up to 99999.99, the first at 83886.21. | A field takes a decimal `step` over a wide range, or `@orkestrel/form` next changes its rules. | `form-state`, in `@orkestrel/form` first |
+| 480 | Let the form binding focus a field the application refuses while it holds the receipt, through the same `reveal` path. | the `prices` unit of 2026-12-24. | deferred | The binding focuses only the refusals it finds before its `submit` event, so Prices reveals, refreshes, and focuses a duplicate product name itself. | A second application refuses a field after the receipt. | `form-state`, in `@orkestrel/form` first |
+| 481 | Bring Prices' Save into view on arrival at 1280 by 800, by a shorter region or a footer that sticks. | the `prices` unit's reading of 2026-12-24. | deferred | The region holds `svh-lg-50` so no page or search moves the pager, and Save stands at 866 px. | The user or the Orchestrator finds it on a look. | `prices` |
+
+## Files adoption of 2026-12-24
+
+| Idea | Subject | Source | Status | Reason | Reopen when | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| 482 | Give the Records status a `min-lh-KEY` class in place of the `invisible` copy of its longest sentence and the `position-absolute` output over it. | the Records half of gap 6, by the `files` brief of 2026-12-24. | deferred | Records is a page the completion plan stops, so `RECORDS_TEMPLATE` in `app/browser/templates.ts` keeps both. | Records reopens. | `accounts` (with Records) |
+| 483 | Hold the Files pane bar in place at 320 px under the capacity and Reset sentences. | the `files` unit's reading of 2026-12-24. | deferred | Each sentence takes three lines at 320 px and the status reserves two, so the bar moves 21 px; `min-lh-3` holds an empty line at every wider width, and no line class takes a breakpoint. | The user or the Orchestrator finds it on a look. | `files` |
+
+## Sign in and Settings adoption of 2026-12-24
+
+| Idea | Subject | Source | Status | Reason | Reopen when | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| 484 | Reserve each feedback line of the Accounts editor with `reserve: true`. | the Accounts half of gap 5, by the `access` brief of 2026-12-24. | deferred | Accounts is a page the completion plan stops, so the editor's `createVeneerForm` call in `app/browser/Accounts.ts` passes no `reserve` and a blur's feedback grows the dialog. | Accounts reopens. | `accounts` (with Records) |
+| 485 | Reserve each feedback line of the Launch contact dialog with `reserve: true`. | the Launch half of gap 5, by the `access` brief of 2026-12-24. | deferred | Launch is a page the completion plan stops, so the `createVeneerForm` call in `app/browser/Launch.ts` passes no `reserve` and a blur's feedback grows the dialog. | Launch reopens. | `launch` |
+| 486 | Draw Mail's sender initials with the `avatar` class. | the Mail part of gap 70, by the `access` brief of 2026-12-24. | deferred | Mail is a page the completion plan stops, so `app/browser/Mail.ts` keeps a `rounded-circle` span with `p-2`, whose initials decide its size. | Mail reopens. | `mail` |
+| 487 | Draw Article's byline initials with the `avatar` class. | the Article part of gap 70, by the `access` brief of 2026-12-24. | deferred | No unit of the completion plan owns Article, so `app/browser/pages/article.html` keeps a `rounded-circle` span with `p-3`, whose initials decide its size. | A unit next edits Article. | `article` |
+| 488 | Draw Launch's testimonial initials with the `avatar` class. | the Launch part of gap 70, by the `access` brief of 2026-12-24. | deferred | Launch is a page the completion plan stops, so `app/browser/pages/launch.html` keeps three `rounded-circle` spans with `p-3`, whose initials decide their size. | Launch reopens. | `launch` |

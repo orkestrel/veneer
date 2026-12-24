@@ -3348,7 +3348,7 @@ export interface VeneerModeChange {
 export interface VeneerModeInterface extends ComponentInterface {
 	/** Returns the choice in force. */
 	readonly choice: VeneerModeChoice
-	/** Returns the mode the choice resolves to, which the host carries in `data-bs-theme`. */
+	/** Returns the mode the choice resolves to, which the host carries in `data-bs-theme` outside a print. */
 	readonly mode: BootstrapMode
 	/** Takes a choice and paints the mode it resolves to; returns true if the choice changed. */
 	choose(choice: VeneerModeChoice): boolean
@@ -3360,10 +3360,12 @@ export interface VeneerModeEventMap {
 	readonly change: ComponentEvent<VeneerModeChange>
 }
 
-/** Configures the first choice and the initial hooks. */
+/** Configures the first choice, the print mode, and the initial hooks. */
 export interface VeneerModeOptions {
 	/** Sets the first choice. Default: `system`. */
 	readonly choice?: VeneerModeChoice
+	/** Names the mode the host carries while the page prints. Default: none, which leaves a printing page as it is. */
+	readonly print?: BootstrapMode
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<VeneerModeEventMap>
 }

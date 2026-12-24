@@ -1,25 +1,343 @@
-import { requireValue } from '@orkestrel/test'
+import { createRecorder, requireValue } from '@orkestrel/test'
 import {
 	CANVAS_COLOR,
 	matchesColor,
+	pressKeys,
 	readBackdrop,
+	readClasses,
+	readName,
 	readPerception,
 	readStates,
+	readStyle,
 	readToken,
 } from '@orkestrel/test/browser'
+import { createVeneerIntake } from '@src/browser'
+import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
+import { collectNames } from '../../../app/browser/helpers.js'
+import { ICONS } from '../../../app/browser/templates.js'
 import {
 	buildShowcase,
 	dispatchFilesDrop,
 	dispatchIntakeSelection,
+	enterExample,
+	readLabelFindings,
 	resetShowcase,
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
+const NOTE = new File(['notes'], 'planning.txt', { type: 'text/plain' })
+const REFUSED = new File(['0'], 'first.exe', { type: 'application/octet-stream' })
+// The registry's classes, and the tokens each icon's own markup carries.
+const ADMITTED: ReadonlySet<string> = new Set([
+	...collectNames(CLASS_NAMES),
+	...Object.values(ICONS).flatMap((markup) => {
+		const template = document.createElement('template')
+		template.innerHTML = markup
+		return [...readClasses(template.content)]
+	}),
+])
 
 describe('Files', () => {
 	afterEach(() => resetShowcase(VIEWPORT))
+
+	it.each([390, 1280])(
+		'keeps the content after the Files status in place through every sentence it reads, with no sizer, at %i px',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterExample('Files')
+			const status = page.getByRole('status', { name: 'Files status', exact: true }).element()
+			const input = requireValue(document.querySelector<HTMLInputElement>('#files-input'))
+			const intake = requireValue(input.closest<HTMLElement>('[data-vn-intake]'))
+			const panes = page.getByRole('group', { name: 'List pane', exact: true }).element()
+			const heights: number[] = []
+			for (const [count, file, sentence] of [
+				[0, NOTE, 'No files added.'],
+				[1, NOTE, '1 file added. 1 held on this page.'],
+				[1, REFUSED, 'No files added. first.exe must be PDF, PNG, JPEG, or plain text.'],
+				[4, NOTE, '4 files added. 5 held on this page.'],
+				[5, NOTE, '5 files added. 10 held on this page.'],
+				[
+					1,
+					NOTE,
+					'No files added. Hold up to 10 files on this page. Remove files or Reset to make room.',
+				],
+			] as const) {
+				dispatchIntakeSelection(
+					input,
+					Array.from({ length: count }, () => file),
+				)
+				expect(status.textContent).toBe(sentence)
+				heights.push(panes.getBoundingClientRect().top - intake.getBoundingClientRect().top)
+			}
+			await page.getByRole('button', { name: 'Reset', exact: true }).click()
+			expect(status.textContent).toBe(
+				'Choose Confirm reset to remove every held file and restore the list size.',
+			)
+			heights.push(panes.getBoundingClientRect().top - intake.getBoundingClientRect().top)
+			await pressKeys('{Escape}')
+			expect(status.textContent).toBe('10 files held on this page.')
+			heights.push(panes.getBoundingClientRect().top - intake.getBoundingClientRect().top)
+			expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(0.5)
+			expect(intake.querySelectorAll('.invisible')).toHaveLength(0)
+		},
+		30_000,
+	)
+
+	it('draws one dashed drop boundary at rest, around the Add files help and input, and marks the whole window until a drag leaves', async () => {
+		await buildShowcase()
+		await enterExample('Files')
+		const intake = requireValue(document.querySelector<HTMLElement>('#files [data-vn-intake]'))
+		const zone = requireValue(intake.querySelector<HTMLElement>('.card-header .drop-zone'))
+		expect(['rounded-3', 'p-3'].every((name) => zone.classList.contains(name))).toBe(true)
+		expect(readStyle(zone, 'outline-width')).toBe('2px')
+		expect(
+			[intake, ...intake.querySelectorAll('*')].filter(
+				(element) => readStyle(element, 'outline-style') === 'dashed',
+			),
+		).toStrictEqual([zone])
+		expect(
+			['#files-help', '#files-input', 'label', '[data-files-strip]'].map(
+				(selector) => zone.querySelector(selector) !== null,
+			),
+		).toStrictEqual([true, true, false, false])
+		const [label, strip] = ['label', '[data-files-strip]'].map((selector) =>
+			requireValue(intake.querySelector(selector)).getBoundingClientRect(),
+		)
+		const box = zone.getBoundingClientRect()
+		expect(requireValue(label).bottom).toBeLessThanOrEqual(box.top)
+		expect(requireValue(strip).top).toBeGreaterThanOrEqual(box.bottom)
+		const rest = readStyle(intake, 'background-color')
+		const transfer = new DataTransfer()
+		transfer.items.add(NOTE)
+		intake.dispatchEvent(
+			new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: transfer }),
+		)
+		expect(intake.hasAttribute('data-vn-over')).toBe(true)
+		expect(readStyle(intake, 'outline-style')).toBe('dashed')
+		expect(readStyle(intake, 'background-color')).not.toBe(rest)
+		intake.dispatchEvent(
+			new DragEvent('dragleave', { bubbles: true, cancelable: true, dataTransfer: transfer }),
+		)
+		expect(readStyle(intake, 'outline-style')).not.toBe('dashed')
+		expect(readStyle(intake, 'background-color')).toBe(rest)
+	})
+
+	it('states its size and count limits in the markup of the window, which alone refuse a sixth file and a byte over 5 MiB', async () => {
+		await buildShowcase()
+		await enterExample('Files')
+		const intake = requireValue(document.querySelector<HTMLElement>('#files [data-vn-intake]'))
+		expect([
+			intake.getAttribute('data-vn-size'),
+			intake.getAttribute('data-vn-count'),
+		]).toStrictEqual(['5242880', '5'])
+		const six = Array.from({ length: 6 }, () => NOTE)
+		const large = new File([new Uint8Array(5_242_881)], 'large.txt', { type: 'text/plain' })
+		const input = requireValue(intake.querySelector('input'))
+		dispatchIntakeSelection(input, six)
+		expect(readPerception('Files status')).toBe('No files added. Choose up to 5 files per batch.')
+		dispatchIntakeSelection(input, [large])
+		expect(readPerception('Files status')).toBe('No files added. large.txt exceeds 5 MiB.')
+		// The window's markup, borrowed by an intake that names no limit, refuses the same batches.
+		const copy = intake.cloneNode(true)
+		if (!(copy instanceof HTMLElement)) throw new Error('A cloned element is an element')
+		intake.after(copy)
+		const refusals = createRecorder<[readonly string[]]>()
+		const accepted = createRecorder<[number]>()
+		const borrowed = requireValue(copy.querySelector('input'))
+		const alone = createVeneerIntake(copy, borrowed, {
+			on: {
+				refuse: (event) => refusals.handler(event.detail.issues.map((issue) => issue.reason)),
+				accept: (event) => accepted.handler(event.detail.files.length),
+			},
+		})
+		try {
+			for (const batch of [six, [large], six.slice(1)]) dispatchIntakeSelection(borrowed, batch)
+			expect(refusals.calls).toStrictEqual([[['count']], [['size']]])
+			expect(accepted.calls).toStrictEqual([[5]])
+		} finally {
+			alone.destroy()
+			copy.remove()
+		}
+	})
+
+	it.each([
+		[320, 2],
+		[390, 2],
+		[1280, 4],
+	])(
+		'lays the four pane controls out as one group in equal columns at %i px, %i to a row',
+		async (width, columns) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterExample('Files')
+			const buttons = Array.from(
+				page
+					.getByRole('group', { name: 'List pane', exact: true })
+					.element()
+					.querySelectorAll<HTMLElement>('button'),
+			)
+			expect(buttons.map((button) => readName(button))).toStrictEqual([
+				'Hide',
+				'Reset',
+				'Smaller',
+				'Larger',
+			])
+			const boxes = buttons.map((button) => button.getBoundingClientRect())
+			expect(new Set(boxes.map((box) => Math.round(box.width))).size).toBe(1)
+			expect(new Set(boxes.map((box) => Math.round(box.left))).size).toBe(columns)
+			expect(new Set(boxes.map((box) => Math.round(box.top))).size).toBe(4 / columns)
+			expect(
+				buttons.map((button) =>
+					['btn', 'btn-sm', 'btn-body'].every((name) => button.classList.contains(name)),
+				),
+			).toStrictEqual([true, true, true, true])
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
+		},
+	)
+
+	it('reads each status in a tint, a glyph, and words, and turns the armed Reset red', async () => {
+		await buildShowcase()
+		await enterExample('Files')
+		const strip = requireValue(document.querySelector<HTMLElement>('[data-files-strip]'))
+		const input = requireValue(document.querySelector<HTMLInputElement>('#files-input'))
+		const reset = page.getByRole('button', { name: 'Reset', exact: true })
+		const glyphs = Array.from(strip.querySelectorAll<HTMLElement>('[data-files-tone]'))
+		const tints = /\b(?:bg|text)-\w+-(?:subtle|emphasis)\b/gu
+		expect(glyphs).toHaveLength(4)
+		expect(glyphs.every((glyph) => glyph.getAttribute('aria-hidden') === 'true')).toBe(true)
+		for (const [batch, tone] of [
+			[[], 'secondary'],
+			[[NOTE], 'success'],
+			[[REFUSED], 'danger'],
+		] as const) {
+			dispatchIntakeSelection(input, batch)
+			expect(
+				glyphs.filter((glyph) => glyph.checkVisibility()).map((glyph) => glyph.dataset.filesTone),
+			).toStrictEqual([tone])
+			expect(strip.className.match(tints)?.sort()).toStrictEqual([
+				`bg-${tone}-subtle`,
+				`text-${tone}-emphasis`,
+			])
+		}
+		await reset.click()
+		const confirm = page.getByRole('button', { name: 'Confirm reset', exact: true })
+		expect(strip.className.match(tints)?.sort()).toStrictEqual([
+			'bg-warning-subtle',
+			'text-warning-emphasis',
+		])
+		expect([...confirm.element().classList]).toContain('btn-danger')
+		expect([...confirm.element().classList]).not.toContain('btn-body')
+		await pressKeys('{Escape}')
+		expect(strip.className.match(tints)?.sort()).toStrictEqual([
+			'bg-secondary-subtle',
+			'text-secondary-emphasis',
+		])
+		expect([...reset.element().classList]).toContain('btn-body')
+		expect([...reset.element().classList]).not.toContain('btn-danger')
+		await reset.click()
+		await confirm.click()
+		expect(readPerception('Files status')).toBe('Files reset. No files added.')
+		expect(strip.className.match(tints)?.sort()).toStrictEqual([
+			'bg-success-subtle',
+			'text-success-emphasis',
+		])
+		expect([...reset.element().classList]).toContain('btn-body')
+	})
+
+	it('sets the window as one card on the body surface, under one structural label a section, with monospace figures where they stand alone', async () => {
+		await buildShowcase()
+		await enterExample('Files')
+		const stage = requireValue(document.querySelector('#files'))
+		const intake = requireValue(stage.querySelector('[data-vn-intake]'))
+		expect(['card', 'shadow-sm'].every((name) => intake.classList.contains(name))).toBe(true)
+		expect(intake.querySelectorAll('.card')).toHaveLength(0)
+		expect(intake.parentElement?.closest('.card') ?? null).toBeNull()
+		const labels = Array.from(intake.querySelectorAll('label, h2'))
+		expect(labels.map((label) => label.textContent)).toStrictEqual([
+			'Add files',
+			'Your files',
+			'File details',
+		])
+		expect(
+			labels.filter(
+				(label) =>
+					!label.matches('.small.text-uppercase.fw-semibold.font-monospace.text-body-secondary'),
+			),
+		).toStrictEqual([])
+		const input = page.getByLabelText('Add files', { exact: true }).element()
+		if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
+		expect(readName(input)).toBe('Add files')
+		expect(readPerception('File list')).toContain('Choose files, or drop them on this window.')
+		dispatchIntakeSelection(input, [NOTE])
+		const figures = Array.from(intake.querySelectorAll<HTMLElement>('.font-monospace'))
+			.filter((element) => !element.matches('.text-uppercase'))
+			.map((element) => element.textContent)
+		expect(figures).toEqual(expect.arrayContaining(['5 bytes · file-1', '5 bytes', 'text/plain']))
+		// A figure inside a sentence, and the count pill, keep the body face.
+		const face = readStyle(document.body, 'font-family')
+		const count = requireValue(intake.querySelector('[data-files-count]'))
+		const sentences = ['#files-help', 'output'].flatMap((selector) => {
+			const sentence = requireValue(intake.querySelector(selector))
+			return [sentence, ...sentence.querySelectorAll('*')]
+		})
+		expect(
+			[count, ...sentences].filter((element) => readStyle(element, 'font-family') !== face),
+		).toStrictEqual([])
+		expect([...count.classList].sort()).toStrictEqual([
+			'badge',
+			'bg-secondary-subtle',
+			'border',
+			'border-secondary-subtle',
+			'rounded-pill',
+			'text-secondary-emphasis',
+		])
+	})
+
+	it('carries only registry and icon class tokens, short command labels, and no style attribute but the size its splitter writes, through every state', async () => {
+		await buildShowcase()
+		await enterExample('Files')
+		const stage = requireValue(document.querySelector<HTMLElement>('#files'))
+		const input = requireValue(stage.querySelector<HTMLInputElement>('#files-input'))
+		const tokens = new Set(readClasses(stage))
+		for (const batch of [[NOTE, NOTE], [REFUSED], [REFUSED, REFUSED]]) {
+			dispatchIntakeSelection(input, batch)
+			for (const token of readClasses(stage)) tokens.add(token)
+		}
+		expect(tokens.has('bg-danger-subtle')).toBe(true)
+		expect(tokens.has('btn-outline-light')).toBe(true)
+		expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
+		const splitter = requireValue(stage.querySelector<HTMLElement>('[data-vn-splitter]'))
+		expect(Array.from(stage.querySelectorAll('[style]'))).toStrictEqual([splitter])
+		expect([...splitter.style]).toStrictEqual(['--vn-splitter-size'])
+		const reset = requireValue(stage.querySelector<HTMLButtonElement>('[data-files-reset]'))
+		const collapse = requireValue(stage.querySelector<HTMLButtonElement>('[data-files-collapse]'))
+		const labels = new Set(readLabelFindings(stage))
+		collapse.click()
+		for (const finding of readLabelFindings(stage)) labels.add(finding)
+		collapse.click()
+		reset.click()
+		expect(reset.hasAttribute('data-vn-armed')).toBe(true)
+		for (const finding of readLabelFindings(stage)) labels.add(finding)
+		// Each held file's selector is a list row, whose name and facts are content and no command.
+		expect([...labels]).toStrictEqual([
+			'files: planning.txtText · 5 bytes · file-1',
+			'files: planning.txtText · 5 bytes · file-2',
+		])
+		reset.click()
+		expect(stage.querySelectorAll('[data-files-entry]')).toHaveLength(0)
+		expect(readLabelFindings(stage)).toStrictEqual([])
+		// Control: a planted class outside the registry and a planted style attribute are both read.
+		const planted = stage.appendChild(document.createElement('span'))
+		planted.className = 'veneer-planted'
+		planted.setAttribute('style', 'color: red')
+		expect([...readClasses(stage)].filter((token) => !ADMITTED.has(token))).toStrictEqual([
+			'veneer-planted',
+		])
+		expect(stage.querySelectorAll('[style]')).toHaveLength(2)
+	})
 
 	it.each([390])(
 		'keeps Files pane scrolling unnested and centres its empty block at %i px',
@@ -158,7 +476,8 @@ describe('Files', () => {
 			.getByRole('button', { name: `Remove ${file.name}, file-1`, exact: true })
 			.element()
 		expect(remove.textContent).toBe('')
-		expect(remove.firstElementChild?.classList.contains('bi-x-lg')).toBe(true)
+		expect(remove.getAttribute('title')).toBe(`Remove ${file.name}, file-1`)
+		expect(remove.firstElementChild?.classList.contains('bi-trash')).toBe(true)
 		expect(getComputedStyle(remove).textDecorationLine).toBe('none')
 		expect(remove.classList.contains('btn-outline-light')).toBe(true)
 		await page.getByRole('button', { name: `Select ${file.name}, file-2`, exact: true }).click()
@@ -167,9 +486,9 @@ describe('Files', () => {
 		expect(readStates(first)).toContain('pressed=false')
 		expect(first.parentElement?.classList.contains('active')).toBe(false)
 		expect(second.parentElement?.classList.contains('active')).toBe(true)
-		// The Remove control follows its row: danger at rest, light on the selected row's solid fill.
+		// The Remove control follows its row: neutral at rest, light on the selected row's solid fill.
 		expect([
-			remove.classList.contains('btn-outline-danger'),
+			remove.classList.contains('btn-body'),
 			remove.classList.contains('btn-outline-light'),
 		]).toEqual([true, false])
 		await page.getByRole('button', { name: `Remove ${file.name}, file-1`, exact: true }).click()
@@ -186,7 +505,7 @@ describe('Files', () => {
 		dispatchIntakeSelection(input, [file])
 		expect(readPerception('Files status')).toBe('1 file added. 1 held on this page.')
 		await page.getByRole('button', { name: 'Reset', exact: true }).click()
-		await page.getByRole('button', { name: 'Confirm', exact: true }).click()
+		await page.getByRole('button', { name: 'Confirm reset', exact: true }).click()
 		expect(document.activeElement).toBe(input)
 		expect(readPerception('Files status')).toBe('Files reset. No files added.')
 	})

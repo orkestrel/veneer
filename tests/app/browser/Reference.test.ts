@@ -30,11 +30,13 @@ import {
 	BODY_BACKGROUNDS,
 	COMPONENT_WAIT,
 	PACK_BACKGROUNDS,
+	THEME_LABELS,
 	applyPack,
 	applyTheme,
 	buildShowcase,
 	clickContents,
 	destroyShowcase,
+	dispatchIntakeSelection,
 	enterShowcaseRegion,
 	readDisabledContrast,
 	readMarkContrast,
@@ -42,6 +44,7 @@ import {
 	readSelectorText,
 	readTheme,
 	resolveSpecimen,
+	waitForPaint,
 } from '../../setupBrowser.js'
 
 describe('Customize', () => {
@@ -107,8 +110,8 @@ describe('Customize', () => {
 
 	it('reads the color mode of the page and of each frame, and rereads the page after a mode change', async () => {
 		await buildShowcase()
-		await enterShowcaseRegion('Color modes')
 		const theme = readTheme()
+		await enterShowcaseRegion('Color modes')
 		const other = theme === 'light' ? 'dark' : 'light'
 		const root = '#color-modes-page [data-workbench-read="--bs-body-bg"]'
 		expect(matchesColor(readSelectorText(root), BODY_BACKGROUNDS[theme])).toBe(true)
@@ -135,7 +138,10 @@ describe('Customize', () => {
 				),
 			),
 		).toStrictEqual([true, true, true, true])
-		await applyTheme(other)
+		// The Chosen mode specimen shows Light and Dark too, so the header scopes the button.
+		const header = page.getByRole('banner')
+		await header.getByRole('button', { name: THEME_LABELS[other], exact: true }).click()
+		await waitForPaint()
 		expect(matchesColor(readSelectorText(root), BODY_BACKGROUNDS[other])).toBe(true)
 		// A subtree keeps its own mode whatever the page's.
 		expect(
@@ -158,16 +164,16 @@ describe('Customize', () => {
 		})
 		try {
 			await buildShowcase()
+			const theme = readTheme()
 			await enterShowcaseRegion('Color modes')
 			const host = requireValue(document.querySelector<HTMLElement>('#color-modes-choice'))
-			const theme = readTheme()
 			expect([host.dataset.bsTheme, host.querySelector('output')?.value]).toStrictEqual([
 				'dark',
 				'Choice: system. Mode: dark.',
 			])
 			const pressed: unknown[] = []
-			for (const name of ['Use light', 'Use dark', 'Use system']) {
-				await clickAccessible('button', name)
+			for (const name of ['Light', 'Dark', 'System']) {
+				await page.elementLocator(host).getByRole('button', { name, exact: true }).click()
 				pressed.push([
 					host.dataset.bsTheme,
 					matchesColor(getComputedStyle(host).backgroundColor, BODY_BACKGROUNDS.dark),
@@ -178,11 +184,11 @@ describe('Customize', () => {
 				])
 			}
 			expect(pressed).toStrictEqual([
-				['light', false, 'Choice: light. Mode: light.', ['Use light']],
-				['dark', true, 'Choice: dark. Mode: dark.', ['Use dark']],
-				['dark', true, 'Choice: system. Mode: dark.', ['Use system']],
+				['light', false, 'Choice: light. Mode: light.', ['Light']],
+				['dark', true, 'Choice: dark. Mode: dark.', ['Dark']],
+				['dark', true, 'Choice: system. Mode: dark.', ['System']],
 			])
-			expect(readTheme()).toBe(theme)
+			expect(document.documentElement.getAttribute('data-bs-theme')).toBe(theme)
 			destroyShowcase()
 			expect(host.hasAttribute('data-bs-theme')).toBe(false)
 		} finally {
@@ -367,6 +373,37 @@ describe('Reference', () => {
 		}
 	})
 
+	it('refuses a File drop file over the size its own host states, and holds a host that states none to no limit', () => {
+		const root = mount(createShell(document, 'light'))
+		const [area, form] = ['file-drop-input', 'file-drop-attach-input'].map((id) =>
+			requireValue(root.querySelector<HTMLElement>(`[data-vn-intake="${id}"]`)),
+		)
+		const hosts = [requireValue(area), requireValue(form)]
+		expect(
+			hosts.map((host) => [host.getAttribute('data-vn-size'), host.getAttribute('data-vn-count')]),
+		).toStrictEqual([
+			['5242880', '5'],
+			['5242880', '5'],
+		])
+		// The form's host loses its size before the scope boots, so a limit the plugin carried would
+		// still refuse its file.
+		requireValue(form).removeAttribute('data-vn-size')
+		const reference = new Reference(root)
+		try {
+			const large = new File([new Uint8Array(5_242_881)], 'large.txt', { type: 'text/plain' })
+			for (const host of hosts)
+				dispatchIntakeSelection(requireValue(host.querySelector('input')), [large])
+			expect(root.querySelector('#file-drop-refused')?.textContent).toBe('large.txt exceeds 5 MiB.')
+			expect(root.querySelector('#file-drop-accepted')?.textContent).toBe('None yet')
+			expect(requireValue(form).closest('form')?.querySelector('output')?.value).toBe(
+				'1 file attached.',
+			)
+		} finally {
+			reference.destroy()
+			root.remove()
+		}
+	})
+
 	it('uses the same reference lifetime for a test mount and production departure', async () => {
 		await buildShowcase()
 		const time = createVeneerTime(
@@ -460,7 +497,7 @@ describe('getting started sections', () => {
 		const log = requireValue(document.getElementById('events-entries'))
 		const dialog = requireValue(document.getElementById('events-modal'))
 		await clickAccessible('switch', 'Cancel show events')
-		await clickAccessible('button', 'Open dialog')
+		await clickAccessible('button', 'Dialog')
 		await waitForCondition(
 			'the canceled show is logged',
 			() => log.textContent.includes('show.bs.modal canceled'),
@@ -472,7 +509,7 @@ describe('getting started sections', () => {
 		])
 		// Control: with the switch off, the same press opens the dialog and logs an uncanceled show.
 		await clickAccessible('switch', 'Cancel show events')
-		await clickAccessible('button', 'Open dialog')
+		await clickAccessible('button', 'Dialog')
 		await waitForCondition(
 			'the dialog opens',
 			() => log.lastElementChild?.textContent === 'shown.bs.modal',
@@ -488,7 +525,7 @@ describe('getting started sections', () => {
 			'show.bs.modal canceled',
 			'show.bs.modal',
 		])
-		await clickAccessible('button', 'Clear log')
+		await clickAccessible('button', 'Clear')
 		expect(log.childElementCount).toBe(0)
 		const region = page.getByRole('log', { name: 'Event log', exact: true }).element()
 		expect(region instanceof HTMLElement ? region.innerText.trim() : '').toBe('No events yet.')
@@ -560,10 +597,7 @@ describe('Wave 1 specimens', () => {
 		await enterShowcaseRegion('Button states')
 		const section = requireValue(document.getElementById('button-states'))
 		const buttons = Array.from(section.querySelectorAll('button[aria-disabled="true"]'))
-		expect(buttons.map((button) => button.textContent.trim())).toEqual([
-			'Save route',
-			'Export route',
-		])
+		expect(buttons.map((button) => button.textContent.trim())).toEqual(['Save', 'Export'])
 		// The twin is the same figure outside the shell, where no `contrast-disabled` scope reaches it.
 		const fixture = render('<div></div>')
 		try {

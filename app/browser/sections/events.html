@@ -9,7 +9,7 @@
 						data-bs-toggle="modal"
 						data-bs-target="#events-modal"
 					>
-						Open dialog
+						Dialog
 					</button>
 					<div class="dropdown">
 						<button
@@ -19,11 +19,11 @@
 							data-bs-toggle="dropdown"
 							aria-expanded="false"
 						>
-							Shipment menu
+							Menu
 						</button>
 						<ul class="dropdown-menu">
-							<li><button class="dropdown-item" type="button">Hold shipment</button></li>
-							<li><button class="dropdown-item" type="button">Release shipment</button></li>
+							<li><button class="dropdown-item" type="button">Hold</button></li>
+							<li><button class="dropdown-item" type="button">Release</button></li>
 						</ul>
 					</div>
 				</div>
@@ -87,7 +87,7 @@
 						<label class="form-check-label" for="events-cancel">Cancel show events</label>
 					</div>
 					<button type="button" class="btn btn-sm btn-outline-secondary" data-events-clear>
-						Clear log
+						Clear
 					</button>
 				</div>
 				<p id="events-cancel-help" class="small text-body-secondary mb-0">
@@ -147,7 +147,7 @@
 						data-bs-toggle="modal"
 						data-bs-target="#events-locked"
 					>
-						Open locked dialog
+						Open
 					</button>
 					<output
 						class="small text-body-secondary"
@@ -188,9 +188,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="events-refused-title" class="d-block fw-semibold">Refused close</span>
 				<span class="d-block text-body-secondary"
-					>A static backdrop and a refused Escape dispatch <code>hidePrevented.bs.modal</code> in
-					place of a close, and the dialog takes <code>modal-static</code> while it bounces. A
-					handler that calls preventDefault on that event skips the bounce.</span
+					>Open shows a locked dialog. Its static backdrop and a refused Escape dispatch
+					<code>hidePrevented.bs.modal</code> in place of a close, and the dialog takes
+					<code>modal-static</code> while it bounces. A handler that calls preventDefault on that
+					event skips the bounce.</span
 				>
 			</figcaption>
 		</figure>
@@ -217,7 +218,7 @@
 				<span class="d-block text-body-secondary"
 					>Each key of the <code>on</code> option is a hook name from the event table. The factory
 					binds each hook to its event and unbinds it on destroy. This code writes the status beside
-					Open locked dialog.</span
+					Open in Refused close.</span
 				>
 			</figcaption>
 		</figure>

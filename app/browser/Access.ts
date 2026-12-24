@@ -1,6 +1,6 @@
 import type { FieldValue, FormSchema, FormSubmission, FormValues } from '@orkestrel/form'
 import type { VeneerFormInterface } from '@src/browser'
-import type { AccessAccount } from './types.js'
+import type { AccessAccount, StatusTone } from './types.js'
 import { Form } from '@orkestrel/form'
 import {
 	BOOTSTRAP_BUTTON_EVENTS,
@@ -15,9 +15,11 @@ import { ACCESS_ACCOUNT, ACCESS_PARAMETERS } from './constants.js'
  * Checks the Sign in page's sample account and the accounts created on it with Web Crypto.
  *
  * @remarks
- * Two form documents back the Sign in and Create account forms. A sign-in derives the entered
- * password with the pinned PBKDF2 parameters and compares it with the stored digest in constant
- * time while the form is busy. A created account joins a directory that lasts for the page
+ * Two form documents back the Sign in and Register forms. Each field reserves its feedback
+ * line, and a form's summary waits for a refused submission, so leaving a field moves nothing. The
+ * status always holds a sentence, which reads in a tint, a glyph, and words. A sign-in derives the
+ * entered password with the pinned PBKDF2 parameters and compares it with the stored digest in
+ * constant time while the form is busy. A created account joins a directory that lasts for the page
  * session. Leaving the page while a check runs discards its result, and no password is written to
  * a URL, storage, the console, or the status sentence.
  *
@@ -39,8 +41,12 @@ export class Access {
 	readonly #register: HTMLButtonElement
 	readonly #spinner: HTMLElement
 	readonly #status: HTMLOutputElement
+	readonly #strip: HTMLElement
 	readonly #refused: HTMLElement
+	readonly #outcome: HTMLElement
 	readonly #accepted: HTMLElement
+	// Holds each form whose last submission was refused, until its summary has nothing left to list.
+	readonly #listing = new Set<HTMLFormElement>()
 	readonly #lifetime = new AbortController()
 	readonly #observer: MutationObserver
 	readonly #directory = new Map<string, AccessAccount>()
@@ -69,7 +75,9 @@ export class Access {
 		const register = stage.querySelector('[data-sign-in-create-submit]')
 		const spinner = stage.querySelector('[data-sign-in-spinner]')
 		const status = stage.querySelector('[data-sign-in-status]')
+		const strip = stage.querySelector('[data-sign-in-strip]')
 		const refused = stage.querySelector('[data-sign-in-refused]')
+		const outcome = stage.querySelector('[data-sign-in-outcome]')
 		const accepted = stage.querySelector('[data-sign-in-accepted]')
 		if (
 			!(entry instanceof HTMLFormElement) ||
@@ -81,7 +89,9 @@ export class Access {
 			!(register instanceof HTMLButtonElement) ||
 			!(spinner instanceof HTMLElement) ||
 			!(status instanceof HTMLOutputElement) ||
+			!(strip instanceof HTMLElement) ||
 			!(refused instanceof HTMLElement) ||
+			!(outcome instanceof HTMLElement) ||
 			!(accepted instanceof HTMLElement)
 		)
 			throw new Error('Sign in fragment is incomplete')
@@ -94,7 +104,9 @@ export class Access {
 		this.#register = register
 		this.#spinner = spinner
 		this.#status = status
+		this.#strip = strip
 		this.#refused = refused
+		this.#outcome = outcome
 		this.#accepted = accepted
 		this.#directory.set(ACCESS_ACCOUNT.email, ACCESS_ACCOUNT)
 		const signal = this.#lifetime.signal
@@ -137,6 +149,8 @@ export class Access {
 			{ signal },
 		)
 		sample.addEventListener('click', () => this.fill(), { signal })
+		// The binding settles a submission on the form itself, so this ancestor reads the outcome.
+		stage.addEventListener('submit', (event) => this.#refuse(event), { signal })
 		this.#signIn = this.#compose('sign-in')
 		this.#create = this.#compose('create')
 		reveal.disabled = false
@@ -215,14 +229,6 @@ export class Access {
 
 	#layout(media: MediaQueryList): void {
 		this.#stage.querySelector('[data-sign-in-content]')?.classList.toggle('level', media.matches)
-		const sizer = this.#stage.querySelector('[data-sign-in-status-size]')
-		sizer?.classList.toggle('d-block', media.matches)
-		sizer?.classList.toggle('d-none', !media.matches)
-		this.#status.classList.toggle('position-absolute', media.matches)
-		this.#accepted.classList.toggle('position-absolute', media.matches)
-		this.#accepted.classList.toggle('top-50', media.matches)
-		this.#accepted.classList.toggle('start-50', media.matches)
-		this.#accepted.classList.toggle('translate-middle', media.matches)
 	}
 
 	#schema(kind: 'sign-in' | 'create'): FormSchema {
@@ -248,7 +254,7 @@ export class Access {
 				],
 			}
 		return {
-			label: 'Create account',
+			label: 'Register',
 			fields: [
 				{
 					control: 'text',
@@ -287,7 +293,7 @@ export class Access {
 						custom: (value, values) =>
 							value === undefined || value === values.password
 								? true
-								: 'Enter the same password in both fields.',
+								: 'Enter the same password again.',
 					},
 				},
 			],
@@ -302,7 +308,7 @@ export class Access {
 			values,
 			messages: {
 				required: 'Enter a value for this field.',
-				email: 'Enter an email address, like name@example.com.',
+				email: 'Enter a valid email address.',
 				minimum: 'Use at least {limit} characters.',
 				maximum: 'Use at most {limit} characters.',
 			},
@@ -318,17 +324,13 @@ export class Access {
 		try {
 			return createVeneerForm(element, document, {
 				guard: false,
+				reserve: true,
 				binding: {
 					defer: true,
 					feedback,
 					...(summary === null ? {} : { summary }),
 					on: {
-						render: () => {
-							if (kind === 'sign-in' && summary !== null)
-								summary.hidden = !Array.from(summary.querySelectorAll('[data-form-summary]')).some(
-									(list) => list.childElementCount > 0,
-								)
-						},
+						render: () => this.#summarize(element),
 						submit: (receipt) =>
 							void (kind === 'sign-in' ? this.#check(receipt) : this.#enroll(receipt)),
 					},
@@ -340,6 +342,28 @@ export class Access {
 		}
 	}
 
+	// Marks a refused submission's form, so its summary lists what the submission refused.
+	#refuse(event: SubmitEvent): void {
+		const form = event.target
+		if (!(form instanceof HTMLFormElement)) return
+		const adapter = form === this.#entry ? this.#signIn : this.#create
+		if (adapter === undefined || adapter.document.pending !== undefined) return
+		this.#listing.add(form)
+		this.#summarize(form)
+	}
+
+	// Shows a form's summary while a refused submission still lists an error. A blur lists its error
+	// at once, so until then the summary stays hidden and the fields keep their places.
+	#summarize(form: HTMLFormElement): void {
+		const summary = form.querySelector<HTMLElement>('[role="region"]')
+		if (summary === null) return
+		const listed = summary.querySelector('[data-form-summary] > li') !== null
+		if (!listed) this.#listing.delete(form)
+		const shown = listed && this.#listing.has(form)
+		summary.hidden = !shown
+		if (shown && form === this.#entry) this.#refused.hidden = true
+	}
+
 	async #check(receipt: FormSubmission): Promise<void> {
 		const form = this.#signIn?.document
 		if (this.#destroyed || form === undefined || form.pending !== receipt) return
@@ -347,7 +371,7 @@ export class Access {
 		const subtle = this.#subtle()
 		if (subtle === undefined) {
 			form.abort(receipt)
-			this.#announce('This browser cannot check the sample password here.')
+			this.#announce('This browser cannot check the sample password here.', 'danger')
 			return
 		}
 		const check = new AbortController()
@@ -360,6 +384,7 @@ export class Access {
 				if (!this.#destroyed)
 					this.#announce(
 						'You left before the check finished, so it was canceled. Sign in again to continue.',
+						'warning',
 					)
 			},
 			{ once: true },
@@ -376,7 +401,7 @@ export class Access {
 			this.#checking = undefined
 			this.#busy(this.#submit, false)
 			if (form.pending === receipt) form.abort(receipt)
-			this.#announce('This browser could not check the password. Try again.')
+			this.#announce('This browser could not check the password. Try again.', 'danger')
 			return
 		}
 		if (check.signal.aborted || this.#checking !== check) return
@@ -386,7 +411,7 @@ export class Access {
 		const matches = this.#match(digest, account?.digest ?? ACCESS_ACCOUNT.digest)
 		if (account === undefined || !matches || form.pending !== receipt) {
 			if (form.pending === receipt) form.abort(receipt)
-			this.#announce('')
+			this.#announce('Not signed in.')
 			this.#refused.hidden = false
 			this.#password.focus()
 			this.#password.select()
@@ -409,8 +434,8 @@ export class Access {
 		const welcome = this.#accepted.querySelector('[data-sign-in-welcome]')
 		if (welcome !== null)
 			welcome.textContent = `Signed in as ${account.name} for this page session.`
-		this.#announce('')
-		this.#accepted.hidden = false
+		this.#announce('Signed in.', 'success')
+		this.#outcome.hidden = false
 		this.#accepted.tabIndex = -1
 		this.#accepted.focus()
 	}
@@ -418,7 +443,7 @@ export class Access {
 	async #enroll(receipt: FormSubmission): Promise<void> {
 		const form = this.#create?.document
 		if (this.#destroyed || form === undefined || form.pending !== receipt) return
-		this.#announce('')
+		this.#announce('Not signed in.')
 		const name = this.#text(receipt.values.name).trim()
 		const address = this.#text(receipt.values.email).trim()
 		const email = address.toLocaleLowerCase('en')
@@ -434,7 +459,10 @@ export class Access {
 		const subtle = this.#subtle()
 		if (subtle === undefined) {
 			form.abort(receipt)
-			this.#announce('This browser cannot protect a new password here, so no account was created.')
+			this.#announce(
+				'This browser cannot protect a new password here, so no account was created.',
+				'danger',
+			)
 			return
 		}
 		const enrollment = new AbortController()
@@ -446,7 +474,8 @@ export class Access {
 				this.#busy(this.#register, false)
 				if (!this.#destroyed)
 					this.#announce(
-						'You left before the account was created, so nothing was added. Create it again to continue.',
+						'You left before the account was created, so nothing was added. Register again to continue.',
+						'warning',
 					)
 			},
 			{ once: true },
@@ -461,7 +490,7 @@ export class Access {
 			this.#creating = undefined
 			this.#busy(this.#register, false)
 			if (form.pending === receipt) form.abort(receipt)
-			this.#announce('This browser could not protect the password. Try again.')
+			this.#announce('This browser could not protect the password. Try again.', 'danger')
 			return
 		}
 		if (enrollment.signal.aborted || this.#creating !== enrollment) return
@@ -477,8 +506,7 @@ export class Access {
 		const tab = this.#stage.querySelector<HTMLElement>('#sign-in-tab')
 		if (tab !== null)
 			new VeneerRegistry(this.#document).component(createBootstrapTabPlugin(), tab)?.show()
-		this.#announce('Account created for this page session. Sign in to continue.')
-		this.#status.classList.add('alert', 'alert-success', 'mb-0', 'py-2')
+		this.#announce('Account created for this session. Sign in to continue.', 'success')
 		this.#password.focus()
 	}
 
@@ -490,7 +518,7 @@ export class Access {
 
 	// Idle shows an empty, editable Sign in form with no outcome on screen.
 	#idle(): void {
-		this.#accepted.hidden = true
+		this.#outcome.hidden = true
 		this.#refused.hidden = true
 		this.#entry.hidden = false
 		this.#stage
@@ -525,9 +553,15 @@ export class Access {
 		if (button === this.#submit) this.#spinner.hidden = !busy
 	}
 
-	#announce(message: string): void {
-		this.#status.classList.remove('alert', 'alert-success', 'mb-0', 'py-2')
+	// Writes the status sentence and gives the strip the tone's tint and glyph.
+	#announce(message: string, tone: StatusTone = 'secondary'): void {
 		this.#status.value = message
+		for (const glyph of this.#strip.querySelectorAll<HTMLElement>('[data-sign-in-tone]')) {
+			const name = glyph.dataset.signInTone
+			glyph.hidden = name !== tone
+			this.#strip.classList.toggle(`bg-${name}-subtle`, name === tone)
+			this.#strip.classList.toggle(`text-${name}-emphasis`, name === tone)
+		}
 	}
 
 	#subtle(): SubtleCrypto | undefined {

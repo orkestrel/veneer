@@ -217,7 +217,6 @@ import {
 	walkTabRings,
 } from './setupBrowser.js'
 import {
-	BODY_BACKGROUNDS,
 	BOUNDARY_CONTROLS,
 	COMPONENT_WAIT,
 	CONTENDED_TEXT,
@@ -233,6 +232,7 @@ import {
 	ORACLE_EVENTS,
 	OVERLAID_CONTROLS,
 	PACK_BACKGROUNDS,
+	PAGE_BACKGROUNDS,
 	PACK_LABEL,
 	PALETTE_ACTIONS,
 	TIP_TRANSCRIPT_SAMPLE,
@@ -328,6 +328,7 @@ import {
 	renderTreeFixture,
 	resetShowcase,
 	resolveSpecimen,
+	resolveThemeButton,
 	runSteps,
 	traverseFocus,
 	waitForPaint,
@@ -2042,11 +2043,11 @@ describe('browser setup', () => {
 			expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(!motion)
 			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 			await clickContents('Collapse')
-			const button = page.getByRole('button', { name: 'Depot hours', exact: true }).element()
+			const button = page.getByRole('button', { name: 'Hours', exact: true }).element()
 			const panel = requireValue(
 				document.getElementById(requireValue(button.getAttribute('aria-controls'))),
 			)
-			await clickAccessible('button', 'Depot hours')
+			await clickAccessible('button', 'Hours')
 			expect(
 				panel
 					.getAnimations()
@@ -2298,8 +2299,12 @@ describe('browser setup', () => {
 		it('reads the color mode the header buttons announce', async () => {
 			try {
 				await buildShowcase()
-				expect(readPressed('Light')).toBe(true)
+				expect(readPressed('System')).toBe(true)
+				expect(readPressed('Light')).toBe(false)
 				expect(readPressed('Dark')).toBe(false)
+				expect(readTheme()).toBe('light')
+				await clickAccessible('button', 'Light')
+				expect(readPressed('Light')).toBe(true)
 				expect(readTheme()).toBe('light')
 				await clickAccessible('button', 'Dark')
 				expect(readPressed('Light')).toBe(false)
@@ -2358,13 +2363,35 @@ describe('browser setup', () => {
 				await applyTheme('dark-390')
 				expect(readTheme()).toBe('dark')
 				expect(
-					matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS.dark),
+					matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.default.dark),
 				).toBe(true)
 				await applyTheme('light')
 				expect(readTheme()).toBe('light')
 				expect(
-					matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS.light),
+					matchesColor(
+						readStyle(document.body, 'background-color'),
+						PAGE_BACKGROUNDS.default.light,
+					),
 				).toBe(true)
+			} finally {
+				await parkPointer()
+			}
+		})
+
+		it('selects the header button on Buttons, whose variants show the same names', async () => {
+			try {
+				await buildShowcase()
+				await clickContents('Buttons')
+				// Control: the bare name reaches the header's button and both Dark variants.
+				expect(readRefusal('button', 'Dark')).toBe(
+					'Interactive target "Dark" is ambiguous across 3 elements',
+				)
+				for (const theme of ['dark', 'light'] as const) {
+					expect(resolveThemeButton(theme).closest('header')).not.toBeNull()
+					await applyTheme(theme)
+					expect(readTheme()).toBe(theme)
+					expect(document.documentElement.getAttribute('data-bs-theme')).toBe(theme)
+				}
 			} finally {
 				await parkPointer()
 			}
@@ -2392,19 +2419,23 @@ describe('browser setup', () => {
 					light: derived.light['--bs-body-bg'],
 					dark: derived.dark['--bs-body-bg'],
 				})
+				expect(PAGE_BACKGROUNDS.pack).toStrictEqual({
+					light: derived.light['--vn-page-bg'],
+					dark: derived.dark['--vn-page-bg'],
+				})
 				await buildShowcase()
 				await applyTheme('light')
 				// Excluded control: Bootstrap's own look reads no pack and paints none of the pack's bodies.
 				expect(readPack()).toBeUndefined()
 				expect(
-					matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS.light),
+					matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.pack.light),
 				).toBe(false)
 				await applyPack(true)
 				expect(readPack()).toBe('one-half')
 				expect(readPressed(PACK_LABEL)).toBe(true)
 				expect(document.documentElement.getAttribute('data-vn-theme')).toBe('one-half')
 				expect(
-					matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS.light),
+					matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.pack.light),
 				).toBe(true)
 				// A request that matches the pressed state presses nothing.
 				await applyPack(true)
@@ -2412,13 +2443,13 @@ describe('browser setup', () => {
 				await applyTheme('dark')
 				expect(readPack()).toBe('one-half')
 				expect(
-					matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS.dark),
+					matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.pack.dark),
 				).toBe(true)
 				await applyPack(false)
 				expect(readPack()).toBeUndefined()
 				expect(document.documentElement.hasAttribute('data-vn-theme')).toBe(false)
 				expect(
-					matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS.dark),
+					matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.default.dark),
 				).toBe(true)
 				await applyPack(false)
 				expect(readPack()).toBeUndefined()
@@ -3687,13 +3718,13 @@ describe('browser setup', () => {
 				const readings = await readShowcaseRings()
 				const labels = readings.map(({ label }) => label)
 				expect(readings.length).toBeGreaterThan(20)
-				expect(labels).toContain('Contact sales')
-				for (const label of ['Quote 1', 'Quote 2', 'Quote 3', 'Previous quote', 'Next quote'])
+				expect(labels).toContain('Contact')
+				for (const label of ['Quote 1', 'Quote 2', 'Quote 3', 'Previous', 'Next'])
 					expect(labels).not.toContain(label)
 				expect(document.querySelectorAll(OVERLAID_CONTROLS)).toHaveLength(5)
 				const everything = await readShowcaseRings('[data-none]')
 				expect(everything.map(({ label }) => label)).toEqual(
-					expect.arrayContaining(['Quote 1', 'Previous quote', 'Next quote']),
+					expect.arrayContaining(['Quote 1', 'Previous', 'Next']),
 				)
 				expect(everything).toHaveLength(readings.length + 5)
 			} finally {
@@ -5745,7 +5776,7 @@ describe('browser setup', () => {
 				).toEqual([
 					['Expanded trigger', 'true', false],
 					['Collapsed trigger', 'false', true],
-					['Order notes', 'true', false],
+					['Notes', 'true', false],
 				])
 				// Control: a lost state changes the same direct reading despite the hidden control.
 				const collapsed = requireValue(previews[1])
@@ -5761,7 +5792,7 @@ describe('browser setup', () => {
 					await clickContents(
 						name === 'Manifest LF-0412'
 							? 'Interactions'
-							: ['Submit order', 'Open invoice'].includes(name)
+							: ['Submit', 'Invoice'].includes(name)
 								? 'Buttons'
 								: 'Form layout',
 					)

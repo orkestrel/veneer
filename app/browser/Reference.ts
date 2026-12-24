@@ -1,4 +1,5 @@
 import type { WakeReading } from './types.js'
+import { Recipes } from './sections/Recipes.js'
 import { createRemotePlugin } from './sections/plugins.js'
 import type {
 	BootstrapCarouselInterface,
@@ -63,7 +64,6 @@ import {
 	DISPATCH_SCHEMA,
 	EVENT_ROWS,
 	FILE_KINDS,
-	FILE_LIMITS,
 	FULLSCREEN_STATUS,
 	TREE_FOLDERS,
 	WAKE_STATUS,
@@ -205,7 +205,6 @@ export class Reference {
 				}),
 				createVeneerSplitterPlugin(),
 				createVeneerIntakePlugin({
-					limit: { size: FILE_LIMITS.size, count: FILE_LIMITS.count },
 					on: {
 						accept: (event) => {
 							if (event.target instanceof HTMLElement) this.#settle(event.target, event.detail)
@@ -261,8 +260,9 @@ export class Reference {
 			// The engine removes the options it created and restores the authored selection on reset, so
 			// Reset loses work only while the options differ from the ones the markup authored.
 			const authored = new Set(select.options)
-			const warning = 'Reset returns the recipients to Harbor desk. Choose Confirm to reset.'
+			const warning = 'Choose Confirm reset to return the recipients to Harbor desk.'
 			const confirm = createVeneerConfirm(reset, {
+				describe: () => 'Confirm reset',
 				when: () =>
 					Array.from(select.options).some(
 						(option) => !authored.has(option) || option.selected !== option.defaultSelected,
@@ -568,11 +568,12 @@ export class Reference {
 			const output = host.querySelector('output')
 			const reset = host.querySelector<HTMLButtonElement>('button[type="reset"]')
 			const warning =
-				'Reset returns the dispatch preferences to their last saved values. Choose Confirm to reset.'
+				'Choose Confirm reset to return the dispatch preferences to their last saved values.'
 			const confirm =
 				reset === null
 					? undefined
 					: createVeneerConfirm(reset, {
+							describe: () => 'Confirm reset',
 							on: {
 								arm: () => {
 									if (output !== null) output.value = warning
@@ -820,8 +821,9 @@ export class Reference {
 				{ signal: lifetime.signal },
 			)
 			// Reset drops every attached file, so it arms while the input holds one.
-			const warning = 'Reset removes every attached file. Choose Confirm to reset.'
+			const warning = 'Choose Confirm reset to remove every attached file.'
 			const confirm = createVeneerConfirm(reset, {
+				describe: () => 'Confirm reset',
 				when: () => (input.files?.length ?? 0) > 0,
 				on: {
 					arm: () => {
@@ -833,6 +835,10 @@ export class Reference {
 				},
 			})
 			lifetime.signal.addEventListener('abort', () => confirm.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-recipes]')) {
+			const recipes = new Recipes(host)
+			lifetime.signal.addEventListener('abort', () => recipes.destroy(), { once: true })
 		}
 		lifetime.signal.addEventListener('abort', () => createVeneer(root).destroy(), {
 			once: true,

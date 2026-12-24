@@ -529,10 +529,11 @@ export class Dispatch {
 		if (!(resolve instanceof HTMLButtonElement)) return
 		resolve.value = exception.id
 		// The armed label replaces the hidden subject, so the status names what Resolve would close.
-		const warning = `Resolve ${exception.title}? It cannot be reopened. Choose Confirm to resolve it.`
+		const warning = `Resolve ${exception.title}? It cannot be reopened. Choose Confirm resolve to continue.`
 		this.#confirms.set(
 			resolve,
 			createVeneerConfirm(resolve, {
+				describe: () => 'Confirm resolve',
 				on: { arm: () => this.#arm(warning), disarm: () => this.#disarm(warning) },
 			}),
 		)

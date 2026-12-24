@@ -82,6 +82,7 @@ describe('app browser entry', () => {
 			'RECORD_ROW_TEMPLATE',
 			'RECORD_SCHEMA',
 			'RECORD_TONES',
+			'Recipes',
 			'Records',
 			'Reference',
 			'Remote',
@@ -154,7 +155,7 @@ describe('app browser entry', () => {
 			'renderWakeReading',
 			'resolveFigureId',
 			'resolvePack',
-			'resolveTheme',
+
 			'resolveUntitledName',
 			'selectSettingsPane',
 			'selectSurface',

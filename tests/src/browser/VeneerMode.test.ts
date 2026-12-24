@@ -1,6 +1,6 @@
 import type { VeneerModeEventMap } from '@src/browser'
 import { createRecorder, createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
-import { render, sendProtocol } from '@orkestrel/test/browser'
+import { readProtocolNode, render, sendProtocol } from '@orkestrel/test/browser'
 import {
 	VENEER_MODE_CHOICES,
 	VENEER_MODE_DEFAULTS,
@@ -13,10 +13,16 @@ import {
 } from '@src/browser'
 import { ATTRIBUTE_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
-import { CONSTRUCTION_CLEANUP_CASES, exerciseConstructionRollback } from '../../setupBrowser.js'
+import {
+	CONSTRUCTION_CLEANUP_CASES,
+	countCDPListeners,
+	exerciseConstructionRollback,
+	readCDPField,
+} from '../../setupBrowser.js'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
 
 const HOST = ATTRIBUTE_NAMES.veneer.mode.host
+const PRINT = ATTRIBUTE_NAMES.veneer.mode.print
 const BODY = Object.freeze({ light: 'rgb(255, 255, 255)', dark: 'rgb(33, 37, 41)' })
 // The dev server serves the source entry, so a page's module script imports the engine by address.
 const ENTRY = new URL('../../../src/browser/index.ts', import.meta.url).href
@@ -357,6 +363,301 @@ describe('VeneerMode', () => {
 		expect(readings).toStrictEqual([
 			[null, true, []],
 			['light', false, [{ choice: 'light', mode: 'light' }]],
+		])
+	})
+
+	it('paints the print mode while the page prints, then the resolved mode, and dispatches no change', async () => {
+		const host = render('<section></section>')
+		teardown.add(() => host.remove())
+		const heard = createRecorder<readonly [Event]>()
+		const printed = createRecorder<readonly [readonly unknown[]]>()
+		host.addEventListener(VENEER_MODE_EVENTS.change, heard.handler)
+		const engine = createVeneerMode(host, { choice: 'dark', print: 'light' })
+		teardown.add(() => engine.destroy())
+		const media = new AbortController()
+		teardown.add(() => media.abort())
+		const query = matchMedia('print')
+		// The query changes as the browser lays the page out for paper, between the two print events.
+		query.addEventListener(
+			'change',
+			() =>
+				printed.handler([
+					query.matches,
+					host.getAttribute('data-bs-theme'),
+					engine.choice,
+					engine.mode,
+				]),
+			{ signal: media.signal },
+		)
+		const writes = createRecorder<readonly [readonly MutationRecord[], MutationObserver]>()
+		const observer = new MutationObserver(writes.handler)
+		observer.observe(host, { attributes: true, attributeOldValue: true })
+		teardown.add(() => observer.disconnect())
+		expect(host.getAttribute('data-bs-theme')).toBe('dark')
+		await sendProtocol('Page.printToPDF')
+		expect(printed.calls).toStrictEqual([
+			[[true, 'light', 'dark', 'dark']],
+			[[false, 'dark', 'dark', 'dark']],
+		])
+		expect(
+			writes.calls.flatMap(([records]) =>
+				records.map((record) => [record.attributeName, record.oldValue]),
+			),
+		).toStrictEqual([
+			['data-bs-theme', 'dark'],
+			['data-bs-theme', 'light'],
+		])
+		expect([host.getAttribute('data-bs-theme'), engine.choice, engine.mode]).toStrictEqual([
+			'dark',
+			'dark',
+			'dark',
+		])
+		expect(heard.count).toBe(0)
+	})
+
+	it('counts a data-vn-mode-print value that names no mode as absent', () => {
+		const root = render(
+			['', 'blue', 'Light', ' light', 'system', 'light']
+				.map((value) => `<section ${PRINT}="${value}"></section>`)
+				.join(''),
+		)
+		teardown.add(() => root.remove())
+		const hosts = [...root.querySelectorAll<HTMLElement>(`[${PRINT}]`)]
+		for (const host of hosts) {
+			const engine = createVeneerMode(host, { choice: 'dark' })
+			teardown.add(() => engine.destroy())
+		}
+		dispatchEvent(new Event('beforeprint'))
+		expect(hosts.map((host) => host.getAttribute('data-bs-theme'))).toStrictEqual([
+			'dark',
+			'dark',
+			'dark',
+			'dark',
+			'dark',
+			'light',
+		])
+	})
+
+	it('lays the host print markup over the print mode of the plugin', () => {
+		const root = render(
+			`<section ${HOST}="light" ${PRINT}="light"></section><section ${HOST}="light"></section>`,
+		)
+		teardown.add(() => root.remove())
+		const scope = createVeneer(root, { plugins: [createVeneerModePlugin({ print: 'dark' })] })
+		teardown.add(() => scope.destroy())
+		dispatchEvent(new Event('beforeprint'))
+		expect(
+			[...root.querySelectorAll('section')].map((host) => host.getAttribute('data-bs-theme')),
+		).toStrictEqual(['light', 'dark'])
+	})
+
+	it('resolves the print mode from the plugin option or the host markup, then the factory option', () => {
+		const root = render(
+			`<section ${HOST}="dark"></section><section ${HOST}="dark" ${PRINT}="light"></section><section ${HOST}="light" ${PRINT}="light"></section>`,
+		)
+		teardown.add(() => root.remove())
+		const hosts = [...root.querySelectorAll('section')]
+		const [bare, marked, chosen] = hosts
+		const first = requireValue(bare)
+		const scope = createVeneer(first, { plugins: [createVeneerModePlugin({ print: 'light' })] })
+		teardown.add(() => scope.destroy())
+		const declared = createVeneerMode(requireValue(marked))
+		teardown.add(() => declared.destroy())
+		const overridden = createVeneerMode(requireValue(chosen), { print: 'dark' })
+		teardown.add(() => overridden.destroy())
+		dispatchEvent(new Event('beforeprint'))
+		expect(hosts.map((host) => host.getAttribute('data-bs-theme'))).toStrictEqual([
+			'light',
+			'light',
+			'dark',
+		])
+		dispatchEvent(new Event('afterprint'))
+		expect(hosts.map((host) => host.getAttribute('data-bs-theme'))).toStrictEqual([
+			'dark',
+			'dark',
+			'light',
+		])
+		// A factory call that passes options on the plugin's host drops the plugin's print mode.
+		const rebuilt = createVeneerMode(first, { on: {} })
+		teardown.add(() => rebuilt.destroy())
+		dispatchEvent(new Event('beforeprint'))
+		expect(first.getAttribute('data-bs-theme')).toBe('dark')
+	})
+
+	it("follows the print events of the host's own window", () => {
+		const frame = document.createElement('iframe')
+		document.body.append(frame)
+		teardown.add(() => frame.remove())
+		const realm = requireValue(frame.contentWindow)
+		const host = requireValue(frame.contentDocument).documentElement
+		const engine = createVeneerMode(host, { choice: 'dark', print: 'light' })
+		teardown.add(() => engine.destroy())
+		dispatchEvent(new Event('beforeprint'))
+		expect(host.getAttribute('data-bs-theme')).toBe('dark')
+		realm.dispatchEvent(new Event('beforeprint'))
+		expect(host.getAttribute('data-bs-theme')).toBe('light')
+	})
+
+	it('keeps the print mode through a choice taken while the page prints and paints that choice after it', async () => {
+		const host = render('<section></section>')
+		teardown.add(() => host.remove())
+		const changes = createRecorder<readonly [VeneerModeEventMap['change']]>()
+		const engine = createVeneerMode(host, {
+			choice: 'light',
+			print: 'light',
+			on: { change: changes.handler },
+		})
+		teardown.add(() => engine.destroy())
+		const chosen = createRecorder<readonly [readonly unknown[]]>()
+		matchMedia('print').addEventListener(
+			'change',
+			() =>
+				chosen.handler([
+					engine.choose('dark'),
+					engine.choice,
+					engine.mode,
+					host.getAttribute('data-bs-theme'),
+				]),
+			{ once: true },
+		)
+		await sendProtocol('Page.printToPDF')
+		expect(chosen.calls).toStrictEqual([[[true, 'dark', 'dark', 'light']]])
+		expect(changes.calls.map(([event]) => event.detail)).toStrictEqual([
+			{ choice: 'dark', mode: 'dark' },
+		])
+		expect(host.getAttribute('data-bs-theme')).toBe('dark')
+	})
+
+	it('keeps the print mode through a preference change and paints the followed mode after the print', async () => {
+		await sendProtocol('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-color-scheme', value: 'light' }],
+		})
+		const host = document.createElement('section')
+		const changes = createRecorder<readonly [VeneerModeEventMap['change']]>()
+		const engine = createVeneerMode(host, { print: 'light', on: { change: changes.handler } })
+		teardown.add(() => engine.destroy())
+		// The protocol holds a second command until a print ends, so the events are dispatched here.
+		dispatchEvent(new Event('beforeprint'))
+		await sendProtocol('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-color-scheme', value: 'dark' }],
+		})
+		await waitForCondition('the system choice follows to dark', () => changes.count === 1)
+		expect([engine.choice, engine.mode, host.getAttribute('data-bs-theme')]).toStrictEqual([
+			'system',
+			'dark',
+			'light',
+		])
+		dispatchEvent(new Event('afterprint'))
+		expect(host.getAttribute('data-bs-theme')).toBe('dark')
+		expect(changes.calls.map(([event]) => event.detail)).toStrictEqual([
+			{ choice: 'system', mode: 'dark' },
+		])
+	})
+
+	it('restores the authored mode on destroy during a print only while the host carries the print mode', () => {
+		const root = render(
+			'<section></section><section data-bs-theme="harbor"></section><section data-bs-theme="harbor"></section>',
+		)
+		teardown.add(() => root.remove())
+		const hosts = [...root.querySelectorAll('section')]
+		const engines = hosts.map((host) => createVeneerMode(host, { choice: 'dark', print: 'light' }))
+		dispatchEvent(new Event('beforeprint'))
+		expect(hosts.map((host) => host.getAttribute('data-bs-theme'))).toStrictEqual([
+			'light',
+			'light',
+			'light',
+		])
+		// The page's own write is the mode the choice resolves to, which is not the engine's last write.
+		requireValue(hosts[2]).setAttribute('data-bs-theme', 'dark')
+		for (const engine of engines) engine.destroy()
+		expect(hosts.map((host) => host.getAttribute('data-bs-theme'))).toStrictEqual([
+			null,
+			'harbor',
+			'dark',
+		])
+		dispatchEvent(new Event('afterprint'))
+		dispatchEvent(new Event('beforeprint'))
+		expect(hosts.map((host) => host.getAttribute('data-bs-theme'))).toStrictEqual([
+			null,
+			'harbor',
+			'dark',
+		])
+	})
+
+	it('settles an attribute reaction to the print write that destroys the engine or chooses again', async () => {
+		await sendProtocol('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-color-scheme', value: 'dark' }],
+		})
+		const name = `mode-print-${crypto.randomUUID()}`
+		customElements.define(
+			name,
+			class extends HTMLElement {
+				static get observedAttributes(): string[] {
+					return ['data-bs-theme']
+				}
+				attributeChangedCallback(_name: string, _from: string | null, to: string | null): void {
+					if (to !== 'light') return
+					const engine = new VeneerRegistry(document).component(createVeneerModePlugin(), this)
+					if (this.id === 'destroys') engine?.destroy()
+					else engine?.choose('system')
+				}
+			},
+		)
+		const hosts = ['destroys', 'chooses'].map((id) => {
+			const host = document.createElement(name)
+			host.id = id
+			return host
+		})
+		const changes = createRecorder<readonly [VeneerModeEventMap['change']]>()
+		const engines = hosts.map((host) =>
+			createVeneerMode(host, { choice: 'dark', print: 'light', on: { change: changes.handler } }),
+		)
+		for (const engine of engines) teardown.add(() => engine.destroy())
+		dispatchEvent(new Event('beforeprint'))
+		expect(hosts.map((host) => host.getAttribute('data-bs-theme'))).toStrictEqual([null, 'light'])
+		dispatchEvent(new Event('afterprint'))
+		expect(hosts.map((host) => host.getAttribute('data-bs-theme'))).toStrictEqual([null, 'dark'])
+		expect(engines.map((engine) => [engine.destroyed, engine.choice])).toStrictEqual([
+			[true, 'dark'],
+			[false, 'system'],
+		])
+		expect(changes.calls.map(([event]) => event.detail)).toStrictEqual([
+			{ choice: 'system', mode: 'dark' },
+		])
+	})
+
+	it('adds one listener for each print event with a print mode, none without one, and removes both on destroy', async () => {
+		const root = render('<section></section><section></section>')
+		teardown.add(() => root.remove())
+		const [plain, printing] = [...root.querySelectorAll('section')]
+		const resolved = await sendProtocol('DOM.resolveNode', { nodeId: await readProtocolNode(root) })
+		const owner = await sendProtocol('Runtime.callFunctionOn', {
+			objectId: readCDPField(resolved, ['object', 'objectId']),
+			functionDeclaration: 'function () { return this.ownerDocument.defaultView }',
+		})
+		const objectId = readCDPField(owner, ['result', 'objectId'])
+		const idle = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+		const bare = createVeneerMode(requireValue(plain), { choice: 'dark' })
+		teardown.add(() => bare.destroy())
+		const without = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+		const engine = createVeneerMode(requireValue(printing), { choice: 'dark', print: 'light' })
+		teardown.add(() => engine.destroy())
+		const listening = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+		dispatchEvent(new Event('beforeprint'))
+		expect(plain?.getAttribute('data-bs-theme')).toBe('dark')
+		engine.destroy()
+		const released = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+		await sendProtocol('Runtime.releaseObject', { objectId })
+		expect(
+			[idle, without, listening, released].map((reading) => [
+				countCDPListeners(reading, 'beforeprint'),
+				countCDPListeners(reading, 'afterprint'),
+			]),
+		).toStrictEqual([
+			[0, 0],
+			[0, 0],
+			[1, 1],
+			[0, 0],
 		])
 	})
 

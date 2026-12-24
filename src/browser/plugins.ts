@@ -826,9 +826,10 @@ export function createVeneerFullscreenPlugin(
  * Adopts every host that carries `data-vn-mode` at boot, which runs after document load. A page that
  * paints its first frame in the resolved mode calls `createVeneerMode` from its `head` instead. A
  * host this plugin boots resolves `choice` as default, then these options, then the host's
- * `data-vn-mode`. A factory call that passes options on that host rebuilds the engine from the
- * default, the host's markup, and its own options alone, so these options do not carry over.
- * @param options - First choice and initial hooks shared by hosts this plugin creates; a choice in the host's markup overrides the choice on the boot path.
+ * `data-vn-mode`, and `print` as these options, then the host's `data-vn-mode-print`. A factory call
+ * that passes options on that host rebuilds the engine from the default, the host's markup, and its
+ * own options alone, so these options do not carry over.
+ * @param options - First choice, print mode, and initial hooks shared by hosts this plugin creates; a choice or a print mode in the host's markup overrides this one on the boot path.
  * @returns The frozen color mode plugin.
  * @example
  * createVeneerModePlugin({ choice: 'dark' })
@@ -842,9 +843,11 @@ export function createVeneerModePlugin(
 		create: (element, context) => {
 			const authored = element.getAttribute(ATTRIBUTE_NAMES.veneer.mode.host)
 			const choice = VENEER_MODE_CHOICES.find((candidate) => candidate === authored)
+			const print = element.getAttribute(ATTRIBUTE_NAMES.veneer.mode.print)
 			return new VeneerMode(element, context, {
 				...options,
 				...(choice === undefined ? {} : { choice }),
+				...(print === 'light' || print === 'dark' ? { print } : {}),
 			})
 		},
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.mode.host}]` },

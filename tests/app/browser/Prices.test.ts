@@ -1,24 +1,43 @@
 import {
 	collectScrollRegions,
 	isRendered,
+	pressKeys,
+	readClasses,
 	readName,
+	readStyle,
 	resolveRendered,
 	typeAccessible,
 } from '@orkestrel/test/browser'
-import { requireValue, waitForCondition } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import { ATTRIBUTE_NAMES, CLASS_NAMES } from '@src/core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
+import { collectNames } from '../../../app/browser/helpers.js'
+import { ICONS } from '../../../app/browser/templates.js'
 import {
 	buildShowcase,
 	collectRequiredControls,
 	enterExample,
+	readInlineShortfall,
+	readLabelFindings,
+	readPriceFeedback,
 	readRowKeys,
 	resetShowcase,
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
+const TASK = page.getByRole('region', { name: 'Update the price list', exact: true })
 const STATUS = page.getByRole('status', { name: 'Prices status', exact: true })
-const UNSAVED = '[data-price-unsaved]'
+const CHANGED = `[${ATTRIBUTE_NAMES.veneer.form.changed}]`
+// The registry's classes, and the tokens each icon's own markup carries.
+const ADMITTED: ReadonlySet<string> = new Set([
+	...collectNames(CLASS_NAMES),
+	...Object.values(ICONS).flatMap((markup) => {
+		const template = document.createElement('template')
+		template.innerHTML = markup
+		return [...readClasses(template.content)]
+	}),
+])
 
 describe('Prices', () => {
 	beforeAll(async () => {
@@ -89,7 +108,7 @@ describe('Prices', () => {
 		await search.fill('')
 		await waitForCondition('the cleared search shows the row', () => price.isConnected)
 		expect(price).toHaveProperty('value', '1.50')
-		expect(readRowKeys(stage, UNSAVED)).toStrictEqual(['PL-101'])
+		expect(readRowKeys(stage, CHANGED)).toStrictEqual(['PL-101'])
 		await task.getByRole('button', { name: 'Save', exact: true }).click()
 		await waitForCondition(
 			'the save lands',
@@ -99,8 +118,380 @@ describe('Prices', () => {
 		await waitForCondition('the saved price sorts', () => readRowKeys(stage)[1] === 'PL-101')
 		expect(readRowKeys(stage)).toStrictEqual(['PL-102', 'PL-101', 'PL-103', 'PL-106', 'PL-105'])
 		expect(resolveRendered('Price (required) PL-101')).toHaveProperty('value', '1.50')
-		expect(readRowKeys(stage, UNSAVED)).toStrictEqual([])
+		expect(readRowKeys(stage, CHANGED)).toStrictEqual([])
 	}, 30_000)
+
+	it('keeps the decimal a person typed in a number field, shows the cents of each price the form writes, and refuses a fraction of a cent', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector('#prices'))
+		const price = TASK.getByRole('spinbutton', { name: 'Price (required) PL-101', exact: true })
+		// The table holds 1.2, 2.4, 18.5, and 6.9, and each cell shows two decimals.
+		expect(
+			Array.from(
+				stage.querySelectorAll<HTMLInputElement>('[data-price-cell="price"]'),
+				(control) => control.value,
+			),
+		).toStrictEqual(['0.85', '1.20', '2.40', '18.50', '6.90'])
+		expect(stage.querySelectorAll(CHANGED)).toHaveLength(0)
+		await typeAccessible('Price (required) PL-101', '1.50')
+		await TASK.getByRole('button', { name: 'Next', exact: true }).click()
+		await waitForCondition('page 2 draws', () => readRowKeys(stage)[0] === 'PL-106')
+		await TASK.getByRole('button', { name: 'Previous', exact: true }).click()
+		await waitForCondition('page 1 draws', () => readRowKeys(stage)[0] === 'PL-101')
+		await expect.element(price).toHaveValue(1.5)
+		expect(price.element()).toHaveProperty('value', '1.50')
+		await typeAccessible('Price (required) PL-101', '1.505')
+		await TASK.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition(
+			'the fraction is refused',
+			() => readPriceFeedback('Price (required) PL-101') === 'Use cents, as in 12.50.',
+		)
+		// The row returns with the refused amount, never a rounded one.
+		await TASK.getByRole('button', { name: 'Next', exact: true }).click()
+		await waitForCondition('page 2 draws again', () => readRowKeys(stage)[0] === 'PL-106')
+		await TASK.getByRole('button', { name: 'Previous', exact: true }).click()
+		await waitForCondition('page 1 draws again', () => readRowKeys(stage)[0] === 'PL-101')
+		expect(price.element()).toHaveProperty('value', '1.505')
+		await TASK.getByRole('button', { name: 'Discard', exact: true }).click()
+		await TASK.getByRole('button', { name: 'Confirm discard', exact: true }).click()
+		await waitForCondition(
+			'the discard lands',
+			() => STATUS.element().textContent === 'Unsaved changes discarded.',
+		)
+		expect(price.element()).toHaveProperty('value', '0.85')
+		await typeAccessible('Price (required) PL-102', '1.50')
+		await TASK.getByRole('button', { name: 'Discard', exact: true }).click()
+		await TASK.getByRole('button', { name: 'Confirm discard', exact: true }).click()
+		await waitForCondition(
+			'the second discard lands',
+			() => resolveRendered('Price (required) PL-102').getAttribute('data-vn-changed') === null,
+		)
+		expect(resolveRendered('Price (required) PL-102')).toHaveProperty('value', '1.20')
+	}, 30_000)
+
+	it('marks each edited cell and nothing else in its row, counts unsaved changes across pages, and clears both on Save', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector('#prices'))
+		const footer = requireValue(STATUS.element().closest('.card-footer'))
+		const row = requireValue(stage.querySelector('tr[data-table-key="PL-101"]'))
+		expect(STATUS.element().textContent).toBe('No unsaved changes.')
+		// The line class reserves the status, and no hidden sentence stands in for one.
+		expect(STATUS.element().classList.contains('min-lh-1')).toBe(true)
+		expect(footer.querySelectorAll('.invisible')).toHaveLength(0)
+		expect(stage.querySelectorAll(CHANGED)).toHaveLength(0)
+		await typeAccessible('Price (required) PL-101', '0.95')
+		await typeAccessible('Pack size (required) PL-101', '120')
+		expect(Array.from(stage.querySelectorAll(CHANGED), (cell) => readName(cell))).toStrictEqual([
+			'Price (required) PL-101',
+			'Pack size (required) PL-101',
+		])
+		// The row header holds the SKU alone, with no badge and no space held for one.
+		expect(row.querySelector('th')?.textContent).toBe('PL-101')
+		expect(row.querySelectorAll('.badge')).toHaveLength(0)
+		expect(STATUS.element().textContent).toBe('2 unsaved changes in 1 product.')
+		await TASK.getByRole('button', { name: 'Next', exact: true }).click()
+		await waitForCondition('page 2 draws', () => readRowKeys(stage)[0] === 'PL-106')
+		expect(stage.querySelectorAll(CHANGED)).toHaveLength(0)
+		await typeAccessible('Pack size (required) PL-107', '2')
+		expect(readRowKeys(stage, CHANGED)).toStrictEqual(['PL-107'])
+		expect(STATUS.element().textContent).toBe(
+			'3 unsaved changes in 2 products. 1 product is out of view.',
+		)
+		// A page drawn again marks the cells whose edits it kept.
+		await TASK.getByRole('button', { name: 'Previous', exact: true }).click()
+		await waitForCondition(
+			'page 1 marks its kept edits',
+			() => readRowKeys(stage, CHANGED).join() === 'PL-101',
+		)
+		expect(stage.querySelectorAll(CHANGED)).toHaveLength(2)
+		await TASK.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition(
+			'the save lands',
+			() => STATUS.element().textContent === 'Saved 3 changes in 2 products.',
+		)
+		expect(stage.querySelectorAll(CHANGED)).toHaveLength(0)
+	}, 30_000)
+
+	it.each([
+		[1280, 800],
+		[390, 844],
+		[320, 640],
+	])(
+		'shows every sample value whole in its control at %i px, each category by its own select width',
+		async (width, height) => {
+			await page.viewport(width, height)
+			await buildShowcase()
+			await enterExample('Prices')
+			const stage = requireValue(document.querySelector('#prices'))
+			// The Category header holds its label alone, with no hidden sentence that floors its column.
+			expect(stage.querySelectorAll('thead .invisible')).toHaveLength(0)
+			await page.getByRole('combobox', { name: 'Rows per page', exact: true }).selectOptions('10')
+			await waitForCondition('ten rows draw', () => readRowKeys(stage).length === 8)
+			const selects = Array.from(stage.querySelectorAll<HTMLSelectElement>('tbody select'))
+			expect(selects).toHaveLength(8)
+			expect(selects.every((select) => select.classList.contains('min-w-max'))).toBe(true)
+			// Control: without the class, the column takes its header's width and cuts the longest category.
+			for (const floored of [true, false]) {
+				for (const select of selects) select.classList.toggle('min-w-max', floored)
+				const cut = Array.from(
+					stage.querySelectorAll<HTMLInputElement | HTMLSelectElement>('tbody input, tbody select'),
+				)
+					.filter((control) =>
+						control instanceof HTMLInputElement && control.type !== 'date'
+							? control.scrollWidth > control.clientWidth
+							: readInlineShortfall(control) > 0.5,
+					)
+					.map((control) => control.name)
+				expect(cut).toStrictEqual(floored ? [] : selects.map((select) => select.name))
+			}
+		},
+		30_000,
+	)
+
+	it('refuses Save with an invalid cell on another page, shows that page, and focuses the cell with its refusal already named', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector('#prices'))
+		await TASK.getByRole('button', { name: 'Next', exact: true }).click()
+		await waitForCondition('page 2 draws', () => readRowKeys(stage)[0] === 'PL-106')
+		const price = resolveRendered('Price (required) PL-107')
+		await typeAccessible('Price (required) PL-107', '0.00')
+		await TASK.getByRole('button', { name: 'Previous', exact: true }).click()
+		await waitForCondition('page 1 draws', () => !price.isConnected)
+		await typeAccessible('Product (required) PL-101', 'Small kraft mailer, recycled')
+		// What a screen reader reads as the cell takes focus: its invalid state and its description.
+		const arrival = createRecorder<[string | null, string | undefined]>()
+		price.addEventListener('focus', () =>
+			arrival.handler(
+				price.getAttribute('aria-invalid'),
+				document.getElementById(String(price.getAttribute('aria-describedby')))?.textContent,
+			),
+		)
+		await TASK.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition('the refused cell takes focus', () => document.activeElement === price)
+		expect(arrival.calls).toStrictEqual([['true', 'Use 0.01 or more.']])
+		expect(STATUS.element().textContent).toBe('Fix 1 cell before saving. Showing page 2.')
+		expect(readRowKeys(stage)).toStrictEqual(['PL-106', 'PL-107', 'PL-108'])
+		// The refusal saved nothing and kept every edit, on this page and the other.
+		expect(readRowKeys(stage, CHANGED)).toStrictEqual(['PL-107'])
+		await TASK.getByRole('button', { name: 'Previous', exact: true }).click()
+		await waitForCondition('page 1 draws', () => readRowKeys(stage)[0] === 'PL-101')
+		expect(resolveRendered('Product (required) PL-101')).toHaveProperty(
+			'value',
+			'Small kraft mailer, recycled',
+		)
+	}, 30_000)
+
+	it('clears a search that hides the refused cell and says so', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector('#prices'))
+		const price = resolveRendered('Price (required) PL-102')
+		await typeAccessible('Price (required) PL-102', '0.00')
+		await typeAccessible('Find a product', 'Small')
+		await waitForCondition('the search hides the row', () => !price.isConnected)
+		const arrival = createRecorder<[string | null]>()
+		price.addEventListener('focus', () => arrival.handler(price.getAttribute('aria-invalid')))
+		await TASK.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition('the refused cell takes focus', () => document.activeElement === price)
+		expect(arrival.calls).toStrictEqual([['true']])
+		expect(STATUS.element().textContent).toBe('Fix 1 cell before saving. Search cleared.')
+		expect(resolveRendered('Find a product')).toHaveProperty('value', '')
+		expect(readRowKeys(stage)).toHaveLength(5)
+		expect(readPriceFeedback('Price (required) PL-102')).toBe('Use 0.01 or more.')
+		// A refusal of a cell in view moves nothing, so the status names no move.
+		await TASK.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition(
+			'the second refusal names its cell alone',
+			() => STATUS.element().textContent === 'Fix 1 cell before saving.',
+		)
+	}, 30_000)
+
+	it('shows the page the table locates for a refused cell under a sort, and holds no copy of the filter and sort rules', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector('#prices'))
+		// Sorted by price, PL-104 leaves the first page its schema order puts it on.
+		await typeAccessible('Price (required) PL-104', '0.00')
+		const price = resolveRendered('Price (required) PL-104')
+		await TASK.getByRole('button', { name: 'Price', exact: true }).click()
+		await waitForCondition('the rows sort by saved price', () => !price.isConnected)
+		expect(readRowKeys(stage)).toStrictEqual(['PL-101', 'PL-102', 'PL-103', 'PL-106', 'PL-105'])
+		await TASK.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition('the refused cell takes focus', () => document.activeElement === price)
+		expect(STATUS.element().textContent).toBe('Fix 1 cell before saving. Showing page 2.')
+		expect(readRowKeys(stage)).toStrictEqual(['PL-108', 'PL-104', 'PL-107'])
+		// The page comes from the table's own reading, so the module filters and sorts no rows itself.
+		const { default: source } = await import('../../../app/browser/Prices.ts?raw')
+		expect(source).toContain('pagination.locate(')
+		expect(source).not.toMatch(/filterGridRows|sortGridRows|Math\.floor/u)
+	}, 30_000)
+
+	it('refuses a duplicate product name on another page, focuses it with its refusal already named, and saves after the fix', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector('#prices'))
+		await TASK.getByRole('button', { name: 'Next', exact: true }).click()
+		await waitForCondition('page 2 draws', () => readRowKeys(stage)[0] === 'PL-106')
+		const name = resolveRendered('Product (required) PL-108')
+		await typeAccessible('Product (required) PL-108', ' small KRAFT mailer ')
+		await TASK.getByRole('button', { name: 'Previous', exact: true }).click()
+		await waitForCondition('page 1 draws', () => !name.isConnected)
+		const arrival = createRecorder<[string | null]>()
+		name.addEventListener('focus', () => arrival.handler(name.getAttribute('aria-invalid')))
+		await TASK.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition('the duplicate takes focus', () => document.activeElement === name)
+		expect(arrival.calls).toStrictEqual([['true']])
+		expect(STATUS.element().textContent).toBe('Fix 1 cell before saving. Showing page 2.')
+		expect(readPriceFeedback('Product (required) PL-108')).toBe('Another product has this name.')
+		await typeAccessible('Product (required) PL-108', 'Corner protectors, foam')
+		await pressKeys('{Enter}')
+		await waitForCondition(
+			'the save lands',
+			() => STATUS.element().textContent === 'Saved 1 change in 1 product.',
+		)
+		expect(document.activeElement).toBe(name)
+	}, 30_000)
+
+	it('reads each status in a tint, a glyph, and words, and turns the armed Discard and Reset red', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector('#prices'))
+		const strip = requireValue(STATUS.element().parentElement)
+		const glyphs = Array.from(strip.querySelectorAll<HTMLElement>('[aria-hidden="true"]:not(svg)'))
+		expect(glyphs).toHaveLength(3)
+		const discard = TASK.getByRole('button', { name: 'Discard', exact: true })
+		const dropping = TASK.getByRole('button', { name: 'Confirm discard', exact: true })
+		const confirm = TASK.getByRole('button', { name: 'Confirm reset', exact: true })
+		const reset = TASK.getByRole('button', { name: 'Reset', exact: true })
+		// One primary action, and every other button in the neutral treatment.
+		expect(Array.from(stage.querySelectorAll('form .btn-primary'), readName)).toStrictEqual([
+			'Save',
+		])
+		expect(stage.querySelectorAll('[data-vn-confirm].btn-body')).toHaveLength(2)
+		expect(glyphs.filter((glyph) => glyph.checkVisibility())).toHaveLength(0)
+		expect(strip.className).not.toMatch(/-subtle/u)
+		await typeAccessible('Price (required) PL-101', '0.95')
+		expect(strip.classList.contains('bg-warning-subtle')).toBe(true)
+		expect(glyphs.filter((glyph) => glyph.checkVisibility())).toHaveLength(1)
+		await discard.click()
+		expect(STATUS.element().textContent).toBe('Choose Confirm discard to drop 1 unsaved change.')
+		expect(dropping.element().querySelectorAll('svg')).toHaveLength(1)
+		expect([...dropping.element().classList]).toContain('btn-danger')
+		expect([...dropping.element().classList]).not.toContain('btn-body')
+		expect(strip.classList.contains('bg-danger-subtle')).toBe(true)
+		expect(strip.classList.contains('bg-warning-subtle')).toBe(false)
+		await pressKeys('{Escape}')
+		await waitForCondition('Escape disarms Discard', () =>
+			discard.element().classList.contains('btn-body'),
+		)
+		expect(strip.classList.contains('bg-warning-subtle')).toBe(true)
+		await reset.click()
+		expect([...confirm.element().classList]).toContain('btn-danger')
+		await confirm.click()
+		await waitForCondition(
+			'the reset lands',
+			() => STATUS.element().textContent === 'Sample prices restored.',
+		)
+		expect([...reset.element().classList]).toContain('btn-body')
+		expect(strip.classList.contains('bg-success-subtle')).toBe(true)
+		expect(glyphs.filter((glyph) => glyph.checkVisibility())).toHaveLength(1)
+	}, 30_000)
+
+	it('sets the figures in monospace at the end of their columns, and names each uppercase header in sentence case', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const table = requireValue(document.querySelector<HTMLTableElement>('#prices table'))
+		const headers = Array.from(requireValue(table.tHead?.rows[0]).cells)
+		expect(headers.map((header) => header.getAttribute('aria-label'))).toStrictEqual([
+			'SKU',
+			'Product (required)',
+			'Category',
+			'Price (required)',
+			'Pack size (required)',
+			'Effective (required)',
+			'On hand',
+		])
+		const labels = Array.from(table.querySelectorAll('thead .text-uppercase'))
+		expect(labels).toHaveLength(7)
+		expect(labels.filter((label) => readStyle(label, 'text-transform') !== 'uppercase')).toEqual([])
+		const row = requireValue(table.tBodies[0]?.rows[0])
+		const figures = [3, 4, 5, 6].map((index) => {
+			const cell = requireValue(row.cells[index])
+			return cell.querySelector('input') ?? cell
+		})
+		for (const figure of figures) expect(readStyle(figure, 'text-align')).toBe('right')
+		for (const figure of [requireValue(row.cells[0]), ...figures])
+			expect(readStyle(figure, 'font-family')).toContain('monospace')
+		// Control: the Product cell holds words, so it keeps the body face.
+		expect(
+			readStyle(requireValue(row.cells[1]?.querySelector('input')), 'font-family'),
+		).not.toContain('monospace')
+	})
+
+	it('carries only registry and icon class tokens, short command labels, and no style attribute through edits, a refusal, an empty search, and each armed button', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector<HTMLElement>('#prices'))
+		const arrival = [...readClasses(stage)]
+		const labels = new Set(readLabelFindings(stage))
+		await typeAccessible('Price (required) PL-101', '0.005')
+		await TASK.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition('the refusal paints', () => stage.querySelector('.is-invalid') !== null)
+		const refused = [...readClasses(stage)]
+		for (const finding of readLabelFindings(stage)) labels.add(finding)
+		for (const name of ['Discard', 'Reset']) {
+			await TASK.getByRole('button', { name, exact: true }).click()
+			expect(stage.querySelectorAll('[data-vn-armed]')).toHaveLength(1)
+			for (const finding of readLabelFindings(stage)) labels.add(finding)
+			await pressKeys('{Escape}')
+		}
+		await typeAccessible('Find a product', 'no such product')
+		await waitForCondition('the empty state shows', () => readRowKeys(stage).length === 0)
+		const empty = [...readClasses(stage)]
+		for (const finding of readLabelFindings(stage)) labels.add(finding)
+		expect([...labels]).toStrictEqual([])
+		expect(refused).toContain('bg-danger-subtle')
+		expect(empty).toContain('h-100')
+		expect(
+			[...arrival, ...refused, ...empty].filter((token) => !ADMITTED.has(token)),
+		).toStrictEqual([])
+		expect(stage.querySelectorAll('[style]')).toHaveLength(0)
+		// Control: a planted class outside the registry and a planted style attribute are both read.
+		const planted = stage.appendChild(document.createElement('span'))
+		planted.className = 'veneer-planted'
+		planted.setAttribute('style', 'color: red')
+		expect([...readClasses(stage)].filter((token) => !ADMITTED.has(token))).toStrictEqual([
+			'veneer-planted',
+		])
+		expect(stage.querySelectorAll('[style]')).toHaveLength(1)
+	}, 30_000)
+
+	it('stands its two instructions 8 px apart at 390 px, with the table 16 px under the last one shown', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterExample('Prices')
+		const help = requireValue(document.getElementById('prices-help'))
+		const hint = requireValue(document.getElementById('prices-table-help'))
+		const region = page.getByRole('region', { name: 'Products', exact: true }).element()
+		expect(isRendered(hint)).toBe(true)
+		expect(hint.getBoundingClientRect().top - help.getBoundingClientRect().bottom).toBeCloseTo(8, 1)
+		expect(region.getBoundingClientRect().top - hint.getBoundingClientRect().bottom).toBeCloseTo(
+			16,
+			1,
+		)
+		// An empty search hides the sideways hint, and the first instruction closes the pair alone.
+		await typeAccessible('Find a product', 'no such product')
+		await waitForCondition('the sideways hint hides', () => !isRendered(hint))
+		await waitForCondition(
+			'the table follows the instruction left',
+			() =>
+				Math.abs(region.getBoundingClientRect().top - help.getBoundingClientRect().bottom - 16) <
+				0.1,
+		)
+	})
 
 	it('keeps the region the one scroller at 390 px, scrolling sideways and taking its rows height', async () => {
 		await page.viewport(390, 844)

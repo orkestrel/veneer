@@ -2,6 +2,7 @@ import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import themesSheet from '../../../dist/src/styles/themes/index.css?raw'
 import derived from '../../fixtures/styles/one-half.json'
+
 import { createRecorder, createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	MEDIA_STAGE,
@@ -23,6 +24,7 @@ import {
 	readStyle,
 	readToken,
 	releaseMedia,
+	sendProtocol,
 	stageMedia,
 	waitForAnimations,
 	waitForFrame,
@@ -33,8 +35,10 @@ import { VeneerRegistry, createBootstrapModalPlugin, BOOTSTRAP_MODAL_EVENTS } fr
 import { afterEach, assert, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
+	EXAMPLE_SECTIONS,
 	GROUPS,
 	PACK_STORAGE,
+	PAGE_SECTIONS,
 	SECTIONS,
 	TITLE,
 	THEMES,
@@ -42,9 +46,9 @@ import {
 } from '../../../app/browser/constants.js'
 import { collectFigures } from '../../../app/browser/helpers.js'
 import {
-	BODY_BACKGROUNDS,
 	COMPONENT_WAIT,
 	PACK_LABEL,
+	PAGE_BACKGROUNDS,
 	applyPack,
 	buildShowcase,
 	destroyShowcase,
@@ -67,6 +71,7 @@ import {
 	clickContents,
 	readDestinations,
 	readOpenGroups,
+	readPressed,
 	waitForPaint,
 	countDialogs,
 	collectOverlays,
@@ -83,6 +88,14 @@ const KEPT_DESTINATIONS = [
 	{ id: 'files', title: 'Files' },
 	{ id: 'sign-in', title: 'Sign in' },
 ] as const
+// System resolves to one of these, so a sweep over the looks presses the fixed modes alone.
+const FIXED_THEMES = THEMES.filter(({ value }) => value !== 'system')
+// The sources that start and paint the shell. `createSpecimen` in `factories.ts` names the mode of
+// one specimen frame, which is not the page's.
+const SHELL_SOURCES = import.meta.glob<string>(
+	['../../../app/browser/{Showcase,helpers,main}.ts', '../../../app/browser/index.html'],
+	{ query: '?raw', import: 'default', eager: true },
+)
 const RING_DESTINATIONS = [
 	{ id: 'prices', title: 'Prices' },
 	{ id: 'sign-in', title: 'Sign in' },
@@ -184,15 +197,15 @@ describe('Showcase', () => {
 			expect(
 				document.querySelector('[data-workbench-screen="board"]')?.hasAttribute('hidden'),
 			).toBe(true)
-			expect(() => resolveRendered('button', 'Add card')).toThrow(
-				'Interactive target "Add card" is not visible and focus-reachable',
+			expect(() => resolveRendered('button', 'Add')).toThrow(
+				'Interactive target "Add" is not visible and focus-reachable',
 			)
 			const inactive = requireValue(
 				document.querySelector<HTMLElement>('[data-workbench-screen="board"]'),
 			)
 			inactive.hidden = false
 			try {
-				expect(resolveRendered('button', 'Add card')).toBe(
+				expect(resolveRendered('button', 'Add')).toBe(
 					document.querySelector('#board [data-board-add]'),
 				)
 			} finally {
@@ -232,14 +245,20 @@ describe('Showcase', () => {
 			)
 			await waitForFrame()
 			expect(document.activeElement?.id).toBe('missing-title')
-			await clickAccessible('link', 'Go to Overview')
+			await page
+				.elementLocator(requireValue(document.getElementById('missing')))
+				.getByRole('link', { name: 'Overview', exact: true })
+				.click()
 			await waitForCondition(
 				'Overview recovers the task',
 				() => document.activeElement?.id === 'overview-title',
 			)
 			expect(document.getElementById('overview')?.hidden).toBe(false)
 			expect(isRendered(requireValue(document.getElementById('board')))).toBe(true)
-			await clickAccessible('link', 'Try the board')
+			await page
+				.elementLocator(requireValue(document.getElementById('overview')))
+				.getByRole('link', { name: 'Board', exact: true })
+				.click()
 			await waitForCondition(
 				'Board focuses the same mounted task',
 				() => document.activeElement?.id === 'board-title',
@@ -306,7 +325,7 @@ describe('Showcase', () => {
 			history.replaceState(null, '', '#javascript')
 			showcase.start()
 			const host = requireValue(document.getElementById('example-modal'))
-			await clickAccessible('button', 'Open dialog')
+			await clickAccessible('button', 'Dialog')
 			const modal = requireValue(
 				new VeneerRegistry(document).component(createBootstrapModalPlugin(), host),
 			)
@@ -415,8 +434,9 @@ describe('Showcase', () => {
 					button.classList.contains('active'),
 				]),
 			).toStrictEqual([
-				['Light', 'true', true],
+				['Light', 'false', false],
 				['Dark', 'false', false],
+				['System', 'true', true],
 				['One Half', 'false', false],
 			])
 			showcase.destroy()
@@ -475,10 +495,10 @@ describe('Showcase', () => {
 			// Control: Bootstrap's own look paints its own body and brand mark before One Half applies.
 			const bootstrap = readStyle(requireValue(document.querySelector(brand)), 'background-color')
 			expect(
-				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS.light),
+				matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.default.light),
 			).toBe(true)
 			expect(
-				matchesColor(readStyle(document.body, 'background-color'), derived.light['--bs-body-bg']),
+				matchesColor(readStyle(document.body, 'background-color'), derived.light['--vn-page-bg']),
 			).toBe(false)
 			expect(matchesColor(bootstrap, derived.light['--bs-primary'])).toBe(false)
 
@@ -490,9 +510,9 @@ describe('Showcase', () => {
 			expect(readPerception('Showcase state')).toBe('Light color mode with the One Half theme')
 			expect(
 				Array.from(document.querySelectorAll(choices), (button) => button.textContent),
-			).toStrictEqual(['Light', 'One Half'])
+			).toStrictEqual(['System', 'One Half'])
 			expect(
-				matchesColor(readStyle(document.body, 'background-color'), derived.light['--bs-body-bg']),
+				matchesColor(readStyle(document.body, 'background-color'), derived.light['--vn-page-bg']),
 			).toBe(true)
 			expect(
 				matchesColor(readStyle(document.body, 'color'), derived.light['--bs-body-color']),
@@ -519,7 +539,7 @@ describe('Showcase', () => {
 				readStyle(requireValue(document.querySelector(brand)), 'background-color'),
 			]
 			expect(
-				matchesColor(readStyle(document.body, 'background-color'), derived.dark['--bs-body-bg']),
+				matchesColor(readStyle(document.body, 'background-color'), derived.dark['--vn-page-bg']),
 			).toBe(true)
 			expect(matchesColor(readStyle(document.body, 'color'), derived.dark['--bs-body-color'])).toBe(
 				true,
@@ -556,7 +576,7 @@ describe('Showcase', () => {
 				Array.from(document.querySelectorAll(choices), (button) => button.textContent),
 			).toStrictEqual(['Dark'])
 			expect(
-				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS.dark),
+				matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.default.dark),
 			).toBe(true)
 		} finally {
 			await parkPointer()
@@ -583,7 +603,7 @@ describe('Showcase', () => {
 				'Light color mode with the One Half theme. This browser could not remember the choice.',
 			)
 			expect(
-				matchesColor(readStyle(document.body, 'background-color'), derived.light['--bs-body-bg']),
+				matchesColor(readStyle(document.body, 'background-color'), derived.light['--vn-page-bg']),
 			).toBe(true)
 			await clickAccessible('button', 'Dark')
 			expect(root.getAttribute('data-bs-theme')).toBe('dark')
@@ -591,7 +611,7 @@ describe('Showcase', () => {
 				'Dark color mode with the One Half theme. This browser could not remember the choice.',
 			)
 			expect(
-				matchesColor(readStyle(document.body, 'background-color'), derived.dark['--bs-body-bg']),
+				matchesColor(readStyle(document.body, 'background-color'), derived.dark['--vn-page-bg']),
 			).toBe(true)
 			expect(localStorage.getItem('veneer.workbench.pack')).toBeNull()
 			expect(localStorage.getItem('veneer.workbench.theme')).toBeNull()
@@ -655,6 +675,7 @@ describe('Showcase', () => {
 				expect(readings.map(({ name, pressed }) => [name, pressed])).toStrictEqual([
 					['Light', String(theme === 'Light')],
 					['Dark', String(theme === 'Dark')],
+					['System', 'false'],
 					[PACK_LABEL, String(pack)],
 				])
 				expect(readings.filter(({ ratio }) => ratio < 4.5)).toEqual([])
@@ -674,19 +695,46 @@ describe('Showcase', () => {
 					'Header interaction contrast',
 					JSON.stringify({ theme, pack, control: control.textContent, contrast: colors.contrast }),
 				)
-				for (const button of document.querySelectorAll('header .btn')) {
+				for (const button of document.querySelectorAll('header .btn[aria-pressed]')) {
 					expect(button.classList.contains('btn-outline-dark')).toBe(theme === 'Light')
 					expect(button.classList.contains('btn-outline-light')).toBe(theme === 'Dark')
 					expect(button.classList.contains('text-body-emphasis')).toBe(false)
 				}
-				const jumping = await readOutlineColors(jump)
-				console.info(
-					'Go to contrast',
-					JSON.stringify({ theme, pack, rest: readContrast(jump), contrast: jumping.contrast }),
+				expect(
+					Array.from(document.querySelectorAll('header .btn:not([aria-pressed])'), (button) => [
+						readName(button),
+						button.classList.contains('btn-body'),
+						/btn-outline|btn-light/u.test(button.className),
+					]),
+				).toStrictEqual([
+					['Go to', true, false],
+					['Contents', true, false],
+				])
+				await parkPointer()
+				await waitForAnimations(jump)
+				const jumping = [readContrast(jump)]
+				await userEvent.hover(jump)
+				await waitForAnimations(jump)
+				jumping.push(readContrast(jump))
+				await driveHold(() => jump, 'Go to')
+				await waitForAnimations(jump)
+				jumping.push(readContrast(jump))
+				await releasePointer()
+				console.info('Go to contrast', JSON.stringify({ theme, pack, jumping }))
+				expect(jumping.filter((ratio) => ratio < 4.5)).toEqual([])
+				// The released press opens the palette, so Escape closes it before the next reading.
+				const palette = requireValue(document.getElementById('go-to'))
+				await waitForCondition(
+					'the released press opens Go to',
+					() => palette.classList.contains('show'),
+					COMPONENT_WAIT,
 				)
-				expect(readContrast(jump)).toBeGreaterThanOrEqual(4.5)
-				expect(jumping.contrast.hover).toBeGreaterThanOrEqual(4.5)
-				expect(jumping.contrast.press).toBeGreaterThanOrEqual(4.5)
+				await pressKeys('{Escape}')
+				await waitForCondition(
+					'Go to closes on Escape',
+					() => collectOverlays().length === 0 && readStyle(palette, 'display') === 'none',
+					COMPONENT_WAIT,
+				)
 				await parkPointer()
 				const summary = requireValue(
 					document.querySelector('button[aria-controls="contents-panel"]'),
@@ -749,7 +797,7 @@ describe('Showcase', () => {
 			await showcase.ready
 			const root = requireValue(document.querySelector('[data-workbench]'))
 			const failures: string[] = []
-			for (const theme of THEMES) {
+			for (const theme of FIXED_THEMES) {
 				await applyTheme(theme.value)
 				await applyPack(true)
 				for (const destination of KEPT_DESTINATIONS) {
@@ -850,7 +898,7 @@ describe('Showcase', () => {
 			await showcase.ready
 			const failures: string[] = []
 			const counts: number[] = []
-			for (const theme of THEMES) {
+			for (const theme of FIXED_THEMES) {
 				await applyTheme(theme.value)
 				for (const packed of [false, true]) {
 					await applyPack(packed)
@@ -1324,6 +1372,40 @@ describe('Showcase', () => {
 		}
 	})
 
+	it('sets the missing shell destination in the structural label, the reading measure, and one primary beside a neutral action that stack on a phone', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(390, 844)
+			history.replaceState(null, '', '#unlisted-destination')
+			showcase.start()
+			const missing = requireValue(document.getElementById('missing'))
+			const [label, lead] = missing.querySelectorAll('p')
+			expect(label?.className).toBe(
+				'd-flex align-items-center gap-2 small text-uppercase fw-semibold font-monospace text-body-secondary mb-2',
+			)
+			expect(lead?.classList.contains('mw-measure')).toBe(true)
+			expect(missing.querySelectorAll('[class*="col-"]')).toHaveLength(0)
+			const actions = Array.from(missing.querySelectorAll('.btn'))
+			expect(actions.map((action) => [action.textContent, action.className])).toStrictEqual([
+				['Overview', 'btn btn-primary'],
+				['Reference', 'btn btn-body'],
+			])
+			expect(new Set(actions.map((action) => action.getBoundingClientRect().width))).toStrictEqual(
+				new Set([missing.getBoundingClientRect().width]),
+			)
+			await page.viewport(1280, 844)
+			// Control: from `sm` the actions share one row, and the lead's measure is under its column.
+			expect(new Set(actions.map((action) => action.getBoundingClientRect().top)).size).toBe(1)
+			expect(Number.parseFloat(readStyle(requireValue(lead), 'max-width'))).toBeLessThan(
+				missing.getBoundingClientRect().width,
+			)
+		} finally {
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	})
+
 	it('writes no banned term in any visible text or accessible name', async () => {
 		const showcase = new Showcase(document)
 		try {
@@ -1348,6 +1430,309 @@ describe('Showcase', () => {
 		} finally {
 			showcase.destroy()
 		}
+	})
+})
+
+describe('shell', () => {
+	const viewport = { width: innerWidth, height: innerHeight }
+
+	beforeEach(() => {
+		localStorage.removeItem(THEME_STORAGE)
+		localStorage.removeItem(PACK_STORAGE)
+		history.replaceState(null, '', location.pathname + location.search)
+	})
+	afterEach(async () => {
+		await parkPointer()
+		destroyShowcase()
+		localStorage.removeItem(THEME_STORAGE)
+		await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+		await page.viewport(viewport.width, viewport.height)
+	})
+
+	it.each(['light', 'dark'] as const)(
+		'presses the shell choice in force, paints the mode it resolves to, and stores it from the change event under an emulated %s preference',
+		async (preference) => {
+			const other = preference === 'light' ? 'dark' : 'light'
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-color-scheme', value: preference }],
+			})
+			await buildShowcase()
+			const root = document.documentElement
+			const words = { light: 'Light color mode', dark: 'Dark color mode' }
+			const readings: unknown[] = []
+			// System is in force with nothing stored, so its first press changes and stores nothing.
+			for (const name of ['System', 'Light', 'Dark', 'System']) {
+				await clickAccessible('button', name)
+				readings.push([
+					Array.from(
+						document.querySelectorAll('header [aria-label="Color mode"] button'),
+						(button) => [
+							button.textContent,
+							button.getAttribute('aria-pressed'),
+							button.classList.contains('active'),
+						],
+					).filter(([, pressed, active]) => pressed === 'true' || active === true),
+					root.getAttribute('data-bs-theme'),
+					localStorage.getItem(THEME_STORAGE),
+					readPerception('Showcase state'),
+				])
+			}
+			expect(readings).toStrictEqual([
+				[[['System', 'true', true]], preference, null, words[preference]],
+				[[['Light', 'true', true]], 'light', 'light', words.light],
+				[[['Dark', 'true', true]], 'dark', 'dark', words.dark],
+				[[['System', 'true', true]], preference, 'system', words[preference]],
+			])
+			// Under System the page follows a preference that changes while it stands open.
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-color-scheme', value: other }],
+			})
+			await waitForCondition(
+				'the page follows the changed preference',
+				() => root.getAttribute('data-bs-theme') === other,
+				COMPONENT_WAIT,
+			)
+			expect(readPressed('System')).toBe(true)
+			expect(readPerception('Showcase state')).toBe(words[other])
+			// Every toggle wears the outline of the mode in force, so none keeps the replaced one.
+			expect([
+				document.querySelectorAll(`header .btn-outline-${preference}`).length,
+				document.querySelectorAll(`header .btn-outline-${other}`).length,
+			]).toStrictEqual([4, 0])
+		},
+	)
+
+	it.each([
+		['light', 'light', 'Light'],
+		['dark', 'dark', 'Dark'],
+		['system', 'dark', 'System'],
+		['auto', 'dark', 'System'],
+		[undefined, 'dark', 'System'],
+	] as const)(
+		'starts the shell on the stored choice %s in the %s mode with %s pressed under a dark preference',
+		async (stored, mode, label) => {
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-color-scheme', value: 'dark' }],
+			})
+			for (const value of stored === undefined ? [] : [stored])
+				localStorage.setItem(THEME_STORAGE, value)
+			const showcase = new Showcase(document)
+			try {
+				showcase.start()
+				// `start` returns with the mode painted, so no frame shows another one first.
+				expect(document.documentElement.getAttribute('data-bs-theme')).toBe(mode)
+				expect(
+					Array.from(
+						document.querySelectorAll('header [aria-pressed="true"]'),
+						(button) => button.textContent,
+					),
+				).toStrictEqual([label])
+				expect(localStorage.getItem(THEME_STORAGE)).toBe(stored ?? null)
+			} finally {
+				showcase.destroy()
+			}
+		},
+	)
+
+	it('keeps the shell choice and its memory while the preference changes and the Color modes specimen takes its own', async () => {
+		await sendProtocol('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-color-scheme', value: 'dark' }],
+		})
+		await buildShowcase()
+		await clickContents('Color modes')
+		await sendProtocol('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-color-scheme', value: 'light' }],
+		})
+		await waitForCondition(
+			'the page follows the changed preference',
+			() => document.documentElement.getAttribute('data-bs-theme') === 'light',
+			COMPONENT_WAIT,
+		)
+		const choice = requireValue(document.getElementById('color-modes-choice'))
+		await page.elementLocator(choice).getByRole('button', { name: 'Dark', exact: true }).click()
+		expect(document.getElementById('color-modes-choice')?.dataset.bsTheme).toBe('dark')
+		expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
+		expect(localStorage.getItem(THEME_STORAGE)).toBeNull()
+		expect(
+			document.querySelector('header [aria-label="Color mode"] [aria-pressed="true"]')?.textContent,
+		).toBe('System')
+		// Control: the header's own press is what stores a choice.
+		await page.getByRole('banner').getByRole('button', { name: 'Light', exact: true }).click()
+		expect(localStorage.getItem(THEME_STORAGE)).toBe('light')
+	})
+
+	it.each([
+		['no class', undefined],
+		['its own class', 'text-break'],
+	])('paints the shell body in the page color and gives back %s on destroy', (_label, authored) => {
+		const prior = document.body.getAttribute('class')
+		document.body.removeAttribute('class')
+		for (const value of authored === undefined ? [] : [authored])
+			document.body.setAttribute('class', value)
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			expect(document.body.classList.contains('bg-page')).toBe(true)
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.default.light),
+			).toBe(true)
+			showcase.destroy()
+			expect(document.body.getAttribute('class')).toBe(authored ?? null)
+		} finally {
+			showcase.destroy()
+			document.body.removeAttribute('class')
+			for (const value of prior === null ? [] : [prior]) document.body.setAttribute('class', value)
+		}
+	})
+
+	it('bounds every shell lead and help paragraph by the reading measure and by no column', async () => {
+		await page.viewport(1280, 800)
+		await buildShowcase()
+		const sections = GROUPS.flatMap((group) => group.sections)
+		const words = new Set([
+			...sections.map((section) => section.lead),
+			...[...EXAMPLE_SECTIONS, ...PAGE_SECTIONS].map((section) => section.note),
+			'This address does not match an example or a reference page.',
+		])
+		const prose = Array.from(
+			document.querySelectorAll<HTMLElement>('main p:not([id^="reference-"] *)'),
+		).filter((paragraph) => words.has(paragraph.textContent))
+		// Every destination has a lead, each example and page a note, and the missing page one lead.
+		expect(prose.length).toBeGreaterThanOrEqual(
+			sections.length + EXAMPLE_SECTIONS.length + PAGE_SECTIONS.length + 1,
+		)
+		expect(
+			prose
+				.filter((paragraph) => !paragraph.classList.contains('mw-measure'))
+				.map((paragraph) => paragraph.textContent),
+		).toStrictEqual([])
+		expect(prose.filter((paragraph) => paragraph.closest('.row > .col-lg-8') !== null)).toEqual([])
+		// Control: the same words without the class run past the measure the class holds.
+		await clickContents('Stylesheets')
+		const lead = requireValue(document.querySelector<HTMLElement>('#stylesheets > p'))
+		const wide = document.createElement('p')
+		wide.textContent = lead.textContent.repeat(4)
+		lead.after(wide)
+		try {
+			expect(Number.parseFloat(readStyle(lead, 'max-width'))).toBeLessThan(
+				wide.getBoundingClientRect().width,
+			)
+			expect(lead.getBoundingClientRect().width).toBeLessThanOrEqual(
+				Number.parseFloat(readStyle(lead, 'max-width')) + 0.5,
+			)
+		} finally {
+			wide.remove()
+		}
+	})
+
+	it.each([320, 390, 500, 768, 1280])(
+		'starts no shell footer line with a rule, keeps the three facts whole, and spaces Build from its digest at %i px',
+		async (width) => {
+			const meta = document.createElement('meta')
+			meta.name = 'build-id'
+			meta.content = 'abcdef0123456789abcdef'
+			document.head.append(meta)
+			try {
+				await page.viewport(width, 844)
+				await buildShowcase()
+				const facts = Array.from(document.querySelectorAll<HTMLElement>('footer li'))
+				expect(facts.map((fact) => fact.innerText.trim())).toStrictEqual([
+					expect.stringMatching(/^Bootstrap \d/u),
+					expect.stringMatching(/^Bootstrap Icons \d/u),
+					'Build abcdef012345',
+				])
+				const list = requireValue(facts[0]?.parentElement).getBoundingClientRect()
+				const rules = Array.from(document.querySelectorAll('footer .vr')).filter(isRendered)
+				expect(
+					rules.filter((rule) => rule.getBoundingClientRect().left <= list.left + 1),
+				).toHaveLength(0)
+				const lines = new Set(facts.map((fact) => Math.round(fact.getBoundingClientRect().top)))
+				const needed =
+					facts.reduce((total, fact) => total + fact.getBoundingClientRect().width, 0) + 32
+				// The facts share one line exactly where the column holds them.
+				expect([width, lines.size]).toStrictEqual([
+					width,
+					needed <= requireValue(document.querySelector('footer > div')).clientWidth - 32 ? 1 : 2,
+				])
+				expect(document.documentElement.scrollWidth).toBe(width)
+			} finally {
+				meta.remove()
+			}
+		},
+	)
+
+	it.each([320, 390])(
+		'keeps the shell header on one row with each mode button named at %i px',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			const header = requireValue(document.querySelector('header'))
+			const buttons = Array.from(header.querySelectorAll('.btn')).filter(isRendered)
+			expect(buttons.map((button) => readName(button))).toStrictEqual([
+				'Light',
+				'Dark',
+				'System',
+				'One Half',
+				'Contents',
+			])
+			expect(new Set(buttons.map((button) => button.getBoundingClientRect().top)).size).toBe(1)
+			// One row is a button's 31 px, the bar's 4 px above and below, and the bottom border.
+			expect(header.getBoundingClientRect().height).toBe(40)
+			expect(document.documentElement.scrollWidth).toBe(width)
+		},
+	)
+
+	it('sets every shell pretitle in the structural label and every shell action but the primary in the neutral button', async () => {
+		await buildShowcase()
+		const label = [
+			'small',
+			'text-uppercase',
+			'fw-semibold',
+			'font-monospace',
+			'text-body-secondary',
+		]
+		const pretitles = document.querySelectorAll(
+			'#overview p:has(> .bi-layers-half), #overview-stack-title, [data-workbench-stage] > .mb-4:first-child > p, #reference > p:has(> svg), #missing > p:has(> svg)',
+		)
+		expect(pretitles.length).toBeGreaterThan(4)
+		expect(
+			Array.from(pretitles)
+				.filter((pretitle) => !label.every((name) => pretitle.classList.contains(name)))
+				.map((pretitle) => pretitle.textContent),
+		).toStrictEqual([])
+		const actions = document.querySelectorAll(
+			'header .btn:not([aria-pressed]), #overview .btn:not(.btn-primary), [data-workbench-stage] > .mb-4:first-child .btn, #contents .btn, #missing .btn:not(.btn-primary)',
+		)
+		expect(actions.length).toBeGreaterThan(4)
+		expect(
+			Array.from(actions)
+				.filter(
+					(action) =>
+						!action.classList.contains('btn-body') ||
+						/btn-(?:outline-|light|secondary)/u.test(action.className),
+				)
+				.map((action) => action.textContent),
+		).toStrictEqual([])
+	})
+
+	it('reads no system preference and writes no color mode outside the engine in any shell source', () => {
+		const resolution =
+			/prefers-color-scheme|matchMedia|setAttribute\(\s*'data-bs-theme'|dataset\.bsTheme\s*=/u
+		expect(
+			Object.keys(SHELL_SOURCES).map((path) => path.slice('../../../app/browser/'.length)),
+		).toStrictEqual(expect.arrayContaining(['Showcase.ts', 'helpers.ts', 'index.html', 'main.ts']))
+		expect(
+			Object.entries(SHELL_SOURCES)
+				.filter(([, source]) => resolution.test(source))
+				.map(([path]) => path),
+		).toStrictEqual([])
+		// Control: each shape the engine replaces is one the pattern finds.
+		for (const line of [
+			"matchMedia('(prefers-color-scheme: dark)')",
+			"root.setAttribute('data-bs-theme', theme)",
+			"root.dataset.bsTheme = 'dark'",
+		])
+			expect(resolution.test(line)).toBe(true)
 	})
 })
 
@@ -1471,7 +1856,7 @@ describe('Go to', () => {
 				COMPONENT_WAIT,
 			)
 			await clickContents('Modal')
-			await clickAccessible('button', 'Open the archive dialog')
+			await clickAccessible('button', 'Default')
 			const archive = requireValue(document.getElementById('modal-live-archive'))
 			const dialog = requireValue(
 				new VeneerRegistry(document).component(createBootstrapModalPlugin(), archive),

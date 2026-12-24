@@ -20,8 +20,8 @@ describe('Launch', () => {
 
 	afterAll(() => resetShowcase(VIEWPORT))
 
-	it('validates Contact sales, sends the request, and reopens an empty form from Enterprise', async () => {
-		await page.getByRole('button', { name: 'Contact sales', exact: true }).click()
+	it('validates Contact, sends the request, and reopens an empty form from Enterprise', async () => {
+		await page.getByRole('button', { name: 'Contact', exact: true }).click()
 		const dialog = page.getByRole('dialog', { name: 'Contact sales', exact: true })
 		await expect.element(dialog).toBeVisible()
 		await waitForAnimations(dialog.element())
@@ -49,7 +49,7 @@ describe('Launch', () => {
 			'the contact dialog closes',
 			() => page.getByRole('dialog').elements().length === 0,
 		)
-		await page.getByRole('button', { name: 'Contact sales for Enterprise', exact: true }).click()
+		await page.getByRole('button', { name: 'Contact for Enterprise', exact: true }).click()
 		await expect
 			.element(page.getByRole('textbox', { name: 'Name (required)', exact: true }))
 			.toHaveValue('')

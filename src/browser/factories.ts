@@ -541,7 +541,7 @@ export function createVeneerFullscreen(
  * Construction writes the host's `data-bs-theme` before this function returns, so a call from a
  * classic script in a page's `head` paints the page's first frame in the resolved mode.
  * @param element - Host that carries the mode, such as the document element.
- * @param options - First choice and initial hooks, applied when configuring the lifetime. A `choice` here overrides the host's `data-vn-mode`.
+ * @param options - First choice, print mode, and initial hooks, applied when configuring the lifetime. A `choice` here overrides the host's `data-vn-mode`, and a `print` its `data-vn-mode-print`.
  * @returns The host's live color mode engine.
  * @example
  * const mode = createVeneerMode(document.documentElement, { choice: 'dark' })

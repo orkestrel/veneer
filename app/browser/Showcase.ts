@@ -2,13 +2,14 @@ import type {
 	BootstrapToastInterface,
 	BootstrapOffcanvasInterface,
 	BootstrapModalInterface,
+	VeneerModeChange,
 	VeneerModeInterface,
 	VeneerPaletteInterface,
 	VeneerStickyInterface,
 	BootstrapTipInterface,
 	VeneerTreeInterface,
 } from '@src/browser'
-import type { Pack, PageInterface, ShowcaseOptions, Theme } from './types.js'
+import type { Pack, PageInterface, ShowcaseOptions } from './types.js'
 import { Board } from './Board.js'
 import { Reference } from './Reference.js'
 import { Records } from './Records.js'
@@ -25,6 +26,7 @@ import {
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 	BOOTSTRAP_TOAST_EVENTS,
 	BOOTSTRAP_TIP_EVENTS,
+	VENEER_MODE_CHOICES,
 	VENEER_TREE_EVENTS,
 	VeneerRegistry,
 	computeMatch,
@@ -47,12 +49,11 @@ import {
 	EXAMPLE_SECTIONS,
 	PACK_STORAGE,
 	PAGE_SECTIONS,
-	THEMES,
 	TITLE,
 	THEME_STORAGE,
 } from './constants.js'
 import { createPages, createShell } from './factories.js'
-import { describeSections, describeState, resolvePack, resolveTheme } from './helpers.js'
+import { describeSections, describeState, resolvePack } from './helpers.js'
 
 /** Mounts the workbench, reference controllers, and persisted color mode and theme pack.
  * Owns one responsive Offcanvas navigation scope and releases every child on departure.
@@ -87,6 +88,7 @@ export class Showcase {
 	#mode: VeneerModeInterface | undefined
 	#packAttribute: string | undefined
 	#style: string | undefined
+	#surface: string | undefined
 
 	/**
 	 * Prepares a showcase for one document without changing it.
@@ -118,9 +120,12 @@ export class Showcase {
 	 *
 	 * @remarks
 	 * Appends the Bootstrap sheet, the styles sheet, and the themes sheet to the head, sets the
-	 * document title, the root color mode, and the root theme pack, appends the page to the body, and
-	 * listens to the header's buttons, to clicks and submissions in the main region, and to the
-	 * example dialog's open and close events. Copier owns its authored result outputs.
+	 * document title and the root theme pack, paints the body with `bg-page`, appends the page to the
+	 * body, and listens to the header's buttons, to clicks and submissions in the main region, and to
+	 * the example dialog's open and close events. Copier owns its authored result outputs.
+	 * `VeneerMode` paints the root's color mode from the remembered choice, or from `system` when none
+	 * is remembered, before this call returns, and each later choice is remembered from its `change`
+	 * event.
 	 * Composes real Offcanvas navigation, the Go to palette with its Control+K and Meta+K shortcut,
 	 * and the example and reference controllers. A `pagehide` event on the
 	 * document's window destroys the mount only when `persisted` is false.
@@ -129,13 +134,13 @@ export class Showcase {
 	 * match, and a blank field gives the groups back as they stood before the query.
 	 * The first arrival scrolls the current destination into view and moves no focus, so a fresh
 	 * load leaves focus on the body; every later arrival focuses the destination's heading.
-	 * The title and the root element's `data-bs-theme`, `data-vn-theme`, and inline
-	 * style in place before the first start are what `destroy` restores.
+	 * The title, the root element's `data-bs-theme`, `data-vn-theme`, and inline style, and the
+	 * body's class in place before the first start are what `destroy` restores.
 	 *
 	 * @example
 	 * ```ts
 	 * new Showcase(document).start()
-	 * document.documentElement.dataset.bsTheme // 'light'
+	 * document.documentElement.dataset.bsTheme // 'light' under a light system preference
 	 * ```
 	 */
 	start(): void {
@@ -145,14 +150,19 @@ export class Showcase {
 
 		this.#packAttribute = document.documentElement.getAttribute('data-vn-theme') ?? undefined
 		this.#style = document.documentElement.getAttribute('style') ?? undefined
+		this.#surface = document.body.getAttribute('class') ?? undefined
 		document.head.append(this.#bootstrap, this.#styles, this.#themes)
 		document.title = TITLE
 		// Each key is read on its own, so a refused or unknown value costs only its own choice.
-		const theme = resolveTheme(this.#recall(THEME_STORAGE))
+		const stored = this.#recall(THEME_STORAGE)
 		const pack = resolvePack(this.#recall(PACK_STORAGE))
-		this.#mode = createVeneerMode(document.documentElement, { choice: theme })
+		this.#mode = createVeneerMode(document.documentElement, {
+			choice: VENEER_MODE_CHOICES.find((choice) => choice === stored) ?? 'system',
+			on: { change: (event) => this.#keep(event) },
+		})
 		this.#write(pack)
-		const page = createShell(document, theme, pack)
+		document.body.classList.add(CLASS_NAMES.veneer.utilities.bg.page)
+		const page = createShell(document, this.#mode.mode, pack)
 		const controller = new AbortController()
 		const signal = controller.signal
 		page.addEventListener('click', (event) => this.#follow(event), { signal })
@@ -160,6 +170,7 @@ export class Showcase {
 		this.#banner?.addEventListener('click', (event) => this.#select(event.target), {
 			signal,
 		})
+		this.#paint(true)
 		const main = page.querySelector('main')
 		main?.addEventListener('click', (event) => this.#guard(event), { signal })
 		main?.addEventListener('click', (event) => this.#notify(event.target), { signal })
@@ -292,7 +303,7 @@ export class Showcase {
 	}
 
 	/**
-	 * Removes the page and its sheets, and restores the title, root theme, and inline style.
+	 * Removes the page and its sheets, and restores the title, root theme, inline style, and body class.
 	 *
 	 * @remarks
 	 * Destroys page controllers, the Go to palette, and factory-created toasts.
@@ -356,6 +367,8 @@ export class Showcase {
 		else document.documentElement.setAttribute('data-vn-theme', this.#packAttribute)
 		if (this.#style === undefined) document.documentElement.removeAttribute('style')
 		else document.documentElement.setAttribute('style', this.#style)
+		if (this.#surface === undefined) document.body.removeAttribute('class')
+		else document.body.setAttribute('class', this.#surface)
 	}
 
 	#arrive(destination: HTMLElement, carrier: HTMLElement = destination, initial = false): boolean {
@@ -609,8 +622,13 @@ export class Showcase {
 			else link.removeAttribute('aria-current')
 			if (link.closest('[data-workbench-primary]') !== null)
 				link.classList.toggle('active', link.hasAttribute('aria-current'))
-			if (link.closest('[data-workbench-examples], [data-workbench-pages]') !== null)
-				link.classList.toggle('active', link.hasAttribute('aria-current'))
+			// An idle pill takes the body link ink, which reads 4.5:1 on the page color; the current one
+			// drops it, because it would override the pill's own ink.
+			if (link.closest('[data-workbench-examples], [data-workbench-pages]') !== null) {
+				const here = link.hasAttribute('aria-current')
+				link.classList.toggle('active', here)
+				link.classList.toggle('link-body-emphasis', !here)
+			}
 			// The current Contents link is Bootstrap's active pill inside its row, so it drops the body
 			// link ink that would override the pill's own and keeps its weight.
 			if (link.parentElement?.matches('[role="treeitem"]')) {
@@ -806,34 +824,44 @@ export class Showcase {
 				event.type === BOOTSTRAP_MODAL_EVENTS.open ? DIALOG_STATUS.open : DIALOG_STATUS.close
 	}
 
-	// The root attributes are the one appearance state: a Color mode button changes data-bs-theme and
-	// keeps the pack, and the pack button toggles data-vn-theme and keeps the mode. Each choice is
-	// remembered under its own key.
+	// A Color mode button hands its choice to the engine and keeps the pack, and the pack button
+	// toggles data-vn-theme and keeps the mode. Each choice is remembered under its own key.
 	#select(target: EventTarget | null): void {
 		const banner = this.#banner
 		if (banner === undefined || !(target instanceof Element) || !banner.contains(target)) return
 		const button = target.closest('button')
 		if (button === null) return
-		const root = this.#document.documentElement
-		const realm = this.#document.defaultView
-		if (THEMES.some((choice) => choice.value === button.value)) {
-			const theme = resolveTheme(button.value)
-			const pack = resolvePack(root.getAttribute('data-vn-theme'))
-			const remembered = this.#remember(() => realm?.localStorage.setItem(THEME_STORAGE, theme))
-			this.#mode?.choose(theme)
-			this.#paint(theme, pack, remembered)
+		const choice = VENEER_MODE_CHOICES.find((candidate) => candidate === button.value)
+		if (choice !== undefined) {
+			this.#mode?.choose(choice)
 			return
 		}
 		const pressed = resolvePack(button.value)
 		if (pressed === undefined) return
-		const theme = resolveTheme(root.getAttribute('data-bs-theme'))
-		const pack = resolvePack(root.getAttribute('data-vn-theme')) === pressed ? undefined : pressed
+		const realm = this.#document.defaultView
+		const applied = this.#document.documentElement.getAttribute('data-vn-theme')
+		const pack = resolvePack(applied) === pressed ? undefined : pressed
 		const remembered = this.#remember(() => {
 			if (pack === undefined) realm?.localStorage.removeItem(PACK_STORAGE)
 			else realm?.localStorage.setItem(PACK_STORAGE, pack)
 		})
 		this.#write(pack)
-		this.#paint(theme, pack, remembered)
+		this.#paint(remembered)
+	}
+
+	// The Color modes specimen runs its own engine, whose change event bubbles to the root, so only
+	// the root's own change is the page's choice. A preference change keeps the choice, so it stores
+	// nothing: an absent key already reads as `system`.
+	#keep(event: CustomEvent<VeneerModeChange>): void {
+		if (event.target !== this.#document.documentElement) return
+		const { choice } = event.detail
+		const kept = choice === (this.#recall(THEME_STORAGE) ?? 'system')
+		this.#paint(
+			kept ||
+				this.#remember(() =>
+					this.#document.defaultView?.localStorage.setItem(THEME_STORAGE, choice),
+				),
+		)
 	}
 
 	// Runs a storage write and answers whether storage took it; a refusal leaves the choice unremembered.
@@ -870,23 +898,25 @@ export class Showcase {
 		else root.setAttribute('data-vn-theme', pack)
 	}
 
-	#paint(theme: Theme, pack: Pack | undefined, remembered: boolean): void {
+	// Presses the choices in force and names the look they resolve to. Only a toggle wears the outline
+	// variant of the mode; every other header button wears the neutral `btn-body` in both.
+	#paint(remembered: boolean): void {
 		const banner = this.#banner
-		if (banner === undefined) return
-		for (const control of banner.querySelectorAll('.btn')) {
-			control.classList.toggle('btn-outline-dark', theme === 'light')
-			control.classList.toggle('btn-outline-light', theme === 'dark')
-		}
-		for (const choice of banner.querySelectorAll('button[value]')) {
-			if (!(choice instanceof HTMLButtonElement)) continue
-			const pressed = choice.value === theme || choice.value === pack
-			choice.classList.toggle('active', pressed)
-			choice.setAttribute('aria-pressed', String(pressed))
+		const engine = this.#mode
+		if (banner === undefined || engine === undefined) return
+		const { choice, mode } = engine
+		const pack = resolvePack(this.#document.documentElement.getAttribute('data-vn-theme'))
+		for (const button of banner.querySelectorAll<HTMLButtonElement>('button[value]')) {
+			const pressed = button.value === choice || button.value === pack
+			button.classList.toggle('btn-outline-dark', mode === 'light')
+			button.classList.toggle('btn-outline-light', mode === 'dark')
+			button.classList.toggle('active', pressed)
+			button.setAttribute('aria-pressed', String(pressed))
 		}
 		const status = banner.querySelector('[role="status"]')
 		if (status !== null)
 			status.textContent = remembered
-				? describeState(theme, pack)
-				: `${describeState(theme, pack)}. This browser could not remember the choice.`
+				? describeState(mode, pack)
+				: `${describeState(mode, pack)}. This browser could not remember the choice.`
 	}
 }

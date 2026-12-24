@@ -37,7 +37,6 @@ import {
 	holdButton,
 	resolveFigureId,
 	resolvePack,
-	resolveTheme,
 	resolveUntitledName,
 	matchOwner,
 	parseUtility,
@@ -416,15 +415,6 @@ describe('parseUtility', () => {
 		})
 		expect(parseUtility('btn-check', 'btn-close', [])).toBeUndefined()
 		expect(parseUtility('dropdown', 'd', [])).toBeUndefined()
-	})
-})
-
-describe('resolveTheme', () => {
-	it('selects dark for dark alone and light for every other stored value', () => {
-		expect(resolveTheme('dark')).toBe('dark')
-		expect(resolveTheme('light')).toBe('light')
-		for (const value of [null, '', 'Dark', 'one-half', 'one-half-dark'])
-			expect(resolveTheme(value)).toBe('light')
 	})
 })
 
@@ -890,13 +880,13 @@ describe('price helpers', () => {
 
 	it.each([
 		['PL-101.price', '', ['Enter a value.']],
-		['PL-101.price', '12.5', ['Use cents, as in 12.50.']],
-		['PL-101.price', '0', ['Use cents, as in 12.50.']],
-		['PL-101.price', '0.00', ['Use more than 0.00.']],
-		['PL-101.price', '000.00', ['Use more than 0.00.']],
-		['PL-101.price', '0.01', []],
-		['PL-101.price', '99999.99', []],
-		['PL-101.price', '100000.00', ['Use cents, as in 12.50.']],
+		['PL-101.price', 12.505, ['Use cents, as in 12.50.']],
+		['PL-101.price', 0, ['Use 0.01 or more.']],
+		['PL-101.price', 0.005, ['Use 0.01 or more.']],
+		['PL-101.price', 0.01, []],
+		['PL-101.price', 12.5, []],
+		['PL-101.price', 99999.99, []],
+		['PL-101.price', 100000, ['Use 99999.99 or less.']],
 		['PL-101.pack', 0, ['Use 1 or more.']],
 		['PL-101.pack', 2.5, ['Use a whole number.']],
 		['PL-101.pack', 1, []],
@@ -913,12 +903,12 @@ describe('price helpers', () => {
 		).toStrictEqual([...messages])
 	})
 
-	it('builds the values the table holds, with each price written with two decimals', () => {
+	it('builds the values the table holds, with each price as a number', () => {
 		expect(Object.keys(values)).toHaveLength(40)
 		expect(Object.isFrozen(values)).toBe(true)
-		expect(values['PL-104.price']).toBe('18.50')
-		expect(values['PL-107.price']).toBe('24.00')
-		expect(values['PL-101.price']).toBe('0.85')
+		expect(values['PL-104.price']).toBe(18.5)
+		expect(values['PL-107.price']).toBe(24)
+		expect(values['PL-101.price']).toBe(0.85)
 		expect(values['PL-101.pack']).toBe(100)
 		expect(values['PL-108.category']).toBe('Protection')
 		expect(values['PL-104.effective']).toBe('2026-12-01')
@@ -942,7 +932,7 @@ describe('price helpers', () => {
 	it('builds one partial row per changed product that the table admits', () => {
 		const edited = {
 			...values,
-			'PL-107.price': '25.10',
+			'PL-107.price': 25.1,
 			'PL-101.name': 'Small mailer',
 			'PL-107.effective': '2026-12-15',
 			'PL-101.pack': 120,
@@ -1012,7 +1002,7 @@ describe('price helpers', () => {
 		expect(row.cells).toHaveLength(7)
 		expect([...row.cells].every((cell) => cell.classList.contains('border-top'))).toBe(true)
 		expect(row.querySelector('[data-price-sku]')?.id).toBe('prices-sku-PL-104')
-		expect(row.cells[0]?.textContent).toBe('PL-104 Unsaved')
+		expect(row.cells[0]?.textContent).toBe('PL-104')
 		expect(row.cells[6]?.textContent).toBe('140')
 		const controls = [
 			...row.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select'),

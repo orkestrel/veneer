@@ -143,7 +143,7 @@ export function describeFileRow(issue: VeneerIntakeIssue, files: readonly File[]
 	return describeFileRefusal(issue, files)
 }
 
-/** Chooses the pane that holds the one slot under the Settings control bar.
+/** Chooses the pane that holds the one slot over the Settings fields.
  * @param state - The Settings feedback state.
  * @param summary - True if the form summary lists a refusal; false otherwise.
  * @param current - The pane the slot shows.
@@ -247,9 +247,9 @@ export function renderRecordDetail(element: HTMLTableRowElement, row: GridRow): 
  *
  * @remarks
  * Product is required and holds 60 characters at most. Category is a select over
- * `PRICE_CATEGORIES`. Price is required text with exactly two decimals, and refuses a value of zero
- * with its own sentence. Pack size is a required whole number of 1 or more, and Effective a required
- * date.
+ * `PRICE_CATEGORIES`. Price is a required number from 0.01 to 99999.99 with two decimals at most, which
+ * a `custom` rule holds, because the `step` rule's tolerance refuses whole cents near the top of that
+ * range. Pack size is a required whole number of 1 or more, and Effective a required date.
  *
  * @example
  * ```ts
@@ -277,16 +277,19 @@ export function buildPriceSchema(rows: readonly GridRow[]): FormSchema {
 					choices: PRICE_CATEGORIES.map((value) => ({ value, label: value })),
 				},
 				{
-					control: 'text',
+					control: 'number',
 					name: `${sku}.price`,
 					label: `Price for ${sku}`,
 					meta: { row: sku, column: 'price' },
 					rule: {
 						required: true,
-						pattern: '^\\d{1,5}\\.\\d{2}$',
-						// Only a zero the pattern admits fails here, so a value never carries both refusals.
-						custom: (value) =>
-							typeof value === 'string' && /^0+\.00$/u.test(value) ? 'Use more than 0.00.' : true,
+						minimum: 0.01,
+						// A value under the minimum passes here, so a value never carries both refusals.
+						custom: (value) => {
+							if (typeof value !== 'number' || value < 0.01) return true
+							if (value > 99999.99) return 'Use 99999.99 or less.'
+							return Number(value.toFixed(2)) === value ? true : 'Use cents, as in 12.50.'
+						},
 					},
 				},
 				{
@@ -312,11 +315,11 @@ export function buildPriceSchema(rows: readonly GridRow[]): FormSchema {
  * Builds the price form's values from price rows, so the form opens on what the table holds.
  *
  * @param rows - The price rows, each keyed by its `sku`.
- * @returns The values keyed `SKU.COLUMN`, with each price written with two decimals.
+ * @returns The values keyed `SKU.COLUMN`, with each price and pack size as a number.
  *
  * @example
  * ```ts
- * buildPriceValues(PRICE_ROWS)['PL-104.price'] // '18.50'
+ * buildPriceValues(PRICE_ROWS)['PL-104.price'] // 18.5
  * ```
  */
 export function buildPriceValues(rows: readonly GridRow[]): FormValues {
@@ -327,7 +330,7 @@ export function buildPriceValues(rows: readonly GridRow[]): FormValues {
 				return [
 					[`${sku}.name`, String(row.name ?? '')],
 					[`${sku}.category`, String(row.category ?? '')],
-					[`${sku}.price`, Number(row.price ?? 0).toFixed(2)],
+					[`${sku}.price`, Number(row.price ?? 0)],
 					[`${sku}.pack`, Number(row.pack ?? 0)],
 					[`${sku}.effective`, String(row.effective ?? '')],
 				]
@@ -362,13 +365,13 @@ export function extractPriceCell(field: FormField | undefined): PriceCell | unde
  * @param changes - The names of the fields whose values differ from the saved ones.
  * @param schema - The price form's schema, whose fields carry their cells.
  * @returns One frozen row per changed product, in the order the changes name them, carrying its
- * `sku` and each changed cell; a price is written as a number. A name the schema does not declare,
- * and a value the table cannot hold, write nothing.
+ * `sku` and each changed cell. A name the schema does not declare, and a value the table cannot hold,
+ * write nothing.
  *
  * @example
  * ```ts
  * const schema = buildPriceSchema(PRICE_ROWS)
- * buildPricePatches({ 'PL-104.price': '19.25' }, new Set(['PL-104.price']), schema) // [{ sku: 'PL-104', price: 19.25 }]
+ * buildPricePatches({ 'PL-104.price': 19.25 }, new Set(['PL-104.price']), schema) // [{ sku: 'PL-104', price: 19.25 }]
  * ```
  */
 export function buildPricePatches(
@@ -381,8 +384,7 @@ export function buildPricePatches(
 		const cell = extractPriceCell(fields.get(name))
 		const value = values[name]
 		if (cell === undefined || (typeof value !== 'string' && typeof value !== 'number')) return []
-		const written: GridCell = cell.column === 'price' ? Number(value) : value
-		return [{ cell, written }]
+		return [{ cell, written: value }]
 	})
 	return Object.freeze(
 		[...new Set(cells.map(({ cell }) => cell.row))].map((row) =>
@@ -583,22 +585,6 @@ export function parseUtility(
 	return family.some((member) => member.startsWith(`${prefix}-${breakpoint}-`))
 		? { breakpoint, value: '' }
 		: { breakpoint: undefined, value: rest }
-}
-
-/**
- * Resolves a stored or pressed color-mode value to the color mode it selects.
- *
- * @param value - The stored or pressed string, or `null` when nothing is stored.
- * @returns `dark` for `dark`, and `light` for every other value, a missing one included.
- *
- * @example
- * ```ts
- * resolveTheme('dark') // 'dark'
- * resolveTheme(null) // 'light'
- * ```
- */
-export function resolveTheme(value: string | null): Theme {
-	return value === 'dark' ? 'dark' : 'light'
 }
 
 /**

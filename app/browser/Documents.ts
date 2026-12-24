@@ -91,6 +91,7 @@ export class Documents {
 		const media = (element.ownerDocument.defaultView ?? window).matchMedia('(min-width: 992px)')
 		media.addEventListener('change', () => this.#layout(media), { signal })
 		this.#layout(media)
+		// Remove keeps the one-word armed label, because a wider one moves Rename from under a press.
 		this.#confirm = createVeneerConfirm(remove, {
 			on: {
 				arm: () => {
@@ -106,6 +107,7 @@ export class Documents {
 		})
 		// Discard is disabled while the draft is clean, so every press that reaches it would lose work.
 		this.#discard = createVeneerConfirm(discard, {
+			describe: () => 'Confirm discard',
 			on: {
 				arm: () => {
 					this.#message = this.#caution()
@@ -375,7 +377,7 @@ export class Documents {
 	#caution(): string {
 		return this.#selected === undefined
 			? ''
-			: `Discard your changes to ${this.#selected}? Its saved text stays. Choose Confirm to discard them.`
+			: `Discard your changes to ${this.#selected}? Its saved text stays. Choose Confirm discard to continue.`
 	}
 
 	#name(dialog: string): string | undefined {

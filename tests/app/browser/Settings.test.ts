@@ -1,14 +1,333 @@
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
-import { requireValue, waitForCondition } from '@orkestrel/test'
-import { readStyle, removeDatabase } from '@orkestrel/test/browser'
-import { describe, expect, it } from 'vitest'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import {
+	pressKeys,
+	readClasses,
+	readName,
+	readStyle,
+	removeDatabase,
+	waitForFrame,
+} from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
+import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import { collectNames } from '../../../app/browser/helpers.js'
 import { Settings } from '../../../app/browser/Settings.js'
 import { Preferences } from '../../../app/browser/Preferences.js'
-import { readSettingsSlot } from '../../setupBrowser.js'
+import { ICONS } from '../../../app/browser/templates.js'
+import {
+	buildShowcase,
+	enterExample,
+	readLabelFindings,
+	readSettingsSlot,
+	resetShowcase,
+	settleShowcaseScroll,
+} from '../../setupBrowser.js'
+
+const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
+// The registry's classes, and the tokens each icon's own markup carries.
+const ADMITTED: ReadonlySet<string> = new Set([
+	...collectNames(CLASS_NAMES),
+	...Object.values(ICONS).flatMap((markup) => {
+		const template = document.createElement('template')
+		template.innerHTML = markup
+		return [...readClasses(template.content)]
+	}),
+])
 
 describe('Settings', () => {
+	afterEach(() => resetShowcase(VIEWPORT))
+
+	it.each([1280, 390, 320])(
+		'keeps Save stationary through invalid email blur at %s',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterExample('Settings')
+			const stage = requireValue(document.querySelector<HTMLElement>('#settings'))
+			const fields = requireValue(stage.querySelector('[data-settings-fields]'))
+			const email = page.getByRole('textbox', { name: 'Contact email (required)', exact: true })
+			const save = page.getByRole('button', { name: 'Save', exact: true })
+			const feedback = requireValue(
+				stage.querySelector<HTMLElement>('[data-settings-feedback=email] [data-form-feedback]'),
+			)
+			const tops: number[] = []
+			expect(save.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
+				fields.getBoundingClientRect().bottom,
+			)
+			await email.fill('invalid')
+			expect(feedback.hidden).toBe(true)
+			tops.push(save.element().getBoundingClientRect().top + scrollY)
+			// A keyboard blur shows its feedback at once, in the line the field already holds.
+			await pressKeys('{Tab}')
+			expect(feedback.hidden).toBe(false)
+			expect(feedback.textContent).toBe('Enter a valid email address.')
+			tops.push(save.element().getBoundingClientRect().top + scrollY)
+			await email.fill('team@example.com')
+			expect(feedback.hidden).toBe(true)
+			tops.push(save.element().getBoundingClientRect().top + scrollY)
+			expect(Math.max(...tops) - Math.min(...tops), `tops ${tops.join()}`).toBeLessThan(1)
+			// A pointer press on Save from the invalid field lands on it, and the refusal lists the field.
+			await email.fill('invalid')
+			await save.click()
+			expect(document.activeElement).toBe(email.element())
+			expect(readSettingsSlot(stage)).toContain('Contact email: Enter a valid email address.')
+			const refused = save.element().getBoundingClientRect().top + scrollY
+			expect(width < 992 || Math.abs(refused - Math.min(...tops)) < 1).toBe(true)
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
+		},
+		30_000,
+	)
+
+	it('holds the deferred blur while the gated Discard press arms, discards it on the confirming reset, and keeps keyboard blur immediate', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		const host = document.createElement('section')
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		const touches = createRecorder<readonly [boolean]>()
+		try {
+			await settings.ready
+			const email = requireValue(host.querySelector<HTMLInputElement>('[name=email]'))
+			const discard = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]'))
+			discard.addEventListener('click', () =>
+				touches.handler(settings.document?.touched.has('email') === true),
+			)
+			await userEvent.fill(email, 'invalid')
+			await userEvent.click(discard)
+			expect(touches.calls).toStrictEqual([])
+			expect(discard.hasAttribute('data-vn-armed')).toBe(true)
+			// The binding settles a press in a task after its release, and two frames pass that task.
+			await waitForFrame()
+			await waitForFrame()
+			expect(settings.document?.touched.has('email')).toBe(false)
+			expect(email.getAttribute('aria-invalid')).not.toBe('true')
+			await userEvent.click(discard)
+			expect(touches.calls).toStrictEqual([[false]])
+			expect(email.value).toBe('')
+			expect(email.getAttribute('aria-invalid')).not.toBe('true')
+			expect(settings.document?.dirty).toBe(false)
+			await userEvent.fill(email, 'invalid')
+			await pressKeys('{Tab}')
+			expect(settings.document?.touched.has('email')).toBe(true)
+			expect(email.getAttribute('aria-invalid')).toBe('true')
+		} finally {
+			settings.destroy()
+			host.remove()
+			await removeDatabase(database)
+		}
+	})
+
+	it.each([
+		[390, 1],
+		[1280, 4],
+	])(
+		'closes one card with Save as its only primary at %i px, %i actions to a row, primary first',
+		async (width, columns) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterExample('Settings')
+			const card = requireValue(document.querySelector<HTMLElement>('#settings .card'))
+			expect(card.classList.contains('shadow-sm')).toBe(true)
+			expect(document.querySelectorAll('#settings .card .card')).toHaveLength(0)
+			const footer = requireValue(card.querySelector<HTMLElement>('.card-footer'))
+			const buttons = Array.from(footer.querySelectorAll<HTMLButtonElement>('button'))
+			for (const button of buttons) button.hidden = false
+			expect(buttons.map((button) => readName(button))).toStrictEqual([
+				'Save',
+				'Discard',
+				'Reload',
+				'Cancel',
+			])
+			expect(
+				buttons.map((button) =>
+					['btn-primary', 'btn-body'].filter((name) => button.classList.contains(name)),
+				),
+			).toStrictEqual([['btn-primary'], ['btn-body'], ['btn-body'], ['btn-body']])
+			const boxes = buttons.map((button) => button.getBoundingClientRect())
+			expect(new Set(boxes.map((box) => Math.round(box.left))).size).toBe(columns)
+			expect(new Set(boxes.map((box) => Math.round(box.top))).size).toBe(4 / columns)
+			expect(card.querySelectorAll('.btn-primary')).toHaveLength(1)
+			expect(card.querySelectorAll('.btn-outline-secondary')).toHaveLength(0)
+		},
+	)
+
+	it('reads its status in a tint, a glyph, and words, and turns an armed Discard red', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		await buildShowcase()
+		const host = document.createElement('section')
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		try {
+			await settings.ready
+			const strip = requireValue(host.querySelector<HTMLElement>('[data-settings-strip]'))
+			const status = requireValue(host.querySelector('[data-settings-status]'))
+			const name = requireValue(host.querySelector<HTMLInputElement>('[name=name]'))
+			const email = requireValue(host.querySelector<HTMLInputElement>('[name=email]'))
+			const save = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]'))
+			const discard = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]'))
+			const glyphs = Array.from(strip.querySelectorAll<HTMLElement>('[data-settings-tone]'))
+			expect(glyphs.every((glyph) => glyph.getAttribute('aria-hidden') === 'true')).toBe(true)
+			for (const { text, presses, tone, sentence } of [
+				{
+					text: '',
+					presses: [],
+					tone: 'secondary',
+					sentence: 'No saved preferences on this device yet.',
+				},
+				{
+					text: 'team@example.com',
+					presses: [name],
+					tone: 'warning',
+					sentence: 'Unsaved changes',
+				},
+				{
+					text: 'team@example.com',
+					presses: [discard],
+					tone: 'danger',
+					sentence: 'Choose Confirm to drop your changes.',
+				},
+				{
+					text: 'team@example.com',
+					presses: [save],
+					tone: 'success',
+					sentence: 'Saved on this device',
+				},
+			]) {
+				await userEvent.fill(email, text)
+				for (const element of presses) await userEvent.click(element)
+				await waitForCondition(sentence, () => status.textContent === sentence)
+				expect(
+					glyphs
+						.filter((glyph) => glyph.checkVisibility())
+						.map((glyph) => glyph.dataset.settingsTone),
+				).toStrictEqual([tone])
+				expect(strip.className.match(/\b(?:bg|text)-\w+-(?:subtle|emphasis)\b/gu)).toStrictEqual([
+					`bg-${tone}-subtle`,
+					`text-${tone}-emphasis`,
+				])
+				expect([
+					discard.classList.contains('btn-danger'),
+					discard.classList.contains('btn-body'),
+				]).toStrictEqual([tone === 'danger', tone !== 'danger'])
+			}
+		} finally {
+			settings.destroy()
+			host.remove()
+			await removeDatabase(database)
+		}
+	})
+
+	it('keeps Save in place and in view through a save, while focus returns to the field, at 390 px', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		await page.viewport(390, 844)
+		await buildShowcase()
+		const host = document.createElement('section')
+		host.className = 'p-3'
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		try {
+			await settings.ready
+			const status = requireValue(host.querySelector('[data-settings-status]'))
+			const name = requireValue(host.querySelector<HTMLInputElement>('[name=name]'))
+			const save = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]'))
+			await userEvent.fill(
+				requireValue(host.querySelector<HTMLInputElement>('[name=email]')),
+				'team@example.com',
+			)
+			await userEvent.fill(name, 'Delivery workspace')
+			const rest = save.getBoundingClientRect().top + scrollY
+			await userEvent.click(save)
+			await waitForCondition(
+				'the save settles',
+				() => status.textContent === 'Saved on this device',
+			)
+			await settleShowcaseScroll()
+			// Save has nothing left to do, so focus returns to the field and the page stays where it was.
+			expect(document.activeElement).toBe(name)
+			expect(save.getBoundingClientRect().top + scrollY).toBe(rest)
+			const box = save.getBoundingClientRect()
+			expect(box.top).toBeGreaterThanOrEqual(0)
+			expect(box.bottom).toBeLessThanOrEqual(innerHeight)
+		} finally {
+			settings.destroy()
+			host.remove()
+			await removeDatabase(database)
+		}
+	})
+
+	it('names its sections and field group with one structural label, sets its counts in monospace, and says what a change made during a save does', async () => {
+		await buildShowcase()
+		await enterExample('Settings')
+		const stage = requireValue(document.querySelector<HTMLElement>('#settings'))
+		const labels = Array.from(stage.querySelectorAll<HTMLElement>('.card .text-uppercase'))
+		expect(labels.map((label) => label.textContent.trim())).toStrictEqual([
+			'Workspace',
+			'Updates',
+			'Notifications',
+		])
+		for (const label of labels)
+			expect(
+				['small', 'fw-semibold', 'font-monospace', 'text-body-secondary'].filter(
+					(name) => !label.classList.contains(name),
+				),
+			).toStrictEqual([])
+		expect(page.getByRole('region', { name: 'Updates', exact: true }).elements()).toHaveLength(1)
+		expect(page.getByRole('group', { name: 'Notifications', exact: true }).elements()).toHaveLength(
+			1,
+		)
+		// A figure inside a sentence keeps the body face.
+		expect(stage.querySelectorAll('.form-text .font-monospace')).toHaveLength(0)
+		expect(readSettingsSlot(stage)).toContain(
+			'You can keep editing while a save runs; a change you make during the save stays unsaved. Discard returns to your last saved preferences.',
+		)
+	})
+
+	it('carries only registry and icon class tokens, short command labels, and no style attribute at rest, on a refusal, with Discard armed, and through a save', async () => {
+		await buildShowcase()
+		await enterExample('Settings')
+		const stage = requireValue(document.querySelector<HTMLElement>('#settings'))
+		const email = page.getByRole('textbox', { name: 'Contact email (required)', exact: true })
+		const save = requireValue(stage.querySelector<HTMLButtonElement>('[data-settings-save]'))
+		const cancel = requireValue(stage.querySelector<HTMLButtonElement>('[data-settings-cancel]'))
+		const tokens = new Set(readClasses(stage))
+		const labels = new Set(readLabelFindings(stage))
+		await email.fill('invalid')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		for (const token of readClasses(stage)) tokens.add(token)
+		for (const finding of readLabelFindings(stage)) labels.add(finding)
+		await page.getByRole('button', { name: 'Discard', exact: true }).click()
+		for (const token of readClasses(stage)) tokens.add(token)
+		for (const finding of readLabelFindings(stage)) labels.add(finding)
+		expect(tokens.has('is-invalid')).toBe(true)
+		expect(tokens.has('btn-danger')).toBe(true)
+		await pressKeys('{Escape}')
+		await email.fill('team@example.com')
+		// A press from script returns while the save still runs, and Cancel then stores nothing.
+		save.click()
+		expect([save.getAttribute('aria-busy'), cancel.hidden]).toStrictEqual(['true', false])
+		for (const finding of readLabelFindings(stage)) labels.add(finding)
+		cancel.click()
+		await waitForCondition(
+			'the save is canceled',
+			() =>
+				stage.querySelector('[data-settings-status]')?.textContent ===
+				'Saving canceled. Your changes are still here.',
+		)
+		for (const finding of readLabelFindings(stage)) labels.add(finding)
+		expect([...labels]).toStrictEqual([])
+		expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
+		expect(stage.querySelectorAll('[style]')).toHaveLength(0)
+		// Control: a planted class outside the registry and a planted style attribute are both read.
+		const planted = stage.appendChild(document.createElement('span'))
+		planted.className = 'veneer-planted'
+		planted.setAttribute('style', 'color: red')
+		expect([...readClasses(stage)].filter((token) => !ADMITTED.has(token))).toStrictEqual([
+			'veneer-planted',
+		])
+		expect(stage.querySelectorAll('[style]')).toHaveLength(1)
+	})
+
 	it('keeps keyboard validation and native choices reachable in both modes at narrow and wide widths', async () => {
 		const database = `settings-${crypto.randomUUID()}`
 		const host = document.createElement('section')
@@ -60,7 +379,9 @@ describe('Settings', () => {
 					)
 					expect(feedback.hidden).toBe(false)
 					expect(feedback.scrollHeight).toBeLessThanOrEqual(feedback.clientHeight)
-					expect(save.getBoundingClientRect().bottom).toBeLessThan(name.getBoundingClientRect().top)
+					expect(save.getBoundingClientRect().top).toBeGreaterThan(
+						cadence.getBoundingClientRect().bottom,
+					)
 					expect(getComputedStyle(feedback.parentElement ?? feedback).display).not.toBe('none')
 					expect(email.getAttribute('aria-describedby')).toContain(feedback.id)
 					await userEvent.click(
@@ -146,7 +467,7 @@ describe('Settings', () => {
 		}
 	})
 
-	it('shows the form summary in the slot under the control bar, ahead of the fields, with the alerts out of sight', async () => {
+	it('shows the form summary ahead of the fields and the actions after them, with the alerts out of sight', async () => {
 		const database = `settings-${crypto.randomUUID()}`
 		const host = document.createElement('section')
 		host.classList.add('contrast-outline')
@@ -173,7 +494,9 @@ describe('Settings', () => {
 			const slot = requireValue(host.querySelector('[data-settings-slot]'))
 			const summary = requireValue(host.querySelector<HTMLElement>('[data-settings-summary]'))
 			const name = requireValue(host.querySelector('[name=name]'))
-			expect(bar.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+			const fields = requireValue(host.querySelector('[data-settings-fields]'))
+			expect(slot.compareDocumentPosition(fields) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+			expect(fields.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 			expect(summary.parentElement).toBe(slot)
 			expect(summary.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 			expect(summary.classList.contains('active')).toBe(true)

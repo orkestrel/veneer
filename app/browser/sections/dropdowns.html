@@ -8,7 +8,7 @@
 					<li><span class="dropdown-header">Account</span></li>
 					<li><a class="dropdown-item active" aria-current="true" href="#">Profile</a></li>
 					<li><a class="dropdown-item" href="#">Billing</a></li>
-					<li><a class="dropdown-item disabled" aria-disabled="true">Team settings</a></li>
+					<li><a class="dropdown-item disabled" aria-disabled="true">Team</a></li>
 					<li><hr class="dropdown-divider" /></li>
 					<li><span class="dropdown-item-text text-body-secondary">Team plan, 25 seats</span></li>
 					<li><a class="dropdown-item" href="#">Sign out</a></li>
@@ -20,7 +20,7 @@
 					>dropdown-menu dropdown-header dropdown-item active disabled dropdown-divider
 					dropdown-item-text</code
 				>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Static open-menu preview. <code>position-static</code> keeps it in the flow; Actions
 					opens a live menu in this section.</span
 				>
@@ -35,8 +35,8 @@
 				<div class="flex-fill">
 					<ul class="dropdown-menu show position-static">
 						<li><h6 class="dropdown-header">Shipping options</h6></li>
-						<li><a class="dropdown-item" href="#">Standard freight</a></li>
-						<li><a class="dropdown-item" href="#">Express freight</a></li>
+						<li><a class="dropdown-item" href="#">Standard</a></li>
+						<li><a class="dropdown-item" href="#">Express</a></li>
 					</ul>
 				</div>
 			</div>
@@ -47,7 +47,7 @@
 				<code class="text-body-secondary"
 					>dropdown-menu show position-static dropdown-header dropdown-item</code
 				>
-				<span class="d-block text-body-secondary mt-1">Bootstrap's example markup.</span>
+				<span class="d-block text-body-secondary">Bootstrap's example markup.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -72,7 +72,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-dark-title" class="d-block fw-semibold">Dark menus</span>
 				<code class="text-body-secondary">dropdown-menu dropdown-menu-dark</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Bootstrap 5.3 deprecates <code>dropdown-menu-dark</code>; the second menu takes
 					<code>data-bs-theme="dark"</code> instead.</span
 				>
@@ -105,7 +105,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-open-title" class="d-block fw-semibold">Dropdown</span>
 				<code class="text-body-secondary">dropdown dropdown-toggle dropdown-menu</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>The toggle opens the menu below it; choosing an item, Escape, or a click outside closes
 					it.</span
 				>
@@ -129,8 +129,8 @@
 							</button>
 							<ul class="dropdown-menu dropdown-menu-end">
 								<li><a class="dropdown-item" href="#">Schedule</a></li>
-								<li><a class="dropdown-item" href="#">Publish to staging</a></li>
-								<li><a class="dropdown-item" href="#">Save as template</a></li>
+								<li><a class="dropdown-item" href="#">Stage</a></li>
+								<li><a class="dropdown-item" href="#">Save template</a></li>
 							</ul>
 						</div>
 					</div>
@@ -160,7 +160,7 @@
 							</button>
 							<ul class="dropdown-menu">
 								<li><a class="dropdown-item" href="#">Available</a></li>
-								<li><a class="dropdown-item" href="#">In a meeting</a></li>
+								<li><a class="dropdown-item" href="#">Busy</a></li>
 								<li><a class="dropdown-item" href="#">Away</a></li>
 							</ul>
 						</div>
@@ -185,7 +185,7 @@
 								data-bs-toggle="dropdown"
 								aria-expanded="false"
 							>
-								Move to
+								Move
 							</button>
 							<ul class="dropdown-menu">
 								<li><a class="dropdown-item" href="#">Backlog</a></li>
@@ -246,8 +246,8 @@
 								Sort
 							</button>
 							<ul class="dropdown-menu">
-								<li><a class="dropdown-item" href="#">Recent first</a></li>
-								<li><a class="dropdown-item" href="#">Oldest first</a></li>
+								<li><a class="dropdown-item" href="#">Newest</a></li>
+								<li><a class="dropdown-item" href="#">Oldest</a></li>
 							</ul>
 						</div>
 						<div class="dropup-center dropup align-self-end mb-3">
@@ -260,7 +260,7 @@
 								Zoom
 							</button>
 							<ul class="dropdown-menu">
-								<li><a class="dropdown-item" href="#">Fit to width</a></li>
+								<li><a class="dropdown-item" href="#">Fit</a></li>
 								<li><a class="dropdown-item" href="#">Actual size</a></li>
 							</ul>
 						</div>
@@ -272,9 +272,7 @@
 					>Centered dropdown and dropup</span
 				>
 				<code class="text-body-secondary">dropdown-center dropup-center</code>
-				<span class="d-block text-body-secondary mt-1"
-					>The engine centers each menu on its toggle.</span
-				>
+				<span class="d-block text-body-secondary">The engine centers each menu on its toggle.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -326,7 +324,7 @@
 					>dropdown dropup dropdown-menu-start dropdown-menu-end dropdown-menu-{breakpoint}-start
 					dropdown-menu-{breakpoint}-end</code
 				>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>Each menu switches between start and end alignment at sm, md, lg, xl, and xxl; the two
 					menus take opposite alignments at every width.</span
 				>
@@ -349,17 +347,17 @@
 						data-bs-toggle="dropdown"
 						aria-expanded="false"
 					>
-						Unavailable actions
+						Disabled
 					</button>
 					<ul id="dropdowns-refusal-menu" class="dropdown-menu">
-						<li><a class="dropdown-item" href="#">Export shipment</a></li>
+						<li><a class="dropdown-item" href="#">Export</a></li>
 					</ul>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-refusal-title" class="d-block fw-semibold">Disabled menu toggle</span
 				><code class="text-body-secondary">dropdown dropdown-toggle dropdown-menu disabled</code
-				><span class="d-block text-body-secondary mt-1"
+				><span class="d-block text-body-secondary"
 					>The toggle remains focusable; the engine keeps its menu closed when activated.</span
 				>
 			</figcaption>
@@ -382,12 +380,12 @@
 						data-vn-menu
 						data-vn-context="dropdowns-context-file"
 					>
-						Actions for manifest.pdf
+						Actions
 					</button>
 					<ul class="dropdown-menu">
-						<li><button type="button" class="dropdown-item">Open manifest</button></li>
-						<li><button type="button" class="dropdown-item">Rename manifest</button></li>
-						<li><button type="button" class="dropdown-item">Download manifest</button></li>
+						<li><button type="button" class="dropdown-item">Open</button></li>
+						<li><button type="button" class="dropdown-item">Rename</button></li>
+						<li><button type="button" class="dropdown-item">Download</button></li>
 					</ul>
 				</div>
 				<div
@@ -402,9 +400,9 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-context-title" class="d-block fw-semibold">Context menu</span>
-				<span class="badge text-bg-secondary mb-1">Veneer</span>
+				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">data-vn-menu data-vn-context</code>
-				<span class="d-block text-body-secondary mt-1"
+				<span class="d-block text-body-secondary"
 					>A secondary click, the Menu key, or Shift+F10 on the manifest card opens the Actions menu
 					below its toggle. Escape or an action returns focus to the card.</span
 				>
@@ -430,11 +428,11 @@
 						data-bs-auto-close="outside"
 						aria-expanded="false"
 					>
-						Close outside
+						Outside
 					</button>
 					<ul class="dropdown-menu">
-						<li><button type="button" class="dropdown-item">Pin column</button></li>
-						<li><button type="button" class="dropdown-item">Hide column</button></li>
+						<li><button type="button" class="dropdown-item">Pin</button></li>
+						<li><button type="button" class="dropdown-item">Hide</button></li>
 					</ul>
 				</div>
 				<div class="dropdown">
@@ -446,11 +444,11 @@
 						data-bs-auto-close="inside"
 						aria-expanded="false"
 					>
-						Close inside
+						Inside
 					</button>
 					<ul class="dropdown-menu">
-						<li><button type="button" class="dropdown-item">Sort ascending</button></li>
-						<li><button type="button" class="dropdown-item">Sort descending</button></li>
+						<li><button type="button" class="dropdown-item">Ascending</button></li>
+						<li><button type="button" class="dropdown-item">Descending</button></li>
 					</ul>
 				</div>
 				<div class="dropdown">
@@ -462,11 +460,11 @@
 						data-bs-auto-close="false"
 						aria-expanded="false"
 					>
-						Close manually
+						Manual
 					</button>
 					<ul class="dropdown-menu">
-						<li><button type="button" class="dropdown-item">Compact rows</button></li>
-						<li><button type="button" class="dropdown-item">Wide rows</button></li>
+						<li><button type="button" class="dropdown-item">Compact</button></li>
+						<li><button type="button" class="dropdown-item">Wide</button></li>
 					</ul>
 				</div>
 				<div class="dropdown">
@@ -478,7 +476,7 @@
 						data-bs-display="static"
 						aria-expanded="false"
 					>
-						Static display
+						Static
 					</button>
 					<ul class="dropdown-menu">
 						<li><button type="button" class="dropdown-item">Today</button></li>
@@ -494,7 +492,7 @@
 						data-bs-offset="0,24"
 						aria-expanded="false"
 					>
-						Offset 24
+						Offset
 					</button>
 					<ul class="dropdown-menu">
 						<li><button type="button" class="dropdown-item">Rename</button></li>
@@ -502,7 +500,7 @@
 					</ul>
 				</div>
 				<div class="btn-group">
-					<button type="button" class="btn btn-outline-secondary">Group reference</button>
+					<button type="button" class="btn btn-outline-secondary">Reference</button>
 					<button
 						id="dropdowns-options-reference"
 						type="button"
@@ -527,7 +525,7 @@
 						data-bs-boundary="#dropdowns-options-body"
 						aria-expanded="false"
 					>
-						Figure boundary
+						Boundary
 					</button>
 					<ul class="dropdown-menu">
 						<li><button type="button" class="dropdown-item">Archive</button></li>
@@ -543,7 +541,7 @@
 						data-bs-popper-config='{"placement":"top-start"}'
 						aria-expanded="false"
 					>
-						Popper placement
+						Placement
 					</button>
 					<ul class="dropdown-menu">
 						<li><button type="button" class="dropdown-item">Assign</button></li>
@@ -557,13 +555,12 @@
 					>data-bs-auto-close data-bs-display data-bs-offset data-bs-reference data-bs-boundary
 					data-bs-popper-config</code
 				>
-				<span class="d-block text-body-secondary mt-1"
-					>Close outside keeps the menu open on an item and closes it on a click elsewhere; Close
-					inside does the reverse; Close manually leaves both to Escape and the toggle. Static
-					display uses the sheet's position instead of the engine's. Offset 24 moves the menu 24
-					pixels from its toggle. Group reference aligns the menu to its button group. Figure
-					boundary keeps the menu inside the card body. Popper placement opens the menu above its
-					toggle.</span
+				<span class="d-block text-body-secondary"
+					>Outside keeps the menu open on an item and closes it on a click elsewhere; Inside does
+					the reverse; Manual leaves both to Escape and the toggle. Static uses the sheet's position
+					instead of the engine's. Offset moves the menu 24 pixels from its toggle. Reference aligns
+					the menu to its button group. Boundary keeps the menu inside the card body. Placement
+					opens the menu above its toggle.</span
 				>
 			</figcaption>
 		</figure>

@@ -220,6 +220,7 @@ export class Mail implements PageInterface {
 		this.#note = note
 		this.#warning = warning
 		this.#confirm = createVeneerConfirm(cancel, {
+			describe: () => 'Confirm discard',
 			when: () => this.#draft?.dirty === true,
 			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
 		})
@@ -513,8 +514,8 @@ export class Mail implements PageInterface {
 	#read(): void {
 		const document = this.#stage.ownerDocument
 		const message = this.#messages.find((entry) => entry.id === this.#selected)
-		// Another message opens at its top; rereading the same message after Flag or Mark as unread
-		// keeps the reader where the person left it, beside More actions.
+		// Another message opens at its top; rereading the same message after Flag or Mark unread
+		// keeps the reader where the person left it, beside More.
 		if (message?.id !== this.#shown) {
 			this.#shown = message?.id
 			this.#reader.scrollTop = 0
@@ -589,9 +590,9 @@ export class Mail implements PageInterface {
 		this.#archive.hidden = message.folder === 'archive'
 		const entries: Array<readonly [action: string, label: string]> = [
 			['flag', message.flagged ? 'Unflag' : 'Flag'],
-			['unread', 'Mark as unread'],
+			['unread', 'Mark unread'],
 		]
-		if (message.folder !== 'inbox') entries.push(['inbox', 'Move to Inbox'])
+		if (message.folder !== 'inbox') entries.push(['inbox', 'To Inbox'])
 		this.#menu.replaceChildren(
 			...entries.map(([action, label]) => {
 				const button = buildElement(document, 'button', 'dropdown-item', label)
@@ -870,7 +871,7 @@ export class Mail implements PageInterface {
 	// The footer note and the discard warning share one cell, so arming moves neither button.
 	#warn(): void {
 		const armed = this.#confirm.armed
-		this.#warning.value = armed ? 'Discard this message? Choose Confirm to discard it.' : ''
+		this.#warning.value = armed ? 'Choose Confirm discard to drop this message.' : ''
 		this.#note.classList.toggle('active', !armed)
 	}
 

@@ -3,7 +3,7 @@ import type {
 	VeneerIntakeInterface,
 	VeneerSplitterInterface,
 } from '@src/browser'
-import type { Attachment } from './types.js'
+import type { Attachment, FileTone } from './types.js'
 import { createVeneerConfirm, createVeneerIntake, createVeneerSplitter } from '@src/browser'
 import { FILE_KINDS, FILE_LIMITS, FILE_PANES } from './constants.js'
 import { createIcon } from './factories.js'
@@ -29,6 +29,7 @@ export class Files {
 	readonly #nodes: readonly Node[]
 	readonly #input: HTMLInputElement
 	readonly #status: HTMLOutputElement
+	readonly #strip: HTMLElement
 	readonly #panes: HTMLElement
 	readonly #intake: VeneerIntakeInterface
 	readonly #confirm: VeneerConfirmInterface
@@ -52,6 +53,7 @@ export class Files {
 		this.#nodes = Array.from(host.childNodes).slice(previous)
 		const input = host.querySelector<HTMLInputElement>('#files-input')
 		const status = host.querySelector<HTMLOutputElement>('output[aria-label="Files status"]')
+		const strip = host.querySelector<HTMLElement>('[data-files-strip]')
 		const intake = host.querySelector<HTMLElement>('[data-vn-intake]')
 		const frame = host.querySelector<HTMLElement>('[data-files-frame]')
 		const panes = frame?.querySelector<HTMLElement>('[data-vn-splitter]') ?? null
@@ -59,6 +61,7 @@ export class Files {
 		if (
 			input === null ||
 			status === null ||
+			strip === null ||
 			intake === null ||
 			frame === null ||
 			panes === null ||
@@ -67,18 +70,18 @@ export class Files {
 			throw new Error('Files template is incomplete')
 		this.#input = input
 		this.#status = status
+		this.#strip = strip
 		this.#panes = panes
 		this.#media = (host.ownerDocument.defaultView ?? window).matchMedia('(max-width: 767.98px)')
 		this.#vertical = this.#media.matches
 		this.#intake = createVeneerIntake(intake, input, {
-			limit: { size: FILE_LIMITS.size, count: FILE_LIMITS.count },
 			on: {
 				intake: (event) => {
 					if (this.#entries.length + event.detail.files.length > FILE_LIMITS.held) {
 						event.preventDefault()
 						this.#announce(
 							'No files added. Hold up to 10 files on this page. Remove files or Reset to make room.',
-							true,
+							'danger',
 						)
 					}
 				},
@@ -89,6 +92,7 @@ export class Files {
 					this.#render()
 					this.#announce(
 						`${entries.length} ${entries.length === 1 ? 'file' : 'files'} added. ${this.#entries.length} held on this page.`,
+						'success',
 					)
 				},
 				refuse: (event) => {
@@ -102,19 +106,23 @@ export class Files {
 						issues.length > 1
 							? issues.map((issue) => describeFileRow(issue, files))
 							: `No files added. ${issues.map((issue) => describeFileRefusal(issue, files)).join(' ')}`,
-						true,
+						'danger',
 					)
 				},
 			},
 		})
 		this.#compose()
-		const warning =
-			'Reset removes every held file and restores the list size. Choose Confirm to reset.'
+		const warning = 'Choose Confirm reset to remove every held file and restore the list size.'
 		this.#confirm = createVeneerConfirm(reset, {
+			describe: () => 'Confirm reset',
 			when: () => this.#entries.length > 0,
 			on: {
-				arm: () => this.#announce(warning),
+				arm: () => {
+					reset.classList.replace('btn-body', 'btn-danger')
+					this.#announce(warning, 'warning')
+				},
 				disarm: () => {
+					reset.classList.replace('btn-danger', 'btn-body')
 					if (this.#status.value === warning) this.#announce(this.#tally())
 				},
 			},
@@ -209,7 +217,7 @@ export class Files {
 			this.#splitter?.expand()
 			this.#splitter?.resize(FILE_PANES.size)
 			this.#render()
-			this.#announce('Files reset. No files added.')
+			this.#announce('Files reset. No files added.', 'success')
 			this.#input.focus()
 		}
 		this.#refresh()
@@ -225,6 +233,7 @@ export class Files {
 		this.#render()
 		this.#announce(
 			`${removed.file.name} removed. ${this.#entries.length} ${this.#entries.length === 1 ? 'file remains' : 'files remain'}.`,
+			'success',
 		)
 		if (this.#entries.length === 0) this.#input.focus()
 		else
@@ -249,21 +258,23 @@ export class Files {
 		const glyph = buildElement(document, 'span', 'fs-5 lh-1 flex-shrink-0')
 		glyph.append(createIcon(document, kind.icon))
 		const text = buildElement(document, 'span', 'd-block')
-		text.append(
-			buildElement(document, 'span', 'd-block fw-semibold', entry.file.name),
+		const facts = buildElement(document, 'span', 'd-block small', `${kind.label} · `)
+		facts.append(
 			buildElement(
 				document,
 				'span',
-				'd-block small',
-				`${kind.label} · ${describeFileSize(entry.file.size)} · ${entry.id}`,
+				'font-monospace',
+				`${describeFileSize(entry.file.size)} · ${entry.id}`,
 			),
 		)
+		text.append(buildElement(document, 'span', 'd-block fw-semibold', entry.file.name), facts)
 		selector.append(glyph, text)
-		const remove = buildElement(document, 'button', 'btn btn-sm btn-outline-danger flex-shrink-0')
+		const remove = buildElement(document, 'button', 'btn btn-sm btn-body flex-shrink-0')
 		remove.type = 'button'
 		remove.setAttribute('data-files-remove', entry.id)
-		remove.setAttribute('aria-label', `Remove ${entry.file.name}, ${entry.id}`)
-		remove.append(createIcon(document, 'x-lg'))
+		remove.title = `Remove ${entry.file.name}, ${entry.id}`
+		remove.setAttribute('aria-label', remove.title)
+		remove.append(createIcon(document, 'trash'))
 		row.append(selector, remove)
 		list.append(row)
 		return row
@@ -282,10 +293,10 @@ export class Files {
 			const selector = row.querySelector('[data-files-select]')
 			selector?.setAttribute('aria-pressed', String(pressed))
 			row.classList.toggle('active', pressed)
-			// On the selected row's solid primary fill the danger outline reads under 3:1, so Remove takes
-			// the light outline Bootstrap pairs with a dark or primary surface.
+			// btn-body draws its focus ring in the primary color, which the selected row's solid primary fill
+			// hides, so Remove takes the light outline Bootstrap pairs with a dark or primary surface.
 			const remove = row.querySelector('[data-files-remove]')
-			remove?.classList.toggle('btn-outline-danger', !pressed)
+			remove?.classList.toggle('btn-body', !pressed)
 			remove?.classList.toggle('btn-outline-light', pressed)
 			retained.delete(entry.id)
 		}
@@ -330,10 +341,14 @@ export class Files {
 				)
 				tile.append(createIcon(document, kind.icon))
 				const summary = buildElement(document, 'div')
-				summary.append(
-					buildElement(document, 'p', 'fw-semibold mb-0', entry.file.name),
-					buildElement(document, 'p', 'small text-body-secondary mb-0', `${kind.label} · ${size}`),
+				const facts = buildElement(
+					document,
+					'p',
+					'small text-body-secondary mb-0',
+					`${kind.label} · `,
 				)
+				facts.append(buildElement(document, 'span', 'font-monospace', size))
+				summary.append(buildElement(document, 'p', 'fw-semibold mb-0', entry.file.name), facts)
 				const header = buildElement(document, 'div', 'd-flex align-items-center gap-3 mb-3')
 				header.append(tile, summary)
 				// The header names the file, so the list holds what the header does not. A stacked list
@@ -348,7 +363,12 @@ export class Files {
 				for (const [index, [name, value]] of pairs.entries())
 					values.append(
 						buildElement(document, 'dt', 'small fw-normal text-body-secondary', name),
-						buildElement(document, 'dd', index === pairs.length - 1 ? 'mb-0' : 'mb-2', value),
+						buildElement(
+							document,
+							'dd',
+							`font-monospace ${index === pairs.length - 1 ? 'mb-0' : 'mb-2'}`,
+							value,
+						),
 					)
 				details.replaceChildren(header, values)
 			}
@@ -374,7 +394,7 @@ export class Files {
 		}
 		const collapse = this.#host.querySelector('button[data-files-collapse]')
 		if (collapse !== null) {
-			collapse.textContent = splitter.collapsed ? 'Show list' : 'Hide list'
+			collapse.textContent = splitter.collapsed ? 'Show' : 'Hide'
 			collapse.setAttribute('aria-expanded', String(!splitter.collapsed))
 		}
 	}
@@ -393,25 +413,23 @@ export class Files {
 			: `${held} ${held === 1 ? 'file' : 'files'} held on this page.`
 	}
 
-	#announce(message: string | readonly string[], refused = false): void {
+	// Writes the status sentence, or one row a message, and gives the strip the tone's tint and glyph.
+	#announce(message: string | readonly string[], tone: FileTone = 'secondary'): void {
 		const output = this.#status
-		output.toggleAttribute('data-files-refused', refused)
-		for (const token of ['alert', 'alert-danger', 'd-flex', 'align-items-center', 'gap-2', 'mb-0'])
-			output.classList.toggle(token, refused)
-		output.classList.toggle('text-body-secondary', !refused)
-		if (!refused) {
-			output.value = typeof message === 'string' ? message : message.join(' ')
+		output.toggleAttribute('data-files-refused', tone === 'danger')
+		for (const glyph of this.#strip.querySelectorAll<HTMLElement>('[data-files-tone]')) {
+			const name = glyph.dataset.filesTone
+			glyph.hidden = name !== tone
+			this.#strip.classList.toggle(`bg-${name}-subtle`, name === tone)
+			this.#strip.classList.toggle(`text-${name}-emphasis`, name === tone)
+		}
+		if (typeof message === 'string') {
+			output.value = message
 			return
 		}
 		const document = this.#host.ownerDocument
-		const glyph = createIcon(document, 'exclamation-octagon-fill')
-		glyph.classList.add('flex-shrink-0')
-		if (typeof message === 'string') {
-			output.replaceChildren(glyph, message)
-			return
-		}
 		const list = buildElement(document, 'ul', 'list-unstyled mb-0')
 		list.append(...message.map((row) => buildElement(document, 'li', '', row)))
-		output.replaceChildren(glyph, list)
+		output.replaceChildren(list)
 	}
 }
