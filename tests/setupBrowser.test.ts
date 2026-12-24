@@ -1641,14 +1641,14 @@ describe('browser setup', () => {
 	describe('capture packed screens', () => {
 		it('keeps workflow names and the complete journal expectation independently declared', () => {
 			expect(capture.WORKING_EXAMPLES.map(({ id, name }) => [id, name])).toEqual([
-				['board', 'showcase journeys Board moves its session card through both stages'],
+				['board', 'showcase journeys moves the Board session card through both stages'],
 				[
 					'settings',
-					'showcase transport Settings rejects invalid preferences and restores its saved device values',
+					'showcase transport rejects invalid Settings preferences and restores its saved device values',
 				],
 				[
 					'records',
-					'showcase journeys Records preserves selection, reviews, undoes, and clears an empty filter',
+					'showcase journeys preserves the Records selection, reviews, undoes, and clears an empty filter',
 				],
 			])
 			expect(capture.WORKING_EXAMPLES.flatMap(({ steps }) => steps)).toEqual([

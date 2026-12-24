@@ -2543,7 +2543,7 @@ export const PACK_SCREENS: readonly PackScreen[] = Object.freeze([
 export const WORKING_EXAMPLES = Object.freeze([
 	Object.freeze({
 		id: 'board',
-		name: 'showcase journeys Board moves its session card through both stages',
+		name: 'showcase journeys moves the Board session card through both stages',
 		steps: Object.freeze([
 			Object.freeze(['move', 'Next stage Review navigation labels']),
 			Object.freeze(['move', 'Next stage Review navigation labels']),
@@ -2553,7 +2553,7 @@ export const WORKING_EXAMPLES = Object.freeze([
 	}),
 	Object.freeze({
 		id: 'settings',
-		name: 'showcase transport Settings rejects invalid preferences and restores its saved device values',
+		name: 'showcase transport rejects invalid Settings preferences and restores its saved device values',
 		steps: Object.freeze([
 			Object.freeze(['refuse', 'Save invalid workspace preferences']),
 			Object.freeze(['observe', 'Settings invalid accessibility']),
@@ -2566,7 +2566,7 @@ export const WORKING_EXAMPLES = Object.freeze([
 	}),
 	Object.freeze({
 		id: 'records',
-		name: 'showcase journeys Records preserves selection, reviews, undoes, and clears an empty filter',
+		name: 'showcase journeys preserves the Records selection, reviews, undoes, and clears an empty filter',
 		steps: Object.freeze([
 			Object.freeze(['select', 'Select Navigation labels']),
 			Object.freeze(['page', 'Records Next']),
