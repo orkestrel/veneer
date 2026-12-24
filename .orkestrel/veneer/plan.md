@@ -215,8 +215,17 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - All three paint the page one step under their cards in light and in dark, so `--vn-page-bg` equal to the body in the default pack makes `bg-page` paint nothing there.
   - Garage and brokerage each built a bordered neutral button from a bare `btn` and a border utility; Veneer holds no such button.
   - Brokerage uses 3 of the 10 purple classes: `text-purple-emphasis`, `border-purple-subtle`, and `bg-purple-subtle`.
+- Accepted on 2026-12-24: `refs` (`9989af8`), 119 parts: 57 with no gap, 42 recipes, and 20 with a gap sentence. The Orchestrator's rulings on the 20, as design authority:
+  - Build, as one correction round to `look`: `--vn-page-bg` is the tertiary surface in light and the body blended 15% toward black in dark, in every pack; a neutral button class `btn-body` (body ink on the body surface, the control edge, hover and press on the secondary surface), recorded as gap 89 with garage and brokerage as its evidence; the purple role keeps `text-purple-emphasis`, `bg-purple-subtle`, and `border-purple-subtle`, which brokerage uses, and loses the 7 classes and the button tokens no application uses.
+  - Served by a unit in flight or written: the color mode (`mode`), printing (`look`), the search-and-ask bar and the compound field ring (`field`), the wide table, the page-wide drop, and the working line (`recipes`).
+  - Recipes the `recipes` unit gains, each held by all three applications: the icon tile, the card with a footer band on the page color, the loading block, the failed block with Retry, the save state in words, and phone actions.
+  - Declined, each with one application behind it; each takes an `ideas.md` row at S26: a shadow edge and a heading scale in a pack, quiet ink for `nav-underline`, body ink for an action row, scroll room for a fixed toast, and one token that retints every primary button state.
+  - Recorded with no build: a text height cap (garage and brokerage; no kept page needs one) and gap 2's two added consumers.
+  - Owed to S26's document pass: a guide section on constructing and destroying an engine inside a framework component.
+  - Every kept page and the shell wear the reference look: the page color under body-surface cards, the guide's structural label string, monospace figures, one primary per bar, `btn-body` for the rest, and stacked full-width actions under `sm`.
 - Briefs written and checked: `mode`, `recipes`, `prices`, `files`, `access`, and `shell`. Hold `recipes`, `prices`, `files`, `access`, and `shell` until the rulings that follow `refs`.
-- Next: accept `look`, `field`, and `refs`; send the `matrix-d` follow-up round and launch `mode` as lanes free; rule on the page color and the neutral button from `refs`, amend the held briefs, and launch them three at a time.
+- Done on 2026-12-24: the `matrix-d` follow-up (`e399924`), by the Orchestrator; `mode` launched.
+- Next: accept `look`, `field`, and `mode`; send `look` its correction round; amend the held briefs with the reference look, and launch them three at a time.
 
 ## Open decisions
 

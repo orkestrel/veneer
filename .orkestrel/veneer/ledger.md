@@ -736,3 +736,6 @@ One row per dispatched unit and per user ruling on routing or scope, in date ord
 | 2026-12-24 | `tla-d` (27 minutes): Toaster, Tip, and suggestion models with a planted control per invariant; 11 traces repaired after a case read red | opus on Claude Opus 5.5 | `ce5ec6f` |
 | 2026-12-24 | Acceptance readings of `matrix-d` and `tla-d`: tree project 50 of 50, parity group 77 of 77, `BootstrapTip.test.ts` 206 of 206, `tsc` exit 0 | Orchestrator | `ce5ec6f` |
 | 2026-12-24 | User ruling: garage, terrain, and brokerage are the reference applications and no other application is; uiCookies stays a reference | user | `.orkestrel/veneer/plan.md` § State |
+| 2026-12-24 | `refs` (12 minutes): the application record rewritten for garage, terrain, and brokerage, 119 parts; every cited path and line resolved by its checker | opus on Claude Opus 5.5 | `9989af8` |
+| 2026-12-24 | Rulings on the 20 gap sentences of `refs`: the page color rule, `btn-body` as gap 89, the purple role cut to the 3 classes brokerage uses, 6 recipes added, 6 parts declined | Orchestrator | `.orkestrel/veneer/plan.md` § State |
+| 2026-12-24 | The `matrix-d` follow-up, by the Orchestrator: the Dropdown key route and Menu act on no event another listener prevented; row menu-29 read red, then the Menu parity group 4 of 4 and `BootstrapDropdown.test.ts` 110 of 110 | Orchestrator | `e399924` |
