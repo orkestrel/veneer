@@ -168,12 +168,17 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - S22 opens with unit `trim` (§ S22), ahead of every other unit, because every later proof pays the suite's cost.
   - The user also ruled "Package needs to follow the rules" on the concept index: `@orkestrel/guide` admits the `Showcase` column `.claude/rules/documentation.md` directs (W10: a unit in the guide repository, commit `41d1049` on its branch `claude/sleepy-ritchie-b123kc`). Deferral Q12 restores the column here.
   - The user directed "commit and push to main" after the adoption aligns; that word covers the one push that closes S21.
+- **Ruling of 2026-12-24 on design authority (the user).** "Make sure all the plans, designs, and decisions are made by you, especially making sure you get the last look at how things look so you can nitpick, sending a batch to the other models to work on in parallel and come back you with everything as you designed and instructed." Standing from then:
+  - The Orchestrator writes every plan, design, contract, and ruling itself. No lane designs: a lane audits, builds, or verifies what its brief fixes, and returns it for the Orchestrator's acceptance.
+  - The Orchestrator rules this re-baseline and S22's reconciled matrix itself. The deep round's reports are evidence for that ruling, and no `planner` signature gates S23.
+  - The Orchestrator reads every frame of S26's capture itself and writes the verdict and its nitpicks; a fix unit repairs what that verdict lists, and the Orchestrator reads the repaired frames again before the release commit.
+  - Work leaves in batches of file-disjoint briefs, three lanes at a time (W5).
 - In flight on 2026-12-24: S21's unit `lint`, as file-disjoint writer lanes under W5's bound of three. Lanes C, D, and E returned with every file at 0 findings and its single-file run read; lanes A, B, and F are open.
 - Next: close S21. Accept lanes A, B, and F, install the pinned Chromium build, reread `tests/src/browser/VeneerResizer.test.ts` and `tests/src/browser/VeneerCopier.test.ts` on it, retarget the cited case titles until `npm run test:guides` exits 0, read the static gates one time, rebuild the showcase (R6), and push to `main`. Then open S22 with unit `trim`.
 
 ## Open decisions
 
-- The `planner`'s ruling of this re-baseline at S22: the chunk order, the one capture, the claim rows of `designs/completion.md` § Claims that change, the gap closing rule it proposes, and the spend ceiling.
+- The Orchestrator's own ruling of this re-baseline at S22, on the deep round's evidence: the chunk order, the one capture, the claim rows of `designs/completion.md` § Claims that change, the gap closing rule it proposes, and the spend ceiling.
 
 ## Claims and release bar
 
