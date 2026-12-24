@@ -905,6 +905,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			if (level === undefined) return
 			for (const child of children) this.#set(child, 'aria-level', String(level + 1))
 			this.#children = [...this.#children, ...children]
+			if (this.#observer?.takeRecords().length) this.#announce()
 			node.after(...children)
 			// The reconciliation below adopts these rows, so the observer projects them no second time.
 			this.#observer?.takeRecords()

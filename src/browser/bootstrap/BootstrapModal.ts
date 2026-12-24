@@ -37,8 +37,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 	#lifetime = new AbortController()
 	#showing: AbortController | undefined
 	#hiding: AbortController | undefined
-	#bounce: AbortController | undefined
-	#overflow: string | undefined
+	readonly #bounces = new Map<AbortController, string>()
 	#backdrop: BootstrapBackdropInterface
 	#trap: BootstrapTrapInterface
 	#lock: BootstrapLockInterface
@@ -212,7 +211,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 		this.#lifetime.abort()
 		this.#showing?.abort()
 		this.#hiding?.abort()
-		this.#bounce?.abort()
+		for (const transition of this.#bounces.keys()) transition.abort()
 		this.#trap.destroy()
 		this.#backdrop.destroy()
 		this.#lock.destroy()
@@ -227,12 +226,13 @@ export class BootstrapModal implements BootstrapModalInterface {
 		else this.#element.setAttribute('role', this.#role)
 		this.#element.style.paddingLeft = ''
 		this.#element.style.paddingRight = ''
-		if (this.#overflow !== undefined) this.#element.style.overflowY = this.#overflow
-		// The body keeps modal-open only while another engine-owned modal is shown: a frozen
+		for (const overflow of this.#bounces.values()) this.#element.style.overflowY = overflow
+		this.#bounces.clear()
+		// The body keeps modal-open only while another engine-owned modal is visible: a frozen
 		// `.modal.show` drawn in flow, such as a reference specimen, holds no lock on the body.
 		const shown = Array.from(
 			this.#element.ownerDocument.querySelectorAll<HTMLElement>(
-				`.${CLASS_NAMES.bootstrap.components.modal.base}.${CLASS_NAMES.bootstrap.composables.show}`,
+				`.${CLASS_NAMES.bootstrap.components.modal.base}`,
 			),
 		).some((element) => {
 			const other = this.#context.component(element)
@@ -300,12 +300,12 @@ export class BootstrapModal implements BootstrapModalInterface {
 			element.classList.contains(CLASS_NAMES.bootstrap.components.modal.static)
 		)
 			return
-		this.#overflow = element.style.overflowY
+		const overflow = element.style.overflowY
 		if (element.scrollHeight <= element.ownerDocument.documentElement.clientHeight)
 			element.style.overflowY = 'hidden'
 		element.classList.add(CLASS_NAMES.bootstrap.components.modal.static)
 		const transition = new AbortController()
-		this.#bounce = transition
+		this.#bounces.set(transition, overflow)
 		const wait = awaitTransition(this.#dialog, true, transition.signal)
 		element.focus()
 		await wait
@@ -313,8 +313,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 		element.classList.remove(CLASS_NAMES.bootstrap.components.modal.static)
 		await awaitTransition(this.#dialog, true, transition.signal)
 		if (transition.signal.aborted) return
-		element.style.overflowY = this.#overflow ?? ''
-		this.#overflow = undefined
-		this.#bounce = undefined
+		element.style.overflowY = overflow
+		this.#bounces.delete(transition)
 	}
 }

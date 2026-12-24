@@ -1644,6 +1644,41 @@ describe('Tree reorder', () => {
 		}
 	})
 
+	it('clears the last move sentence when a page row arrives in the task that completes a lazy load', async () => {
+		const { root, host } = renderTreeLazyOutline()
+		const [archive, shared] = Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))
+		const october = document.createElement('div')
+		october.setAttribute('role', 'treeitem')
+		october.textContent = 'October'
+		const drafts = document.createElement('div')
+		drafts.setAttribute('role', 'treeitem')
+		drafts.textContent = 'Drafts'
+		const pending = Promise.withResolvers<readonly HTMLElement[]>()
+		const loads = createRecorder<readonly [Event]>()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
+			{ on: { request: (event) => event.detail.respond(pending.promise), load: loads.handler } },
+		)
+		try {
+			const output = requireValue(host.nextElementSibling)
+			expect(tree.expand(requireValue(archive))).toBe(true)
+			expect(tree.move(requireValue(shared), {})).toBe(true)
+			await waitForCondition('tree move sentence', () => output.textContent !== '')
+			expect(output.textContent).toBe('Moved Shared to the top level, position 3 of 3')
+			pending.resolve([october])
+			host.append(drafts)
+			await waitForCondition('tree lazy load', () => loads.count === 1)
+			expect(readTreeOrder(host)).toBe('Archive(1), October(2), Notes(1), Shared(1), Drafts(1)')
+			expect(shared?.getAttribute('aria-setsize')).toBe('4')
+			expect(output.textContent).toBe('')
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
 	it('indents with Alt and the logical forward arrow under a right-to-left direction', async () => {
 		const { root, host } = renderTreeOutline('data-vn-reorder dir="rtl"')
 		const archive = requireValue(host.querySelectorAll<HTMLElement>('[role="treeitem"]')[5])

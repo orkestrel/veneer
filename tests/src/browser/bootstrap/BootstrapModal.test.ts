@@ -8,7 +8,7 @@ import {
 	VeneerHold,
 } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { build, createPointerEvent, render } from '@orkestrel/test/browser'
+import { build, createPointerEvent, render, waitForFrame } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { readDepartures } from '../../../setup.js'
@@ -1199,6 +1199,104 @@ describe('modal', () => {
 			fixture.element.remove()
 			second.element.remove()
 			frozen.remove()
+		}
+	})
+
+	it('keeps the body marked for a modal still opening when another modal is destroyed', async () => {
+		const hold = new VeneerHold()
+		hold.attributes.acquire(document.body, 'class')
+		hold.attributes.acquire(document.body, 'style')
+		const fixture = buildModal({ id: 'opening', fade: true })
+		const second = buildModal({ id: 'leaving', fade: true })
+		document.body.append(fixture.element, second.element)
+		const modal = createBootstrapModal(fixture.element)
+		const other = createBootstrapModal(second.element)
+		try {
+			modal.show()
+			expect(modal.phase).toBe('showing')
+			expect(fixture.element.classList.contains('show')).toBe(false)
+			other.destroy()
+			expect(document.body.classList.contains('modal-open')).toBe(true)
+			await waitForCondition('opening modal shown', () => modal.phase === 'shown')
+			expect(document.body.classList.contains('modal-open')).toBe(true)
+			modal.destroy()
+			expect(document.body.classList.contains('modal-open')).toBe(false)
+		} finally {
+			modal.destroy()
+			other.destroy()
+			fixture.element.remove()
+			second.element.remove()
+			hold.release()
+		}
+	})
+
+	it('restores the authored overflow after a second refusal starts while the first one settles', async () => {
+		const hold = new VeneerHold()
+		hold.attributes.acquire(document.body, 'class')
+		hold.attributes.acquire(document.body, 'style')
+		const fixture = buildModal({ fade: true })
+		fixture.element.style.overflowY = 'scroll'
+		requireValue(fixture.element.querySelector('.modal-content')).append(
+			build('div', { attributes: { style: 'height:2000px' } }),
+		)
+		document.body.append(fixture.element)
+		const dialog = requireValue(fixture.element.querySelector('.modal-dialog'))
+		const modal = createBootstrapModal(fixture.element, { dismiss: { escape: false } })
+		try {
+			modal.show()
+			await waitForCondition('tall modal shown', () => modal.phase === 'shown')
+			for (const name of ['first', 'second']) {
+				fixture.element.dispatchEvent(
+					new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+				)
+				expect(fixture.element.classList.contains('modal-static')).toBe(true)
+				await waitForCondition(
+					`${name} refusal lowers the dialog`,
+					() => !fixture.element.classList.contains('modal-static'),
+				)
+				expect(dialog.getAnimations().length).toBeGreaterThan(0)
+			}
+			await waitForCondition('dialog settles', () => dialog.getAnimations().length === 0)
+			await waitForFrame()
+			expect(fixture.element.style.overflowY).toBe('scroll')
+		} finally {
+			modal.destroy()
+			fixture.element.remove()
+			hold.release()
+		}
+	})
+
+	it('writes nothing after destruction from a second refusal that outlives the first', async () => {
+		const hold = new VeneerHold()
+		hold.attributes.acquire(document.body, 'class')
+		hold.attributes.acquire(document.body, 'style')
+		const fixture = buildModal({ fade: true })
+		requireValue(fixture.element.querySelector('.modal-content')).append(
+			build('div', { attributes: { style: 'height:2000px' } }),
+		)
+		document.body.append(fixture.element)
+		const modal = createBootstrapModal(fixture.element, { dismiss: { escape: false } })
+		try {
+			modal.show()
+			await waitForCondition('tall modal shown', () => modal.phase === 'shown')
+			for (const name of ['first', 'second']) {
+				fixture.element.dispatchEvent(
+					new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+				)
+				expect(fixture.element.classList.contains('modal-static')).toBe(true)
+				await waitForCondition(
+					`${name} refusal lowers the dialog`,
+					() => !fixture.element.classList.contains('modal-static'),
+				)
+			}
+			modal.destroy()
+			fixture.element.style.overflowY = 'scroll'
+			await waitForDelay(400)
+			expect(fixture.element.style.overflowY).toBe('scroll')
+		} finally {
+			modal.destroy()
+			fixture.element.remove()
+			hold.release()
 		}
 	})
 

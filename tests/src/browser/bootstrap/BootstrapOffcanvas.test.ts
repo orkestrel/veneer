@@ -1088,6 +1088,134 @@ describe('offcanvas', () => {
 		},
 	)
 
+	it('leaves a shown modal its focus trap when a closing panel completes the show it superseded', async () => {
+		const fixture = buildOverlayHolds()
+		document.body.append(fixture.element)
+		const original = document.body.getAttribute('style')
+		const originalClass = document.body.getAttribute('class')
+		const panel = createBootstrapOffcanvas(
+			requireValue(fixture.element.querySelector<HTMLElement>('#hold-offcanvas')),
+		)
+		const modal = createBootstrapModal(
+			requireValue(fixture.element.querySelector<HTMLElement>('#hold-modal')),
+		)
+		try {
+			panel.show()
+			panel.hide()
+			modal.show()
+			await waitForCondition('modal shown', () => modal.phase === 'shown')
+			await waitForCondition('panel hidden', () => panel.phase === 'hidden')
+			expect(panel.trap.active).toBe(false)
+			expect(modal.trap.active).toBe(true)
+			expect(modal.element.contains(document.activeElement)).toBe(true)
+		} finally {
+			modal.destroy()
+			panel.destroy()
+			fixture.element.remove()
+			document.body.setAttribute('style', original ?? '')
+			document.body.toggleAttribute('style', original !== null)
+			document.body.setAttribute('class', originalClass ?? '')
+			document.body.toggleAttribute('class', originalClass !== null)
+		}
+	})
+
+	it('reports hiding until the newest hide completes after a reopen in the same task', async () => {
+		const host = build('div', {
+			classes: 'offcanvas offcanvas-start',
+			attributes: { tabindex: '-1' },
+		})
+		document.body.append(host)
+		const original = document.body.getAttribute('style')
+		const panel = createBootstrapOffcanvas(host)
+		const phases = createRecorder<readonly [string]>()
+		host.addEventListener('hidden.bs.offcanvas', () => phases.handler(panel.phase))
+		try {
+			panel.show()
+			await waitForCondition('panel shown', () => panel.phase === 'shown')
+			panel.hide()
+			panel.show()
+			panel.hide()
+			await waitForCondition('both hides complete', () => phases.count === 2)
+			expect(phases.calls).toEqual([['hiding'], ['hidden']])
+			expect(panel.lock.active).toBe(false)
+			expect(host.className).toBe('offcanvas offcanvas-start')
+		} finally {
+			panel.destroy()
+			host.remove()
+			document.body.setAttribute('style', original ?? '')
+			document.body.toggleAttribute('style', original !== null)
+		}
+	})
+
+	it('keeps a responsive panel closed when its window widens before the panel finishes opening', async () => {
+		const host = build('div', {
+			classes: 'offcanvas-lg offcanvas-start',
+			attributes: { tabindex: '-1', style: '--bs-offcanvas-transition:transform 1s linear' },
+		})
+		document.body.append(host)
+		const original = document.body.getAttribute('style')
+		const viewport = { width: innerWidth, height: innerHeight }
+		const events = createRecorder<readonly [string]>()
+		for (const name of ['show', 'shown', 'hide', 'hidden'])
+			host.addEventListener(`${name}.bs.offcanvas`, () => events.handler(name))
+		await page.viewport(390, 800)
+		await waitForCondition('viewport at 390', () => innerWidth === 390)
+		const panel = createBootstrapOffcanvas(host)
+		try {
+			panel.show()
+			await waitForFrame()
+			await page.viewport(1280, 800)
+			await waitForCondition('widened panel hides', () =>
+				events.calls.some(([name]) => name === 'hidden'),
+			)
+			expect(host.getAnimations().length).toBeGreaterThan(0)
+			await waitForCondition('opening transition ends', () => host.getAnimations().length === 0)
+			await waitForFrame()
+			expect(panel.phase).toBe('hidden')
+			expect(host.className).toBe('offcanvas-lg offcanvas-start')
+			expect(events.calls).toEqual([['show'], ['hide'], ['hidden']])
+			await page.viewport(390, 800)
+			await waitForCondition('viewport at 390 again', () => innerWidth === 390)
+			expect(getComputedStyle(host).visibility).toBe('hidden')
+		} finally {
+			panel.destroy()
+			host.remove()
+			document.body.setAttribute('style', original ?? '')
+			document.body.toggleAttribute('style', original !== null)
+			await page.viewport(viewport.width, viewport.height)
+		}
+	})
+
+	it('keeps a reopened panel shown when the hide it superseded completes last', async () => {
+		const root = render(
+			'<div><div class="offcanvas offcanvas-start" tabindex="-1">Panel</div></div>',
+		)
+		document.body.append(root)
+		const original = document.body.getAttribute('style')
+		const host = requireValue(root.querySelector<HTMLElement>('.offcanvas'))
+		const panel = createBootstrapOffcanvas(host)
+		try {
+			panel.show()
+			await waitForCondition('panel shown', () => panel.phase === 'shown')
+			root.style.display = 'none'
+			panel.hide()
+			host.style.transitionDuration = '0s'
+			panel.show()
+			root.style.display = ''
+			await waitForCondition('panel shown again', () => panel.phase === 'shown')
+			await waitForDelay(350)
+			expect(panel.phase).toBe('shown')
+			expect(host.className).toBe('offcanvas offcanvas-start show')
+			expect(host.getAttribute('aria-modal')).toBe('true')
+			expect(getComputedStyle(host).visibility).toBe('visible')
+		} finally {
+			panel.destroy()
+			root.remove()
+			document.body.setAttribute('style', original ?? '')
+			document.body.toggleAttribute('style', original !== null)
+		}
+	})
+
 	it('hides the previous panel through the data API and holds compensation until the final close', async () => {
 		const first = build('div', {
 			classes: 'offcanvas offcanvas-start',

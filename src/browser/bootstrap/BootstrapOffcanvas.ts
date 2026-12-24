@@ -34,8 +34,8 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 	#options: BootstrapOffcanvasOptions
 	#lifetime = new AbortController()
 	#visible = false
-	#showing: Promise<void> | undefined
-	#hiding: Promise<void> | undefined
+	#epoch = 0
+	#settled = 0
 	#backdrop: BootstrapBackdropInterface
 	#trap: BootstrapTrapInterface
 	#lock: BootstrapLockInterface
@@ -127,8 +127,7 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 	/** Reports the pending transition or settled visibility. */
 	get phase(): VisibilityPhase {
 		if (this.destroyed) return 'hidden'
-		if (this.#hiding) return 'hiding'
-		if (this.#showing) return 'showing'
+		if (this.#settled !== this.#epoch) return this.visible ? 'showing' : 'hiding'
 		return this.visible ? 'shown' : 'hidden'
 	}
 	/** Reports whether the panel presents as a drawer: its computed `position`, read from the owning window on each read, is `fixed`. */
@@ -149,18 +148,19 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 			this.destroyed
 		)
 			return
+		const hiding = this.phase === 'hiding'
 		this.#visible = true
+		this.#epoch += 1
 		this.#opener = findOpener(this.#element, related)
 		// Bootstrap's pending backdrop removal survives a superseding show.
-		if (this.#hiding && this.#backdrop.element?.isConnected)
+		if (hiding && this.#backdrop.element?.isConnected)
 			this.#backdrop.element.classList.add(CLASS_NAMES.bootstrap.composables.show)
 		else void this.#backdrop.show()
 		if (!this.#options.scroll) this.#lock.acquire()
 		this.#element.setAttribute('aria-modal', 'true')
 		this.#element.setAttribute('role', this.#role ?? 'dialog')
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.showing)
-		this.#hiding = undefined
-		this.#showing = this.#open(related)
+		void this.#open(related, this.#epoch)
 	}
 
 	/** Closes a shown or showing panel unless its hide event is prevented. */
@@ -174,10 +174,10 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		this.#trap.deactivate()
 		this.#element.blur()
 		this.#visible = false
+		this.#epoch += 1
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.hiding)
 		void this.#backdrop.hide()
-		this.#showing = undefined
-		this.#hiding = this.#close()
+		void this.#close(this.#epoch)
 	}
 
 	/**
@@ -208,28 +208,35 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		this.#context.release(this)
 	}
 
-	async #open(related: Element | undefined): Promise<void> {
+	async #open(related: Element | undefined, epoch: number): Promise<void> {
 		await awaitTransition(this.#element, true, this.#lifetime.signal)
-		if (this.destroyed) return
-		if (!this.#options.scroll || this.#options.dismiss?.backdrop !== false) this.#trap.activate()
+		if (this.destroyed || epoch < this.#settled) return
+		if (!this.#options.scroll || this.#options.dismiss?.backdrop !== false) {
+			if (this.visible) this.#trap.activate()
+			else this.#element.focus()
+		}
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.show)
-		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.showing)
-		this.#showing = undefined
+		this.#element.classList.remove(
+			CLASS_NAMES.bootstrap.composables.showing,
+			...(epoch === this.#epoch ? [CLASS_NAMES.bootstrap.composables.hiding] : []),
+		)
+		this.#settled = epoch
 		emitEvent(this.#element, BOOTSTRAP_OFFCANVAS_EVENTS.open, { related })
 	}
-	async #close(): Promise<void> {
+	async #close(epoch: number): Promise<void> {
 		await awaitTransition(this.#element, true, this.#lifetime.signal)
-		if (this.destroyed) return
+		if (this.destroyed || epoch < this.#settled) return
 		this.#element.classList.remove(
 			CLASS_NAMES.bootstrap.composables.show,
 			CLASS_NAMES.bootstrap.composables.hiding,
+			...(epoch === this.#epoch ? [CLASS_NAMES.bootstrap.composables.showing] : []),
 		)
 		this.#element.removeAttribute('aria-modal')
 		if (this.#role === undefined) this.#element.removeAttribute('role')
 		else this.#element.setAttribute('role', this.#role)
 		// Bootstrap restores the locked overflow saved by the superseding show.
 		if (!this.#options.scroll && !this.visible) this.#lock.release()
-		this.#hiding = undefined
+		this.#settled = epoch
 		emitEvent(this.#element, BOOTSTRAP_OFFCANVAS_EVENTS.close)
 		if (!this.destroyed && !this.visible && this.returning) {
 			const options = this.#options.returnFocus
