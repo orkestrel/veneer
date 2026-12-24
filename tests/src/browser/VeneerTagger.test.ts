@@ -56,6 +56,51 @@ describe('Tagger', () => {
 			}
 		},
 	)
+	it.each(['input', 'change'])('draws the tokens a native %s listener refreshes', (name) => {
+		const fixture = lifecycle.renderStatusFixture({ held: ['booked'] })
+		const tagger = entry.createVeneerTagger(fixture.host)
+		try {
+			fixture.control.addEventListener(
+				name,
+				() => {
+					requireValue(fixture.control.options[0]).selected = false
+					tagger.refresh()
+				},
+				{ once: true },
+			)
+			expect(tagger.add('transit')).toBe(true)
+			expect(tagger.values.map(({ value }) => value)).toStrictEqual(['transit'])
+			expect(fixture.host.querySelectorAll('li').length).toBe(1)
+		} finally {
+			tagger.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('accepts a call made from the change event that ends a commit', () => {
+		const fixture = lifecycle.renderStatusFixture()
+		const tagger = entry.createVeneerTagger(fixture.host)
+		const answers = createRecorder<readonly [boolean]>()
+		try {
+			fixture.host.addEventListener(
+				engines.VENEER_TAGGER_EVENTS.change,
+				() => answers.handler(tagger.add('docked')),
+				{ once: true },
+			)
+			expect(tagger.add('transit')).toBe(true)
+			fixture.host.addEventListener(
+				engines.VENEER_TAGGER_EVENTS.change,
+				() => answers.handler(tagger.show()),
+				{ once: true },
+			)
+			expect(tagger.remove('docked')).toBe(true)
+			expect(answers.calls).toStrictEqual([[true], [true]])
+		} finally {
+			tagger.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('accepts popover="MANUAL" through the shared listbox anatomy contract', () => {
 		const fixture = renderTagsFixture()
 		fixture.frame.setAttribute('popover', 'MANUAL')

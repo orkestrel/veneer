@@ -47,6 +47,91 @@ describe('Palette', () => {
 		for (const sheet of sheets) sheet.release()
 	})
 
+	it('runs an option once when a script clicks it', () => {
+		const fixture = renderPaletteFixture()
+		const palette = createVeneerPalette(fixture.host)
+		const clicks = createRecorder<readonly [Event]>()
+		try {
+			fixture.root.addEventListener('click', clicks.handler)
+			palette.modal.show()
+			requireValue(fixture.options[4]).click()
+			expect(palette.modal.phase).toBe('hidden')
+			expect(clicks.count).toBe(1)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('refuses a recent copy after the author disables its option', () => {
+		const fixture = renderPaletteFixture()
+		const palette = createVeneerPalette(fixture.host)
+		const option = requireValue(fixture.options[4])
+		try {
+			palette.modal.show()
+			expect(palette.select(option)).toBe(true)
+			palette.modal.show()
+			const copy = requireValue(fixture.recent?.querySelector<HTMLElement>('[role="option"]'))
+			option.setAttribute('aria-disabled', 'true')
+			expect(palette.select(copy)).toBe(false)
+			expect(palette.modal.phase).toBe('shown')
+			palette.modal.hide()
+			palette.modal.show()
+			expect(copy.getAttribute('aria-disabled')).toBe('true')
+			palette.modal.hide()
+			option.removeAttribute('aria-disabled')
+			palette.modal.show()
+			expect(copy.hasAttribute('aria-disabled')).toBe(false)
+			expect(palette.select(copy)).toBe(true)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('stops a press on an option while the modal opens or hides', async () => {
+		const fixture = renderPaletteFixture({ fade: true })
+		const palette = createVeneerPalette(fixture.host)
+		const option = requireValue(fixture.options[4])
+		const clicks = createRecorder<readonly [Event]>()
+		try {
+			fixture.root.addEventListener('click', clicks.handler)
+			palette.modal.show()
+			expect(palette.modal.phase).toBe('showing')
+			option.click()
+			await waitForCondition('the palette shows', () => palette.modal.phase === 'shown')
+			palette.modal.hide()
+			expect(palette.modal.phase).toBe('hiding')
+			option.click()
+			await waitForCondition('the palette hides', () => palette.modal.phase === 'hidden')
+			expect(clicks.count).toBe(0)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('keeps a shown palette on the shortcut while another dialog is open', () => {
+		const fixture = renderPaletteFixture()
+		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const dialog = lifecycle.buildModal({ id: 'dispatch-dialog' }).element
+		document.body.append(dialog)
+		const other = createBootstrapModal(dialog)
+		try {
+			palette.modal.show()
+			other.show()
+			const event = createKeyboardEvent('keydown', { key: 'k', ctrlKey: true })
+			document.body.dispatchEvent(event)
+			expect(event.defaultPrevented).toBe(false)
+			expect(palette.modal.phase).toBe('shown')
+		} finally {
+			other.destroy()
+			dialog.remove()
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('releases palette ownership after its owned modal release throws', () => {
 		const fixture = renderPaletteFixture()
 		const registry = new VeneerRegistry(document)

@@ -37,6 +37,25 @@ describe('Autocomplete', () => {
 		for (const sheet of sheets) sheet.release()
 	})
 
+	it('accepts a call made from the change event that ends a commit', () => {
+		const fixture = renderListboxFixture()
+		const field = createVeneerAutocomplete(fixture.host)
+		const answers = createRecorder<readonly [boolean]>()
+		try {
+			fixture.host.addEventListener(
+				engines.VENEER_AUTOCOMPLETE_EVENTS.change,
+				() => answers.handler(field.show()),
+				{ once: true },
+			)
+			expect(field.select(requireValue(fixture.options[1]))).toBe(true)
+			expect(answers.calls).toStrictEqual([[true]])
+			expect(field.visible).toBe(true)
+		} finally {
+			field.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('exposes its live choices and clears them after parent cleanup', () => {
 		const fixture = renderListboxFixture()
 		const autocomplete = createVeneerAutocomplete(fixture.host)

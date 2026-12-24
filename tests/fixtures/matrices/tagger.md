@@ -1,0 +1,73 @@
+# Tagger
+
+Which rule a `VeneerTagger` token meets first, what each key in the field does, and which calls the engine answers inside its own commit.
+
+## Reading
+
+- Each row is one rule: all non-blank condition cells must match for the row to fire.
+- Blank condition cells impose no restriction on that column.
+- `holds` rows describe implemented behavior verified against `'ruled'` and `'today'`.
+- `owed <unit>` rows record target behavior not yet delivered; `out` rows are retired.
+
+## Axes
+
+| column    | part      | from                                                                             |
+| --------- | --------- | -------------------------------------------------------------------------------- |
+| available | condition | whether the input accepts changes                                                |
+| token     | condition | blank, free, value, label, withheld, or disabled, against the listbox's options  |
+| held      | condition | whether the field holds the value the token resolves to                          |
+| strict    | condition | the `strict` option                                                              |
+| full      | condition | whether the field holds `maximum` values                                         |
+| key       | condition | `KeyboardEvent.key`                                                              |
+| guard     | condition | nothing, a modifier key, composition, or a listener that prevented the key first |
+| draft     | condition | whether the input holds text                                                     |
+| active    | condition | whether a suggestion is active                                                   |
+| tokens    | condition | whether the field holds a token                                                  |
+| during    | condition | idle, or the event a listener calls from: input, change, or settled              |
+| call      | condition | `add`, `remove`, `refresh`, `show`, or `hide`                                    |
+| outcome   | outcome   | added, duplicate, unlisted, maximum, or ignored                                  |
+| popup     | outcome   | open or closed                                                                   |
+| text      | outcome   | cleared or kept                                                                  |
+| act       | outcome   | adds, picks, removes, enters, or nothing                                         |
+| default   | outcome   | prevented or kept                                                                |
+| answer    | outcome   | accepted or refused                                                              |
+
+## Admission
+
+| id       | available | token                        | held  | strict | full  | outcome   | popup  | text    | why                                                                              | state | today |
+| -------- | --------- | ---------------------------- | ----- | ------ | ----- | --------- | ------ | ------- | -------------------------------------------------------------------------------- | ----- | ----- |
+| tagger-1 | false     |                              |       |        |       | ignored   | open   | kept    | An unavailable field ignores every token.                                        | holds |       |
+| tagger-2 | true      | blank                        |       |        |       | ignored   | open   | kept    | A blank token is nothing to refuse.                                              | holds |       |
+| tagger-3 | true      | not blank                    | true  |        |       | duplicate | closed | kept    | A held value is tested before the listed rule and the full field.                | holds |       |
+| tagger-4 | true      | free \| withheld \| disabled | false | true   |       | unlisted  | closed | kept    | Under strict, a value no listed option carries is refused before the full field. | holds |       |
+| tagger-5 | true      | free \| withheld \| disabled | false | false  | true  | maximum   | closed | kept    | A full field refuses a value strict would have refused first.                    | holds |       |
+| tagger-6 | true      | value \| label               | false |        | true  | maximum   | closed | kept    | A full field refuses a listed value.                                             | holds |       |
+| tagger-7 | true      | value \| label               | false |        | false | added     | open   | cleared | A listed value commits, and the suggestions stay while one remains.              | holds |       |
+| tagger-8 | true      | free \| withheld \| disabled | false | false  | false | added     | open   | cleared | Without strict, unlisted text commits as typed.                                  | holds |       |
+
+## Field keys
+
+| id        | key       | guard                               | draft | active | tokens | act     | default   | why                                                             | state           | today |
+| --------- | --------- | ----------------------------------- | ----- | ------ | ------ | ------- | --------- | --------------------------------------------------------------- | --------------- | ----- |
+| tagger-9  |           | control \| meta \| alt \| composing |       |        |        | nothing | kept      | Composition and a modifier key pass every key through.          | holds           |       |
+| tagger-22 |           | prevented                           |       |        |        |         | prevented | A key another listener prevented stays prevented.               | holds           |       |
+| tagger-23 | not Enter | prevented                           |       |        |        | nothing |           | A key another listener prevented changes no token.              | holds           |       |
+| tagger-24 | Enter     | prevented                           |       | false  |        | nothing |           | A key another listener prevented commits no typed text.         | holds           |       |
+| tagger-25 | Enter     | prevented                           |       | true   |        | nothing |           | A key another listener prevented commits no suggestion.         | owed prevention | picks |
+| tagger-10 | Enter     | nothing \| shift                    |       | true   |        | picks   | prevented | Enter commits the active suggestion before the typed text.      | holds           |       |
+| tagger-11 | Enter     | nothing \| shift                    | true  | false  |        | adds    | prevented | Enter with no active suggestion commits the typed text.         | holds           |       |
+| tagger-12 | Enter     | nothing \| shift                    | false | false  |        | nothing | prevented | Enter with no text and no active suggestion submits no form.    | holds           |       |
+| tagger-13 | Backspace | nothing \| shift                    | true  |        |        | nothing | kept      | Backspace over text edits the text.                             | holds           |       |
+| tagger-14 | Backspace | nothing \| shift                    | false |        | true   | removes | kept      | Backspace with no text removes the last token.                  | holds           |       |
+| tagger-15 | Backspace | nothing \| shift                    | false |        | false  | nothing | kept      | Backspace with no text and no token has nothing to remove.      | holds           |       |
+| tagger-16 | ArrowLeft | nothing \| shift                    |       |        | true   | enters  | prevented | ArrowLeft at the start of the text moves focus into the tokens. | holds           |       |
+| tagger-17 | ArrowLeft | nothing \| shift                    |       |        | false  | nothing | kept      | ArrowLeft with no token stays in the text.                      | holds           |       |
+
+## Reentrant calls
+
+| id        | during          | call                          | answer   | why                                                                      | state | today |
+| --------- | --------------- | ----------------------------- | -------- | ------------------------------------------------------------------------ | ----- | ----- |
+| tagger-18 | idle            |                               | accepted | An idle field answers every call.                                        | holds |       |
+| tagger-19 | input \| change | add \| remove \| show \| hide | refused  | A commit in progress refuses every call that opens, closes, or commits.  | holds |       |
+| tagger-20 | input \| change | refresh                       | accepted | A refresh reads the select again after each selection a listener writes. | holds |       |
+| tagger-21 | settled         |                               | accepted | The settled commit's own event reports a finished commit.                | holds |       |

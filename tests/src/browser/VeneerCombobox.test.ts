@@ -35,6 +35,50 @@ describe('Combobox', () => {
 		for (const sheet of sheets) sheet.release()
 	})
 
+	it('clears a refusal when focus leaves over the committed label again', () => {
+		const fixture = renderComboboxFixture({ value: 'gdansk' })
+		const combobox = createVeneerCombobox(fixture.host)
+		try {
+			fixture.input.focus()
+			fixture.input.value = 'zz'
+			fixture.next.focus()
+			expect(fixture.input.validity.customError).toBe(true)
+			fixture.input.focus()
+			fixture.input.value = 'Gdańsk'
+			fixture.next.focus()
+			expect(fixture.input.validity.valid).toBe(true)
+			expect(fixture.control.validity.valid).toBe(true)
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('accepts a call made from the change event that ends a commit', () => {
+		const fixture = renderComboboxFixture({ value: 'gdansk' })
+		const combobox = createVeneerCombobox(fixture.host)
+		const answers = createRecorder<readonly [boolean]>()
+		try {
+			fixture.host.addEventListener(
+				engines.VENEER_COMBOBOX_EVENTS.change,
+				() => answers.handler(combobox.show()),
+				{ once: true },
+			)
+			combobox.clear()
+			expect(answers.calls).toStrictEqual([[true]])
+			fixture.host.addEventListener(engines.VENEER_COMBOBOX_EVENTS.change, () => combobox.clear(), {
+				once: true,
+			})
+			combobox.select(
+				requireValue(fixture.listbox.querySelector<HTMLElement>('[data-vn-value="riga"]')),
+			)
+			expect([combobox.value, fixture.input.value]).toStrictEqual(['', ''])
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('exposes its live choices across refresh and parent cleanup', () => {
 		const fixture = renderComboboxFixture()
 		const combobox = createVeneerCombobox(fixture.host)

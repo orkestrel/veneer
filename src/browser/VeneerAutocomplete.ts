@@ -172,6 +172,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 			listbox.write(value)
 			if (this.destroyed) return false
 			listbox.collapse()
+			this.#busy = false
 			emitEngineEvent(this.#element, VENEER_AUTOCOMPLETE_EVENTS.change, selection, false)
 			return !this.destroyed
 		} finally {

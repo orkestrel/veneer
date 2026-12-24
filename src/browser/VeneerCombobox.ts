@@ -578,7 +578,11 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 
 	#settle(by: VeneerListboxSelection['by']): void {
 		const text = this.#anatomy.input.value
-		if (this.destroyed || this.#busy || text === this.#text) return
+		if (this.destroyed || this.#busy) return
+		if (text === this.#text) {
+			this.#release()
+			return
+		}
 		const query = computeFolding(text.replace(/\s+/gu, ' ').trim()).text
 		const candidates = this.#options.filter(
 			(option) => option.getAttribute('aria-disabled') !== 'true',
@@ -615,6 +619,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			this.#write('')
 			this.#release()
 			listbox.collapse()
+			this.#busy = false
 			if (changed)
 				emitEngineEvent(this.#element, VENEER_COMBOBOX_EVENTS.change, this.#change(from, by), false)
 		} finally {
@@ -655,6 +660,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			this.#write(this.#current()?.label ?? '')
 			this.#release()
 			listbox.collapse()
+			this.#busy = false
 			if (changed)
 				emitEngineEvent(this.#element, VENEER_COMBOBOX_EVENTS.change, this.#change(from, by), false)
 			return !this.destroyed

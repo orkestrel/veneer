@@ -10,7 +10,7 @@ import { execFile, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { basename, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { isArray, isRecord, isString } from '@orkestrel/contract'
@@ -22,6 +22,18 @@ import { readCaseRegistrations, isEngineRecord, isInventoryRecord } from './setu
 
 /** Names the workspace directory containing source and built faces. */
 export const WORKSPACE_ROOT = fileURLToPath(resolveRoot(import.meta))
+
+/** Names the directory holding the decision matrices. */
+export const MATRIX_ROOT = join(WORKSPACE_ROOT, 'tests', 'fixtures', 'matrices')
+
+/** Lists every decision-matrix scope proved under {@link MATRIX_ROOT}. */
+export const MATRIX_SCOPES = Object.freeze([
+	'autocomplete',
+	'combobox',
+	'listbox',
+	'palette',
+	'tagger',
+] as const)
 
 /**
  * Runs the parity entry with a scratch workspace as its working directory.

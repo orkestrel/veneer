@@ -108,10 +108,10 @@ export class VeneerListbox implements VeneerListboxInterface {
 			this.#mutations = new realm.MutationObserver(() => this.#refresh())
 			this.#mutations.observe(listbox, { childList: true, subtree: true, characterData: true })
 			this.#mutations.observe(host, { attributes: true, attributeFilter: ['aria-busy'] })
-			this.#authors = new realm.MutationObserver((records) => this.#reconcile(records))
+			this.#authors = new realm.MutationObserver((records) => this.#review(records))
 			this.#authors.observe(listbox, {
 				attributes: true,
-				attributeFilter: ['hidden'],
+				attributeFilter: ['hidden', 'aria-disabled'],
 				subtree: true,
 			})
 		} catch (error) {
@@ -190,12 +190,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 	}
 
 	#close(): boolean {
-		if (this.destroyed || !this.#expanded) return false
+		if (this.destroyed) return false
 		const { host, input, frame } = this.#anatomy
+		const shown = this.#expanded
 		this.#expanded = false
 		this.#activate(undefined)
 		this.#erase()
 		this.#silence()
+		if (!shown) return false
 		this.#observer?.disconnect()
 		this.#observer = undefined
 		if (frame.matches(':popover-open')) attempt(() => frame.hidePopover())
@@ -319,6 +321,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#reconcile(delivered: readonly MutationRecord[] = []): void {
 		const taken = new Set(
 			[...delivered, ...(this.#authors?.takeRecords() ?? [])]
+				.filter(({ attributeName }) => attributeName === 'hidden')
 				.map(({ target }) => target)
 				.filter(isBrowserElement),
 		)
@@ -326,6 +329,13 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#projections = this.#projections.filter(
 			(state) => !(state.name === 'hidden' && taken.has(state.element)),
 		)
+	}
+
+	#review(records: readonly MutationRecord[]): void {
+		this.#reconcile(records)
+		if (this.destroyed) return
+		if (this.#active && !this.#candidates().includes(this.#active)) this.#activate(undefined)
+		if (this.#expanded && !this.#show()) this.#close()
 	}
 
 	#identify(document: Document, prefix: string): string {
@@ -597,11 +607,12 @@ export class VeneerListbox implements VeneerListboxInterface {
 		const query = this.input.value
 		const count = this.#filter(query, false)
 		if (
-			this.#request &&
-			!this.#request.signal.aborted &&
-			this.input.ownerDocument.activeElement === this.input &&
-			this.#available() &&
-			(this.#options.show?.(count, query) ?? true)
+			this.#expanded ||
+			(this.#request &&
+				!this.#request.signal.aborted &&
+				this.input.ownerDocument.activeElement === this.input &&
+				this.#available() &&
+				(this.#options.show?.(count, query) ?? true))
 		) {
 			if (!this.#show()) this.#close()
 		}
@@ -619,7 +630,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 				if ((event.altKey && !down) || !this.expand()) return
 				event.preventDefault()
 				const candidates = this.#candidates()
-				if (!event.altKey) this.#activate(down ? candidates[0] : candidates.at(-1))
+				this.#activate(event.altKey ? undefined : down ? candidates[0] : candidates.at(-1))
 				return
 			}
 			event.preventDefault()

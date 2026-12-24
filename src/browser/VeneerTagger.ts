@@ -380,7 +380,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 
 	/** Rereads native selection, validation metadata, and availability. */
 	refresh(): void {
-		if (this.destroyed || this.#busy) return
+		if (this.destroyed) return
 		const { input } = this.#anatomy
 		this.#set(input, 'disabled', this.#control.disabled ? '' : null)
 		this.#set(input, 'aria-required', this.#control.required ? 'true' : null)
@@ -716,8 +716,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		this.#control.dispatchEvent(new realm.Event('input', { bubbles: true }))
 		if (this.destroyed) return
 		this.#control.dispatchEvent(new realm.Event('change', { bubbles: true }))
-		if (!this.destroyed)
-			emitEngineEvent(this.#element, VENEER_TAGGER_EVENTS.change, this.values, false)
+		if (this.destroyed) return
+		this.#busy = false
+		emitEngineEvent(this.#element, VENEER_TAGGER_EVENTS.change, this.values, false)
 	}
 
 	#reset(event: Event): void {

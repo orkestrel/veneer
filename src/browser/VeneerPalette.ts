@@ -305,9 +305,13 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		returnFocus(this.#element, opener)
 		if (!pending?.isConnected || !this.#anatomy.listbox.contains(pending)) return
 		this.#record(pending)
+		if (pending.matches(':disabled')) return
 		this.#dispatching = true
 		try {
-			pending.click()
+			const realm = this.#element.ownerDocument.defaultView ?? window
+			pending.dispatchEvent(
+				new realm.PointerEvent('click', { bubbles: true, cancelable: true, composed: true }),
+			)
 		} finally {
 			this.#dispatching = false
 		}
@@ -321,6 +325,9 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		// the listbox's candidates.
 		if (blank)
 			for (const [source, copy] of this.#recent) {
+				const disabled = source.getAttribute('aria-disabled')
+				if (disabled === null) copy.removeAttribute('aria-disabled')
+				else copy.setAttribute('aria-disabled', disabled)
 				if (source.isConnected && this.#anatomy.listbox.contains(source)) group.append(copy)
 				else copy.remove()
 			}
@@ -358,15 +365,20 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			!listbox ||
 			this.#modal.destroyed ||
 			this.#modal.phase !== 'shown' ||
-			option.getAttribute('role') !== 'option' ||
-			!this.#anatomy.listbox.contains(option) ||
-			option.hidden ||
-			hasHiddenAncestor(option, this.#anatomy.listbox) ||
-			option.getAttribute('aria-disabled') === 'true'
+			option.getAttribute('role') !== 'option'
 		)
 			return false
 		const source = this.#recent.find(([, copy]) => copy === option)?.[0] ?? option
-		if (!this.#anatomy.listbox.contains(source)) return false
+		if (
+			[option, source].some(
+				(element) =>
+					!this.#anatomy.listbox.contains(element) ||
+					element.hidden ||
+					hasHiddenAncestor(element, this.#anatomy.listbox) ||
+					element.getAttribute('aria-disabled') === 'true',
+			)
+		)
+			return false
 		this.#busy = true
 		try {
 			const { value, label } = readListboxOption(source)
@@ -405,17 +417,13 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			return
 		const modal = this.#modal
 		if (modal.destroyed) return
-		if (modal.visible) {
-			event.preventDefault()
-			modal.hide()
-			return
-		}
 		// The Modal and Offcanvas engines write aria-modal only while they hold the page, so the
 		// attribute names an open dialog or drawer of any class; frozen markup never carries it.
 		const open = this.#element.ownerDocument.querySelectorAll('[aria-modal="true"]')
 		if (Array.from(open).some((element) => element !== this.#element)) return
 		event.preventDefault()
-		modal.show()
+		if (modal.visible) modal.hide()
+		else modal.show()
 	}
 
 	#intercept(event: Event): void {
@@ -423,7 +431,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			this.destroyed ||
 			this.#dispatching ||
 			this.#modal.destroyed ||
-			this.#modal.phase !== 'shown'
+			this.#modal.phase === 'hidden'
 		)
 			return
 		const target = event.target

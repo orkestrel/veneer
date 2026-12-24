@@ -1,7 +1,7 @@
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import { attempt } from '@orkestrel/contract'
 import styles from '../../../dist/src/styles/index.css?raw'
-import type { VeneerListboxSelection } from '@src/browser'
+import type { VeneerListboxInterface, VeneerListboxSelection } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { HIGHLIGHT_NAMES } from '@src/core'
 import { VENEER_LISTBOX_SETTLE, VeneerListbox, readListboxAnatomy } from '@src/browser'
@@ -43,6 +43,87 @@ describe('Listbox', () => {
 	afterAll(() => {
 		for (const sheet of sheets) sheet.release()
 	})
+
+	it.each([
+		{ event: 'collapse', act: (listbox: VeneerListboxInterface) => void listbox.collapse() },
+		{ event: 'blur', act: ({ input }: VeneerListboxInterface) => input.blur() },
+	])('clears an option made active before the list opens on $event', ({ act }) => {
+		const fixture = renderListboxFixture()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			select: () => undefined,
+		})
+		try {
+			fixture.input.focus()
+			listbox.filter('gd')
+			expect(listbox.activate(requireValue(fixture.options[1]))).toBe(true)
+			expect(readHighlightText(HIGHLIGHT_NAMES.match)).not.toStrictEqual([])
+			act(listbox)
+			expect(listbox.active).toBeUndefined()
+			expect(fixture.input.hasAttribute('aria-activedescendant')).toBe(false)
+			expect(readHighlightText(HIGHLIGHT_NAMES.match)).toStrictEqual([])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('opens with no option active on Alt+ArrowDown under automatic activation', async () => {
+		const fixture = renderListboxFixture()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			automatic: true,
+			select: () => undefined,
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+			expect(listbox.expanded).toBe(true)
+			expect(listbox.active).toBeUndefined()
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('closes when the author empties the shown list', async () => {
+		const fixture = renderListboxFixture()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			fixture.input.focus()
+			expect(listbox.expand()).toBe(true)
+			fixture.listbox.replaceChildren()
+			await Promise.resolve()
+			expect(listbox.expanded).toBe(false)
+			expect(fixture.frame.matches(':popover-open')).toBe(false)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it.each(['hidden', 'aria-disabled'])(
+		'clears the active option when the author writes %s on it',
+		async (name) => {
+			const fixture = renderListboxFixture()
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				select: () => undefined,
+			})
+			const option = requireValue(fixture.options[1])
+			try {
+				fixture.input.focus()
+				listbox.expand()
+				expect(listbox.activate(option)).toBe(true)
+				option.setAttribute(name, 'true')
+				await Promise.resolve()
+				expect(listbox.active).toBeUndefined()
+				expect(listbox.expanded).toBe(true)
+				listbox.destroy()
+				expect(option.getAttribute(name)).toBe('true')
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
 
 	it('clears the active descendant after option replacement and retains the expanded author hook', async () => {
 		const fixture = renderListboxFixture()
