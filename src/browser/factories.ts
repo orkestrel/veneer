@@ -40,6 +40,8 @@ import type {
 	VeneerDragOptions,
 	VeneerFullscreenInterface,
 	VeneerFullscreenOptions,
+	VeneerModeInterface,
+	VeneerModeOptions,
 	VeneerFormInterface,
 	VeneerFormOptions,
 	VeneerTableInterface,
@@ -83,6 +85,7 @@ import { VeneerFollow } from './VeneerFollow.js'
 import { VeneerSticky } from './VeneerSticky.js'
 import { VeneerDrag } from './VeneerDrag.js'
 import { VeneerFullscreen } from './VeneerFullscreen.js'
+import { VeneerMode } from './VeneerMode.js'
 import {
 	createBootstrapAlertPlugin,
 	createBootstrapButtonPlugin,
@@ -103,6 +106,7 @@ import {
 	createVeneerStickyPlugin,
 	createVeneerDragPlugin,
 	createVeneerFullscreenPlugin,
+	createVeneerModePlugin,
 	createVeneerFormPlugin,
 	createVeneerTablePlugin,
 	createVeneerTimePlugin,
@@ -528,6 +532,31 @@ export function createVeneerFullscreen(
 		element,
 		options,
 		(context) => new VeneerFullscreen(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered color mode engine for a host.
+ * @remarks
+ * Construction writes the host's `data-bs-theme` before this function returns, so a call from a
+ * classic script in a page's `head` paints the page's first frame in the resolved mode.
+ * @param element - Host that carries the mode, such as the document element.
+ * @param options - First choice and initial hooks, applied when configuring the lifetime. A `choice` here overrides the host's `data-vn-mode`.
+ * @returns The host's live color mode engine.
+ * @example
+ * const mode = createVeneerMode(document.documentElement, { choice: 'dark' })
+ * mode.mode // 'dark'
+ */
+export function createVeneerMode(
+	element: HTMLElement,
+	options: VeneerModeOptions = {},
+): VeneerModeInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	return registry.settle(
+		createVeneerModePlugin(),
+		element,
+		options,
+		(context) => new VeneerMode(element, context, options),
 	)
 }
 

@@ -49,6 +49,7 @@ import {
 	VENEER_FOLLOW_EVENTS,
 	VENEER_FORM_EVENTS,
 	VENEER_FULLSCREEN_EVENTS,
+	VENEER_MODE_EVENTS,
 	VENEER_INTAKE_EVENTS,
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
@@ -3473,6 +3474,20 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	}),
 	Object.freeze({
 		prefix: 'bg',
+		values: Object.freeze(['page']),
+		section: 'background',
+		template: 'swatch',
+		title: 'Page color',
+	}),
+	Object.freeze({
+		prefix: 'bg',
+		values: Object.freeze(['purple-subtle']),
+		section: 'background',
+		template: 'swatch',
+		title: 'Purple background',
+	}),
+	Object.freeze({
+		prefix: 'bg',
 		section: 'background',
 		template: 'swatch',
 		title: 'Background colors',
@@ -3531,6 +3546,13 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 		section: 'borders',
 		template: 'edge',
 		title: 'Fixed border colors',
+	}),
+	Object.freeze({
+		prefix: 'border',
+		values: Object.freeze(['purple-subtle']),
+		section: 'borders',
+		template: 'edge',
+		title: 'Purple border',
 	}),
 	Object.freeze({
 		prefix: 'border',
@@ -3941,6 +3963,13 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	}),
 	Object.freeze({
 		prefix: 'text',
+		values: Object.freeze(['purple-emphasis']),
+		section: 'colors',
+		template: 'text',
+		title: 'Purple text',
+	}),
+	Object.freeze({
+		prefix: 'text',
 		section: 'colors',
 		template: 'text',
 		title: 'Adaptive text colors',
@@ -4177,6 +4206,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 			select: 'option, value, label, by',
 			query: 'query, signal',
 			change: 'option, value, label, by',
+			state: 'expanded, active, count',
 		}),
 		cancelable: Object.freeze(['select']),
 	}),
@@ -4208,19 +4238,29 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 		cancelable: Object.freeze(['show', 'hide']),
 	}),
 	Object.freeze({
+		component: 'Color mode',
+		events: VENEER_MODE_EVENTS,
+		payload: Object.freeze({ change: 'choice, mode' }),
+		cancelable: Object.freeze([]),
+	}),
+	Object.freeze({
 		component: 'Combobox',
 		events: VENEER_COMBOBOX_EVENTS,
 		payload: Object.freeze({
 			query: 'query, signal',
 			select: 'option, value, label, by',
 			change: 'from, to, by',
+			state: 'expanded, active, count',
 		}),
 		cancelable: Object.freeze(['select']),
 	}),
 	Object.freeze({
 		component: 'Command palette',
 		events: VENEER_PALETTE_EVENTS,
-		payload: Object.freeze({ select: 'option, value, label, by' }),
+		payload: Object.freeze({
+			select: 'option, value, label, by',
+			state: 'expanded, active, count',
+		}),
 		cancelable: Object.freeze(['select']),
 	}),
 	Object.freeze({
@@ -4280,7 +4320,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	Object.freeze({
 		component: 'Tags input',
 		events: VENEER_TAGGER_EVENTS,
-		payload: Object.freeze({ change: 'The chosen options' }),
+		payload: Object.freeze({ change: 'The chosen options', state: 'expanded, active, count' }),
 		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({

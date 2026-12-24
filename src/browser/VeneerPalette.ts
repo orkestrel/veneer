@@ -30,12 +30,7 @@ import {
 	restoreEngineProperties,
 	hasListboxPopover,
 } from './helpers.js'
-import {
-	isBrowserElement,
-	isRealmElement,
-	isRealmInputEvent,
-	isRealmMouseEvent,
-} from './validators.js'
+import { isBrowserElement, isRealmElement, isRealmMouseEvent } from './validators.js'
 import { BootstrapModal } from './bootstrap/BootstrapModal.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
@@ -161,12 +156,10 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			realm.addEventListener(
 				'input',
 				(event) => {
-					if (event.target === input && !(isRealmInputEvent(event) && event.isComposing))
-						this.#arrange(input.value)
+					if (event.target === input) this.#arrange(input.value)
 				},
 				settings,
 			)
-			input.addEventListener('compositionend', () => this.#arrange(input.value), settings)
 			// A press on an option stops before the scope's capture routes, so the option's click runs
 			// once, after the modal hides.
 			realm.addEventListener('click', (event) => this.#intercept(event), {
@@ -178,6 +171,9 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			this.#listbox = new VeneerListbox(anatomy, {
 				automatic: true,
 				...(resolved.describe ? { describe: resolved.describe } : {}),
+				state: (state) => {
+					emitEngineEvent(element, VENEER_PALETTE_EVENTS.state, state, false)
+				},
 				select: (option, by) => {
 					this.#commit(option, by)
 				},
@@ -185,6 +181,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			if (this.#group) {
 				this.#observer = new realm.MutationObserver(() => this.#follow())
 				this.#observer.observe(anatomy.listbox, {
+					childList: true,
 					attributes: true,
 					attributeFilter: ['hidden', 'aria-disabled'],
 					subtree: true,
@@ -364,6 +361,9 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#follow(): void {
 		const group = this.#group
 		if (this.destroyed || !group || !this.#blank || this.#recent.length === 0) return
+		// A copy whose source left the list activates nothing, so it leaves with the source.
+		for (const [source, copy] of this.#recent)
+			if (!this.#anatomy.listbox.contains(source)) copy.remove()
 		this.#mirror()
 		const hidden = group.querySelector('[role="option"]:not([hidden])') === null
 		if (group.hidden !== hidden) group.hidden = hidden

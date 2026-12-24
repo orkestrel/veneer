@@ -6,8 +6,8 @@ import * as entry from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { userEvent, page } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { renderTagsFixture } from '../../setupBrowser.js'
-import { adoptSheet, readAccessibilityNode } from '@orkestrel/test/browser'
+import { readListboxOptions, renderStatusFixture, renderTagsFixture } from '../../setupBrowser.js'
+import { adoptSheet, readAccessibilityNode, sendProtocol } from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
 
@@ -1064,6 +1064,105 @@ describe('Tagger listed values and chosen options', () => {
 			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual([])
 			expect(fixture.empty.checkVisibility()).toBe(true)
 			expect(fixture.empty.textContent).toBe('No matching statuses left')
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('dispatches the listbox state on its host as state.vn.tagger and through the state hook', async () => {
+		const fixture = renderStatusFixture({ held: ['booked'] })
+		const hooks = createRecorder<readonly [entry.VeneerTaggerEventMap['state']]>()
+		const events = createRecorder<readonly [Event]>()
+		fixture.root.addEventListener('state.vn.tagger', events.handler)
+		const tags = entry.createVeneerTagger(fixture.host, { on: { state: hooks.handler } })
+		try {
+			// Absence window: a report waits one task, and this covers several.
+			await waitForDelay(30)
+			expect(hooks.count).toBe(0)
+			fixture.input.focus()
+			await userEvent.keyboard('{ArrowDown}')
+			await waitForCondition('the opened state reports', () => hooks.count === 1)
+			const event = requireValue(hooks.calls[0]?.[0])
+			expect(event.detail).toEqual({
+				expanded: true,
+				active: fixture.option('transit'),
+				count: 3,
+			})
+			expect([event.target, event.bubbles, event.cancelable]).toEqual([fixture.host, true, false])
+			expect(events.calls[0]?.[0]).toBe(event)
+			tags.hide()
+			tags.destroy()
+			await waitForDelay(30)
+			expect(hooks.count).toBe(1)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('adds a suggestion picked while its text still composes and announces composed text one time', async () => {
+		const fixture = renderStatusFixture()
+		const notices = createRecorder<readonly [string, string, number]>()
+		const tags = entry.createVeneerTagger(fixture.host, {
+			describe: ({ reason, label, count }) => {
+				notices.handler(reason, label, count)
+				return reason
+			},
+		})
+		try {
+			fixture.input.focus()
+			for (const text of ['de', 'del'])
+				await sendProtocol('Input.imeSetComposition', {
+					text,
+					selectionStart: text.length,
+					selectionEnd: text.length,
+				})
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Delayed'])
+			await waitForCondition('the composed count is announced', () => notices.count === 1)
+			expect(notices.calls).toEqual([['suggestions', 'del', 1]])
+			await sendProtocol('Input.insertText', { text: 'del' })
+			// Absence window: the status sentence settles after 500 ms.
+			await waitForDelay(entry.VENEER_LISTBOX_SETTLE + 100)
+			expect(notices.count).toBe(1)
+			await sendProtocol('Input.imeSetComposition', {
+				text: 'a',
+				selectionStart: 1,
+				selectionEnd: 1,
+			})
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Delayed'])
+			await userEvent.click(fixture.option('delayed'))
+			expect(tags.values.map(({ value }) => value)).toEqual(['delayed'])
+			expect(fixture.input.value).toBe('')
+			expect(tags.add('customs')).toBe(true)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('keeps the popup open for a pinned suggestion that a call or a pick leaves alone', async () => {
+		const fixture = renderStatusFixture({ held: ['transit', 'customs', 'delayed'] })
+		const pinned = document.createElement('div')
+		pinned.setAttribute('role', 'option')
+		pinned.setAttribute('data-vn-pinned', '')
+		pinned.textContent = 'Any status'
+		fixture.listbox.append(pinned)
+		const tags = entry.createVeneerTagger(fixture.host)
+		try {
+			fixture.input.focus()
+			expect(tags.show()).toBe(true)
+			expect(tags.add('booked')).toBe(true)
+			expect(tags.visible).toBe(true)
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Held', 'Any status'])
+			expect(tags.remove('booked')).toBe(true)
+			await userEvent.keyboard('{ArrowDown}{Enter}')
+			expect(tags.values.map(({ value }) => value)).toContain('booked')
+			expect(tags.visible).toBe(true)
+			// The control: a commit that leaves no candidate closes the popup.
+			await userEvent.keyboard('{ArrowDown}{Enter}')
+			expect(tags.values.map(({ value }) => value)).toContain('Any status')
+			expect(tags.visible).toBe(false)
 		} finally {
 			tags.destroy()
 			fixture.root.remove()

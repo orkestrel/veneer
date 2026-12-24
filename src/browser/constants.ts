@@ -23,6 +23,9 @@ import type {
 	VeneerDragOptions,
 	VeneerFullscreenEventMap,
 	VeneerFullscreenOptions,
+	VeneerModeChoice,
+	VeneerModeEventMap,
+	VeneerModeOptions,
 	VeneerFormEventMap,
 	VeneerFormOptions,
 	VeneerTableEventMap,
@@ -456,6 +459,37 @@ export const VENEER_FULLSCREEN_EVENTS: Readonly<Record<keyof VeneerFullscreenEve
 
 /** Supplies fullscreen options with no initial hooks. */
 export const VENEER_FULLSCREEN_DEFAULTS: VeneerFullscreenOptions = Object.freeze({})
+
+/**
+ * Maps color mode hooks to their wire events.
+ * @example
+ * VENEER_MODE_EVENTS.change // 'change.vn.mode'
+ */
+export const VENEER_MODE_EVENTS: Readonly<Record<keyof VeneerModeEventMap, string>> = Object.freeze(
+	{
+		change: 'change.vn.mode',
+	},
+)
+
+/**
+ * Supplies the first color mode choice, the system's preference.
+ * @example
+ * VENEER_MODE_DEFAULTS.choice // 'system'
+ */
+export const VENEER_MODE_DEFAULTS: Required<Pick<VeneerModeOptions, 'choice'>> = Object.freeze({
+	choice: 'system',
+})
+
+/**
+ * Lists the color mode choices the engine reads from a host's `data-vn-mode`; any other value counts as absent.
+ * @example
+ * VENEER_MODE_CHOICES.includes('system') // true
+ */
+export const VENEER_MODE_CHOICES: readonly VeneerModeChoice[] = Object.freeze([
+	'light',
+	'dark',
+	'system',
+])
 
 /** Maps unsaved-changes and render hooks to their wire events. */
 export const VENEER_FORM_EVENTS: Readonly<Record<keyof VeneerFormEventMap, string>> = Object.freeze(

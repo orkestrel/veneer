@@ -2,7 +2,7 @@
  * Names custom properties by joining each key path with hyphens after its group prefix, omitting a terminal `base` key.
  *
  * @remarks
- * The `bootstrap` group holds every distinct `--bs-*` name Bootstrap 5.3.8's bundled CSS declares, in its `:root` and `[data-bs-theme]` blocks and on its component selectors; a name a rule reads only through a `var()` fallback is not a member. A `bootstrap` name states that the bundled CSS declares it somewhere, not that it is set on `:root`. The `veneer` group holds every `--vn-*` name the built `./styles` sheet declares on any selector: the `drag`, `listbox`, and `splitter` tokens, and the `btn`, `table`, and `form` paint tokens the sheet declares on its root at Bootstrap's compiled values and a theme pack retunes. Every group is frozen.
+ * The `bootstrap` group holds every distinct `--bs-*` name Bootstrap 5.3.8's bundled CSS declares, in its `:root` and `[data-bs-theme]` blocks and on its component selectors; a name a rule reads only through a `var()` fallback is not a member. A `bootstrap` name states that the bundled CSS declares it somewhere, not that it is set on `:root`. The `veneer` group holds every `--vn-*` name the built `./styles` sheet declares on any selector: the `drag`, `listbox`, and `splitter` tokens, and the `btn`, `table`, and `form` paint tokens the sheet declares on its root at Bootstrap's compiled values and a theme pack retunes, and the `purple` and `page` color tokens it declares in each color mode. Every group is frozen.
  *
  * @example
  * ```ts
@@ -1205,6 +1205,20 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 					} as const),
 				} as const),
 			} as const),
+		} as const),
+		purple: /* @__PURE__ */ Object.freeze({
+			text: /* @__PURE__ */ Object.freeze({
+				emphasis: '--vn-purple-text-emphasis' as const,
+			} as const),
+			bg: /* @__PURE__ */ Object.freeze({
+				subtle: '--vn-purple-bg-subtle' as const,
+			} as const),
+			border: /* @__PURE__ */ Object.freeze({
+				subtle: '--vn-purple-border-subtle' as const,
+			} as const),
+		} as const),
+		page: /* @__PURE__ */ Object.freeze({
+			bg: '--vn-page-bg' as const,
 		} as const),
 		status: /* @__PURE__ */ Object.freeze({
 			color: '--vn-status-color' as const,
@@ -4372,6 +4386,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			btn: /* @__PURE__ */ Object.freeze({
 				base: 'btn' as const,
+				body: 'btn-body' as const,
 				check: 'btn-check' as const,
 				close: /* @__PURE__ */ Object.freeze({
 					base: 'btn-close' as const,
@@ -4594,8 +4609,17 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 		}),
 		utilities: /* @__PURE__ */ Object.freeze({
+			bg: /* @__PURE__ */ Object.freeze({
+				page: 'bg-page' as const,
+				purple: /* @__PURE__ */ Object.freeze({
+					subtle: 'bg-purple-subtle' as const,
+				}),
+			}),
 			border: /* @__PURE__ */ Object.freeze({
 				dashed: 'border-dashed' as const,
+				purple: /* @__PURE__ */ Object.freeze({
+					subtle: 'border-purple-subtle' as const,
+				}),
 				sm: /* @__PURE__ */ Object.freeze({
 					top: 'border-sm-top' as const,
 					end: 'border-sm-end' as const,
@@ -4625,6 +4649,11 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					end: 'border-xxl-end' as const,
 					bottom: 'border-xxl-bottom' as const,
 					start: 'border-xxl-start' as const,
+				}),
+			}),
+			text: /* @__PURE__ */ Object.freeze({
+				purple: /* @__PURE__ */ Object.freeze({
+					emphasis: 'text-purple-emphasis' as const,
 				}),
 			}),
 			overflow: /* @__PURE__ */ Object.freeze({
@@ -4917,6 +4946,9 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		menu: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-menu' as const,
 			context: 'data-vn-context' as const,
+		}),
+		mode: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-mode' as const,
 		}),
 	}),
 	bootstrap: /* @__PURE__ */ Object.freeze({

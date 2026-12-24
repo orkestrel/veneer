@@ -6,6 +6,7 @@ import partial from '../../../../src/styles/modifiers/_contrast.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	adoptSheet,
+	driveHold,
 	matchesColor,
 	measureContrast,
 	paintImage,
@@ -17,11 +18,13 @@ import {
 	readStyle,
 	readToken,
 	releaseMedia,
+	releasePointer,
 	stageMedia,
+	waitForAnimations,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import {
 	BOUNDARY_CONTROLS,
 	CONTRAST_LOOKS,
@@ -356,8 +359,8 @@ describe('contrast modifiers', () => {
 		},
 	)
 
-	it("skips exactly the bars that carry one of Bootstrap's background-color utilities, as the compiled Bootstrap sheet declares them", () => {
-		// Bootstrap's own compile is the second source: the scope enumerates each utility it skips.
+	it("skips exactly the bars that carry one of Bootstrap's or Veneer's background-color utilities, as the two compiled sheets declare them", () => {
+		// Each sheet's own compile is the second source: the scope enumerates each utility it skips.
 		const [compiled, owned] = [upstream, styles].map((text) => {
 			const adopted = adoptSheet(text)
 			try {
@@ -366,7 +369,7 @@ describe('contrast modifiers', () => {
 				adopted.release()
 			}
 		})
-		const utilities = requireValue(compiled)
+		const utilities = [...requireValue(compiled), ...requireValue(owned)]
 			.filter(
 				({ selector, declarations }) =>
 					/^\.bg-[\w-]+$/u.test(selector) &&
@@ -383,7 +386,9 @@ describe('contrast modifiers', () => {
 					),
 			),
 		].sort()
-		expect(utilities).toEqual(expect.arrayContaining(['bg-success', 'bg-body-tertiary']))
+		expect(utilities).toEqual(
+			expect.arrayContaining(['bg-success', 'bg-body-tertiary', 'bg-page', 'bg-purple-subtle']),
+		)
 		expect(utilities).not.toContain('bg-gradient')
 		expect(utilities).not.toContain('bg-opacity-50')
 		expect(skipped).toEqual(utilities)
@@ -776,6 +781,127 @@ describe('contrast modifiers', () => {
 						),
 					)
 				}
+		},
+	)
+
+	it.each(CONTRAST_LOOKS)(
+		"lifts a btn-body's edge to a form control's at 3:1 on the body, tertiary, and page surfaces at rest, under the pointer, in keyboard focus, and pressed, drops it on a disabled or pending one, and stops at contrast-none, in $name",
+		async (look) => {
+			teardown.add(() => releaseMedia())
+			teardown.add(() => releasePointer())
+			await stageMedia({ motion: false })
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const kept = [
+				'<button type="button" class="btn btn-body" data-kept disabled>Off</button>',
+				'<button type="button" class="btn btn-body" data-kept aria-disabled="true">Held</button>',
+				'<button type="button" class="btn btn-body" data-kept aria-busy="true">Wait</button>',
+				'<fieldset disabled><button type="button" class="btn btn-body" data-kept>Shut</button></fieldset>',
+				'<div class="contrast-none"><button type="button" class="btn btn-body" data-kept>Plain</button></div>',
+			].join('')
+			const markup = ['bg-body', 'bg-body-tertiary', 'bg-page']
+				.map(
+					(surface) =>
+						`<div class="${surface} p-3"><input class="form-control" data-state="field" aria-label="Berth"><span tabindex="0">Dock</span><button type="button" class="btn btn-body" data-state="neutral">Edit</button>${kept}</div>`,
+				)
+				.join('')
+			const readings = []
+			for (const scopes of [FIELD, '']) {
+				const fixture = renderContrastLook(look, scopes, markup)
+				teardown.add(() => fixture.remove())
+				const surface = requireValue(fixture.querySelector('[data-surface="body"]'))
+				const fields = collectPlanted(surface, 'field')
+				for (const [index, button] of collectPlanted(surface, 'neutral').entries()) {
+					const edges = [readStyle(button, 'border-top-color')]
+					const ratio = readColorContrast(
+						requireValue(button.parentElement),
+						readStyle(button, 'border-top-color'),
+					)
+					await userEvent.hover(button)
+					await waitForAnimations(button)
+					expect(button.matches(':hover')).toBe(true)
+					edges.push(readStyle(button, 'border-top-color'))
+					await releasePointer()
+					requireValue(button.previousElementSibling?.closest('span')).focus()
+					await userEvent.tab()
+					await waitForAnimations(button)
+					expect(button.matches(':focus-visible')).toBe(true)
+					edges.push(readStyle(button, 'border-top-color'))
+					await driveHold(() => button, 'Edit')
+					await waitForAnimations(button)
+					expect(button.matches(':active')).toBe(true)
+					edges.push(readStyle(button, 'border-top-color'))
+					await releasePointer()
+					button.blur()
+					const field = readStyle(requireValue(fields[index]), 'border-top-color')
+					readings.push({
+						edges: edges.map((color) => color === field),
+						ratio,
+						inside: readColorContrast(button, field),
+						dropped: Array.from(
+							requireValue(button.parentElement).querySelectorAll('[data-kept]'),
+							(element) => matchesColor(readStyle(element, 'border-top-color'), field),
+						),
+					})
+				}
+				fixture.remove()
+			}
+			const [lifted, stock] = [readings.slice(0, 3), readings.slice(3)]
+			expect(stock).toHaveLength(3)
+			// Each state's edge is the edge the field beside it draws, in the scope and outside it.
+			expect(readings.map(({ edges }) => edges)).toEqual(
+				readings.map(() => [true, true, true, true]),
+			)
+			expect(lifted.map(({ dropped }) => dropped)).toEqual(
+				lifted.map(() => [false, false, false, false, false]),
+			)
+			console.info(
+				`btn-body edge in ${look.name}`,
+				readings.map(({ ratio }) => ratio.toFixed(2)).join(' '),
+			)
+			for (const { ratio, inside } of lifted) {
+				expect(ratio).toBeGreaterThanOrEqual(3)
+				expect(inside).toBeGreaterThanOrEqual(3)
+			}
+			// Outside the scope the edge is Bootstrap's `--bs-border-color`, under the bar as a field's is.
+			for (const { ratio } of stock) expect(ratio).toBeLessThan(3)
+		},
+	)
+
+	it.each(CONTRAST_LOOKS)(
+		"lifts a disabled btn-body to the solid pair the scope gives a disabled btn-secondary, undimmed at 4.5:1, where Bootstrap's own dimming tells the two apart, in $name",
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const markup = ['body', 'secondary']
+				.map(
+					(key) =>
+						`<button type="button" class="btn btn-${key}" data-state="${key}" disabled>Save</button><button type="button" class="btn btn-${key}" data-state="${key}" aria-busy="true">Save</button>`,
+				)
+				.join('')
+			const scoped = renderSurfaceLook(look, DISABLED, markup)
+			const stock = renderSurfaceLook(look, '', markup)
+			teardown.add(() => scoped.remove())
+			teardown.add(() => stock.remove())
+			const [lifted, dimmed] = [scoped, stock].map((root) =>
+				['body', 'secondary'].map((key) =>
+					collectPlanted(root, key).map((subject) =>
+						DISABLED_PROPERTIES.map((property) => readStyle(subject, property)),
+					),
+				),
+			)
+			// Two controls on each of four surfaces.
+			expect(requireValue(lifted?.[0])).toHaveLength(8)
+			expect(lifted?.[0]).toEqual(lifted?.[1])
+			expect(dimmed?.[0]).not.toEqual(dimmed?.[1])
+			for (const subject of collectPlanted(scoped, 'body')) {
+				expect(readDisabledContrast(subject)).toBeGreaterThanOrEqual(4.5)
+				expect(readOpacityChain(subject)).toBe(1)
+			}
 		},
 	)
 

@@ -46,7 +46,9 @@ describe('element-local controls', () => {
 				({ layer, important }) => layer === 'elements' && !important,
 			),
 		).toBe(true)
-		const names = collectLeaves(CLASS_NAMES.bootstrap).map(([, name]) => name)
+		const names = [CLASS_NAMES.bootstrap, CLASS_NAMES.veneer].flatMap((group) =>
+			collectLeaves(group).map(([, name]) => name),
+		)
 		const selectors = scanSheetRules(adopted.sheet).flatMap(({ rule }) =>
 			rule instanceof CSSStyleRule ? [rule.selectorText] : [],
 		)
@@ -164,7 +166,7 @@ describe('element-local controls', () => {
 		},
 	)
 
-	it('keeps every Bootstrap component class the guide lists on its own skin, and names one the exclusion list leaves out', () => {
+	it('keeps every component class the guide lists on its own skin, and names one the exclusion list leaves out', () => {
 		// The list is the guide's § Element-local control defaults, kept apart from the partial so a
 		// class dropped from the partial cannot also drop out of the reading.
 		const listed = [
@@ -201,6 +203,7 @@ describe('element-local controls', () => {
 				`btn-outline-${key}`,
 				`list-group-item-${key}`,
 			]),
+			'btn-body',
 		]
 		expect(new Set(listed).size).toBe(listed.length)
 		const base = adoptSheet(bootstrap)

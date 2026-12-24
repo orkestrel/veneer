@@ -1,6 +1,6 @@
 # Listbox
 
-Which state `VeneerListbox` holds after each call, typed text, key, press, focus move, and author change, and which keys it prevents and commits on.
+Which state `VeneerListbox` holds after each call, typed text, key, press, focus move, and author change, which keys it prevents and commits on, how it treats each row, and when it filters and reports.
 
 ## Reading
 
@@ -11,18 +11,37 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 
 ## Axes
 
-| column    | part      | from                                                                         |
-| --------- | --------- | ---------------------------------------------------------------------------- |
-| from      | condition | closed, armed, open, active, or destroyed, read from the input's ARIA        |
-| event     | condition | a public call, typed text, a key, a press, a focus move, or an author change |
-| key       | condition | `KeyboardEvent.key`                                                          |
-| held      | condition | nothing, a modifier key, composing, or prevented by another listener         |
-| popup     | condition | `hasListboxPopover`                                                          |
-| automatic | condition | the `automatic` option                                                       |
-| to        | outcome   | closed, armed, open, active, or destroyed                                    |
-| default   | outcome   | prevented or kept                                                            |
-| commit    | outcome   | keyboard or nothing                                                          |
-| list      | outcome   | whether the list and its active option stand as they were: kept or changed   |
+| column    | part      | from                                                                                                              |
+| --------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
+| from      | condition | closed, armed, open, active, or destroyed, read from the input's ARIA                                             |
+| event     | condition | a public call, typed text, a key, a press, a focus move, or an author change                                      |
+| key       | condition | `KeyboardEvent.key`                                                                                               |
+| held      | condition | nothing, a modifier key, composing, or prevented by another listener                                              |
+| popup     | condition | `hasListboxPopover`                                                                                               |
+| automatic | condition | the `automatic` option                                                                                            |
+| to        | outcome   | closed, armed, open, active, or destroyed                                                                         |
+| default   | outcome   | prevented or kept                                                                                                 |
+| commit    | outcome   | keyboard or nothing                                                                                               |
+| list      | outcome   | whether the list and its active option stand as they were: kept or changed                                        |
+| row       | condition | plain, or pinned by `data-vn-pinned`                                                                              |
+| text      | condition | where the row holds the typed text: match in its own text, aside in its `data-vn-aside` descendant alone, or miss |
+| source    | condition | local, remote by `data-vn-filter="none"`, or busy by `aria-busy="true"`                                           |
+| bar       | condition | nothing, disabled by `aria-disabled`, or withheld by the author's `hidden`                                        |
+| matches   | condition | whether an enabled plain row matches: some or zero                                                                |
+| value     | condition | whether a row that replaces the active one reads the same value: same or other                                    |
+| wait      | condition | nothing, debounce, or request, read from the query for the text in the field                                      |
+| phase     | condition | compose for a changed composing text, or commit for the end of the composition on the same text                   |
+| query     | condition | whether the host sends queries for its text: sent or unsent                                                       |
+| change    | condition | expansion, active, count, reverted, or destroyed: what one task changes                                           |
+| display   | outcome   | shown or hidden                                                                                                   |
+| paint     | outcome   | painted or plain                                                                                                  |
+| tally     | outcome   | counted or omitted                                                                                                |
+| candidate | outcome   | offered or refused                                                                                                |
+| lead      | outcome   | the option automatic activation chooses: match, pinned, or nothing                                                |
+| successor | outcome   | whether the active option moves to the replacement: follows or clears                                             |
+| taken     | outcome   | the pinned active row's commit: keyboard or nothing                                                               |
+| filter    | outcome   | ran or skipped                                                                                                    |
+| report    | outcome   | one or nothing                                                                                                    |
 
 ## Lifecycle transitions
 
@@ -99,3 +118,60 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 | id         | held      | list | why                                                                        | state | today |
 | ---------- | --------- | ---- | -------------------------------------------------------------------------- | ----- | ----- |
 | listbox-61 | prevented | kept | A key another listener prevented opens, moves, clears, and closes nothing. | holds |       |
+
+## Row rules
+
+| id         | row    | text          | source | bar      | display | paint   | tally   | candidate | why                                                                            | state | today |
+| ---------- | ------ | ------------- | ------ | -------- | ------- | ------- | ------- | --------- | ------------------------------------------------------------------------------ | ----- | ----- |
+| listbox-62 | pinned |               |        |          | shown   | plain   | omitted |           | A pinned row shows under every query and stays out of the paint and the count. | holds |       |
+| listbox-63 | pinned |               |        | nothing  |         |         |         | offered   | An enabled pinned row takes movement and a commit whatever matches.            | holds |       |
+| listbox-64 |        |               |        | disabled |         |         | omitted | refused   | A disabled row takes neither movement nor a commit.                            | holds |       |
+| listbox-65 | plain  | match         | local  |          | shown   | painted |         |           | A matching row shows with its match painted.                                   | holds |       |
+| listbox-66 | plain  | match         | local  | nothing  |         |         | counted | offered   | An enabled match counts and takes movement.                                    | holds |       |
+| listbox-67 | plain  | miss \| aside | local  |          | hidden  | plain   | omitted | refused   | Text that only an aside holds matches nothing.                                 | holds |       |
+| listbox-68 | plain  |               | remote |          | shown   | plain   |         |           | A remote host shows every row its application supplies.                        | holds |       |
+| listbox-69 | plain  |               | remote | nothing  |         |         | counted | offered   | An enabled remote row counts and takes movement.                               | holds |       |
+| listbox-70 | plain  |               | busy   |          | hidden  | plain   | omitted | refused   | A plain row waits for the answer.                                              | holds |       |
+
+## Automatic lead
+
+| id         | matches | bar      | source          | lead    | why                                                  | state | today |
+| ---------- | ------- | -------- | --------------- | ------- | ---------------------------------------------------- | ----- | ----- |
+| listbox-71 | some    |          | local \| remote | match   | The first match leads a pinned row that precedes it. | holds |       |
+| listbox-72 | zero    | nothing  | local \| remote | pinned  | An enabled pinned row leads when nothing matches.    | holds |       |
+| listbox-73 | zero    | disabled | local \| remote | nothing | A disabled pinned row never leads.                   | holds |       |
+| listbox-74 |         |          | busy            | nothing | No row leads before the answer.                      | holds |       |
+
+## Active replacement
+
+| id         | value | bar                  | successor | why                                                              | state | today |
+| ---------- | ----- | -------------------- | --------- | ---------------------------------------------------------------- | ----- | ----- |
+| listbox-75 | same  | nothing              | follows   | The active option moves to the replacement that reads its value. | holds |       |
+| listbox-76 | same  | disabled \| withheld | clears    | A replacement that is no candidate takes nothing over.           | holds |       |
+| listbox-77 | other |                      | clears    | A replacement with another value takes nothing over.             | holds |       |
+
+## Waiting keys
+
+| id         | key   | wait                | popup | taken    | why                                                                  | state | today |
+| ---------- | ----- | ------------------- | ----- | -------- | -------------------------------------------------------------------- | ----- | ----- |
+| listbox-78 |       | debounce \| request |       | nothing  | A key commits nothing while the rows wait for the text in the field. | holds |       |
+| listbox-79 | Enter | nothing             |       | keyboard | Enter commits an active pinned row after the answer.                 | holds |       |
+| listbox-80 | Tab   | nothing             | true  | keyboard | Tab commits a popup's active pinned row after the answer.            | holds |       |
+| listbox-81 | Tab   | nothing             | false | nothing  | Tab leaves an in-flow list without a commit.                         | holds |       |
+
+## Composed text
+
+| id         | phase   | query  | filter  | why                                                        | state | today |
+| ---------- | ------- | ------ | ------- | ---------------------------------------------------------- | ----- | ----- |
+| listbox-82 | compose | unsent | ran     | Composing text filters before the composition ends.        | holds |       |
+| listbox-83 | commit  | unsent | skipped | The end of a composition filters no text a second time.    | holds |       |
+| listbox-84 | compose | sent   | skipped | A host that sends queries asks for no text in composition. | holds |       |
+| listbox-85 | commit  | sent   | ran     | A host that sends queries asks for the committed text.     | holds |       |
+
+## State report
+
+| id         | change                       | report  | why                                                     | state | today |
+| ---------- | ---------------------------- | ------- | ------------------------------------------------------- | ----- | ----- |
+| listbox-86 | expansion \| active \| count | one     | The changes of one task report together.                | holds |       |
+| listbox-87 | reverted                     | nothing | A task that ends in the reported state reports nothing. | holds |       |
+| listbox-88 | destroyed                    | nothing | A destroyed listbox drops the report that waits.        | holds |       |

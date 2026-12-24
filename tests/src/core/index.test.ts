@@ -183,6 +183,10 @@ describe('src core entry', () => {
 			'--vn-listbox-height',
 			'--vn-navbar-opacity',
 			'--vn-navbar-toggler-focus-ring',
+			'--vn-page-bg',
+			'--vn-purple-bg-subtle',
+			'--vn-purple-border-subtle',
+			'--vn-purple-text-emphasis',
 			'--vn-splitter-handle',
 			'--vn-splitter-size',
 			'--vn-status-color',
@@ -263,7 +267,10 @@ describe('src core entry', () => {
 			progress: 'contrast-progress',
 		})
 		expect(CLASS_NAMES.veneer.utilities).toStrictEqual({
+			bg: { page: 'bg-page', purple: { subtle: 'bg-purple-subtle' } },
+			text: { purple: { emphasis: 'text-purple-emphasis' } },
 			border: {
+				purple: { subtle: 'border-purple-subtle' },
 				dashed: 'border-dashed',
 				...Object.fromEntries(
 					['sm', 'md', 'lg', 'xl', 'xxl'].map((breakpoint) => [
@@ -320,6 +327,14 @@ describe('src core entry', () => {
 				xxl: { '25': 'svh-xxl-25', '50': 'svh-xxl-50', '75': 'svh-xxl-75', '100': 'svh-xxl-100' },
 			},
 		})
+		expect(CLASS_NAMES.veneer.components.btn.body).toBe('btn-body')
+		expect(TOKEN_NAMES.veneer.purple).toStrictEqual({
+			text: { emphasis: '--vn-purple-text-emphasis' },
+			bg: { subtle: '--vn-purple-bg-subtle' },
+			border: { subtle: '--vn-purple-border-subtle' },
+		})
+		expect(TOKEN_NAMES.veneer.page).toStrictEqual({ bg: '--vn-page-bg' })
+		expectTypeOf(TOKEN_NAMES.veneer.page.bg).toEqualTypeOf<'--vn-page-bg'>()
 		expect(CLASS_NAMES.veneer.components.btn.outline.primary).toBe('btn-outline-primary')
 		expect(CLASS_NAMES.veneer.components.btn.close.base).toBe(
 			CLASS_NAMES.bootstrap.components.btn.close.base,
@@ -347,7 +362,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(101)
+		expect(leaves).toHaveLength(102)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['avatar'], 'avatar'],
 			[['keycap'], 'keycap'],
@@ -359,6 +374,7 @@ describe('src core entry', () => {
 			[['tags', 'base'], 'tags'],
 			[['tags', 'input'], 'tags-input'],
 			[['drop', 'zone'], 'drop-zone'],
+			[['btn', 'body'], 'btn-body'],
 			[['form', 'control', 'flush'], 'form-control-flush'],
 			[['list', 'group', 'rows'], 'list-group-rows'],
 			[['navbar', 'nav'], 'navbar-nav'],
@@ -418,7 +434,9 @@ describe('src core entry', () => {
 			'combobox',
 			'palette',
 			'menu',
+			'mode',
 		])
+		expect(ATTRIBUTE_NAMES.veneer.mode).toStrictEqual({ host: 'data-vn-mode' })
 		expect(ATTRIBUTE_NAMES.veneer.menu).toStrictEqual({
 			host: 'data-vn-menu',
 			context: 'data-vn-context',
@@ -469,7 +487,7 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.tree.reorder).toBe('data-vn-reorder')
 		expect(ATTRIBUTE_NAMES.veneer.tree.container).toBe('data-vn-container')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
-		expect(leaves).toHaveLength(77)
+		expect(leaves).toHaveLength(80)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			copied: 'data-vn-copied',
 			failed: 'data-vn-failed',

@@ -65,6 +65,9 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 				...(resolved.describe ? { describe: resolved.describe } : {}),
 				// Free text needs no empty popup, and the listbox already refuses to show no option.
 				show: (_count, query) => query.trim() !== '',
+				state: (state) => {
+					emitEngineEvent(element, VENEER_AUTOCOMPLETE_EVENTS.state, state, false)
+				},
 				select: (option, by) => {
 					this.#commit(option, by)
 				},

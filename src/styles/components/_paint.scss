@@ -62,6 +62,24 @@
 		}
 	}
 
+	// Veneer's neutral button wears the page's own ink, fill, and field edge, so one rule serves both
+	// modes of every pack. Its ring is the primary button's.
+	.btn-body {
+		--bs-btn-color: var(--bs-body-color);
+		--bs-btn-bg: var(--bs-body-bg);
+		--bs-btn-border-color: var(--bs-border-color);
+		--bs-btn-hover-color: var(--bs-emphasis-color);
+		--bs-btn-hover-bg: var(--bs-secondary-bg);
+		--bs-btn-hover-border-color: var(--bs-border-color);
+		--bs-btn-focus-shadow-rgb: var(--vn-btn-primary-focus-rgb);
+		--bs-btn-active-color: var(--bs-emphasis-color);
+		--bs-btn-active-bg: var(--bs-secondary-bg);
+		--bs-btn-active-border-color: var(--bs-border-color);
+		--bs-btn-disabled-color: var(--bs-body-color);
+		--bs-btn-disabled-bg: var(--bs-body-bg);
+		--bs-btn-disabled-border-color: var(--bs-border-color);
+	}
+
 	// Bootstrap's Sass source for these four grays is `$gray-600`, which the root declares.
 	.btn-link {
 		--bs-btn-disabled-color: var(--bs-gray-600);

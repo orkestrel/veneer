@@ -87,6 +87,14 @@
 		) {
 			border-color: var(--bs-secondary-color);
 		}
+
+		// The neutral button draws a field's edge, so the edge lifts with it. The button changes no edge
+		// in keyboard focus, so it stays lifted there, and a disabled or pending button drops it.
+		.btn-body:not(:disabled, .disabled, [aria-disabled='true'], [aria-busy='true']):not(
+				:where(fieldset:disabled) *
+			) {
+			border-color: var(--bs-secondary-color);
+		}
 	}
 
 	// The disabled scope lifts the ink of the disabled controls whose Bootstrap paint dims under 4.5:1:
@@ -170,20 +178,22 @@
 	// the primary text emphasis and a bar's label the body background. Light keeps Bootstrap's paint,
 	// and a light island under a dark root relights to it, as the meter fills do. The mode selectors
 	// sit in `:is()`, which the scope does not bound, so a dark root above the scope root reaches its
-	// bars. A bar that carries a Bootstrap background-color utility keeps Bootstrap's paint: the utility
-	// sets the fill alone, as important, and the scope skips the bar, so the label keeps
+	// bars. A bar that carries a background-color utility keeps the paint it has outside the scope: the
+	// utility sets the fill alone, as important, and the scope skips the bar, so the label keeps
 	// `--bs-progress-bar-color`. A `text-bg-*` bar's fill and ink are both important. Under forced
 	// colors a native progress keeps its system-color fill.
 	@scope (.contrast-progress:not(.contrast-none)) to (.contrast-none) {
-		// Bootstrap 5.3.8's background-color utilities, each matched as a whole class token, whatever
-		// whitespace separates it; `bg-gradient` and a `bg-opacity-*` class set no fill, so a bar that
-		// carries one alone is still lifted.
+		// Bootstrap 5.3.8's background-color utilities and Veneer's own, each matched as a whole class
+		// token, whatever whitespace separates it; `bg-gradient` and a `bg-opacity-*` class set no fill,
+		// so a bar that carries one alone is still lifted.
 		$contextual: ();
 		@each $key in map.keys(maps.$theme-colors) {
 			$contextual: list.append($contextual, "[class~='bg-#{$key}']", $separator: comma);
 			$contextual: list.append($contextual, "[class~='bg-#{$key}-subtle']", $separator: comma);
 		}
-		@each $name in body, body-secondary, body-tertiary, black, white, transparent {
+		@each $name in body, body-secondary, body-tertiary, black, white, transparent, purple-subtle,
+			page
+		{
 			$contextual: list.append($contextual, "[class~='bg-#{$name}']", $separator: comma);
 		}
 

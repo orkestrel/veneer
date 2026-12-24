@@ -2,6 +2,7 @@ import type {
 	BootstrapToastInterface,
 	BootstrapOffcanvasInterface,
 	BootstrapModalInterface,
+	VeneerModeInterface,
 	VeneerPaletteInterface,
 	VeneerStickyInterface,
 	BootstrapTipInterface,
@@ -34,6 +35,7 @@ import {
 	createBootstrapPopoverPlugin,
 	createVeneerTreePlugin,
 	createBootstrapOffcanvas,
+	createVeneerMode,
 	createVeneerPalette,
 	createVeneerSticky,
 	createBootstrapToast,
@@ -82,7 +84,7 @@ export class Showcase {
 	#controller: AbortController | undefined
 	readonly #toasts = new Set<BootstrapToastInterface>()
 	#title = ''
-	#attribute: string | undefined
+	#mode: VeneerModeInterface | undefined
 	#packAttribute: string | undefined
 	#style: string | undefined
 
@@ -140,7 +142,7 @@ export class Showcase {
 		this.destroy()
 		const document = this.#document
 		this.#title = document.title
-		this.#attribute = document.documentElement.getAttribute('data-bs-theme') ?? undefined
+
 		this.#packAttribute = document.documentElement.getAttribute('data-vn-theme') ?? undefined
 		this.#style = document.documentElement.getAttribute('style') ?? undefined
 		document.head.append(this.#bootstrap, this.#styles, this.#themes)
@@ -148,7 +150,8 @@ export class Showcase {
 		// Each key is read on its own, so a refused or unknown value costs only its own choice.
 		const theme = resolveTheme(this.#recall(THEME_STORAGE))
 		const pack = resolvePack(this.#recall(PACK_STORAGE))
-		this.#write(theme, pack)
+		this.#mode = createVeneerMode(document.documentElement, { choice: theme })
+		this.#write(pack)
 		const page = createShell(document, theme, pack)
 		const controller = new AbortController()
 		const signal = controller.signal
@@ -347,8 +350,8 @@ export class Showcase {
 		this.#themes.remove()
 		const document = this.#document
 		document.title = this.#title
-		if (this.#attribute === undefined) document.documentElement.removeAttribute('data-bs-theme')
-		else document.documentElement.setAttribute('data-bs-theme', this.#attribute)
+		this.#mode?.destroy()
+		this.#mode = undefined
 		if (this.#packAttribute === undefined) document.documentElement.removeAttribute('data-vn-theme')
 		else document.documentElement.setAttribute('data-vn-theme', this.#packAttribute)
 		if (this.#style === undefined) document.documentElement.removeAttribute('style')
@@ -817,7 +820,7 @@ export class Showcase {
 			const theme = resolveTheme(button.value)
 			const pack = resolvePack(root.getAttribute('data-vn-theme'))
 			const remembered = this.#remember(() => realm?.localStorage.setItem(THEME_STORAGE, theme))
-			this.#write(theme, pack)
+			this.#mode?.choose(theme)
 			this.#paint(theme, pack, remembered)
 			return
 		}
@@ -829,7 +832,7 @@ export class Showcase {
 			if (pack === undefined) realm?.localStorage.removeItem(PACK_STORAGE)
 			else realm?.localStorage.setItem(PACK_STORAGE, pack)
 		})
-		this.#write(theme, pack)
+		this.#write(pack)
 		this.#paint(theme, pack, remembered)
 	}
 
@@ -861,9 +864,8 @@ export class Showcase {
 		}
 	}
 
-	#write(theme: Theme, pack: Pack | undefined): void {
+	#write(pack: Pack | undefined): void {
 		const root = this.#document.documentElement
-		root.setAttribute('data-bs-theme', theme)
 		if (pack === undefined) root.removeAttribute('data-vn-theme')
 		else root.setAttribute('data-vn-theme', pack)
 	}

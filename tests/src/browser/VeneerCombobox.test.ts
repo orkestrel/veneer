@@ -28,6 +28,7 @@ import {
 	createKeyboardEvent,
 	readAccessibilityNode,
 	releaseTouch,
+	sendProtocol,
 	tapTouch,
 } from '@orkestrel/test/browser'
 
@@ -39,6 +40,130 @@ describe('Combobox', () => {
 	})
 	afterAll(() => {
 		for (const sheet of sheets) sheet.release()
+	})
+
+	it('dispatches the listbox state on its host as state.vn.combobox and through the state hook', async () => {
+		const fixture = renderComboboxFixture()
+		const hooks = createRecorder<readonly [VeneerComboboxEventMap['state']]>()
+		const events = createRecorder<readonly [Event]>()
+		fixture.root.addEventListener('state.vn.combobox', events.handler)
+		const combobox = createVeneerCombobox(fixture.host, { on: { state: hooks.handler } })
+		try {
+			// Absence window: a report waits one task, and this covers several.
+			await waitForDelay(30)
+			expect(hooks.count).toBe(0)
+			fixture.input.focus()
+			await userEvent.keyboard('gdy')
+			await waitForCondition(
+				'the typed state reports',
+				() => hooks.calls.at(-1)?.[0].detail.count === 1,
+			)
+			const event = requireValue(hooks.calls.at(-1)?.[0])
+			expect(event.detail).toEqual({ expanded: true, active: combobox.active, count: 1 })
+			expect(event.detail.active?.textContent).toBe('Gdynia')
+			expect([event.target, event.bubbles, event.cancelable]).toEqual([fixture.host, true, false])
+			expect(events.calls.at(-1)?.[0]).toBe(event)
+			const reported = hooks.count
+			combobox.hide()
+			combobox.destroy()
+			await waitForDelay(30)
+			expect(hooks.count).toBe(reported)
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('renders a pinned native option as a pinned row that shows and commits when nothing matches', async () => {
+		const fixture = renderComboboxFixture()
+		const other = new Option('Another port', 'other')
+		other.setAttribute('data-vn-pinned', '')
+		fixture.control.add(other)
+		const combobox = createVeneerCombobox(fixture.host)
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('zz')
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Another port'])
+			expect(fixture.empty.hidden).toBe(false)
+			expect(combobox.choices?.count).toBe(0)
+			expect(combobox.active?.textContent).toBe('Another port')
+			await userEvent.keyboard('{Enter}')
+			expect([combobox.value, fixture.input.value]).toEqual(['other', 'Another port'])
+			other.removeAttribute('data-vn-pinned')
+			await waitForCondition(
+				'the unpinned option renders again',
+				() => fixture.listbox.querySelector('[data-vn-pinned]') === null,
+			)
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('keeps the active option by its value when late remote options replace the rows', async () => {
+		const fixture = renderComboboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		const combobox = createVeneerCombobox(fixture.host)
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
+			const active = requireValue(combobox.active)
+			expect(active.textContent).toBe('Gdynia')
+			fixture.control.replaceChildren(
+				new Option('Gdańsk', 'gdansk'),
+				new Option('Gdynia', 'gdynia'),
+			)
+			await waitForCondition(
+				'the replacement is active',
+				() => combobox.active !== undefined && combobox.active !== active,
+			)
+			expect(combobox.active?.textContent).toBe('Gdynia')
+			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(combobox.active?.id)
+			await userEvent.keyboard('{Enter}')
+			expect(combobox.value).toBe('gdynia')
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('settles the typed text instead of the active pinned row on Enter while a request is pending', async () => {
+		const fixture = renderComboboxFixture()
+		const other = new Option('Another port', 'other')
+		other.setAttribute('data-vn-pinned', '')
+		fixture.control.add(other)
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		const combobox = createVeneerCombobox(fixture.host)
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('zz{ArrowDown}')
+			expect(fixture.host.getAttribute('aria-busy')).toBe('true')
+			expect(combobox.active?.textContent).toBe('Another port')
+			await userEvent.keyboard('{Enter}')
+			expect([combobox.value, combobox.visible]).toEqual(['', false])
+			expect(fixture.input.validity.customError).toBe(true)
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('leaves no option active for a composed blank', async () => {
+		const fixture = renderComboboxFixture()
+		const combobox = createVeneerCombobox(fixture.host)
+		try {
+			fixture.input.focus()
+			for (const [text, active] of [
+				['kie', 'Kiel'],
+				[' ', undefined],
+			] as const) {
+				await sendProtocol('Input.imeSetComposition', { text, selectionStart: 1, selectionEnd: 1 })
+				expect([combobox.visible, combobox.active?.textContent]).toEqual([true, active])
+			}
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
 	})
 
 	it('clears a refusal when focus leaves over the committed label again', () => {

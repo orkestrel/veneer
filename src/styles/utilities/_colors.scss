@@ -1,0 +1,20 @@
+// Bootstrap ships no color utility for purple or for the page color, so each class here takes the
+// shape of the same family's `primary` class. Bootstrap's own color utilities are important, so
+// these are too.
+@layer utilities {
+	.bg-page {
+		background-color: var(--vn-page-bg) !important;
+	}
+
+	.bg-purple-subtle {
+		background-color: var(--vn-purple-bg-subtle) !important;
+	}
+
+	.border-purple-subtle {
+		border-color: var(--vn-purple-border-subtle) !important;
+	}
+
+	.text-purple-emphasis {
+		color: var(--vn-purple-text-emphasis) !important;
+	}
+}

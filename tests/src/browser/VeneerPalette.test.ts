@@ -8,8 +8,14 @@ import type {
 	VeneerPaletteInterface,
 	VeneerRegistryInterface,
 } from '@src/browser'
-import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
-import { adoptSheet, createKeyboardEvent, releaseTouch, tapTouch } from '@orkestrel/test/browser'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import {
+	adoptSheet,
+	createKeyboardEvent,
+	releaseTouch,
+	sendProtocol,
+	tapTouch,
+} from '@orkestrel/test/browser'
 import {
 	VENEER_COPIER_EVENTS,
 	VENEER_PALETTE_EVENTS,
@@ -45,6 +51,87 @@ describe('Palette', () => {
 	})
 	afterAll(() => {
 		for (const sheet of sheets) sheet.release()
+	})
+
+	it('dispatches the listbox state on its host as state.vn.palette and through the state hook', async () => {
+		const fixture = renderPaletteFixture()
+		const hooks = createRecorder<readonly [VeneerPaletteEventMap['state']]>()
+		const events = createRecorder<readonly [Event]>()
+		fixture.root.addEventListener('state.vn.palette', events.handler)
+		const palette = createVeneerPalette(fixture.host, { on: { state: hooks.handler } })
+		try {
+			// Absence window: a report waits one task, and this covers several.
+			await waitForDelay(30)
+			expect(hooks.count).toBe(0)
+			palette.modal.show()
+			await waitForCondition(
+				'the opened state reports',
+				() => hooks.calls.at(-1)?.[0].detail.expanded === true,
+			)
+			const event = requireValue(hooks.calls.at(-1)?.[0])
+			expect(event.detail).toEqual({
+				expanded: true,
+				active: fixture.options[0],
+				count: fixture.options.length - 1,
+			})
+			expect([event.target, event.bubbles, event.cancelable]).toEqual([fixture.host, true, false])
+			expect(events.calls.at(-1)?.[0]).toBe(event)
+			const reported = hooks.count
+			palette.modal.hide()
+			palette.destroy()
+			await waitForDelay(30)
+			expect(hooks.count).toBe(reported)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('hides the Recent group and filters while the query composes', async () => {
+		const fixture = renderPaletteFixture()
+		const palette = createVeneerPalette(fixture.host)
+		const print = requireValue(fixture.options[5])
+		try {
+			palette.modal.show()
+			expect(palette.select(print)).toBe(true)
+			palette.modal.show()
+			expect(fixture.recent?.hidden).toBe(false)
+			await sendProtocol('Input.imeSetComposition', {
+				text: 'print',
+				selectionStart: 5,
+				selectionEnd: 5,
+			})
+			expect(fixture.recent?.hidden).toBe(true)
+			expect(palette.choices?.count).toBe(1)
+			expect(palette.active).toBe(print)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('moves the active option to a replaced action, whose recent copy leaves with the old one', async () => {
+		const fixture = renderPaletteFixture()
+		const palette = createVeneerPalette(fixture.host)
+		const print = requireValue(fixture.options[5])
+		const recent = requireValue(fixture.recent)
+		try {
+			palette.modal.show()
+			expect(palette.select(print)).toBe(true)
+			palette.modal.show()
+			expect(palette.choices?.activate(print)).toBe(true)
+			expect(recent.querySelectorAll('[role="option"]')).toHaveLength(1)
+			const late = print.cloneNode(true)
+			print.replaceWith(late)
+			await waitForCondition('the replacement is active', () => palette.active === late)
+			expect(recent.querySelectorAll('[role="option"]')).toHaveLength(0)
+			expect(recent.hidden).toBe(true)
+			await userEvent.keyboard('{Enter}')
+			expect(palette.modal.phase).toBe('hidden')
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
 	})
 
 	it('runs an option once when a script clicks it', () => {

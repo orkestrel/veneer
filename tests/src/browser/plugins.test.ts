@@ -41,6 +41,7 @@ import type {
 	VeneerFormInterface,
 	VeneerFullscreenEventMap,
 	VeneerFullscreenInterface,
+	VeneerModeInterface,
 	VeneerIntakeInterface,
 	VeneerAttachInterface,
 	VeneerPaletteInterface,
@@ -54,6 +55,7 @@ import type {
 	VeneerWakeEventMap,
 	VeneerWakeInterface,
 	createVeneerFollowPlugin,
+	createVeneerModePlugin,
 	createVeneerStickyPlugin,
 	createVeneerIntakePlugin,
 	createVeneerAttachPlugin,
@@ -3337,6 +3339,9 @@ describe('plugin factories', () => {
 		>()
 		expectTypeOf<ReturnType<typeof createVeneerFullscreenPlugin>>().toEqualTypeOf<
 			PluginInterface<VeneerFullscreenInterface>
+		>()
+		expectTypeOf<ReturnType<typeof createVeneerModePlugin>>().toEqualTypeOf<
+			PluginInterface<VeneerModeInterface>
 		>()
 		expectTypeOf<ReturnType<typeof createVeneerIntakePlugin>>().toEqualTypeOf<
 			PluginInterface<VeneerIntakeInterface>

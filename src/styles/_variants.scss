@@ -74,6 +74,27 @@ $variants: (
 );
 $table-inks: ($white, $black);
 
+// The root tokens Veneer declares in each color mode. Purple is Bootstrap 5.3.8's `$purple`, mixed
+// by the amounts Bootstrap mixes its own keys' emphasis, subtle, and subtle border by. The page color
+// sits one step under a body-colored card: Bootstrap's tertiary surface in light, and Bootstrap's
+// dark body mixed toward black in dark, where the tertiary surface is lighter than the body.
+$purple: #6f42c1;
+$page-shade: 15%;
+$mode-tokens: (
+	'light': (
+		'--vn-purple-text-emphasis': mixins.blend($black, $purple, 60%),
+		'--vn-purple-bg-subtle': mixins.blend($white, $purple, 80%),
+		'--vn-purple-border-subtle': mixins.blend($white, $purple, 60%),
+		'--vn-page-bg': var(--bs-tertiary-bg),
+	),
+	'dark': (
+		'--vn-purple-text-emphasis': mixins.blend($white, $purple, 40%),
+		'--vn-purple-bg-subtle': mixins.blend($black, $purple, 80%),
+		'--vn-purple-border-subtle': mixins.blend($black, $purple, 40%),
+		'--vn-page-bg': mixins.blend($black, #212529, $page-shade),
+	),
+);
+
 // Bootstrap 5.3.8's `$form-floating-label-opacity`, which it compiles into the alpha of an enabled
 // floating label's body color.
 $form-floating-label-opacity: 0.65;

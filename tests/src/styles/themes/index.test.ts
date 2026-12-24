@@ -7,6 +7,7 @@ import {
 	adoptSheet,
 	buildContrast,
 	matchesColor,
+	parseCSSColor,
 	pressKeys,
 	readColorContrast,
 	readContrast,
@@ -89,7 +90,11 @@ describe('theme packs', () => {
 			...collectLeaves(TOKEN_NAMES.bootstrap).map(([, name]) => name),
 			...collectLeaves(TOKEN_NAMES.veneer).map(([, name]) => name),
 		])
-		expect(collectLiteralTokens(flattenRules(adopted.sheet), [LIGHT, DARK], tokens)).toEqual([])
+		// The Default pack's light page color reads its tertiary token, so its light map names one reference.
+		const references = [`${LIGHT} --vn-page-bg`]
+		expect(collectLiteralTokens(flattenRules(adopted.sheet), [LIGHT, DARK], tokens)).toEqual(
+			references,
+		)
 		// Each pack declares the same names in light and dark, and the Default pack One Half's names.
 		const [light, ...others] = flattenRules(adopted.sheet).map(({ declarations }) =>
 			declarations.map(({ property }) => property).sort(),
@@ -97,7 +102,9 @@ describe('theme packs', () => {
 		expect(others).toEqual([light, light, light])
 		expect(requireValue(light).filter((property) => property.startsWith('--vn-'))).toEqual(
 			collectLeaves(TOKEN_NAMES.veneer)
-				.filter(([path]) => ['btn', 'carousel', 'form', 'navbar', 'table'].includes(path[0] ?? ''))
+				.filter(([path]) =>
+					['btn', 'carousel', 'form', 'navbar', 'page', 'purple', 'table'].includes(path[0] ?? ''),
+				)
 				.map(([, name]) => name)
 				.sort(),
 		)
@@ -109,6 +116,7 @@ describe('theme packs', () => {
 		if (!(inner instanceof CSSScopeRule)) throw new Error('The layer holds no scope')
 		inner.insertRule('.btn-primary { color: red; }', inner.cssRules.length)
 		expect(collectLiteralTokens(flattenRules(adopted.sheet), [LIGHT, DARK], tokens)).toEqual([
+			...references,
 			'.btn-primary color',
 		])
 	})
@@ -258,6 +266,114 @@ describe('theme packs', () => {
 		expect(readContrast(requireValue(code.firstElementChild))).toBeLessThan(4.5)
 		code.remove()
 	})
+
+	it.each([
+		['default', 'light', '#f8f9fa'],
+		['default', 'dark', '#1c1f23'],
+		['one-half', 'light', '#f0f0f0'],
+		['one-half', 'dark', '#22252c'],
+	] as const)(
+		'paints bg-page in the page color, darker than a card, and over a body fill on the same element, in the %s pack in %s',
+		(theme, mode, expected) => {
+			for (const text of [stock, styles, sheet]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = render(
+				`<div data-vn-theme="${theme}" data-bs-theme="${mode}"><div class="bg-page">Quay</div><div class="bg-page bg-body-secondary">Quay</div><div class="card">Quay</div></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const scope = requireValue(fixture.firstElementChild)
+			const [page, beside, card] = Array.from(scope.children, (element) =>
+				readStyle(element, 'background-color'),
+			)
+			expect([page, beside].map((color) => matchesColor(requireValue(color), expected))).toEqual([
+				true,
+				true,
+			])
+			expect(parseCSSColor('var(--vn-page-bg)', scope)).toEqual(parseCSSColor(expected))
+			const channels = [page, card].map((color) => requireValue(parseCSSColor(requireValue(color))))
+			for (const channel of [0, 1, 2])
+				expect(channels[0]?.[channel]).toBeLessThan(requireValue(channels[1]?.[channel]))
+		},
+	)
+
+	it.each(['light', 'dark'] as const)(
+		'holds every One Half text, link, ring, opacity, and primary fill bar of the body on the page color, but for the bars the light tertiary surface leaves unheld, and every purple bar, in %s',
+		(mode) => {
+			for (const text of [stock, styles, sheet]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = render(`<div data-vn-theme="one-half" data-bs-theme="${mode}"></div>`)
+			teardown.add(() => fixture.remove())
+			const root = requireValue(fixture.firstElementChild)
+			// Each bar the pack holds on its body, read on the page color.
+			const page = buildPackBars()
+				.filter(({ modes, background }) => modes.includes(mode) && background === '--bs-body-bg')
+				.map((row) => ({ ...row, background: '--vn-page-bg' }))
+			const names = page.map(({ foreground }) => foreground)
+			expect(names).toEqual(
+				expect.arrayContaining([
+					'--bs-body-color',
+					'--bs-link-color',
+					'--bs-focus-ring-color',
+					'--bs-primary',
+				]),
+			)
+			const text = ['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg', '--vn-page-bg']
+			const purple = [
+				...[...text, '--vn-purple-bg-subtle'].map((background) => ({
+					ink: 'var(--vn-purple-text-emphasis)',
+					background,
+					bar: 4.5,
+				})),
+				{ ink: 'var(--bs-emphasis-color)', background: '--vn-purple-border-subtle', bar: 4.5 },
+			]
+			// Light's page is the tertiary surface, where the body's fill, tertiary ink, and validation bars
+			// were never held; dark's page holds every bar.
+			const unheld = [
+				'var(--bs-primary) at 4.5',
+				'var(--bs-secondary) at 4.5',
+				'var(--bs-success) at 4.5',
+				'var(--bs-danger) at 4.5',
+				'var(--bs-tertiary-color) at 3.12',
+				'var(--bs-form-valid-color) at 4.5',
+				'var(--bs-form-invalid-color) at 4.5',
+			].filter(() => mode === 'light')
+			const readings = [...page, ...purple].map(({ ink, background, bar }) => {
+				const probe = render(
+					`<span style="color: ${ink}; background-color: var(${background})">Quay</span>`,
+				)
+				root.append(probe)
+				const ratio = readContrast(requireValue(probe.firstElementChild))
+				probe.remove()
+				return {
+					label: `${ink} on ${background}: ${ratio.toFixed(2)}`,
+					name: `${ink} at ${bar}`,
+					ratio,
+					bar,
+				}
+			})
+			console.info(
+				`One Half ${mode} page and purple`,
+				readings.map(({ label }) => label).join('; '),
+			)
+			expect(
+				readings
+					.filter(({ ratio, bar }) => ratio < bar)
+					.map(({ name }) => name)
+					.sort(),
+			).toEqual(unheld.sort())
+			for (const bar of [4.5, 3]) {
+				const control = buildContrast(bar)
+				root.append(control.root)
+				expect(readContrast(control.refused)).toBeLessThan(bar)
+				expect(readContrast(control.accepted)).toBeGreaterThanOrEqual(bar)
+				control.root.remove()
+			}
+		},
+	)
 
 	it("draws the One Half ring 0.125rem wide and opaque in the pack's own blue, with the focus border in that blue, on a field, every button variant, and the navbar toggler, beside the default pack's halo", async () => {
 		// Each control kind is one focusable: the field, a solid and an outline button per theme color, and the toggler.
@@ -538,21 +654,33 @@ describe('theme packs', () => {
 				),
 			),
 		)
-		const defaults: Readonly<Record<string, string>> = Object.fromEntries(
-			flattenRules(requireValue(root))
-				.filter(({ selector }) => selector === ':where(:root)')
-				.flatMap(({ declarations }) =>
-					declarations.map(({ property, value }) => [property, value.trim()]),
-				),
+		const [defaults, lightDefaults, darkDefaults] = [
+			':where(:root)',
+			':where(:root), :where([data-bs-theme="light"])',
+			':where([data-bs-theme="dark"])',
+		].map((selector): Readonly<Record<string, string>> =>
+			Object.fromEntries(
+				flattenRules(requireValue(root))
+					.filter((entry) => entry.selector === selector)
+					.flatMap(({ declarations }) =>
+						declarations.map(({ property, value }) => [property, value.trim()]),
+					),
+			),
 		)
+		if (defaults === undefined) throw new Error('The styles sheet declares no root default')
 		// Bootstrap's light rule declares no color scheme, so its root keeps the initial `normal`; its
 		// dark rule redeclares a subset, and every other name keeps the root value.
 		const expected: Readonly<Record<string, string>> = {
 			'color-scheme': 'normal',
 			...bootstrapLight,
 			...defaults,
+			...lightDefaults,
 		}
-		const expectedDark: Readonly<Record<string, string>> = { ...expected, ...bootstrapDark }
+		const expectedDark: Readonly<Record<string, string>> = {
+			...expected,
+			...bootstrapDark,
+			...darkDefaults,
+		}
 		const names = Object.keys(FIXTURE.light)
 		expect(names.filter((name) => !(name in expected))).toEqual([])
 		expect(light).toStrictEqual(Object.fromEntries(names.map((name) => [name, expected[name]])))

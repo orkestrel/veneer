@@ -157,6 +157,81 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		).toStrictEqual(['listbox-41'])
 	})
 
+	it.for([
+		{
+			section: 'Row rules',
+			axes: {
+				row: ['plain', 'pinned'],
+				text: ['match', 'aside', 'miss'],
+				source: ['local', 'remote', 'busy'],
+				bar: ['nothing', 'disabled'],
+			},
+			outcomes: ['display', 'paint', 'tally', 'candidate'],
+			dropped: 'listbox-63',
+			silenced: 'candidate',
+		},
+		{
+			section: 'Automatic lead',
+			axes: {
+				matches: ['some', 'zero'],
+				bar: ['nothing', 'disabled'],
+				source: ['local', 'remote', 'busy'],
+			},
+			outcomes: ['lead'],
+			dropped: 'listbox-72',
+			silenced: 'lead',
+		},
+		{
+			section: 'Active replacement',
+			axes: { value: ['same', 'other'], bar: ['nothing', 'disabled', 'withheld'] },
+			outcomes: ['successor'],
+			dropped: 'listbox-75',
+			silenced: 'successor',
+		},
+		{
+			section: 'Waiting keys',
+			axes: {
+				key: ['Enter', 'Tab'],
+				wait: ['nothing', 'debounce', 'request'],
+				popup: [true, false],
+			},
+			outcomes: ['taken'],
+			dropped: 'listbox-78',
+			silenced: 'taken',
+		},
+		{
+			section: 'Composed text',
+			axes: { phase: ['compose', 'commit'], query: ['unsent', 'sent'] },
+			outcomes: ['filter'],
+			dropped: 'listbox-82',
+			silenced: 'filter',
+		},
+		{
+			section: 'State report',
+			axes: { change: ['expansion', 'active', 'count', 'reverted', 'destroyed'] },
+			outcomes: ['report'],
+			dropped: 'listbox-88',
+			silenced: 'report',
+		},
+	])(
+		'covers every subject of the listbox.md section $section and finds a dropped row',
+		({ section, axes, outcomes, dropped, silenced }) => {
+			const rows = filterMatrixRows(
+				readMatrix(MATRIX_ROOT, 'listbox'),
+				(row) => row.section === section,
+			)
+			const subjects = buildMatrixSubjects(axes)
+			for (const [column, values] of Object.entries(axes))
+				expect(scanMatrixUnlisted(rows, column, values)).toStrictEqual([])
+			for (const outcome of outcomes)
+				expect(scanMatrixSilent(rows, subjects, outcome)).toStrictEqual([])
+			expect(scanMatrixIdle(rows, subjects)).toStrictEqual([])
+			expect(
+				scanMatrixSilent(dropMatrixRow(rows, dropped), subjects, silenced).length,
+			).toBeGreaterThan(0)
+		},
+	)
+
 	it('proves autocomplete.md doors, remote responses, reentrant calls, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'autocomplete')
 		const opening = filterMatrixRows(matrix, (row) => row.section === 'Opening')

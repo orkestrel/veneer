@@ -24,6 +24,7 @@ import type {
 	VeneerIntakeInterface,
 	VeneerAttachInterface,
 	VeneerFullscreenInterface,
+	VeneerModeInterface,
 	VeneerFormInterface,
 	VeneerFollowInterface,
 	VeneerStickyInterface,
@@ -39,6 +40,7 @@ import type {
 	VeneerFormDocumentHandler,
 	VeneerFormOptions,
 	VeneerFullscreenOptions,
+	VeneerModeOptions,
 	VeneerTimeOptions,
 	VeneerWakeOptions,
 	VeneerTableDocumentHandler,
@@ -75,6 +77,7 @@ import {
 	BOOTSTRAP_DROPDOWN_TOGGLE,
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
+	VENEER_MODE_CHOICES,
 } from './constants.js'
 import { VeneerConfirm } from './VeneerConfirm.js'
 import { VeneerCopier } from './VeneerCopier.js'
@@ -82,6 +85,7 @@ import { VeneerFollow } from './VeneerFollow.js'
 import { VeneerSticky } from './VeneerSticky.js'
 import { VeneerDrag } from './VeneerDrag.js'
 import { VeneerFullscreen } from './VeneerFullscreen.js'
+import { VeneerMode } from './VeneerMode.js'
 import {
 	buildPlugin,
 	resolveTargets,
@@ -813,6 +817,37 @@ export function createVeneerFullscreenPlugin(
 				},
 			},
 		],
+	})
+}
+
+/**
+ * Creates the color mode plugin without registering components or listeners.
+ * @remarks
+ * Adopts every host that carries `data-vn-mode` at boot, which runs after document load. A page that
+ * paints its first frame in the resolved mode calls `createVeneerMode` from its `head` instead. A
+ * host this plugin boots resolves `choice` as default, then these options, then the host's
+ * `data-vn-mode`. A factory call that passes options on that host rebuilds the engine from the
+ * default, the host's markup, and its own options alone, so these options do not carry over.
+ * @param options - First choice and initial hooks shared by hosts this plugin creates; a choice in the host's markup overrides the choice on the boot path.
+ * @returns The frozen color mode plugin.
+ * @example
+ * createVeneerModePlugin({ choice: 'dark' })
+ */
+export function createVeneerModePlugin(
+	options: VeneerModeOptions = {},
+): PluginInterface<VeneerModeInterface> {
+	return buildPlugin<VeneerModeInterface>({
+		name: 'mode',
+		is: (value): value is VeneerMode => isInstance(value, VeneerMode),
+		create: (element, context) => {
+			const authored = element.getAttribute(ATTRIBUTE_NAMES.veneer.mode.host)
+			const choice = VENEER_MODE_CHOICES.find((candidate) => candidate === authored)
+			return new VeneerMode(element, context, {
+				...options,
+				...(choice === undefined ? {} : { choice }),
+			})
+		},
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.mode.host}]` },
 	})
 }
 

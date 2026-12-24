@@ -1014,8 +1014,10 @@ describe('styles paint tokens', () => {
 		expect(compileEntry("@use 'src/styles/tokens';").trim()).toBe(LAYER_STATEMENT)
 		const styles = compileEntry("@use 'src/styles/tokens'; @use 'src/styles/defaults';")
 		expect(styles.startsWith(LAYER_STATEMENT)).toBe(true)
-		expect([...styles.matchAll(/:where\(:root\)/gu)]).toHaveLength(1)
-		expect([...styles.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(113)
+		// The paint root, and the light rule of the purple and page tokens, which names the root first.
+		expect([...styles.matchAll(/:where\(:root\)/gu)]).toHaveLength(2)
+		// 113 paint tokens, and the four purple and page tokens in each of the two mode rules.
+		expect([...styles.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(121)
 		const themes = compileEntry("@use 'src/styles/themes';")
 		expect(themes.startsWith(LAYER_STATEMENT)).toBe(true)
 		expect(themes).not.toContain(':where(:root)')
@@ -1030,6 +1032,20 @@ describe('styles paint tokens', () => {
 		expect(compileSassAs(source, path)).toContain(
 			"@scope ([data-vn-theme='one-half']) to ([data-vn-theme])",
 		)
+	})
+
+	it("stops the One Half pack's compile when its light page color breaks a bar, where the committed page color compiles", () => {
+		const path = resolve(WORKSPACE_ROOT, 'src/styles/themes/_one-half.scss')
+		const source = readFileSync(path, 'utf8')
+		const planted = source.replace(
+			"'page': map.get($light, 'cursor-line'),",
+			"'page': map.get($light, 'gutter'),",
+		)
+		expect(planted).not.toBe(source)
+		expect(() => compileSassAs(planted, path)).toThrow(
+			'--vn-form-floating-label-opacity reads 4.2:1 on #d4d4d4, under 4.5:1',
+		)
+		expect(compileSassAs(source, path)).toContain('--vn-page-bg: #f0f0f0;')
 	})
 
 	it("stops the One Half pack's compile when its light carousel opacity is Bootstrap's 0.5, where the committed 0.6 compiles", () => {

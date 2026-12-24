@@ -3332,6 +3332,42 @@ export interface VeneerFullscreenOptions {
 	readonly on?: ComponentHooks<VeneerFullscreenEventMap>
 }
 
+/** Names one of Bootstrap's two color modes. */
+export type BootstrapMode = 'light' | 'dark'
+
+/** Names a color mode choice: one of Bootstrap's two modes, or the system's preference. */
+export type VeneerModeChoice = BootstrapMode | 'system'
+
+/** Carries the choice in force and the mode it resolves to. */
+export interface VeneerModeChange {
+	readonly choice: VeneerModeChoice
+	readonly mode: BootstrapMode
+}
+
+/** Describes a host whose color mode follows a choice. */
+export interface VeneerModeInterface extends ComponentInterface {
+	/** Returns the choice in force. */
+	readonly choice: VeneerModeChoice
+	/** Returns the mode the choice resolves to, which the host carries in `data-bs-theme`. */
+	readonly mode: BootstrapMode
+	/** Takes a choice and paints the mode it resolves to; returns true if the choice changed. */
+	choose(choice: VeneerModeChoice): boolean
+}
+
+/** Maps color mode notifications to their payloads. */
+export interface VeneerModeEventMap {
+	/** Not cancelable. Reports the choice and the mode after either changes. */
+	readonly change: ComponentEvent<VeneerModeChange>
+}
+
+/** Configures the first choice and the initial hooks. */
+export interface VeneerModeOptions {
+	/** Sets the first choice. Default: `system`. */
+	readonly choice?: VeneerModeChoice
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<VeneerModeEventMap>
+}
+
 /** Presents a borrowed form document through its native binding, Bootstrap feedback, and changed-control marks. */
 export interface VeneerFormInterface extends ComponentInterface {
 	readonly element: HTMLFormElement
@@ -3903,7 +3939,7 @@ export type VeneerListboxSelectHandler = (
 export type VeneerListboxDescribeHandler = (count: number, query: string) => string
 
 /**
- * Decides whether typed text shows the list, given the enabled match count and the query.
+ * Decides whether typed text shows the list, given the count of enabled matches that are not pinned and the query.
  *
  * @remarks
  * Explicit opening requests ignore this gate.
@@ -3951,7 +3987,7 @@ export type VeneerListboxStateHandler = (state: VeneerListboxState) => void
  * Configures the shared listbox engine.
  *
  * @remarks
- * `automatic` activates the first visible enabled option after a typed filter or an explicit filter or expand request; a mutation refresh keeps the active option while it remains a candidate. `describe` words the status sentence. `show` gates typed text and its remote response, while `expand` and a composing engine's `show()` open on request; a list with no visible option, empty row, or loading row never shows. `select` receives every commit request; the engine writes nothing on its own commit.
+ * `automatic` activates the first enabled match, or an enabled pinned option when nothing matches, after a typed filter or an explicit filter or expand request; a mutation refresh keeps the active option while it remains a candidate and moves it to a candidate that reads the same value when its node is removed. `describe` words the status sentence. `show` gates typed text and its remote response, while `expand` and a composing engine's `show()` open on request; a list with no visible option, empty row, or loading row never shows. `select` receives every commit request; the engine writes nothing on its own commit.
  *
  * @example
  * ```ts
@@ -3961,7 +3997,7 @@ export type VeneerListboxStateHandler = (state: VeneerListboxState) => void
 export interface VeneerListboxOptions {
 	/** Receives debounced remote queries when the host declares `data-vn-filter="none"`; complete a response by clearing the host's `aria-busy`. */
 	readonly query?: (query: VeneerListboxQuery) => void
-	/** If `true`, a typed filter or explicit filter or expand request activates the first visible enabled option; if `false`, typing clears the active option. A mutation refresh preserves an active option that remains a candidate. Default: false. */
+	/** If `true`, a typed filter or explicit filter or expand request activates the first enabled match, or an enabled pinned option when nothing matches; if `false`, typing clears the active option. A mutation refresh preserves an active option that remains a candidate. Default: false. */
 	readonly automatic?: boolean
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
 	readonly describe?: VeneerListboxDescribeHandler
@@ -4010,12 +4046,12 @@ export interface VeneerListboxInterface extends ComponentInterface {
 	readonly expanded: boolean
 	/** Returns the active option, absent when none is active. */
 	readonly active: HTMLElement | undefined
-	/** Returns the number of enabled visible options from the live options' `hidden`, the `hidden` attribute of their ancestors inside the listbox, and `aria-disabled`, or zero while the host reads `aria-busy="true"`. */
+	/** Returns the number of enabled visible options that are not pinned, from the live options' `hidden`, the `hidden` attribute of their ancestors inside the listbox, and `aria-disabled`, or zero while the host reads `aria-busy="true"`. */
 	readonly count: number
 	/**
 	 * Filters options by folded tokens, paints the matches, schedules the status sentence, and returns the enabled match count.
-	 * @param query - Text whose whitespace-separated tokens every visible option contains.
-	 * @returns The number of visible enabled options.
+	 * @param query - Text whose whitespace-separated tokens every visible option that is not pinned contains outside its asides.
+	 * @returns The number of visible enabled options that are not pinned.
 	 */
 	filter(query: string): number
 	/**

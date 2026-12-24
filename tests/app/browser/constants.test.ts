@@ -341,10 +341,14 @@ describe('OWNERSHIP', () => {
 		const sized = requireValue(OWNERSHIP.find((owner) => owner.prefix === 'svh'))
 		expect(sized.section).toBe('sizing')
 		expect(UTILITIES).toStrictEqual([
+			'bg-page',
+			'bg-purple-subtle',
 			'border-dashed',
+			'border-purple-subtle',
 			...['sm', 'md', 'lg', 'xl', 'xxl'].flatMap((breakpoint) =>
 				['top', 'end', 'bottom', 'start'].map((side) => `border-${breakpoint}-${side}`),
 			),
+			'text-purple-emphasis',
 			...['sm', 'md', 'lg', 'xl', 'xxl'].flatMap((breakpoint) => [
 				...['auto', 'hidden', 'scroll', 'visible'].map(
 					(value) => `overflow-${breakpoint}-${value}`,
@@ -477,6 +481,7 @@ describe('OWNERSHIP', () => {
 			'Border widths',
 			'Border sides',
 			'Fixed border colors',
+			'Purple border',
 			'Subtle border colors',
 			'Corner sizes',
 			'Top corners',
@@ -500,6 +505,7 @@ describe('OWNERSHIP', () => {
 		expect(collectOwnerTitles(OWNERSHIP, 'colors')).toStrictEqual([
 			'Text opacity',
 			'Fixed text colors',
+			'Purple text',
 			'Adaptive text colors',
 		])
 		expect(collectOwnerTitles(OWNERSHIP, 'flex')).toStrictEqual([
@@ -553,6 +559,21 @@ describe('OWNERSHIP', () => {
 		expect(readFamily(families, 'colors', 'Adaptive text colors')).toContain('text-body-secondary')
 		expect(readFamily(families, 'colors', 'Adaptive text colors')).not.toContain('text-white')
 		expect(readFamily(families, 'colors', 'Fixed text colors')).toContain('text-white-50')
+		expect(
+			[
+				['background', 'Page color'],
+				['background', 'Purple background'],
+				['borders', 'Purple border'],
+				['colors', 'Purple text'],
+			].map(([section, title]) =>
+				readFamily(collectFamilies(ROUTED, OWNERSHIP), section ?? '', title ?? ''),
+			),
+		).toStrictEqual([
+			['bg-page'],
+			['bg-purple-subtle'],
+			['border-purple-subtle'],
+			['text-purple-emphasis'],
+		])
 		expect(readFamily(families, 'colors', 'Text opacity')).toEqual([
 			'text-opacity-25',
 			'text-opacity-50',

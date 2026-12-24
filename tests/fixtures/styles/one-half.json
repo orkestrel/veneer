@@ -1,6 +1,10 @@
 {
 	"light": {
 		"color-scheme": "light",
+		"--vn-purple-text-emphasis": "#9e249c",
+		"--vn-purple-bg-subtle": "#e9d0e9",
+		"--vn-purple-border-subtle": "#d8a5d8",
+		"--vn-page-bg": "#f0f0f0",
 		"--bs-blue": "#0184bc",
 		"--bs-indigo": "#a626a4",
 		"--bs-purple": "#a626a4",
@@ -198,6 +202,10 @@
 	},
 	"dark": {
 		"color-scheme": "dark",
+		"--vn-purple-text-emphasis": "#d49ae6",
+		"--vn-purple-bg-subtle": "#483b56",
+		"--vn-purple-border-subtle": "#79538a",
+		"--vn-page-bg": "#22252c",
 		"--bs-blue": "#61afef",
 		"--bs-indigo": "#c678dd",
 		"--bs-purple": "#c678dd",

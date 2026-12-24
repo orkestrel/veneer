@@ -37,6 +37,64 @@ describe('Autocomplete', () => {
 		for (const sheet of sheets) sheet.release()
 	})
 
+	it('dispatches the listbox state on its host as state.vn.autocomplete and through the state hook', async () => {
+		const fixture = renderListboxFixture()
+		const hooks = createRecorder<readonly [VeneerAutocompleteEventMap['state']]>()
+		const events = createRecorder<readonly [Event]>()
+		fixture.root.addEventListener('state.vn.autocomplete', events.handler)
+		const autocomplete = createVeneerAutocomplete(fixture.host, { on: { state: hooks.handler } })
+		try {
+			// Absence window: a report waits one task, and this covers several.
+			await waitForDelay(30)
+			expect(hooks.count).toBe(0)
+			fixture.input.focus()
+			await userEvent.keyboard('gd')
+			await waitForCondition(
+				'the typed state reports',
+				() => hooks.calls.at(-1)?.[0].detail.count === 2,
+			)
+			const event = requireValue(hooks.calls.at(-1)?.[0])
+			expect(event.detail).toEqual({ expanded: true, active: undefined, count: 2 })
+			expect([event.target, event.bubbles, event.cancelable]).toEqual([fixture.host, true, false])
+			expect(events.calls.at(-1)?.[0]).toBe(event)
+			await userEvent.keyboard('{ArrowDown}')
+			await waitForCondition(
+				'the active option reports',
+				() => hooks.calls.at(-1)?.[0].detail.active === fixture.options[0],
+			)
+			const reported = hooks.count
+			autocomplete.hide()
+			autocomplete.destroy()
+			await waitForDelay(30)
+			expect(hooks.count).toBe(reported)
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('writes a suggestion picked while its text still composes and stays closed', async () => {
+		const fixture = renderListboxFixture()
+		const autocomplete = createVeneerAutocomplete(fixture.host)
+		try {
+			fixture.input.focus()
+			await sendProtocol('Input.imeSetComposition', {
+				text: 'gd',
+				selectionStart: 2,
+				selectionEnd: 2,
+			})
+			expect(autocomplete.visible).toBe(true)
+			await userEvent.click(requireValue(fixture.options[1]))
+			expect(fixture.input.value).toBe('gdynia')
+			// Absence window: a late composition event would reopen the popup within a few tasks.
+			await waitForDelay(30)
+			expect([fixture.input.value, autocomplete.visible]).toEqual(['gdynia', false])
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('accepts a call made from the change event that ends a commit', () => {
 		const fixture = renderListboxFixture()
 		const field = createVeneerAutocomplete(fixture.host)

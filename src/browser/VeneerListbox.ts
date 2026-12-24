@@ -4,6 +4,7 @@ import type {
 	VeneerListboxInterface,
 	VeneerListboxOptions,
 	VeneerListboxRange,
+	VeneerListboxState,
 } from './types.js'
 import { attempt } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES } from '@src/core'
@@ -15,6 +16,7 @@ import {
 	hasHiddenAncestor,
 	isVisible,
 	projectEngineProperty,
+	readListboxOption,
 	restoreEngineProperties,
 	hasListboxPopover,
 } from './helpers.js'
@@ -48,11 +50,16 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#request: AbortController | undefined
 	#debounce: ReturnType<typeof setTimeout> | undefined
 	#writing = false
+	// Holds the text the composition in flight last filtered; a commit of that text filters nothing.
+	#composed: string | undefined
+	#notice: ReturnType<typeof setTimeout> | undefined
+	// Holds the state the application last learned, first the state at construction.
+	#reported: VeneerListboxState | undefined
 
 	/**
 	 * Projects the combobox contract on the input and binds the input, frame, and host listeners.
 	 * @param anatomy - The record `readListboxAnatomy` returns for the host.
-	 * @param options - Selection mode, status wording, the typed-text rule, and the commit handler.
+	 * @param options - Selection mode, status wording, the typed-text rule, and the state and commit handlers.
 	 * @throws Thrown when a projection or listener fails; partial projections are restored.
 	 */
 	constructor(anatomy: VeneerListboxAnatomy, options: VeneerListboxOptions) {
@@ -79,17 +86,28 @@ export class VeneerListbox implements VeneerListboxInterface {
 			realm.addEventListener(
 				'input',
 				(event) => {
-					if (
-						event.target === input &&
-						!this.#writing &&
-						!(isRealmInputEvent(event) && event.isComposing)
-					)
-						this.#type()
+					if (event.target !== input || this.#writing) return
+					if (isRealmInputEvent(event) && event.isComposing) this.#compose()
+					else this.#type()
 				},
 				settings,
 			)
-			input.addEventListener('compositionend', () => this.#type(), settings)
-			input.addEventListener('compositionstart', () => this.#cancel(), settings)
+			input.addEventListener(
+				'compositionstart',
+				() => {
+					this.#composed = undefined
+					this.#cancel()
+				},
+				settings,
+			)
+			// Every change of the composed text reports an `input` event, so only a held query waits here.
+			input.addEventListener(
+				'compositionend',
+				() => {
+					if (this.#remote() && this.#options.query) this.#type()
+				},
+				settings,
+			)
 			input.addEventListener('keydown', (event) => this.#keyboard(event), settings)
 			host.addEventListener(
 				'focusout',
@@ -106,7 +124,16 @@ export class VeneerListbox implements VeneerListboxInterface {
 			input.form?.addEventListener('reset', () => this.#dismiss(), settings)
 			realm.addEventListener('blur', () => this.#dismiss(), settings)
 			this.#mutations = new realm.MutationObserver(() => this.#refresh())
-			this.#mutations.observe(listbox, { childList: true, subtree: true, characterData: true })
+			this.#mutations.observe(listbox, {
+				childList: true,
+				subtree: true,
+				characterData: true,
+				attributes: true,
+				attributeFilter: [
+					ATTRIBUTE_NAMES.veneer.listbox.pinned,
+					ATTRIBUTE_NAMES.veneer.listbox.aside,
+				],
+			})
 			this.#mutations.observe(host, { attributes: true, attributeFilter: ['aria-busy'] })
 			this.#authors = new realm.MutationObserver((records) => this.#review(records))
 			this.#authors.observe(listbox, {
@@ -114,6 +141,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 				attributeFilter: ['hidden', 'aria-disabled'],
 				subtree: true,
 			})
+			if (this.#options.state) this.#reported = this.#state()
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error
@@ -148,15 +176,15 @@ export class VeneerListbox implements VeneerListboxInterface {
 	get active(): HTMLElement | undefined {
 		return this.#active
 	}
-	/** Returns the number of enabled visible options from the live options' `hidden`, the `hidden` attribute of their ancestors inside the listbox, and `aria-disabled`, or zero while the host reads `aria-busy="true"`. */
+	/** Returns the number of enabled visible options that are not pinned, from the live options' `hidden`, the `hidden` attribute of their ancestors inside the listbox, and `aria-disabled`, or zero while the host reads `aria-busy="true"`. */
 	get count(): number {
-		return this.#candidates().length
+		return this.#candidates().filter((option) => !this.#pinned(option)).length
 	}
 
 	/**
 	 * Filters options by folded tokens, paints the matches, schedules the status sentence, and returns the enabled match count.
-	 * @param query - Text whose whitespace-separated tokens every visible option contains.
-	 * @returns The number of visible enabled options.
+	 * @param query - Text whose whitespace-separated tokens every visible option that is not pinned contains outside its asides.
+	 * @returns The number of visible enabled options that are not pinned.
 	 */
 	filter(query: string): number {
 		if (this.destroyed) return 0
@@ -194,6 +222,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		const { host, input, frame } = this.#anatomy
 		const shown = this.#expanded
 		this.#expanded = false
+		this.#report()
 		this.#activate(undefined)
 		this.#erase()
 		this.#silence()
@@ -260,10 +289,13 @@ export class VeneerListbox implements VeneerListboxInterface {
 		return true
 	}
 
-	/** Releases listeners, the settle timer, painted ranges, the status output, the open frame, and still-owned projections. */
+	/** Releases listeners, the settle timer, a pending state report, painted ranges, the status output, the open frame, and still-owned projections. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
+		if (this.#notice !== undefined) clearTimeout(this.#notice)
+		this.#notice = undefined
+		this.#reported = undefined
 		this.#cancel()
 		this.#mutations?.disconnect()
 		this.#mutations = undefined
@@ -297,11 +329,56 @@ export class VeneerListbox implements VeneerListboxInterface {
 		)
 	}
 
+	// A pinned option stays a candidate while the host is busy; every other option waits for the answer.
 	#candidates(): readonly HTMLElement[] {
-		if (this.#pending()) return []
+		const pending = this.#pending()
 		return this.#collect().filter(
-			(option) => !this.#concealed(option) && option.getAttribute('aria-disabled') !== 'true',
+			(option) =>
+				(!pending || this.#pinned(option)) &&
+				!this.#concealed(option) &&
+				option.getAttribute('aria-disabled') !== 'true',
 		)
+	}
+
+	#pinned(option: HTMLElement): boolean {
+		return option.hasAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned)
+	}
+
+	// The first match leads; a pinned candidate leads only after an answer that holds no match.
+	#lead(candidates: readonly HTMLElement[]): HTMLElement | undefined {
+		return (
+			candidates.find((option) => !this.#pinned(option)) ??
+			(this.#pending() ? undefined : candidates[0])
+		)
+	}
+
+	// The candidate that takes over from an active option a mutation removed reads the same value.
+	#succeed(active: HTMLElement, candidates: readonly HTMLElement[]): HTMLElement | undefined {
+		if (this.#anatomy.listbox.contains(active)) return undefined
+		const { value } = readListboxOption(active)
+		return candidates.find((option) => readListboxOption(option).value === value)
+	}
+
+	#state(): VeneerListboxState {
+		return Object.freeze({ expanded: this.#expanded, active: this.#active, count: this.count })
+	}
+
+	// A timer runs in a later task, so every change of this one joins the same report.
+	#report(): void {
+		if (this.destroyed || !this.#options.state || this.#notice !== undefined) return
+		this.#notice = setTimeout(() => {
+			this.#notice = undefined
+			const state = this.#state()
+			const last = this.#reported
+			if (
+				last?.expanded === state.expanded &&
+				last.active === state.active &&
+				last.count === state.count
+			)
+				return
+			this.#reported = state
+			this.#options.state?.(state)
+		})
 	}
 
 	// An option is concealed by its own `hidden` state or by a `hidden` ancestor inside the listbox, whoever wrote it.
@@ -334,6 +411,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#review(records: readonly MutationRecord[]): void {
 		this.#reconcile(records)
 		if (this.destroyed) return
+		this.#report()
 		if (this.#active && !this.#candidates().includes(this.#active)) this.#activate(undefined)
 		if (this.#expanded && !this.#show()) this.#close()
 	}
@@ -361,11 +439,13 @@ export class VeneerListbox implements VeneerListboxInterface {
 		const matches = this.#collect().map((option) => {
 			if (!option.id) this.#set(option, 'id', this.#identify(option.ownerDocument, listbox.id))
 			if (this.#excluded(option, owned)) return undefined
-			const matched = this.#pending()
-				? undefined
-				: computeMatch(option.textContent, this.#remote() ? '' : query)
-			this.#set(option, 'hidden', matched === undefined ? '' : null)
-			return matched === undefined ? undefined : this.#paint(realm, option, matched)
+			const pinned = this.#pinned(option)
+			const matched =
+				pinned || this.#pending()
+					? undefined
+					: computeMatch(this.#text(option), this.#remote() ? '' : query)
+			this.#set(option, 'hidden', pinned || matched !== undefined ? null : '')
+			return matched === undefined ? undefined : this.#paint(option, matched)
 		})
 		const ranges = matches.flatMap((matched) => matched ?? [])
 		for (const group of listbox.querySelectorAll('[role="group"]'))
@@ -393,18 +473,48 @@ export class VeneerListbox implements VeneerListboxInterface {
 		// The filter's own `hidden` writes are no author's; drain them before anyone else writes.
 		this.#authors?.takeRecords()
 		const candidates = this.#candidates()
-		if (automatic && this.#options.automatic === true) this.#activate(candidates[0])
-		else if (this.#active && !candidates.includes(this.#active)) this.#activate(undefined)
-		return candidates.length
+		if (automatic && this.#options.automatic === true) this.#activate(this.#lead(candidates))
+		else if (this.#active && !candidates.includes(this.#active))
+			this.#activate(this.#succeed(this.#active, candidates))
+		this.#report()
+		return candidates.filter((option) => !this.#pinned(option)).length
 	}
 
-	#paint(
-		realm: Window & typeof globalThis,
-		option: HTMLElement,
-		matched: readonly VeneerListboxRange[],
-	): readonly Range[] {
+	// Walks the option's text nodes. An option that holds an aside also yields each aside itself, which
+	// stands for one space, so no match spans an aside.
+	#walker(option: HTMLElement): TreeWalker {
+		const { NodeFilter } = option.ownerDocument.defaultView ?? window
+		const { aside } = ATTRIBUTE_NAMES.veneer.listbox
+		return option.querySelector(`[${aside}]`) === null
+			? option.ownerDocument.createTreeWalker(option, NodeFilter.SHOW_TEXT)
+			: option.ownerDocument.createTreeWalker(
+					option,
+					NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+					(node) => {
+						const parent = node.parentElement
+						if (parent !== option && parent?.hasAttribute(aside)) return NodeFilter.FILTER_REJECT
+						return isRealmElement(node) && !node.hasAttribute(aside)
+							? NodeFilter.FILTER_SKIP
+							: NodeFilter.FILTER_ACCEPT
+					},
+				)
+	}
+
+	#text(option: HTMLElement): string {
+		if (option.querySelector(`[${ATTRIBUTE_NAMES.veneer.listbox.aside}]`) === null)
+			return option.textContent
+		const walker = this.#walker(option)
+		const first = walker.nextNode()
+		return first ? Array.from(this.#walk(walker, first), (node) => this.#span(node)).join('') : ''
+	}
+
+	#span(node: Node): string {
+		return isRealmElement(node) ? ' ' : (node.textContent ?? '')
+	}
+
+	#paint(option: HTMLElement, matched: readonly VeneerListboxRange[]): readonly Range[] {
 		const ranges: Range[] = []
-		const walker = option.ownerDocument.createTreeWalker(option, realm.NodeFilter.SHOW_TEXT)
+		const walker = this.#walker(option)
 		matched.reduce<readonly [Node | null, number]>(
 			([node, offset], { start, end }) => {
 				if (!node) return [node, offset]
@@ -434,12 +544,12 @@ export class VeneerListbox implements VeneerListboxInterface {
 		const nodes = this.#walk(walker, node)
 		return nodes.reduce<readonly [Node | null, number]>(
 			([, position], current) => {
-				const end = position + (current.textContent?.length ?? 0)
+				const end = position + this.#span(current).length
 				if (inclusive ? end >= target : end > target) {
 					nodes.return()
 					return [current, position]
 				}
-				return [null, position + (current.textContent?.length ?? 0)]
+				return [null, end]
 			},
 			[node, offset],
 		)
@@ -481,6 +591,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		)
 			return false
 		this.#expanded = true
+		this.#report()
 		this.#set(input, 'aria-expanded', 'true')
 		this.#set(host, ATTRIBUTE_NAMES.veneer.listbox.expanded, '')
 		if (hasListboxPopover(this.#anatomy)) {
@@ -517,6 +628,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 			this.#set(previous, ATTRIBUTE_NAMES.veneer.listbox.active, null)
 		}
 		this.#active = option
+		this.#report()
 		if (option) {
 			if (!option.id)
 				this.#set(option, 'id', this.#identify(option.ownerDocument, this.#anatomy.listbox.id))
@@ -554,6 +666,15 @@ export class VeneerListbox implements VeneerListboxInterface {
 			if (!this.#show()) this.#close()
 		} else this.#close()
 		this.#announce(count, query)
+	}
+
+	// The browser commits a composition with an `input` event for the text it already reported. A host
+	// that sends queries asks for the text after the composition ends.
+	#compose(): void {
+		const text = this.#anatomy.input.value
+		if (text === this.#composed || (this.#remote() && this.#options.query)) return
+		this.#composed = text
+		this.#type()
 	}
 
 	#dismiss(): void {
@@ -603,6 +724,9 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	#refresh(): void {
 		if (this.destroyed) return
+		this.#report()
+		// An answer to an earlier text can clear the busy state the waiting query set.
+		if (this.#debounce !== undefined) this.#set(this.#anatomy.host, 'aria-busy', 'true')
 		if (!this.#expanded && !this.#request && !this.#active) return
 		const query = this.input.value
 		const count = this.#filter(query, false)
@@ -630,6 +754,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 			return
 		const popup = hasListboxPopover(this.#anatomy)
 		const active = this.#active
+		// Rows that wait for the field's text commit nothing.
+		const settled = this.#pending() || this.#debounce !== undefined ? undefined : active
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			if (event.shiftKey) return
 			const down = event.key === 'ArrowDown'
@@ -637,7 +763,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 				if ((event.altKey && !down) || !this.expand()) return
 				event.preventDefault()
 				const candidates = this.#candidates()
-				this.#activate(event.altKey ? undefined : down ? candidates[0] : candidates.at(-1))
+				const first = this.#options.automatic === true ? this.#lead(candidates) : candidates[0]
+				this.#activate(event.altKey ? undefined : down ? first : candidates.at(-1))
 				return
 			}
 			event.preventDefault()
@@ -648,13 +775,13 @@ export class VeneerListbox implements VeneerListboxInterface {
 			if (active) this.#activate(undefined)
 		} else if (event.key === 'Enter') {
 			if (event.altKey || !this.#expanded) return
-			if (active) {
+			if (settled) {
 				event.preventDefault()
-				this.#options.select(active, 'keyboard')
+				this.#options.select(settled, 'keyboard')
 			} else if (popup) this.collapse()
 		} else if (event.key === 'Tab') {
-			if (this.#expanded && active && popup && !event.altKey)
-				this.#options.select(active, 'keyboard')
+			if (this.#expanded && settled && popup && !event.altKey)
+				this.#options.select(settled, 'keyboard')
 		} else if (event.key === 'Escape') {
 			if (!this.#expanded || !popup) return
 			event.preventDefault()

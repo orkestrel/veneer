@@ -1,6 +1,11 @@
 import type { WakeReading } from './types.js'
 import { createRemotePlugin } from './sections/plugins.js'
-import type { BootstrapCarouselInterface, VeneerIntakeBatch, VeneerIntakeIssue } from '@src/browser'
+import type {
+	BootstrapCarouselInterface,
+	VeneerIntakeBatch,
+	VeneerIntakeIssue,
+	VeneerModeChange,
+} from '@src/browser'
 import {
 	createVeneer,
 	createVeneerConfirm,
@@ -22,12 +27,14 @@ import {
 	createVeneerToasterPlugin,
 	createVeneerFullscreen,
 	createVeneerFullscreenPlugin,
+	createVeneerMode,
 	createVeneerPalettePlugin,
 	createVeneerMenuPlugin,
 	createVeneerForm,
 	createVeneerTimePlugin,
 	createVeneerTable,
 	createVeneerResizer,
+	VENEER_MODE_CHOICES,
 	VENEER_PALETTE_EVENTS,
 	VENEER_TIME_EVENTS,
 	VENEER_TOASTER_EVENTS,
@@ -524,6 +531,19 @@ export class Reference {
 			})
 			lifetime.signal.addEventListener('abort', () => fullscreen.destroy(), { once: true })
 		}
+		// The Color modes specimen paints its own frame, so the page keeps the header's mode.
+		for (const host of root.querySelectorAll<HTMLElement>('#color-modes [data-vn-mode]')) {
+			const mode = createVeneerMode(host, {
+				on: { change: (event) => this.#tone(host, event.detail) },
+			})
+			this.#tone(host, mode)
+			for (const button of host.querySelectorAll<HTMLButtonElement>('button[value]')) {
+				const choice = VENEER_MODE_CHOICES.find((candidate) => candidate === button.value)
+				if (choice !== undefined)
+					button.addEventListener('click', () => mode.choose(choice), { signal: lifetime.signal })
+			}
+			lifetime.signal.addEventListener('abort', () => mode.destroy(), { once: true })
+		}
 		for (const host of root.querySelectorAll<HTMLFormElement>('#form-state form[data-vn-form]')) {
 			const model = createForm(DISPATCH_SCHEMA)
 			// Save and Reset have nothing to do while the form is clean, and a press that leaves them so
@@ -976,6 +996,16 @@ export class Reference {
 	}
 
 	// Writes the Attachments form's count sentence: how many files its list and its input hold.
+	#tone(host: HTMLElement, change: VeneerModeChange): void {
+		for (const button of host.querySelectorAll<HTMLButtonElement>('button[value]')) {
+			const pressed = button.value === change.choice
+			button.classList.toggle('active', pressed)
+			button.setAttribute('aria-pressed', String(pressed))
+		}
+		const output = host.querySelector('output')
+		if (output !== null) output.value = `Choice: ${change.choice}. Mode: ${change.mode}.`
+	}
+
 	#attached(output: HTMLOutputElement, count: number): void {
 		output.value =
 			count === 0 ? 'No files attached.' : `${count} ${count === 1 ? 'file' : 'files'} attached.`

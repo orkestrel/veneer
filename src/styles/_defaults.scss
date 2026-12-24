@@ -23,3 +23,19 @@
 		#{$name}: #{$value};
 	}
 }
+
+// The tokens that differ by color mode take Bootstrap's own mode selectors. The dark rule follows,
+// so it wins on a dark root at the same specificity.
+@each $mode,
+	$selector
+		in (
+			'light': ":where(:root), :where([data-bs-theme='light'])",
+			'dark': ":where([data-bs-theme='dark'])"
+		)
+{
+	@include mixins.defaults($selector) {
+		@each $name, $value in map.get(variants.$mode-tokens, $mode) {
+			#{$name}: #{$value};
+		}
+	}
+}

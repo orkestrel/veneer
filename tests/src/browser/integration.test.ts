@@ -1506,6 +1506,307 @@ describe('decision matrix parity', () => {
 		}
 	})
 
+	it('shows, paints, counts, and offers a listbox row as listbox.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('listbox', listboxMatrix),
+			(row) => row.section === 'Row rules',
+		)
+		const texts: Readonly<Record<string, string>> = {
+			match: 'Kiel',
+			aside: 'Gdańsk <span data-vn-aside>Kiel</span>',
+			miss: 'Gdańsk',
+		}
+		const sources: Readonly<Record<string, readonly [string, string]>> = {
+			local: ['aria-busy', 'false'],
+			remote: ['data-vn-filter', 'none'],
+			busy: ['aria-busy', 'true'],
+		}
+		const cases = buildMatrixSubjects({
+			row: ['plain', 'pinned'],
+			text: Object.keys(texts),
+			source: Object.keys(sources),
+			bar: ['nothing', 'disabled'],
+		}).map((subject): MatrixCase => {
+			const fixture = renderListboxFixture()
+			const option = requireValue(fixture.options[0])
+			option.innerHTML = requireValue(texts[String(subject.text)])
+			option.toggleAttribute('data-vn-pinned', subject.row === 'pinned')
+			option.setAttribute('aria-disabled', String(subject.bar === 'disabled'))
+			fixture.listbox.replaceChildren(option)
+			fixture.host.setAttribute(...requireValue(sources[String(subject.source)]))
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				select: () => undefined,
+			})
+			try {
+				const count = listbox.filter('kiel')
+				return {
+					subject,
+					observed: {
+						display: option.hidden ? 'hidden' : 'shown',
+						paint: CSS.highlights.has('vn-match') ? 'painted' : 'plain',
+						tally: count === 1 ? 'counted' : 'omitted',
+						candidate: listbox.activate(option) ? 'offered' : 'refused',
+					},
+				}
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('leads automatic activation with the option listbox.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('listbox', listboxMatrix),
+			(row) => row.section === 'Automatic lead',
+		)
+		const cases = buildMatrixSubjects({
+			matches: ['some', 'zero'],
+			bar: ['nothing', 'disabled'],
+			source: ['local', 'remote', 'busy'],
+		}).map((subject): MatrixCase => {
+			const fixture = renderListboxFixture()
+			const pinned = requireValue(fixture.options[0])
+			const match = requireValue(fixture.options[1])
+			pinned.setAttribute('data-vn-pinned', '')
+			pinned.setAttribute('aria-disabled', String(subject.bar === 'disabled'))
+			fixture.listbox.replaceChildren(pinned, ...(subject.matches === 'some' ? [match] : []))
+			fixture.host.setAttribute('data-vn-filter', subject.source === 'remote' ? 'none' : 'text')
+			fixture.host.setAttribute('aria-busy', String(subject.source === 'busy'))
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				automatic: true,
+				select: () => undefined,
+			})
+			try {
+				listbox.filter('gdy')
+				return {
+					subject,
+					observed: {
+						lead:
+							[
+								{ name: 'nothing', option: undefined },
+								{ name: 'match', option: match },
+								{ name: 'pinned', option: pinned },
+							].find(({ option }) => option === listbox.active)?.name ?? 'another',
+					},
+				}
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('hands the active option to the replacement listbox.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('listbox', listboxMatrix),
+			(row) => row.section === 'Active replacement',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			value: ['same', 'other'],
+			bar: ['nothing', 'disabled', 'withheld'],
+		})) {
+			const fixture = renderListboxFixture()
+			const active = requireValue(fixture.options[1])
+			const replacement = build('div', {
+				attributes: {
+					role: 'option',
+					'data-vn-value': subject.value === 'same' ? 'gdynia' : 'gdynia-north',
+					'aria-disabled': String(subject.bar === 'disabled'),
+				},
+				text: 'Gdynia',
+			})
+			replacement.toggleAttribute('hidden', subject.bar === 'withheld')
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				select: () => undefined,
+			})
+			try {
+				listbox.expand()
+				listbox.activate(active)
+				active.replaceWith(replacement)
+				await Promise.resolve()
+				cases.push({
+					subject,
+					observed: {
+						successor:
+							[
+								{ name: 'clears', option: undefined },
+								{ name: 'follows', option: replacement },
+							].find(({ option }) => option === listbox.active)?.name ?? 'another',
+					},
+				})
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('commits an active pinned row on the keys listbox.md rules while a query waits', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('listbox', listboxMatrix),
+			(row) => row.section === 'Waiting keys',
+		)
+		const waits: Readonly<Record<string, { readonly typed: string; readonly delay: string }>> = {
+			nothing: { typed: '', delay: '0' },
+			debounce: { typed: 'g', delay: '60000' },
+			request: { typed: 'g', delay: '0' },
+		}
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			key: ['Enter', 'Tab'],
+			wait: Object.keys(waits),
+			popup: [true, false],
+		})) {
+			const fixture = renderListboxFixture({ popup: subject.popup === true })
+			const pinned = requireValue(fixture.options[0])
+			const queries = createRecorder<readonly [string]>()
+			const commits = createRecorder<readonly [HTMLElement, string]>()
+			const wait = requireValue(waits[String(subject.wait)])
+			pinned.setAttribute('data-vn-pinned', '')
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			fixture.host.setAttribute('data-vn-debounce', wait.delay)
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				query: ({ query }) => queries.handler(query),
+				select: commits.handler,
+			})
+			try {
+				fixture.input.focus()
+				for (const data of wait.typed)
+					fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true, data }))
+				// Absence window: a query with no delay leaves in the task after its text.
+				await waitForDelay(10)
+				expect(queries.count).toBe(subject.wait === 'request' ? 1 : 0)
+				listbox.expand()
+				expect(listbox.activate(pinned)).toBe(true)
+				fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: String(subject.key) }))
+				cases.push({ subject, observed: { taken: commits.calls[0]?.[1] ?? 'nothing' } })
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('filters composed text at the phases listbox.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('listbox', listboxMatrix),
+			(row) => row.section === 'Composed text',
+		)
+		const cases: MatrixCase[] = []
+		for (const query of ['unsent', 'sent']) {
+			const fixture = renderListboxFixture()
+			const queries = createRecorder<readonly [string]>()
+			const filters = createRecorder<readonly [string]>()
+			const texts = query === 'sent' ? queries : filters
+			fixture.host.setAttribute('data-vn-filter', query === 'sent' ? 'none' : 'text')
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				query: (request) => queries.handler(request.query),
+				show: (_count, text) => {
+					filters.handler(text)
+					return true
+				},
+				select: () => undefined,
+			})
+			try {
+				fixture.input.focus()
+				await sendProtocol('Input.imeSetComposition', {
+					text: 'gd',
+					selectionStart: 2,
+					selectionEnd: 2,
+				})
+				// Absence windows: a query leaves in the task after its text.
+				await waitForDelay(20)
+				const composed = texts.count
+				await sendProtocol('Input.insertText', { text: 'gd' })
+				await waitForDelay(20)
+				for (const [phase, count] of [
+					['compose', composed],
+					['commit', texts.count - composed],
+				] as const)
+					cases.push({
+						subject: { phase, query },
+						observed: { filter: count === 1 ? 'ran' : count === 0 ? 'skipped' : 'repeated' },
+					})
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it.each([
+		{
+			change: 'expansion',
+			act: (listbox: VeneerListboxInterface) => {
+				listbox.collapse()
+				listbox.expand()
+				listbox.collapse()
+			},
+		},
+		{
+			change: 'active',
+			act: (listbox: VeneerListboxInterface) => {
+				listbox.next()
+				listbox.next()
+			},
+		},
+		{
+			change: 'count',
+			act: ({ listbox }: VeneerListboxInterface) =>
+				listbox.lastElementChild?.setAttribute('hidden', ''),
+		},
+		{
+			change: 'reverted',
+			act: (listbox: VeneerListboxInterface) => {
+				listbox.next()
+				listbox.previous()
+			},
+		},
+		{
+			change: 'destroyed',
+			act: (listbox: VeneerListboxInterface) => {
+				listbox.next()
+				listbox.destroy()
+			},
+		},
+	])(
+		'reports the listbox state as listbox.md rules for the $change changes of one task',
+		async ({ change, act }) => {
+			const matrix = filterMatrixRows(
+				parseMatrix('listbox', listboxMatrix),
+				(row) => row.section === 'State report',
+			)
+			const fixture = renderListboxFixture()
+			const reports = createRecorder<readonly [unknown]>()
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				state: reports.handler,
+				select: () => undefined,
+			})
+			try {
+				listbox.expand()
+				listbox.next()
+				await waitForCondition('the opened state reports', () => reports.count === 1)
+				act(listbox)
+				// Absence window: a report leaves in the task after its change.
+				await waitForDelay(20)
+				const report = ['nothing', 'one'][reports.count - 1] ?? 'repeated'
+				expect(
+					scanMatrixCases(matrix, [{ subject: { change }, observed: { report } }]),
+				).toStrictEqual([])
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
 	it('opens the autocomplete popup over the text autocomplete.md rules for every door', () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('autocomplete', autocompleteMatrix),

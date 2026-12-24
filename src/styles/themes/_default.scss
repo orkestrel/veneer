@@ -166,4 +166,9 @@ $paint: paint-tokens(
 	currentcolor
 );
 
-@include retune('default', map.merge($light, $paint), map.merge($dark, $paint));
+// The purple tokens and the page color equal the styles sheet's defaults of the same mode.
+@include retune(
+	'default',
+	map.merge(map.merge($light, $paint), map.get(variants.$mode-tokens, 'light')),
+	map.merge(map.merge($dark, $paint), map.get(variants.$mode-tokens, 'dark'))
+);

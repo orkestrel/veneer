@@ -17,6 +17,7 @@ import {
 	readContrast,
 	readStyle,
 	render,
+	sendProtocol,
 } from '@orkestrel/test/browser'
 import { isObject, isString } from '@orkestrel/contract'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -149,6 +150,44 @@ describe('Customize', () => {
 				BODY_BACKGROUNDS.light,
 			),
 		).toBe(true)
+	})
+
+	it('paints the chosen mode on the Color modes specimen alone and states the choice and the mode', async () => {
+		await sendProtocol('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-color-scheme', value: 'dark' }],
+		})
+		try {
+			await buildShowcase()
+			await enterShowcaseRegion('Color modes')
+			const host = requireValue(document.querySelector<HTMLElement>('#color-modes-choice'))
+			const theme = readTheme()
+			expect([host.dataset.bsTheme, host.querySelector('output')?.value]).toStrictEqual([
+				'dark',
+				'Choice: system. Mode: dark.',
+			])
+			const pressed: unknown[] = []
+			for (const name of ['Use light', 'Use dark', 'Use system']) {
+				await clickAccessible('button', name)
+				pressed.push([
+					host.dataset.bsTheme,
+					matchesColor(getComputedStyle(host).backgroundColor, BODY_BACKGROUNDS.dark),
+					host.querySelector('output')?.value,
+					[...host.querySelectorAll('[aria-pressed="true"].active')].map((button) =>
+						button.textContent.trim(),
+					),
+				])
+			}
+			expect(pressed).toStrictEqual([
+				['light', false, 'Choice: light. Mode: light.', ['Use light']],
+				['dark', true, 'Choice: dark. Mode: dark.', ['Use dark']],
+				['dark', true, 'Choice: system. Mode: dark.', ['Use system']],
+			])
+			expect(readTheme()).toBe(theme)
+			destroyShowcase()
+			expect(host.hasAttribute('data-bs-theme')).toBe(false)
+		} finally {
+			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+		}
 	})
 
 	it('reads each contrast scope beside the Bootstrap value it replaces', async () => {

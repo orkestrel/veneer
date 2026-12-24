@@ -162,6 +162,20 @@ describe('styles entry', () => {
 				.map(([, name]) => name)
 				.sort()
 			expect(paint).toHaveLength(113)
+			// The purple and page tokens differ by color mode, so each mode's rule declares them all.
+			const modes = collectLeaves(TOKEN_NAMES.veneer)
+				.filter(([path]) => ['page', 'purple'].includes(path[0] ?? ''))
+				.map(([, name]) => name)
+			expect(modes).toHaveLength(4)
+			for (const name of modes)
+				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
+					{
+						selector: ':where(:root), :where([data-bs-theme="light"])',
+						context: '',
+						layer: 'theme',
+					},
+					{ selector: ':where([data-bs-theme="dark"])', context: '', layer: 'theme' },
+				])
 			expect(
 				declared
 					.filter(({ sites }) =>

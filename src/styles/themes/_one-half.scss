@@ -50,11 +50,14 @@ $dark: (
 // reads under 4.5:1 on One Half's light surfaces, so light takes 0.74, which clears them. The
 // carousel opacity is the resting opacity of a `carousel-body-emphasis` control and inactive
 // indicator, which paint the emphasis color: Bootstrap's own 0.5 reads under 3:1 on One Half's
-// light body and tertiary surfaces, so light takes 0.6, which clears them.
+// light body and tertiary surfaces, so light takes 0.6, which clears them. The page color sits one
+// step under a body-colored card: the scheme's tertiary surface in light, and the body blended
+// toward black in dark, where the tertiary surface is lighter than the body.
 $modes: (
 	'light': (
 		'scheme': light,
 		'palette': $light,
+		'page': map.get($light, 'cursor-line'),
 		'away': variants.$black,
 		'secondary': 'comment',
 		'border': 'gutter',
@@ -71,6 +74,7 @@ $modes: (
 	'dark': (
 		'scheme': dark,
 		'palette': $dark,
+		'page': blend(variants.$black, map.get($dark, 'background'), variants.$page-shade),
 		'away': variants.$white,
 		'secondary': 'gutter',
 		'border': 'selection',
@@ -117,13 +121,22 @@ $maps: ();
 	$body: require-key($palette, 'background', 'The #{$mode} palette');
 	$secondary-bg: require-key($palette, 'non-text', 'The #{$mode} palette');
 	$tertiary-bg: require-key($palette, 'cursor-line', 'The #{$mode} palette');
-	$surfaces: ($body, $tertiary-bg, $secondary-bg);
+	// Text, links, rings, and the primary fill sit on a page that wears the page color, so each holds
+	// its bar there. The fill, validation, and tertiary ink bars hold on the body and on a page that is
+	// no other surface: light's page is the tertiary surface, where those colors keep the value the
+	// body sets.
+	$page: require-key($rule, 'page', 'The #{$mode} mode');
+	$surfaces: ($body, $tertiary-bg, $secondary-bg, $page);
+	$grounds: ($body);
+	@if $page != $tertiary-bg {
+		$grounds: ($body, $page);
+	}
 	$text: ();
 	@each $surface in $surfaces {
 		$text: list.append($text, ($surface 4.5), $separator: comma);
 	}
 	$border-amount: require-key($rule, 'border-subtle', 'The #{$mode} mode');
-	// The emphasis steps away from the foreground until it reads on the three text surfaces; the navbar
+	// The emphasis steps away from the foreground until it reads on every text surface; the navbar
 	// ink takes its own opacity, so the emphasis carries no navbar bar.
 	$emphasis-color: step('--bs-emphasis-color', $foreground, $away, $text);
 
@@ -150,12 +163,14 @@ $maps: ();
 			@if $ink == variants.$white {
 				$target: variants.$black;
 				@if require-key($rule, 'fill-on-body', 'The #{$mode} mode') {
-					$bars: list.append($bars, ($body 4.5), $separator: comma);
+					@each $ground in $grounds {
+						$bars: list.append($bars, ($ground 4.5), $separator: comma);
+					}
 				}
 			}
-			// Checked controls and active pills and pages paint the primary fill on the body.
+			// Checked controls and active pills and pages paint the primary fill on the body and the page.
 			@if $key == 'primary' {
-				$bars: list.append($bars, ($body 3), $separator: comma);
+				$bars: list.join($bars, (($body 3), ($page 3)));
 			}
 			$fill: step('--bs-#{$key}', $hue, $target, $bars);
 		}
@@ -203,6 +218,29 @@ $maps: ();
 		);
 	}
 
+	// Purple is no Bootstrap key, so it takes an emphasis, a subtle fill, and a subtle border alone, by
+	// the steps of the keys above.
+	$purple: require-key($palette, 'purple', 'The #{$mode} palette');
+	$purple-subtle: blend($purple, $body, 20%);
+	$additions: (
+		'--vn-purple-text-emphasis':
+			step(
+				'--vn-purple-text-emphasis',
+				$purple,
+				$away,
+				list.append($text, ($purple-subtle 4.5), $separator: comma)
+			),
+		'--vn-purple-bg-subtle': $purple-subtle,
+		'--vn-purple-border-subtle':
+			step(
+				'--vn-purple-border-subtle',
+				blend($purple, $body, $border-amount),
+				$body,
+				(($emphasis-color 4.5),)
+			),
+		'--vn-page-bg': $page,
+	);
+
 	// The foreground is the scheme's own; it and the emphasis are checked on every neutral surface.
 	@each $surface
 			in list.join(
@@ -242,9 +280,9 @@ $maps: ();
 		);
 	}
 	// A resting `carousel-body-emphasis` chevron and inactive indicator paint the emphasis color at
-	// this opacity, so they read at 3:1 composited over a body or tertiary slide.
+	// this opacity, so they read at 3:1 composited over a body, tertiary, or page slide.
 	$carousel-opacity: require-key($rule, 'carousel-opacity', 'The #{$mode} mode');
-	@each $surface in ($body, $tertiary-bg) {
+	@each $surface in ($body, $tertiary-bg, $page) {
 		$checked: require-contrast(
 			'--vn-carousel-opacity',
 			$emphasis-color,
@@ -258,6 +296,7 @@ $maps: ();
 	@each $subtle in map.values($subtles) {
 		$code-bars: list.append($code-bars, ($subtle 4.5), $separator: comma);
 	}
+	$code-bars: list.append($code-bars, ($purple-subtle 4.5), $separator: comma);
 	// A match mark reads as Bootstrap's `mark`, on the warning subtle surface, and never as a
 	// primary-tinted selection.
 	$highlight-bg: map.get($subtles, '--bs-warning-bg-subtle');
@@ -278,14 +317,21 @@ $maps: ();
 		$away,
 		$text
 	);
+	$tertiary-bars: ();
+	@each $ground in $grounds {
+		$tertiary-bars: list.append(
+			$tertiary-bars,
+			($ground require-key($rule, 'tertiary-bar', 'The #{$mode} mode')),
+			$separator: comma
+		);
+	}
 	$tertiary-color: step(
 		'--bs-tertiary-color',
 		require-key($palette, 'comment', 'The #{$mode} palette'),
 		$away,
-		(($body require-key($rule, 'tertiary-bar', 'The #{$mode} mode')),)
+		$tertiary-bars
 	);
 	$blue: require-key($palette, 'blue', 'The #{$mode} palette');
-	$purple: require-key($palette, 'purple', 'The #{$mode} palette');
 	$link: step('--bs-link-color', $blue, $away, $text);
 	$link-hover: blend($away, $link, 20%);
 	$primary: map.get($fills, '--bs-primary');
@@ -303,8 +349,10 @@ $maps: ();
 		$valid: map.get($emphases, '--bs-success-text-emphasis');
 		$invalid: map.get($emphases, '--bs-danger-text-emphasis');
 	}
-	$valid: require-contrast('--bs-form-valid-color', $valid, $body, 4.5);
-	$invalid: require-contrast('--bs-form-invalid-color', $invalid, $body, 4.5);
+	@each $surface in $grounds {
+		$valid: require-contrast('--bs-form-valid-color', $valid, $surface, 4.5);
+		$invalid: require-contrast('--bs-form-invalid-color', $invalid, $surface, 4.5);
+	}
 
 	$map: map.merge(
 		(
@@ -386,6 +434,7 @@ $maps: ();
 			$ring
 		)
 	);
+	$map: map.merge($map, $additions);
 	$maps: map.set($maps, $mode, $map);
 }
 

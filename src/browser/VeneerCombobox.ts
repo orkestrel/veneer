@@ -28,7 +28,6 @@ import {
 	isBrowserSelect,
 	isBrowserOption,
 	isBrowserOptGroup,
-	isRealmInputEvent,
 	isRealmFocusEvent,
 	isRealmNode,
 } from './validators.js'
@@ -148,12 +147,17 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				capture: true,
 				signal: this.#lifetime.signal,
 			})
+			// Rendered first, so the options count as the state the listbox starts from.
+			this.#render()
 			this.#listbox = new VeneerListbox(anatomy, {
 				query: (query) => {
 					emitEngineEvent(element, VENEER_COMBOBOX_EVENTS.query, query, false)
 				},
 				automatic: true,
 				...(resolved.describe ? { describe: resolved.describe } : {}),
+				state: (state) => {
+					emitEngineEvent(element, VENEER_COMBOBOX_EVENTS.state, state, false)
+				},
 				select: (option, by) => {
 					this.#commit(option, by)
 				},
@@ -164,12 +168,10 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			realm.addEventListener(
 				'input',
 				(event) => {
-					if (event.target === input && !(isRealmInputEvent(event) && event.isComposing))
-						this.#blank()
+					if (event.target === input) this.#blank()
 				},
 				settings,
 			)
-			input.addEventListener('compositionend', () => this.#blank(), settings)
 			this.#set(input, 'hidden', null)
 			// Chromium puts a scrollable element without a tabindex in the Tab order, so an open frame
 			// that overflows would take Tab's focus from the input and keep it inside the host.
@@ -178,7 +180,6 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			this.#set(control, 'aria-hidden', 'true')
 			this.#mark(control, CLASS_NAMES.bootstrap.components.visually.hidden.base, true)
 			this.#label()
-			this.#render()
 			this.#mirror()
 			this.#reflect(true)
 			this.#observer = new realm.MutationObserver((records) => this.#observe(records))
@@ -197,6 +198,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 					'selected',
 					'value',
 					'hidden',
+					ATTRIBUTE_NAMES.veneer.listbox.pinned,
 				],
 			})
 		} catch (error) {
@@ -359,9 +361,9 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	}
 
 	#render(): void {
-		if (this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.filter) === 'none')
-			this.#listbox?.activate(undefined)
-		else this.#listbox?.collapse()
+		// A remote list stays open, and its active option follows its value into the rendered rows.
+		if (this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.filter) !== 'none')
+			this.#listbox?.collapse()
 		for (const node of this.#nodes) node.remove()
 		const document = this.#element.ownerDocument
 		const nodes: HTMLElement[] = []
@@ -416,6 +418,8 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		option.setAttribute(ATTRIBUTE_NAMES.veneer.listbox.value, source.value)
 		option.textContent = source.label
 		if (disabled || source.disabled) option.setAttribute('aria-disabled', 'true')
+		if (source.hasAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned))
+			option.setAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned, '')
 		this.#sources.set(option, source)
 		return option
 	}
@@ -560,7 +564,10 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		)
 			return
 		if (event.key === 'Enter') {
-			if (!event.altKey && !(listbox.expanded && listbox.active)) this.#settle('keyboard')
+			// The listbox commits no active option while a request is pending, so the text settles.
+			const pending = this.#element.getAttribute('aria-busy') === 'true'
+			if (!event.altKey && !(listbox.expanded && listbox.active && !pending))
+				this.#settle('keyboard')
 		} else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !event.shiftKey)
 			this.#reopening = !listbox.expanded && this.#anatomy.input.value === this.#text
 	}

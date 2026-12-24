@@ -2940,7 +2940,7 @@ export function hasHiddenAncestor(element: Element, listbox: Element): boolean {
 
 /**
  * Describes a filter result as the default polite status sentence.
- * @param count - Number of visible enabled options.
+ * @param count - Number of visible enabled options that are not pinned.
  * @param query - Typed query.
  * @returns An empty string for a blank query, `No results`, `1 result`, or `N results`.
  * @example

@@ -326,8 +326,8 @@ describe('Intake', () => {
 		try {
 			host.dispatchEvent(createDragEvent('dragenter', { dataTransfer: transfer }))
 			expect(intake.over).toBe(true)
-			if (cause === 'the input is disabled') input.disabled = true
-			else host.setAttribute('aria-disabled', 'true')
+			input.disabled = cause === 'the input is disabled'
+			host.setAttribute('aria-disabled', String(!input.disabled))
 			host.dispatchEvent(createDragEvent(name, { dataTransfer: transfer }))
 			expect(intake.over).toBe(false)
 			expect(host.hasAttribute('data-vn-over')).toBe(false)

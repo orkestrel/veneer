@@ -37,6 +37,10 @@ import {
 	VeneerFullscreen,
 	createVeneerFullscreen,
 	createVeneerFullscreenPlugin,
+	VENEER_MODE_EVENTS,
+	VeneerMode,
+	createVeneerMode,
+	createVeneerModePlugin,
 	VeneerForm,
 	VENEER_FORM_EVENTS,
 	createVeneerForm,
@@ -440,6 +444,32 @@ describe('factories', () => {
 		replacement.destroy()
 	})
 
+	it('settles one configured color mode lifetime and replaces it after destruction', () => {
+		const host = document.createElement('section')
+		const plugin = createVeneerModePlugin()
+		const automatic = plugin.create(host, new VeneerRegistry(document))
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		const configured = createVeneerMode(host, { choice: 'dark', on: { change: first.handler } })
+		try {
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).toBeInstanceOf(VeneerMode)
+			expect(createVeneerMode(host)).toBe(configured)
+			expect(createVeneerMode(host, { choice: 'light', on: { change: second.handler } })).toBe(
+				configured,
+			)
+			expect(configured.choice).toBe('dark')
+			host.dispatchEvent(new Event(VENEER_MODE_EVENTS.change))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			configured.destroy()
+		}
+		const replacement = createVeneerMode(host)
+		expect(replacement).not.toBe(configured)
+		replacement.destroy()
+	})
+
 	it('settles one configured form lifetime without transferring document ownership', () => {
 		const host = document.createElement('form')
 		const model = createAdapterFormDocument()
@@ -668,6 +698,21 @@ describe('factories', () => {
 		try {
 			host.dispatchEvent(new Event(VENEER_FULLSCREEN_EVENTS.enter))
 			expect(enters.count).toBe(1)
+		} finally {
+			component.destroy()
+		}
+	})
+
+	it('fires a hook passed to createVeneerModePlugin', () => {
+		const host = document.createElement('section')
+		const changes = createRecorder<readonly [Event]>()
+		const component = createVeneerModePlugin({ on: { change: changes.handler } }).create(
+			host,
+			new VeneerRegistry(document),
+		)
+		try {
+			component.choose('dark')
+			expect(changes.count).toBe(1)
 		} finally {
 			component.destroy()
 		}

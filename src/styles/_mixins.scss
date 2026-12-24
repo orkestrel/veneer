@@ -288,11 +288,11 @@ $icons: (
 	);
 }
 
-// Declares the styles sheet's root defaults. The zero-specificity root lets every theme-pack
-// selector win in either sheet order.
-@mixin defaults {
+// Declares the styles sheet's defaults on the root, or on the given selector. The zero specificity
+// lets every theme-pack selector win in either sheet order.
+@mixin defaults($selector: ':where(:root)') {
 	@layer theme {
-		:where(:root) {
+		#{$selector} {
 			@content;
 		}
 	}

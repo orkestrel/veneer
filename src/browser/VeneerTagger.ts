@@ -56,6 +56,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	#messages: VeneerTaggerNotice[] = []
 	#busy = false
 	#composing = false
+	// Holds the text the composition in flight last announced; a commit of that text announces nothing.
+	#composed: string | undefined
 	#backward = false
 
 	/** Borrows the select and composes the token list and suggestion popup.
@@ -145,6 +147,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				'compositionstart',
 				() => {
 					this.#composing = true
+					this.#composed = undefined
 				},
 				settings,
 			)
@@ -189,10 +192,17 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				},
 				settings,
 			)
+			// Concealed first, so the options left count as the state the listbox starts from.
+			this.#conceal(false)
 			this.#listbox = new VeneerListbox(anatomy, {
 				describe: () => '',
+				state: (state) => {
+					emitEngineEvent(element, VENEER_TAGGER_EVENTS.state, state, false)
+				},
 				select: (option) => {
-					if (this.add(readListboxOption(option)) && this.#listbox?.count) this.#listbox.expand()
+					// The commit writes the field, which ends a composition with no `compositionend`.
+					this.#composing = false
+					if (this.add(readListboxOption(option)) && this.#offered()) this.#listbox?.expand()
 				},
 			})
 			// An author's `hidden` write takes an option over; a child change rereads every option.
@@ -209,15 +219,11 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			realm.addEventListener(
 				'input',
 				(event) => {
-					if (event.target !== input || this.#composing) return
-					this.#silence()
-					this.#announce('suggestions', input.value, this.#listbox?.count ?? 0)
-				},
-				settings,
-			)
-			input.addEventListener(
-				'compositionend',
-				() => {
+					if (event.target !== input) return
+					if (this.#composing) {
+						if (this.#composed === input.value) return
+						this.#composed = input.value
+					}
 					this.#silence()
 					this.#announce('suggestions', input.value, this.#listbox?.count ?? 0)
 				},
@@ -341,7 +347,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.#listbox?.filter('')
 			this.#listbox?.activate(undefined)
 			this.#render()
-			if (this.#listbox?.count === 0) this.#listbox.collapse()
+			if (!this.#offered()) this.#listbox?.collapse()
 			this.#announce('add', label)
 			this.#dispatch()
 			return !this.destroyed
@@ -513,18 +519,22 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		this.#conceal(true)
 	}
 
-	// The listbox's options in DOM order, or none during initialization and after cleanup.
 	#collect(): readonly HTMLElement[] {
-		const listbox = this.#listbox?.listbox
-		return listbox
-			? Array.from(listbox.querySelectorAll('[role="option"]')).filter(isBrowserElement)
-			: []
+		return Array.from(this.#anatomy.listbox.querySelectorAll('[role="option"]')).filter(
+			isBrowserElement,
+		)
 	}
 
 	// An option is blocked by its own `hidden` attribute or a hidden ancestor inside the listbox, whoever wrote it.
 	#blocked(option: HTMLElement): boolean {
-		const listbox = this.#listbox?.listbox
-		return option.hasAttribute('hidden') || (listbox ? hasHiddenAncestor(option, listbox) : false)
+		return option.hasAttribute('hidden') || hasHiddenAncestor(option, this.#anatomy.listbox)
+	}
+
+	// Reports whether a candidate shows, a pinned row included, which the listbox's count leaves out.
+	#offered(): boolean {
+		return this.#collect().some(
+			(option) => option.getAttribute('aria-disabled') !== 'true' && !this.#blocked(option),
+		)
 	}
 
 	#owns(option: HTMLElement): boolean {
@@ -588,8 +598,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	// held option another state blocks is first exposed; an attribute record skips that step, because
 	// the blank filter's own writes would deliver another record.
 	#conceal(expose: boolean): void {
-		const listbox = this.#listbox
-		if (this.destroyed || !listbox) return
+		if (this.destroyed) return
 		this.#reconcile()
 		const held = new Set(Array.from(this.#control.selectedOptions, ({ value }) => value))
 		const options = this.#collect()
@@ -609,8 +618,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		)
 		// These writes are this engine's own; drain them so only a later write reads as an author's.
 		this.#authors?.takeRecords()
-		if ((exposed || released.length > 0 || hidden.length > 0) && listbox.expanded)
-			listbox.filter(this.input.value)
+		if ((exposed || released.length > 0 || hidden.length > 0) && this.#listbox?.expanded)
+			this.#listbox.filter(this.input.value)
 	}
 
 	#keyboard(event: KeyboardEvent): void {
@@ -623,7 +632,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			event.altKey
 		)
 			return
-		if (event.key === 'Enter' && !this.#listbox?.active) {
+		// The listbox commits no active option while the host is busy, so the typed text enters.
+		const pending = this.#element.getAttribute('aria-busy') === 'true'
+		if (event.key === 'Enter' && (pending || !this.#listbox?.active)) {
 			event.preventDefault()
 			event.stopImmediatePropagation()
 			this.add(this.input.value)

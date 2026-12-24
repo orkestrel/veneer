@@ -94,7 +94,10 @@ describe('src browser entry', () => {
 			clean: 'clean.vn.form',
 			render: 'render.vn.form',
 		})
-		expect(entry.VENEER_TAGGER_EVENTS).toEqual({ change: 'change.vn.tagger' })
+		expect(entry.VENEER_TAGGER_EVENTS).toEqual({
+			change: 'change.vn.tagger',
+			state: 'state.vn.tagger',
+		})
 		expect(entry.VENEER_TABLE_EVENTS).toEqual({
 			sort: 'sort.vn.table',
 			render: 'render.vn.table',
@@ -229,6 +232,12 @@ describe('src browser entry', () => {
 				'VeneerFullscreen',
 				'createVeneerFullscreen',
 				'createVeneerFullscreenPlugin',
+				'VENEER_MODE_CHOICES',
+				'VENEER_MODE_DEFAULTS',
+				'VENEER_MODE_EVENTS',
+				'VeneerMode',
+				'createVeneerMode',
+				'createVeneerModePlugin',
 				'VENEER_DRAG_DEFAULTS',
 				'VENEER_DRAG_EVENTS',
 				'VENEER_DRAG_SCROLL',

@@ -90,6 +90,63 @@
 			>
 		</figcaption>
 	</figure>
+	<figure class="card mb-0" aria-labelledby="color-modes-choice-title">
+		<div class="card-body">
+			<div
+				id="color-modes-choice"
+				class="bg-body text-body border rounded p-3 vstack gap-3"
+				role="group"
+				aria-labelledby="color-modes-choice-title"
+				data-vn-mode="system"
+			>
+				<div class="d-flex flex-wrap align-items-center gap-3">
+					<div class="btn-group btn-group-sm" role="group" aria-label="Specimen color mode">
+						<button
+							type="button"
+							class="btn btn-outline-secondary"
+							value="light"
+							aria-pressed="false"
+						>
+							Use light
+						</button>
+						<button
+							type="button"
+							class="btn btn-outline-secondary"
+							value="dark"
+							aria-pressed="false"
+						>
+							Use dark
+						</button>
+						<button
+							type="button"
+							class="btn btn-outline-secondary active"
+							value="system"
+							aria-pressed="true"
+						>
+							Use system
+						</button>
+					</div>
+					<output class="small text-body-secondary" aria-label="Specimen color mode status"
+						>Not resolved on this page</output
+					>
+				</div>
+				<div class="d-flex flex-wrap align-items-center gap-2">
+					<button type="button" class="btn btn-primary">Book the slot</button>
+					<span class="badge text-bg-secondary">Queued</span>
+				</div>
+			</div>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="color-modes-choice-title" class="d-block fw-semibold">Chosen mode</span>
+			<code class="text-body-secondary">createVeneerMode data-vn-mode change.vn.mode</code>
+			<span class="d-block text-body-secondary mt-1"
+				>Each button calls <code>choose</code> with its value. The engine writes
+				<code>data-bs-theme</code> on this frame alone and reports the change. The choice
+				<code>system</code> follows the color scheme the device prefers. The engine stores nothing,
+				so an application that remembers a choice keeps it and passes it back.</span
+			>
+		</figcaption>
+	</figure>
 	<figure class="card mb-0" aria-labelledby="color-modes-packs-title">
 		<div class="card-body vstack gap-3">
 			<div class="row row-cols-1 row-cols-sm-2 row-cols-xxl-4 g-3">

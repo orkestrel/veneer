@@ -1,5 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
+import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import partial from '../../../../src/styles/components/_paint.scss?inline'
 import pack from '../../../fixtures/styles/paint.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
@@ -7,6 +8,7 @@ import {
 	adoptSheet,
 	driveHold,
 	matchesColor,
+	readContrast,
 	readStyle,
 	readToken,
 	releaseMedia,
@@ -72,6 +74,47 @@ const NAVBARS = [
 			`${open}<ul class="navbar-nav"><li class="nav-item"><a class="nav-link" href="#harbor">Harbor</a></li></ul><span class="navbar-text">Docked</span></nav>`,
 	)
 	.join('')
+// The neutral button's ink and fill at rest, its ink and fill under the pointer, in focus, and
+// pressed, its edge, and its ring. The default pack's values are Bootstrap's own body, secondary,
+// border, and primary ring colors; the One Half values are its palette's.
+const NEUTRALS = [
+	{
+		name: 'the default pack in light',
+		pack: 'default',
+		mode: 'light',
+		rest: ['#212529', '#fff'],
+		reached: ['#000', '#e9ecef'],
+		edge: '#dee2e6',
+		ring: 'rgba(49, 132, 253, 0.5) 0px 0px 0px 4px',
+	},
+	{
+		name: 'the default pack in dark',
+		pack: 'default',
+		mode: 'dark',
+		rest: ['#dee2e6', '#212529'],
+		reached: ['#fff', '#343a40'],
+		edge: '#495057',
+		ring: 'rgba(49, 132, 253, 0.5) 0px 0px 0px 4px',
+	},
+	{
+		name: 'One Half in light',
+		pack: 'one-half',
+		mode: 'light',
+		rest: ['#383a42', '#fafafa'],
+		reached: ['#383a42', '#e5e5e5'],
+		edge: '#d4d4d4',
+		ring: 'rgb(1, 119, 169) 0px 0px 0px 2px',
+	},
+	{
+		name: 'One Half in dark',
+		pack: 'one-half',
+		mode: 'dark',
+		rest: ['#dcdfe4', '#282c34'],
+		reached: ['#dcdfe4', '#373c45'],
+		edge: '#474e5d',
+		ring: 'rgb(97, 175, 239) 0px 0px 0px 2px',
+	},
+] as const
 // The controls whose focus ring Bootstrap draws and the paint partial re-expresses, in Tab order.
 const NAMES = ['Berth', 'Pier', 'Ready', 'Dock', 'Next', 'Shipping', 'Close', 'Send', 'Menu']
 const STATES =
@@ -99,6 +142,7 @@ describe('paint components', () => {
 			'.btn[aria-disabled="true"]:not(.disabled, :disabled), .btn[aria-busy="true"]:not(.disabled, :disabled)',
 			'.btn',
 			...THEME_KEYS.flatMap((key) => [`.btn-${key}`, `.btn-outline-${key}`, `.table-${key}`]),
+			'.btn-body',
 			'.btn-link',
 			'.dropdown-menu',
 			'.dropdown-menu:not(.dropdown-menu-dark)',
@@ -365,6 +409,153 @@ describe('paint components', () => {
 			variants.length,
 		)
 	})
+
+	it.each(NEUTRALS)(
+		"paints btn-body in the body's ink and fill at rest, in the emphasis ink on the secondary surface under the pointer, in keyboard focus, and pressed, behind a form control's edge, inside the ring of btn-primary, and in the box of btn-outline-secondary in every state, in $name",
+		async ({ pack: theme, mode, rest, reached, edge, ring }) => {
+			teardown.add(() => releaseMedia())
+			teardown.add(() => releasePointer())
+			await stageMedia({ motion: false })
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = render(
+				`<div data-vn-theme="${theme}" data-bs-theme="${mode}" class="p-5"><input class="form-control" aria-label="Berth">${[
+					'btn-body',
+					'btn-outline-secondary',
+					'btn-primary',
+				]
+					.map(
+						(variant) =>
+							`<p><span tabindex="0">Dock</span><button type="button" class="btn ${variant}">Edit berth</button></p>`,
+					)
+					.join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const rows = []
+			for (const row of fixture.querySelectorAll('p')) {
+				const before = requireValue(row.querySelector<HTMLElement>('span'))
+				const button = requireValue(row.querySelector<HTMLButtonElement>('button'))
+				const readings = []
+				await releasePointer()
+				await waitForAnimations(button)
+				readings.push({
+					paint: readPaintStates(button),
+					box: button.getBoundingClientRect(),
+					ratio: readContrast(button),
+				})
+				await userEvent.hover(button)
+				await waitForAnimations(button)
+				expect(button.matches(':hover')).toBe(true)
+				readings.push({
+					paint: readPaintStates(button),
+					box: button.getBoundingClientRect(),
+					ratio: readContrast(button),
+				})
+				await releasePointer()
+				before.focus()
+				await userEvent.tab()
+				await waitForAnimations(button)
+				expect(button.matches(':focus-visible')).toBe(true)
+				readings.push({
+					paint: readPaintStates(button),
+					box: button.getBoundingClientRect(),
+					ratio: readContrast(button),
+				})
+				before.focus()
+				await driveHold(() => button, 'Edit berth')
+				await waitForAnimations(button)
+				expect(button.matches(':active')).toBe(true)
+				readings.push({
+					paint: readPaintStates(button),
+					box: button.getBoundingClientRect(),
+					ratio: readContrast(button),
+				})
+				await releasePointer()
+				before.focus()
+				rows.push(readings)
+			}
+			const [neutral, outline, primary] = rows.map((readings) => requireValue(readings))
+			const states = [rest, reached, reached, reached]
+			expect(requireValue(neutral)).toHaveLength(states.length)
+			expect(
+				requireValue(neutral).map(({ paint }, index) =>
+					[...requireValue(states[index]), edge].map((color, at) =>
+						matchesColor(requireValue(paint[at]), color),
+					),
+				),
+			).toEqual(states.map(() => [true, true, true]))
+			// The edge is the one a form control draws, live beside the button.
+			const field = requireValue(fixture.querySelector('input'))
+			expect(neutral?.map(({ paint }) => paint[2])).toEqual(
+				states.map(() => readStyle(field, 'border-color')),
+			)
+			// The focus ring is the primary button's, and no other state draws one.
+			expect(neutral?.map(({ paint }) => paint[3])).toEqual(primary?.map(({ paint }) => paint[3]))
+			expect(neutral?.[2]?.paint[3]).toBe(ring)
+			expect(neutral?.[0]?.paint[3]).not.toBe(ring)
+			for (const { ratio } of requireValue(neutral)) expect(ratio).toBeGreaterThanOrEqual(4.5)
+			expect(neutral?.map(({ box }) => [box.width, box.height])).toEqual(
+				outline?.map(({ box }) => [box.width, box.height]),
+			)
+			// Control: the outline button paints another ink and no fill at rest.
+			expect(outline?.[0]?.paint.slice(0, 2)).not.toEqual(neutral?.[0]?.paint.slice(0, 2))
+			console.info(
+				`btn-body in ${theme} ${mode}`,
+				neutral?.map(({ paint, ratio }) => `${paint.join(' | ')} ${ratio.toFixed(2)}`).join('; '),
+			)
+		},
+	)
+
+	it.each(NEUTRALS)(
+		"keeps a disabled, aria-disabled, and pending btn-body on its rest paint at Bootstrap's disabled opacity, and gives its sizes, icon child, and group the box of btn-outline-secondary, in $name",
+		({ pack: theme, mode, rest, edge }) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const icon = '<svg width="1em" height="1em" aria-hidden="true"></svg>'
+			const fixture = render(
+				`<div data-vn-theme="${theme}" data-bs-theme="${mode}">${[
+					'btn-body',
+					'btn-outline-secondary',
+				]
+					.map(
+						(variant) =>
+							`<p><button type="button" class="btn ${variant}" disabled>Off</button><button type="button" class="btn ${variant}" aria-disabled="true">Held</button><button type="button" class="btn ${variant}" aria-busy="true">Wait</button><button type="button" class="btn btn-sm ${variant}">Small</button><button type="button" class="btn btn-lg ${variant}">Large</button><button type="button" class="btn ${variant} d-inline-flex align-items-center gap-2">${icon}Icon</button><span class="btn-group"><button type="button" class="btn ${variant}">North</button><button type="button" class="btn ${variant}">South</button></span></p>`,
+					)
+					.join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const [neutral, outline] = Array.from(fixture.querySelectorAll('p'), (row) =>
+				Array.from(row.querySelectorAll('button'), (button) => ({
+					paint: readPaintStates(button),
+					opacity: readStyle(button, 'opacity'),
+					shape: [
+						button.getBoundingClientRect().width,
+						button.getBoundingClientRect().height,
+						...['border-radius', 'border-width', 'margin', 'padding', 'font-size'].map((property) =>
+							readStyle(button, property),
+						),
+					],
+				})),
+			)
+			expect(requireValue(neutral)).toHaveLength(8)
+			// Every button here wears the rest paint; the first three are disabled and dim as Bootstrap dims.
+			expect(
+				neutral?.map(({ paint }) =>
+					[...rest, edge].map((color, index) => matchesColor(requireValue(paint[index]), color)),
+				),
+			).toEqual(neutral?.map(() => [true, true, true]))
+			expect(neutral?.map(({ opacity }) => opacity)).toEqual(
+				['0.65', '0.65', '0.65'].concat(Array.from({ length: 5 }, () => '1')),
+			)
+			expect(neutral?.map(({ opacity, shape }) => [opacity, shape])).toEqual(
+				outline?.map(({ opacity, shape }) => [opacity, shape]),
+			)
+		},
+	)
 
 	it('paints focus, checked, indeterminate, and range states from tokens and keeps validation paint, beside the partial with its guard removed', async () => {
 		const unguarded = styles.replaceAll(GUARD, '')
