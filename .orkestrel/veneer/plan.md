@@ -1,6 +1,6 @@
 # Veneer campaign
 
-This file holds the live plan for `@orkestrel/veneer`: the goal, the state, the open decisions, the deferred triggers, and the open chunks of the sequence. `.orkestrel/veneer/README.md` holds the folder map, the read order, and the id law.
+This file holds the live plan for `@orkestrel/veneer`: the goal, the state, the open decisions, the deferrals, the deferred triggers, and the open chunks of the sequence. `.orkestrel/veneer/README.md` holds the folder map, the read order, and the id law.
 
 ## Goal
 
@@ -20,7 +20,9 @@ The campaign changes these repositories:
 | `@orkestrel/workspace` | https://github.com/orkestrel/workspace |
 | `@orkestrel/capture` | https://github.com/orkestrel/capture |
 
-The visual round closes when S16's whole-matrix capture and re-verdict finish and a `verifier` run of the tree-wide gates passes on the tree they judged. S20's publication closes the campaign.
+**Realigned on 2026-12-24 (the user; § State, Rulings of 2026-12-24).** The goal is completion as `.orkestrel/veneer/designs/completion.md` § What completion means states it: each part brokerage, terrain, and lloyds would take is proved in Veneer's own reference at a phone's width, in light and dark, on Chromium; the browser's black outline shows nowhere; and the package is published with every claim it makes proved. The showcase stops growing and stays the reference that proves the parts. The six stopped pages (Mail, Board, Documents, Dispatch, Launch, and Accounts with Records) keep their page tests and take no further unit.
+
+**Exit criterion.** Every row of § Claims and release bar holds on the release commit, S26 closes on one closure check, and S20 publishes. The process is the perfection cycle of scaffold `.agents/skills/orkestrel-harden/SKILL.md` § Run the perfection cycle, by the user's ruling of 2026-12-24; § Sequence maps each chunk to its cycle step.
 
 These scaffold skills govern each kind of unit the campaign dispatches:
 
@@ -32,7 +34,9 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 | An independent review round | `orkestrel-falsify` |
 | Every lane and every long command | `orkestrel-dispatch` and `orkestrel-parallel` |
 | A map before a reading lane | `orkestrel-scout` |
-| Engine and styles work at the S9 to S13 sittings | `orkestrel-harden` |
+| Every chunk from S21 to S26: the audit, the contracts, the slices, the sweeps, and the settle | `orkestrel-harden`, § Run the perfection cycle |
+| A sequential state machine or a multi-axis rule: its matrix under `tests/fixtures/matrices/` | `orkestrel-matrix` |
+| A multi-actor asynchronous protocol: its model under `tests/fixtures/tla/` | `orkestrel-tla` |
 | Composition in the showcase | `enterprise-bootstrap`, with Veneer's `skills/enterprise-veneer/` |
 | The campaign's close | `orkestrel-debrief` |
 
@@ -93,7 +97,27 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - a Veneer ticket waits behind other sessions for longer than its own cap.
 
   Record each unmeasured wall at its first run, and re-derive the estimates after it.
-- **Adoption of scaffold 0.0.145 (2026-11-22, `4a02290`).** Every `@orkestrel` range sits at that day's registry latest, with the two hand-held `optimizeDeps` rows kept for scaffold ROADMAP 185. `vitest` and `@vitest/browser-playwright` stay at `^5.1.0` until their raise to `^5.1.1`, which `scaffold repair` asks for, lands as its own change. The gates passed on the adopted tree, `test:app` 1,312 of 1,312.
+- **Adoption of scaffold 0.0.176 (2026-12-24, `3f30dc2`, `5e3eb22`, `d36c50c`, `3bb7344`).** The release visit of scaffold `.agents/skills/orkestrel-publish/references/wave.md` re-pinned every `@orkestrel` and tool range to that day's registry `latest` tag, ran `scaffold overwrite`, and read `scaffold audit` at exit 0. It supersedes the adoption of 0.0.145 (`4a02290`) and its hold of `vitest` at `^5.1.0`.
+  - The overwrite removed the two hand-held `optimizeDeps` rows. One cold reading on that tree, `src:core` with `src:browser` on 2026-12-24, collected every suite with no failure at import (2,272 passed, 1 failed on a rounding tolerance), so the hold stays removed; scaffold ROADMAP 185 owns the item, and its close is the scaffold session's.
+  - `format:check`, `check`, and `build` passed on `3bb7344`. `lint:check` failed with 1,457 findings in 110 test files, each from a test-policy rule scaffold added after 0.0.145 (`policy/no-branched-case`, `vitest/require-top-level-describe`, `policy/no-malformed-title`, `vitest/prefer-lowercase-title`, `vitest/require-hook`). S21 repairs them in the tests, with no suppression, no removed case, and no weakened assertion.
+  - The session's host first refused the pinned Chromium download, so the readings of 2026-12-24 before S21's gate ran on a later Chromium build than `playwright` pins. Name those readings local proof on a substitute browser (V7), and read every gate S21 cites on the pinned build.
+- **Rulings of 2026-12-24 (the user).**
+  - "Pick up where veneer was left off, update it to use the latest scaffold, overwrite accordingly."
+  - "You need to read from the scaffold package repo the AGENTS.md as well as the agents, skills, and rules, we follow and use all of those strictly, they are very important especially for naming and wording."
+  - "Sounds good, in the meantime, reassess and realign the plans and goals while following our tenets."
+  - "Find the most efficient way to go through everything to completion and use the perfection cycle to help you from orkestrel-harden, it doesn't have to be perfect but the process to use is best in general. Also implement orkestrel-tla and orkestrel-matrix to help finding gaps and issues deterministically."
+  - The Orchestrator reads the fourth as the user's word to proceed on `designs/completion.md`, which lifts the hold of 2026-11-25, as the explicit request the `orkestrel-tla` skill requires for the `tla` development dependency, and as the bar "settled, not perfect": every non-blocking finding defers. Confirm that reading with the user in the report that carries this re-baseline, and stop S23 if the user corrects it.
+- **Reassessment of 2026-12-24 (the Orchestrator).** Each row is a premise read against that day's evidence:
+  - § Goal named the Harborline pages as consumers. The user's rulings of 2026-11-25 stopped six of them, so S15's `mail`, `board`, `documents`, `dispatch`, `launch`, and `accounts` units are obsolete, and § Goal is realigned.
+  - S14's capture and S16's capture read the same reference twice, and every `src/` change between them stales every frame (V3). § Sequence keeps one whole capture, at S26, and S22 runs S14's proofs that need no frame.
+  - Each S12 and S13 row is ruled and built. A row that closes on a frame's criterion reads that frame at S26; a frame that fails its criterion opens one fix unit under § Stops.
+  - The spend ceiling of 2026-11-22 covers neither `designs/completion.md` nor the cycle. S22's ruling sets the ceiling and the stop line from that day's measured walls on the session's host.
+  - The lane protocol of 2026-11-23 governs a host that brokerage shares. On a host no peer session shares, the lane bound of W5 alone governs; on the shared host the protocol stands.
+  - Gap 48, gap 83, and gap 88 name mechanisms that the adopted `guides/test.md`, `guides/capture.md`, and `guides/form.md` do not state, so each stays open under its trigger.
+  - Scaffold `.claude/rules/campaign.md` § Deferrals requires a `## Deferrals` table that `deferral.ts --check` passes; this file had none. § Deferrals holds each deferred claim and capability, and § Deferred triggers keeps the standing procedures. Tenet D2 names the triggers alone, so scaffold's rule governs under W1.
+  - The ledger of scaffold `.claude/rules/campaign.md` § Layout carries a duration cell; Veneer's rows carry none. Rows dated from 2026-12-24 state the unit's duration in the Unit cell, and earlier rows stay as written.
+  - W6 directs work on `main`. A session whose harness confines its pushes to a session branch commits there, and the user merges that branch to `main`; the branch name lives in git, never in this folder.
+  - Case titles change under S21. `guides/veneer.md`, `tenets.md`, `gaps.md`, and this file cite titles, so S21's last unit retargets every cited title under the `prose` rule and the `gap` rule's search.
 - **Pause and resume (2026-11-22, the user).** The pause ruling: "once you are done with that and settled, pause there, other sessions are running that have priority." The resume, relayed the same day by the taverna Orchestrator: "Once agent is done, let's pause work on learn since we're at a good stopping point since we finished item 3, I don't want it to keep going right now. I want us to work on brokerage mainly and veneer." Veneer resumes in the order of the Next line. Until the taverna Orchestrator reports that the agent session's scoring chain has released the host lane, Veneer queues no heavy ticket, and does only light work: merges, source edits, and owned-file checks. Brokerage builds on guide § Browser entry, § Listbox, and § Autocomplete field, so a Veneer change that alters those contracts is reported to the brokerage Orchestrator first.
 - **Brokerage priority (2026-11-22, the user, relayed by the brokerage Orchestrator).** "I want brokerage to be prioritized, veneer needs to work around that accordingly. I need you to also reassess the time estimates and provide more accurate ones and also try to parallelize your work as much as possible and do as much as you can without sacrificing on quality but still being reasonable. I want veneer to do the same but to organize itself to prioritize the brokerage session as much as possible and defer the heavy stuff that it can until brokerage allows for it." The lane protocol agreed with the brokerage Orchestrator replaces the taverna relay:
   - Queue no heavy ticket while a brokerage heavy ticket waits.
@@ -137,11 +161,13 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - Direction (2026-11-25, the user, relayed by the brokerage Orchestrator): "I really want veneer to be built to serve brokerage, as well as applications like lloyds and terrain ... I don't want veneer to implement anything more yet but I want it to know and learn about them and this that I want, and I want it to plan for it". `.orkestrel/veneer/research/applications.md` holds what was learned, and `.orkestrel/veneer/designs/completion.md` the plan, with the user's rulings of 2026-11-25 on browsers, the focus ring, the theme, Vue, the showcase pages, and the release. § Sequence is unchanged until the user says to proceed. Its records hold everything a later session needs: the plan, the inventory, the rulings, and each gap's and idea's closer.
 - Hold, with one exception (2026-11-25, the user): "Fix the border now and hold the rest until until I say so. Be open for communication in case brokerage needs information from you but don't start the plan without my go ahead. In the meantime make sure to properly save the plan." The exception is `designs/completion.md` § The ring, as the unit `ring`. Answer brokerage by reading only.
 - Done on 2026-11-25: `ring` landed (`cf06c8e9`). The browser's black outline is gone in both packs, and One Half draws its 2-pixel blue ring. The user ruled "We don't need full runs, if you run the relevant tests, keep them focused and scoped to what we need", so it ran only the cases it touches, each as a light ticket, and no gate; the journey case `Mail composes with one focus ring and cancels` is written and not run, and neither is `test:distribution`. Its review failed seven claims, each repaired; one closure check closed four and left three, repaired after it. The user then asked for the unit to wind down, so the check of those last three was cancelled, and no agent but their writer has read them.
-- Next: hold for the user's word on `designs/completion.md`. On it, the `planner` re-baselines this plan to it before any other unit. When the user resumes Veneer without it, the next action is S14's closing pass. It runs `capture registry` and `capture frames reference` and recaptures the shell's Go to, then reads `capture stale`, preflight, and the verifier gates. Its frames carry the palette's and Go to's check against the `palette-style` ruling, and the `command-palette` row closes when they meet it. Then S15 onward. Send brokerage the lane list before the first heavy ticket.
+- In flight on 2026-12-24: S21's unit `lint`, as file-disjoint writer lanes under W5's bound of three, each proving a file by its single-file lint and test run before and after its edits.
+- Next: close S21. Finish `lint` over the 110 test files, install the pinned Chromium build, retarget the cited case titles, have `verifier` read `format:check`, `lint:check`, `check`, `build`, `test`, and `scaffold audit` one time, rebuild the showcase (R6), and push. Then open S22 with its instruments and its one deep round, whose ruling the `planner` signs before any S23 unit.
 
 ## Open decisions
 
-- The user's word to proceed on `.orkestrel/veneer/designs/completion.md`, beyond its § The ring. Its decisions are ruled.
+- The user's confirmation that the fourth ruling of 2026-12-24 (§ State) is the word to proceed on `.orkestrel/veneer/designs/completion.md`. S21 and S22 stand under either answer. Start S23 unless the user corrects the reading.
+- The `planner`'s ruling of this re-baseline at S22: the chunk order, the one capture, the claim rows of `designs/completion.md` § Claims that change, the gap closing rule it proposes, and the spend ceiling.
 
 ## Claims and release bar
 
@@ -207,39 +233,142 @@ Scaffold `.agents/orchestration.md` § Depth, breadth, and machinery and § Size
 | Scope | Keep the scope reservation and candidates C13 to C18 out. | The user's authorization. The reopen trigger in `ideas.md` § uiCookies candidate parts. |
 | Spend | § State holds the ceiling and the stop line (the re-baseline of 2026-11-22). | A report under that stop line, with a cut, a deferral, or an extension. |
 
+## Deferrals
+
+Scaffold `.claude/rules/campaign.md` § Deferrals owns this table, and `deferral.ts --check` validates it. A row holds a deferred claim or capability; § Deferred triggers holds the standing procedures. The six stopped pages and the browsers outside Chromium rest on the user's rulings of 2026-11-25 (`designs/completion.md` § The user's rulings) and take no row. A row cited as "deferral Q1" keeps its id for life.
+
+| Id | Subject | Opened | Trigger | Reviewed | Disposition | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| Q1 | A writer for each of `tests/fixtures/bootstrap/oracle.json`, `engine.json`, `pass.json`, `samples.json`, and `maps.json` | 2026-11-22 | the `bootstrap` pin in `package.json` moves off `5.3.8` | 2026-12-24 | HOLD (count=1) | `package.json` pins `bootstrap` at `5.3.8`; commit `19fdc5b` names the last writer set; the `pin` rule keeps the regeneration list; the writers are the opening unit of that pin change |
+| Q2 | Nested selector resolution in `scanSheetRules` of `tests/setupStyles.ts` | 2026-11-22 | a unit adds a nested rule to a sheet under `src/styles` or `src/bootstrap` | 2026-12-24 | HOLD (count=1) | `scanSheetRules` omits nested rules; the Orchestrator writes this row into the brief of the unit that adds the first nested rule |
+| Q3 | Gap 15: the API for tighter display-heading tracking | 2026-11-22 | a kept consumer's unit reports a measured need for tighter display-heading tracking | 2026-12-24 | HOLD (count=1) | `gaps.md` names no consumer that reports the need; the `planner` settles the API on rendered evidence |
+| Q4 | Gap 48: the held fullscreen capture state of the `fullscreen` section | 2026-11-22 | `@orkestrel/test@0.0.68` published | 2026-12-24 | HOLD (count=1) | the adopted `guides/test.md` at 0.0.67 names no fullscreen-aware frame; when S26's capture starts without it, the guide names the state unverified (V7) |
+| Q5 | Gap 83: a scoped journey result apart from the stamp | 2026-11-22 | `@orkestrel/capture@0.0.33` published | 2026-12-24 | HOLD (count=1) | the adopted `guides/capture.md` at 0.0.32 states no such result; the row holds no chunk (W10) |
+| Q6 | Gap 88: live presentation reads in the form binding | 2026-11-23 | `@orkestrel/form@0.0.28` published | 2026-12-24 | HOLD (count=1) | the adopted `guides/form.md` at 0.0.27 does not state when `presentations` is read; Veneer's both-order proofs guard the live read; the row holds no chunk (W10) |
+| Q7 | Gap 84: `.avatar` size classes | 2026-11-22 | Sign in or an adopting application measures an avatar size that no font-size class gives | 2026-12-24 | HOLD (count=1) | `designs/completion.md` § What changes in the present plan retargets the trigger from the stopped pages; with no such measure at S26, the gap closes under D4 |
+| Q8 | The scope reservation: dual range, date and time picker grids, ratings, CSV export, the data-grid keyboard model, view transitions, computed outputs, and virtualization | 2026-11-22 | the user authorizes a scope expansion that names the item | 2026-12-24 | HOLD (count=1) | § Claims and release bar excludes each item; § Deferred triggers holds the contract each item needs and the owner of each step |
+| Q9 | Candidates C13 to C18 as baseline engines | 2026-11-11 | the reopen trigger of `ideas.md` § uiCookies candidate parts holds for the proposed candidate | 2026-12-24 | HOLD (count=1) | the uiCookies review of 2026-11-11 (`e5eee43`) declined each; `designs/completion.md` keeps them out |
+| Q10 | The device and headed readings of § S17, with gap 2 and gap 38 | 2026-11-22 | the user supplies a dated reading | 2026-12-24 | HOLD (count=1) | the user takes them; without a reading the guide names each unverified (V7) and S26's `checker` pass closes the claim |
+| Q11 | A Vue face and its composables | 2026-11-25 | S20 publishes and the user opens the Vue work | 2026-12-24 | HOLD (count=1) | the user's ruling of 2026-11-25: "I'm looking to add Vue stuff after we finish with veneer"; `designs/completion.md` § After completion holds the ground |
+
 ## Deferred triggers
 
-Each trigger names its owner: the party that watches for the trigger and acts on it. `Orchestrator` is the Veneer session's Orchestrator, and after acceptance it is the session that next works on `@orkestrel/veneer`.
+Each trigger names its owner: the party that watches for the trigger and acts on it. `Orchestrator` is the Veneer session's Orchestrator, and after acceptance it is the session that next works on `@orkestrel/veneer`. A deferred claim or capability is a row of § Deferrals, never a line here.
 
-- Before the Bootstrap pin moves, add and prove a writer for each of `tests/fixtures/bootstrap/oracle.json`, `engine.json`, `pass.json`, `samples.json`, and `maps.json`, as the opening unit of that pin change, and build no writer before then (the Record writers ruling, § State). None exists; commit `19fdc5b` names the last writer set. The `pin` rule keeps the regeneration list. Owner: the Orchestrator, as the opening unit of the pin change.
-- When a sheet first needs nested selector resolution, add and prove it in that change; `scanSheetRules` in `tests/setupStyles.ts` omits nested rules. Owner: the unit that adds the nested rule; the Orchestrator writes this trigger into that unit's brief.
 - When you upgrade `vite-plugin-singlefile`, revalidate its `micromatch` override; the root `README.md` holds the fact. Owner: the Orchestrator, in the change that raises the range.
 - When scaffold's showcase policy ships a replacement for the `micromatch` override and Veneer adopts it, remove the override. Owner: the Orchestrator, at the adoption visit of that scaffold release.
 - When scaffold releases, re-pin, run `scaffold repair`, and adopt. Owner: the Orchestrator.
 - When a `test:app` gate runs a named distributed file whole after an edit and that file sets the wall, reopen idea 356. Owner: the Orchestrator reads the gate receipt; the `planner` rules the reopened idea.
-- When a scaffold release plans `@orkestrel/indexeddb` and `@orkestrel/markdown` in the root `optimizeDeps`, drop Veneer's named hold of those rows in `vite.config.ts` and re-run `scaffold audit` to zero drift (scaffold ROADMAP 185; reported to the scaffold session on 2026-11-16). Owner: the Orchestrator, at the adoption visit of that scaffold release; the scaffold session owns ROADMAP 185.
+- When a cold `src:browser` or `app:browser` run fails a suite at import with a dependency optimized mid-collection, report the log to the scaffold session under scaffold ROADMAP 185 and add no row to `vite.config.ts` by hand (§ State, Adoption of scaffold 0.0.176). Owner: the Orchestrator reads the gate log; the scaffold session owns ROADMAP 185.
 - When `scaffold repair` raises a development tool range, take it as its own change, with the tree-wide format, lint, and conformance gates: the toolchain follows the latest stable releases, with every neighbor compatible (user ruling of 2026-10-28). Owner: the Orchestrator.
 - When an `@orkestrel` release supplies the mechanism a gap names, re-pin, adopt it, and close the gap (the `upstream` rule). Owner: the Orchestrator re-pins; the unit that owns the gap's consumer adopts.
-- When a consumer needs tighter display-heading tracking, settle gap 15's API on rendered evidence. Owner: the unit whose consumer needs it reports the need; the `planner` settles the API.
-- When `@orkestrel/test` publishes the fullscreen-aware frame of gap 48, re-pin, add the held fullscreen state to the `fullscreen` section, capture the section, check the frame with no second sitting, and close gap 48. When that release has not published before S16's capture starts, run S16 without the state and name it unverified in the guide (V7). Owner: the `@orkestrel/test` session builds and releases, on the user's one-time code; the Orchestrator adopts, and names the state unverified at S16 when the release has not published.
-- When an S15 adopter of `.avatar` (Mail, Article, Sign in, Launch) needs a size no font-size class gives, build gap 84's size classes; when all four adopt a font-size class, close gap 84 under D4. Owner: each S15 unit that adopts `.avatar` reports its measured size; the Orchestrator closes the gap or opens the build.
-- When Board adopts gap 9 at S15, settle gap 85 first: build its size classes if Board needs more than the default empty height, or close it under D4. No page sets `--vn-drag-empty` (the standing ruling of 2026-11-17, § State). Owner: the S15 board unit; the Orchestrator closes the gap or opens the build.
-- When the user authorizes a scope expansion, define the consumer and the acceptance contract before you build any item of the scope reservation. Owner: the user authorizes; the `planner` defines the consumer and the acceptance contract. The scope reservation holds these items:
+- When deferral Q4's trigger fires, re-pin, add the held fullscreen state to the `fullscreen` section, capture the section, check the frame with no second sitting, and close gap 48. Owner: the `@orkestrel/test` session builds and releases, on the user's one-time code; the Orchestrator adopts.
+- When deferral Q7's trigger fires, build gap 84's size classes. Owner: the S24 `access` slice reports Sign in's measured size; the Orchestrator closes the gap or opens the build.
+- When deferral Q8's trigger fires, define the consumer and the acceptance contract before you build any item of the scope reservation. Owner: the user authorizes; the `planner` defines the consumer and the acceptance contract. The scope reservation holds these items:
   - dual range: a complete interval accessibility and validation contract;
   - date and time picker grids: locale and time-zone, validation, reset, and complete navigation contracts, with native inputs and `showPicker()` as the baseline;
   - ratings: named native values and keyboard semantics;
   - CSV export, the data-grid keyboard model, view transitions, and computed outputs: the consumer and the acceptance contract;
   - virtualization, including JavaScript virtual scrolling: prove rendered membership, set-size announcements, Table binding, Listbox, Drag, and find-in-page first.
-- When a task proposes candidate C13, candidate C14, candidate C15, candidate C16, candidate C17, or candidate C18 as a baseline engine, keep it declined unless the reopen trigger in `.orkestrel/veneer/ideas.md` § uiCookies candidate parts holds. Owner: the Orchestrator holds the decline; the `planner` rules a proposal that cites the reopen trigger.
 - When `pins.ts` (scaffold `.agents/skills/orkestrel-publish/scripts/pins.ts`) reports the synthetic `0.0.1` at the vendored `tests/setupPolicy.ts` row (unrelated to `@orkestrel/capture` 0.0.1), leave it; the row is not a self-pin. Owner: the Orchestrator, at each release visit.
-- When the user takes a device or headed reading that § S17 lists, record it with its date in its guide home, and settle gap 2 or gap 38 on it. Owner: the user takes the reading; the Orchestrator records it.
-- When the user resumes Veneer, send the `planner` `.orkestrel/veneer/ideas.md` § Brokerage's request of 2026-11-25 (ideas 460 to 472) for a ruling, and build none of it before that ruling. Ideas 460 and 469 also wait for the user. Owner: the Orchestrator sends the brief; the `planner` rules.
+- When deferral Q10's trigger fires, record the reading with its date in its guide home, and settle gap 2 or gap 38 on it. Owner: the user takes the reading; the Orchestrator records it.
+- When S22's deep round opens, hand it `designs/completion.md` § The request's ideas (ideas 460 to 472) with the rest of the re-baseline, and build none of those ideas before the `planner` signs that ruling. Owner: the Orchestrator sends the brief; the `planner` rules.
 
 ## Sequence
 
 Each chunk names its exit and its evidence. Close the chunks in heading order, and reach green on each before it closes. A later chunk's unit can build in a worktree while an earlier chunk is open, within tenet W5's lane bound. It merges to `main` only in a merge window, never while a capture run or a sitting reads `main`. When a chunk closes, remove it from this section; its evidence lives in the closing commit.
 
 After each merge batch that touches `app/`, build both sheets (`build:src:bootstrap`, `build:src:styles`), then run `test:app` on `main` one time. Batch only units whose reviews are closed, and bisect a red batch by unit.
+
+### The realigned sequence of 2026-12-24
+
+Chunks S21 to S26 and S20 are the open sequence. Each maps to a step of scaffold `.agents/skills/orkestrel-harden/SKILL.md` § Run the perfection cycle, and `designs/completion.md` § The stages names what lands. Hold W5's bound of three lanes, run every process-running command as scaffold `.agents/skills/orkestrel-parallel/SKILL.md` § Bound the host directs, and shape every brief by scaffold `.agents/templates/brief.md` (W2). Defer every non-blocking finding to `ideas.md` or § Deferrals; a finding blocks only at § Claims and release bar.
+
+| Chunk | Cycle step | Lands | Closes on |
+| --- | --- | --- | --- |
+| S21 | 1, Converge scaffold | The adoption of scaffold 0.0.176 with green gates | The `verifier` gates and `scaffold audit` at exit 0 |
+| S22 | 2, Audit blind | The instruments, the matrices and models, the consumer reading, one deep round, and the defect matrix | The `planner`'s signed ruling of the re-baseline and the matrix |
+| S23 | 3, Lock contracts | Every type and public name the matrix needs, in one Checkpoint A | A non-author's ratification |
+| S24 | 4, Swarm the rubric | The slices of stages 1 to 5 of `designs/completion.md` and the rubric repairs | One returned line per assigned row |
+| S25 | 5 to 7, Verify, reassess, settle | The scoped gates, the mutation probes, the repeated consumer reading, and the deep pair's ruling | `SETTLED` |
+| S26 | 8 to 10, Gates, falsify, close | The tree-wide gates, the one capture and verdict, the Evidence pass, the skill trial, one falsify round, and one closure check | `VERDICT: PASS` on the closure check |
+| S20 | none | The publication and the debrief | The served-package reading |
+
+#### S21: Converge on scaffold 0.0.176
+
+**Exit.**
+
+- Unit `lint`: clear every finding of `npm run lint:check` in `tests/**/*.test.ts` by changing the tests. Wrap top-level cases in the `describe` named for the mirrored export, open each title as scaffold `.claude/rules/tests.md` § Titles states, and make each case run one path: a row of `it.each` or `it.for` per path, a throw guard, or `skip(condition, note)` from the case context. Add no suppression, remove no case, row, or assertion, and loosen no expected value. Each writer owns a file-disjoint list and proves each file by its single-file lint and test run before and after its edits.
+- Install the pinned Chromium build with `scripts/browsers.sh` before the gate. When `steps by physical arrows, reaches both bounds with Home and End, and clears with Enter in either direction` in `tests/src/browser/VeneerResizer.test.ts` stays red on the pinned build, open one diagnosis unit; change no tolerance without a named cause.
+- Unit `titles`: retarget every case title that `guides/veneer.md`, `tenets.md`, `gaps.md`, and this file cite, from the writers' returned pairs, under the `prose` rule and the `gap` rule's search; `tests/guides.test.ts` resolves the guide's titles.
+- `verifier` reads `format:check`, `lint:check`, `check`, `build`, `test`, and `scaffold audit` one time on the pinned build. Rebuild the showcase (R6), commit by explicit paths, and push.
+
+**Evidence.** The `verifier` receipts, the per-file before and after counts in each writer's return, and the closing commit.
+
+#### S22: The instruments and the blind audit
+
+**Exit.** Run the instruments cheapest first, each as one light lane, then the one deep round.
+
+1. The case register: `discovery.ts --cases` over every project. Fix each `title` row, settle each `drift` row, and enter each `orphan`, `unasserted`, `duplicate`, and `delay` row in the defect matrix.
+2. The census: `census.ts` over the class files of `src/browser` for the `implements`, `arity`, `state`, and `compound` readings.
+3. The scan of scaffold `.agents/skills/orkestrel-matrix/SKILL.md` § Extract implicit state machines over `src/core`, `src/browser`, and `app/browser`, mapped through `orkestrel-scout`. `scout` marks each engine and each rule `matrix`, `tla`, `matrix-only`, or refused, with its signal and its `file:line`. Start from these candidates and let the scan confirm or strike each:
+   - matrices: E5's option precedence, H11's destination placement, P7's scroll rule, `gaps.md` § Closing a gap, the phases of each overlay family, the Drag session, the Listbox filter and active option, the Tagger commit refusals, and the two-press Confirm;
+   - models: the Toaster queue against its timers, the remote suggestions against abort and a late reply, Copier, Wake, and Fullscreen against a second caller, an overlay's transition against `hide` and `destroy`, and the Carousel cycle against a slide in flight.
+4. The `tree` project: add `tests/tree.test.ts` from scaffold's canonical `blueprint.tree`, let `scaffold repair` register the project and `test:tree`, and declare the matrix and TLA constants in `tests/setupServer.ts`. With the first model, declare exact `tla` `0.0.22` in `devDependencies` through one install (the user's request of 2026-12-24).
+5. The fixtures: one writer per scope authors `tests/fixtures/matrices/<scope>.md` or `tests/fixtures/tla/<scope>.tla.ts` with its planted negative controls. The Orchestrator applies each writer's rows of `tests/tree.test.ts` and `tests/setupServer.ts` serially with `patch.ts`. Each `owed <unit>` row and each model violation that a mirrored test reproduces red on real code enters the defect matrix; a trace that no test reproduces is recorded as a disproof and repairs nothing.
+6. S14's proofs that read no frame: the registry census, the accessibility proofs, and `npm run parity`.
+7. The consumer reading of scaffold `.agents/skills/orkestrel-harden/SKILL.md` § Run a real consumer: the packed build in a clean consumer through `test:distribution`, and the kept scopes' journeys at `light-390`. Name brokerage, terrain, and lloyds unread where the session reaches none of them.
+8. One deep round, both deep lanes on one brief: the baseline commit, every instrument reading, the consumer reading, this re-baseline, and `designs/completion.md`. Reconcile both reports into this file as scaffold `.agents/skills/orkestrel-harden/references/hardening.md` § Plan each sweep directs: the defect and capability matrix, the per-file rubric, the claim classes, the decision-matrix list, and the file-disjoint slices. The `planner` signs the chunk order, the one capture, the claim rows, the gap closing rule, the ideas' dispositions, and the spend ceiling.
+9. After the signature: close gap 85 under D4, land the Board paint and P6's sentence as the ruling of 2026-11-10 states, and remove S12 to S19 from this section, citing the commit that last holds them.
+
+**Evidence.** Each instrument's reading in its commit, the `test:tree` receipt with every planted control red, the reconciled matrix, and the signed ruling.
+
+#### S23: Lock the contracts
+
+**Exit.** Write every type, catalog, option, event, token name, and class name the matrix needs in the kind files, with zero implementation: the Listbox additions of stage 2, the color mode of stage 4, the paint names of stage 1, the kept gaps' contracts, and each state union a matrix promotes. Pass `npm run check` and `scaffold surface`, and stop at Checkpoint A. An agent that wrote none of the names ratifies each. Dispatch no implementation writer before the ratification.
+
+**Evidence.** The Checkpoint A reading and the ratification, in the contract commit.
+
+#### S24: Swarm the rubric
+
+**Exit.** Dispatch one closed-shape writer per open slice, briefed as `hardening.md` § Brief each slice directs, three at a time:
+
+| Slice | Lands | Stage |
+| --- | --- | --- |
+| `look` | One Half's purple role, the page token, the blue by mode, the ring around a compound field, and print | 1 |
+| `recipes` | The recipes as one reference section and one skill chapter | 1, 3, and 4 |
+| `field` | The Listbox additions | 2 |
+| `ledger` | `prices` and `files` | 3 |
+| `mode` | The color mode that resolves the system's choice and the application's | 4 |
+| `access` | Sign in and Settings | 5 |
+| `shell` | The shell's adoptions | 5 |
+| rubric slices | The open rows of S22's matrix, file-disjoint | none |
+
+Each writer audits before editing, repairs with red-then-green proof, and climbs the ladder of § Review cadence only through its `light-390` journey; it runs no capture. Close each gap as the signed gap closing rule states.
+
+**Evidence.** One returned line per assigned row: compliant with evidence, repaired with its receipt, or escalated with the failing input.
+
+#### S25: Verify, reassess, settle
+
+**Exit.** One `verifier` runs the touched projects' gates and every repair's mutation probe, then the consumer reading repeats on the integrated commit. Hand both deep lanes every finding, receipt, and reading in one brief, with § Deferrals as its Part 2 after `deferral.ts --check` passes. Return open contract rows to S23 and other open rows to S24. Stop sweeping when a reassessment closes no row, and apply the stops of § Stops.
+
+**Evidence.** The receipts and the `SETTLED` ruling.
+
+#### S26: Gates, capture, verdict, falsify, close
+
+**Exit.**
+
+- `verifier` runs the tree-wide gates one time: `format:check`, `lint:check`, `check`, `build`, `test`, `test:app`, `test:distribution`, `scaffold audit`, and `scaffold surface`.
+- One capture on that tree: `capture registry`, then `capture frames` over the reference, the shell, and the kept examples with `light-390` inspected first (V2), then `capture stale` and the preflight. Read each S12 and S13 row's frame criterion on these frames. Record the measured walls.
+- One verdict over `designs/reverdict.md`, scoped to the reference, the shell, and the kept examples, under `orkestrel-polish`; name the stopped pages unjudged.
+- The Evidence `checker` pass of § S17 and one skill trial of § S19.
+- One deep `orkestrel-falsify` round on the green commit, its fix round, and one closure check. Run no second falsification.
+
+**Evidence.** The stamped manifest, the verdict's reconciliation, the gate receipts, and the closure check.
+
+### Chunks written before 2026-12-24
+
+S12 to S19 follow as they stood on 2026-11-25. Run no unit from them. S22's ninth step removes them; until then they hold each section's ruling, each gap's closing chunk, and the texts § S17 and § S19 that S26 cites.
 
 ### Review cadence for S9 to S13
 

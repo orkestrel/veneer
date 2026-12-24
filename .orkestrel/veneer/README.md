@@ -44,7 +44,7 @@ Follow scaffold `.claude/rules/campaign.md` § Start a session, with one additio
 
 ## Ids
 
-- A chunk is `S2` to `S20`. The engine foundation round precedes S2; commit `4ce8c38` carries its closing evidence, and `ledger.md` owns its unit ids. A closed chunk leaves `plan.md` § Sequence, and its closing commit carries its evidence: S2 `39fda8e`, S3 `fce40fa`, S4 `ddf9a77`, S5 `0f159cf`, S6 `eeb6ab4`, S7 `6ebf9be`, S8 `16f48c2`, S9 `516ee9f`, S10 `be178dc`, S11 `420f66a`.
+- A chunk is `S2` to `S26`; `plan.md` § Sequence maps S21 to S26 to the steps of the perfection cycle. A deferral is `deferral Q1`, a row of `plan.md` § Deferrals. The engine foundation round precedes S2; commit `4ce8c38` carries its closing evidence, and `ledger.md` owns its unit ids. A closed chunk leaves `plan.md` § Sequence, and its closing commit carries its evidence: S2 `39fda8e`, S3 `fce40fa`, S4 `ddf9a77`, S5 `0f159cf`, S6 `eeb6ab4`, S7 `6ebf9be`, S8 `16f48c2`, S9 `516ee9f`, S10 `be178dc`, S11 `420f66a`.
 - A tenet is its letter and number: W (work), R (repository), B (Bootstrap), P (paint), E (engines), H (showcase), V (verification), D (documentation).
 - A consistency rule is its one-word name in backticks: the `upstream` rule.
 - A gap is `gap 12`; a split keeps the number with a letter: `gap 37b`.
