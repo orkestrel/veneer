@@ -4163,6 +4163,46 @@ export function readRunBoxes(root: ParentNode, name: string): readonly DOMRect[]
 }
 
 /**
+ * Lists the visible text and accessible names a root holds, without duplicates.
+ *
+ * @param root - The element or document fragment to read.
+ * @returns The text outside code elements, then the naming attributes, then the template text.
+ *
+ * @example
+ * ```ts
+ * collectVisibleCopy(document.body)
+ * ```
+ */
+export function collectVisibleCopy(root: ParentNode): readonly string[] {
+	const templates = [...root.querySelectorAll('template')].map((template) => template.content)
+	const [text = [], ...templated] = [root, ...templates].map((source) => {
+		const walker = document.createTreeWalker(source, NodeFilter.SHOW_TEXT)
+		const found: string[] = []
+		while (walker.nextNode() !== null) {
+			const node = walker.currentNode
+			const value = (node.textContent ?? '').replace(/\s+/g, ' ').trim()
+			const excluded = node.parentElement?.closest('code, pre, kbd, samp, script, style') ?? null
+			if (excluded === null && value.length > 1) found.push(value)
+		}
+		return found
+	})
+	const names = [...root.querySelectorAll('*')].flatMap((element) =>
+		[
+			'aria-label',
+			'title',
+			'placeholder',
+			'alt',
+			'aria-description',
+			'data-bs-title',
+			'data-bs-content',
+		]
+			.map((name) => element.getAttribute(name) ?? '')
+			.filter((value) => value !== ''),
+	)
+	return [...new Set([...text, ...names, ...templated.flat()])]
+}
+
+/**
  * Builds a table-cell badge's markup.
  *
  * @param fill - The badge's background.

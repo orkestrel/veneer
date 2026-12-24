@@ -342,6 +342,7 @@ import {
 	collectPlanted,
 	collectStateMarks,
 	collectTextSubjects,
+	collectVisibleCopy,
 	compareTranscripts,
 	countDialogs,
 	createCapturePortfolio,
@@ -5255,6 +5256,26 @@ describe('browser setup', () => {
 				1, 1, 0,
 			])
 			expect(collectOverlays()).toEqual([container.querySelector('.offcanvas-backdrop')])
+		})
+	})
+
+	describe('`collectVisibleCopy`', () => {
+		it('lists text, naming attributes, and template text one time each outside code', () => {
+			const container = render(
+				'<p>  Berth\n  plan  </p><p>x</p><code>Hidden token</code><p><pre><span>Hidden block</span></pre></p><button type="button" aria-label="Close panel" title="Dismiss" aria-description="Removes the panel" data-bs-title="Tip heading" data-bs-content="Tip body">Berth plan</button><input placeholder="Port name" title=""><img alt="Harbor map"><template><p>Customs hold</p></template>',
+			)
+			teardown.add(() => container.remove())
+			expect(collectVisibleCopy(container)).toStrictEqual([
+				'Berth plan',
+				'Close panel',
+				'Dismiss',
+				'Removes the panel',
+				'Tip heading',
+				'Tip body',
+				'Port name',
+				'Harbor map',
+				'Customs hold',
+			])
 		})
 	})
 

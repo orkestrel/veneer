@@ -72,7 +72,9 @@ import {
 	collectOverlays,
 	applyTheme,
 	readOutlineColors,
+	collectVisibleCopy,
 } from '../../setupBrowser.js'
+import { POLICY_BANNED_TERMS } from '../../../configs/policy.js'
 import { Showcase } from '../../../app/browser/Showcase.js'
 
 const KEPT_DESTINATIONS = [
@@ -1318,6 +1320,32 @@ describe('Showcase', () => {
 			expect(styles.isConnected).toBe(false)
 		} finally {
 			await parkPointer()
+			showcase.destroy()
+		}
+	})
+
+	it('writes no banned term in any visible text or accessible name', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			await showcase.ready
+			const copy = collectVisibleCopy(document.body)
+			expect(copy.length).toBeGreaterThan(1000)
+			expect(
+				POLICY_BANNED_TERMS.flatMap((entry) =>
+					copy
+						.filter((text) => text.search(entry.pattern) !== -1)
+						.map((text) => entry.term + ': ' + text),
+				),
+			).toStrictEqual([])
+			expect(
+				POLICY_BANNED_TERMS.flatMap((entry) =>
+					['Just now']
+						.filter((text) => text.search(entry.pattern) !== -1)
+						.map((text) => entry.term + ': ' + text),
+				),
+			).toStrictEqual(['just: Just now'])
+		} finally {
 			showcase.destroy()
 		}
 	})

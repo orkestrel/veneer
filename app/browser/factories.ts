@@ -1702,7 +1702,7 @@ export function createExample(document: Document, example: ExampleSection): HTML
 	const badge = buildElement(
 		document,
 		'span',
-		'd-inline-flex align-items-center gap-1 rounded-pill border px-2 py-1 fw-semibold',
+		'd-inline-flex align-items-center gap-1 fw-semibold text-body-secondary',
 	)
 	badge.append(
 		createIcon(document, example.scope === 'device' ? 'device-ssd' : 'clock-history'),
