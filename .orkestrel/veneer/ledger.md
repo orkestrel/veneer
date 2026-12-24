@@ -732,3 +732,7 @@ One row per dispatched unit and per user ruling on routing or scope, in date ord
 | 2026-12-24 | `matrix-e` (24 minutes): Attach, Intake, Form, and Table matrices, 102 rows; 7 cells repaired after a case read red. The Orchestrator ruled and repaired its 3 owed rows, each read red | opus on Claude Opus 5.5; Orchestrator | `8ab1e4d` |
 | 2026-12-24 | The journey readings on a clean checkout of `0b56578`: `light-390` 165 of 165 and `dark-390` 163 of 163; the browse case of every destination asserts no sideways scroll, 228 of 228 | Orchestrator | `3156929` |
 | 2026-12-24 | The field contract locked with no implementation: `tsc`, `test:guides` 28 of 28, and `scaffold surface` exit 0 | Orchestrator | `9185fcb` |
+| 2026-12-24 | `matrix-d` (31 minutes): Tree, Menu, Confirm, and Resizer matrices, 172 rows; 11 cells repaired after a case read red. The Orchestrator ruled and repaired its 1 owed row, read red | opus on Claude Opus 5.5; Orchestrator | `ce5ec6f`, `4c5153f` |
+| 2026-12-24 | `tla-d` (27 minutes): Toaster, Tip, and suggestion models with a planted control per invariant; 11 traces repaired after a case read red | opus on Claude Opus 5.5 | `ce5ec6f` |
+| 2026-12-24 | Acceptance readings of `matrix-d` and `tla-d`: tree project 50 of 50, parity group 77 of 77, `BootstrapTip.test.ts` 206 of 206, `tsc` exit 0 | Orchestrator | `ce5ec6f` |
+| 2026-12-24 | User ruling: garage, terrain, and brokerage are the reference applications and no other application is; uiCookies stays a reference | user | `.orkestrel/veneer/plan.md` § State |

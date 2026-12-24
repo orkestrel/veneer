@@ -204,7 +204,19 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - § Toast stack: a toast that leaves from under the pointer ends the pointer's hold.
   - § Command palette: an option the author hides or disables takes its recent copy with it.
   - One sentence for the two key rulings: an engine acts on no key another listener prevented, and leaves Escape to a text composition in flight.
-- Next: accept `matrix-d`, `tla-d`, and `look`; commit the shared proof files, rebuild the showcase, and push; launch `field` and `mode` (briefs written); then write the briefs for `recipes`, `ledger`, `access`, and `shell`.
+- Accepted on 2026-12-24: `matrix-d` and `tla-d` (`ce5ec6f`), with the shared proof files. Rulings on their open choices:
+  - An armed Confirm button that became disabled passes Escape untouched.
+  - A move a `change` listener nests names the final rows (`4c5153f`).
+  - The two Tip races and the Toaster's host-focus rule depart from Bootstrap 5.3.8 and stand; each owes a departure sentence at S26.
+  - Owed as one follow-up round to the `matrix-d` lane: the Dropdown key route returns on a prevented or composing key (row menu-29 flips), and Menu opens on no `contextmenu` another listener prevented.
+  - Left as readings: the announcement that a second toast clears within 12 ms, and a Tip an owner hides and shows inside the hide delay.
+- The user's direction of 2026-12-24: garage, terrain, and brokerage are the reference applications, each attached to this session read-only, and no other application is; uiCookies stays a reference through the six `research/uicookies*.md` files. Unit `refs` rewrites `research/applications.md` for the three at garage `e4066ed`, terrain `9521d87`, and brokerage `71f4bd4`.
+- The Orchestrator's reading of the three sheets on 2026-12-24, to rule on after `refs` returns:
+  - All three paint the page one step under their cards in light and in dark, so `--vn-page-bg` equal to the body in the default pack makes `bg-page` paint nothing there.
+  - Garage and brokerage each built a bordered neutral button from a bare `btn` and a border utility; Veneer holds no such button.
+  - Brokerage uses 3 of the 10 purple classes: `text-purple-emphasis`, `border-purple-subtle`, and `bg-purple-subtle`.
+- Briefs written and checked: `mode`, `recipes`, `prices`, `files`, `access`, and `shell`. Hold `recipes`, `prices`, `files`, `access`, and `shell` until the rulings that follow `refs`.
+- Next: accept `look`, `field`, and `refs`; send the `matrix-d` follow-up round and launch `mode` as lanes free; rule on the page color and the neutral button from `refs`, amend the held briefs, and launch them three at a time.
 
 ## Open decisions
 
