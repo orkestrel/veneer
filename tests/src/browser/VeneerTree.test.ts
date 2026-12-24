@@ -44,6 +44,7 @@ import {
 } from '../../setupBrowser.js'
 import {
 	clickAccessible,
+	createKeyboardEvent,
 	pressKeys,
 	readAccessibilityNode,
 	typeAccessible,
@@ -2052,6 +2053,89 @@ describe('Tree reorder', () => {
 			expect(tree.can(requireValue(archive), { before: reference })).toBe(false)
 			expect(tree.move(requireValue(archive), { before: reference })).toBe(false)
 			expect(tree.can(requireValue(reference), {})).toBe(true)
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		{ key: 'ArrowDown', altKey: false },
+		{ key: 'a', altKey: false },
+		{ key: 'ArrowDown', altKey: true },
+	])(
+		'keeps the active row and the order when another listener prevented $key with Alt $altKey',
+		({ key, altKey }) => {
+			const { root, host, rows } = renderTreeOutline()
+			const guides = requireValue(rows[0])
+			const tree = new VeneerTree(
+				host,
+				new VeneerRegistry(document).context(createVeneerTreePlugin()),
+				new VeneerRegistry(document).context(createVeneerDragPlugin()),
+			)
+			const stop = new AbortController()
+			const order = readTreeOrder(host)
+			try {
+				expect(tree.activate(guides)).toBe(true)
+				window.addEventListener('keydown', (event) => event.preventDefault(), {
+					capture: true,
+					signal: stop.signal,
+				})
+				guides.dispatchEvent(createKeyboardEvent('keydown', { key, altKey }))
+				expect(document.activeElement).toBe(guides)
+				expect(readTreeOrder(host)).toBe(order)
+			} finally {
+				stop.abort()
+				tree.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('claims a structural chord it refuses on a host marked aria-disabled', () => {
+		const { root, host, rows } = renderTreeOutline()
+		const guides = requireValue(rows[0])
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
+		)
+		const order = readTreeOrder(host)
+		const chord = createKeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true })
+		const plain = createKeyboardEvent('keydown', { key: 'ArrowDown' })
+		try {
+			host.setAttribute('aria-disabled', 'true')
+			guides.dispatchEvent(chord)
+			guides.dispatchEvent(plain)
+			expect([chord.defaultPrevented, plain.defaultPrevented]).toEqual([true, false])
+			expect(readTreeOrder(host)).toBe(order)
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it.each<{ readonly name: string; readonly call: (tree: VeneerTreeInterface) => void }>([
+		{ name: 'filters the tree', call: (tree) => tree.filter('Archive') },
+		{
+			name: 'disables the host',
+			call: ({ element }) => element.setAttribute('aria-disabled', 'true'),
+		},
+	])('moves nothing and emits no change when a move listener $name', ({ call }) => {
+		const { root, host, rows } = renderTreeOutline()
+		const [, , , reference, , archive] = rows
+		const changes = createRecorder<readonly [Event]>()
+		const tree: VeneerTreeInterface = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
+			{ on: { move: () => call(tree), change: changes.handler } },
+		)
+		const order = readTreeOrder(host)
+		try {
+			expect(tree.move(requireValue(archive), { before: reference })).toBe(false)
+			expect(readTreeOrder(host)).toBe(order)
+			expect(changes.count).toBe(0)
 		} finally {
 			tree.destroy()
 			root.remove()

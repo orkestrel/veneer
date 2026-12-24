@@ -99,7 +99,15 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		if (this.destroyed || this.#read.has(event) || !event.composedPath().includes(element)) return
 		this.#read.add(event)
 		if (event.type === 'keydown') {
-			if (!isRealmKeyboardEvent(event) || event.key !== 'Escape' || !this.armed) return
+			if (
+				!isRealmKeyboardEvent(event) ||
+				event.key !== 'Escape' ||
+				event.defaultPrevented ||
+				event.isComposing ||
+				!this.armed ||
+				isDisabled(element, true)
+			)
+				return
 			event.preventDefault()
 			event.stopImmediatePropagation()
 			this.#disarm()
@@ -121,7 +129,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		}
 		event.preventDefault()
 		event.stopImmediatePropagation()
-		if (!this.armed) this.#arm()
+		if (!this.armed && !this.destroyed) this.#arm()
 	}
 
 	/** Restores the resting label and releases listeners, hooks, and registry ownership. */
@@ -136,6 +144,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	#arm(): void {
 		const element = this.#element
 		const word = this.#options.describe?.(element) ?? 'Confirm'
+		if (this.destroyed) return
 		const hold = new VeneerHold()
 		holdWidth(element, hold)
 		hold.attributes.acquire(element, ATTRIBUTE_NAMES.veneer.confirm.armed)
@@ -153,7 +162,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		this.#hold = hold
 		const duration = this.#options.duration ?? VENEER_CONFIRM_DEFAULTS.duration
 		if (duration > 0 && Number.isFinite(duration))
-			this.#timer = setTimeout(() => this.#disarm(), duration)
+			this.#timer = setTimeout(() => this.#disarm(), Math.min(duration, 2147483647))
 		emitEngineEvent(element, VENEER_CONFIRM_EVENTS.arm, {}, false)
 		if (this.armed && element.ownerDocument.activeElement !== element)
 			element.focus({ preventScroll: true })

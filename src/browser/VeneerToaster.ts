@@ -46,6 +46,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#seen = new WeakSet<HTMLElement>()
 	#clones = new WeakSet<HTMLElement>()
 	#handoffs = new WeakSet<HTMLElement>()
+	#delays = new WeakMap<HTMLElement, number>()
 	#origin: HTMLElement | undefined
 	#hold: VeneerHoldInterface = new VeneerHold()
 	#lifetime = new AbortController()
@@ -285,6 +286,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 				'autohide' in input
 					? !automatic
 					: interactive || node.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.severity) === 'alert'
+			if (!persistent) this.#delays.set(node, delay)
 			this.#entries.set(node, {
 				toast,
 				hold,
@@ -310,14 +312,9 @@ export class VeneerToaster implements VeneerToasterInterface {
 		this.#draining = true
 		try {
 			const blocked = this.#blocked()
-			const active = Array.from(this.#entries.values()).filter((entry) => entry.active).length
-			const admissions: VeneerToasterEntry[] = []
 			for (const [node, entry] of this.#entries) {
 				if (this.destroyed) return
-				const count = admissions.reduce(
-					(total, admission) => total + Number(admission.active),
-					active,
-				)
+				const count = Array.from(this.#entries.values()).filter(({ active }) => active).length
 				if (entry.active || blocked || count >= this.#limit) continue
 				const refused = emitEngineEvent(
 					this.#element,
@@ -344,9 +341,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 					entry.hold.release()
 					node.classList.remove('show', 'showing')
 					if (entry.cloned) node.remove()
-					continue
 				}
-				admissions.push(Object.freeze({ ...entry, active: true }))
 			}
 			for (const [node, entry] of this.#entries) {
 				if (this.#hover || this.#focus || blocked) {
@@ -373,7 +368,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 							started: undefined,
 							remaining: undefined,
 						})
-						current.toast.hide()
+						if (current.toast.phase === 'shown') current.toast.hide()
 					}, entry.remaining)
 					this.#entries.set(node, { ...entry, started: performance.now(), timer })
 				}
@@ -392,7 +387,15 @@ export class VeneerToaster implements VeneerToasterInterface {
 
 	#shown(event: Event): void {
 		const node = event.target
-		if (!isBrowserElement(node) || !this.#entries.get(node)?.active) return
+		const entry = isBrowserElement(node) ? this.#entries.get(node) : undefined
+		if (!isBrowserElement(node) || !entry?.active) return
+		window.clearTimeout(entry.timer)
+		this.#entries.set(node, {
+			...entry,
+			remaining: this.#delays.get(node),
+			started: undefined,
+			timer: undefined,
+		})
 		if (!node.hasAttribute(ATTRIBUTE_NAMES.veneer.toaster.silent)) {
 			const region =
 				node.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.severity) === 'alert'
@@ -431,8 +434,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#hide(event: Event): void {
 		const node = event.target
 		if (!isBrowserElement(node) || !this.#entries.has(node)) return
-		// Focus is read when the hide begins, because by `hidden` an authored toast still holds it
-		// and a clone is already gone.
+		// Focus is read when the hide begins, because it can leave for the body during the fade; the
+		// release reads focus that entered since.
 		if (node.contains(node.ownerDocument.activeElement)) this.#handoffs.add(node)
 		else this.#handoffs.delete(node)
 	}
@@ -458,7 +461,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#release(node: HTMLElement): void {
 		const entry = this.#entries.get(node)
 		if (!entry) return
-		const focused = this.#handoffs.delete(node)
+		const focused = this.#handoffs.delete(node) || node.contains(node.ownerDocument.activeElement)
 		this.#entries.delete(node)
 		window.clearTimeout(entry.timer)
 		entry.toast.destroy()
@@ -496,6 +499,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 				this.#element.setAttribute('tabindex', '-1')
 			}
 			returnFocus(node, this.#element)
+			// The person moved no focus here, so the host's focus pauses no timer.
+			this.#focus = false
 		} finally {
 			this.#draining = draining
 		}

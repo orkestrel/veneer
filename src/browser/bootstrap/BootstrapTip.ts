@@ -55,6 +55,8 @@ export class BootstrapTip<
 	#position: BootstrapPlacementInterface | undefined
 	#timer: number | undefined
 	#hovered: boolean | undefined
+	// A re-entry during the hide fade withholds the close event until the tip shows again or the entry ends.
+	#withheld = false
 	#active = { click: false, hover: false, focus: false, panel: false }
 	#panelListeners: AbortController | undefined
 	#touch: AbortController | undefined
@@ -351,6 +353,7 @@ export class BootstrapTip<
 		this.#pending.clear()
 		this.#position?.destroy()
 		this.#position = undefined
+		this.#withheld = false
 		this.#panel?.remove()
 		if (describe) this.#removeDescription(this.#description)
 		this.#panel = undefined
@@ -377,10 +380,12 @@ export class BootstrapTip<
 		this.#pending.delete(controller)
 		if (showing) {
 			emitEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].open)
+			if (!this.visible) return
 			if (this.#hovered === false) this.#leave()
 			this.#hovered = false
 		} else {
 			if (Object.values(this.#active).some(Boolean)) {
+				this.#withheld = true
 				this.#removeDescription(this.#panel?.id)
 				return
 			}
@@ -390,12 +395,14 @@ export class BootstrapTip<
 		}
 	}
 	#enter(): void {
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		// The completed show resets the hover record, so a hide delay left armed would hide the tip.
+		if (this.visible) realm.clearTimeout(this.#timer)
 		if (this.visible || this.#hovered) {
 			this.#hovered = true
 			return
 		}
 		this.#hovered = true
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		realm.clearTimeout(this.#timer)
 		this.#timer = realm.setTimeout(() => {
 			if (!this.destroyed && this.#hovered) this.show()
@@ -408,7 +415,15 @@ export class BootstrapTip<
 		realm.clearTimeout(this.#timer)
 		this.#timer = realm.setTimeout(
 			() => {
-				if (!this.destroyed && !this.#hovered) this.hide()
+				if (this.destroyed || this.#hovered) return
+				if (this.visible) {
+					this.hide()
+					return
+				}
+				if (this.#pending.size > 0) return
+				const withheld = this.#withheld
+				this.#disposePanel()
+				if (withheld) emitEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].close)
 			},
 			Math.max(
 				this.#options.delay?.hide ?? 0,

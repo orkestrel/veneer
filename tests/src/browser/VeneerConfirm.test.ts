@@ -8,7 +8,13 @@ import {
 	waitForCondition,
 	waitForDelay,
 } from '@orkestrel/test'
-import { parkPointer, render, sendProtocol, readProtocolPoint } from '@orkestrel/test/browser'
+import {
+	createKeyboardEvent,
+	parkPointer,
+	readProtocolPoint,
+	render,
+	sendProtocol,
+} from '@orkestrel/test/browser'
 import {
 	VENEER_CONFIRM_EVENTS,
 	VeneerRegistry,
@@ -235,6 +241,85 @@ describe('Confirm', () => {
 			root.remove()
 		}
 	})
+
+	it.each([
+		{ guard: 'composing', targets: [], disabled: false, isComposing: true, prevented: false },
+		{ guard: 'prevented', targets: [window], disabled: false, isComposing: false, prevented: true },
+		{
+			guard: 'sent to a disabled button',
+			targets: [],
+			disabled: true,
+			isComposing: false,
+			prevented: false,
+		},
+	])(
+		'keeps an armed button and passes on an Escape that is $guard',
+		({ targets, disabled, isComposing, prevented }) => {
+			const root = render('<button type="button">Remove</button>')
+			const button = requireValue(root.querySelector('button'))
+			const stop = new AbortController()
+			const keys = createRecorder<readonly [Event]>()
+			for (const target of targets)
+				target.addEventListener('keydown', (event) => event.preventDefault(), {
+					capture: true,
+					signal: stop.signal,
+				})
+			const confirm = createVeneerConfirm(button, { duration: 0 })
+			const event = createKeyboardEvent('keydown', { key: 'Escape', isComposing })
+			button.addEventListener('keydown', keys.handler)
+			try {
+				button.click()
+				expect(confirm.armed).toBe(true)
+				button.setAttribute('aria-disabled', String(disabled))
+				button.dispatchEvent(event)
+				expect([confirm.armed, event.defaultPrevented, keys.count]).toEqual([true, prevented, 1])
+			} finally {
+				stop.abort()
+				confirm.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('keeps an armed button through a duration past the timer limit', async () => {
+		const root = render('<button type="button">Remove</button>')
+		const button = requireValue(root.querySelector('button'))
+		const confirm = createVeneerConfirm(button, { duration: 3_000_000_000 })
+		try {
+			button.click()
+			expect(confirm.armed).toBe(true)
+			// No event marks a timer that never runs, and an overflowing delay runs at once.
+			await waitForDelay(40)
+			expect(confirm.armed).toBe(true)
+		} finally {
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it.each(['when', 'describe'])(
+		'leaves the resting label when the %s option destroys the confirmation',
+		(name) => {
+			const root = render('<button type="button">Remove</button>')
+			const button = requireValue(root.querySelector('button'))
+			const arms = createRecorder<readonly [Event]>()
+			const confirm = createVeneerConfirm(button, {
+				duration: 0,
+				when: (host) => host.dispatchEvent(new Event('when')),
+				describe: (host) => (host.dispatchEvent(new Event('describe')) ? 'Confirm' : 'Wait'),
+			})
+			button.addEventListener(name, () => confirm.destroy())
+			button.addEventListener(VENEER_CONFIRM_EVENTS.arm, arms.handler)
+			try {
+				button.click()
+				expect([confirm.destroyed, confirm.armed, arms.count]).toEqual([true, false, 0])
+				expect(button.outerHTML).toBe('<button type="button">Remove</button>')
+			} finally {
+				confirm.destroy()
+				root.remove()
+			}
+		},
+	)
 
 	it('disarms when focus leaves and when its window ends', async () => {
 		const root = render('<button type="button">Remove</button><input aria-label="Elsewhere">')

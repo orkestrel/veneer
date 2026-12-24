@@ -507,7 +507,7 @@ export class VeneerTree implements VeneerTreeInterface {
 
 	#keyboard(event: KeyboardEvent): void {
 		const node = this.#target(event)
-		if (!node || !this.#available(node) || event.isComposing) return
+		if (!node || event.isComposing || event.defaultPrevented) return
 		if (
 			this.#reorder !== undefined &&
 			event.altKey &&
@@ -518,6 +518,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			this.#shortcut(event, node)
 			return
 		}
+		if (!this.#available(node)) return
 		if (event.altKey || event.ctrlKey || event.metaKey || (event.shiftKey && event.key !== '*'))
 			return
 		const visible = this.#visible()
@@ -684,6 +685,14 @@ export class VeneerTree implements VeneerTreeInterface {
 		}))
 	}
 
+	#movable(): boolean {
+		return (
+			!this.destroyed &&
+			this.#captured === undefined &&
+			this.#element.getAttribute('aria-disabled') !== 'true'
+		)
+	}
+
 	// The side-effect-free half `can` and every reorder input share: the resolver, the cap, and `accept`.
 	#resolve(
 		node: HTMLElement,
@@ -696,13 +705,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		  }
 		| undefined {
 		const reorder = this.#reorder
-		if (
-			reorder === undefined ||
-			this.destroyed ||
-			this.#captured !== undefined ||
-			this.#element.getAttribute('aria-disabled') === 'true'
-		)
-			return undefined
+		if (reorder === undefined || !this.#movable()) return undefined
 		const rows = this.#rows()
 		if (rows === undefined) return undefined
 		const result = resolveTreeMove(rows, node, target, reorder.depth)
@@ -733,7 +736,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		if (proposal === undefined) return false
 		const { rows, resolution, detail } = proposal
 		const event = emitEngineEvent(this.#element, VENEER_TREE_EVENTS.move, detail, true)
-		if (event.defaultPrevented || this.destroyed) return false
+		if (event.defaultPrevented || !this.#movable()) return false
 		// A listener that changed the rows leaves the proposal stale.
 		const current = this.#rows()
 		if (

@@ -111,10 +111,15 @@ export class VeneerResizer implements VeneerResizerInterface {
 			element.ownerDocument.addEventListener(
 				'keydown',
 				(event) => {
-					if (event.key === 'Escape' && this.resizing) {
-						event.preventDefault()
-						this.#finish(true)
-					}
+					if (
+						event.defaultPrevented ||
+						event.isComposing ||
+						event.key !== 'Escape' ||
+						!this.resizing
+					)
+						return
+					event.preventDefault()
+					this.#finish(true)
 				},
 				settings,
 			)
@@ -345,7 +350,8 @@ export class VeneerResizer implements VeneerResizerInterface {
 			event.ctrlKey ||
 			event.metaKey ||
 			event.shiftKey ||
-			event.isComposing
+			event.isComposing ||
+			event.defaultPrevented
 		)
 			return
 		if (event.key === 'Enter') {

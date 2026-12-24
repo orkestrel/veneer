@@ -409,20 +409,188 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 		]),
 	}),
+	Object.freeze({
+		name: 'toaster',
+		subjects: Object.freeze(['src/browser/VeneerToaster.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'admitsWithinLimit',
+			'drainsQueue',
+			'hidesOneTime',
+			'restartsDelay',
+			'dismissesUnheld',
+			'holdsWhileHeld',
+			'returnsFocus',
+			'releasesOnDestroy',
+		]),
+		states: 756,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'admitsWithinLimit',
+				from: "	if (active('first') || active('second')) return\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'drainsQueue',
+				from: '		state.held = false\n	}\n	refresh()\n',
+				to: '		state.held = false\n	}\n',
+			}),
+			Object.freeze({
+				target: 'hidesOneTime',
+				from: "	if (state.stage[toast] === 'shown') fade(toast)",
+				to: '	fade(toast)',
+			}),
+			Object.freeze({
+				target: 'restartsDelay',
+				from: "	state.spent[toast] = false\n	state.timer[toast] = 'idle'\n",
+				to: '	state.spent[toast] = false\n',
+			}),
+			Object.freeze({
+				target: 'dismissesUnheld',
+				from: '	state.spent[toast] = false\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'dismissesUnheld',
+				from: '		state.focus = target\n		state.held = false\n',
+				to: '		state.focus = target\n',
+			}),
+			Object.freeze({
+				target: 'holdsWhileHeld',
+				from: '	state.held = true\n	refresh()\n',
+				to: '	state.held = true\n',
+			}),
+			Object.freeze({
+				target: 'returnsFocus',
+				from: '		state.focus = target\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: "	state.destroyed = true\n	state.timer.first = 'idle'\n",
+				to: '	state.destroyed = true\n',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'tip',
+		subjects: Object.freeze(['src/browser/bootstrap/BootstrapTip.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'keepsUnderPointer',
+			'showsUnderPointer',
+			'removesFadedPanel',
+			'closesOneTime',
+			'hidesAfterLeave',
+			'releasesOnDestroy',
+		]),
+		states: 189,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'keepsUnderPointer',
+				from: "	if (state.visible) state.timer = 'idle'\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'showsUnderPointer',
+				from: '	if (!state.visible) return\n	if (state.hovered',
+				to: '	if (state.hovered',
+			}),
+			Object.freeze({
+				target: 'removesFadedPanel',
+				from: '		state.panel = false\n		if (state.withheld)',
+				to: '		if (state.withheld)',
+			}),
+			Object.freeze({
+				target: 'closesOneTime',
+				from: '		state.withheld = true\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'closesOneTime',
+				from: '		if (state.withheld) state.closes += 1\n',
+				to: '		state.closes += 1\n',
+			}),
+			Object.freeze({
+				target: 'hidesAfterLeave',
+				from: "	state.hovered = 'no'\n	state.timer = 'hide'\n",
+				to: "	state.hovered = 'no'\n",
+			}),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: "	state.destroyed = true\n	state.timer = 'idle'\n",
+				to: '	state.destroyed = true\n',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'suggestions',
+		subjects: Object.freeze(['src/browser/VeneerCombobox.ts', 'src/browser/VeneerListbox.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'asksForFieldText',
+			'abortsSuperseded',
+			'marksBusyWhilePending',
+			'opensForTypedText',
+			'rereadsEveryReset',
+			'releasesOnDestroy',
+		]),
+		states: 824,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'asksForFieldText',
+				from: "	if (state.text !== 'committed') collapse()\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'abortsSuperseded',
+				from: "	if (live(query)) state.request[query] = 'aborted'\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'marksBusyWhilePending',
+				from: '	state.busy = false\n	if (live(query))',
+				to: '	if (live(query))',
+			}),
+			Object.freeze({
+				target: 'opensForTypedText',
+				from: '	abort()\n	state.expanded = false\n',
+				to: '	abort()\n',
+			}),
+			Object.freeze({
+				target: 'rereadsEveryReset',
+				from: "	if (state.destroyed || state.reset[turn] !== 'none') return\n",
+				to: '	if (state.destroyed) return\n',
+			}),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: '	state.destroyed = true\n	collapse()\n',
+				to: '	state.destroyed = true\n',
+			}),
+		]),
+	}),
 ])
 
 /** Lists every decision-matrix scope proved under {@link MATRIX_ROOT}. */
 export const MATRIX_SCOPES = Object.freeze([
+	'attach',
 	'autocomplete',
 	'combobox',
+	'confirm',
 	'drag',
 	'dropdown',
+	'form',
+	'intake',
 	'listbox',
+	'menu',
 	'palette',
+	'resizer',
 	'splitter',
+	'table',
 	'tagger',
 	'tip',
 	'toaster',
+	'tree',
 ] as const)
 
 /**

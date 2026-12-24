@@ -179,6 +179,60 @@ describe('Combobox', () => {
 		}
 	})
 
+	it('aborts the remote request for typed text a refresh discards', async () => {
+		const fixture = renderComboboxFixture({ value: 'gdansk' })
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		const queries = createRecorder<readonly [VeneerComboboxEventMap['query']]>()
+		const combobox = createVeneerCombobox(fixture.host, { on: { query: queries.handler } })
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('{Control>}a{/Control}ri')
+			await waitForCondition(
+				'the remote query',
+				() => queries.calls.at(-1)?.[0].detail.query === 'ri',
+			)
+			const { signal } = requireValue(queries.calls.at(-1))[0].detail
+			// A form binding calls this when a document fill or a clear writes the select.
+			combobox.refresh()
+			expect(fixture.input.value).toBe('Gdańsk')
+			expect([signal.aborted, fixture.host.getAttribute('aria-busy')]).toEqual([true, 'false'])
+			// The source of an aborted request writes nothing, so a later option write opens no list.
+			fixture.control.add(new Option('Additional port', 'additional'))
+			await waitForCondition(
+				'the options render',
+				() => fixture.listbox.textContent?.includes('Additional port') === true,
+			)
+			await waitForDelay()
+			expect(combobox.visible).toBe(false)
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('rereads the select after a native reset when a listener prevents a second reset in the same task', async () => {
+		const fixture = renderComboboxFixture({ form: true, value: 'riga' })
+		const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+		const combobox = createVeneerCombobox(fixture.host)
+		try {
+			combobox.select(
+				requireValue(fixture.listbox.querySelector<HTMLElement>('[data-vn-value="kiel"]')),
+			)
+			expect(fixture.input.value).toBe('Kiel')
+			form.reset()
+			form.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+			form.reset()
+			expect(fixture.control.value).toBe('riga')
+			await waitForCondition(
+				'the native reset shows in the field',
+				() => fixture.input.value === 'Rīga',
+			)
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('renders options and groups from the select and rereads on mutation', async () => {
 		const fixture = renderComboboxFixture({ groups: true, value: 'riga' })
 		const combobox = createVeneerCombobox(fixture.host)

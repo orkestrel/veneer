@@ -59,7 +59,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#options: readonly HTMLElement[] = []
 	#value = ''
 	#text = ''
-	#timer: ReturnType<typeof setTimeout> | undefined
+	readonly #rereads = new Set<ReturnType<typeof setTimeout>>()
 	#reopening = false
 	#busy = false
 
@@ -299,11 +299,9 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				this.#observer = undefined
 			},
 			() => {
-				if (this.#timer !== undefined) clearTimeout(this.#timer)
+				for (const timer of this.#rereads) clearTimeout(timer)
 			},
-			() => {
-				this.#timer = undefined
-			},
+			() => this.#rereads.clear(),
 			() => this.#listbox?.destroy(),
 			() => {
 				this.#listbox = undefined
@@ -482,6 +480,8 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		const text = this.#current()?.label ?? ''
 		if (force || value !== this.#value) {
 			this.#value = value
+			// Collapsing ends a remote query for typed text the reread discards.
+			if (this.#anatomy.input.value !== text) this.#listbox?.collapse()
 			this.#write(text)
 			this.#release()
 		} else if (text !== this.#text && this.#anatomy.input.value === this.#text) this.#write(text)
@@ -489,13 +489,13 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 
 	#schedule(event: Event): void {
 		if (this.destroyed || event.target !== this.#control.form) return
-		if (this.#timer !== undefined) clearTimeout(this.#timer)
 		// A native reset writes the controls after its event's dispatch, so the reread waits a task;
 		// a reset a listener cancels leaves the field as it stands.
-		this.#timer = setTimeout(() => {
-			this.#timer = undefined
+		const timer = setTimeout(() => {
+			this.#rereads.delete(timer)
 			if (!event.defaultPrevented) this.#reflect(true)
 		})
+		this.#rereads.add(timer)
 	}
 
 	#refuse(): void {

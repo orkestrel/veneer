@@ -1,16 +1,30 @@
+import type { FormSubmission } from '@orkestrel/form'
 import type { MatrixCase } from '@orkestrel/test'
 import type {
+	BootstrapCollapseInterface,
 	BootstrapDropdownInterface,
 	BootstrapTooltipInterface,
+	VeneerAttachEventMap,
+	VeneerAttachInterface,
 	VeneerAutocompleteInterface,
 	VeneerComboboxInterface,
+	VeneerConfirmInterface,
 	VeneerDragInterface,
+	VeneerFormInterface,
+	VeneerIntakeBatch,
+	VeneerIntakeEventMap,
+	VeneerIntakeInterface,
 	VeneerListboxInterface,
+	VeneerMenuInterface,
 	VeneerPaletteInterface,
+	VeneerResizerInterface,
 	VeneerSplitterInterface,
+	VeneerTableInterface,
 	VeneerTaggerInterface,
 	VeneerToasterInterface,
+	VeneerTreeInterface,
 } from '@src/browser'
+import { createForm } from '@orkestrel/form'
 import {
 	buildMatrixSubjects,
 	captureError,
@@ -36,18 +50,35 @@ import {
 import {
 	VENEER_AUTOCOMPLETE_EVENTS,
 	VENEER_COMBOBOX_EVENTS,
+	VENEER_CONFIRM_EVENTS,
+	VENEER_FORM_EVENTS,
+	VENEER_INTAKE_EVENTS,
 	VENEER_PALETTE_EVENTS,
+	VENEER_RESIZER_EVENTS,
 	VENEER_SPLITTER_EVENTS,
+	VENEER_TABLE_EVENTS,
 	VENEER_TAGGER_EVENTS,
+	VENEER_TREE_EVENTS,
+	VENEER_TREE_SETTLE,
 	VeneerListbox,
+	VeneerRegistry,
+	VeneerTree,
+	createVeneerAttach,
 	createVeneerAutocomplete,
 	createVeneerCombobox,
+	createVeneerConfirm,
 	createVeneerDrag,
 	createVeneerDragPlugin,
+	createVeneerForm,
+	createVeneerIntake,
+	createVeneerMenuPlugin,
 	createVeneerPalette,
+	createVeneerResizer,
 	createVeneerSplitter,
+	createVeneerTable,
 	createVeneerTagger,
 	createVeneerToaster,
+	createVeneerTreePlugin,
 	readListboxAnatomy,
 	createBootstrapAlert,
 	createBootstrapPlugins,
@@ -73,34 +104,52 @@ import {
 	buildButton,
 	buildDropdown,
 	buildModal,
+	createAdapterFormDocument,
+	createAdapterTableDocument,
+	createCommandButton,
 	createOracle,
+	dispatchFilesDrop,
+	dispatchIntakeSelection,
 	dragMouse,
 	pressMouse,
 	readTouchListeners,
 	recordWindowErrors,
 	releaseMouse,
 	releaseNativeDrag,
+	renderAttachFixture,
 	renderComboboxFixture,
+	renderDetailTable,
 	renderDragGroup,
+	renderIntakeFixture,
 	renderListboxFixture,
 	renderPaletteFixture,
+	renderResizerFixture,
 	renderSplitterFixture,
 	renderStatusFixture,
+	renderTreeOutline,
 	DepartureLedger,
 } from '../../setupBrowser.js'
 import { readDepartures } from '../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
 import guide from '../../../guides/veneer.md?raw'
+import attachMatrix from '../../fixtures/matrices/attach.md?raw'
 import autocompleteMatrix from '../../fixtures/matrices/autocomplete.md?raw'
 import comboboxMatrix from '../../fixtures/matrices/combobox.md?raw'
+import confirmMatrix from '../../fixtures/matrices/confirm.md?raw'
 import listboxMatrix from '../../fixtures/matrices/listbox.md?raw'
 import dragMatrix from '../../fixtures/matrices/drag.md?raw'
 import dropdownMatrix from '../../fixtures/matrices/dropdown.md?raw'
+import formMatrix from '../../fixtures/matrices/form.md?raw'
+import intakeMatrix from '../../fixtures/matrices/intake.md?raw'
+import menuMatrix from '../../fixtures/matrices/menu.md?raw'
 import paletteMatrix from '../../fixtures/matrices/palette.md?raw'
+import resizerMatrix from '../../fixtures/matrices/resizer.md?raw'
 import splitterMatrix from '../../fixtures/matrices/splitter.md?raw'
+import tableMatrix from '../../fixtures/matrices/table.md?raw'
 import taggerMatrix from '../../fixtures/matrices/tagger.md?raw'
 import tipMatrix from '../../fixtures/matrices/tip.md?raw'
 import toasterMatrix from '../../fixtures/matrices/toaster.md?raw'
+import treeMatrix from '../../fixtures/matrices/tree.md?raw'
 
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'integration')
 
@@ -687,6 +736,633 @@ const DRAG_GUARDS: Readonly<Record<string, KeyboardEventInit>> = {
 	composing: { isComposing: true },
 }
 
+const INTAKE_STEPS: Readonly<
+	Record<
+		string,
+		(
+			intake: VeneerIntakeInterface,
+			child: HTMLElement,
+			transfer: DataTransfer,
+			signal: AbortSignal,
+		) => void
+	>
+> = {
+	enter: ({ element }, _child, dataTransfer) => {
+		element.dispatchEvent(createDragEvent('dragenter', { dataTransfer }))
+	},
+	move: ({ element }, _child, dataTransfer) => {
+		element.dispatchEvent(createDragEvent('dragover', { dataTransfer }))
+	},
+	leave: ({ element }, _child, dataTransfer) => {
+		element.dispatchEvent(createDragEvent('dragleave', { dataTransfer }))
+	},
+	exit: ({ element }, _child, dataTransfer) => {
+		element.dispatchEvent(
+			createDragEvent('dragleave', { dataTransfer, relatedTarget: document.body }),
+		)
+	},
+	drop: ({ element }, _child, dataTransfer) => {
+		element.dispatchEvent(createDragEvent('drop', { dataTransfer }))
+	},
+	inner: (_intake, child, dataTransfer) => {
+		child.dispatchEvent(createDragEvent('drop', { dataTransfer }))
+	},
+	escape: ({ input }) => {
+		input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+	},
+	composing: ({ input }) => {
+		input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape', isComposing: true }))
+	},
+	prevented: ({ input }, _child, _transfer, signal) => {
+		input.addEventListener('keydown', (event) => event.preventDefault(), { signal })
+		input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+	},
+	blur: () => {
+		window.dispatchEvent(new Event('blur'))
+	},
+	exterior: (_intake, _child, dataTransfer) => {
+		document.documentElement.dispatchEvent(createDragEvent('dragleave', { dataTransfer }))
+	},
+	destroy: (intake) => intake.destroy(),
+}
+
+const INTAKE_STATES: Readonly<Record<string, readonly string[]>> = {
+	away: [],
+	over: ['enter'],
+	nested: ['enter', 'enter'],
+	destroyed: ['enter', 'destroy'],
+}
+
+const INTAKE_READINGS: Readonly<Record<string, string>> = {
+	'false/false': 'away',
+	'true/false': 'over',
+	'true/true': 'nested',
+}
+
+const INTAKE_FAULTS: Readonly<
+	Record<string, (intake: VeneerIntakeInterface, signal: AbortSignal) => void>
+> = {
+	host: ({ element }) => element.setAttribute('aria-disabled', 'true'),
+	input: ({ input }) => {
+		input.disabled = true
+	},
+	fieldset: ({ input }) => {
+		const fieldset = document.createElement('fieldset')
+		fieldset.disabled = true
+		input.replaceWith(fieldset)
+		fieldset.append(input)
+	},
+	detached: ({ element }) => element.remove(),
+	invalid: ({ input }) => {
+		input.accept = '.pdf'
+	},
+	vetoed: ({ element }, signal) =>
+		element.addEventListener(VENEER_INTAKE_EVENTS.intake, (event) => event.preventDefault(), {
+			signal,
+		}),
+	ended: ({ element, input }, signal) =>
+		element.addEventListener(
+			VENEER_INTAKE_EVENTS.intake,
+			() => {
+				input.disabled = true
+			},
+			{ signal },
+		),
+	destroyed: (intake) => intake.destroy(),
+}
+
+const INTAKE_DOORS: Readonly<
+	Record<string, (intake: VeneerIntakeInterface, files: readonly File[]) => readonly Event[]>
+> = {
+	picker: ({ input }, files) => {
+		dispatchIntakeSelection(input, files)
+		return []
+	},
+	drop: ({ element }, files) => {
+		const dataTransfer = new DataTransfer()
+		dataTransfer.setData('text/plain', 'PL-107')
+		for (const file of files) dataTransfer.items.add(file)
+		const event = createDragEvent('drop', { dataTransfer })
+		element.dispatchEvent(event)
+		return [event]
+	},
+}
+
+const INTAKE_ACCEPTS: Readonly<Record<string, string>> = {
+	open: '',
+	match: '.txt',
+	miss: '.pdf',
+	malformed: 'text/*',
+}
+
+const ATTACH_FAULTS: Readonly<
+	Record<string, (attach: VeneerAttachInterface, block: HTMLFieldSetElement) => void>
+> = {
+	input: ({ intake }) => {
+		intake.input.disabled = true
+	},
+	fieldset: (_attach, block) => {
+		block.disabled = true
+	},
+	destroyed: (attach) => attach.destroy(),
+}
+
+const ATTACH_DOORS: Readonly<
+	Record<string, (attach: VeneerAttachInterface, file: File, button: HTMLButtonElement) => boolean>
+> = {
+	remove: (attach, file) => attach.remove(file),
+	clear: (attach) => attach.clear(),
+	press: (attach, _file, button) => {
+		const before = attach.files.length
+		button.click()
+		return attach.files.length < before
+	},
+}
+
+const ATTACH_STEPS: Readonly<
+	Record<
+		string,
+		(attach: VeneerAttachInterface, held: File, added: File, button: HTMLButtonElement) => void
+	>
+> = {
+	nothing: () => undefined,
+	read: () => undefined,
+	pick: ({ intake }, _held, added) => dispatchIntakeSelection(intake.input, [added]),
+	drop: ({ element }, _held, added) => dispatchFilesDrop(element, [added]),
+	remove: (attach, held) => {
+		attach.remove(held)
+	},
+	clear: (attach) => {
+		attach.clear()
+	},
+	press: (_attach, _held, _added, button) => button.click(),
+	refused: ({ intake }, _held, added) => {
+		intake.input.accept = '.pdf'
+		dispatchIntakeSelection(intake.input, [added])
+	},
+}
+
+const ATTACH_READINGS: Readonly<Record<string, string>> = {
+	'': 'empty',
+	'a.txt,b.txt': 'kept',
+	'b.txt': 'reduced',
+	'a.txt,b.txt,c.txt': 'appended',
+	'c.txt': 'picked',
+}
+
+const FORM_STEPS: Readonly<
+	Record<
+		string,
+		(form: VeneerFormInterface, input: HTMLInputElement, receipt: FormSubmission) => void
+	>
+> = {
+	nothing: () => undefined,
+	edit: (_form, input) => {
+		input.value = `${input.value} revised`
+		input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+	},
+	revert: (_form, input) => {
+		input.value = 'Dispatch'
+		input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+	},
+	blur: (_form, input) => {
+		input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+	},
+	submit: ({ element }) => element.requestSubmit(),
+	accept: ({ document: model }, _input, receipt) => {
+		model.accept(model.pending ?? receipt)
+	},
+	abort: ({ document: model }, _input, receipt) => {
+		model.abort(model.pending ?? receipt)
+	},
+	clear: ({ document: model }) => model.clear(),
+	reset: ({ element }) => element.reset(),
+	disable: ({ document: model }) => model.disable('title'),
+	enable: ({ document: model }) => model.enable('title'),
+	destroy: (form) => form.destroy(),
+	end: ({ document: model }) => model.destroy(),
+	settle: ({ document: model }) => {
+		model.submit()
+	},
+}
+
+const FORM_STATES: Readonly<Record<string, readonly string[]>> = {
+	clean: [],
+	dirty: ['edit'],
+	sent: ['edit', 'submit'],
+	destroyed: ['edit', 'destroy'],
+	ended: ['edit', 'end'],
+	settled: ['edit', 'settle'],
+}
+
+const FORM_READINGS: Readonly<Record<string, string>> = {
+	'false/false': 'clean',
+	'false/true': 'clean',
+	'true/false': 'dirty',
+	'true/true': 'sent',
+}
+
+const TABLE_PHASES: Readonly<Record<string, string>> = {
+	hidden: 'empty',
+	showing: 'opening',
+	shown: 'open',
+	hiding: 'closing',
+}
+
+const TABLE_STATES: Readonly<Record<string, readonly string[]>> = {
+	closed: [],
+	opening: ['press'],
+	open: ['press', 'settle'],
+	closing: ['press', 'settle', 'press'],
+	destroyed: ['press', 'settle', 'destroy'],
+}
+
+const TABLE_STEPS: Readonly<
+	Record<string, (table: VeneerTableInterface, control: Element) => void | Promise<void>>
+> = {
+	press: ({ binding }, control) => {
+		control.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+		binding.refresh()
+	},
+	vetoed: ({ element, binding }, control) => {
+		element.addEventListener('hide.bs.collapse', (event) => event.preventDefault(), {
+			capture: true,
+		})
+		control.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+		binding.refresh()
+	},
+	clear: ({ document: model, binding }) => {
+		model.expansion.clear('row-0')
+		binding.refresh()
+	},
+	settle: (table) =>
+		waitForCondition(
+			'every panel ends its transition',
+			() =>
+				!Array.from(table.collapses.values()).some(
+					({ phase }) => phase === 'showing' || phase === 'hiding',
+				),
+		),
+	filter: async (table) => {
+		table.document.filter.set({ column: '0', operator: 'equals', value: 'A' })
+		table.binding.refresh()
+		await waitForCondition(
+			'every panel ends its transition behind the filter',
+			() =>
+				!Array.from(table.collapses.values()).some(
+					({ phase }) => phase === 'showing' || phase === 'hiding',
+				),
+		)
+		table.document.filter.remove()
+		table.binding.refresh()
+	},
+	destroy: (table) => table.destroy(),
+}
+
+const TABLE_ACTS: Readonly<Record<string, (collapse: BootstrapCollapseInterface) => void>> = {
+	hides: () => undefined,
+	vetoes: ({ element }) =>
+		element.addEventListener('hide.bs.collapse', (event) => event.preventDefault()),
+	leaving: (collapse) => collapse.hide(),
+	opening: (collapse) => collapse.show(),
+	hidden: () => undefined,
+}
+
+const TABLE_VERDICTS: Readonly<Record<string, (table: VeneerTableInterface) => void>> = {
+	vetoed: ({ element }) =>
+		element.addEventListener(VENEER_TABLE_EVENTS.sort, (event) => event.preventDefault()),
+	destroyed: (table) =>
+		table.element.addEventListener(VENEER_TABLE_EVENTS.sort, () => table.destroy()),
+}
+
+const TABLE_VIEWS: Readonly<Record<string, (table: VeneerTableInterface) => void>> = {
+	shown: () => undefined,
+	sorted: ({ document: model }) => {
+		model.sort.set({ column: '0', direction: 'ascending' })
+	},
+	returned: ({ document: model, binding }) => {
+		model.filter.set({ column: '0', operator: 'equals', value: 'A' })
+		binding.refresh()
+		model.filter.remove()
+	},
+	destroyed: (table) => table.destroy(),
+}
+
+const TABLE_MOTION = '<style>.collapsing{transition-duration:60ms!important}</style>'
+
+const CONFIRM_STEPS: Readonly<Record<string, (confirm: VeneerConfirmInterface) => unknown>> = {
+	press: ({ element }) =>
+		element.dispatchEvent(
+			new PointerEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1 }),
+		),
+	run: ({ element }) =>
+		element.dispatchEvent(
+			new PointerEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 2 }),
+		),
+	escape: ({ element }) => element.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' })),
+	leave: ({ element }) => element.blur(),
+	elapse: () => waitForDelay(40),
+	destroy: (confirm) => confirm.destroy(),
+}
+
+const CONFIRM_STATES: Readonly<Record<string, readonly string[]>> = {
+	resting: [],
+	armed: ['press'],
+	destroyed: ['press', 'destroy'],
+}
+
+const CONFIRM_DURATIONS: Readonly<Record<string, number>> = {
+	positive: 20,
+	zero: 0,
+	infinite: Number.POSITIVE_INFINITY,
+	huge: 3_000_000_000,
+}
+
+const CONFIRM_HOOKS: Readonly<Record<string, { readonly name: string; readonly presses: number }>> =
+	{
+		when: { name: 'when', presses: 1 },
+		describe: { name: 'describe', presses: 1 },
+		arm: { name: VENEER_CONFIRM_EVENTS.arm, presses: 1 },
+		disarm: { name: VENEER_CONFIRM_EVENTS.disarm, presses: 2 },
+	}
+
+const MENU_MARKUP =
+	'<div data-within tabindex="-1"><button type="button" data-early>Early</button><div class="dropdown"><button type="button" class="dropdown-toggle" data-bs-toggle="dropdown" data-vn-menu data-vn-context="menu-card">Actions</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Open</button></div></div><div id="menu-card" tabindex="0">Card <button type="button" data-share>Share</button></div></div><button type="button" data-page>Page</button>'
+
+const MENU_STEPS: Readonly<
+	Record<string, (menu: VeneerMenuInterface, target: HTMLElement) => unknown>
+> = {
+	invoke: (_menu, target) =>
+		target.dispatchEvent(
+			new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 }),
+		),
+	show: ({ dropdown }) => dropdown.show(),
+	hide: ({ dropdown }) => dropdown.hide(),
+	item: ({ dropdown }) => {
+		const item = dropdown.menu?.querySelector<HTMLElement>('.dropdown-item')
+		item?.focus()
+		item?.click()
+	},
+	escape: () =>
+		requireValue(document.activeElement).dispatchEvent(
+			createKeyboardEvent('keydown', { key: 'Escape' }),
+		),
+	key: () => document.body.dispatchEvent(createKeyboardEvent('keydown', { key: 'a' })),
+	press: () => document.body.dispatchEvent(createPointerEvent('pointerdown')),
+	focus: ({ dropdown }) => dropdown.element.focus(),
+	destroy: (menu) => menu.destroy(),
+}
+
+const MENU_STATES: Readonly<Record<string, readonly string[]>> = {
+	idle: [],
+	plain: ['show'],
+	session: ['invoke'],
+	armed: ['invoke', 'item'],
+	destroyed: ['invoke', 'destroy'],
+}
+
+const MENU_CLOSES: Readonly<
+	Record<string, (menu: VeneerMenuInterface, page: HTMLElement, options: KeyboardEventInit) => void>
+> = {
+	escape: (_menu, _page, options) => {
+		requireValue(document.activeElement).dispatchEvent(
+			createKeyboardEvent('keydown', { key: 'Escape', ...options }),
+		)
+	},
+	item: ({ dropdown }) =>
+		dropdown.menu?.querySelector<HTMLElement>('.dropdown-item:not(:disabled)')?.click(),
+	hide: ({ dropdown }) => dropdown.hide(),
+	toggle: ({ dropdown }) => {
+		dropdown.element.focus()
+		dropdown.element.click()
+	},
+	page: (_menu, page) => {
+		page.focus()
+		page.click()
+	},
+	tab: (_menu, page) => {
+		page.focus()
+		page.dispatchEvent(createKeyboardEvent('keyup', { key: 'Tab' }))
+	},
+}
+
+const RESIZER_CALLS: Readonly<
+	Record<
+		string,
+		(
+			resizer: VeneerResizerInterface,
+			separator: HTMLElement,
+			options?: KeyboardEventInit,
+		) => unknown
+	>
+> = {
+	resize: (resizer) => resizer.resize(1, 22),
+	clear: (resizer) => resizer.clear(),
+	...Object.fromEntries(
+		Object.entries({ arrow: 'ArrowRight', home: 'Home', enter: 'Enter', escape: 'Escape' }).map(
+			([name, key]) => [
+				name,
+				(_resizer: VeneerResizerInterface, separator: HTMLElement, options?: KeyboardEventInit) =>
+					separator.dispatchEvent(createKeyboardEvent('keydown', { key, ...options })),
+			],
+		),
+	),
+	double: (_resizer, separator) =>
+		separator.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })),
+	press: ({ element }, separator) => {
+		// Bootstrap scrolls smoothly, so an earlier case's focus can still move the page under the
+		// press; a fixed host stays where its point was read.
+		element.parentElement?.style.setProperty('position', 'fixed')
+		return pressMouse(readProtocolPoint(separator, { x: 12, y: 12 }))
+	},
+	secondary: (_resizer, separator) =>
+		separator.dispatchEvent(createPointerEvent('pointerdown', { button: 2, isPrimary: true })),
+	drag: (_resizer, separator) => dragMouse(readProtocolPoint(separator, { x: 22, y: 12 })),
+	release: (_resizer, separator) => releaseMouse(readProtocolPoint(separator, { x: 12, y: 12 })),
+	disabled: (_resizer, separator) => {
+		separator.setAttribute('aria-disabled', 'true')
+		return releaseMouse(readProtocolPoint(separator, { x: 12, y: 12 }))
+	},
+	cancel: (_resizer, separator) =>
+		separator.dispatchEvent(createPointerEvent('pointercancel', { pointerId: SPLITTER_POINTER })),
+	lost: async (_resizer, separator) => {
+		await dragMouse(readProtocolPoint(separator, { x: 12, y: 14 }))
+		separator.releasePointerCapture(SPLITTER_POINTER)
+		await dragMouse(readProtocolPoint(separator, { x: 12, y: 16 }))
+	},
+	blur: () => window.dispatchEvent(new Event('blur')),
+	viewport: () => window.dispatchEvent(new Event('resize')),
+	disable: (_resizer, separator) => separator.setAttribute('aria-disabled', 'true'),
+	disconnect: ({ element }) => element.remove(),
+	separator: (_resizer, separator) => separator.remove(),
+	destroy: (resizer) => resizer.destroy(),
+}
+
+const RESIZER_STATES: Readonly<Record<string, readonly string[]>> = {
+	authored: [],
+	held: ['resize'],
+	grabbed: ['press'],
+	destroyed: ['destroy'],
+}
+
+const RESIZER_TRAVEL: Readonly<Record<string, readonly [number, number]>> = {
+	forward: [12, 0],
+	backward: [-12, 0],
+	across: [0, 9],
+}
+
+const RESIZER_ROOMS: Readonly<Record<string, readonly number[]>> = {
+	free: [],
+	spent: [100],
+	least: [0],
+}
+
+const RESIZER_READY: Readonly<Record<string, readonly number[]>> = {
+	clear: [22],
+	enter: [22],
+	double: [22],
+	'clear/same': [],
+	'enter/same': [],
+	'double/same': [],
+	'resize/same': [22],
+	'arrow/same': [100],
+	'home/same': [0],
+}
+
+const RESIZER_FAULTS: Readonly<
+	Record<string, (table: HTMLTableElement, separator: HTMLElement, signal: AbortSignal) => void>
+> = {
+	host: (table) => table.setAttribute('aria-disabled', 'true'),
+	separator: (_table, separator) => separator.setAttribute('aria-disabled', 'true'),
+	hidden: (table) => {
+		table.style.display = 'none'
+	},
+	vetoed: (table, _separator, signal) => {
+		for (const name of [VENEER_RESIZER_EVENTS.resize, VENEER_RESIZER_EVENTS.start])
+			table.addEventListener(name, (event) => event.preventDefault(), { signal })
+	},
+	prevented: (_table, _separator, signal) =>
+		window.addEventListener('keydown', (event) => event.preventDefault(), {
+			capture: true,
+			signal,
+		}),
+}
+
+const TREE_MARKUP = `<div role="tree" aria-label="Folders">${[
+	['Inbox', 1],
+	['Projects', 1, 'aria-expanded="true"'],
+	['Notes', 2],
+	['Reports', 2],
+	['Baltic', 2, 'aria-expanded="false"'],
+	['Brief', 3],
+	['Tasks', 2],
+	['Ports', 1],
+]
+	.map(
+		([name, level, extra = '']) =>
+			`<div role="treeitem" aria-level="${level}" ${extra}>${name}</div>`,
+	)
+	.join('')}</div>`
+
+const TREE_ROWS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+	leaf: { name: 'Reports', next: 'Baltic', previous: 'Notes' },
+	closed: { name: 'Baltic', next: 'Tasks', previous: 'Reports' },
+	open: { name: 'Baltic', next: 'Brief', previous: 'Reports' },
+}
+
+const TREE_ENDS: Readonly<Record<string, string>> = {
+	first: 'Inbox',
+	last: 'Ports',
+	parent: 'Projects',
+}
+
+const TREE_REQUESTS: Readonly<
+	Record<string, (tree: VeneerTreeInterface, branch: HTMLElement, child: HTMLElement) => unknown>
+> = {
+	expand: (tree, branch) => tree.expand(branch),
+	collapse: (tree, branch) => tree.collapse(branch),
+	reveal: (tree, _branch, child) => tree.reveal(child),
+	refresh: (tree) => tree.refresh(),
+	click: (_tree, branch) => branch.click(),
+	destroy: (tree) => tree.destroy(),
+	...Object.fromEntries(
+		Object.entries({ right: 'ArrowRight', left: 'ArrowLeft', enter: 'Enter', star: '*' }).map(
+			([name, key]) => [
+				name,
+				(_tree: VeneerTreeInterface, branch: HTMLElement) =>
+					branch.dispatchEvent(createKeyboardEvent('keydown', { key })),
+			],
+		),
+	),
+}
+
+const TREE_STATES: Readonly<Record<string, readonly string[]>> = {
+	closed: [],
+	open: ['expand'],
+	destroyed: ['expand', 'destroy'],
+}
+
+const TREE_FILTERS: Readonly<Record<string, { readonly stop: string; readonly query: string }>> = {
+	shown: { stop: 'Reports', query: 'reports' },
+	covered: { stop: 'Brief', query: 'baltic' },
+	hidden: { stop: 'Reports', query: 'inbox' },
+	empty: { stop: 'Reports', query: 'zzz' },
+}
+
+const TREE_STEPS: Readonly<
+	Record<
+		string,
+		{
+			readonly at: number
+			readonly key: string
+			readonly command: string
+			readonly parent?: number
+			readonly before?: number
+		}
+	>
+> = {
+	down: { at: 0, key: 'ArrowDown', command: '--next', before: 5 },
+	boundary: { at: 0, key: 'ArrowUp', command: '--previous', before: 3 },
+	capped: { at: 5, key: 'ArrowRight', command: '--indent', parent: 3 },
+}
+
+const TREE_FAULTS: Readonly<
+	Record<string, (tree: VeneerTreeInterface, node: HTMLElement, signal: AbortSignal) => void>
+> = {
+	disabled: (_tree, node) => node.setAttribute('aria-disabled', 'true'),
+	host: ({ element }) => element.setAttribute('aria-disabled', 'true'),
+	filtered: (tree) => tree.filter('Guides'),
+	vetoed: ({ element }, _node, signal) =>
+		element.addEventListener(VENEER_TREE_EVENTS.move, (event) => event.preventDefault(), {
+			signal,
+		}),
+	stale: ({ element }, _node, signal) =>
+		element.addEventListener(
+			VENEER_TREE_EVENTS.move,
+			() =>
+				element.append(
+					build('div', { attributes: { role: 'treeitem', 'aria-level': '1' }, text: 'Notes' }),
+				),
+			{ signal },
+		),
+	prevented: (_tree, _node, signal) =>
+		window.addEventListener('keydown', (event) => event.preventDefault(), {
+			capture: true,
+			signal,
+		}),
+}
+
+const TREE_CALLS: Readonly<
+	Record<string, (tree: VeneerTreeInterface, rows: readonly HTMLElement[]) => void>
+> = {
+	move: (tree, rows) => {
+		tree.move(requireValue(rows[5]), { parent: rows[3] })
+	},
+	filter: (tree) => tree.filter('Guides'),
+	disable: ({ element }) => element.setAttribute('aria-disabled', 'true'),
+	destroy: (tree) => tree.destroy(),
+}
+
 describe('decision matrix parity', () => {
 	it('moves the listbox between the states listbox.md rules for every event', async () => {
 		const matrix = filterMatrixRows(
@@ -745,7 +1421,7 @@ describe('decision matrix parity', () => {
 		const cases = buildMatrixSubjects({
 			from: ['closed', 'armed', 'open', 'active'],
 			key: ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', 'Tab', 'Escape'],
-			held: ['nothing', 'shift', 'alt', 'control', 'meta', 'composing'],
+			held: ['nothing', 'shift', 'alt', 'control', 'meta', 'composing', 'prevented'],
 			popup: [true, false],
 		}).map((subject): MatrixCase => {
 			const fixture = renderListboxFixture({ popup: subject.popup === true })
@@ -753,11 +1429,17 @@ describe('decision matrix parity', () => {
 			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
 				select: commits.handler,
 			})
+			const stop = new AbortController()
 			try {
 				requireValue(LISTBOX_STATES[String(subject.from)])(
 					listbox,
 					requireValue(fixture.options[1]),
 				)
+				for (const target of subject.held === 'prevented' ? [window] : [])
+					target.addEventListener('keydown', (each) => each.preventDefault(), {
+						capture: true,
+						signal: stop.signal,
+					})
 				const event = createKeyboardEvent('keydown', {
 					key: String(subject.key),
 					...KEY_GUARDS[String(subject.held)],
@@ -771,11 +1453,57 @@ describe('decision matrix parity', () => {
 					},
 				}
 			} finally {
+				stop.abort()
 				listbox.destroy()
 				fixture.root.remove()
 			}
 		})
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('leaves the listbox as listbox.md rules on a key another listener prevented', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('listbox', listboxMatrix),
+			(row) => row.section === 'Prevented keys',
+		)
+		const stop = new AbortController()
+		window.addEventListener('keydown', (event) => event.preventDefault(), {
+			capture: true,
+			signal: stop.signal,
+		})
+		try {
+			const cases = buildMatrixSubjects({
+				from: ['closed', 'armed', 'open', 'active'],
+				key: Object.keys(LISTBOX_KEYS),
+				held: ['prevented'],
+				popup: [true, false],
+			}).map((subject): MatrixCase => {
+				const fixture = renderListboxFixture({ popup: subject.popup === true })
+				const option = requireValue(fixture.options[1])
+				const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+					select: () => undefined,
+				})
+				try {
+					requireValue(LISTBOX_STATES[String(subject.from)])(listbox, option)
+					const { expanded, active } = listbox
+					fixture.input.dispatchEvent(
+						createKeyboardEvent('keydown', LISTBOX_KEYS[String(subject.key)]),
+					)
+					return {
+						subject,
+						observed: {
+							list: listbox.expanded === expanded && listbox.active === active ? 'kept' : 'changed',
+						},
+					}
+				} finally {
+					listbox.destroy()
+					fixture.root.remove()
+				}
+			})
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		} finally {
+			stop.abort()
+		}
 	})
 
 	it('opens the autocomplete popup over the text autocomplete.md rules for every door', () => {
@@ -1050,6 +1778,48 @@ describe('decision matrix parity', () => {
 					observed: { answer: requireValue(answers[0])() ? 'accepted' : 'refused' },
 				}
 			} finally {
+				field.destroy()
+				fixture.root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers the combobox keys as combobox.md rules under every guard', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('combobox', comboboxMatrix),
+			(row) => row.section === 'Key guards',
+		)
+		const cases = buildMatrixSubjects({
+			key: ['Enter', 'ArrowDown', 'ArrowUp'],
+			guard: ['nothing', 'prevented'],
+		}).map((subject): MatrixCase => {
+			const fixture = renderComboboxFixture({ value: 'gdansk' })
+			const field = createVeneerCombobox(fixture.host)
+			const stop = new AbortController()
+			try {
+				for (const target of subject.guard === 'prevented' ? [window] : [])
+					target.addEventListener('keydown', (event) => event.preventDefault(), {
+						capture: true,
+						signal: stop.signal,
+					})
+				fixture.input.focus()
+				fixture.input.value = requireValue(COMBOBOX_TEXT.label)
+				fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: String(subject.key) }))
+				return {
+					subject,
+					observed: {
+						response:
+							field.visible ||
+							field.value !== 'gdansk' ||
+							fixture.input.value !== COMBOBOX_TEXT.label ||
+							fixture.input.validity.customError
+								? 'acts'
+								: 'nothing',
+					},
+				}
+			} finally {
+				stop.abort()
 				field.destroy()
 				fixture.root.remove()
 			}
@@ -2339,6 +3109,45 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it('ends a splitter gesture on Escape as splitter.md rules under every guard', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('splitter', splitterMatrix),
+			(row) => row.section === 'Escape',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			door: ['escape'],
+			guard: ['nothing', 'composing', 'prevented'],
+		})) {
+			const { host, separator } = renderSplitterFixture()
+			const splitter = createVeneerSplitter(host)
+			const stop = new AbortController()
+			const event = createKeyboardEvent('keydown', {
+				key: 'Escape',
+				...KEY_GUARDS[String(subject.guard)],
+			})
+			try {
+				await requireValue(SPLITTER_CALLS.press)(splitter, separator)
+				await waitForCondition('the press starts a gesture', () => splitter.resizing)
+				SPLITTER_FAULTS[String(subject.guard)]?.(host, stop.signal)
+				separator.dispatchEvent(event)
+				cases.push({
+					subject,
+					observed: {
+						gesture: splitter.resizing ? 'continues' : 'ends',
+						default: event.defaultPrevented ? 'prevented' : 'kept',
+					},
+				})
+			} finally {
+				stop.abort()
+				splitter.destroy()
+				host.remove()
+				await releaseNativeDrag()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
 	it('moves a splitter pane along the travel splitter.md rules', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('splitter', splitterMatrix),
@@ -2448,6 +3257,1987 @@ describe('decision matrix parity', () => {
 				splitter.destroy()
 				host.remove()
 				await releaseNativeDrag()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('moves the intake hover as intake.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('intake', intakeMatrix),
+			(row) => row.section === 'Hover transitions',
+		)
+		const cases = [
+			{ receptive: [true], fault: 'nothing' },
+			{ receptive: [false], fault: 'host' },
+			{ receptive: [false], fault: 'input' },
+			{ receptive: [false], fault: 'fieldset' },
+		].flatMap(({ receptive, fault }) =>
+			buildMatrixSubjects({
+				from: Object.keys(INTAKE_STATES),
+				event: Object.keys(INTAKE_STEPS),
+				receptive,
+			}).map((subject): MatrixCase => {
+				const { host, input } = renderIntakeFixture()
+				const inner = renderIntakeFixture()
+				host.append(inner.host)
+				const intake = createVeneerIntake(host, input)
+				const child = createVeneerIntake(inner.host, inner.input)
+				const transfer = new DataTransfer()
+				transfer.items.add(new File(['PL-107'], 'manifest.txt'))
+				const stop = new AbortController()
+				try {
+					for (const step of requireValue(INTAKE_STATES[String(subject.from)]))
+						requireValue(INTAKE_STEPS[step])(intake, inner.host, transfer, stop.signal)
+					INTAKE_FAULTS[fault]?.(intake, stop.signal)
+					requireValue(INTAKE_STEPS[String(subject.event)])(
+						intake,
+						inner.host,
+						transfer,
+						stop.signal,
+					)
+					const { over, destroyed } = intake
+					expect(host.hasAttribute('data-vn-over')).toBe(over)
+					host.dispatchEvent(createDragEvent('dragleave', { dataTransfer: transfer }))
+					return {
+						subject,
+						observed: {
+							to: destroyed ? 'destroyed' : requireValue(INTAKE_READINGS[`${over}/${intake.over}`]),
+						},
+					}
+				} finally {
+					stop.abort()
+					child.destroy()
+					intake.destroy()
+					host.remove()
+				}
+			}),
+		)
+		expect(scanMatrixCases(matrix, cases, 'today')).toStrictEqual([])
+	})
+
+	it('admits each intake batch as intake.md rules under every fault', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('intake', intakeMatrix),
+			(row) => row.section === 'Admission',
+		)
+		const faults = ['nothing', ...Object.keys(INTAKE_FAULTS), 'busy']
+		const cases = [
+			...buildMatrixSubjects({ door: ['picker'], fault: [...faults, 'empty'] }),
+			...buildMatrixSubjects({ door: ['drop'], fault: [...faults, 'text'] }),
+		].map((subject): MatrixCase => {
+			const { host, input } = renderIntakeFixture()
+			const seen = createRecorder<readonly [CustomEvent<VeneerIntakeBatch>]>()
+			const intake = createVeneerIntake(host, input, {
+				on: { intake: seen.handler, accept: seen.handler, refuse: seen.handler },
+			})
+			const stop = new AbortController()
+			const fault = String(subject.fault)
+			const file = new File(['PL-107'], 'manifest.txt')
+			const deliver = requireValue(INTAKE_DOORS[String(subject.door)])
+			const files = fault === 'empty' || fault === 'text' ? [] : [file]
+			const events: Event[] = []
+			try {
+				INTAKE_FAULTS[fault]?.(intake, stop.signal)
+				for (const outer of fault === 'busy' ? [new File(['PL-108'], 'first.txt')] : []) {
+					host.addEventListener(
+						VENEER_INTAKE_EVENTS.intake,
+						() => {
+							events.push(...deliver(intake, files))
+						},
+						{ once: true },
+					)
+					deliver(intake, [outer])
+				}
+				events.push(...(fault === 'busy' ? [] : deliver(intake, files)))
+				const names = seen.calls.flatMap(([event]) =>
+					event.detail.files.includes(file) || files.length === 0 ? [event.type] : [],
+				)
+				return {
+					subject,
+					observed: {
+						asked: names.includes(VENEER_INTAKE_EVENTS.intake) ? 'yes' : 'no',
+						answer: names.includes(VENEER_INTAKE_EVENTS.accept)
+							? 'accepted'
+							: names.includes(VENEER_INTAKE_EVENTS.refuse)
+								? 'refused'
+								: 'nothing',
+						...(subject.door === 'picker'
+							? { selection: input.files?.length === 0 ? 'cleared' : 'kept' }
+							: {}),
+						...Object.fromEntries(
+							events.map((event) => ['default', event.defaultPrevented ? 'prevented' : 'kept']),
+						),
+					},
+				}
+			} finally {
+				stop.abort()
+				intake.destroy()
+				host.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('leads each intake refusal with the reason intake.md rules, by picker and by drop', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('intake', intakeMatrix),
+			(row) => row.section === 'Refusal order',
+		)
+		const cases = Object.values(INTAKE_DOORS).flatMap((deliver) =>
+			buildMatrixSubjects({
+				surplus: ['nothing', 'count', 'multiple'],
+				restriction: Object.keys(INTAKE_ACCEPTS),
+				oversize: [true, false],
+			}).map((subject): MatrixCase => {
+				const { host, input } = renderIntakeFixture()
+				input.multiple = subject.surplus !== 'multiple'
+				input.accept = requireValue(INTAKE_ACCEPTS[String(subject.restriction)])
+				const accepted = createRecorder<readonly [Event]>()
+				const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+				const intake = createVeneerIntake(host, input, {
+					limit: { size: 3, ...(subject.surplus === 'count' ? { count: 1 } : {}) },
+					on: { accept: accepted.handler, refuse: refused.handler },
+				})
+				const file = new File([subject.oversize === true ? 'abcd' : 'abc'], 'manifest.txt')
+				try {
+					deliver(intake, subject.surplus === 'nothing' ? [file] : [file, file])
+					expect(accepted.count + refused.count).toBe(1)
+					return {
+						subject,
+						observed: {
+							leads: refused.calls[0]?.[0].detail.issues[0]?.reason ?? 'nothing',
+							batch: accepted.count === 1 ? 'accepted' : 'refused',
+						},
+					}
+				} finally {
+					intake.destroy()
+					host.remove()
+				}
+			}),
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('retains each batch as attach.md rules through every verdict', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('attach', attachMatrix),
+			(row) => row.section === 'Batches',
+		)
+		const cases = buildMatrixSubjects({
+			verdict: ['accepted', 'refused', 'vetoed', 'empty'],
+			door: ['picker', 'drop'],
+			multiple: ['kept', 'absent', 'lost'],
+			room: ['free', 'passed'],
+		})
+			.filter(({ verdict, door }) => verdict !== 'empty' || door === 'picker')
+			.map((subject): MatrixCase => {
+				const { form, host, input } = renderAttachFixture(subject.multiple !== 'absent')
+				const errors = createRecorder<readonly [VeneerAttachEventMap['error']]>()
+				const held = ['a.txt', 'b.txt']
+					.slice(0, subject.multiple === 'absent' ? 1 : 2)
+					.map((name) => new File([name], name))
+				const added = ['c.txt', 'd.txt']
+					.slice(0, subject.multiple === 'lost' ? 2 : 1)
+					.map((name) => new File([name], name))
+				const attach = createVeneerAttach(host, {
+					limit: subject.room === 'passed' ? held.length : 9,
+					on: { error: errors.handler },
+				})
+				const stop = new AbortController()
+				try {
+					dispatchIntakeSelection(input, held)
+					expect(attach.files).toStrictEqual(held)
+					input.accept = subject.verdict === 'refused' ? '.pdf' : ''
+					INTAKE_FAULTS[subject.verdict === 'vetoed' ? 'vetoed' : 'nothing']?.(
+						attach.intake,
+						stop.signal,
+					)
+					for (const target of subject.multiple === 'lost' ? [host] : [])
+						target.addEventListener(
+							VENEER_INTAKE_EVENTS.intake,
+							() => {
+								input.multiple = false
+							},
+							{ signal: stop.signal },
+						)
+					requireValue(INTAKE_DOORS[String(subject.door)])(
+						attach.intake,
+						subject.verdict === 'empty' ? [] : added,
+					)
+					expect(Array.from(input.files ?? [], ({ name }) => name)).toStrictEqual(
+						attach.files.map(({ name }) => name),
+					)
+					const readings = new Map([
+						[added.map(({ name }) => name).join(','), 'replaced'],
+						[[...held, ...added].map(({ name }) => name).join(','), 'appended'],
+						[held.map(({ name }) => name).join(','), 'kept'],
+					])
+					return {
+						subject,
+						observed: {
+							retained: requireValue(readings.get(attach.files.map(({ name }) => name).join(','))),
+							error: errors.calls[0]?.[0].detail.reason ?? 'nothing',
+						},
+					}
+				} finally {
+					stop.abort()
+					attach.destroy()
+					form.remove()
+				}
+			})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers each attach request as attach.md rules under every fault', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('attach', attachMatrix),
+			(row) => row.section === 'Requests',
+		)
+		const cases = [
+			...buildMatrixSubjects({
+				door: Object.keys(ATTACH_DOORS),
+				fault: ['nothing', ...Object.keys(ATTACH_FAULTS)],
+			}),
+			{ door: 'remove', fault: 'foreign' },
+		].map((subject): MatrixCase => {
+			const { form, host, input, list } = renderAttachFixture()
+			const block = document.createElement('fieldset')
+			host.append(block)
+			block.append(input)
+			const attach = createVeneerAttach(host)
+			const files = ['a.txt', 'b.txt'].map((name) => new File([name], name))
+			try {
+				dispatchIntakeSelection(input, files)
+				const button = requireValue(list.querySelector('button'))
+				ATTACH_FAULTS[String(subject.fault)]?.(attach, block)
+				const answer = requireValue(ATTACH_DOORS[String(subject.door)])(
+					attach,
+					subject.fault === 'foreign' ? new File(['a.txt'], 'a.txt') : requireValue(files[0]),
+					button,
+				)
+				expect(attach.files.length < files.length).toBe(answer)
+				return { subject, observed: { answer: answer ? 'accepted' : 'refused' } }
+			} finally {
+				attach.destroy()
+				form.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('disables the attach removal controls as attach.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('attach', attachMatrix),
+			(row) => row.section === 'Removal controls',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			block: ['input', 'host', 'inner'],
+			moment: ['adopted', 'later'],
+			phase: ['blocked', 'released'],
+		})) {
+			const { form, host, input, list } = renderAttachFixture()
+			const outer = document.createElement('fieldset')
+			const inner = document.createElement('fieldset')
+			form.append(outer)
+			outer.append(host)
+			host.prepend(inner)
+			inner.append(input)
+			const transfer = new DataTransfer()
+			transfer.items.add(new File(['PL-107'], 'manifest.txt'))
+			input.files = transfer.files
+			const block = subject.block === 'input' ? input : subject.block === 'host' ? outer : inner
+			block.disabled = subject.moment === 'adopted'
+			const attach = createVeneerAttach(host)
+			try {
+				await waitForDelay()
+				block.disabled = true
+				await waitForDelay()
+				block.disabled = subject.phase === 'blocked'
+				await waitForDelay()
+				cases.push({
+					subject,
+					observed: {
+						control: requireValue(list.querySelector('button')).matches(':disabled')
+							? 'disabled'
+							: 'enabled',
+					},
+				})
+			} finally {
+				attach.destroy()
+				form.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('leaves the attach files attach.md rules after each form reset', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('attach', attachMatrix),
+			(row) => row.section === 'Form resets',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of [
+			...buildMatrixSubjects({
+				reset: ['allowed', 'prevented'],
+				step: Object.keys(ATTACH_STEPS),
+				enabled: [true],
+			}),
+			...buildMatrixSubjects({
+				reset: ['allowed', 'prevented'],
+				step: ['nothing', 'read'],
+				enabled: [false],
+			}),
+		]) {
+			const { form, host, input, list } = renderAttachFixture()
+			const attach = createVeneerAttach(host)
+			const [held, other, added] = ['a.txt', 'b.txt', 'c.txt'].map((name) => new File([name], name))
+			try {
+				dispatchIntakeSelection(input, [requireValue(held), requireValue(other)])
+				const button = requireValue(list.querySelector('button'))
+				form.addEventListener('reset', (event) =>
+					subject.reset === 'prevented' ? event.preventDefault() : undefined,
+				)
+				input.disabled = subject.enabled === false
+				form.reset()
+				const read = attach.files
+				requireValue(ATTACH_STEPS[String(subject.step)])(
+					attach,
+					requireValue(held),
+					requireValue(added),
+					button,
+				)
+				await waitForDelay(5)
+				expect(Array.from(input.files ?? [], ({ name }) => name)).toStrictEqual(
+					attach.files.map(({ name }) => name),
+				)
+				expect(list.children).toHaveLength(attach.files.length)
+				cases.push({
+					subject,
+					observed: {
+						files: requireValue(
+							ATTACH_READINGS[
+								(subject.step === 'read' ? read : attach.files).map(({ name }) => name).join(',')
+							],
+						),
+					},
+				})
+			} finally {
+				attach.destroy()
+				form.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('lands focus where attach.md rules after a removal', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('attach', attachMatrix),
+			(row) => row.section === 'Focus after a removal',
+		)
+		const cases = buildMatrixSubjects({
+			seat: ['removed', 'other', 'page'],
+			next: [true, false],
+			twin: [true, false],
+		})
+			.filter(({ next, twin }) => next === true || twin === false)
+			.map((subject): MatrixCase => {
+				const { form, host, input, list } = renderAttachFixture()
+				const attach = createVeneerAttach(host)
+				const outside = document.createElement('button')
+				form.append(outside)
+				const target = new File(['a.txt'], 'a.txt')
+				const other = subject.twin === true ? target : new File(['b.txt'], 'b.txt')
+				try {
+					dispatchIntakeSelection(input, subject.next === true ? [target, other] : [other, target])
+					const [first, second] = Array.from(list.querySelectorAll('button'))
+					const seats = new Map([
+						['removed', subject.next === true ? first : second],
+						['other', subject.next === true ? second : first],
+						['page', outside],
+					])
+					const start = requireValue(seats.get(String(subject.seat)))
+					start.focus()
+					expect(attach.remove(target)).toBe(true)
+					const readings = new Map<Element | null, string>([
+						[requireValue(second), 'next'],
+						[input, 'input'],
+						[start, 'kept'],
+					])
+					return {
+						subject,
+						observed: { lands: requireValue(readings.get(document.activeElement)) },
+					}
+				} finally {
+					attach.destroy()
+					form.remove()
+				}
+			})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('shows form feedback as form.md rules after each act', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('form', formMatrix),
+			(row) => row.section === 'Feedback',
+		)
+		const acts = new Map([['type', 'edit']])
+		const cases = buildMatrixSubjects({
+			last: ['nothing', 'type', 'blur', 'submit', 'reset'],
+			fault: ['nothing', 'rule', 'native', 'external'],
+			disabled: [true, false],
+		}).map((subject): MatrixCase => {
+			const root = render('<form><input name="title"></form><div></div><aside></aside>')
+			const host = requireValue(root.querySelector('form'))
+			const input = requireValue(host.querySelector('input'))
+			const feedback = requireValue(root.querySelector<HTMLElement>('div'))
+			const summary = requireValue(root.querySelector('aside'))
+			input.pattern = subject.fault === 'native' ? '[0-9]+' : '.*'
+			const model = createForm({
+				fields: [
+					{
+						name: 'title',
+						control: 'text',
+						default: 'Dispatch',
+						rule: { minimum: subject.fault === 'rule' ? 40 : 1 },
+					},
+				],
+			})
+			const receipt = Object.freeze({ values: {}, signal: new AbortController().signal })
+			const form = createVeneerForm(host, model, {
+				binding: { feedback: new Map([['title', feedback]]), summary },
+				guard: false,
+			})
+			try {
+				for (const name of subject.disabled === true ? ['title'] : []) model.disable(name)
+				const last = String(subject.last)
+				requireValue(FORM_STEPS[acts.get(last) ?? last])(form, input, receipt)
+				for (const message of subject.fault === 'external' ? ['The title is taken'] : [])
+					model.invalidate('title', message)
+				const message = requireValue(feedback.querySelector('[data-form-feedback]'))
+				const shown = message.checkVisibility()
+				return {
+					subject,
+					observed: {
+						control: input.classList.contains('is-invalid') ? 'marked' : 'plain',
+						message: shown ? 'shown' : 'hidden',
+						alert: summary.classList.contains('alert-danger') ? 'shown' : 'hidden',
+					},
+				}
+			} finally {
+				form.destroy()
+				model.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('reserves the form feedback line as form.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('form', formMatrix),
+			(row) => row.section === 'Reserved line',
+		)
+		const cases = buildMatrixSubjects({ reserve: [true, false], shown: [true, false] }).map(
+			(subject): MatrixCase => {
+				const root = render('<form><input name="title"></form><div></div>')
+				const host = requireValue(root.querySelector('form'))
+				const input = requireValue(host.querySelector('input'))
+				const feedback = requireValue(root.querySelector<HTMLElement>('div'))
+				const model = createForm({
+					fields: [{ name: 'title', control: 'text', rule: { required: true } }],
+				})
+				const form = createVeneerForm(host, model, {
+					binding: { feedback: new Map([['title', feedback]]) },
+					guard: false,
+					reserve: subject.reserve === true,
+				})
+				try {
+					input.dispatchEvent(
+						new FocusEvent(subject.shown === true ? 'focusout' : 'focusin', { bubbles: true }),
+					)
+					const message = requireValue(feedback.querySelector('[data-form-feedback]'))
+					expect(message.checkVisibility()).toBe(subject.shown)
+					return {
+						subject,
+						observed: {
+							slot: getComputedStyle(feedback).display === 'none' ? 'free' : 'held',
+							line: feedback.classList.contains('min-lh-1') ? 'one' : 'unset',
+						},
+					}
+				} finally {
+					form.destroy()
+					model.destroy()
+					root.remove()
+				}
+			},
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('announces and marks form dirtiness as form.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('form', formMatrix),
+			(row) => row.section === 'Dirtiness transitions',
+		)
+		const cases = buildMatrixSubjects({
+			from: ['clean', 'dirty', 'sent', 'destroyed'],
+			event: [
+				...['edit', 'revert', 'submit', 'accept', 'abort'],
+				...['clear', 'reset', 'disable', 'enable', 'destroy'],
+			],
+		}).map((subject): MatrixCase => {
+			const root = render('<form><input name="title"></form>')
+			const host = requireValue(root.querySelector('form'))
+			const input = requireValue(host.querySelector('input'))
+			const model = createAdapterFormDocument()
+			const prepared = model.prepare()
+			const receipt = requireValue(prepared.success ? prepared.value : undefined)
+			model.abort(receipt)
+			const form = createVeneerForm(host, model, { guard: false })
+			const notes = createRecorder<readonly [Event]>()
+			const stop = new AbortController()
+			window.addEventListener('submit', (event) => event.preventDefault(), { signal: stop.signal })
+			try {
+				for (const step of requireValue(FORM_STATES[String(subject.from)]))
+					requireValue(FORM_STEPS[step])(form, input, receipt)
+				for (const name of [VENEER_FORM_EVENTS.dirty, VENEER_FORM_EVENTS.clean])
+					host.addEventListener(name, notes.handler)
+				requireValue(FORM_STEPS[String(subject.event)])(form, input, receipt)
+				expect(notes.count).toBeLessThan(2)
+				return {
+					subject,
+					observed: {
+						to: form.destroyed
+							? 'destroyed'
+							: requireValue(FORM_READINGS[`${model.dirty}/${model.pending !== undefined}`]),
+						note: notes.calls[0]?.[0].type.split('.')[0] ?? 'nothing',
+						mark: input.hasAttribute('data-vn-changed') ? 'present' : 'absent',
+					},
+				}
+			} finally {
+				stop.abort()
+				form.destroy()
+				model.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('holds a form departure as form.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('form', formMatrix),
+			(row) => row.section === 'Departure',
+		)
+		const cases = buildMatrixSubjects({
+			guard: [true, false],
+			from: Object.keys(FORM_STATES),
+		}).map((subject): MatrixCase => {
+			const root = render('<form><input name="title"></form>')
+			const host = requireValue(root.querySelector('form'))
+			const input = requireValue(host.querySelector('input'))
+			const model = createAdapterFormDocument()
+			const receipt = Object.freeze({ values: {}, signal: new AbortController().signal })
+			const form = createVeneerForm(host, model, { guard: subject.guard === true })
+			try {
+				for (const step of requireValue(FORM_STATES[String(subject.from)]))
+					requireValue(FORM_STEPS[step])(form, input, receipt)
+				const leave = new Event('beforeunload', { cancelable: true })
+				window.dispatchEvent(leave)
+				return { subject, observed: { leave: leave.defaultPrevented ? 'held' : 'free' } }
+			} finally {
+				form.destroy()
+				model.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases, 'today')).toStrictEqual([])
+	})
+
+	it('moves a table detail row through the transitions table.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('table', tableMatrix),
+			(row) => row.section === 'Detail transitions',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			from: Object.keys(TABLE_STATES),
+			event: Object.keys(TABLE_STEPS),
+		})) {
+			const { root, model, adapter, rows } = renderDetailTable()
+			root.append(render(TABLE_MOTION))
+			const control = requireValue(rows[0])
+			try {
+				for (const step of requireValue(TABLE_STATES[String(subject.from)]))
+					await requireValue(TABLE_STEPS[step])(adapter, control)
+				await requireValue(TABLE_STEPS[String(subject.event)])(adapter, control)
+				adapter.binding.refresh()
+				const phase = Array.from(adapter.collapses.values())[0]?.phase ?? 'hidden'
+				const state = model.expansion.keys.has('row-0') ? TABLE_PHASES[phase] : 'closed'
+				cases.push({
+					subject,
+					observed: { to: adapter.destroyed ? 'destroyed' : requireValue(state) },
+				})
+			} finally {
+				adapter.destroy()
+				model.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('applies a table page press as table.md rules to a row in each state', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('table', tableMatrix),
+			(row) => row.section === 'Page presses',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			row: ['closed', 'opening', 'open', 'closing'],
+			others: ['closed', 'open'],
+		})) {
+			const { root, model, adapter, rows, page } = renderDetailTable()
+			root.append(render(TABLE_MOTION))
+			try {
+				for (const step of requireValue(TABLE_STATES[String(subject.others)]))
+					await requireValue(TABLE_STEPS[step])(adapter, requireValue(rows[1]))
+				for (const step of requireValue(TABLE_STATES[String(subject.row)]))
+					await requireValue(TABLE_STEPS[step])(adapter, requireValue(rows[0]))
+				await requireValue(TABLE_STEPS.press)(adapter, page)
+				const collapse = Array.from(adapter.collapses.values()).find(({ element }) =>
+					element.textContent.endsWith(' B'),
+				)
+				cases.push({
+					subject,
+					observed: { panel: requireValue(TABLE_PHASES[requireValue(collapse).phase]) },
+				})
+			} finally {
+				adapter.destroy()
+				model.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('clears a table row with several panels as table.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('table', tableMatrix),
+			(row) => row.section === 'Several panels',
+		)
+		const cases: MatrixCase[] = []
+		const acts = Object.keys(TABLE_ACTS)
+		for (const subject of buildMatrixSubjects({ first: acts, second: acts })) {
+			const { root, model, adapter, rows } = renderDetailTable({ panels: 2 })
+			root.append(render(TABLE_MOTION))
+			const control = requireValue(rows[0])
+			try {
+				await requireValue(TABLE_STEPS.press)(adapter, control)
+				await requireValue(TABLE_STEPS.settle)(adapter, control)
+				const panels = Array.from(adapter.collapses.values())
+				expect(panels).toHaveLength(2)
+				const pairs = [String(subject.first), String(subject.second)].map(
+					(act, index) => [act, requireValue(panels[index])] as const,
+				)
+				for (const [act, collapse] of pairs)
+					for (const target of act === 'opening' || act === 'hidden' ? [collapse] : [])
+						target.hide()
+				await requireValue(TABLE_STEPS.settle)(adapter, control)
+				for (const [act, collapse] of pairs) requireValue(TABLE_ACTS[act])(collapse)
+				await requireValue(TABLE_STEPS.press)(adapter, control)
+				await requireValue(TABLE_STEPS.settle)(adapter, control)
+				cases.push({
+					subject,
+					observed: { key: model.expansion.keys.has('row-0') ? 'held' : 'cleared' },
+				})
+			} finally {
+				adapter.destroy()
+				model.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('lets a table sort through as table.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('table', tableMatrix),
+			(row) => row.section === 'Sort requests',
+		)
+		const cases = buildMatrixSubjects({
+			verdict: ['allowed', 'native', 'vetoed', 'destroyed'],
+		}).map((subject): MatrixCase => {
+			const root = render(
+				'<table><thead><tr><th scope="col"><button>Reference</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table>',
+			)
+			const host = requireValue(root.querySelector('table'))
+			const model = createAdapterTableDocument(host)
+			const asked = createRecorder<readonly [Event]>()
+			const table = createVeneerTable(host, model, {
+				binding: {
+					on: {
+						sort: (event) => (subject.verdict === 'native' ? event.preventDefault() : undefined),
+					},
+				},
+				on: { sort: asked.handler },
+			})
+			try {
+				TABLE_VERDICTS[String(subject.verdict)]?.(table)
+				requireValue(host.querySelector('button')).click()
+				return {
+					subject,
+					observed: {
+						asked: asked.count > 0 ? 'yes' : 'no',
+						order: model.sort.orders().length > 0 ? 'changed' : 'kept',
+					},
+				}
+			} finally {
+				table.destroy()
+				model.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('marks a selected table row as table.md rules through each view', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('table', tableMatrix),
+			(row) => row.section === 'Selection marks',
+		)
+		const cases = buildMatrixSubjects({
+			selected: [true, false],
+			view: Object.keys(TABLE_VIEWS),
+		}).map((subject): MatrixCase => {
+			const { root, body, model, adapter } = renderDetailTable()
+			try {
+				model.selection.toggle(subject.selected === true ? 'row-0' : 'row-1')
+				adapter.binding.refresh()
+				requireValue(TABLE_VIEWS[String(subject.view)])(adapter)
+				adapter.binding.refresh()
+				const row = requireValue(body.querySelector('[data-table-key="row-0"]'))
+				return {
+					subject,
+					observed: { mark: row.classList.contains('table-active') ? 'marked' : 'plain' },
+				}
+			} finally {
+				adapter.destroy()
+				model.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('moves the confirmation between the states and passes the presses confirm.md rules', async () => {
+		const matrix = parseMatrix('confirm', confirmMatrix)
+		const lifecycle = filterMatrixRows(matrix, (row) => row.section === 'Lifecycle transitions')
+		const presses = filterMatrixRows(matrix, (row) => row.section === 'Presses')
+		const errors = createRecorder<readonly [ErrorEvent]>()
+		const release = recordWindowErrors(window, errors.handler)
+		const states: MatrixCase[] = []
+		const pages: MatrixCase[] = []
+		try {
+			for (const subject of buildMatrixSubjects({
+				from: Object.keys(CONFIRM_STATES),
+				event: Object.keys(CONFIRM_STEPS),
+				disabled: [true, false],
+				verdict: ['accepts', 'declines', 'throws'],
+			})) {
+				const button = build('button', { text: 'Remove' })
+				document.body.append(button)
+				const clicks = createRecorder<readonly [Event]>()
+				button.addEventListener('click', clicks.handler)
+				const confirm = createVeneerConfirm(button, {
+					duration: subject.event === 'elapse' ? 20 : 0,
+					when: (host) => {
+						if (host.dataset.verdict === 'throws') throw new Error('when failed')
+						return host.dataset.verdict !== 'declines'
+					},
+				})
+				try {
+					button.focus()
+					for (const step of requireValue(CONFIRM_STATES[String(subject.from)]))
+						requireValue(CONFIRM_STEPS[step])(confirm)
+					expect(confirm.armed).toBe(subject.from === 'armed')
+					button.dataset.verdict = String(subject.verdict)
+					button.setAttribute('aria-disabled', String(subject.disabled))
+					clicks.clear()
+					await requireValue(CONFIRM_STEPS[String(subject.event)])(confirm)
+					states.push({
+						subject,
+						observed: {
+							to: confirm.destroyed ? 'destroyed' : confirm.armed ? 'armed' : 'resting',
+						},
+					})
+					pages.push({ subject, observed: { page: clicks.count > 0 ? 'acts' : 'held' } })
+				} finally {
+					confirm.destroy()
+					button.remove()
+				}
+			}
+		} finally {
+			release()
+		}
+		expect(errors.count).toBeGreaterThan(0)
+		expect(scanMatrixCases(lifecycle, states)).toStrictEqual([])
+		expect(
+			scanMatrixCases(
+				presses,
+				pages.filter(
+					({ subject: { from, event } }) =>
+						from !== 'destroyed' && (event === 'press' || event === 'run'),
+				),
+			),
+		).toStrictEqual([])
+	})
+
+	it('answers Escape on the confirmation as confirm.md rules under every guard', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('confirm', confirmMatrix),
+			(row) => row.section === 'Escape',
+		)
+		const cases = buildMatrixSubjects({
+			from: ['resting', 'armed'],
+			disabled: [true, false],
+			guard: ['nothing', 'composing', 'prevented'],
+		}).map((subject): MatrixCase => {
+			const button = build('button', { text: 'Remove' })
+			document.body.append(button)
+			const stop = new AbortController()
+			const keys = createRecorder<readonly [Event]>()
+			for (const target of subject.guard === 'prevented' ? [window] : [])
+				target.addEventListener('keydown', (event) => event.preventDefault(), {
+					capture: true,
+					signal: stop.signal,
+				})
+			const confirm = createVeneerConfirm(button, { duration: 0 })
+			const event = createKeyboardEvent('keydown', {
+				key: 'Escape',
+				...KEY_GUARDS[String(subject.guard)],
+			})
+			try {
+				for (const step of requireValue(CONFIRM_STATES[String(subject.from)]))
+					requireValue(CONFIRM_STEPS[step])(confirm)
+				button.setAttribute('aria-disabled', String(subject.disabled))
+				button.addEventListener('keydown', keys.handler)
+				button.dispatchEvent(event)
+				return {
+					subject,
+					observed: {
+						label: confirm.armed ? 'armed' : 'resting',
+						default: event.defaultPrevented ? 'prevented' : 'kept',
+						reaches: keys.count > 0 ? 'yes' : 'no',
+					},
+				}
+			} finally {
+				stop.abort()
+				confirm.destroy()
+				button.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('ends the confirmation window as confirm.md rules for every duration', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('confirm', confirmMatrix),
+			(row) => row.section === 'Window',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({ duration: Object.keys(CONFIRM_DURATIONS) })) {
+			const button = build('button', { text: 'Remove' })
+			document.body.append(button)
+			const confirm = createVeneerConfirm(button, {
+				duration: requireValue(CONFIRM_DURATIONS[String(subject.duration)]),
+			})
+			try {
+				button.click()
+				expect(confirm.armed).toBe(true)
+				// No event marks a timer that never runs, so the wait outlasts the positive window.
+				await waitForDelay(60)
+				cases.push({ subject, observed: { window: confirm.armed ? 'stays' : 'elapses' } })
+			} finally {
+				confirm.destroy()
+				button.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('leaves the label confirm.md rules when a handler destroys the confirmation', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('confirm', confirmMatrix),
+			(row) => row.section === 'Destroy inside a handler',
+		)
+		const cases = buildMatrixSubjects({ during: Object.keys(CONFIRM_HOOKS) }).map(
+			(subject): MatrixCase => {
+				const button = build('button', { text: 'Remove' })
+				document.body.append(button)
+				const { name, presses } = requireValue(CONFIRM_HOOKS[String(subject.during)])
+				const clicks = createRecorder<readonly [Event]>()
+				const confirm = createVeneerConfirm(button, {
+					duration: 0,
+					when: (host) => host.dispatchEvent(new Event('when')),
+					describe: (host) => (host.dispatchEvent(new Event('describe')) ? 'Confirm' : 'Wait'),
+				})
+				button.addEventListener('click', clicks.handler)
+				button.addEventListener(name, () => confirm.destroy(), { once: true })
+				try {
+					for (const press of Array.from({ length: presses }, () => CONFIRM_STEPS.press))
+						press?.(confirm)
+					expect(confirm.destroyed).toBe(true)
+					return {
+						subject,
+						observed: {
+							leaves:
+								button.textContent === 'Remove' && !button.hasAttribute('data-vn-armed')
+									? 'resting'
+									: 'armed',
+							press: clicks.count > 0 ? 'acts' : 'held',
+						},
+					}
+				} finally {
+					confirm.destroy()
+					button.remove()
+				}
+			},
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('moves the context menu between the states menu.md rules for every event', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('menu', menuMatrix),
+			(row) => row.section === 'Lifecycle transitions',
+		)
+		const cases = buildMatrixSubjects({
+			from: Object.keys(MENU_STATES),
+			event: Object.keys(MENU_STEPS),
+			verdict: ['allowed', 'vetoed'],
+		}).map((subject): MatrixCase => {
+			const root = render(MENU_MARKUP)
+			const toggle = requireValue(root.querySelector<HTMLElement>('.dropdown-toggle'))
+			const item = requireValue(root.querySelector<HTMLElement>('.dropdown-item'))
+			const card = requireValue(root.querySelector<HTMLElement>('#menu-card'))
+			const page = requireValue(root.querySelector<HTMLElement>('[data-page]'))
+			const scope = createVeneer(root, {
+				plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+			})
+			const menu = requireValue(
+				new VeneerRegistry(document).component(createVeneerMenuPlugin(), toggle),
+			)
+			try {
+				page.focus()
+				for (const step of requireValue(MENU_STATES[String(subject.from)]))
+					requireValue(MENU_STEPS[step])(menu, card)
+				for (const vetoed of subject.verdict === 'vetoed' ? [toggle] : [])
+					vetoed.addEventListener('show.bs.dropdown', (event) => event.preventDefault())
+				requireValue(MENU_STEPS[String(subject.event)])(menu, card)
+				const { visible } = menu.dropdown
+				// An open menu shows its origin by where a close returns focus; a closed one, by where a
+				// focus on the toggle lands.
+				for (const probe of visible ? [item] : [page, toggle]) probe.focus()
+				menu.dropdown.hide()
+				const returned = document.activeElement === card
+				return {
+					subject,
+					observed: {
+						to: requireValue(
+							[
+								{ name: 'destroyed', held: menu.destroyed },
+								{ name: 'session', held: visible && returned },
+								{ name: 'plain', held: visible },
+								{ name: 'armed', held: returned },
+								{ name: 'idle', held: true },
+							].find(({ held }) => held),
+						).name,
+					},
+				}
+			} finally {
+				scope.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers each context menu request as menu.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('menu', menuMatrix),
+			(row) => row.section === 'Requests',
+		)
+		const cases = buildMatrixSubjects({
+			input: ['secondary', 'key'],
+			menu: ['closed', 'open'],
+			toggle: ['enabled', 'disabled'],
+			verdict: ['allowed', 'vetoed'],
+			items: [true, false],
+		}).map((subject): MatrixCase => {
+			const root = render(MENU_MARKUP)
+			const toggle = requireValue(root.querySelector<HTMLElement>('.dropdown-toggle'))
+			const item = requireValue(root.querySelector<HTMLButtonElement>('.dropdown-item'))
+			const card = requireValue(root.querySelector<HTMLElement>('#menu-card'))
+			const page = requireValue(root.querySelector<HTMLElement>('[data-page]'))
+			const scope = createVeneer(root, {
+				plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+			})
+			const menu = requireValue(
+				new VeneerRegistry(document).component(createVeneerMenuPlugin(), toggle),
+			)
+			const event = new PointerEvent('contextmenu', {
+				bubbles: true,
+				cancelable: true,
+				button: subject.input === 'key' ? -1 : 2,
+			})
+			try {
+				item.disabled = subject.items === false
+				for (const { dropdown } of subject.menu === 'open' ? [menu] : []) dropdown.show()
+				page.focus()
+				toggle.classList.toggle('disabled', subject.toggle === 'disabled')
+				for (const vetoed of subject.verdict === 'vetoed' ? [toggle] : [])
+					vetoed.addEventListener('show.bs.dropdown', (request) => request.preventDefault())
+				card.dispatchEvent(event)
+				return {
+					subject,
+					observed: {
+						native: event.defaultPrevented ? 'prevented' : 'kept',
+						focus:
+							[
+								{ name: 'kept', element: page },
+								{ name: 'item', element: item },
+								{ name: 'toggle', element: toggle },
+							].find(({ element }) => element === document.activeElement)?.name ?? 'another',
+					},
+				}
+			} finally {
+				scope.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('returns context menu focus to the origin menu.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('menu', menuMatrix),
+			(row) => row.section === 'Origins',
+		)
+		const cases = buildMatrixSubjects({
+			focused: ['control', 'owned', 'elsewhere'],
+			session: [true, false],
+		}).map((subject): MatrixCase => {
+			const root = render(MENU_MARKUP)
+			const toggle = requireValue(root.querySelector<HTMLElement>('.dropdown-toggle'))
+			const item = requireValue(root.querySelector<HTMLElement>('.dropdown-item'))
+			const within = requireValue(root.querySelector<HTMLElement>('[data-within]'))
+			const early = requireValue(root.querySelector<HTMLElement>('[data-early]'))
+			const share = requireValue(root.querySelector<HTMLElement>('[data-share]'))
+			toggle.removeAttribute('data-vn-context')
+			const scope = createVeneer(root, {
+				plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin({ context: [within] })],
+			})
+			const menu = requireValue(
+				new VeneerRegistry(document).component(createVeneerMenuPlugin(), toggle),
+			)
+			try {
+				for (const earlier of subject.session === true ? [early] : []) {
+					earlier.focus()
+					requireValue(MENU_STEPS.invoke)(menu, within)
+				}
+				const seat = {
+					control: share,
+					owned: menu.dropdown.visible ? item : toggle,
+					elsewhere: root.querySelector<HTMLElement>('[data-page]'),
+				}[String(subject.focused)]
+				seat?.focus()
+				expect(document.activeElement).toBe(seat)
+				requireValue(MENU_STEPS.invoke)(menu, within)
+				item.focus()
+				menu.dropdown.hide()
+				return {
+					subject,
+					observed: {
+						returns:
+							[
+								{ name: 'control', element: share },
+								{ name: 'earlier', element: early },
+								{ name: 'target', element: within },
+							].find(({ element }) => element === document.activeElement)?.name ?? 'another',
+					},
+				}
+			} finally {
+				scope.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('lands focus where menu.md rules after every context menu close', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('menu', menuMatrix),
+			(row) => row.section === 'Closes',
+		)
+		const cases = buildMatrixSubjects({
+			by: Object.keys(MENU_CLOSES),
+			guard: ['nothing', 'composing', 'prevented'],
+			seat: ['menu', 'toggle'],
+			origin: ['live', 'lost'],
+		})
+			.filter(({ by, guard }) => by === 'escape' || guard === 'nothing')
+			.map((subject): MatrixCase => {
+				const root = render(MENU_MARKUP)
+				const toggle = requireValue(root.querySelector<HTMLElement>('.dropdown-toggle'))
+				const item = requireValue(root.querySelector<HTMLElement>('.dropdown-item'))
+				const card = requireValue(root.querySelector<HTMLElement>('#menu-card'))
+				const share = requireValue(root.querySelector<HTMLElement>('[data-share]'))
+				const page = requireValue(root.querySelector<HTMLElement>('[data-page]'))
+				const stop = new AbortController()
+				for (const target of subject.guard === 'prevented' ? [window] : [])
+					target.addEventListener('keydown', (event) => event.preventDefault(), {
+						capture: true,
+						signal: stop.signal,
+					})
+				const scope = createVeneer(root, {
+					plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+				})
+				const menu = requireValue(
+					new VeneerRegistry(document).component(createVeneerMenuPlugin(), toggle),
+				)
+				try {
+					share.focus()
+					requireValue(MENU_STEPS.invoke)(menu, card)
+					for (const lost of subject.origin === 'lost' ? [share] : []) lost.remove()
+					for (const seat of [subject.seat === 'menu' ? item : toggle]) seat.focus()
+					requireValue(MENU_CLOSES[String(subject.by)])(
+						menu,
+						page,
+						KEY_GUARDS[String(subject.guard)] ?? {},
+					)
+					expect(menu.dropdown.visible).toBe(false)
+					return {
+						subject,
+						observed: {
+							lands:
+								[
+									{ name: 'origin', element: share },
+									{ name: 'toggle', element: toggle },
+									{ name: 'page', element: page },
+								].find(({ element }) => element === document.activeElement)?.name ?? 'another',
+						},
+					}
+				} finally {
+					stop.abort()
+					scope.destroy()
+					root.remove()
+				}
+			})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('moves the resizer between the states resizer.md rules for every event', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('resizer', resizerMatrix),
+			(row) => row.section === 'Lifecycle transitions',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			from: Object.keys(RESIZER_STATES),
+			event: [
+				...['resize', 'clear', 'arrow', 'home', 'enter', 'double', 'press', 'drag'],
+				...['release', 'escape', 'cancel', 'lost', 'blur', 'viewport', 'disable', 'destroy'],
+			],
+			origin: ['authored', 'held'],
+		}).filter(({ from, origin }) => origin === 'authored' || from === 'grabbed')) {
+			const { host, table, separators } = renderResizerFixture()
+			const separator = requireValue(separators[1])
+			const resizer = createVeneerResizer(table)
+			try {
+				for (const step of [subject.origin, subject.from].flatMap(
+					(state) => RESIZER_STATES[String(state)] ?? [],
+				))
+					await requireValue(RESIZER_CALLS[step])(resizer, separator)
+				expect(resizer.resizing).toBe(subject.from === 'grabbed')
+				await requireValue(RESIZER_CALLS[String(subject.event)])(resizer, separator)
+				await waitForDelay(0)
+				cases.push({
+					subject,
+					observed: {
+						to: requireValue(
+							[
+								{ name: 'destroyed', held: resizer.destroyed },
+								{ name: 'grabbed', held: resizer.resizing },
+								{ name: 'authored', held: resizer.sizes === undefined },
+								{ name: 'held', held: true },
+							].find(({ held }) => held),
+						).name,
+					},
+				})
+			} finally {
+				resizer.destroy()
+				host.remove()
+				await releaseNativeDrag()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('restores and reports each resizer gesture ending as resizer.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('resizer', resizerMatrix),
+			(row) => row.section === 'Gesture endings',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			origin: ['authored', 'held'],
+			moved: [true, false],
+			ending: [
+				...['release', 'disabled', 'escape', 'cancel', 'lost'],
+				...['blur', 'viewport', 'disconnect', 'separator', 'destroy'],
+			],
+		})) {
+			const { host, table, separators } = renderResizerFixture()
+			const separator = requireValue(separators[1])
+			const changes = createRecorder<readonly [CustomEvent<{ readonly by: string }>]>()
+			const ends = createRecorder<readonly [CustomEvent<{ readonly canceled: boolean }>]>()
+			const resizer = createVeneerResizer(table, {
+				on: { change: changes.handler, end: ends.handler },
+			})
+			try {
+				for (const step of requireValue(RESIZER_STATES[String(subject.origin)]))
+					await requireValue(RESIZER_CALLS[step])(resizer, separator)
+				const origin = resizer.sizes
+				await requireValue(RESIZER_CALLS.press)(resizer, separator)
+				for (const step of subject.moved === true ? ['drag'] : []) {
+					await requireValue(RESIZER_CALLS[step])(resizer, separator)
+					await waitForCondition('the gesture changes the widths', () => resizer.sizes !== origin)
+				}
+				const before = resizer.sizes
+				changes.clear()
+				await requireValue(RESIZER_CALLS[String(subject.ending)])(resizer, separator)
+				await waitForCondition('the gesture ends', () => !resizer.resizing)
+				cases.push({
+					subject,
+					observed: {
+						sizes:
+							[
+								{ name: 'kept', sizes: before },
+								{ name: 'origin', sizes: origin },
+							].find(({ sizes }) => sizes === resizer.sizes)?.name ?? 'another',
+						restore: changes.calls.some(([{ detail }]) => detail.by === 'restore')
+							? 'sent'
+							: 'nothing',
+						end:
+							ends.calls
+								.map(([{ detail }]) => (detail.canceled ? 'aborted' : 'committed'))
+								.join('|') || 'nothing',
+					},
+				})
+			} finally {
+				resizer.destroy()
+				host.remove()
+				await releaseNativeDrag()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('moves a resizer edge along the travel resizer.md rules at every column', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('resizer', resizerMatrix),
+			(row) => row.section === 'Gesture travel',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			column: [0, 1, 2],
+			origin: ['authored', 'held'],
+			travel: Object.keys(RESIZER_TRAVEL),
+		})) {
+			const { host, table, cells, separators } = renderResizerFixture()
+			const column = Number(subject.column)
+			const separator = requireValue(separators[column])
+			const cell = requireValue(cells[column])
+			const moves = createRecorder<readonly [Event]>()
+			const changes = createRecorder<readonly [Event]>()
+			const resizer = createVeneerResizer(table, { on: { change: changes.handler } })
+			try {
+				for (const step of requireValue(RESIZER_STATES[String(subject.origin)]))
+					await requireValue(RESIZER_CALLS[step])(resizer, separator)
+				changes.clear()
+				const width = cell.getBoundingClientRect().width
+				const [x, y] = requireValue(RESIZER_TRAVEL[String(subject.travel)])
+				await requireValue(RESIZER_CALLS.press)(resizer, separator)
+				const point = readProtocolPoint(separator, { x: 12, y: 12 })
+				separator.addEventListener('pointermove', moves.handler)
+				await dragMouse({ x: point.x + x, y: point.y + y })
+				await waitForCondition('the separator reads the move', () => moves.count > 0)
+				cases.push({
+					subject,
+					observed: {
+						edge:
+							changes.count === 0
+								? 'kept'
+								: cell.getBoundingClientRect().width > width
+									? 'forward'
+									: 'backward',
+					},
+				})
+			} finally {
+				resizer.destroy()
+				host.remove()
+				await releaseNativeDrag()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('steps a resizer column as resizer.md rules at every column, direction, and bound', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('resizer', resizerMatrix),
+			(row) => row.section === 'Steps',
+		)
+		const cases = buildMatrixSubjects({
+			column: [0, 1, 2],
+			direction: ['ltr', 'rtl'],
+			key: ['ArrowLeft', 'ArrowRight', 'Home', 'End'],
+			room: Object.keys(RESIZER_ROOMS),
+		}).map((subject): MatrixCase => {
+			const { host, table, cells, separators } = renderResizerFixture()
+			host.dir = String(subject.direction)
+			const column = Number(subject.column)
+			const cell = requireValue(cells[column])
+			const changes = createRecorder<readonly [Event]>()
+			const resizer = createVeneerResizer(table, { on: { change: changes.handler } })
+			try {
+				for (const size of requireValue(RESIZER_ROOMS[String(subject.room)]))
+					expect(resizer.resize(column, size)).toBe(true)
+				changes.clear()
+				const width = cell.getBoundingClientRect().width
+				requireValue(separators[column]).dispatchEvent(
+					createKeyboardEvent('keydown', { key: String(subject.key) }),
+				)
+				return {
+					subject,
+					observed: {
+						column:
+							changes.count === 0
+								? 'kept'
+								: cell.getBoundingClientRect().width > width
+									? 'grows'
+									: 'shrinks',
+					},
+				}
+			} finally {
+				resizer.destroy()
+				host.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers each resizer request as resizer.md rules under every fault', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('resizer', resizerMatrix),
+			(row) => row.section === 'Requests',
+		)
+		const keys = ['arrow', 'home', 'enter']
+		const cases: MatrixCase[] = []
+		for (const subject of [
+			...buildMatrixSubjects({
+				door: ['resize', 'clear', 'double', ...keys],
+				fault: ['nothing', 'host', 'separator', 'hidden', 'vetoed', 'reentrant', 'same'],
+			}),
+			...buildMatrixSubjects({
+				door: keys,
+				fault: ['shift', 'control', 'meta', 'alt', 'composing', 'prevented'],
+			}),
+			...buildMatrixSubjects({
+				door: ['press'],
+				fault: ['nothing', 'host', 'separator', 'vetoed', 'secondary'],
+			}),
+		]) {
+			const { host, table, separators } = renderResizerFixture()
+			const separator = requireValue(separators[1])
+			const resizer = createVeneerResizer(table)
+			const stop = new AbortController()
+			const fault = String(subject.fault)
+			const door = String(subject.door)
+			const request = requireValue(RESIZER_CALLS[fault === 'secondary' ? fault : door])
+			const { signal } = stop
+			const events = createRecorder<readonly [Event]>()
+			const answers: boolean[] = []
+			try {
+				for (const size of RESIZER_READY[`${door}/${fault}`] ?? RESIZER_READY[door] ?? [])
+					expect(resizer.resize(1, size)).toBe(true)
+				const before = resizer.sizes
+				RESIZER_FAULTS[fault]?.(table, separator, signal)
+				for (const name of ['keydown', 'pointerdown'])
+					window.addEventListener(name, events.handler, { signal })
+				for (const inner of fault === 'reentrant' ? [request] : []) {
+					table.addEventListener(
+						VENEER_RESIZER_EVENTS.resize,
+						() => {
+							void inner(resizer, separator)
+							answers.push(resizer.sizes !== before)
+						},
+						{ once: true },
+					)
+					expect(resizer.resize(1, 23)).toBe(true)
+				}
+				for (const outer of fault === 'reentrant' ? [] : [request]) {
+					await outer(resizer, separator, KEY_GUARDS[fault])
+					answers.push(resizer.sizes !== before || resizer.resizing)
+				}
+				cases.push({
+					subject,
+					observed: {
+						answer: requireValue(answers[0]) ? 'accepted' : 'refused',
+						...Object.fromEntries(
+							events.calls.map(([event]) => [
+								'default',
+								event.defaultPrevented ? 'prevented' : 'kept',
+							]),
+						),
+					},
+				})
+			} finally {
+				stop.abort()
+				resizer.destroy()
+				host.remove()
+				await releaseNativeDrag()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('ends a resizer gesture on Escape as resizer.md rules under every guard', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('resizer', resizerMatrix),
+			(row) => row.section === 'Escape',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			door: ['escape'],
+			guard: ['nothing', 'composing', 'prevented'],
+		})) {
+			const { host, table, separators } = renderResizerFixture()
+			const separator = requireValue(separators[1])
+			const resizer = createVeneerResizer(table)
+			const stop = new AbortController()
+			const event = createKeyboardEvent('keydown', {
+				key: 'Escape',
+				...KEY_GUARDS[String(subject.guard)],
+			})
+			try {
+				await requireValue(RESIZER_CALLS.press)(resizer, separator)
+				await waitForCondition('the press starts a gesture', () => resizer.resizing)
+				RESIZER_FAULTS[String(subject.guard)]?.(table, separator, stop.signal)
+				separator.dispatchEvent(event)
+				cases.push({
+					subject,
+					observed: {
+						gesture: resizer.resizing ? 'continues' : 'ends',
+						default: event.defaultPrevented ? 'prevented' : 'kept',
+					},
+				})
+			} finally {
+				stop.abort()
+				resizer.destroy()
+				host.remove()
+				await releaseNativeDrag()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers every tree key as tree.md rules on each row and at both ends', () => {
+		const matrix = parseMatrix('tree', treeMatrix)
+		const registry = new VeneerRegistry(document)
+		const keys = buildMatrixSubjects({
+			key: ['ArrowDown', 'ArrowUp', 'Home', 'End', 'ArrowRight', 'ArrowLeft', '*', 'Enter'],
+			row: Object.keys(TREE_ROWS),
+			disabled: [true, false],
+		}).map((subject): MatrixCase => {
+			const root = render(TREE_MARKUP)
+			const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+			const rows = Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))
+			const tree = new VeneerTree(
+				host,
+				registry.context(createVeneerTreePlugin()),
+				registry.context(createVeneerDragPlugin()),
+			)
+			const { name, ...near } = requireValue(TREE_ROWS[String(subject.row)])
+			const node = requireValue(rows.find((row) => row.textContent === name))
+			const branch = requireValue(rows[4])
+			const clicks = createRecorder<readonly [Event]>()
+			const event = createKeyboardEvent('keydown', { key: String(subject.key) })
+			node.addEventListener('click', clicks.handler)
+			try {
+				for (const open of subject.row === 'open' ? [branch] : []) tree.expand(open)
+				expect(tree.activate(node)).toBe(true)
+				node.setAttribute('aria-disabled', String(subject.disabled))
+				const before = branch.getAttribute('aria-expanded')
+				node.dispatchEvent(event)
+				const after = branch.getAttribute('aria-expanded')
+				const moved = Object.entries({ ...near, ...TREE_ENDS }).find(
+					([, text]) =>
+						document.activeElement !== node && document.activeElement?.textContent === text,
+				)
+				expect(tree.active).toBe(document.activeElement)
+				return {
+					subject,
+					observed: {
+						act: requireValue(
+							[
+								{ name: moved?.[0], held: moved !== undefined },
+								{ name: 'expands', held: before === 'false' && after === 'true' },
+								{ name: 'collapses', held: before === 'true' && after === 'false' },
+								{ name: 'clicks', held: clicks.count > 0 },
+								{ name: 'nothing', held: true },
+							].find(({ held }) => held)?.name,
+						),
+						default: event.defaultPrevented ? 'prevented' : 'kept',
+					},
+				}
+			} finally {
+				tree.destroy()
+				root.remove()
+			}
+		})
+		const ends = buildMatrixSubjects({
+			place: ['first', 'last'],
+			key: ['ArrowUp', 'ArrowDown', 'Home', 'End', 'ArrowLeft'],
+		})
+			.filter(({ place, key }) => place === 'first' || key !== 'ArrowLeft')
+			.map((subject): MatrixCase => {
+				const root = render(TREE_MARKUP)
+				const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+				const rows = Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))
+				const tree = new VeneerTree(
+					host,
+					registry.context(createVeneerTreePlugin()),
+					registry.context(createVeneerDragPlugin()),
+				)
+				const node = requireValue(
+					rows.find((row) => row.textContent === TREE_ENDS[String(subject.place)]),
+				)
+				try {
+					expect(tree.activate(node)).toBe(true)
+					node.dispatchEvent(createKeyboardEvent('keydown', { key: String(subject.key) }))
+					return {
+						subject,
+						observed: { focus: document.activeElement === node ? 'kept' : 'moves' },
+					}
+				} finally {
+					tree.destroy()
+					root.remove()
+				}
+			})
+		expect(
+			scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Row keys'),
+				keys,
+			),
+		).toStrictEqual([])
+		expect(
+			scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Row ends'),
+				ends,
+			),
+		).toStrictEqual([])
+	})
+
+	it('guards the tree keys as tree.md rules under every held key', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tree', treeMatrix),
+			(row) => row.section === 'Key guards',
+		)
+		const registry = new VeneerRegistry(document)
+		const cases = buildMatrixSubjects({
+			held: ['nothing', 'shift', 'control', 'alt', 'meta', 'composing', 'prevented'],
+			key: ['ArrowDown', 'letter', '*'],
+		}).map((subject): MatrixCase => {
+			const root = render(TREE_MARKUP)
+			const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+			const rows = Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))
+			const tree = new VeneerTree(
+				host,
+				registry.context(createVeneerTreePlugin()),
+				registry.context(createVeneerDragPlugin()),
+			)
+			const node = requireValue(rows[3])
+			const stop = new AbortController()
+			const held = String(subject.held)
+			const event = createKeyboardEvent('keydown', {
+				key: subject.key === 'letter' ? 'p' : String(subject.key),
+				...KEY_GUARDS[held],
+			})
+			try {
+				expect(tree.activate(node)).toBe(true)
+				TREE_FAULTS[held]?.(tree, node, stop.signal)
+				node.dispatchEvent(event)
+				return {
+					subject,
+					observed: {
+						response:
+							document.activeElement === node && rows[4]?.getAttribute('aria-expanded') === 'false'
+								? 'nothing'
+								: 'acts',
+						native: event.defaultPrevented ? 'prevented' : 'kept',
+					},
+				}
+			} finally {
+				stop.abort()
+				tree.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('moves a tree branch between the states tree.md rules for every event', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tree', treeMatrix),
+			(row) => row.section === 'Disclosure transitions',
+		)
+		const registry = new VeneerRegistry(document)
+		const cases = buildMatrixSubjects({
+			from: Object.keys(TREE_STATES),
+			event: Object.keys(TREE_REQUESTS),
+			disabled: ['nothing', 'row', 'host'],
+		}).map((subject): MatrixCase => {
+			const root = render(TREE_MARKUP)
+			const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+			const rows = Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))
+			const branch = requireValue(rows[4])
+			const child = requireValue(rows[5])
+			const tree = new VeneerTree(
+				host,
+				registry.context(createVeneerTreePlugin()),
+				registry.context(createVeneerDragPlugin()),
+			)
+			try {
+				branch.focus()
+				for (const step of requireValue(TREE_STATES[String(subject.from)]))
+					requireValue(TREE_REQUESTS[step])(tree, branch, child)
+				for (const element of { row: [branch], host: [host] }[String(subject.disabled)] ?? [])
+					element.setAttribute('aria-disabled', 'true')
+				requireValue(TREE_REQUESTS[String(subject.event)])(tree, branch, child)
+				const expanded = branch.getAttribute('aria-expanded') === 'true'
+				expect(tree.destroyed || child.hidden === !expanded).toBe(true)
+				return {
+					subject,
+					observed: { to: tree.destroyed ? 'destroyed' : expanded ? 'open' : 'closed' },
+				}
+			} finally {
+				tree.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('lands tree typeahead where tree.md rules after every earlier letter', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tree', treeMatrix),
+			(row) => row.section === 'Typeahead',
+		)
+		const registry = new VeneerRegistry(document)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			typed: ['nothing', 'same', 'other'],
+			gap: ['within', 'settled', 'moved'],
+			match: [true, false],
+		}).filter(({ typed, match }) => typed !== 'same' || match === true)) {
+			const root = render(TREE_MARKUP)
+			const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+			const rows = Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))
+			const tree = new VeneerTree(
+				host,
+				registry.context(createVeneerTreePlugin()),
+				registry.context(createVeneerDragPlugin()),
+			)
+			const letter = subject.match === false ? 'z' : subject.typed === 'other' ? 'r' : 'p'
+			try {
+				expect(tree.activate(requireValue(rows[1]))).toBe(true)
+				for (const key of [
+					...(subject.typed === 'nothing' ? [] : ['p']),
+					...(subject.gap === 'moved' ? ['ArrowUp'] : []),
+				])
+					requireValue(document.activeElement).dispatchEvent(
+						createKeyboardEvent('keydown', { key }),
+					)
+				for (const delay of subject.gap === 'settled' ? [VENEER_TREE_SETTLE + 20] : [])
+					await waitForDelay(delay)
+				const visible = rows.filter((row) => !row.hidden)
+				const before = requireValue(tree.active)
+				const at = visible.indexOf(before) + 1
+				before.dispatchEvent(createKeyboardEvent('keydown', { key: letter }))
+				cases.push({
+					subject,
+					observed: {
+						lands:
+							[
+								{
+									name: 'letter',
+									element: [...visible.slice(at), ...visible.slice(0, at)].find((row) =>
+										row.textContent.toLowerCase().startsWith(letter),
+									),
+								},
+								{
+									name: 'prefix',
+									element: visible.find((row) =>
+										row.textContent.toLowerCase().startsWith(`p${letter}`),
+									),
+								},
+								{ name: 'kept', element: before },
+							].find(({ element }) => element === document.activeElement)?.name ?? 'another',
+					},
+				})
+			} finally {
+				tree.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('restores the tree expansion and tab stop tree.md rules when a filter clears', async () => {
+		const matrix = parseMatrix('tree', treeMatrix)
+		const registry = new VeneerRegistry(document)
+		const branches = buildMatrixSubjects({
+			before: ['closed', 'open'],
+			during: ['nothing', 'collapse', 'expand', 'reveal'],
+			holds: [true, false],
+		}).map((subject): MatrixCase => {
+			const root = render(TREE_MARKUP)
+			const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+			const rows = Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))
+			const branch = requireValue(rows[4])
+			const child = requireValue(rows[5])
+			const tree = new VeneerTree(
+				host,
+				registry.context(createVeneerTreePlugin()),
+				registry.context(createVeneerDragPlugin()),
+			)
+			try {
+				for (const step of requireValue(TREE_STATES[String(subject.before)]))
+					requireValue(TREE_REQUESTS[step])(tree, branch, child)
+				tree.filter(subject.holds === true ? 'brief' : 'baltic')
+				expect([branch.hidden, child.hidden]).toEqual([false, subject.holds === false])
+				TREE_REQUESTS[String(subject.during)]?.(tree, branch, child)
+				tree.filter('')
+				return {
+					subject,
+					observed: {
+						after: branch.getAttribute('aria-expanded') === 'true' ? 'open' : 'closed',
+					},
+				}
+			} finally {
+				tree.destroy()
+				root.remove()
+			}
+		})
+		const stops: MatrixCase[] = []
+		for (const subject of [
+			...buildMatrixSubjects({ filtered: Object.keys(TREE_FILTERS), origin: ['shown'] }),
+			...buildMatrixSubjects({ filtered: ['covered'], origin: ['folded', 'removed'] }),
+		]) {
+			const root = render(TREE_MARKUP)
+			const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+			const rows = Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))
+			const branch = requireValue(rows[4])
+			const tree = new VeneerTree(
+				host,
+				registry.context(createVeneerTreePlugin()),
+				registry.context(createVeneerDragPlugin()),
+			)
+			const { stop, query } = requireValue(TREE_FILTERS[String(subject.filtered)])
+			const origin = requireValue(rows.find((row) => row.textContent === stop))
+			try {
+				tree.expand(branch)
+				expect(tree.activate(origin)).toBe(true)
+				tree.filter(query)
+				const under = tree.active
+				for (const folded of subject.origin === 'folded' ? [branch] : [])
+					expect(tree.collapse(folded)).toBe(true)
+				for (const removed of subject.origin === 'removed' ? [origin] : []) removed.remove()
+				await waitForDelay(0)
+				tree.filter('')
+				stops.push({
+					subject,
+					observed: {
+						stop: requireValue(
+							[
+								{ name: 'nothing', element: undefined },
+								{ name: 'kept', element: origin },
+								{ name: 'ancestor', element: branch },
+								{ name: 'first', element: rows[0] },
+							].find(({ element }) => element === under),
+						).name,
+						cleared: requireValue(
+							[
+								{ name: 'origin', element: origin },
+								{ name: 'ancestor', element: branch },
+							].find(({ element }) => element === tree.active),
+						).name,
+					},
+				})
+			} finally {
+				tree.destroy()
+				root.remove()
+			}
+		}
+		expect(
+			scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Filter restore'),
+				branches,
+			),
+		).toStrictEqual([])
+		expect(
+			scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Tab stop under a filter'),
+				stops,
+			),
+		).toStrictEqual([])
+	})
+
+	it('answers each tree move as tree.md rules for every door and fault', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tree', treeMatrix),
+			(row) => row.section === 'Moves',
+		)
+		const registry = new VeneerRegistry(document)
+		const cases = [
+			...buildMatrixSubjects({
+				door: ['method', 'key', 'row', 'toolbar'],
+				fault: [
+					...['nothing', 'boundary', 'capped', 'disabled', 'host'],
+					...['filtered', 'declined', 'vetoed', 'stale'],
+				],
+			}),
+			...buildMatrixSubjects({
+				door: ['key'],
+				fault: ['composing', 'shift', 'control', 'meta', 'prevented'],
+			}),
+		].map((subject): MatrixCase => {
+			const { root, host, rows } = renderTreeOutline()
+			const fault = String(subject.fault)
+			const door = String(subject.door)
+			const step = requireValue(TREE_STEPS[fault] ?? TREE_STEPS.down)
+			const node = requireValue(rows[step.at])
+			const changes = createRecorder<readonly [Event]>()
+			const events = createRecorder<readonly [Event]>()
+			const tree = new VeneerTree(
+				host,
+				registry.context(createVeneerTreePlugin()),
+				registry.context(createVeneerDragPlugin()),
+				{
+					on: { change: changes.handler },
+					reorder: {
+						accept: () => fault !== 'declined',
+						...(fault === 'capped' ? { depth: 1 } : {}),
+					},
+				},
+			)
+			const stop = new AbortController()
+			const { signal } = stop
+			const button = createCommandButton(node, host, 'Move', step.command)
+			try {
+				expect(tree.activate(node)).toBe(true)
+				TREE_FAULTS[fault]?.(tree, node, signal)
+				for (const name of { key: ['keydown'], row: ['click'] }[door] ?? [])
+					window.addEventListener(name, events.handler, { signal })
+				const placement = {
+					...(step.parent === undefined ? {} : { parent: rows[step.parent] }),
+					...(step.before === undefined ? {} : { before: rows[step.before] }),
+				}
+				for (const moved of door === 'method' ? [tree] : [])
+					expect(moved.move(node, placement)).toBe(fault === 'nothing')
+				for (const pressed of door === 'key' ? [node] : [])
+					pressed.dispatchEvent(
+						createKeyboardEvent('keydown', { key: step.key, altKey: true, ...KEY_GUARDS[fault] }),
+					)
+				for (const clicked of {
+					row: [button],
+					toolbar: root.querySelectorAll<HTMLElement>(
+						`[role="toolbar"] [command="${step.command}"]`,
+					),
+				}[door] ?? [])
+					clicked.click()
+				return {
+					subject,
+					observed: {
+						answer: changes.count > 0 ? 'moved' : 'refused',
+						...Object.fromEntries(
+							events.calls.map(([event]) => [
+								'claim',
+								event.defaultPrevented ? 'prevented' : 'kept',
+							]),
+						),
+					},
+				}
+			} finally {
+				stop.abort()
+				tree.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers the calls tree.md rules inside each tree move event', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tree', treeMatrix),
+			(row) => row.section === 'Calls inside move events',
+		)
+		const registry = new VeneerRegistry(document)
+		const events: Readonly<Record<string, string>> = {
+			move: VENEER_TREE_EVENTS.move,
+			change: VENEER_TREE_EVENTS.change,
+		}
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			during: Object.keys(events),
+			call: Object.keys(TREE_CALLS),
+		})) {
+			const { root, host, rows } = renderTreeOutline()
+			const tree = new VeneerTree(
+				host,
+				registry.context(createVeneerTreePlugin()),
+				registry.context(createVeneerDragPlugin()),
+			)
+			const inner = requireValue(TREE_CALLS[String(subject.call)])
+			try {
+				host.addEventListener(
+					requireValue(events[String(subject.during)]),
+					() => inner(tree, rows),
+					{ once: true },
+				)
+				const outer = tree.move(requireValue(rows[0]), { before: rows[5] })
+				// The output is written on a later task, and no event marks a sentence that never comes.
+				await waitForDelay(20)
+				const sentence = root.querySelector('output')?.textContent ?? ''
+				cases.push({
+					subject,
+					observed: {
+						outer: outer ? 'moved' : 'refused',
+						sentence: requireValue(
+							[
+								{ name: 'nothing', held: sentence === '' },
+								{ name: 'outer', held: sentence.startsWith('Moved Guides') },
+								{ name: 'inner', held: sentence.startsWith('Moved Archive') },
+							].find(({ held }) => held),
+						).name,
+					},
+				})
+			} finally {
+				tree.destroy()
+				root.remove()
 			}
 		}
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])

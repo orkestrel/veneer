@@ -419,6 +419,110 @@ describe('tip engine audit', () => {
 			}
 		},
 	)
+	it.each([
+		{ target: 'its trigger', persistent: false },
+		{ target: 'its panel', persistent: true },
+	])(
+		'keeps a tip open when the pointer reaches $target during the show fade after a leave armed the hide delay',
+		async ({ persistent }) => {
+			const root = render('<button type="button" title="Opens the order">Order</button>')
+			const trigger = requireValue(root.querySelector('button'))
+			const hides = createRecorder<readonly [Event]>()
+			const tip = createBootstrapTooltip(trigger, {
+				persistent,
+				trigger: { hover: true, focus: false, click: false },
+				delay: { hide: 300 },
+			})
+			trigger.addEventListener('hide.bs.tooltip', hides.handler)
+			try {
+				trigger.dispatchEvent(createPointerEvent('mouseover'))
+				await waitForCondition('the tip starts its show fade', () => tip.phase === 'showing')
+				trigger.dispatchEvent(createPointerEvent('mouseout'))
+				const reached = persistent ? requireValue(tip.panel) : trigger
+				reached.dispatchEvent(createPointerEvent('mouseover'))
+				expect(tip.phase).toBe('showing')
+				await waitForCondition('the tip shows', () => tip.phase === 'shown')
+				// The window outlasts the hide delay, so an armed timer runs out inside it.
+				await waitForDelay(400)
+				expect([tip.visible, hides.count]).toEqual([true, 0])
+				reached.dispatchEvent(createPointerEvent('mouseout'))
+				await waitForCondition('the tip hides after the leave', () => !tip.visible)
+			} finally {
+				tip.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('removes a faded panel when the pointer that returned leaves before the show delay', async () => {
+		const root = render('<button type="button" title="Opens the order">Order</button>')
+		const trigger = requireValue(root.querySelector('button'))
+		const closes = createRecorder<readonly [Event]>()
+		const tip = createBootstrapTooltip(trigger, {
+			trigger: { hover: true, focus: false, click: false },
+			delay: { show: 500, hide: 0 },
+		})
+		trigger.addEventListener('hidden.bs.tooltip', closes.handler)
+		try {
+			tip.show()
+			await waitForCondition('the tip shows', () => tip.phase === 'shown')
+			tip.hide()
+			trigger.dispatchEvent(createPointerEvent('mouseover'))
+			await waitForCondition('the fade completes', () => tip.phase === 'hidden')
+			expect(tip.panel?.isConnected).toBe(true)
+			trigger.dispatchEvent(createPointerEvent('mouseout'))
+			await waitForCondition('the faded panel leaves the page', () => tip.panel === undefined)
+			expect(closes.count).toBe(1)
+		} finally {
+			tip.destroy()
+			root.remove()
+		}
+	})
+
+	it('removes a panel a toggle kept through the fade and closes one time after the pointer leaves', async () => {
+		const root = render('<button type="button" title="Opens the order">Order</button>')
+		const trigger = requireValue(root.querySelector('button'))
+		const closes = createRecorder<readonly [Event]>()
+		const tip = createBootstrapTooltip(trigger, {
+			trigger: { hover: true, focus: false, click: false },
+			delay: { show: 500, hide: 0 },
+		})
+		trigger.addEventListener('hidden.bs.tooltip', closes.handler)
+		try {
+			tip.show()
+			await waitForCondition('the tip shows', () => tip.phase === 'shown')
+			tip.hide()
+			tip.toggle()
+			await waitForCondition('the fade completes', () => tip.phase === 'hidden')
+			expect(tip.panel?.isConnected).toBe(true)
+			trigger.dispatchEvent(createPointerEvent('mouseover'))
+			trigger.dispatchEvent(createPointerEvent('mouseout'))
+			await waitForCondition('the faded panel leaves the page', () => tip.panel === undefined)
+			expect(closes.count).toBe(1)
+		} finally {
+			tip.destroy()
+			root.remove()
+		}
+	})
+
+	it('shows a tip again when the pointer returns in the task that hid it during its show fade', async () => {
+		const root = render('<button type="button" title="Opens the order">Order</button>')
+		const trigger = requireValue(root.querySelector('button'))
+		const tip = createBootstrapTooltip(trigger, {
+			trigger: { hover: true, focus: false, click: false },
+		})
+		try {
+			tip.show()
+			expect(tip.phase).toBe('showing')
+			tip.hide()
+			trigger.dispatchEvent(createPointerEvent('mouseover'))
+			await waitForCondition('the tip shows again', () => tip.phase === 'shown')
+		} finally {
+			tip.destroy()
+			root.remove()
+		}
+	})
+
 	it.each<TipAuditRow>([
 		{
 			scenario: 'hover click popover',

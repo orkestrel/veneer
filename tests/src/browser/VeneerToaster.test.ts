@@ -14,8 +14,10 @@ import {
 	createBootstrapToast,
 } from '@src/browser'
 import { attempt } from '@orkestrel/contract'
-import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
+	build,
+	parkPointer,
 	pressKeys,
 	render,
 	sendProtocol,
@@ -1339,4 +1341,166 @@ describe('VeneerToaster', () => {
 			}
 		},
 	)
+
+	it('fills every place an admission hook frees while the queue drains', () => {
+		const root = render(
+			`<div data-vn-toaster>${'<div class="toast" data-vn-silent data-bs-animation="false" data-bs-autohide="false">Saved</div>'.repeat(4)}</div>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const [first, second, third, fourth] = Array.from(host.querySelectorAll<HTMLElement>('.toast'))
+		const stack = createVeneerToaster(host, { limit: 2 })
+		try {
+			const shown = requireValue(stack.toasts.get(requireValue(first)))
+			const other = requireValue(stack.toasts.get(requireValue(second)))
+			host.addEventListener('admit.vn.toaster', () => other.hide(), { once: true })
+			shown.hide()
+			expect([...stack.toasts.keys()]).toEqual([third, fourth])
+			expect(host.querySelectorAll('.toast.show')).toHaveLength(2)
+			expect(host.getAttribute('data-vn-hidden-count')).toBe('0')
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it('hides a toast one time when its timer runs out during the fade a caller started', async () => {
+		await parkPointer()
+		const root = render(
+			'<div data-vn-toaster><div class="toast" data-vn-silent data-bs-delay="400">Saved</div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const node = requireValue(host.querySelector<HTMLElement>('.toast'))
+		const hides = createRecorder<readonly [Event]>()
+		const stack = createVeneerToaster(host)
+		node.addEventListener('hide.bs.toast', hides.handler)
+		try {
+			const toast = requireValue(stack.toasts.get(node))
+			await waitForCondition('the toast shows', () => toast.phase === 'shown')
+			node.style.transitionDuration = '1s'
+			toast.hide()
+			expect(toast.phase).toBe('hiding')
+			await waitForCondition('the stack releases the toast', () => !stack.toasts.has(node), {
+				budget: 3000,
+			})
+			expect(hides.count).toBe(1)
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it('dismisses a toast again after a caller reopens it during its timed fade', async () => {
+		await parkPointer()
+		const root = render(
+			'<div data-vn-toaster><div class="toast" data-vn-silent data-bs-delay="400">Saved</div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const node = requireValue(host.querySelector<HTMLElement>('.toast'))
+		const stack = createVeneerToaster(host)
+		try {
+			const toast = requireValue(stack.toasts.get(node))
+			node.style.transitionDuration = '300ms'
+			await waitForCondition('the timer hides the toast', () => toast.phase === 'hiding')
+			toast.show()
+			await waitForCondition('the toast shows again', () => toast.phase === 'shown')
+			await waitForCondition('the stack releases the toast', () => !stack.toasts.has(node), {
+				budget: 2000,
+			})
+			expect(toast.destroyed).toBe(true)
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it('restarts the delay of a toast a caller shows again', async () => {
+		await parkPointer()
+		const root = render(
+			'<div data-vn-toaster><div class="toast" data-vn-silent data-bs-delay="400">Saved</div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const node = requireValue(host.querySelector<HTMLElement>('.toast'))
+		const events = createRecorder<readonly [string]>()
+		const stack = createVeneerToaster(host)
+		for (const name of ['shown.bs.toast', 'hide.bs.toast'])
+			node.addEventListener(name, (event) => events.handler(event.type))
+		try {
+			const toast = requireValue(stack.toasts.get(node))
+			await waitForCondition('the toast shows', () => toast.phase === 'shown')
+			node.style.transitionDuration = '800ms'
+			toast.show()
+			await waitForCondition('the timer hides the toast', () => toast.phase === 'hiding', {
+				budget: 3000,
+			})
+			expect(events.calls).toEqual([['shown.bs.toast'], ['shown.bs.toast'], ['hide.bs.toast']])
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([false, true])(
+		'hands off focus that enters a fading toast and resumes the other timers: pushed=%s',
+		async (pushed) => {
+			await parkPointer()
+			const toast =
+				'<div class="toast" data-vn-silent data-bs-delay="400"><span data-vn-toast-text>Sent</span><button type="button" data-bs-dismiss="toast">Close</button></div>'
+			const root = render(
+				`<button type="button">Origin</button><div data-vn-toaster>${pushed ? `<template data-vn-toast>${toast}</template>` : toast}</div>`,
+			)
+			const origin = requireValue(root.querySelector('button'))
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const stack = createVeneerToaster(host)
+			try {
+				for (const text of pushed ? ['Sent'] : []) stack.push({ text, silent: true })
+				const node = requireValue(host.querySelector<HTMLElement>(':scope > .toast'))
+				const controller = requireValue(stack.toasts.get(node))
+				const other = build('div', {
+					classes: 'toast',
+					text: 'Saved',
+					attributes: { 'data-vn-silent': '', 'data-bs-delay': '600' },
+				})
+				host.append(other)
+				node.style.transitionDuration = '300ms'
+				origin.focus()
+				await waitForCondition('the timer hides the toast', () => controller.phase === 'hiding')
+				requireValue(node.querySelector('button')).focus()
+				await waitForCondition('the stack releases the toast', () => !stack.toasts.has(node), {
+					budget: 2000,
+				})
+				expect(document.activeElement).toBe(origin)
+				await waitForCondition('the other timer runs out', () => !stack.toasts.has(other), {
+					budget: 3000,
+				})
+			} finally {
+				stack.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('runs the remaining timers after a press on the close button moves focus to the host', async () => {
+		const root = render(
+			'<p>Outside</p><div data-vn-toaster><div class="toast" data-vn-silent data-bs-animation="false" data-bs-autohide="false">Sent<button type="button" data-bs-dismiss="toast">Close</button></div><div class="toast" data-vn-silent data-bs-animation="false" data-bs-delay="300">Saved</div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const [closed, other] = Array.from(host.querySelectorAll<HTMLElement>('.toast'))
+		const plugin = createVeneerToasterPlugin()
+		const scope = createVeneer(root, { plugins: [plugin, createBootstrapToastPlugin()] })
+		try {
+			const stack = requireValue(new VeneerRegistry(document).component(plugin, host))
+			await userEvent.click(requireValue(closed?.querySelector('button')))
+			expect(stack.toasts.has(requireValue(closed))).toBe(false)
+			expect(document.activeElement).toBe(host)
+			await userEvent.hover(requireValue(root.querySelector('p')))
+			await waitForCondition(
+				'the other timer runs out',
+				() => !stack.toasts.has(requireValue(other)),
+				{ budget: 2000 },
+			)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
 })

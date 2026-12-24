@@ -3,7 +3,12 @@ import type { VeneerResizerEventMap } from '@src/browser'
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
-import { readAccessibilityNode, sendProtocol, sendTouch } from '@orkestrel/test/browser'
+import {
+	createKeyboardEvent,
+	readAccessibilityNode,
+	sendProtocol,
+	sendTouch,
+} from '@orkestrel/test/browser'
 import {
 	VeneerRegistry,
 	VENEER_RESIZER_EVENTS,
@@ -567,6 +572,63 @@ describe('Resizer', () => {
 			await releaseNativeDrag()
 		}
 	})
+
+	it.each(['ArrowRight', 'Home', 'Enter'])(
+		'keeps the widths when another listener prevented the %s key',
+		(key) => {
+			const { host, table, separators } = renderResizerFixture()
+			const resizer = createVeneerResizer(table)
+			const stop = new AbortController()
+			try {
+				expect(resizer.resize(1, 22)).toBe(true)
+				const { sizes } = resizer
+				window.addEventListener('keydown', (event) => event.preventDefault(), {
+					capture: true,
+					signal: stop.signal,
+				})
+				requireValue(separators[1]).dispatchEvent(createKeyboardEvent('keydown', { key }))
+				expect(resizer.sizes).toBe(sizes)
+			} finally {
+				stop.abort()
+				resizer.destroy()
+				host.remove()
+			}
+		},
+	)
+
+	it.each([
+		{ guard: 'prevented', targets: [window], isComposing: false },
+		{ guard: 'composing', targets: [], isComposing: true },
+	])(
+		'keeps a gesture and the default of an Escape that is $guard',
+		async ({ guard, targets, isComposing }) => {
+			const { host, table, separators } = renderResizerFixture()
+			const resizer = createVeneerResizer(table)
+			const separator = requireValue(separators[1])
+			const stop = new AbortController()
+			const event = createKeyboardEvent('keydown', { key: 'Escape', isComposing })
+			try {
+				// Bootstrap scrolls smoothly, so an earlier case's focus can still move the page under the
+				// press; a fixed host stays where its point was read.
+				host.style.position = 'fixed'
+				await pressMouse(readSeparatorPoint(separator))
+				await waitForCondition('the press starts a gesture', () => resizer.resizing)
+				for (const target of targets)
+					target.addEventListener('keydown', (key) => key.preventDefault(), {
+						capture: true,
+						signal: stop.signal,
+					})
+				separator.dispatchEvent(event)
+				expect(resizer.resizing).toBe(true)
+				expect(event.defaultPrevented).toBe(guard === 'prevented')
+			} finally {
+				stop.abort()
+				resizer.destroy()
+				host.remove()
+				await releaseNativeDrag()
+			}
+		},
+	)
 
 	it('measures a table first hidden when its separator takes focus, and refuses changes while hidden or disabled', () => {
 		const { host, table, separators } = renderResizerFixture()
