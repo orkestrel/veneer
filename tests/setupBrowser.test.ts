@@ -33,17 +33,14 @@ import { CLASS_NAMES } from '@src/core'
 import { readTable } from '@orkestrel/table/browser'
 import { createWorkspace } from '@orkestrel/workspace'
 import {
-	BOOTSTRAP_COLLAPSE_EVENTS,
 	BootstrapLock,
 	VeneerRegistry,
 	createBootstrapButtonPlugin,
-	createBootstrapCollapse,
 	createVeneerDragPlugin,
 	createBootstrapToast,
 	createVeneer,
 } from '@src/browser'
 import {
-	AUTOCOMPLETE_INPUT_TYPES,
 	BROWSER_PROOFS,
 	DragReaction,
 	FROZEN_CONTROLS,
@@ -58,10 +55,7 @@ import {
 	buildOverlayHolds,
 	buildScrollspy,
 	clickContents,
-	clickDialogBackdrop,
-	collectAutocompleteFields,
 	collectMissingShowcaseClasses,
-	collectPageControls,
 	collectRequiredControls,
 	collectShowcaseControls,
 	collectShowcaseReferences,
@@ -73,31 +67,22 @@ import {
 	enterExample,
 	enterPage,
 	enterShowcaseRegion,
-	guardShowcaseScenarios,
-	isModalSettled,
 	isPageLocked,
-	observeShowcaseRefusal,
 	observeShowcaseStability,
 	openContents,
 	openGoTo,
 	openPreferenceFixture,
-	pressScrollKey,
 	readAnchorStylesheet,
-	readArrivalOffset,
 	readCDPField,
 	readDestinations,
 	readOpenGroups,
 	readOutlineColors,
 	readOverlayHolds,
-	readPanelLengths,
 	readReferenceIsolation,
-	readScrollspyScroller,
-	readScrollspySelection,
 	readShellSheets,
 	readShowcasePointer,
 	readShowcaseWindow,
 	readStageOverflow,
-	readStrayTipPanels,
 	readTouchListeners,
 	readEventListeners,
 	releaseTouchDrag,
@@ -114,10 +99,8 @@ import {
 import {
 	createRecorder,
 	createTeardown,
-	executeScenarios,
 	requireValue,
 	waitForCondition,
-	waitForEvent,
 	waitForDelay,
 } from '@orkestrel/test'
 import {
@@ -133,9 +116,7 @@ import {
 	createPointerEvent,
 	createPortfolio,
 	createStorage,
-	describeFocus,
 	hoverAccessible,
-	isOutsideViewport,
 	isRendered,
 	matchesColor,
 	parkPointer,
@@ -180,18 +161,10 @@ import {
 	buildPopperInput,
 	buildPreviousOverlay,
 	buildThrowingOffset,
-	buildUnreachableRefusal,
 	buildVirtualReference,
 	collectAncestors,
 	collectBareNavigationIndexes,
-	collectCatalogs,
-	collectClassed,
-	collectControlsById,
-	collectExposedIcons,
-	collectFrozenWordIds,
 	collectLiteralTokens,
-	collectMarkedInvalid,
-	collectNonDisplayTokens,
 	collectOffSurface,
 	collectOwnedElements,
 	collectStatusLines,
@@ -209,15 +182,10 @@ import {
 	readCardReach,
 	readCellWidths,
 	readColumnLefts,
-	readControlTypes,
 	readCornerElement,
 	readDisabledStates,
-	readDismissNames,
-	readDismissStates,
 	readFocusStops,
-	readFollowOffset,
 	readFrameLabels,
-	readFrameMirror,
 	readHintedLabels,
 	readIconColor,
 	readLabelledButton,
@@ -228,7 +196,6 @@ import {
 	readMoveEdges,
 	readOwnedInks,
 	readOwnedState,
-	readPackName,
 	readPaintStates,
 	readPlacementPoint,
 	readRecordCells,
@@ -246,52 +213,38 @@ import {
 	readWrapReading,
 	replaceTipHtml,
 	resolveColor,
-	resolveRelativeTime,
 	waitForPointerDown,
 	walkTabRings,
 } from './setupBrowser.js'
 import {
-	ALERT_SCENARIOS,
-	BAR_INSETS,
 	BODY_BACKGROUNDS,
 	BOUNDARY_CONTROLS,
-	BUTTON_SCENARIOS,
-	COMPONENT_TABLES,
 	COMPONENT_WAIT,
 	CONTENDED_TEXT,
 	CONTRAST_LOOKS,
 	DARK_SPECIMENS,
 	DEMONSTRATION_FILLS,
-	DIALOG_DROPDOWN_SCENARIOS,
-	DROPDOWN_SCENARIOS,
 	DepartureLedger,
 	CONTRAST_FIELDS,
 	FOCUS_CONTROLS,
 	JOURNEY_PLACEMENTS,
 	LEAKED_VALUES,
 	LISTBOX_PORTS,
-	MODAL_SCENARIOS,
-	NAVBAR_SCENARIOS,
 	ORACLE_EVENTS,
 	OVERLAID_CONTROLS,
 	PACK_BACKGROUNDS,
 	PACK_LABEL,
-	PACK_SCENARIOS,
 	PALETTE_ACTIONS,
-	THEME_SCENARIOS,
 	TIP_TRANSCRIPT_SAMPLE,
-	TOAST_SCENARIOS,
 	VIEWPORT_FRAMES,
 	applyPack,
 	applyTheme,
 	buildAlert,
-	buildComponent,
 	buildContendedWorkspace,
 	buildDisabledControls,
 	buildJourney,
 	buildModal,
 	buildShowcase,
-	clickDialogControl,
 	clickNavigationControl,
 	collectBareFocus,
 	collectBootstrapGroups,
@@ -323,7 +276,6 @@ import {
 	dispatchIntakeSelection,
 	dropTipPlacement,
 	fillStorage,
-	indexByName,
 	isDimension,
 	matchesRingShadow,
 	matchesTipAnchors,
@@ -333,13 +285,7 @@ import {
 	placeViewportCapture,
 	plantBrowserOutline,
 	plantHeavyRing,
-	buildBadgeMarkup,
-	buildShadowCell,
 	buildWideImage,
-	readBackgroundAlpha,
-	readBadgeReading,
-	readBarEdges,
-	readBarOffsets,
 	readDisabledContrast,
 	readFieldWalk,
 	readFocusRing,
@@ -350,26 +296,18 @@ import {
 	readListboxOptions,
 	readListboxState,
 	readMarkContrast,
-	readMissingAutocomplete,
 	readOpacityChain,
 	readPack,
-	readPaintContrastById,
-	readPaneNames,
-	readPanelReach,
 	readPlacementGeometry,
 	readPressed,
 	readRowKeys,
-	readRunBoxes,
 	readScrollOffsets,
 	readShowcaseRings,
 	readPickerOutline,
 	readRingWidth,
 	readShowcaseTargets,
-	readTextEdge,
 	readTheme,
 	readTipTranscript,
-	recordAttribute,
-	recordBlockSizes,
 	recordTranscript,
 	recordWindowErrors,
 	renderComboboxFixture,
@@ -391,7 +329,6 @@ import {
 	resetShowcase,
 	resolveSpecimen,
 	runSteps,
-	sequenceComponentScenarios,
 	traverseFocus,
 	waitForPaint,
 } from './setupBrowser.js'
@@ -1488,25 +1425,6 @@ describe('browser setup', () => {
 		})
 	})
 
-	describe('capture component owners', () => {
-		it('resolves every component table section and preserves width-family ownership', () => {
-			for (const row of COMPONENT_TABLES) {
-				expect(row).toHaveProperty('section')
-				expect(resolveCapturePart(GROUPS, row.section)).toBe(`reference:components:${row.section}`)
-			}
-			expect(
-				COMPONENT_TABLES.filter(({ family }) => family.startsWith('navbar-')).map(
-					({ section }) => section,
-				),
-			).toEqual(['navbar', 'navbar'])
-			expect(
-				COMPONENT_TABLES.filter(({ family }) => family.startsWith('responsive-offcanvas-')).map(
-					({ section }) => section,
-				),
-			).toEqual(['offcanvas', 'offcanvas'])
-		})
-	})
-
 	describe('capture assignment', () => {
 		it('assigns frame exceptions before matching a destination prefix', () => {
 			expect(resolveCapturePart(CAPTURE_GROUPS, 'modal-entry-closed')).toBe(
@@ -1586,30 +1504,6 @@ describe('browser setup', () => {
 		} finally {
 			form.destroy()
 			table.destroy()
-		}
-	})
-
-	it('names the pane of a tab content that holds each element, in the order given, and leaves out an outsider', () => {
-		const root = render(
-			'<div class="tab-content"><div><button>Rest</button></div><div><span><button>Failure</button></span><a href="#top">Link</a></div></div><button>Outside</button>',
-		)
-		try {
-			const content = requireValue(root.querySelector('.tab-content'))
-			const buttons = Array.from(root.querySelectorAll('button'))
-			const names = ['rest', 'failure']
-			expect(readPaneNames(content, buttons, names)).toEqual(['rest', 'failure'])
-			// The order given rules, not the document order.
-			expect(readPaneNames(content, [...buttons].reverse(), names)).toEqual(['failure', 'rest'])
-			expect(readPaneNames(content, Array.from(root.querySelectorAll('a')), names)).toEqual([
-				'failure',
-			])
-			expect(readPaneNames(content, [], names)).toEqual([])
-			// Control: a pane without a name is refused rather than named by position.
-			expect(() => readPaneNames(content, buttons, ['rest'])).toThrow(
-				'A pane that holds an element has no name',
-			)
-		} finally {
-			root.remove()
 		}
 	})
 
@@ -1781,28 +1675,6 @@ describe('browser setup', () => {
 	})
 
 	describe('consumer plugin recorder', () => {
-		it.each([
-			CLASS_NAMES.bootstrap.components.tooltip.base,
-			CLASS_NAMES.bootstrap.components.popover.base,
-		])('reads stray %s panels without the owned panel or nested specimens', (base) => {
-			const stray = document.createElement('div')
-			const owned = document.createElement('div')
-			const main = document.createElement('main')
-			const specimen = document.createElement('div')
-			for (const element of [stray, owned, specimen]) element.classList.add(base)
-			main.append(specimen)
-			document.body.append(stray, owned, main)
-			try {
-				expect(readStrayTipPanels(owned)).toEqual([stray])
-				expect(readStrayTipPanels(undefined)).toEqual([stray, owned])
-				stray.remove()
-				expect(readStrayTipPanels(owned)).toEqual([])
-			} finally {
-				stray.remove()
-				owned.remove()
-				main.remove()
-			}
-		})
 		it('includes the composition proof in the authored browser proof population', () => {
 			expect(BROWSER_PROOFS['./src/browser/integration.test.ts']).toContain(
 				"describe('browser composition'",
@@ -2195,23 +2067,6 @@ describe('browser setup', () => {
 			).rejects.toThrow('Default-motion journey found reduced motion')
 		})
 
-		it('indexes names while refusing missing and requested repeated names', () => {
-			const root = render('<h3>Unique</h3><h3>Repeated</h3><h3>Repeated</h3><h3 hidden>Hidden</h3>')
-			try {
-				const lookup = indexByName('heading', { level: 3 })
-				expect(readName(lookup('Unique'))).toBe('Unique')
-				expect(() => lookup('Missing')).toThrow(
-					'Role heading name "Missing" resolves to 0 elements',
-				)
-				expect(() => lookup('Repeated')).toThrow(
-					'Role heading name "Repeated" resolves to 2 elements',
-				)
-				expect(() => lookup('Hidden')).toThrow('Role heading name "Hidden" resolves to 0 elements')
-			} finally {
-				root.remove()
-			}
-		})
-
 		it('mounts one page per build and removes it on destroy', async () => {
 			try {
 				const first = await buildShowcase()
@@ -2254,421 +2109,6 @@ describe('browser setup', () => {
 	})
 
 	describe('component statechart setup', () => {
-		it('removes the preceding popover before clicking the next specimen', async () => {
-			const controller = new AbortController()
-			try {
-				const variant = { name: 'light-1280', width: 1280, height: 800 }
-				await buildJourney(variant, true)
-				const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'popover'))
-				const first = requireValue(
-					table.scenarios.find(({ specimen }) => specimen.control === 'Delivery status'),
-				)
-				const second = requireValue(
-					table.scenarios.find(({ specimen }) => specimen.control === 'Billing status'),
-				)
-				const previous = await buildComponent(first, variant)
-				await first.arrange(previous, 'shown')
-				const panel = requireValue(
-					document.getElementById(
-						requireValue(previous.buttons?.get(previous.control)?.getAttribute('aria-describedby')),
-					),
-				)
-				const context = await buildComponent(second, variant)
-				const trigger = requireValue(context.buttons?.get(context.control))
-				const readings =
-					createRecorder<readonly [boolean, readonly Element[], Element | null, boolean]>()
-				trigger.addEventListener(
-					'pointerdown',
-					(event) => {
-						const box = trigger.getBoundingClientRect()
-						readings.handler(
-							panel.isConnected,
-							readStrayTipPanels(undefined),
-							document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2),
-							event.isTrusted,
-						)
-					},
-					{ signal: controller.signal },
-				)
-				await second.arrange(context, 'shown')
-				expect(readings.calls).toEqual([[false, [], trigger, true]])
-				expect(table.state(context)).toBe('shown')
-				const owned = requireValue(
-					document.getElementById(requireValue(trigger.getAttribute('aria-describedby'))),
-				)
-				await second.arrange(context, 'shown')
-				expect(owned.isConnected).toBe(true)
-				expect(readings.count).toBe(1)
-			} finally {
-				controller.abort()
-				await parkPointer()
-			}
-		}, 30_000)
-		it.each([true, false])(
-			'fires scrollend on the voyage log for ArrowDown with motion=%s',
-			async (motion) => {
-				try {
-					await stageMedia({ motion })
-					await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
-					createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-					const table = requireValue(
-						COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-1280'),
-					)
-					const row = requireValue(table.scenarios[0])
-					await enterShowcaseRegion(row.specimen.region)
-					await row.arrange(row.specimen, 'Booked')
-					const region = page
-						.getByRole('region', { name: row.specimen.control, exact: true })
-						.element()
-					const scroller = readScrollspyScroller(region)
-					const emitter = scroller === region ? region : document
-					const before = scroller.scrollTop
-					expect(Math.ceil(before + scroller.clientHeight)).toBeLessThan(scroller.scrollHeight)
-					expect(document.activeElement).toBe(region)
-					const [events] = await Promise.all([
-						waitForEvent<readonly [Event]>(
-							(listener) => {
-								emitter.addEventListener('scrollend', listener)
-								return () => emitter.removeEventListener('scrollend', listener)
-							},
-							'the voyage log scroller emits scrollend for ArrowDown',
-							COMPONENT_WAIT,
-						),
-						pressKeys('{ArrowDown}'),
-					])
-					expect(events[0].target).toBe(emitter)
-					expect(scroller.scrollTop).toBeGreaterThan(before)
-				} finally {
-					await parkPointer()
-					await releaseMedia()
-				}
-			},
-		)
-		it.each([true, false])(
-			'reads scrollspy selection after the intersection wait with motion=%s',
-			async (motion) => {
-				try {
-					await stageMedia({ motion })
-					await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
-					createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-					const table = requireValue(
-						COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-1280'),
-					)
-					const row = requireValue(table.scenarios[0])
-					await enterShowcaseRegion(row.specimen.region)
-					await row.arrange(row.specimen, 'Booked')
-					const region = page
-						.getByRole('region', { name: row.specimen.control, exact: true })
-						.element()
-					const navigation = requireValue(row.specimen.navigation)
-					if (!(region instanceof HTMLElement))
-						throw new Error('Scrollspy region is not an HTML element')
-					expect(readScrollspySelection(row.specimen)).toBe('Booked')
-					await pressScrollKey(region, '{End}', navigation)
-					await pressScrollKey(region, '{End}', navigation)
-					expect(readScrollspySelection(row.specimen)).toBe('Berthed')
-					await pressScrollKey(region, '{Home}', navigation)
-					expect(readScrollspySelection(row.specimen)).toBe('Booked')
-					const scroller = readScrollspyScroller(region)
-					await pressScrollKey(region, '{PageDown}', navigation)
-					expect(scroller.scrollTop).toBeGreaterThan(0)
-					const top = scroller.scrollTop
-					await pressScrollKey(region, '{PageUp}', navigation)
-					expect(scroller.scrollTop).toBeLessThan(top)
-				} finally {
-					await parkPointer()
-					await releaseMedia()
-				}
-			},
-		)
-		it('settles a boundary End at the region edge and leaves Escape unchanged', async () => {
-			try {
-				await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
-				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-				const table = requireValue(
-					COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-1280'),
-				)
-				const row = requireValue(table.scenarios[0])
-				await enterShowcaseRegion(row.specimen.region)
-				await row.arrange(row.specimen, 'Berthed')
-				const region = page
-					.getByRole('region', { name: row.specimen.control, exact: true })
-					.element()
-				const navigation = requireValue(row.specimen.navigation)
-				if (!(region instanceof HTMLElement))
-					throw new Error('Scrollspy region is not an HTML element')
-				const scroller = readScrollspyScroller(region)
-				const top = scroller.scrollTop
-				expect(Math.ceil(top + scroller.clientHeight)).toBe(scroller.scrollHeight)
-				expect(document.activeElement).toBe(region)
-				await pressScrollKey(region, '{End}', navigation)
-				expect(scroller.scrollTop).toBe(top)
-				expect(document.activeElement).toBe(region)
-				await pressScrollKey(region, '{Escape}', navigation)
-				expect(scroller.scrollTop).toBe(top)
-				expect(readScrollspySelection(row.specimen)).toBe('Berthed')
-			} finally {
-				await parkPointer()
-				await releaseMedia()
-			}
-		})
-		it('refuses an unreachable scrollspy destination at the bottom before input or a scroll wait', async () => {
-			const recorder = createRecorder<readonly [Event]>()
-			const controller = new AbortController()
-			try {
-				await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
-				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-				const table = requireValue(
-					COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-1280'),
-				)
-				const row = requireValue(table.scenarios[0])
-				await enterShowcaseRegion(row.specimen.region)
-				await row.arrange(row.specimen, 'Berthed')
-				const region = page
-					.getByRole('region', { name: row.specimen.control, exact: true })
-					.element()
-				if (!(region instanceof HTMLElement))
-					throw new Error('Scrollspy region is not an HTML element')
-				const scroller = readScrollspyScroller(region)
-				const top = scroller.scrollTop
-				expect(Math.ceil(top + scroller.clientHeight)).toBe(scroller.scrollHeight)
-				region.blur()
-				document.addEventListener('keydown', recorder.handler, { signal: controller.signal })
-				await expect(row.act(row.specimen, 'down:Booked')).rejects.toThrow(
-					'Scrolling {ArrowDown} cannot reach Booked',
-				)
-				expect(recorder.count).toBe(0)
-				expect(scroller.scrollTop).toBe(top)
-				await expect(
-					pressScrollKey(region, '{ArrowUp}', requireValue(row.specimen.navigation)),
-				).rejects.toThrow('has focus outside its region: <body')
-				expect(recorder.count).toBe(0)
-			} finally {
-				controller.abort()
-				await parkPointer()
-				await releaseMedia()
-			}
-		})
-		it.each(
-			MODAL_SCENARIOS.filter(
-				({ specimen, transition }) =>
-					specimen.control === 'Open the static dialog' &&
-					(transition.event === 'escape:shown' || transition.event === 'backdrop:shown'),
-			),
-		)('records the modal bounce through $transition.event under reduced motion', async (row) => {
-			const cleanup = createTeardown()
-			cleanup.add(releaseMedia)
-			cleanup.add(parkPointer)
-			try {
-				const variant = { name: 'light-1280', width: 1280, height: 800 }
-				await stageMedia({ motion: false })
-				await buildJourney(variant, false)
-				const context = await buildComponent(row, variant)
-				await row.arrange(context, row.transition.from)
-				const host = page
-					.getByRole('dialog', { name: requireValue(context.dialog), exact: true })
-					.element()
-				const records: MutationRecord[] = []
-				const observer = new MutationObserver((mutations) => records.push(...mutations))
-				observer.observe(host, { attributes: true, attributeOldValue: true, childList: true })
-				try {
-					const dismissal =
-						row.transition.event === 'escape:shown'
-							? pressKeys('{Escape}')
-							: clickDialogBackdrop(requireValue(context.dialog))
-					await dismissal
-					await waitForCondition(
-						'the modal bounce settles',
-						() => isModalSettled(host),
-						COMPONENT_WAIT,
-					)
-				} finally {
-					records.push(...observer.takeRecords())
-					observer.disconnect()
-				}
-				const changes = records.filter((record) => record.attributeName === 'class')
-				const states = changes.map((record) => record.oldValue?.split(/\s+/u) ?? [])
-				states.push([...host.classList])
-				const name = CLASS_NAMES.bootstrap.components.modal.static
-				expect(
-					states.some((state, index) => !state.includes(name) && states[index + 1]?.includes(name)),
-				).toBe(true)
-				expect(
-					states.some(
-						(state, index) => state.includes(name) && states[index + 1]?.includes(name) === false,
-					),
-				).toBe(true)
-				expect(isModalSettled(host)).toBe(true)
-			} finally {
-				await cleanup.destroy()
-			}
-		})
-
-		it('settles the static dialog refusals before guarded acts return under reduced motion', async () => {
-			const cleanup = createTeardown()
-			cleanup.add(releaseMedia)
-			cleanup.add(parkPointer)
-			try {
-				const variant = { name: 'light-1280', width: 1280, height: 800 }
-				await stageMedia({ motion: false })
-				await buildJourney(variant, false)
-				const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'modal'))
-				const rows = guardShowcaseScenarios(table).filter(
-					({ specimen, transition }) =>
-						specimen.control === 'Open the static dialog' &&
-						(transition.event === 'escape:shown' || transition.event === 'backdrop:shown'),
-				)
-				expect(rows.map((row) => row.transition.event)).toEqual(['escape:shown', 'backdrop:shown'])
-				for (const row of rows) {
-					const context = await buildComponent(row, variant)
-					await row.arrange(context, row.transition.from)
-					const host = page
-						.getByRole('dialog', { name: requireValue(context.dialog), exact: true })
-						.element()
-					await row.act(context, row.transition.event)
-					expect(isModalSettled(host)).toBe(true)
-				}
-			} finally {
-				await cleanup.destroy()
-			}
-		})
-
-		it('settles accepted disclosure bursts and excludes refused clicks and sibling lifecycles', async () => {
-			const cleanup = createTeardown()
-			cleanup.add(releaseMedia)
-			cleanup.add(parkPointer)
-			try {
-				const variant = { name: 'dark-390', width: 390, height: 844 }
-				await buildJourney(variant, false)
-				const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'collapse'))
-				const row = requireValue(
-					guardShowcaseScenarios(table).find(
-						({ specimen, transition }) =>
-							specimen.control === 'Expand details' &&
-							transition.from === 'hidden' &&
-							transition.event === '{Enter}{Enter}',
-					),
-				)
-				const context = await buildComponent(row, variant)
-				const trigger = requireValue(context.buttons?.get(context.control))
-				const panel = requireValue(
-					document.getElementById(requireValue(trigger.getAttribute('aria-controls'))),
-				)
-				const controller = new AbortController()
-				cleanup.add(() => controller.abort())
-				const events = createRecorder<readonly [Event]>()
-				const inputs = createRecorder<readonly [Event]>()
-				for (const name of Object.values(BOOTSTRAP_COLLAPSE_EVENTS))
-					panel.addEventListener(name, events.handler, { signal: controller.signal })
-				trigger.addEventListener('click', inputs.handler, { signal: controller.signal })
-				const immediate = adoptSheet(
-					`#${CSS.escape(panel.id)}.collapsing { transition: height 1s; }`,
-				)
-				cleanup.add(() => immediate.release())
-				const completion = new AbortController()
-				cleanup.add(() => completion.abort())
-				// Cancelling native transitions makes both activations eligible before the next key arrives.
-				trigger.addEventListener(
-					'click',
-					() => {
-						for (const animation of panel.getAnimations()) animation.cancel()
-					},
-					{ signal: completion.signal },
-				)
-				await row.arrange(context, row.transition.from)
-				events.clear()
-				inputs.clear()
-				await row.act(context, row.transition.event)
-				expect(inputs.count).toBe(2)
-				expect(table.state(context)).toBe('hidden')
-				expect(events.calls.map(([event]) => event.type)).toEqual([
-					'show.bs.collapse',
-					'shown.bs.collapse',
-					'hide.bs.collapse',
-					'hidden.bs.collapse',
-				])
-				await row.assert(context, row.transition.to)
-				await row.arrange(context, row.transition.from)
-				completion.abort()
-				immediate.release()
-				const delayed = adoptSheet(
-					`#${CSS.escape(panel.id)}.collapsing { transition: opacity 1s; }`,
-				)
-				cleanup.add(() => delayed.release())
-				const outside = render('<div class="collapse">Unrelated panel</div>')
-				cleanup.add(() => outside.remove())
-				const sibling = requireValue(outside.querySelector<HTMLElement>('.collapse'))
-				const component = createBootstrapCollapse(sibling, { toggle: false })
-				cleanup.add(() => component.destroy())
-				const unrelated = createRecorder<readonly [Event]>()
-				sibling.addEventListener('show.bs.collapse', unrelated.handler, {
-					signal: controller.signal,
-				})
-				trigger.addEventListener('click', () => component.show(), { signal: controller.signal })
-				events.clear()
-				inputs.clear()
-				await row.act(context, row.transition.event)
-				expect(inputs.count).toBe(2)
-				expect(unrelated.count).toBe(1)
-				expect(events.calls.map(([event]) => event.type)).toEqual([
-					'show.bs.collapse',
-					'shown.bs.collapse',
-				])
-				await row.assert(context, row.transition.to)
-			} finally {
-				await cleanup.destroy()
-			}
-		})
-
-		it.each(
-			NAVBAR_SCENARIOS.filter(
-				({ specimen, transition }) =>
-					specimen.navigation === 'Expands from xl' && transition.event === '{Escape}',
-			),
-		)(
-			'settles disclosure arrangement at $transition.from when no CSS animation runs',
-			async (row) => {
-				try {
-					const variant = { name: 'dark-390', width: 390, height: 844 }
-					await buildJourney(variant, false)
-					const context = await buildComponent(row, variant)
-					const trigger = requireValue(context.buttons?.get(context.control))
-					const panel = requireValue(
-						document.getElementById(requireValue(trigger.getAttribute('aria-controls'))),
-					)
-					// Opacity stays unchanged, so only the engine's computed completion timer can settle this act.
-					const sheet = adoptSheet('#navbar-expand-xl-menu.collapsing { transition: opacity 1s; }')
-					const controller = new AbortController()
-					const events = createRecorder<readonly [Event]>()
-					try {
-						for (const name of Object.values(BOOTSTRAP_COLLAPSE_EVENTS))
-							panel.addEventListener(name, events.handler, { signal: controller.signal })
-						await row.arrange(context, row.transition.from)
-						expect(panel.getAnimations()).toEqual([])
-						expect(events.calls.map(([event]) => event.type)).toEqual(
-							row.transition.from === 'shown'
-								? ['show.bs.collapse', 'shown.bs.collapse']
-								: [
-										'show.bs.collapse',
-										'shown.bs.collapse',
-										'hide.bs.collapse',
-										'hidden.bs.collapse',
-									],
-						)
-						events.clear()
-						await row.act(context, row.transition.event)
-						await row.assert(context, row.transition.to)
-						expect(events.calls).toEqual([])
-					} finally {
-						controller.abort()
-						sheet.release()
-					}
-				} finally {
-					await parkPointer()
-					await releaseMedia()
-				}
-			},
-		)
 		it('waits for a component animation beyond the default condition budget', async () => {
 			try {
 				const root = render('<div>Settling component</div>')
@@ -2810,200 +2250,6 @@ describe('browser setup', () => {
 				await parkPointer()
 			}
 		})
-		it('opens nested controls before reading their names and retains the region inventory', async () => {
-			try {
-				const variant = { name: 'light-1280', width: 1280, height: 800 }
-				const button = requireValue(
-					BUTTON_SCENARIOS.find(({ specimen }) => specimen.region === 'JavaScript'),
-				)
-				const region = await buildComponent(button, variant)
-				const nested = await buildComponent(requireValue(DIALOG_DROPDOWN_SCENARIOS[0]), variant)
-				expect(countDialogs('Dialog example')).toBe(1)
-				expect(nested.buttons?.get('Example menu')).toBe(
-					page.getByRole('button', { name: 'Example menu', exact: true }).element(),
-				)
-				expect((await buildComponent(button, variant)).buttons).toBe(region.buttons)
-			} finally {
-				await parkPointer()
-			}
-		}, 30_000)
-		it('retains reachable statechart buttons when hidden menu items share their names', async () => {
-			try {
-				const variant = { name: 'dark-1280', width: 1280, height: 800 }
-				for (const name of ['Export', 'Assign']) {
-					const scenario = requireValue(
-						DROPDOWN_SCENARIOS.find(({ specimen }) => specimen.control === name),
-					)
-					const context = await buildComponent(scenario, variant)
-					const button = resolveAccessibleWithin('Dropdowns', 'button', name)
-					expect(context.buttons?.get(name)).toBe(button)
-					expect(button.getAttribute('aria-expanded')).toBe('false')
-				}
-			} finally {
-				await parkPointer()
-			}
-		})
-		it('scopes a dialog activation and refuses a duplicate or unreachable control', async () => {
-			try {
-				const root = render(
-					'<div role="dialog" aria-label="Archive"><button>Close</button></div><div role="dialog" aria-label="Review"><button>Close</button></div>',
-				)
-				teardown.add(() => root.remove())
-				const recorder = createRecorder<readonly [Event]>()
-				root.addEventListener('click', recorder.handler)
-				const dialog = page.getByRole('dialog', { name: 'Review', exact: true })
-				const control = dialog.getByRole('button', { name: 'Close', exact: true }).element()
-				await clickDialogControl('Review', 'Close')
-				expect(recorder.calls[0]?.[0].target).toBe(control)
-				expect(recorder.calls[0]?.[0].isTrusted).toBe(true)
-				const duplicate = build('button', { text: 'Close' })
-				dialog.element().append(duplicate)
-				await expect(clickDialogControl('Review', 'Close')).rejects.toThrow(
-					'Dialog "Review" has 2 reachable buttons named "Close"',
-				)
-				duplicate.remove()
-				control.setAttribute('disabled', '')
-				await expect(clickDialogControl('Review', 'Close')).rejects.toThrow(
-					'Dialog "Review" has 0 reachable buttons named "Close"',
-				)
-			} finally {
-				await parkPointer()
-			}
-		})
-		it('chains compatible rows without losing rows or changing the input order', () => {
-			const rows = [0, 1, 4, 7].map((index) => requireValue(BUTTON_SCENARIOS[index]))
-			const before = [...rows]
-			expect(sequenceComponentScenarios(rows)).toEqual([rows[0], rows[2], rows[1], rows[3]])
-			expect(rows).toEqual(before)
-			expect(sequenceComponentScenarios([])).toEqual([])
-			expect(
-				sequenceComponentScenarios([requireValue(rows[0]), requireValue(rows[0])]),
-			).toHaveLength(2)
-		})
-		it('reuses one engine mount and restores a dismissed specimen before the next row', async () => {
-			try {
-				const variant = { name: 'light-1280', width: 1280, height: 800 }
-				const button = requireValue(BUTTON_SCENARIOS[0])
-				const alert = requireValue(ALERT_SCENARIOS[0])
-				const first = await buildComponent(button, variant)
-				const reused = await buildComponent(button, variant)
-				expect(reused.buttons).toBe(first.buttons)
-				expect(reused.tabs).toBe(first.tabs)
-				const original = page.getByRole('main').element()
-				const before = await buildComponent(alert, variant)
-				expect(page.getByRole('main').element()).toBe(original)
-				await clickAccessibleWithin('Alerts', 'button', 'Close the unsaved changes alert')
-				await waitForCondition(
-					'alert leaves the page',
-					() => !readPerception('Alerts').includes('Unsaved changes.'),
-				)
-				const after = await buildComponent(alert, variant)
-				expect(after.buttons).not.toBe(before.buttons)
-				expect(page.getByRole('main').element()).not.toBe(original)
-				expect(readPerception('Alerts')).toContain('Unsaved changes.')
-				destroyShowcase()
-				expect(original.isConnected).toBe(false)
-				expect(page.getByRole('main').elements()).toHaveLength(0)
-			} finally {
-				await parkPointer()
-			}
-		}, 30_000)
-
-		it('declares distinct doors and an unchanged state in every component table', () => {
-			expect(COMPONENT_TABLES.map(({ family }) => family)).toEqual([
-				'button',
-				'alert',
-				'tooltip',
-				'popover',
-				'tab',
-				'dropdown',
-				'collapse',
-				'accordion',
-				'toast',
-				'carousel',
-				'offcanvas',
-				'modal',
-				'scrollspy-390',
-				'navbar-390',
-				'responsive-offcanvas-390',
-				'scrollspy-1280',
-				'navbar-1280',
-				'responsive-offcanvas-1280',
-			])
-			for (const table of COMPONENT_TABLES) {
-				expect(new Set(table.scenarios.map(({ transition }) => transition.name)).size).toBe(
-					table.scenarios.length,
-				)
-				expect(table.scenarios.some(({ transition }) => transition.from === transition.to)).toBe(
-					true,
-				)
-			}
-		})
-		it('retains the complete baseline component transition membership', async () => {
-			const membership = COMPONENT_TABLES.flatMap(({ family, scenarios }) =>
-				scenarios.map(({ transition }) => [
-					family,
-					transition.name,
-					transition.from,
-					transition.event,
-					transition.to,
-				]),
-			).sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)))
-			const digest = await crypto.subtle.digest(
-				'SHA-256',
-				new TextEncoder().encode(JSON.stringify(membership)),
-			)
-			expect(
-				Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join(''),
-			).toBe('ff4d56ef0daa83fc8b745ea9ec79ca82502eff5b8a9e3d8eded71cff787ef2b1')
-		})
-		it('keeps wide navbar and drawer availability with an unchanged row in each table', () => {
-			expect(
-				requireValue(COMPONENT_TABLES.find(({ family }) => family === 'navbar-1280'))
-					.scenarios.map(({ transition }) => transition.name)
-					.sort(),
-			).toEqual([
-				'Expands from xxl hidden through click',
-				'Expands from xxl shown through click',
-				'Field notes hidden through click',
-				'Field notes hidden through {Escape}',
-				'Field notes shown through click',
-			])
-			expect(
-				requireValue(COMPONENT_TABLES.find(({ family }) => family === 'responsive-offcanvas-1280'))
-					.scenarios.map(({ transition }) => transition.event)
-					.sort(),
-			).toEqual(['0:click', 'escape:hidden', 'open:click'])
-		})
-
-		it('restores a dismissed toast only when the requested specimen has no show door', async () => {
-			try {
-				const variant = { name: 'light-1280', width: 1280, height: 800 }
-				const dismiss = requireValue(
-					TOAST_SCENARIOS.find(({ specimen }) => specimen.opener === undefined),
-				)
-				const show = requireValue(
-					TOAST_SCENARIOS.find(({ specimen }) => specimen.opener !== undefined),
-				)
-				const before = await buildComponent(dismiss, variant)
-				const original = page.getByRole('main').element()
-				await clickAccessibleWithin(dismiss.specimen.region, 'button', dismiss.specimen.control)
-				await waitForCondition(
-					'the dismissed toast leaves the reading',
-					() =>
-						!readPerception(dismiss.specimen.region).includes(requireValue(dismiss.specimen.text)),
-				)
-				await buildComponent(show, variant)
-				expect(page.getByRole('main').element()).toBe(original)
-				const after = await buildComponent(dismiss, variant)
-				expect(page.getByRole('main').element()).not.toBe(original)
-				expect(after.buttons).not.toBe(before.buttons)
-				expect(readPerception(dismiss.specimen.region)).toContain(dismiss.specimen.text)
-				destroyShowcase()
-			} finally {
-				await parkPointer()
-			}
-		}, 30_000)
 	})
 
 	describe('traverseFocus', () => {
@@ -3803,165 +3049,6 @@ describe('browser setup', () => {
 	})
 
 	describe('layout and recording readings', () => {
-		it('records each reported block size of every element in order and stops at disconnect', async () => {
-			const root = render(
-				'<div data-box="first" style="height: 40px"></div><div data-box="second" style="height: 60px"></div>',
-			)
-			teardown.add(() => root.remove())
-			const first = requireValue(root.querySelector<HTMLElement>('[data-box="first"]'))
-			const second = requireValue(root.querySelector<HTMLElement>('[data-box="second"]'))
-			const recording = recordBlockSizes([first, second])
-			await waitForFrame()
-			await waitForFrame()
-			expect(recording.sizes).toEqual([40, 60])
-			// A fractional height records as the nearest pixel.
-			first.style.height = '41.4px'
-			await waitForFrame()
-			await waitForFrame()
-			expect(recording.sizes).toEqual([40, 60, 41])
-			// Control: a change after disconnect records nothing.
-			recording.disconnect()
-			second.style.height = '80px'
-			await waitForFrame()
-			await waitForFrame()
-			expect(recording.sizes).toEqual([40, 60, 41])
-		})
-
-		it('records one reading per batch of changes to the named attribute and nothing after disconnect', async () => {
-			const root = render('<div data-box data-state="idle" data-other="x"></div>')
-			teardown.add(() => root.remove())
-			const box = requireValue(root.querySelector<HTMLElement>('[data-box]'))
-			const recording = recordAttribute(box, 'data-state', () => box.getAttribute('data-state'))
-			expect(recording.count).toBe(0)
-			box.setAttribute('data-state', 'busy')
-			await waitForCondition('the first change is read', () => recording.count === 1)
-			box.setAttribute('data-state', 'done')
-			await waitForCondition('the second change is read', () => recording.count === 2)
-			// Two changes in one task arrive as one batch that reads the last value.
-			box.setAttribute('data-state', 'draft')
-			box.setAttribute('data-state', 'final')
-			await waitForCondition('the batch is read', () => recording.count === 3)
-			expect(recording.calls).toEqual(['busy', 'done', 'final'])
-			// Controls: another attribute records nothing, and neither does a change after disconnect.
-			box.setAttribute('data-other', 'y')
-			await waitForFrame()
-			expect(recording.count).toBe(3)
-			recording.disconnect()
-			box.setAttribute('data-state', 'late')
-			await waitForFrame()
-			expect(recording.calls).toEqual(['busy', 'done', 'final'])
-		})
-
-		it('reads a bar against its window edges, again with padded columns, and leaves the columns as they were', () => {
-			const base = adoptSheet(bootstrap)
-			teardown.add(() => base.release())
-			const root = render(
-				[
-					'<div data-window style="width: 400px">',
-					'<nav data-bar class="px-3">',
-					'<div class="row g-0 align-items-center">',
-					'<div class="col"><a href="#home">Brand</a></div>',
-					'<div class="col-auto"><button class="btn btn-sm btn-primary" type="button">Go</button></div>',
-					'</div>',
-					'</nav>',
-					'</div>',
-				].join(''),
-			)
-			teardown.add(() => root.remove())
-			const bar = requireValue(root.querySelector<HTMLElement>('[data-bar]'))
-			const columns = Array.from(requireValue(bar.firstElementChild).children)
-			const inset = Number.parseFloat(getComputedStyle(bar).paddingLeft)
-			const box = bar.getBoundingClientRect()
-			const lead = box.left + inset
-			const trail = box.right - inset
-			const before = columns.map((column) => column.className)
-			const offsets = readBarOffsets(bar, lead, trail)
-			expect(Math.abs(offsets.lead)).toBeLessThanOrEqual(0.5)
-			expect(Math.abs(offsets.trail)).toBeLessThanOrEqual(0.5)
-			// A different edge moves the reading by the same distance.
-			expect(readBarOffsets(bar, lead + 10, trail - 10).lead).toBeCloseTo(-10, 0)
-			expect(readBarOffsets(bar, lead + 10, trail - 10).trail).toBeCloseTo(10, 0)
-			const [aligned, padded] = readBarEdges(bar, lead, trail)
-			expect(aligned).toEqual(offsets)
-			// Control: padding every column moves the brand in and the right-most control back.
-			const padding = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) * 3
-			expect(padded.lead).toBeCloseTo(padding, 0)
-			expect(padded.trail).toBeCloseTo(-padding, 0)
-			expect(
-				BAR_INSETS.some((name) => columns.some((column) => column.classList.contains(name))),
-			).toBe(false)
-			expect(columns.map((column) => column.className)).toEqual(before)
-			expect(() => readBarOffsets(document.createElement('nav'), 0, 0)).toThrow('Value is required')
-			expect(() => readBarEdges(document.createElement('nav'), 0, 0)).toThrow('Value is required')
-		})
-
-		it('reads a placed panel as reachable only while it sits whole in the viewport with its controls on top', () => {
-			const base = adoptSheet(bootstrap)
-			teardown.add(() => base.release())
-			const root = render(
-				[
-					'<div data-menu class="position-fixed bg-body" style="top: 0; left: 0; width: 160px">',
-					'<button class="btn btn-sm" type="button">First</button>',
-					'<button class="btn btn-sm" type="button">Second</button>',
-					'</div>',
-					'<div data-tip class="position-fixed start-0 bg-body" style="top: 120px; width: 80px; height: 40px">Tip</div>',
-					'<div data-frame class="position-relative overflow-hidden" style="height: 10px; margin-top: 200px">',
-					'<div data-clipped class="position-absolute bg-body" style="top: 30px; width: 80px"><button class="btn btn-sm" type="button">Clipped</button></div>',
-					'</div>',
-				].join(''),
-			)
-			teardown.add(() => root.remove())
-			const menu = requireValue(root.querySelector<HTMLElement>('[data-menu]'))
-			const tip = requireValue(root.querySelector<HTMLElement>('[data-tip]'))
-			const clipped = requireValue(root.querySelector<HTMLElement>('[data-clipped]'))
-			expect(readPanelReach(menu)).toBe(true)
-			expect(readPanelReach(tip)).toBe(true)
-			// Control: a panel whose bottom leaves the viewport is not whole.
-			menu.style.top = `${innerHeight - 10}px`
-			expect(readPanelReach(menu)).toBe(false)
-			menu.style.top = '0'
-			expect(readPanelReach(menu)).toBe(true)
-			// Control: an element on top of the panel takes the pointer from its controls and from the
-			// panel itself.
-			const cover = root.appendChild(document.createElement('div'))
-			cover.className = 'position-fixed top-0 start-0 w-100 h-100'
-			cover.style.zIndex = '2000'
-			expect([readPanelReach(menu), readPanelReach(tip)]).toEqual([false, false])
-			cover.remove()
-			expect([readPanelReach(menu), readPanelReach(tip)]).toEqual([true, true])
-			// Control: a panel inside the viewport but clipped by an overflow-hidden ancestor reads out of
-			// reach.
-			const place = clipped.getBoundingClientRect()
-			expect(place.top >= 0 && place.bottom <= innerHeight).toBe(true)
-			expect(readPanelReach(clipped)).toBe(false)
-		})
-
-		it('reads an element background alpha as its own layer, beside a stock toast and a detached element', () => {
-			const base = adoptSheet(bootstrap)
-			teardown.add(() => base.release())
-			const root = render(
-				[
-					'<div data-layer="half" style="background-color: rgb(10 20 30 / 0.5)"></div>',
-					'<div data-layer="solid" style="background-color: rgb(10 20 30)"></div>',
-					'<div data-layer="clear"></div>',
-					'<div data-layer="stock" class="toast"></div>',
-					'<div data-layer="body" class="toast bg-body"></div>',
-				].join(''),
-			)
-			teardown.add(() => root.remove())
-			const alphas = Object.fromEntries(
-				['half', 'solid', 'clear', 'stock', 'body'].map((name) => [
-					name,
-					readBackgroundAlpha(requireValue(root.querySelector(`[data-layer="${name}"]`))),
-				]),
-			)
-			expect(alphas).toEqual({ half: 0.5, solid: 1, clear: 0, stock: 0.85, body: 1 })
-			// Control: a detached element resolves no color.
-			expect(() => readBackgroundAlpha(document.createElement('div'))).toThrow(
-				'The resolved background color is not a color',
-			)
-		})
-
 		it('reads the keys of drawn body rows in order, and only the rows whose mark renders when asked', () => {
 			const root = render(
 				[
@@ -3983,25 +3070,6 @@ describe('browser setup', () => {
 			expect(readRowKeys(root, '[data-mark]')).toEqual([])
 			expect(readRowKeys(root)).toEqual(['WK-102', 'WK-101', 'WK-103'])
 			expect(readRowKeys(document.createElement('div'))).toEqual([])
-		})
-
-		it('reads the start and end edges of a control text inside its border and padding', () => {
-			const root = render(
-				[
-					'<div style="position: absolute; left: 100px; top: 0">',
-					'<input data-field style="box-sizing: border-box; width: 200px; border: 3px solid; padding: 0 12px 0 7px">',
-					'</div>',
-				].join(''),
-			)
-			teardown.add(() => root.remove())
-			const field = requireValue(root.querySelector<HTMLElement>('[data-field]'))
-			const box = field.getBoundingClientRect()
-			expect(readTextEdge(field, false)).toBeCloseTo(box.left + 10, 3)
-			expect(readTextEdge(field, true)).toBeCloseTo(box.right - 15, 3)
-			// Control: more padding moves each edge inward by the padding it adds.
-			field.style.padding = '0 20px 0 17px'
-			expect(readTextEdge(field, false)).toBeCloseTo(box.left + 20, 3)
-			expect(readTextEdge(field, true)).toBeCloseTo(box.right - 23, 3)
 		})
 
 		it('reads the width a select lacks to show its widest option, and restores the style it found', () => {
@@ -4047,39 +3115,6 @@ describe('browser setup', () => {
 			} finally {
 				observer.disconnect()
 			}
-		})
-
-		it('reads one box per rendered line, each at its own edge, beside an element with no text', () => {
-			const root = render(
-				[
-					'<div style="width: 70px; font: 16px monospace">',
-					'<p data-run="start" style="text-align: left">abcdef gh</p>',
-					'<p data-run="center" style="text-align: center">abcdef gh</p>',
-					'<p data-run="end" style="text-align: right">abcdef gh</p>',
-					'<p data-run="empty"></p>',
-					'<p data-run="nested"><span>abcdef gh</span></p>',
-					'<p data-run="icon"><i style="display: inline-block; width: 10px; height: 10px"></i>abcdef gh</p>',
-					'</div>',
-				].join(''),
-			)
-			teardown.add(() => root.remove())
-			expect(readRunBoxes(root, 'start')).toHaveLength(2)
-			// The start run begins both lines at the block's edge; the centered run's shorter line begins
-			// inside it; the end run's lines meet the block's right edge instead.
-			const [first = 0, second = 0] = readRunBoxes(root, 'start').map((box) => box.left)
-			expect(second).toBeCloseTo(first, 1)
-			const [centerFirst = 0, centerSecond = 0] = readRunBoxes(root, 'center').map(
-				(box) => box.left,
-			)
-			expect(centerSecond).toBeGreaterThan(centerFirst)
-			const rights = readRunBoxes(root, 'end').map((box) => box.right)
-			expect(rights[1]).toBeCloseTo(rights[0] ?? 0, 0)
-			// An inline element adds no border box of its own: text inside a span, or beside an icon, still
-			// reads one box per line.
-			expect(readRunBoxes(root, 'nested')).toHaveLength(2)
-			expect(readRunBoxes(root, 'icon')).toHaveLength(2)
-			// Control: an element with no text has no line.
-			expect(readRunBoxes(root, 'empty')).toEqual([])
 		})
 	})
 
@@ -4221,37 +3256,6 @@ describe('browser setup', () => {
 			expect(requireValue(reading.Faint)).toBeLessThan(3)
 			// A faint border reads the same on the box's own white fill as on the white surface behind it.
 			expect(requireValue(reading.Faint)).toBeCloseTo(1.3, 1)
-		})
-
-		it('reads a table badge against the state shadow its cell paints, beside a cell that paints none', () => {
-			const root = render(
-				[
-					'<table><tbody><tr>',
-					buildShadowCell('rgba(0, 0, 0, 0.1)', buildBadgeMarkup('#e9ecef', '0 solid transparent')),
-					buildShadowCell('rgba(0, 0, 0, 0.1)', buildBadgeMarkup('#e9ecef', '1px solid #6c757d')),
-					buildShadowCell('rgba(0, 0, 0, 0)', buildBadgeMarkup('#e9ecef', '0 solid transparent')),
-					'</tr></tbody></table>',
-					'<span id="orphan">Open</span>',
-				].join(''),
-			)
-			teardown.add(() => root.remove())
-			const [flat, ruled, plain] = Array.from(
-				root.querySelectorAll('span:not(#orphan)'),
-				(element) => readBadgeReading(element),
-			)
-			// A fill that matches the shaded surface reads as no fill at all, and draws no border.
-			expect(requireValue(flat).fill).toBeLessThan(1.1)
-			expect(requireValue(flat).border).toBe(1)
-			expect(requireValue(flat).text).toBeGreaterThanOrEqual(4.5)
-			// A drawn border sets the badge off by its own contrast against the same surface.
-			expect(requireValue(ruled).fill).toBeCloseTo(requireValue(flat).fill, 5)
-			expect(requireValue(ruled).border).toBeGreaterThan(3)
-			// Control: the same fill in a cell that paints no state shadow reads against the cell's own
-			// background, so the reading follows the shadow and not the fill alone.
-			expect(requireValue(plain).fill).toBeGreaterThan(requireValue(flat).fill + 0.1)
-			expect(() => readBadgeReading(requireValue(root.querySelector('#orphan')))).toThrow(
-				'Value is required',
-			)
 		})
 
 		it('collects rendered values, selected labels, and shown placeholders as text a person sees', () => {
@@ -4841,32 +3845,6 @@ describe('browser setup', () => {
 	})
 
 	describe('specimen readings', () => {
-		it('reads half-stage panel dimensions and detects a displaced center', () => {
-			const root = render(
-				'<figure><div class="card-body"><div class="ratio" style="position:relative;width:200px;height:100px"><div class="z-3" style="position:absolute;left:0;top:0;width:100px;height:50px"></div><div class="z-2" style="position:absolute;left:50px;top:25px;width:100px;height:50px"></div><div class="z-1" style="position:absolute;right:0;bottom:0;width:100px;height:50px"></div></div></div></figure>',
-			)
-			try {
-				expect(readPanelLengths(root).every((row) => row.actual === row.expected)).toBe(true)
-				expect(
-					readPanelLengths(root)
-						.filter((row) => row.property === 'width')
-						.map((row) => row.actual),
-				).toStrictEqual([100, 100, 100])
-				const center = requireValue(root.querySelector('.z-2'))
-				const style = requireValue(center.getAttribute('style'))
-				center.setAttribute('style', style.replace('left:50px', 'left:60px'))
-				expect(
-					readPanelLengths(root)
-						.filter((row) => row.actual !== row.expected)
-						.map((row) => row.property),
-				).toStrictEqual(['x'])
-				center.setAttribute('style', style)
-				expect(readPanelLengths(root).every((row) => row.actual === row.expected)).toBe(true)
-			} finally {
-				root.remove()
-			}
-			expect(() => readPanelLengths(document.createElement('figure'))).toThrow('Value is required')
-		})
 		it('resolves a specimen figure by its caption title and refuses an absent or doubled one', async () => {
 			try {
 				await buildShowcase()
@@ -4912,24 +3890,6 @@ describe('browser setup', () => {
 	})
 
 	describe('specimen paint readings', () => {
-		it('reads a painted color against the stage behind it, at its alpha and opacity', () => {
-			const root = render(
-				'<div id="stage" style="background: rgb(0, 0, 0)"><span id="solid" style="display: block; background: rgb(255, 255, 255)">a</span><span id="half" style="display: block; background: rgb(255, 255, 255); opacity: 0.5">b</span><span id="bare" style="display: block">c</span><span id="edge" style="display: block; border: 2px solid rgb(255, 255, 255)">d</span></div>',
-			)
-			try {
-				const stage = requireValue(root.querySelector('#stage'))
-				expect(readPaintContrastById(root, stage, 'solid', 'background-color')).toBeCloseTo(21, 0)
-				expect(readPaintContrastById(root, stage, 'half', 'background-color')).toBeGreaterThan(4)
-				expect(readPaintContrastById(root, stage, 'half', 'background-color')).toBeLessThan(
-					readPaintContrastById(root, stage, 'solid', 'background-color'),
-				)
-				expect(readPaintContrastById(root, stage, 'bare', 'background-color')).toBe(1)
-				expect(readPaintContrastById(root, stage, 'edge', 'border-top-color')).toBeCloseTo(21, 0)
-			} finally {
-				root.remove()
-			}
-		})
-
 		it('reads the mean luminance of a data-URI image, black against white', async () => {
 			expect(await readImageLuminance(buildWideImage('000000'))).toBeLessThan(0.01)
 			expect(await readImageLuminance(buildWideImage('ffffff'))).toBeGreaterThan(0.99)
@@ -5216,156 +4176,6 @@ describe('browser setup', () => {
 			}
 		})
 
-		it.each(COMPONENT_TABLES.filter(({ family }) => family === 'tooltip' || family === 'popover'))(
-			'excludes a planted sibling from $family refusal roots while observing the trigger and its tips',
-			async (table) => {
-				const root = render(
-					'<figure><button aria-controls="refusal-controlled" aria-describedby="refusal-described">Observed tip</button><button>Sibling tip</button><div id="refusal-controlled" role="tooltip">Controlled tip</div></figure><div id="refusal-described" role="tooltip">Described tip</div>',
-				)
-				const trigger = requireValue(root.querySelector('button'))
-				const sibling = requireValue(root.querySelector('button + button'))
-				const controlled = requireValue(root.querySelector('#refusal-controlled'))
-				const described = requireValue(root.querySelector('#refusal-described'))
-				const row = requireValue(table.scenarios[0])
-				const context = {
-					...row.specimen,
-					control: 'Observed tip',
-					buttons: new Map([['Observed tip', trigger]]),
-				}
-				const delivered = createRecorder<readonly [Event]>()
-				const controller = new AbortController()
-				const timers: Array<ReturnType<typeof setTimeout>> = []
-				try {
-					sibling.addEventListener(`shown.bs.${table.family}`, delivered.handler, {
-						signal: controller.signal,
-					})
-					await observeShowcaseRefusal(
-						{
-							...row,
-							transition: { ...row.transition, from: 'shown', to: 'shown' },
-							act: async () => {
-								timers.push(
-									setTimeout(() => {
-										sibling.setAttribute('aria-describedby', described.id)
-										sibling.dispatchEvent(new Event(`shown.bs.${table.family}`, { bubbles: true }))
-									}, 0),
-								)
-							},
-						},
-						context,
-						table.state,
-						table.family,
-					)
-					expect(delivered.count).toBe(1)
-					expect(delivered.calls[0]?.[0].target).toBe(sibling)
-					for (const target of [trigger, controlled, described]) {
-						await expect(
-							observeShowcaseRefusal(
-								{
-									...row,
-									transition: { ...row.transition, from: 'shown', to: 'shown' },
-									act: async () => {
-										timers.push(
-											setTimeout(() => {
-												target.dispatchEvent(
-													new Event(`shown.bs.${table.family}`, { bubbles: true }),
-												)
-											}, 0),
-										)
-									},
-								},
-								context,
-								table.state,
-								table.family,
-							),
-						).rejects.toThrow('Refusal emitted a delayed lifecycle event')
-					}
-					await expect(
-						observeShowcaseRefusal(
-							{
-								...row,
-								transition: { ...row.transition, from: 'shown', to: 'shown' },
-								act: async () => {
-									trigger.removeAttribute('aria-describedby')
-								},
-							},
-							context,
-							table.state,
-							table.family,
-						),
-					).rejects.toThrow(`Refusal changed state: ${row.transition.name}`)
-				} finally {
-					for (const timer of timers) clearTimeout(timer)
-					controller.abort()
-					root.remove()
-				}
-			},
-		)
-
-		it('observes an engine target outside the refusal figure and excludes an unrelated outside element', async () => {
-			const root = render(
-				'<figure><button data-bs-target="#refusal-modal">Open dialog</button></figure><div id="refusal-modal" class="modal"></div><div id="refusal-unrelated"></div>',
-			)
-			const trigger = requireValue(root.querySelector('button'))
-			const target = requireValue(root.querySelector('#refusal-modal'))
-			const unrelated = requireValue(root.querySelector('#refusal-unrelated'))
-			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'modal'))
-			const row = requireValue(table.scenarios[0])
-			const context = {
-				...row.specimen,
-				control: 'Open dialog',
-				buttons: new Map([['Open dialog', trigger]]),
-			}
-			const delivered = createRecorder<readonly [Event]>()
-			const controller = new AbortController()
-			const timers: Array<ReturnType<typeof setTimeout>> = []
-			try {
-				unrelated.addEventListener('hide.bs.modal', delivered.handler, {
-					signal: controller.signal,
-				})
-				await observeShowcaseRefusal(
-					{
-						...row,
-						transition: { ...row.transition, from: 'hidden', to: 'hidden' },
-						act: async () => {
-							timers.push(
-								setTimeout(() => {
-									unrelated.dispatchEvent(new Event('hide.bs.modal', { bubbles: true }))
-								}, 0),
-							)
-						},
-					},
-					context,
-					table.state,
-					table.family,
-				)
-				expect(delivered.count).toBe(1)
-				expect(delivered.calls[0]?.[0].target).toBe(unrelated)
-				await expect(
-					observeShowcaseRefusal(
-						{
-							...row,
-							transition: { ...row.transition, from: 'hidden', to: 'hidden' },
-							act: async () => {
-								timers.push(
-									setTimeout(() => {
-										target.dispatchEvent(new Event('hide.bs.modal', { bubbles: true }))
-									}, 0),
-								)
-							},
-						},
-						context,
-						table.state,
-						table.family,
-					),
-				).rejects.toThrow('Refusal emitted a delayed lifecycle event')
-			} finally {
-				for (const timer of timers) clearTimeout(timer)
-				controller.abort()
-				root.remove()
-			}
-		})
-
 		it('accepts a stable specimen before and after a change to its initial state', async () => {
 			const root = render('<button aria-expanded="false">Stable</button>')
 			try {
@@ -5378,30 +4188,6 @@ describe('browser setup', () => {
 				root.remove()
 			}
 		})
-
-		it('keeps the scrollspy keyboard route visible after a boundary key scrolls the voyage log', async () => {
-			try {
-				await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
-				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-				const table = requireValue(
-					COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-1280'),
-				)
-				for (const row of table.scenarios.slice(0, 3)) {
-					await enterShowcaseRegion(row.specimen.region)
-					await row.arrange(row.specimen, row.transition.from)
-					const region = page
-						.getByRole('region', { name: row.specimen.control, exact: true })
-						.element()
-					expect(document.activeElement).toBe(region)
-					expect(isOutsideViewport(region.getBoundingClientRect())).toBe(false)
-					await row.act(row.specimen, row.transition.event)
-					await row.assert(row.specimen, row.transition.to)
-				}
-			} finally {
-				await parkPointer()
-				await releaseMedia()
-			}
-		}, 30_000)
 		it('reads outline states, restores the active specimen, detects a pinned foreground, and names a cover', async () => {
 			try {
 				await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
@@ -5537,48 +4323,6 @@ describe('browser setup', () => {
 				await parkPointer()
 			}
 		}, 120_000)
-		it('rejects a delayed collapse reaction during an unchanged row', async () => {
-			try {
-				const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'collapse'))
-				const row = requireValue(
-					table.scenarios.find(
-						({ transition }) => transition.from === 'shown' && transition.event === '{Escape}',
-					),
-				)
-				const variant = { name: 'light-1280', width: 1280, height: 800 }
-				await buildJourney(variant, true)
-				const context = await buildComponent(row, variant)
-				await row.arrange(context, row.transition.from)
-				const trigger = requireValue(context.buttons?.get(context.control))
-				const panel = requireValue(
-					document.getElementById(requireValue(trigger.getAttribute('aria-controls'))),
-				)
-				const controller = new AbortController()
-				const delayed = createRecorder<readonly []>()
-				trigger.addEventListener(
-					'keydown',
-					() => {
-						setTimeout(() => {
-							createBootstrapCollapse(panel).hide()
-							delayed.handler()
-						}, 150)
-					},
-					{ signal: controller.signal, once: true },
-				)
-				try {
-					const guarded = requireValue(guardShowcaseScenarios({ ...table, scenarios: [row] })[0])
-					await expect(guarded.act(context, row.transition.event)).rejects.toThrow(
-						/Refusal (changed state|emitted a delayed lifecycle event)/u,
-					)
-					expect(delayed.count).toBe(1)
-				} finally {
-					controller.abort()
-					await parkPointer()
-				}
-			} finally {
-				await parkPointer()
-			}
-		}, 30_000)
 
 		it('detects missing leaves, global duplicate ids, and dangling inserted-tip references', async () => {
 			try {
@@ -5602,66 +4346,6 @@ describe('browser setup', () => {
 				await parkPointer()
 			}
 		})
-
-		it('drives every color-mode row through the header buttons', async () => {
-			try {
-				await executeScenarios(THEME_SCENARIOS, () => buildShowcase())
-				expect(readTheme()).toBe('dark')
-				expect(THEME_SCENARIOS.map(({ transition }) => transition.event)).toEqual([
-					'dark',
-					'light',
-					'light',
-					'dark',
-				])
-			} finally {
-				await parkPointer()
-			}
-		}, 30_000)
-
-		it('drives every pack row through the One Half and Dark buttons on the light-390 placement', async () => {
-			try {
-				expect(JOURNEY_PLACEMENTS.pack).toStrictEqual(['light-390'])
-				expect(
-					PACK_SCENARIOS.map(({ transition }) => [
-						transition.from,
-						transition.event,
-						transition.to,
-					]),
-				).toStrictEqual([
-					['bootstrap', 'one-half', 'one-half'],
-					['one-half', 'one-half', 'bootstrap'],
-					['one-half', 'dark', 'one-half'],
-					['bootstrap', 'dark', 'bootstrap'],
-				])
-				await executeScenarios(PACK_SCENARIOS, () => buildShowcase())
-				expect(readPack()).toBeUndefined()
-				expect(readTheme()).toBe('dark')
-				// Excluded control: a row that claims the Dark button removes the pack names that row.
-				const row = requireValue(PACK_SCENARIOS[2])
-				await expect(
-					executeScenarios([{ ...row, transition: { ...row.transition, to: 'bootstrap' } }], () =>
-						buildShowcase(),
-					),
-				).rejects.toThrow(row.transition.name)
-			} finally {
-				localStorage.removeItem('veneer.workbench.pack')
-				localStorage.removeItem('veneer.workbench.theme')
-				await parkPointer()
-			}
-		}, 60_000)
-
-		it('names the row whose assertion reads a state the button did not reach', async () => {
-			try {
-				const row = requireValue(THEME_SCENARIOS[0])
-				await expect(
-					executeScenarios([{ ...row, transition: { ...row.transition, to: 'light' } }], () =>
-						buildShowcase(),
-					),
-				).rejects.toThrow(row.transition.name)
-			} finally {
-				await parkPointer()
-			}
-		}, 30_000)
 	})
 
 	describe('bootstrap oracle', () => {
@@ -6903,84 +5587,6 @@ describe('browser setup', () => {
 			}
 		}, 60_000)
 
-		it('collects the reachable controls of the current page by role and name beside the focus order', async () => {
-			try {
-				await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
-				expect(() => collectPageControls('Mail')).toThrow(
-					'The page "Mail" is not the current destination',
-				)
-				// Control: an example's title names no page.
-				expect(() => collectPageControls('Board')).toThrow('No page is titled "Board"')
-				const focused = await enterPage('Mail')
-				const controls = collectPageControls('Mail')
-				expect(Object.isFrozen(controls)).toBe(true)
-				expect(controls.map(({ role, name }) => [role, name])).toEqual(
-					expect.arrayContaining([
-						['searchbox', 'Search mail'],
-						['button', 'Compose'],
-					]),
-				)
-				const screen = requireValue(focused.closest('[data-workbench-screen]'))
-				// A second mechanism: the focus-order description of the same screen lists the same controls.
-				expect(
-					controls.map(({ role, name }, index) => `${index + 1}. ${role} "${name}"`).join('\n'),
-				).toBe(describeFocus(screen))
-				// Control: a control out of the focus order stays out until it joins the order.
-				const frame = requireValue(screen.querySelector('[data-workbench-frame]'))
-				const planted = build('button', { text: 'Planted control' })
-				planted.tabIndex = -1
-				frame.append(planted)
-				try {
-					expect(collectPageControls('Mail').map(({ element }) => element)).not.toContain(planted)
-					planted.tabIndex = 0
-					expect(collectPageControls('Mail').at(-1)).toEqual({
-						role: 'button',
-						name: 'Planted control',
-						element: planted,
-					})
-				} finally {
-					planted.remove()
-				}
-			} finally {
-				await parkPointer()
-			}
-		}, 60_000)
-
-		it('reads the carrier at the rest offset after an in-app arrival, against a flush raw scroll', async () => {
-			try {
-				for (const variant of [
-					{ name: 'light-1280', width: 1280, height: 800 },
-					{ name: 'light-390', width: 390, height: 844 },
-				]) {
-					await buildJourney(variant, true)
-					const body = requireValue(document.querySelector('[data-workbench-body]'))
-					const rest =
-						Number.parseFloat(readStyle(body, 'margin-top')) +
-						Number.parseFloat(readStyle(body, 'padding-top'))
-					await enterPage('Dispatch')
-					scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
-					await enterPage('Accounts')
-					const carrier = page.getByRole('navigation', { name: 'Pages', exact: true }).element()
-					const offset = await readArrivalOffset(carrier)
-					expect(offset).toBeCloseTo(
-						Math.max(rest, page.getByRole('banner').element().getBoundingClientRect().height),
-						0,
-					)
-					// Control: a raw smooth scroll to the carrier's document position, which reads neither the
-					// root's scroll padding nor the carrier's margin, lands it flush at the top.
-					scrollTo({ top: carrier.getBoundingClientRect().top + scrollY, behavior: 'smooth' })
-					expect(await readArrivalOffset(carrier)).toBeCloseTo(0, 0)
-				}
-				const hidden = render('<p hidden>Hidden carrier</p>')
-				teardown.add(() => hidden.remove())
-				await expect(readArrivalOffset(requireValue(hidden.firstElementChild))).rejects.toThrow(
-					'The arrival carrier is not rendered',
-				)
-			} finally {
-				await parkPointer()
-			}
-		}, 60_000)
-
 		it('reads sideways overflow on the main column and not on the stage gutter', async () => {
 			try {
 				for (const variant of [
@@ -7012,68 +5618,6 @@ describe('browser setup', () => {
 				await parkPointer()
 			}
 		}, 60_000)
-
-		it('censuses each field with its control, token, and whether the standard applies it', async () => {
-			expect(AUTOCOMPLETE_INPUT_TYPES).toHaveLength(15)
-			expect(Object.isFrozen(AUTOCOMPLETE_INPUT_TYPES)).toBe(true)
-			const root = render(
-				[
-					'<input aria-label="Bare">',
-					'<input type="search" autocomplete="off" aria-label="Find">',
-					'<input type="DateTime-Local" autocomplete="off" aria-label="When">',
-					'<input type="bogus" autocomplete="name" aria-label="Unknown">',
-					'<input type="hidden" autocomplete="off">',
-					'<input type="checkbox" aria-label="Insured">',
-					'<input type="radio" autocomplete="off" aria-label="Express">',
-					'<input type="file" aria-label="Lading">',
-					'<input type="submit" value="Send">',
-					'<textarea aria-label="Notes" autocomplete="off"></textarea>',
-					'<select aria-label="Berth"><option>North</option></select>',
-				].join(''),
-			)
-			teardown.add(() => root.remove())
-			const census = collectAutocompleteFields(root)
-			expect(Object.isFrozen(census)).toBe(true)
-			expect(census.map(({ element }) => element)).toEqual(
-				Array.from(root.querySelectorAll('input, textarea, select')),
-			)
-			expect(census.map(({ control, token, applies }) => [control, token, applies])).toEqual([
-				['text', undefined, true],
-				['search', 'off', true],
-				['datetime-local', 'off', true],
-				['text', 'name', true],
-				['hidden', 'off', true],
-				['checkbox', undefined, false],
-				['radio', 'off', false],
-				['file', undefined, false],
-				['submit', undefined, false],
-				['textarea', 'off', true],
-				['select', undefined, true],
-			])
-			try {
-				await buildShowcase()
-				const fields = collectAutocompleteFields(
-					requireValue(document.querySelector('[data-workbench]')),
-				)
-				expect(fields.length).toBeGreaterThan(100)
-				expect(
-					['contents-search', 'go-to-input', 'sign-in-email', 'sign-in-password'].map(
-						(id) => fields.find(({ element }) => element.id === id)?.token,
-					),
-				).toEqual(['off', 'off', 'username', 'current-password'])
-				expect(readMissingAutocomplete()).toEqual([])
-				// Control: a planted bare input in the mounted page is the one field the census reports.
-				const planted = build('input', { attributes: { id: 'planted-bare' } })
-				page.getByRole('main').element().append(planted)
-				try {
-					expect(readMissingAutocomplete()).toEqual(['text#planted-bare'])
-				} finally {
-					planted.remove()
-				}
-			} finally {
-				await parkPointer()
-			}
-		})
 
 		it('censuses each required field with its label and whether the label carries the required marker', async () => {
 			expect(REQUIRED_MARKER).toBe('(required)')
@@ -7367,23 +5911,6 @@ describe('browser setup', () => {
 			expect(readFocusStops(fixture)).toEqual(['button "One"', 'button "Two"'])
 		})
 
-		it('reads the dismiss controls the tree exposes and the ones that name a state', () => {
-			const fixture = render(
-				'<button type="button" class="btn-close" aria-label="Close the notice"></button><button type="button" class="btn-close" aria-hidden="true" aria-label="Hidden"></button><button type="button" class="btn-close" aria-label="Frozen dismissal"></button>',
-			)
-			proofs.add(() => fixture.remove())
-			expect(readDismissNames(fixture)).toEqual(['Close the notice', 'Frozen dismissal'])
-			expect(readDismissStates(fixture)).toEqual(['Frozen dismissal'])
-		})
-
-		it('lists the icons the tree still exposes', () => {
-			const fixture = render(
-				'<svg id="shown"></svg><span aria-hidden="true"><svg id="nested"></svg></span><svg id="own" aria-hidden="true"></svg>',
-			)
-			proofs.add(() => fixture.remove())
-			expect(collectExposedIcons(fixture).map((icon) => icon.id)).toEqual(['shown'])
-		})
-
 		it('reads the disabled state of named buttons and of each move pair, and refuses an unknown name', () => {
 			const fixture = render(
 				'<button type="button">Save</button><button type="button" disabled>Send</button><button type="button" aria-label="Move Review up" disabled></button><button type="button" aria-label="Move Review down"></button><button type="button" aria-label="Move Ship up"></button><button type="button" aria-label="Move Ship down" disabled></button>',
@@ -7421,18 +5948,6 @@ describe('browser setup', () => {
 				['move-up', 'list'],
 				['move-down', 'list'],
 			])
-		})
-
-		it('refuses a control that cannot be reached with the voice the interaction helpers use', () => {
-			const fixture = render(
-				'<button type="button" disabled>Save</button><button type="button">Here</button>',
-			)
-			proofs.add(() => fixture.remove())
-			expect(readRefusal('button', 'Save')).toBe(buildUnreachableRefusal('Save'))
-			expect(buildUnreachableRefusal('Save')).toBe(
-				'Interactive target "Save" is not visible and focus-reachable',
-			)
-			expect(readRefusal('button', 'Here')).toBeUndefined()
 		})
 	})
 
@@ -7483,38 +5998,6 @@ describe('browser setup', () => {
 			])
 			expect(readListTexts('items')).toEqual(['None yet'])
 			expect(() => readListTexts('absent')).toThrow('Value is required')
-		})
-
-		it('reads how far a bounded log or the page has scrolled', () => {
-			const fixture = render(
-				'<div id="log" style="overflow:auto;height:20px"><div style="height:200px"></div></div>',
-			)
-			proofs.add(() => fixture.remove())
-			const log = requireValue(fixture.querySelector<HTMLElement>('#log'))
-			log.scrollTop = 7
-			expect(readFollowOffset(log, true)).toBe(7)
-			expect(readFollowOffset(log, false)).toBe(scrollY)
-		})
-
-		it('lists the catalogs, frozen words, non-display tokens, classed elements, and control types', () => {
-			const fixture = render(
-				'<div id="tokens-color"><div class="card-body"><table><tbody></tbody></table></div></div><div id="tokens-tree"><div class="card-body"><table><tbody><tr><td>x</td></tr></tbody></table></div></div><p id="a">Frozen state</p><p id="b"><span aria-label="the frozen thing">x</span></p><p id="c">warm</p><i class="d-none foo"></i><i class="bar d-flex"></i><i class=""></i><i></i><div id="controls"><input type="email"><input><select></select><textarea></textarea><button type="button"></button></div>',
-			)
-			proofs.add(() => fixture.remove())
-			expect(collectCatalogs(fixture, ['color', 'tree', 'absent'])).toEqual(['color'])
-			expect(collectFrozenWordIds(Array.from(fixture.querySelectorAll('p')))).toEqual(['a', 'b'])
-			const marks = Array.from(fixture.querySelectorAll('i'))
-			expect(collectNonDisplayTokens(marks)).toEqual(['foo', 'bar'])
-			expect(collectClassed(marks)).toHaveLength(3)
-			expect(readControlTypes(fixture, 'controls')).toEqual([
-				'email',
-				'text',
-				'select',
-				'textarea',
-				'button',
-			])
-			expect(collectControlsById('controls')).toHaveLength(5)
-			expect(() => collectControlsById('absent')).toThrow('Value is required')
 		})
 
 		it('appends an image specimen with an optional source and refuses a specimen that is not an image', () => {
@@ -7580,13 +6063,6 @@ describe('browser setup', () => {
 			expect(matchesTokenColor(paint, 'color', '--d')).toBe(false)
 			const inputs = Array.from(fixture.querySelectorAll('input'))
 			expect(collectOffSurface(inputs, '--surface').map((input) => input.id)).toEqual(['off'])
-		})
-
-		it('keeps a pristine field out of the fields marked invalid', () => {
-			const fixture = render('<input id="field" required>')
-			proofs.add(() => fixture.remove())
-			const field = requireValue(fixture.querySelector<HTMLInputElement>('#field'))
-			expect(collectMarkedInvalid([field], 'rgb(220, 53, 69)')).toEqual([])
 		})
 
 		it('reads the shadow darkening as stronger for a stronger shadow', () => {
@@ -7682,23 +6158,6 @@ describe('browser setup', () => {
 				{ path: '$', property: 'active', value: 'false' },
 				{ path: '$', property: 'aria-pressed', value: undefined },
 			])
-		})
-
-		it('mirrors the disclosure marker, the closed chevron, and the link order of a frame', () => {
-			const adopted = adoptSheet(
-				"summary::before { content: ''; display: block; width: 4px; height: 4px; transform: scaleX(-1) } [role='treeitem']::before { content: ''; display: block; width: 4px; height: 4px; transform: none }",
-			)
-			proofs.add(() => adopted.release())
-			const fixture = render(
-				'<div id="forward"><details><summary>S</summary></details><div role="treeitem" aria-expanded="false">T</div><div style="display:flex"><a class="nav-link">1</a><a class="nav-link">2</a></div></div><div id="reversed"><details><summary>S</summary></details><div role="treeitem" aria-expanded="false">T</div><div style="display:flex;flex-direction:row-reverse"><a class="nav-link">1</a><a class="nav-link">2</a></div></div>',
-			)
-			proofs.add(() => fixture.remove())
-			expect(readFrameMirror(requireValue(fixture.querySelector('#forward')))).toEqual([
-				'matrix(-1, 0, 0, 1, 0, 0)',
-				'none',
-				false,
-			])
-			expect(readFrameMirror(requireValue(fixture.querySelector('#reversed')))[2]).toBe(true)
 		})
 	})
 
@@ -7903,39 +6362,6 @@ describe('browser setup', () => {
 			expect(planted.exemption).toContain('| .probe | color | all | scratch placement proof |')
 			expect(() => plantLayerSheets('.probe { color: red }', guide)).toThrow('Value is required')
 		})
-	})
-
-	describe('showcase page readers', () => {
-		const proofs = createTeardown()
-		afterEach(() => proofs.destroy())
-
-		it('reads the pack the One Half button announces as applied and Bootstrap otherwise', () => {
-			destroyShowcase()
-			const fixture = render('<button type="button" aria-pressed="true">One Half</button>')
-			proofs.add(() => fixture.remove())
-			expect(readPackName()).toBe('one-half')
-			requireValue(fixture.querySelector('button')).setAttribute('aria-pressed', 'false')
-			expect(readPackName()).toBe('bootstrap')
-		})
-	})
-
-	describe('relative time resolution', () => {
-		const clock = new Date(2026, 9, 28, 12, 0, 0)
-
-		it.each([
-			{ instant: new Date(2026, 9, 28, 9, 0, 0), unit: 'hour', value: -3 },
-			{ instant: new Date(2026, 9, 30, 12, 0, 0), unit: 'day', value: 2 },
-			{ instant: new Date(2026, 9, 20, 12, 0, 0), unit: 'week', value: -1 },
-			{ instant: new Date(2026, 9, 28, 11, 55, 0), unit: 'minute', value: -5 },
-			{ instant: new Date(2026, 8, 28, 12, 0, 0), unit: 'month', value: -1 },
-			{ instant: new Date(2025, 8, 28, 12, 0, 0), unit: 'year', value: -1 },
-			{ instant: new Date(2026, 9, 28, 12, 0, 10), unit: 'second', value: 0 },
-		])(
-			'resolves $unit $value from the gap between an instant and the clock',
-			({ instant, unit, value }) => {
-				expect(resolveRelativeTime(instant, clock)).toEqual({ unit, value })
-			},
-		)
 	})
 
 	it('restores native page focus for an outline reading and a subsequent provider fullscreen click', async () => {

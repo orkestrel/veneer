@@ -1,6 +1,6 @@
 import type { Departure } from './setup.js'
 import { collectSelectorClasses, requireValue } from '@orkestrel/test'
-import { matchesColor, readStyle, render, waitForAnimations } from '@orkestrel/test/browser'
+import { matchesColor, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { page } from 'vitest/browser'
 import maps from './fixtures/bootstrap/maps.json'
@@ -831,36 +831,6 @@ export function readSortMark(button: Element): SortMarkReading {
 	if (Math.abs(down) === Math.abs(across)) return { ...reading, vertex: undefined }
 	if (Math.abs(down) > Math.abs(across)) return { ...reading, vertex: down < 0 ? 'up' : 'down' }
 	return { ...reading, vertex: across > 0 ? 'right' : 'left' }
-}
-
-/**
- * Reads the Details button of a record by its title.
- * @param title - The record's title, as the button's accessible name follows `Details`.
- * @returns The rendered button.
- * @throws Thrown when the element is not a button.
- * @example
- * ```ts
- * readDetailsToggle('Navigation labels').getAttribute('aria-expanded') // 'false'
- * ```
- */
-export function readDetailsToggle(title: string): HTMLButtonElement {
-	const button = page.getByRole('button', { name: `Details ${title}`, exact: true }).element()
-	if (!(button instanceof HTMLButtonElement)) throw new Error('Details is not a button')
-	return button
-}
-
-/**
- * Reads where the chevron of a record's Details button points once its animations settle.
- * @param title - The record's title.
- * @returns The direction of the drawn corner, or `undefined` when it draws no chevron.
- * @example
- * ```ts
- * await readChevron('Navigation labels') // 'right' at rest
- * ```
- */
-export async function readChevron(title: string): Promise<SortMarkReading['vertex']> {
-	await waitForAnimations(readDetailsToggle(title))
-	return readSortMark(readDetailsToggle(title)).vertex
 }
 
 /** Carries one `@scope` rule's bounds, its layer, and the style rules it holds. */

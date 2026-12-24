@@ -30,11 +30,9 @@ import {
 	inferAdmission,
 	inferTwin,
 	readAtPlacement,
-	readChevron,
 	readChromiumMajor,
 	readControlStyles,
 	readDeclarations,
-	readDetailsToggle,
 	readDragItem,
 	readKeyframes,
 	readLayerExceptions,
@@ -1024,34 +1022,6 @@ describe('contrast bar builder', () => {
 			background: '--bs-body-bg',
 			bar: 4.5,
 		})
-	})
-})
-
-describe('details toggle readers', () => {
-	afterEach(() => teardown.destroy())
-
-	it('reads the button named for a record and refuses an element that is not a button', () => {
-		const fixture = render(
-			'<button type="button" aria-label="Details Harbor">Open</button><div role="button" aria-label="Details Quay">Open</div>',
-		)
-		teardown.add(() => fixture.remove())
-		expect(readDetailsToggle('Harbor')).toBe(fixture.querySelector('button'))
-		expect(() => readDetailsToggle('Quay')).toThrow('Details is not a button')
-	})
-
-	it('reads the direction the drawn chevron points at rest and after a turn', async () => {
-		const adopted = adoptSheet(
-			"button::after { display: inline-block; width: 4px; height: 4px; content: ''; border: 0 solid; border-right-width: 2px; border-bottom-width: 2px } .right::after { transform: rotate(-45deg) } .down::after { transform: rotate(45deg) }",
-		)
-		teardown.add(() => adopted.release())
-		const fixture = render(
-			'<button type="button" class="right" aria-label="Details Harbor">Open</button>',
-		)
-		teardown.add(() => fixture.remove())
-		const button = requireValue(fixture.querySelector('button'))
-		expect(await readChevron('Harbor')).toBe('right')
-		button.className = 'down'
-		expect(await readChevron('Harbor')).toBe('down')
 	})
 })
 
