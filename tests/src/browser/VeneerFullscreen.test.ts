@@ -269,6 +269,80 @@ describe('VeneerFullscreen', () => {
 		}
 	})
 
+	it('relays the refusal of a page request that arrives while its own entry is pending', async () => {
+		const host = render('<button type="button">Enter fullscreen</button>')
+		document.body.append(host)
+		const button = requireValue(host.querySelector('button'))
+		const errors = createRecorder<readonly [VeneerFullscreenEventMap['error']]>()
+		const native = createRecorder<readonly [Event]>()
+		const refusals = createRecorder<readonly [unknown]>()
+		const settled = createRecorder<readonly []>()
+		host.addEventListener('fullscreenerror', native.handler)
+		const fullscreen = createVeneerFullscreen(host, { on: { error: errors.handler } })
+		button.addEventListener('click', () => {
+			host.remove()
+			host.requestFullscreen().catch(refusals.handler)
+			document.body.append(host)
+			void fullscreen.enter().then(settled.handler)
+		})
+		try {
+			await userEvent.click(button)
+			await waitForCondition('own entry settles', () => settled.count === 1)
+			await waitForCondition('page refusal arrives', () => native.count === 1)
+			expect(fullscreen.active).toBe(true)
+			expect(refusals.count).toBe(1)
+			expect.soft(errors.calls.map(([event]) => event.detail.error)).toEqual([undefined])
+			await fullscreen.exit()
+			open('about:blank')?.close()
+			expect(navigator.userActivation.isActive).toBe(false)
+			await fullscreen.enter()
+			await waitForCondition('own refusal arrives', () => native.count === 2)
+			expect(errors.calls.map(([event]) => event.detail.error)).toEqual([
+				undefined,
+				expect.any(TypeError),
+			])
+		} finally {
+			fullscreen.destroy()
+			await document.fullscreenElement?.ownerDocument.exitFullscreen()
+			host.remove()
+		}
+	})
+
+	it('keeps an outer fullscreen session when its nested host exits twice before the first exit settles', async () => {
+		const outer = render(
+			'<section><button type="button">Outer</button><section id="fullscreen-nested"><button type="button">Nested</button></section></section>',
+		)
+		document.body.append(outer)
+		const host = requireValue(outer.querySelector<HTMLElement>('#fullscreen-nested'))
+		const [opener, nested] = Array.from(outer.querySelectorAll('button'))
+		if (!opener || !nested) throw new Error('Missing fullscreen buttons')
+		const session = createVeneerFullscreen(outer)
+		const exits = createRecorder<readonly [Event]>()
+		const changes = createRecorder<readonly [VeneerFullscreenEventMap['change']]>()
+		const fullscreen = createVeneerFullscreen(host, {
+			on: { exit: exits.handler, change: changes.handler },
+		})
+		opener.addEventListener('click', () => void session.enter())
+		nested.addEventListener('click', () => void fullscreen.enter())
+		try {
+			await userEvent.click(opener)
+			await waitForCondition('outer session enters', () => session.active)
+			await userEvent.click(nested)
+			await waitForCondition('nested session enters', () => fullscreen.active)
+			await Promise.all([fullscreen.exit(), fullscreen.exit()])
+			expect(changes.calls.map(([event]) => event.detail.active)).toEqual([true, false])
+			await waitForFrame()
+			expect(fullscreen.active).toBe(false)
+			expect(session.active).toBe(true)
+			expect(exits.count).toBe(1)
+		} finally {
+			fullscreen.destroy()
+			session.destroy()
+			await document.fullscreenElement?.ownerDocument.exitFullscreen()
+			outer.remove()
+		}
+	})
+
 	it('reports a disconnected host rejection and suppresses a pending rejection after teardown', async () => {
 		const host = document.createElement('section')
 		const errors = createRecorder<readonly [Event]>()

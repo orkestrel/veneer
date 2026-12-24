@@ -21,9 +21,10 @@ import {
 
 /** Owns a host's cancelable clipboard writes, result notifications, and in-button result feedback. */
 export class VeneerCopier implements VeneerCopierInterface {
-	// Each button keeps one resting label for every copier, which is restored when the last copier releases it.
+	// At most one copier holds a result on a button, so each hold reads the authored resting state.
 	static #labels = new Map<HTMLButtonElement, readonly Node[]>()
-	static #holders = new Map<HTMLButtonElement, ReadonlySet<VeneerCopier>>()
+	static #holders = new Map<HTMLButtonElement, VeneerCopier>()
+	static #copies = 0
 	#element: HTMLElement
 	#context: ComponentContext<VeneerCopierInterface>
 	#lifetime = new AbortController()
@@ -102,7 +103,8 @@ export class VeneerCopier implements VeneerCopierInterface {
 			this.destroyed
 		)
 			return
-		const revision = ++this.#revision
+		const revision = ++VeneerCopier.#copies
+		this.#revision = revision
 		const buttons = trigger
 			? [trigger]
 			: Array.from(
@@ -121,7 +123,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 			await realm.navigator.clipboard.writeText(text)
 		} catch (error) {
 			if (this.destroyed) return
-			if (realm.navigator.userActivation.isActive) {
+			if (revision === VeneerCopier.#copies && realm.navigator.userActivation.isActive) {
 				const copied = attempt(() => this.#copySelection(text))
 				if (copied.success && copied.value) {
 					await this.#result(text, buttons, revision)
@@ -154,6 +156,11 @@ export class VeneerCopier implements VeneerCopierInterface {
 			).filter((output) =>
 				buttons.some((button) => button.id !== '' && output.htmlFor.contains(button.id)),
 			)
+			for (const [output, hold] of this.#alerts) {
+				if (output.value !== '' || outputs.includes(output)) continue
+				hold.release()
+				this.#alerts.delete(output)
+			}
 			for (const output of outputs) {
 				output.value = ''
 				if (error) {
@@ -182,6 +189,8 @@ export class VeneerCopier implements VeneerCopierInterface {
 					const word = error
 						? (this.#options.failure ?? VENEER_COPIER_DEFAULTS.failure)
 						: describe(undefined)
+					const holder = VeneerCopier.#holders.get(button)
+					if (holder) holder.#rest(button)
 					const hold = new VeneerHold()
 					holdWidth(button, hold)
 					hold.attributes.acquire(
@@ -207,10 +216,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 					// The resting label belongs to the button, so a second copier never keeps result nodes as it.
 					if (!VeneerCopier.#labels.has(button))
 						VeneerCopier.#labels.set(button, Array.from(button.childNodes))
-					VeneerCopier.#holders.set(
-						button,
-						new Set([...(VeneerCopier.#holders.get(button) ?? []), this]),
-					)
+					VeneerCopier.#holders.set(button, this)
 					button.replaceChildren(...buildButtonLabel(button, word))
 					this.#hooks.set(button, hold)
 					this.#timers.set(
@@ -287,15 +293,11 @@ export class VeneerCopier implements VeneerCopierInterface {
 	#rest(button: HTMLButtonElement): void {
 		clearTimeout(this.#timers.get(button))
 		this.#timers.delete(button)
-		const holders = new Set(VeneerCopier.#holders.get(button))
-		if (holders.delete(this)) {
-			if (holders.size) VeneerCopier.#holders.set(button, holders)
-			else {
-				const label = VeneerCopier.#labels.get(button)
-				if (label !== undefined) button.replaceChildren(...label)
-				VeneerCopier.#labels.delete(button)
-				VeneerCopier.#holders.delete(button)
-			}
+		if (VeneerCopier.#holders.get(button) === this) {
+			const label = VeneerCopier.#labels.get(button)
+			if (label !== undefined) button.replaceChildren(...label)
+			VeneerCopier.#labels.delete(button)
+			VeneerCopier.#holders.delete(button)
 		}
 		this.#hooks.get(button)?.release()
 		this.#hooks.delete(button)

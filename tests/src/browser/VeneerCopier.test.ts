@@ -1,7 +1,14 @@
 import type { VeneerCopierEventMap, VeneerCopierInterface } from '@src/browser'
 import { attempt } from '@orkestrel/contract'
 import { VeneerCopier } from '@src/browser'
-import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
+import {
+	createRecorder,
+	requireValue,
+	waitForAbort,
+	waitForCondition,
+	waitForDelay,
+	waitForEvent,
+} from '@orkestrel/test'
 import {
 	parkPointer,
 	render,
@@ -496,6 +503,53 @@ describe('Copier', () => {
 		}
 	})
 
+	it('shows only the later result on a button that a second copier paints inside the first window', async () => {
+		const root = render(
+			'<pre id="later-first">First note</pre><pre id="later-second">Second note</pre><button id="later-copy" class="btn btn-outline-secondary" command="--copy" commandfor="later-first">Copy</button>',
+		)
+		document.body.append(root)
+		const [first, second] = Array.from(root.querySelectorAll('pre'))
+		const button = requireValue(root.querySelector('button'))
+		if (!first || !second) throw new Error('Missing copy hosts')
+		const nodes = Array.from(button.childNodes)
+		const attributes = Array.from(button.attributes, ({ name, value }) => [name, value])
+		const one = createVeneerCopier(first, { duration: 150 })
+		const two = createVeneerCopier(second, { duration: 600 })
+		const listeners = new AbortController()
+		document.addEventListener('copy', (event) => event.preventDefault(), {
+			signal: listeners.signal,
+		})
+		try {
+			await userEvent.click(first)
+			await one.copy(button)
+			expect(button.className).toBe('btn btn-outline-success')
+			Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+			await two.copy(button)
+			Reflect.deleteProperty(navigator, 'clipboard')
+			expect(button.className).toBe('btn btn-outline-danger')
+			expect(button.textContent).toBe('Failed')
+			expect(button.hasAttribute('data-vn-failed')).toBe(true)
+			expect(button.hasAttribute('data-vn-copied')).toBe(false)
+			// A scheduled-time reading: a timer of the first duration, armed later, fires after the first window.
+			await waitForDelay(150)
+			expect(button.className).toBe('btn btn-outline-danger')
+			expect(button.textContent).toBe('Failed')
+			expect(button.hasAttribute('data-vn-failed')).toBe(true)
+			expect(button.hasAttribute('data-vn-copied')).toBe(false)
+			await waitForCondition('the second window ends', () => !button.hasAttribute('data-vn-failed'))
+			expect(Array.from(button.childNodes)).toEqual(nodes)
+			expect(button.className).toBe('btn btn-outline-secondary')
+			expect(Array.from(button.attributes, ({ name, value }) => [name, value])).toEqual(attributes)
+		} finally {
+			Reflect.deleteProperty(navigator, 'clipboard')
+			listeners.abort()
+			one.destroy()
+			two.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+
 	it('names a labeled button by the failure word while it shows and returns its label after', async () => {
 		const root = render(
 			'<pre id="failure-name-host">Tracking note</pre><button id="failure-name-copy" class="btn btn-outline-secondary" aria-label="Copy tracking number" command="--copy" commandfor="failure-name-host">Copy</button><span id="failure-name-by">Copy by reference</span><button id="failure-name-linked" class="btn btn-outline-secondary" aria-labelledby="failure-name-by" command="--copy" commandfor="failure-name-host">Copy</button>',
@@ -846,6 +900,118 @@ describe('Copier', () => {
 			expect(paste.value).toBe('Fallback α\nsecond line')
 		} finally {
 			copier.destroy()
+			paste.remove()
+			frame.remove()
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+		}
+	})
+
+	it('returns the authored role to an output whose failure feedback a later copy overtakes', async () => {
+		const root = render(
+			'<pre id="overtaken-host">Dispatch note</pre><button id="overtaken-first" command="--copy" commandfor="overtaken-host">First copy</button><output for="overtaken-first" role="status"></output><button id="overtaken-last" command="--copy" commandfor="overtaken-host">Last copy</button><output for="overtaken-last"></output>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('pre'))
+		const first = requireValue(root.querySelector<HTMLButtonElement>('#overtaken-first'))
+		const last = requireValue(root.querySelector<HTMLButtonElement>('#overtaken-last'))
+		const [overtaken, filled] = Array.from(root.querySelectorAll('output'))
+		if (!overtaken || !filled) throw new Error('Missing copy outputs')
+		const copier = createVeneerCopier(host)
+		const listeners = new AbortController()
+		document.addEventListener('copy', (event) => event.preventDefault(), {
+			signal: listeners.signal,
+		})
+		try {
+			await userEvent.click(host)
+			Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+			const failing = copier.copy(first)
+			expect(overtaken.getAttribute('role')).toBe('alert')
+			const failed = copier.copy(last)
+			await Promise.all([failing, failed])
+			expect(overtaken.value).toBe('')
+			expect(overtaken.getAttribute('role')).toBe('status')
+			expect(filled.value).not.toBe('')
+			expect(filled.getAttribute('role')).toBe('alert')
+			expect([...copier.alerts.keys()]).toEqual([filled])
+		} finally {
+			Reflect.deleteProperty(navigator, 'clipboard')
+			listeners.abort()
+			copier.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+
+	it('keeps the newest copy on the clipboard when an earlier write rejects after it', async () => {
+		const frame = document.createElement('iframe')
+		frame.style.border = '0'
+		frame.srcdoc = '<pre>Earlier note</pre><p>Newest note</p><button>Copy</button>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'overtaken copy frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		const rejection = new realm.DOMException(
+			'Clipboard write denied by the platform',
+			'NotAllowedError',
+		)
+		const refusal = new AbortController()
+		// Desktop grants activated writes; this frame supplies a write the platform denies late.
+		Object.defineProperty(realm.navigator.clipboard, 'writeText', {
+			value: (text: string) =>
+				text === 'Earlier note'
+					? waitForAbort(refusal.signal).then(() => Promise.reject(rejection))
+					: navigator.clipboard.writeText(text),
+			configurable: true,
+		})
+		const earlier = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const newest = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const first = createVeneerCopier(requireValue(root.querySelector('pre')), {
+			on: { result: earlier.handler },
+		})
+		const second = createVeneerCopier(requireValue(root.querySelector('p')), {
+			on: { result: newest.handler },
+		})
+		const button = requireValue(root.querySelector('button'))
+		const paste = document.createElement('textarea')
+		paste.setAttribute('aria-label', 'Paste overtaken copy')
+		document.body.append(paste)
+		try {
+			await userEvent.click(paste)
+			expect(navigator.userActivation.isActive).toBe(true)
+			const pending = first.copy(button)
+			await second.copy(button)
+			expect(newest.calls.map(([event]) => event.detail)).toEqual([{ text: 'Newest note' }])
+			const point = readProtocolPoint(button, { x: 10, y: 10 })
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mousePressed',
+				...point,
+				button: 'left',
+				buttons: 1,
+				clickCount: 1,
+			})
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...point,
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			expect(realm.navigator.userActivation.isActive).toBe(true)
+			refusal.abort()
+			await pending
+			await userEvent.click(paste)
+			await userEvent.keyboard('{Control>}v{/Control}')
+			expect(paste.value).toBe('Newest note')
+			expect(earlier.calls.map(([event]) => event.detail)).toEqual([
+				{ text: 'Earlier note', error: rejection },
+			])
+		} finally {
+			first.destroy()
+			second.destroy()
 			paste.remove()
 			frame.remove()
 			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })

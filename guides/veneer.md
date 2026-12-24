@@ -2795,8 +2795,8 @@ theme variant, such as a `dropdown-item`, keeps its paint. The button carries `d
 button that carries `aria-label` takes the success word as that name, and one that carries
 `aria-labelledby` drops the reference, until the feedback ends. `buildButtonLabel` judges a
 connected button's text by rendering, so an icon button whose text a breakpoint utility hides stays
-icon-only. Every copier shares one resting label per button, restored when the last copier that
-holds the button releases it. When the duration ends, `VeneerHold` restores the resting label, classes,
+icon-only. A button shows one copy result at a time: a later copier returns the button to rest
+before it paints its own result. When the duration ends, `VeneerHold` restores the resting label, classes,
 attributes, and inline style; a later copy or teardown restores them at once. A zero or non-finite `duration` turns this feedback off, for success and failure alike. The authored output
 stays the accessible channel.
 

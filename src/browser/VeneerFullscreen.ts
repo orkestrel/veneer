@@ -15,7 +15,8 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 	#hold = new VeneerHold()
 	// Retains the last notified state, a fact neither the DOM nor the platform holds, so a change notifies once per transition; active always reads the platform.
 	#observed: boolean
-	#pending = 0
+	#refusals = 0
+	readonly #exits = new Set<Promise<void>>()
 
 	/**
 	 * Registers a host and listens for its platform transitions.
@@ -76,13 +77,12 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 			this.destroyed
 		)
 			return
-		this.#pending += 1
 		try {
 			await this.#element.requestFullscreen({ navigationUI: 'hide' })
-			this.#pending -= 1
 			this.#change()
 		} catch (error) {
 			// A refused request queues fullscreenerror after rejecting its promise.
+			this.#refusals += 1
 			if (!this.destroyed)
 				emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error }, false)
 		}
@@ -96,16 +96,21 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 	async exit(): Promise<void> {
 		if (this.destroyed || !this.active) return
 		if (
-			emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.exit, null, true).defaultPrevented ||
-			this.destroyed
+			this.#exits.size === 0 &&
+			(emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.exit, null, true).defaultPrevented ||
+				this.destroyed)
 		)
 			return
+		if (this.#exits.size > 0) {
+			await Promise.all(this.#exits)
+			return
+		}
+		const exit = this.#leave()
+		this.#exits.add(exit)
 		try {
-			await this.#element.ownerDocument.exitFullscreen()
-			this.#change()
-		} catch (error) {
-			if (!this.destroyed)
-				emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error }, false)
+			await exit
+		} finally {
+			this.#exits.delete(exit)
 		}
 	}
 
@@ -125,6 +130,16 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 		this.#unbind?.()
 		this.#hold.release()
 		this.#context.release(this)
+	}
+
+	async #leave(): Promise<void> {
+		try {
+			await this.#element.ownerDocument.exitFullscreen()
+			this.#change()
+		} catch (error) {
+			if (!this.destroyed)
+				emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error }, false)
+		}
 	}
 
 	#change(): void {
@@ -165,11 +180,11 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 				!(
 					event.target === this.#element.ownerDocument &&
 					!this.#element.isConnected &&
-					this.#pending > 0
+					this.#refusals > 0
 				))
 		)
 			return
-		if (this.#pending > 0) this.#pending -= 1
+		if (this.#refusals > 0) this.#refusals -= 1
 		else emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error: undefined }, false)
 	}
 }
