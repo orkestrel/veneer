@@ -691,41 +691,41 @@ describe('Attach', () => {
 			other.remove()
 		}
 	})
-})
 
-it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
-	'rolls back attach hook getters and preserves the original error: cleanup=%s',
-	(throwing) => {
-		const fixture = lifecycle.renderAttachFixture()
-		const host = fixture.host
-		const intakes = new VeneerRegistry(document).context(engines.createVeneerIntakePlugin())
-		try {
-			const result = lifecycle.exerciseConstructionRollback(
-				host,
-				engines.createVeneerAttachPlugin(),
-				(context, failure) =>
-					new engines.VeneerAttach(host, context, intakes, {
-						on: {
-							get change() {
-								if (failure) throw failure
-								return () => undefined
+	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+		'rolls back attach hook getters and preserves the original error: cleanup=%s',
+		(throwing) => {
+			const fixture = lifecycle.renderAttachFixture()
+			const host = fixture.host
+			const intakes = new VeneerRegistry(document).context(engines.createVeneerIntakePlugin())
+			try {
+				const result = lifecycle.exerciseConstructionRollback(
+					host,
+					engines.createVeneerAttachPlugin(),
+					(context, failure) =>
+						new engines.VeneerAttach(host, context, intakes, {
+							on: {
+								get change() {
+									if (failure) throw failure
+									return () => undefined
+								},
 							},
-						},
-					}),
-				throwing,
-			)
-			expect(result).toEqual({
-				original: true,
-				destroyed: [true],
-				released: [[true]],
-				retained: undefined,
-				restored: true,
-				recovered: true,
-			})
-			expect(intakes.component(host)?.destroyed ?? true).toBe(true)
-		} finally {
-			intakes.component(host)?.destroy()
-			fixture.form.remove()
-		}
-	},
-)
+						}),
+					throwing,
+				)
+				expect(result).toEqual({
+					original: true,
+					destroyed: [true],
+					released: [[true]],
+					retained: undefined,
+					restored: true,
+					recovered: true,
+				})
+				expect(intakes.component(host)?.destroyed ?? true).toBe(true)
+			} finally {
+				intakes.component(host)?.destroy()
+				fixture.form.remove()
+			}
+		},
+	)
+})

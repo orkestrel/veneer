@@ -38,14 +38,15 @@ import {
 } from '../../setupBrowser.js'
 
 const sheets: Array<{ release(): void }> = []
-beforeAll(() => {
-	sheets.push(adoptSheet(bootstrap), adoptSheet(styles))
-})
-afterAll(() => {
-	for (const sheet of sheets) sheet.release()
-})
 
 describe('Palette', () => {
+	beforeAll(() => {
+		sheets.push(adoptSheet(bootstrap), adoptSheet(styles))
+	})
+	afterAll(() => {
+		for (const sheet of sheets) sheet.release()
+	})
+
 	it('releases palette ownership after its owned modal release throws', () => {
 		const fixture = renderPaletteFixture()
 		const registry = new VeneerRegistry(document)
@@ -1081,43 +1082,44 @@ describe('Palette', () => {
 			fixture.root.remove()
 		}
 	})
-})
-it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
-	'rolls back palette hook getters and preserves the original error: cleanup=%s',
-	(throwing) => {
-		const fixture = lifecycle.renderPaletteFixture()
-		const host = fixture.host
-		// Bootstrap dispose retains a hidden modal's reached state.
-		host.style.display = 'none'
-		host.setAttribute('aria-hidden', 'true')
-		const modals = new engines.VeneerRegistry(document).context(
-			engines.createBootstrapModalPlugin(),
-		)
-		try {
-			const result = lifecycle.exerciseConstructionRollback(
-				host,
-				engines.createVeneerPalettePlugin(),
-				(context, failure) =>
-					new engines.VeneerPalette(host, context, modals, {
-						on: {
-							get select() {
-								if (failure) throw failure
-								return () => undefined
-							},
-						},
-					}),
-				throwing,
+
+	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+		'rolls back palette hook getters and preserves the original error: cleanup=%s',
+		(throwing) => {
+			const fixture = lifecycle.renderPaletteFixture()
+			const host = fixture.host
+			// Bootstrap dispose retains a hidden modal's reached state.
+			host.style.display = 'none'
+			host.setAttribute('aria-hidden', 'true')
+			const modals = new engines.VeneerRegistry(document).context(
+				engines.createBootstrapModalPlugin(),
 			)
-			expect(result).toEqual({
-				original: true,
-				destroyed: [true],
-				released: [[true]],
-				retained: undefined,
-				restored: true,
-				recovered: true,
-			})
-		} finally {
-			fixture.root.remove()
-		}
-	},
-)
+			try {
+				const result = lifecycle.exerciseConstructionRollback(
+					host,
+					engines.createVeneerPalettePlugin(),
+					(context, failure) =>
+						new engines.VeneerPalette(host, context, modals, {
+							on: {
+								get select() {
+									if (failure) throw failure
+									return () => undefined
+								},
+							},
+						}),
+					throwing,
+				)
+				expect(result).toEqual({
+					original: true,
+					destroyed: [true],
+					released: [[true]],
+					retained: undefined,
+					restored: true,
+					recovered: true,
+				})
+			} finally {
+				fixture.root.remove()
+			}
+		},
+	)
+})

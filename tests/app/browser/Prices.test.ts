@@ -42,9 +42,9 @@ const ADMITTED: ReadonlySet<string> = new Set([
 	}),
 ])
 
-afterEach(() => resetShowcase(VIEWPORT))
-
 describe('Prices', () => {
+	afterEach(() => resetShowcase(VIEWPORT))
+
 	it('keeps a typed price across a sort, a page, and a search that hides its row, and saves it into the table', async () => {
 		await buildShowcase()
 		await enterExample('Prices')
@@ -441,12 +441,12 @@ describe('Prices', () => {
 		// page without the sizer and with `min-w-max` on one select and no input touched. A control cuts
 		// its value when an input scrolls or a select or date field falls short of its natural width.
 		for (const view of ['page 1', 'page 2', 'ten rows'] as const) {
-			if (view === 'page 2') {
-				await clickAccessibleWithin(TASK, 'button', 'Next')
+			for (const next of view === 'page 2' ? ['Next'] : []) {
+				await clickAccessibleWithin(TASK, 'button', next)
 				await waitForCondition('page 2 draws', () => readRowKeys(stage)[0] === 'PL-106')
 			}
-			if (view === 'ten rows') {
-				await page.getByRole('combobox', { name: 'Rows per page', exact: true }).selectOptions('10')
+			for (const size of view === 'ten rows' ? ['10'] : []) {
+				await page.getByRole('combobox', { name: 'Rows per page', exact: true }).selectOptions(size)
 				await waitForCondition('ten rows draw', () => readRowKeys(stage).length === 8)
 			}
 			const selects = Array.from(stage.querySelectorAll<HTMLSelectElement>('tbody select'))

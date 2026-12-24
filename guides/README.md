@@ -13,9 +13,9 @@ reference, all on stock Bootstrap and Veneer classes. The campaign folder's
 
 The Veneer guide documents the union of the published TypeScript faces:
 
-| Concept | Spec                | Source                                                 | Tests                                                                          | Showcase                            |
-| ------- | ------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------- |
-| Veneer  | [Veneer](veneer.md) | [src/core](../src/core), [src/browser](../src/browser) | [tests/src/core](../tests/src/core), [tests/src/browser](../tests/src/browser) | [Browser](../showcase/browser.html) |
+| Concept | Spec                | Source                                                 | Tests                                                                          |
+| ------- | ------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Veneer  | [Veneer](veneer.md) | [src/core](../src/core), [src/browser](../src/browser) | [tests/src/core](../tests/src/core), [tests/src/browser](../tests/src/browser) |
 
 The same guide gives each published surface its own section. The following list runs spec, source,
 tests, and showcase for each surface:

@@ -32,6 +32,21 @@ import { readDepartures } from '../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
 import guide from '../../../guides/veneer.md?raw'
 
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'integration')
+
+// The two ways a person dismisses the tooltip and the dropdown.
+const DISMISSALS: Readonly<
+	Record<'outside' | 'leave', (toggle: HTMLElement, outside: HTMLElement) => void>
+> = {
+	outside: (_toggle, outside) => {
+		outside.focus()
+		outside.click()
+	},
+	leave: (toggle, outside) => {
+		toggle.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: outside }))
+	},
+}
+
 describe('browser composition', () => {
 	it('retains each touch workaround owner through overlap and first release', async () => {
 		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
@@ -57,20 +72,14 @@ describe('browser composition', () => {
 		const expected: string[] = []
 		try {
 			expect('ontouchstart' in native.document.documentElement).toBe(true)
-			for (const step of ['tip', 'overlap', 'release', 'closed']) {
-				if (step === 'tip') {
-					tip.show()
-					expectedTip.call('show')
-				} else if (step === 'overlap') {
-					dropdown.show()
-					expectedDropdown.call('show')
-				} else if (step === 'release') {
-					tip.hide()
-					expectedTip.call('hide')
-				} else {
-					dropdown.hide()
-					expectedDropdown.call('hide')
-				}
+			for (const { component, peer, method } of [
+				{ component: tip, peer: expectedTip, method: 'show' },
+				{ component: dropdown, peer: expectedDropdown, method: 'show' },
+				{ component: tip, peer: expectedTip, method: 'hide' },
+				{ component: dropdown, peer: expectedDropdown, method: 'hide' },
+			] as const) {
+				component[method]()
+				peer.call(method)
 				actual.push(
 					String(await readTouchListeners(requireValue(native.root.querySelector('section')))),
 				)
@@ -164,11 +173,11 @@ describe('browser composition', () => {
 				const dropdown = createBootstrapDropdown(fixture.toggle)
 				const tooltip = createBootstrapTooltip(fixture.toggle, { animation: false })
 				try {
-					if (openFirst) fixture.toggle.click()
+					for (const toggle of openFirst ? [fixture.toggle] : []) toggle.click()
 					fixture.toggle.dispatchEvent(
 						new MouseEvent('mouseover', { bubbles: true, relatedTarget: outside }),
 					)
-					if (!openFirst) fixture.toggle.click()
+					for (const toggle of openFirst ? [] : [fixture.toggle]) toggle.click()
 					await waitForCondition(
 						'tooltip and dropdown open',
 						() => tooltip.phase === 'shown' && dropdown.visible,
@@ -184,13 +193,10 @@ describe('browser composition', () => {
 						panel.id,
 					])
 					expect(document.activeElement).toBe(fixture.toggle)
-					if (closeFirst) {
-						outside.focus()
-						outside.click()
-					} else
-						fixture.toggle.dispatchEvent(
-							new MouseEvent('mouseout', { bubbles: true, relatedTarget: outside }),
-						)
+					const [first, second] = closeFirst
+						? [DISMISSALS.outside, DISMISSALS.leave]
+						: [DISMISSALS.leave, DISMISSALS.outside]
+					first(fixture.toggle, outside)
 					expect(tooltip.visible).toBe(true)
 					expect(dropdown.visible).toBe(!closeFirst)
 					expect(
@@ -201,14 +207,7 @@ describe('browser composition', () => {
 							: ['--author-menu', tipAnchor, menuAnchor]
 						).sort(),
 					)
-					if (closeFirst)
-						fixture.toggle.dispatchEvent(
-							new MouseEvent('mouseout', { bubbles: true, relatedTarget: outside }),
-						)
-					else {
-						outside.focus()
-						outside.click()
-					}
+					second(fixture.toggle, outside)
 					await waitForCondition(
 						'tooltip and dropdown closed',
 						() => tooltip.phase === 'hidden' && !dropdown.visible,
@@ -410,10 +409,8 @@ describe('browser composition', () => {
 			root.remove()
 		}
 	})
-})
-
-const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'integration')
-it('consumes every selected departure', () => {
-	expect(ledger.unused).toEqual([])
-	expect(ledger.unproven).toEqual([])
+	it('consumes every selected departure', () => {
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([])
+	})
 })

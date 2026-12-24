@@ -216,8 +216,8 @@ describe('Tree', () => {
 	it.each(['destroy', 'collapse'])(
 		'rolls back lazy insertion when a native connection reaction invokes %s',
 		async (action) => {
-			if (!customElements.get('vn-drag-reaction'))
-				customElements.define('vn-drag-reaction', DragReaction)
+			for (const name of customElements.get('vn-drag-reaction') ? [] : ['vn-drag-reaction'])
+				customElements.define(name, DragReaction)
 			const { host, nodes } = renderTreeFixture()
 			const archive = requireValue(nodes[6])
 			const child = document.createElement('vn-drag-reaction')
@@ -1205,45 +1205,46 @@ describe('Tree', () => {
 			field.remove()
 		}
 	})
-})
-it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
-	'rolls back tree hook getters and preserves the original error: cleanup=%s',
-	(throwing) => {
-		const fixture = lifecycle.renderTreeFixture()
-		const host = fixture.host
-		try {
-			const result = lifecycle.exerciseConstructionRollback(
-				host,
-				engines.createVeneerTreePlugin(),
-				(context, failure) =>
-					new engines.VeneerTree(
-						host,
-						context,
-						new VeneerRegistry(document).context(createVeneerDragPlugin()),
-						{
-							on: {
-								get request() {
-									if (failure) throw failure
-									return () => undefined
+
+	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+		'rolls back tree hook getters and preserves the original error: cleanup=%s',
+		(throwing) => {
+			const fixture = lifecycle.renderTreeFixture()
+			const host = fixture.host
+			try {
+				const result = lifecycle.exerciseConstructionRollback(
+					host,
+					engines.createVeneerTreePlugin(),
+					(context, failure) =>
+						new engines.VeneerTree(
+							host,
+							context,
+							new VeneerRegistry(document).context(createVeneerDragPlugin()),
+							{
+								on: {
+									get request() {
+										if (failure) throw failure
+										return () => undefined
+									},
 								},
 							},
-						},
-					),
-				throwing,
-			)
-			expect(result).toEqual({
-				original: true,
-				destroyed: [true],
-				released: [[true]],
-				retained: undefined,
-				restored: true,
-				recovered: true,
-			})
-		} finally {
-			fixture.host.remove()
-		}
-	},
-)
+						),
+					throwing,
+				)
+				expect(result).toEqual({
+					original: true,
+					destroyed: [true],
+					released: [[true]],
+					retained: undefined,
+					restored: true,
+					recovered: true,
+				})
+			} finally {
+				fixture.host.remove()
+			}
+		},
+	)
+})
 
 describe('Tree reorder', () => {
 	it('moves a branch the same way through trusted Alt keys and the four commands', async () => {
@@ -1270,8 +1271,8 @@ describe('Tree reorder', () => {
 						),
 					)
 					expect(tree.activate(node)).toBe(true)
-					if (input === 'keys') await pressKeys(keys)
-					else await clickAccessible('button', command)
+					const step = input === 'keys' ? pressKeys(keys) : clickAccessible('button', command)
+					await step
 					readings.push({
 						input,
 						order: readTreeOrder(host),
@@ -1355,8 +1356,8 @@ describe('Tree reorder', () => {
 			for (const [node, input] of attempts) {
 				expect(tree.activate(requireValue(node))).toBe(true)
 				const before = host.innerHTML
-				if (input.startsWith('{')) await pressKeys(input)
-				else await clickAccessible('button', input)
+				const step = input.startsWith('{') ? pressKeys(input) : clickAccessible('button', input)
+				await step
 				readings.push([
 					host.innerHTML === before,
 					document.activeElement?.textContent.trim(),
@@ -2150,7 +2151,7 @@ describe('Tree pointer reorder', () => {
 				)
 				await releaseNativeDrag()
 				readings.push(`${events.calls.map(([type]) => type).join(' ')} | ${readTreeOrder(host)}`)
-				if (depth !== undefined) {
+				for (const _ of depth === undefined ? [] : [depth]) {
 					// A leaf still fits inside Reference under the cap.
 					await dropTreeGrip(
 						requireValue(requireValue(archive).querySelector('[draggable]')),
@@ -2317,7 +2318,7 @@ describe('Tree pointer reorder', () => {
 		'leaves no host with a structural tree and a grid layout: $name',
 		({ source, order, reorder, outcomes }) => {
 			const { root, host } = renderTreeGrips(source === 'markup' ? 'data-vn-layout="grid"' : '')
-			if (reorder === 'option') host.removeAttribute('data-vn-reorder')
+			for (const name of reorder === 'option' ? ['data-vn-reorder'] : []) host.removeAttribute(name)
 			const registry = new VeneerRegistry(document)
 			const results = order.map((engine) =>
 				attempt(() =>
@@ -2343,7 +2344,8 @@ describe('Tree pointer reorder', () => {
 				const drag = registry.component(createVeneerDragPlugin(), host)
 				expect([tree !== undefined, drag?.layout]).not.toStrictEqual([true, 'grid'])
 			} finally {
-				for (const result of results) if (result.success) result.value.destroy()
+				for (const built of results.flatMap((result) => (result.success ? [result.value] : [])))
+					built.destroy()
 				// The marker a reorder option projected leaves with its Tree.
 				expect(host.hasAttribute('data-vn-reorder')).toBe(reorder === 'markup')
 				root.remove()
@@ -2389,7 +2391,7 @@ describe('Tree pointer reorder', () => {
 		}
 	})
 
-	it('neither toggles a branch nor activates a link from a click on its drag grip', async () => {
+	it('leaves a branch untoggled and a link inactive on a click on its drag grip', async () => {
 		const { root, rows } = renderTreeGrips()
 		const [guides, setup] = rows
 		const link = document.createElement('a')

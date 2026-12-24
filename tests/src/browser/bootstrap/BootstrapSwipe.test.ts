@@ -5,35 +5,42 @@ import { describe, expect, it } from 'vitest'
 import { BootstrapSwipe } from '@src/browser'
 import { compareTranscripts, createHelperOracle, recordTranscript } from '../../../setupBrowser.js'
 
-it.each([false, true])('exposes the swipe hold with supported input=%s', async (supported) => {
-	await sendProtocol('Emulation.setTouchEmulationEnabled', {
-		enabled: supported,
-		maxTouchPoints: 1,
-	})
-	const host = build('div')
-	const end = createRecorder<readonly []>()
-	const swipe = new BootstrapSwipe(host, { end: end.handler })
-	try {
-		const hold = requireValue(swipe.hold)
-		hold.attributes.acquire(host, 'data-export-proof')
-		host.setAttribute('data-export-proof', 'held')
-		host.dispatchEvent(createPointerEvent('pointerup', { pointerType: 'touch', clientX: 80 }))
-		expect(end.count).toBe(supported ? 1 : 0)
-		expect(host.classList.contains('pointer-event')).toBe(supported)
-		swipe.destroy()
-		expect(swipe.hold).toBe(hold)
-		expect(host.hasAttribute('data-export-proof')).toBe(false)
-		expect(host.classList.contains('pointer-event')).toBe(false)
-	} finally {
-		swipe.destroy()
-		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
-	}
-})
-
 describe('Swipe', () => {
-	it.each([false, true])(
-		'matches Bootstrap pointer support with ontouchstart alone: present=%s',
-		async (present) => {
+	it.each([false, true])('exposes the swipe hold with supported input=%s', async (supported) => {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', {
+			enabled: supported,
+			maxTouchPoints: 1,
+		})
+		const host = build('div')
+		const end = createRecorder<readonly []>()
+		const swipe = new BootstrapSwipe(host, { end: end.handler })
+		try {
+			const hold = requireValue(swipe.hold)
+			hold.attributes.acquire(host, 'data-export-proof')
+			host.setAttribute('data-export-proof', 'held')
+			host.dispatchEvent(createPointerEvent('pointerup', { pointerType: 'touch', clientX: 80 }))
+			expect(end.count).toBe(supported ? 1 : 0)
+			expect(host.classList.contains('pointer-event')).toBe(supported)
+			swipe.destroy()
+			expect(swipe.hold).toBe(hold)
+			expect(host.hasAttribute('data-export-proof')).toBe(false)
+			expect(host.classList.contains('pointer-event')).toBe(false)
+		} finally {
+			swipe.destroy()
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		}
+	})
+	it.each([
+		{ present: false },
+		{
+			present: true,
+			install(root: HTMLElement, handler: () => void) {
+				root.ontouchstart = handler
+			},
+		},
+	])(
+		'matches Bootstrap pointer support with ontouchstart alone: present=$present',
+		async ({ present, install }) => {
 			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 			const host = build('div', { attributes: { id: 'swipe' } })
 			const oracle = await createHelperOracle(host.outerHTML)
@@ -50,12 +57,10 @@ describe('Swipe', () => {
 					expect(typeof realm.PointerEvent).toBe('function')
 					expect('ontouchstart' in root).toBe(false)
 					try {
-						if (present) {
-							root.ontouchstart = calls.handler
-							teardown.add(() => {
-								Reflect.deleteProperty(root, 'ontouchstart')
-							})
-						}
+						install?.(root, calls.handler)
+						teardown.add(() => {
+							Reflect.deleteProperty(root, 'ontouchstart')
+						})
 						transcripts.push(
 							await recordTranscript(element, (checkpoint) => {
 								if (element === expectedHost)

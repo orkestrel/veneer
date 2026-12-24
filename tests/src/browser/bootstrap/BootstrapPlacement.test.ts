@@ -25,6 +25,8 @@ import guide from '../../../../guides/veneer.md?raw'
 import sheet from 'bootstrap/dist/css/bootstrap.css?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapPlacement')
+
 describe('Placement population', () => {
 	it.each(['stylesheet', 'inline', 'important'])(
 		'measures stylesheet anchor masking through placement release: %s',
@@ -454,7 +456,7 @@ describe('Placement population', () => {
 			placement: 'right',
 			scroll: true,
 		},
-	])('$name', async (scenario) => {
+	])('matches the Bootstrap panel geometry for $name', async (scenario) => {
 		await page.viewport(scenario.width ?? 414, 896)
 		const fixture = await createPlacementFixture(scenario)
 		const placement = new BootstrapPlacement(fixture.options)
@@ -875,9 +877,12 @@ describe('Placement controls', () => {
 		}
 	})
 
-	it.each([false, true])(
-		'restores every owned property and placement attribute, populated=%s',
-		async (populated) => {
+	it.each([
+		{ populated: false, values: [], placements: [] },
+		{ populated: true, values: ['initial'], placements: ['original'] },
+	])(
+		'restores every owned property and placement attribute, populated=$populated',
+		async ({ values, placements }) => {
 			const fixture = await createPlacementFixture({
 				name: 'restore',
 				plugin: 'Tooltip',
@@ -888,12 +893,10 @@ describe('Placement controls', () => {
 				[fixture.panel, BOOTSTRAP_PLACEMENT_PROPERTIES.element],
 				[arrow, BOOTSTRAP_PLACEMENT_PROPERTIES.arrow],
 			] as const
-			if (populated) {
+			for (const value of values)
 				for (const [element, properties] of groups)
-					for (const property of properties)
-						element.style.setProperty(property, 'initial', 'important')
-				fixture.panel.setAttribute('data-popper-placement', 'original')
-			}
+					for (const property of properties) element.style.setProperty(property, value, 'important')
+			for (const value of placements) fixture.panel.setAttribute('data-popper-placement', value)
 			const snapshots = groups.flatMap(([element, properties]) =>
 				properties.map((property) => ({
 					element,
@@ -1142,62 +1145,69 @@ describe('Placement controls', () => {
 describe('Placement moving geometry', () => {
 	it.each(
 		(['Dropdown', 'Tooltip', 'Popover'] as const).flatMap((plugin) =>
-			(['scroll', 'resize', 'transform'] as const).map((motion) => ({ plugin, motion })),
+			[
+				{
+					motion: 'scroll',
+					steps: [
+						{
+							action: 'scroll' as const,
+							selector: '#placement-boundary',
+							arguments: [300, 0],
+						},
+					],
+				},
+				{ motion: 'resize', steps: [{ action: 'resize' as const, arguments: [300, 500] }] },
+				{ motion: 'transform', steps: [] },
+			].map((row) => ({ ...row, plugin })),
 		),
-	)('$plugin-$motion', async ({ plugin, motion }) => {
-		const fixture = await createPlacementFixture({
-			name: `${plugin}-${motion}`,
-			plugin,
-			placement: plugin === 'Dropdown' ? 'bottom-start' : 'bottom',
-			scroll: motion === 'scroll',
-			transformed: motion === 'transform',
-		})
-		const placement = new BootstrapPlacement(fixture.options)
-		try {
-			if (motion === 'scroll') {
-				await runSteps(fixture.oracle, [
-					{ action: 'scroll', selector: '#placement-boundary', arguments: [300, 0] },
-				])
-				await runSteps({ root: document.body, call() {} }, [
-					{ action: 'scroll', selector: '#placement-boundary', arguments: [300, 0] },
-				])
-			}
-			if (motion === 'resize') {
-				await runSteps(fixture.oracle, [{ action: 'resize', arguments: [300, 500] }])
+	)(
+		'tracks the Bootstrap panel geometry for $plugin-$motion',
+		async ({ plugin, motion, steps }) => {
+			const fixture = await createPlacementFixture({
+				name: `${plugin}-${motion}`,
+				plugin,
+				placement: plugin === 'Dropdown' ? 'bottom-start' : 'bottom',
+				scroll: motion === 'scroll',
+				transformed: motion === 'transform',
+			})
+			const placement = new BootstrapPlacement(fixture.options)
+			try {
+				await runSteps(fixture.oracle, steps)
 				await runSteps(
 					{
 						root: document.body,
 						call() {},
 						resize: (width, height) => page.viewport(width, height),
 					},
-					[{ action: 'resize', arguments: [300, 500] }],
+					steps,
 				)
+				await waitForFrame()
+				await waitForFrame()
+				await waitForFrame()
+				const expected = readPlacementGeometry(fixture.expected, fixture.expectedArrow)
+				const actual = readPlacementGeometry(fixture.panel, fixture.arrow)
+				console.log(JSON.stringify({ name: `${plugin}-${motion}`, expected, actual }))
+				expect(actual.placement).toBe(expected.placement)
+				for (const [native, oracle] of [
+					[actual.box, expected.box],
+					...(actual.arrow && expected.arrow ? [[actual.arrow, expected.arrow]] : []),
+				])
+					for (const coordinate of ['x', 'y', 'width', 'height', 'right', 'bottom'] as const)
+						expect(
+							Math.abs(requireValue(native)[coordinate] - requireValue(oracle)[coordinate]),
+						).toBeLessThanOrEqual(1)
+			} finally {
+				placement.destroy()
+				fixture.destroy()
+				await page.viewport(414, 896)
 			}
-			await waitForFrame()
-			await waitForFrame()
-			await waitForFrame()
-			const expected = readPlacementGeometry(fixture.expected, fixture.expectedArrow)
-			const actual = readPlacementGeometry(fixture.panel, fixture.arrow)
-			console.log(JSON.stringify({ name: `${plugin}-${motion}`, expected, actual }))
-			expect(actual.placement).toBe(expected.placement)
-			for (const [native, oracle] of [
-				[actual.box, expected.box],
-				...(actual.arrow && expected.arrow ? [[actual.arrow, expected.arrow]] : []),
-			])
-				for (const coordinate of ['x', 'y', 'width', 'height', 'right', 'bottom'] as const)
-					expect(
-						Math.abs(requireValue(native)[coordinate] - requireValue(oracle)[coordinate]),
-					).toBeLessThanOrEqual(1)
-		} finally {
-			placement.destroy()
-			fixture.destroy()
-			await page.viewport(414, 896)
-		}
-	})
+		},
+	)
 })
 
-const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapPlacement')
-it('consumes every selected departure', () => {
-	expect(ledger.unused).toEqual([])
-	expect(ledger.unproven).toEqual([])
+describe('Placement departures', () => {
+	it('consumes every selected departure', () => {
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([])
+	})
 })

@@ -80,7 +80,6 @@ import {
 } from '../../setupBrowser.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
 
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES)
 const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
@@ -174,7 +173,8 @@ describe('createIcon', () => {
 })
 
 describe('createSpecimen', () => {
-	it.each(['light', 'dark'])('AF stages the gradient on a colored base in %s mode', (mode) => {
+	// AF
+	it.each(['light', 'dark'])('stages the gradient on a colored base in %s mode', (mode) => {
 		const adopted = adoptSheet(sheet)
 		const root = mount(document.createElement('div'))
 		root.setAttribute('data-bs-theme', mode)
@@ -356,8 +356,9 @@ describe('createSpecimen', () => {
 			} finally {
 				host.remove()
 				adopted.release()
-				if (before === null) document.documentElement.removeAttribute('data-bs-theme')
-				else document.documentElement.setAttribute('data-bs-theme', before)
+				document.documentElement.removeAttribute('data-bs-theme')
+				for (const prior of before === null ? [] : [before])
+					document.documentElement.setAttribute('data-bs-theme', prior)
 			}
 		},
 	)
@@ -723,6 +724,7 @@ describe('createEngineTable', () => {
 })
 
 describe('createSection', () => {
+	afterEach(() => teardown.destroy())
 	const display = requireValue(SECTIONS.find((section) => section.id === 'display'))
 	it('keeps disabled engine triggers in their Bootstrap focus order after boot and the frozen alert off the dismiss route', () => {
 		const host = mount(createShell(document, 'light'))
@@ -1223,7 +1225,7 @@ describe('createSection', () => {
 })
 
 describe('page and overview composition', () => {
-	it('shell design hides empty guidance while either navigation has matches', () => {
+	it('hides empty shell guidance while either navigation has matches', () => {
 		const adopted = adoptSheet(sheet + appSheet)
 		const shell = mount(createShell(document, 'light'))
 		try {
@@ -1240,7 +1242,7 @@ describe('page and overview composition', () => {
 		}
 	})
 
-	it('shell design marks the inline Board current on Overview', () => {
+	it('marks the inline shell Board current on Overview', () => {
 		const shell = createShell(document, 'light')
 		const current = shell.querySelectorAll('[data-workbench-examples] [aria-current]')
 		expect(current).toHaveLength(1)
@@ -1249,7 +1251,7 @@ describe('page and overview composition', () => {
 	})
 
 	it.each(['Light', 'Dark', 'One Half', 'Go to'])(
-		'shell design gives the %s header button an icon',
+		'gives the %s shell header button an icon',
 		(label) => {
 			const shell = createShell(document, 'light')
 			const button = requireValue(
@@ -1259,7 +1261,7 @@ describe('page and overview composition', () => {
 		},
 	)
 
-	it('shell design scopes selection and supplies palette key hints and empty guidance', () => {
+	it('scopes shell selection and supplies palette key hints and empty guidance', () => {
 		const shell = createShell(document, 'light')
 		const shortcut = requireValue(shell.querySelector('header kbd'))
 		expect(shortcut.classList.contains('keycap')).toBe(true)
@@ -1293,7 +1295,7 @@ describe('page and overview composition', () => {
 		}
 	})
 
-	it('shell design joins one Contents clear to the field and indents its links', () => {
+	it('joins one Contents clear to the shell field and indents its links', () => {
 		const shell = createShell(document, 'light')
 		const field = requireValue(shell.querySelector('#contents-search'))
 		// A search field's implicit role is searchbox, and its Clear follows it in its group, so the
@@ -1306,7 +1308,7 @@ describe('page and overview composition', () => {
 			expect(link.parentElement?.getAttribute('aria-level')).toBe('2')
 	})
 
-	it('shell design keeps compact intros and opens their details at full width', () => {
+	it('keeps compact shell intros and opens their details at full width', () => {
 		const shell = createShell(document, 'light')
 		for (const stage of shell.querySelectorAll('[data-workbench-stage]')) {
 			expect(stage.querySelector('h1')?.classList.contains('fs-3')).toBe(true)
@@ -1317,7 +1319,7 @@ describe('page and overview composition', () => {
 		}
 	})
 
-	it('shell design shows component previews for every page and leads each plate with its figure', () => {
+	it('shows shell component previews for every page and leads each plate with its figure', () => {
 		const overview = createOverview(document)
 		const gallery = requireValue(overview.querySelector('[data-workbench-gallery]'))
 		expect([...gallery.querySelectorAll('a')].map((link) => link.hash)).toEqual(
@@ -1331,7 +1333,7 @@ describe('page and overview composition', () => {
 		expect(overview.querySelector('ol')?.classList.contains('gap-3')).toBe(true)
 	})
 
-	it('shell design separates footer facts with vertical rules', () => {
+	it('separates shell footer facts with vertical rules', () => {
 		const shell = createShell(document, 'light')
 		expect(shell.querySelectorAll('footer .list-inline-item')).toHaveLength(3)
 		expect(shell.querySelectorAll('footer .vr[aria-hidden="true"]')).toHaveLength(2)
@@ -1356,8 +1358,7 @@ describe('page and overview composition', () => {
 			)) {
 				for (const attribute of ['data-bs-target', 'aria-controls', 'commandfor', 'href']) {
 					const value = element.getAttribute(attribute)
-					if (value === null) continue
-					for (const target of value.replace(/^#/u, '').split(' '))
+					for (const target of value === null ? [] : value.replace(/^#/u, '').split(' '))
 						expect(ids, `${metadata.id} ${attribute}`).toContain(target)
 				}
 			}
@@ -2118,6 +2119,8 @@ describe('createTabs', () => {
 })
 
 describe('reference specimens', () => {
+	afterEach(() => teardown.destroy())
+
 	it('stretches the fill specimen where contain letterboxes it, and draws scale-down at the image own smaller size', async () => {
 		const adopted = adoptSheet(sheet)
 		teardown.add(() => adopted.release())

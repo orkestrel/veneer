@@ -17,6 +17,14 @@ import {
 	renderIntakeFixture,
 } from '../../setupBrowser.js'
 
+// Each entry ends the hover state through one source: leave, Escape, blur, then drop.
+const HOVER_ENDINGS: ReadonlyArray<(host: HTMLElement, transfer: DataTransfer) => unknown> = [
+	(host, transfer) => host.dispatchEvent(createDragEvent('dragleave', { dataTransfer: transfer })),
+	() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
+	() => window.dispatchEvent(new Event('blur')),
+	(host, transfer) => host.dispatchEvent(createDragEvent('drop', { dataTransfer: transfer })),
+]
+
 describe('Intake', () => {
 	it('refuses a live input owner before reading constructor options', () => {
 		const { host, input } = renderIntakeFixture()
@@ -264,16 +272,11 @@ describe('Intake', () => {
 		const transfer = new DataTransfer()
 		transfer.items.add(new File([''], 'a'))
 		try {
-			for (const ending of ['leave', 'escape', 'blur', 'drop']) {
+			for (const finish of HOVER_ENDINGS) {
 				host.dispatchEvent(createDragEvent('dragenter', { dataTransfer: transfer }))
 				expect(intake.over).toBe(true)
 				expect(host.getAttribute('data-vn-over')).toBe('')
-				if (ending === 'leave')
-					host.dispatchEvent(createDragEvent('dragleave', { dataTransfer: transfer }))
-				else if (ending === 'escape')
-					document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-				else if (ending === 'blur') window.dispatchEvent(new Event('blur'))
-				else host.dispatchEvent(createDragEvent('drop', { dataTransfer: transfer }))
+				finish(host, transfer)
 				expect(intake.over).toBe(false)
 			}
 			intake.destroy()
@@ -610,37 +613,38 @@ describe('Intake', () => {
 			zero.host.remove()
 		}
 	})
-})
-it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
-	'rolls back intake hook getters and preserves the original error: cleanup=%s',
-	(throwing) => {
-		const fixture = lifecycle.renderIntakeFixture()
-		const host = fixture.host
-		try {
-			const result = lifecycle.exerciseConstructionRollback(
-				host,
-				engines.createVeneerIntakePlugin(),
-				(context, failure) =>
-					new engines.VeneerIntake(host, fixture.input, context, {
-						on: {
-							get intake() {
-								if (failure) throw failure
-								return () => undefined
+
+	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+		'rolls back intake hook getters and preserves the original error: cleanup=%s',
+		(throwing) => {
+			const fixture = lifecycle.renderIntakeFixture()
+			const host = fixture.host
+			try {
+				const result = lifecycle.exerciseConstructionRollback(
+					host,
+					engines.createVeneerIntakePlugin(),
+					(context, failure) =>
+						new engines.VeneerIntake(host, fixture.input, context, {
+							on: {
+								get intake() {
+									if (failure) throw failure
+									return () => undefined
+								},
 							},
-						},
-					}),
-				throwing,
-			)
-			expect(result).toEqual({
-				original: true,
-				destroyed: [true],
-				released: [[true]],
-				retained: undefined,
-				restored: true,
-				recovered: true,
-			})
-		} finally {
-			fixture.host.remove()
-		}
-	},
-)
+						}),
+					throwing,
+				)
+				expect(result).toEqual({
+					original: true,
+					destroyed: [true],
+					released: [[true]],
+					retained: undefined,
+					restored: true,
+					recovered: true,
+				})
+			} finally {
+				fixture.host.remove()
+			}
+		},
+	)
+})

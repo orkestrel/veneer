@@ -16,9 +16,9 @@ import {
 	readBoardRegions,
 } from '../../setupBrowser.js'
 
-afterEach(destroyShowcase)
-
 describe('Board', () => {
+	afterEach(destroyShowcase)
+
 	it('describes the movement shortcut with nested keycaps', async () => {
 		await buildShowcase()
 		const help = requireValue(document.getElementById('board-help'))

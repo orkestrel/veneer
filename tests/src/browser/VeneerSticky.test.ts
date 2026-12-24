@@ -13,17 +13,17 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 const teardown = createTeardown()
 const NAME = TOKEN_NAMES.veneer.sticky.size
 
-// Each case leaves the root's inline style as it found it.
-beforeEach(() => {
-	const prior = document.documentElement.getAttribute('style')
-	teardown.add(() => {
-		if (prior === null) document.documentElement.removeAttribute('style')
-		else document.documentElement.setAttribute('style', prior)
-	})
-})
-afterEach(() => teardown.destroy())
-
 describe('sticky size', () => {
+	// Each case leaves the root's inline style as it found it.
+	beforeEach(() => {
+		const prior = document.documentElement.getAttribute('style')
+		teardown.add(() => {
+			if (prior === null) document.documentElement.removeAttribute('style')
+			else document.documentElement.setAttribute('style', prior)
+		})
+	})
+	afterEach(() => teardown.destroy())
+
 	it('writes the part height on the root in its own task, before it observes, and follows each size change', async () => {
 		const root = document.documentElement
 		root.style.removeProperty(NAME)

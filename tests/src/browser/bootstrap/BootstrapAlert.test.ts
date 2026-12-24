@@ -24,6 +24,8 @@ import {
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapAlert')
+
 describe('Alert', () => {
 	it('records close after completion errors against Bootstrap', async () => {
 		const fixture = await buildAlertErrors()
@@ -583,10 +585,8 @@ describe('Alert', () => {
 			root.remove()
 		}
 	})
-})
-
-const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapAlert')
-it('consumes every selected departure', () => {
-	expect(ledger.unused).toEqual([])
-	expect(ledger.unproven).toEqual([])
+	it('consumes every selected departure', () => {
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([])
+	})
 })

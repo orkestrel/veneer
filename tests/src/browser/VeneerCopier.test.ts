@@ -1218,7 +1218,7 @@ describe('Copier', () => {
 		expect(new VeneerRegistry(document).component(createVeneerCopierPlugin(), host)).toBeUndefined()
 	})
 
-	it('does not write when a copy observer destroys the component', async () => {
+	it('leaves the clipboard unwritten when a copy observer destroys the component', async () => {
 		const root = render(
 			'<pre>replacement</pre><textarea aria-label="Paste after destroy"></textarea>',
 		)
@@ -1270,60 +1270,60 @@ describe('Copier', () => {
 			await parkPointer()
 		}
 	})
-})
 
-it.each([false, true])(
-	'rolls back copier hook getters and preserves the error when cleanup throws: %s',
-	(throwing) => {
-		const host = document.createElement('pre')
-		host.textContent = 'Authored copy text'
-		const registry = new VeneerRegistry(document)
-		const plugin = createVeneerCopierPlugin()
-		const context = registry.context(plugin)
-		const owned = createRecorder<readonly [VeneerCopierInterface]>()
-		const released = createRecorder<readonly [boolean]>()
-		const failure = new Error('Hook getter failed')
-		const cleanup = new Error('Release failed')
-		const markup = host.outerHTML
-		try {
-			const result = attempt(
-				() =>
-					new VeneerCopier(
-						host,
-						{
-							...context,
-							own: (component) => {
-								context.own(component)
-								owned.handler(component)
-							},
-							release: (component) => {
-								context.release(component)
-								released.handler(component.destroyed)
-								if (throwing) throw cleanup
-							},
-						},
-						{
-							on: {
-								get result(): never {
-									throw failure
+	it.each([false, true])(
+		'rolls back copier hook getters and preserves the error when cleanup throws: %s',
+		(throwing) => {
+			const host = document.createElement('pre')
+			host.textContent = 'Authored copy text'
+			const registry = new VeneerRegistry(document)
+			const plugin = createVeneerCopierPlugin()
+			const context = registry.context(plugin)
+			const owned = createRecorder<readonly [VeneerCopierInterface]>()
+			const released = createRecorder<readonly [boolean]>()
+			const failure = new Error('Hook getter failed')
+			const cleanup = new Error('Release failed')
+			const markup = host.outerHTML
+			try {
+				const result = attempt(
+					() =>
+						new VeneerCopier(
+							host,
+							{
+								...context,
+								own: (component) => {
+									context.own(component)
+									owned.handler(component)
+								},
+								release: (component) => {
+									context.release(component)
+									released.handler(component.destroyed)
+									if (throwing) throw cleanup
 								},
 							},
-						},
-					),
-			)
-			expect(result.success).toBe(false)
-			if (result.success) throw new Error('Expected construction refusal')
-			expect.soft(result.error).toBe(failure)
-			expect.soft(requireValue(owned.calls[0]?.[0]).destroyed).toBe(true)
-			expect.soft(released.calls).toEqual([[true]])
-			expect.soft(registry.component(plugin, host)).toBeUndefined()
-			expect(host.outerHTML).toBe(markup)
-		} finally {
-			for (const [component] of owned.calls) {
-				attempt(() => component.destroy())
-				context.release(component)
+							{
+								on: {
+									get result(): never {
+										throw failure
+									},
+								},
+							},
+						),
+				)
+				expect(result.success).toBe(false)
+				if (result.success) throw new Error('Expected construction refusal')
+				expect.soft(result.error).toBe(failure)
+				expect.soft(requireValue(owned.calls[0]?.[0]).destroyed).toBe(true)
+				expect.soft(released.calls).toEqual([[true]])
+				expect.soft(registry.component(plugin, host)).toBeUndefined()
+				expect(host.outerHTML).toBe(markup)
+			} finally {
+				for (const [component] of owned.calls) {
+					attempt(() => component.destroy())
+					context.release(component)
+				}
+				host.remove()
 			}
-			host.remove()
-		}
-	},
-)
+		},
+	)
+})

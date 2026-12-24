@@ -13,30 +13,32 @@ import { describe, expect, it } from 'vitest'
 import { readDepartures } from '../../../setup.js'
 import guide from '../../../../guides/veneer.md?raw'
 
-it('exposes the lock hold before acquisition and after release and destruction', () => {
-	const lock = new BootstrapLock(document)
-	const host = build('div')
-	const overflow = document.body.style.overflow
-	try {
-		const hold = requireValue(lock.hold)
-		lock.acquire()
-		expect(document.body.style.overflow).toBe('hidden')
-		lock.release()
-		expect(lock.hold).toBe(hold)
-		expect(document.body.style.overflow).toBe(overflow)
-		lock.acquire()
-		hold.attributes.acquire(host, 'data-export-proof')
-		host.setAttribute('data-export-proof', 'held')
-		lock.destroy()
-		expect(lock.hold).toBe(hold)
-		expect(host.hasAttribute('data-export-proof')).toBe(false)
-		expect(document.body.style.overflow).toBe(overflow)
-	} finally {
-		lock.destroy()
-	}
-})
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapLock')
 
 describe('body scrollbar lock', () => {
+	it('exposes the lock hold before acquisition and after release and destruction', () => {
+		const lock = new BootstrapLock(document)
+		const host = build('div')
+		const overflow = document.body.style.overflow
+		try {
+			const hold = requireValue(lock.hold)
+			lock.acquire()
+			expect(document.body.style.overflow).toBe('hidden')
+			lock.release()
+			expect(lock.hold).toBe(hold)
+			expect(document.body.style.overflow).toBe(overflow)
+			lock.acquire()
+			hold.attributes.acquire(host, 'data-export-proof')
+			host.setAttribute('data-export-proof', 'held')
+			lock.destroy()
+			expect(lock.hold).toBe(hold)
+			expect(host.hasAttribute('data-export-proof')).toBe(false)
+			expect(document.body.style.overflow).toBe(overflow)
+		} finally {
+			lock.destroy()
+		}
+	})
+
 	it('matches Bootstrap full-width checks after hiding overflow', async () => {
 		const markup = `<style>
 body { min-height: 2600px; padding-right: 3px }
@@ -250,8 +252,8 @@ body { min-height: 2600px; padding-right: 3px }
 		} finally {
 			lock.destroy()
 			oracle.destroy()
-			if (original === null) document.body.removeAttribute('style')
-			else document.body.setAttribute('style', original)
+			document.body.setAttribute('style', original ?? '')
+			document.body.toggleAttribute('style', original !== null)
 		}
 	})
 	it('matches the Bootstrap modal body compensation and saved inline values', async () => {
@@ -470,10 +472,8 @@ body { min-height: 2600px; padding-right: 3px }
 			lock.destroy()
 		}
 	})
-})
-
-const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapLock')
-it('consumes every selected departure', () => {
-	expect(ledger.unused).toEqual([])
-	expect(ledger.unproven).toEqual([])
+	it('consumes every selected departure', () => {
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([])
+	})
 })

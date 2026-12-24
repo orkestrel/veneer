@@ -21,14 +21,29 @@ import {
 } from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
-beforeAll(() => {
-	sheets.push(adoptSheet(bootstrap), adoptSheet(styles))
-})
-afterAll(() => {
-	for (const sheet of sheets) sheet.release()
-})
+
+// Each row writes hidden on an option as an author does.
+const HIDDEN_WRITES: ReadonlyArray<{
+	readonly write: string
+	readonly apply: (option: HTMLElement) => void
+}> = [
+	{ write: 'attribute', apply: (option) => option.setAttribute('hidden', '') },
+	{
+		write: 'property',
+		apply: (option) => {
+			option.hidden = true
+		},
+	},
+]
 
 describe('Listbox', () => {
+	beforeAll(() => {
+		sheets.push(adoptSheet(bootstrap), adoptSheet(styles))
+	})
+	afterAll(() => {
+		for (const sheet of sheets) sheet.release()
+	})
+
 	it('clears the active descendant after option replacement and retains the expanded author hook', async () => {
 		const fixture = renderListboxFixture()
 		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
@@ -152,8 +167,9 @@ describe('Listbox', () => {
 		}
 	})
 
-	for (const query of ['', 'Port']) {
-		it(`filters "${query}" without reading an unused throwing text node`, async () => {
+	it.each(['', 'Port'])(
+		'filters "%s" without reading an unused throwing text node',
+		async (query) => {
 			const fixture = renderListboxFixture()
 			const option = requireValue(fixture.options[0])
 			const first = document.createTextNode('Port')
@@ -192,8 +208,8 @@ describe('Listbox', () => {
 				listbox.destroy()
 				fixture.root.remove()
 			}
-		})
-	}
+		},
+	)
 
 	it('paints disjoint matches across nested and empty text nodes', () => {
 		const fixture = renderListboxFixture()
@@ -342,8 +358,9 @@ describe('Listbox', () => {
 		}
 	})
 
-	for (const write of ['attribute', 'property'] as const) {
-		it(`hands a query-hidden option to the author on a same-value ${write} write of hidden`, async () => {
+	it.each(HIDDEN_WRITES)(
+		'hands a query-hidden option to the author on a same-value $write write of hidden',
+		async ({ apply }) => {
 			const fixture = renderListboxFixture()
 			const gdynia = requireValue(
 				fixture.options.find(({ textContent }) => textContent === 'Gdynia'),
@@ -355,8 +372,7 @@ describe('Listbox', () => {
 				fixture.input.focus()
 				await userEvent.keyboard('szcz')
 				expect(gdynia.hidden).toBe(true)
-				if (write === 'attribute') gdynia.setAttribute('hidden', '')
-				else gdynia.hidden = true
+				apply(gdynia)
 				await userEvent.keyboard('{Backspace}{Backspace}{Backspace}{Backspace}gd')
 				expect(gdynia.hidden).toBe(true)
 				expect(listbox.count).toBe(1)
@@ -366,8 +382,8 @@ describe('Listbox', () => {
 				listbox.destroy()
 				fixture.root.remove()
 			}
-		})
-	}
+		},
+	)
 
 	it('leaves a same-value author write of hidden made just before destroy as the author set it', async () => {
 		const fixture = renderListboxFixture()
@@ -442,8 +458,9 @@ describe('Listbox', () => {
 		}
 	})
 
-	for (const automatic of [true, false]) {
-		it(`clears an invalid active option on collapsed refresh with automatic ${automatic}`, async () => {
+	it.each([true, false])(
+		'clears an invalid active option on collapsed refresh with automatic %s',
+		async (automatic) => {
 			const fixture = renderListboxFixture()
 			const active = requireValue(fixture.options[1])
 			const selections = createRecorder<readonly [HTMLElement, VeneerListboxSelection['by']]>()
@@ -484,8 +501,8 @@ describe('Listbox', () => {
 				listbox.destroy()
 				fixture.root.remove()
 			}
-		})
-	}
+		},
+	)
 
 	it('keeps the first visible option active under automatic selection and none otherwise', async () => {
 		for (const automatic of [true, false]) {
@@ -905,36 +922,36 @@ describe('Listbox', () => {
 			fixture.root.remove()
 		}
 	})
-})
 
-it('preserves a listbox construction error when partial cleanup also throws', () => {
-	const fixture = renderListboxFixture()
-	const anatomy = readListboxAnatomy(fixture.host)
-	const reads = createRecorder<readonly []>()
-	const failure = new Error('Anatomy read failed')
-	const cleanup = new Error('Anatomy cleanup failed')
-	try {
-		const result = attempt(
-			() =>
-				new VeneerListbox(
-					{
-						...anatomy,
-						get frame(): never {
-							reads.handler()
-							throw reads.count === 1 ? failure : cleanup
+	it('preserves a listbox construction error when partial cleanup also throws', () => {
+		const fixture = renderListboxFixture()
+		const anatomy = readListboxAnatomy(fixture.host)
+		const reads = createRecorder<readonly []>()
+		const failure = new Error('Anatomy read failed')
+		const cleanup = new Error('Anatomy cleanup failed')
+		try {
+			const result = attempt(
+				() =>
+					new VeneerListbox(
+						{
+							...anatomy,
+							get frame(): never {
+								reads.handler()
+								throw reads.count === 1 ? failure : cleanup
+							},
 						},
-					},
-					{ select: () => undefined },
-				),
-		)
-		expect(result.success).toBe(false)
-		if (result.success) throw new Error('Expected anatomy refusal')
-		expect(result.error).toBe(failure)
-		expect(reads.count).toBe(2)
-		expect(fixture.root.querySelector('output')).toBeNull()
-		const fresh = new VeneerListbox(anatomy, { select: () => undefined })
-		fresh.destroy()
-	} finally {
-		fixture.root.remove()
-	}
+						{ select: () => undefined },
+					),
+			)
+			expect(result.success).toBe(false)
+			if (result.success) throw new Error('Expected anatomy refusal')
+			expect(result.error).toBe(failure)
+			expect(reads.count).toBe(2)
+			expect(fixture.root.querySelector('output')).toBeNull()
+			const fresh = new VeneerListbox(anatomy, { select: () => undefined })
+			fresh.destroy()
+		} finally {
+			fixture.root.remove()
+		}
+	})
 })

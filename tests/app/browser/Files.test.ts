@@ -39,12 +39,12 @@ import {
 	settleShowcaseScroll,
 } from '../../setupBrowser.js'
 
-afterEach(() => {
-	destroyShowcase()
-	history.replaceState(null, '', `${location.pathname}${location.search}`)
-})
-
 describe('Files', () => {
+	afterEach(() => {
+		destroyShowcase()
+		history.replaceState(null, '', `${location.pathname}${location.search}`)
+	})
+
 	it.each([320, 360, 390, 440])(
 		'keeps phone file feedback natural and resize controls aligned at %s',
 		async (width) => {
@@ -274,7 +274,7 @@ describe('Files', () => {
 	})
 
 	it.each(FILE_CAPTURE_ACTIONS)(
-		'%s retires native capture without late movement or completion',
+		'retires native capture without late movement or completion on %s',
 		async (action) => {
 			const original = { width: innerWidth, height: innerHeight }
 			try {
@@ -335,8 +335,8 @@ describe('Files', () => {
 					TOKEN_NAMES.veneer.sticky.size,
 				)
 				// A held file arms Reset on its first press, so the second press resets.
-				if (action === 'Reset') await pressKeys('{Enter}{Enter}')
-				else await page.viewport(390, 844)
+				for (const keys of action === 'Reset' ? ['{Enter}{Enter}'] : []) await pressKeys(keys)
+				for (const width of action === 'Reset' ? [] : [390]) await page.viewport(width, 844)
 				await waitForCondition('Files retires the captured controller', () => engine.destroyed)
 				panes.removeEventListener(VENEER_SPLITTER_EVENTS.change, proposals.handler)
 				// An axis flip also changes the banner's height, and the sticky engine's write on the root

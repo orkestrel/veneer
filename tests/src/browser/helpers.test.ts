@@ -270,6 +270,11 @@ describe('resolveCollaborator', () => {
 	})
 })
 
+const ROUTE_SHOWS = {
+	Modal: (host: HTMLElement) => createBootstrapModal(host).show(),
+	Offcanvas: (host: HTMLElement) => createBootstrapOffcanvas(host).show(),
+}
+
 describe('touch workaround ownership', () => {
 	it('resolves clear targets outside an input group and refuses unavailable fields', () => {
 		const root = render(
@@ -299,7 +304,8 @@ describe('touch workaround ownership', () => {
 		const label = 'helpers:aria-disabled'
 		const rows = ledger.rows.filter((row) => row.scenario === label)
 		// Each named route: its plugin, markup, trigger, panel, whether the trigger dismisses, and the class that marks the panel's change; an opening offcanvas carries showing until its slide ends.
-		for (const [name, plugin, markup, trigger, panel, dismisses, marker] of [
+		// The trailing columns list how a route opens its panel first and which panel Bootstrap hides.
+		for (const [name, plugin, markup, trigger, panel, dismisses, marker, shows, hides] of [
 			[
 				'alert dismiss',
 				'Alert',
@@ -308,6 +314,8 @@ describe('touch workaround ownership', () => {
 				'.alert',
 				true,
 				'show',
+				[],
+				[],
 			],
 			[
 				'toast dismiss',
@@ -317,6 +325,8 @@ describe('touch workaround ownership', () => {
 				'.toast',
 				true,
 				'show',
+				[],
+				[],
 			],
 			[
 				'modal dismiss',
@@ -326,6 +336,8 @@ describe('touch workaround ownership', () => {
 				'#panel',
 				true,
 				'show',
+				['Modal'],
+				[],
 			],
 			[
 				'offcanvas dismiss',
@@ -335,6 +347,8 @@ describe('touch workaround ownership', () => {
 				'#panel',
 				true,
 				'show',
+				['Offcanvas'],
+				['#panel'],
 			],
 			[
 				'offcanvas toggle',
@@ -344,6 +358,8 @@ describe('touch workaround ownership', () => {
 				'#panel',
 				false,
 				'showing',
+				[],
+				[],
 			],
 			[
 				'tab toggle',
@@ -353,6 +369,8 @@ describe('touch workaround ownership', () => {
 				'#second',
 				false,
 				'active',
+				[],
+				[],
 			],
 		] as const) {
 			const root = render(markup)
@@ -360,11 +378,9 @@ describe('touch workaround ownership', () => {
 			const oracle = await createOracle({ plugin, markup: root.innerHTML })
 			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
 			try {
-				if (plugin === 'Modal' || (plugin === 'Offcanvas' && dismisses)) {
+				for (const show of shows) {
 					oracle.call(requireValue(oracle.root.querySelector<HTMLElement>(panel)), 'show')
-					const host = requireValue(root.querySelector<HTMLElement>(panel))
-					if (plugin === 'Modal') createBootstrapModal(host).show()
-					else createBootstrapOffcanvas(host).show()
+					ROUTE_SHOWS[show](requireValue(root.querySelector<HTMLElement>(panel)))
 					for (const container of [oracle.root, root])
 						await waitForCondition(
 							`${name} shown`,
@@ -378,10 +394,10 @@ describe('touch workaround ownership', () => {
 				requireValue(oracle.root.querySelector<HTMLElement>(trigger)).click()
 				requireValue(root.querySelector<HTMLElement>(trigger)).click()
 				// An offcanvas hides through its slide transition, so Bootstrap's hide settles before the readings.
-				if (plugin === 'Offcanvas' && dismisses)
+				for (const hidden of hides)
 					await waitForCondition(
 						`${name} hidden by Bootstrap`,
-						() => !requireValue(oracle.root.querySelector(panel)).classList.contains('show'),
+						() => !requireValue(oracle.root.querySelector(hidden)).classList.contains('show'),
 						{ budget: 2000 },
 					)
 				const [expected, actual] = [oracle.root, root].map((container) => {
@@ -1238,7 +1254,8 @@ describe('plugin binding helpers', () => {
 			const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
 			const scope = createVeneer(root, { plugins: [plugin] })
 			try {
-				if (phase === 'route') host.click()
+				const routed = phase === 'route' ? host : undefined
+				routed?.click()
 				expect(errors.calls).toEqual([[cleanup]])
 				expect(releases.count).toBe(1)
 				expect(registry.component(plugin, host)).toBe(component)
@@ -1569,7 +1586,7 @@ describe('plugin binding helpers', () => {
 })
 
 describe('placement helpers', () => {
-	it('round trips physical sides and alignments through resolved logical areas in both directions', () => {
+	it('preserves physical sides and alignments through resolved logical areas in both directions', () => {
 		const element = document.createElement('div')
 		document.body.append(element)
 		try {
@@ -2796,7 +2813,7 @@ describe('F1 helper oracle', () => {
 							: new Promise<void>((resolve) => {
 									oracle.helper('transition', [resolve, element])
 								})
-					if (cancel) for (const animation of element.getAnimations()) animation.cancel()
+					for (const animation of cancel ? element.getAnimations() : []) animation.cancel()
 					await pending
 					times.push(performance.now() - start)
 				}
@@ -3192,407 +3209,422 @@ describe('F1 helper oracle', () => {
 })
 
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'helpers')
-it('consumes every selected departure', () => {
-	expect(ledger.unused).toEqual([])
-	expect(ledger.unproven).toEqual([])
-})
+describe('helpers', () => {
+	it('consumes every selected departure', () => {
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([])
+	})
 
-it.each(DRAG_SLOT_CASES)(
-	'resolves the $name slot without changing its inputs',
-	({ horizontal, reversed, sources, coordinate, expected }) => {
-		const boxes = reversed ? Object.freeze([...DRAG_SLOT_BOXES].reverse()) : DRAG_SLOT_BOXES
-		const input = Object.freeze({
-			boxes,
-			point: Object.freeze({ x: coordinate, y: coordinate }),
-			axis: Object.freeze({ horizontal, reversed }),
-			sources,
-		})
-		expect(findSlot(input)).toEqual(expected)
-		expect(input.boxes).toEqual(reversed ? [...DRAG_SLOT_BOXES].reverse() : DRAG_SLOT_BOXES)
-	},
-)
-
-it('excludes all group rectangles and refuses duplicate or invalid source indexes', () => {
-	const input = {
-		boxes: DRAG_SLOT_BOXES,
-		point: { x: 10, y: 110 },
-		axis: { horizontal: false, reversed: false },
-		sources: [0, 2],
-	}
-	expect(findSlot(input)).toEqual({ index: 1, edge: 'bottom' })
-	for (const sources of [[0, 0], [-1], [3], [0.5], [Number.NaN], [Number.POSITIVE_INFINITY]])
-		expect(findSlot({ ...input, sources })).toBeUndefined()
-})
-
-it('holds drag sources that are distinct integers from 0 below the count and refuses a repeat, a fraction, or an index out of range', () => {
-	expect(matchesDragSources([], 0)).toBe(true)
-	expect(matchesDragSources([0, 2], 3)).toBe(true)
-	expect(matchesDragSources([2, 0], 3)).toBe(true)
-	// Negative zero is the integer 0, so it holds alone and repeats an index 0.
-	expect(matchesDragSources([-0], 1)).toBe(true)
-	for (const sources of [
-		[0, 0],
-		[0, -0],
-		[-1],
-		[3],
-		[0.5],
-		[Number.NaN],
-		[Number.POSITIVE_INFINITY],
-		[Number.NEGATIVE_INFINITY],
-	])
-		expect(matchesDragSources(sources, 3)).toBe(false)
-	expect(matchesDragSources([0], 0)).toBe(false)
-})
-
-it('reads model drag keys from direct children and refuses missing, blank and repeated identity', () => {
-	const host = render(
-		'<div data-vn-key="a"><span data-vn-key="a"></span></div><div data-vn-key="b"></div>',
+	it.each(DRAG_SLOT_CASES)(
+		'resolves the $name slot without changing its inputs',
+		({ horizontal, reversed, sources, coordinate, expected }) => {
+			const boxes = reversed ? Object.freeze([...DRAG_SLOT_BOXES].reverse()) : DRAG_SLOT_BOXES
+			const input = Object.freeze({
+				boxes,
+				point: Object.freeze({ x: coordinate, y: coordinate }),
+				axis: Object.freeze({ horizontal, reversed }),
+				sources,
+			})
+			expect(findSlot(input)).toEqual(expected)
+			expect(input.boxes).toEqual(reversed ? [...DRAG_SLOT_BOXES].reverse() : DRAG_SLOT_BOXES)
+		},
 	)
-	expect(readDragKeys(host)).toEqual(['a', 'b'])
-	const second = requireValue(host.lastElementChild)
-	second.removeAttribute('data-vn-key')
-	expect(readDragKeys(host)).toBeUndefined()
-	second.setAttribute('data-vn-key', ' ')
-	expect(readDragKeys(host)).toBeUndefined()
-	second.setAttribute('data-vn-key', 'a')
-	expect(readDragKeys(host)).toBeUndefined()
-	second.remove()
-	requireValue(host.firstElementChild).remove()
-	expect(readDragKeys(host)).toEqual([])
-	host.remove()
-})
 
-it('refuses an invalid source and resolves the slot when all items are selected', () => {
-	expect(
-		findSlot({
-			boxes: [],
-			point: { x: 0, y: 0 },
+	it('excludes all group rectangles and refuses duplicate or invalid source indexes', () => {
+		const input = {
+			boxes: DRAG_SLOT_BOXES,
+			point: { x: 10, y: 110 },
 			axis: { horizontal: false, reversed: false },
-			sources: [0],
-		}),
-	).toBeUndefined()
-	expect(
-		findSlot({
-			boxes: DRAG_SLOT_BOXES.slice(0, 1),
-			point: { x: 100, y: 100 },
-			axis: { horizontal: false, reversed: false },
-			sources: [0],
-		}),
-	).toEqual({ index: 0, edge: 'bottom' })
-})
+			sources: [0, 2],
+		}
+		expect(findSlot(input)).toEqual({ index: 1, edge: 'bottom' })
+		for (const sources of [[0, 0], [-1], [3], [0.5], [Number.NaN], [Number.POSITIVE_INFINITY]])
+			expect(findSlot({ ...input, sources })).toBeUndefined()
+	})
 
-it('counts every slot for a source from another list, including an empty list', () => {
-	expect(
-		findSlot({
-			boxes: [],
-			point: { x: 0, y: 0 },
-			axis: { horizontal: false, reversed: false },
-			sources: [],
-		}),
-	).toEqual({ index: 0, edge: 'bottom' })
-	expect(
-		findSlot({
-			boxes: DRAG_SLOT_BOXES.slice(0, 1),
-			point: { x: 100, y: 100 },
-			axis: { horizontal: false, reversed: false },
-			sources: [],
-		}),
-	).toEqual({ index: 1, edge: 'bottom' })
-})
-
-it('groups rectangles of varied heights into rendered rows by vertical overlap, where touching edges start a row', () => {
-	// Centered tiles of three heights share no top, and still form one rendered row.
-	const boxes = Object.freeze([
-		{ top: 30, left: 0, width: 80, height: 40 },
-		{ top: 0, left: 90, width: 80, height: 100 },
-		{ top: 20, left: 180, width: 80, height: 60 },
-		{ top: 110, left: 0, width: 80, height: 40 },
-		{ top: 100, left: 90, width: 80, height: 60 },
-		{ top: 160, left: 0, width: 80, height: 20 },
-	])
-	const rows = collectGridRows(boxes)
-	expect(rows).toEqual([[0, 1, 2], [3, 4], [5]])
-	expect(Object.isFrozen(rows) && rows.every((row) => Object.isFrozen(row))).toBe(true)
-	expect(collectGridRows([])).toEqual([])
-})
-
-it('slots a pointer into the nearest rendered row of a wrapped grid, before the first center at or past it, and ends a row on its last item', () => {
-	// Seven 80 × 60 tiles, four to a row with 10-pixel gaps, leave an uneven last row of three.
-	const boxes = Object.freeze(
-		Array.from({ length: 7 }, (_, index) =>
-			Object.freeze({
-				top: Math.floor(index / 4) * 70,
-				left: (index % 4) * 90,
-				width: 80,
-				height: 60,
-			}),
-		),
-	)
-	const input = Object.freeze({ boxes, point: { x: 100, y: 100 }, reversed: false, sources: [0] })
-	expect(findGridSlot(input)).toEqual({ index: 4, edge: 'left' })
-	// The empty cell after the uneven last row ends that row on its last tile.
-	expect(findGridSlot({ ...input, point: { x: 300, y: 100 } })).toEqual({ index: 6, edge: 'right' })
-	expect(findGridSlot({ ...input, point: { x: 10, y: 30 }, sources: [6] })).toEqual({
-		index: 0,
-		edge: 'left',
-	})
-	// A pointer past every center of the first row ends it, before the second row's first tile.
-	expect(findGridSlot({ ...input, point: { x: 340, y: 30 }, sources: [6] })).toEqual({
-		index: 4,
-		edge: 'right',
-	})
-	// An empty source collection counts every tile, as a crossing does.
-	expect(findGridSlot({ ...input, point: { x: 300, y: 100 }, sources: [] })).toEqual({
-		index: 7,
-		edge: 'right',
-	})
-	// A row that holds only source tiles resolves to its own place.
-	expect(findGridSlot({ ...input, point: { x: 300, y: 100 }, sources: [4, 5, 6] })).toEqual({
-		index: 4,
-		edge: 'right',
-	})
-})
-
-it('mirrors the inline direction for an RTL grid and gives each tie the earlier DOM position', () => {
-	const boxes = Object.freeze(
-		Array.from({ length: 7 }, (_, index) =>
-			Object.freeze({
-				top: Math.floor(index / 4) * 70,
-				left: (index % 4) * 90,
-				width: 80,
-				height: 60,
-			}),
-		),
-	)
-	const mirrored = boxes.map((box) => ({ ...box, left: 270 - box.left }))
-	// On an RTL host, DOM order runs from the right, so the leading edge is the right one.
-	expect(
-		findGridSlot({ boxes: mirrored, point: { x: 200, y: 30 }, reversed: true, sources: [6] }),
-	).toEqual({ index: 2, edge: 'right' })
-	expect(
-		findGridSlot({ boxes: mirrored, point: { x: 60, y: 100 }, reversed: true, sources: [0] }),
-	).toEqual({ index: 6, edge: 'left' })
-	// A pointer on a tile's center inserts before that tile.
-	expect(findGridSlot({ boxes, point: { x: 130, y: 30 }, reversed: false, sources: [6] })).toEqual({
-		index: 1,
-		edge: 'left',
-	})
-	expect(
-		findGridSlot({ boxes: mirrored, point: { x: 220, y: 30 }, reversed: true, sources: [6] }),
-	).toEqual({ index: 1, edge: 'right' })
-	// A pointer midway between two row centers takes the earlier row.
-	expect(findGridSlot({ boxes, point: { x: 300, y: 65 }, reversed: false, sources: [6] })).toEqual({
-		index: 3,
-		edge: 'left',
-	})
-})
-
-it('slots by vertical overlap among tiles of varied heights, not by a shared top', () => {
-	// The pointer sits below the short tiles of the first row and inside its tall tile's extent.
-	const boxes = Object.freeze([
-		{ top: 30, left: 0, width: 80, height: 40 },
-		{ top: 0, left: 90, width: 80, height: 100 },
-		{ top: 20, left: 180, width: 80, height: 60 },
-		{ top: 110, left: 0, width: 80, height: 40 },
-	])
-	expect(findGridSlot({ boxes, point: { x: 200, y: 85 }, reversed: false, sources: [3] })).toEqual({
-		index: 2,
-		edge: 'left',
-	})
-})
-
-it('resolves an empty grid to index 0 and refuses duplicate, fractional, and out-of-range sources', () => {
-	expect(findGridSlot({ boxes: [], point: { x: 0, y: 0 }, reversed: false, sources: [] })).toEqual({
-		index: 0,
-		edge: 'left',
-	})
-	expect(findGridSlot({ boxes: [], point: { x: 0, y: 0 }, reversed: true, sources: [] })).toEqual({
-		index: 0,
-		edge: 'right',
-	})
-	const boxes = [
-		{ top: 0, left: 0, width: 80, height: 40 },
-		{ top: 0, left: 90, width: 80, height: 40 },
-	]
-	for (const sources of [[0, 0], [-1], [2], [0.5], [Number.NaN], [Number.POSITIVE_INFINITY]])
-		expect(
-			findGridSlot({ boxes, point: { x: 10, y: 10 }, reversed: false, sources }),
-		).toBeUndefined()
-})
-
-it('steps an anchor into the place of the nearest center in the rendered row below or above, and nowhere past the first or last row', () => {
-	const boxes = Object.freeze(
-		Array.from({ length: 7 }, (_, index) =>
-			Object.freeze({
-				top: Math.floor(index / 4) * 70,
-				left: (index % 4) * 90,
-				width: 80,
-				height: 60,
-			}),
-		),
-	)
-	// The second tile takes the second place of the next row, and back.
-	expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [1] })).toBe(5)
-	expect(findGridStep({ boxes, anchor: 5, forward: false, sources: [5] })).toBe(1)
-	// The last tile of the full row lands on the nearest center of the uneven row below it.
-	expect(findGridStep({ boxes, anchor: 3, forward: true, sources: [3] })).toBe(6)
-	expect(findGridStep({ boxes, anchor: 4, forward: true, sources: [4] })).toBeUndefined()
-	expect(findGridStep({ boxes, anchor: 2, forward: false, sources: [2] })).toBeUndefined()
-	// A selection moves together, and a step never lands on a member.
-	expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [1, 5] })).toBe(4)
-	// A row that holds only members is passed over.
-	const column = [0, 1, 2].map((index) => ({ top: index * 50, left: 0, width: 80, height: 40 }))
-	expect(findGridStep({ boxes: column, anchor: 0, forward: true, sources: [0, 1] })).toBe(1)
-	expect(findGridStep({ boxes: column, anchor: 2, forward: false, sources: [1, 2] })).toBe(0)
-	for (const anchor of [-1, 7, 0.5, Number.NaN])
-		expect(findGridStep({ boxes, anchor, forward: true, sources: [] })).toBeUndefined()
-	expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [1, 1] })).toBeUndefined()
-	expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [7] })).toBeUndefined()
-})
-
-it('gives a row step between two equally near centers the earlier DOM position', () => {
-	// The single tile's center sits midway between the two centers of the other row.
-	const below = [
-		{ top: 0, left: 45, width: 80, height: 40 },
-		{ top: 50, left: 0, width: 80, height: 40 },
-		{ top: 50, left: 90, width: 80, height: 40 },
-	]
-	expect(findGridStep({ boxes: below, anchor: 0, forward: true, sources: [0] })).toBe(1)
-	const above = [
-		{ top: 0, left: 0, width: 80, height: 40 },
-		{ top: 0, left: 90, width: 80, height: 40 },
-		{ top: 50, left: 45, width: 80, height: 40 },
-	]
-	expect(findGridStep({ boxes: above, anchor: 2, forward: false, sources: [2] })).toBe(0)
-})
-
-it('reads only the declared sortable-list markup leaves', () => {
-	const host = document.createElement('ul')
-	expect(readDragMarkup(host)).toStrictEqual({})
-	host.setAttribute('data-vn-availability', '')
-	expect(readDragMarkup(host)).toStrictEqual({ availability: true })
-	host.setAttribute('data-vn-availability', 'false')
-	expect(readDragMarkup(host)).toStrictEqual({ availability: true })
-	host.removeAttribute('data-vn-availability')
-	for (const layout of ['grid', 'linear'] as const) {
-		host.setAttribute('data-vn-layout', layout)
-		expect(readDragMarkup(host)).toStrictEqual({ layout })
-	}
-	for (const value of ['', 'Grid', 'masonry', ' grid']) {
-		host.setAttribute('data-vn-layout', value)
-		expect(readDragMarkup(host)).toStrictEqual({})
-	}
-	host.setAttribute('data-vn-layout', 'grid')
-	host.setAttribute('data-vn-availability', '')
-	expect(readDragMarkup(host)).toStrictEqual({ availability: true, layout: 'grid' })
-})
-
-it('steps by the depth into each edge zone and holds still between the zones', () => {
-	const { zone, step } = VENEER_DRAG_SCROLL
-	const box = Object.freeze({ top: 100, left: 50, width: 300, height: 400 })
-	const point = Object.freeze({ x: 200, y: 300 })
-	const input = Object.freeze({ box, point })
-	expect(computeScroll(input)).toEqual({ x: 0, y: 0 })
-	expect(input).toEqual({
-		box: { top: 100, left: 50, width: 300, height: 400 },
-		point: { x: 200, y: 300 },
-	})
-	expect(computeScroll({ box, point: { x: 200, y: 100 + zone } })).toEqual({ x: 0, y: 0 })
-	expect(computeScroll({ box, point: { x: 200, y: 500 - zone } })).toEqual({ x: 0, y: 0 })
-	expect(computeScroll({ box, point: { x: 200, y: 100 + zone - 1 } })).toEqual({ x: 0, y: -1 })
-	expect(computeScroll({ box, point: { x: 350 - zone / 2, y: 300 } })).toEqual({
-		x: step / 2,
-		y: 0,
-	})
-	expect(computeScroll({ box, point: { x: 50, y: 100 } })).toEqual({ x: -step, y: -step })
-	expect(computeScroll({ box, point: { x: 350, y: 500 } })).toEqual({ x: step, y: step })
-})
-
-it('takes the full step beyond an edge and splits an axis shorter than two zones', () => {
-	const { zone, step } = VENEER_DRAG_SCROLL
-	const box = { top: 0, left: 0, width: 300, height: zone }
-	expect(computeScroll({ box, point: { x: -40, y: zone / 2 } })).toEqual({ x: -step, y: 0 })
-	expect(computeScroll({ box, point: { x: 900, y: zone * 3 } })).toEqual({ x: step, y: step })
-	expect(computeScroll({ box, point: { x: 150, y: 0 } })).toEqual({ x: 0, y: -step })
-	expect(computeScroll({ box, point: { x: 150, y: zone / 4 } })).toEqual({ x: 0, y: -step / 2 })
-	expect(computeScroll({ box, point: { x: 150, y: (zone * 3) / 4 } })).toEqual({
-		x: 0,
-		y: step / 2,
-	})
-})
-
-it('returns no step for an empty box or a coordinate that is not a number', () => {
-	const result = computeScroll({
-		box: { top: 0, left: 0, width: 0, height: Number.NaN },
-		point: { x: 0, y: 0 },
-	})
-	expect(Object.is(result.x, 0) && Object.is(result.y, 0)).toBe(true)
-	const unknown = computeScroll({
-		box: { top: 0, left: 0, width: 300, height: 300 },
-		point: { x: Number.NaN, y: -0 },
-	})
-	expect(Object.is(unknown.x, 0)).toBe(true)
-	expect(unknown.y).toBe(-VENEER_DRAG_SCROLL.step)
-})
-
-it('projects owned class tokens idempotently and restores a token only while the projection holds', async () => {
-	const element = document.createElement('input')
-	element.className = 'authored is-invalid'
-	const records = createRecorder<readonly [readonly MutationRecord[]]>()
-	const observer = new MutationObserver(records.handler)
-	observer.observe(element, { attributes: true })
-	try {
-		const first = projectEngineProperty(
-			projectEngineProperty([], element, 'is-invalid', null, 'class'),
-			element,
-			'form-check-input',
-			'',
-			'class',
-		)
-		await waitForDelay()
-		records.clear()
-		const second = projectEngineProperty(
-			projectEngineProperty(first, element, 'is-invalid', null, 'class'),
-			element,
-			'form-check-input',
-			'',
-			'class',
-		)
-		await waitForDelay()
-		expect(records.count).toBe(0)
-		expect(second).toHaveLength(2)
-		expect(
-			second.map((state) => [state.name, state.category, state.original, state.value]),
-		).toEqual([
-			['is-invalid', 'class', '', null],
-			['form-check-input', 'class', null, ''],
+	it('holds drag sources that are distinct integers from 0 below the count and refuses a repeat, a fraction, or an index out of range', () => {
+		expect(matchesDragSources([], 0)).toBe(true)
+		expect(matchesDragSources([0, 2], 3)).toBe(true)
+		expect(matchesDragSources([2, 0], 3)).toBe(true)
+		// Negative zero is the integer 0, so it holds alone and repeats an index 0.
+		expect(matchesDragSources([-0], 1)).toBe(true)
+		for (const sources of [
+			[0, 0],
+			[0, -0],
+			[-1],
+			[3],
+			[0.5],
+			[Number.NaN],
+			[Number.POSITIVE_INFINITY],
+			[Number.NEGATIVE_INFINITY],
 		])
-		expect(second.every((state) => Object.isFrozen(state))).toBe(true)
-		// An author toggle after the projection survives: the token that no longer holds the projection stays as the author left it.
-		element.classList.add('external', 'is-invalid')
-		element.classList.remove('form-check-input')
-		restoreEngineProperties(second)
-		expect(element.classList.contains('is-invalid')).toBe(true)
-		expect(element.classList.contains('form-check-input')).toBe(false)
-		expect(element.classList.contains('authored')).toBe(true)
-		expect(element.classList.contains('external')).toBe(true)
-		// While the projection holds, restoration returns the authored membership.
-		const held = projectEngineProperty(
-			projectEngineProperty([], element, 'is-invalid', null, 'class'),
-			element,
-			'form-check-input',
-			'',
-			'class',
+			expect(matchesDragSources(sources, 3)).toBe(false)
+		expect(matchesDragSources([0], 0)).toBe(false)
+	})
+
+	it('reads model drag keys from direct children and refuses missing, blank and repeated identity', () => {
+		const host = render(
+			'<div data-vn-key="a"><span data-vn-key="a"></span></div><div data-vn-key="b"></div>',
 		)
-		expect(element.classList.contains('is-invalid')).toBe(false)
-		expect(element.classList.contains('form-check-input')).toBe(true)
-		restoreEngineProperties(held)
-		expect(element.classList.contains('is-invalid')).toBe(true)
-		expect(element.classList.contains('form-check-input')).toBe(false)
-		expect(element.classList.contains('external')).toBe(true)
-	} finally {
-		observer.disconnect()
-	}
+		expect(readDragKeys(host)).toEqual(['a', 'b'])
+		const second = requireValue(host.lastElementChild)
+		second.removeAttribute('data-vn-key')
+		expect(readDragKeys(host)).toBeUndefined()
+		second.setAttribute('data-vn-key', ' ')
+		expect(readDragKeys(host)).toBeUndefined()
+		second.setAttribute('data-vn-key', 'a')
+		expect(readDragKeys(host)).toBeUndefined()
+		second.remove()
+		requireValue(host.firstElementChild).remove()
+		expect(readDragKeys(host)).toEqual([])
+		host.remove()
+	})
+
+	it('refuses an invalid source and resolves the slot when all items are selected', () => {
+		expect(
+			findSlot({
+				boxes: [],
+				point: { x: 0, y: 0 },
+				axis: { horizontal: false, reversed: false },
+				sources: [0],
+			}),
+		).toBeUndefined()
+		expect(
+			findSlot({
+				boxes: DRAG_SLOT_BOXES.slice(0, 1),
+				point: { x: 100, y: 100 },
+				axis: { horizontal: false, reversed: false },
+				sources: [0],
+			}),
+		).toEqual({ index: 0, edge: 'bottom' })
+	})
+
+	it('counts every slot for a source from another list, including an empty list', () => {
+		expect(
+			findSlot({
+				boxes: [],
+				point: { x: 0, y: 0 },
+				axis: { horizontal: false, reversed: false },
+				sources: [],
+			}),
+		).toEqual({ index: 0, edge: 'bottom' })
+		expect(
+			findSlot({
+				boxes: DRAG_SLOT_BOXES.slice(0, 1),
+				point: { x: 100, y: 100 },
+				axis: { horizontal: false, reversed: false },
+				sources: [],
+			}),
+		).toEqual({ index: 1, edge: 'bottom' })
+	})
+
+	it('groups rectangles of varied heights into rendered rows by vertical overlap, where touching edges start a row', () => {
+		// Centered tiles of three heights share no top, and still form one rendered row.
+		const boxes = Object.freeze([
+			{ top: 30, left: 0, width: 80, height: 40 },
+			{ top: 0, left: 90, width: 80, height: 100 },
+			{ top: 20, left: 180, width: 80, height: 60 },
+			{ top: 110, left: 0, width: 80, height: 40 },
+			{ top: 100, left: 90, width: 80, height: 60 },
+			{ top: 160, left: 0, width: 80, height: 20 },
+		])
+		const rows = collectGridRows(boxes)
+		expect(rows).toEqual([[0, 1, 2], [3, 4], [5]])
+		expect(Object.isFrozen(rows) && rows.every((row) => Object.isFrozen(row))).toBe(true)
+		expect(collectGridRows([])).toEqual([])
+	})
+
+	it('slots a pointer into the nearest rendered row of a wrapped grid, before the first center at or past it, and ends a row on its last item', () => {
+		// Seven 80 × 60 tiles, four to a row with 10-pixel gaps, leave an uneven last row of three.
+		const boxes = Object.freeze(
+			Array.from({ length: 7 }, (_, index) =>
+				Object.freeze({
+					top: Math.floor(index / 4) * 70,
+					left: (index % 4) * 90,
+					width: 80,
+					height: 60,
+				}),
+			),
+		)
+		const input = Object.freeze({ boxes, point: { x: 100, y: 100 }, reversed: false, sources: [0] })
+		expect(findGridSlot(input)).toEqual({ index: 4, edge: 'left' })
+		// The empty cell after the uneven last row ends that row on its last tile.
+		expect(findGridSlot({ ...input, point: { x: 300, y: 100 } })).toEqual({
+			index: 6,
+			edge: 'right',
+		})
+		expect(findGridSlot({ ...input, point: { x: 10, y: 30 }, sources: [6] })).toEqual({
+			index: 0,
+			edge: 'left',
+		})
+		// A pointer past every center of the first row ends it, before the second row's first tile.
+		expect(findGridSlot({ ...input, point: { x: 340, y: 30 }, sources: [6] })).toEqual({
+			index: 4,
+			edge: 'right',
+		})
+		// An empty source collection counts every tile, as a crossing does.
+		expect(findGridSlot({ ...input, point: { x: 300, y: 100 }, sources: [] })).toEqual({
+			index: 7,
+			edge: 'right',
+		})
+		// A row that holds only source tiles resolves to its own place.
+		expect(findGridSlot({ ...input, point: { x: 300, y: 100 }, sources: [4, 5, 6] })).toEqual({
+			index: 4,
+			edge: 'right',
+		})
+	})
+
+	it('mirrors the inline direction for an RTL grid and gives each tie the earlier DOM position', () => {
+		const boxes = Object.freeze(
+			Array.from({ length: 7 }, (_, index) =>
+				Object.freeze({
+					top: Math.floor(index / 4) * 70,
+					left: (index % 4) * 90,
+					width: 80,
+					height: 60,
+				}),
+			),
+		)
+		const mirrored = boxes.map((box) => ({ ...box, left: 270 - box.left }))
+		// On an RTL host, DOM order runs from the right, so the leading edge is the right one.
+		expect(
+			findGridSlot({ boxes: mirrored, point: { x: 200, y: 30 }, reversed: true, sources: [6] }),
+		).toEqual({ index: 2, edge: 'right' })
+		expect(
+			findGridSlot({ boxes: mirrored, point: { x: 60, y: 100 }, reversed: true, sources: [0] }),
+		).toEqual({ index: 6, edge: 'left' })
+		// A pointer on a tile's center inserts before that tile.
+		expect(
+			findGridSlot({ boxes, point: { x: 130, y: 30 }, reversed: false, sources: [6] }),
+		).toEqual({
+			index: 1,
+			edge: 'left',
+		})
+		expect(
+			findGridSlot({ boxes: mirrored, point: { x: 220, y: 30 }, reversed: true, sources: [6] }),
+		).toEqual({ index: 1, edge: 'right' })
+		// A pointer midway between two row centers takes the earlier row.
+		expect(
+			findGridSlot({ boxes, point: { x: 300, y: 65 }, reversed: false, sources: [6] }),
+		).toEqual({
+			index: 3,
+			edge: 'left',
+		})
+	})
+
+	it('slots by vertical overlap among tiles of varied heights, not by a shared top', () => {
+		// The pointer sits below the short tiles of the first row and inside its tall tile's extent.
+		const boxes = Object.freeze([
+			{ top: 30, left: 0, width: 80, height: 40 },
+			{ top: 0, left: 90, width: 80, height: 100 },
+			{ top: 20, left: 180, width: 80, height: 60 },
+			{ top: 110, left: 0, width: 80, height: 40 },
+		])
+		expect(
+			findGridSlot({ boxes, point: { x: 200, y: 85 }, reversed: false, sources: [3] }),
+		).toEqual({
+			index: 2,
+			edge: 'left',
+		})
+	})
+
+	it('resolves an empty grid to index 0 and refuses duplicate, fractional, and out-of-range sources', () => {
+		expect(
+			findGridSlot({ boxes: [], point: { x: 0, y: 0 }, reversed: false, sources: [] }),
+		).toEqual({
+			index: 0,
+			edge: 'left',
+		})
+		expect(findGridSlot({ boxes: [], point: { x: 0, y: 0 }, reversed: true, sources: [] })).toEqual(
+			{
+				index: 0,
+				edge: 'right',
+			},
+		)
+		const boxes = [
+			{ top: 0, left: 0, width: 80, height: 40 },
+			{ top: 0, left: 90, width: 80, height: 40 },
+		]
+		for (const sources of [[0, 0], [-1], [2], [0.5], [Number.NaN], [Number.POSITIVE_INFINITY]])
+			expect(
+				findGridSlot({ boxes, point: { x: 10, y: 10 }, reversed: false, sources }),
+			).toBeUndefined()
+	})
+
+	it('steps an anchor into the place of the nearest center in the rendered row below or above, and nowhere past the first or last row', () => {
+		const boxes = Object.freeze(
+			Array.from({ length: 7 }, (_, index) =>
+				Object.freeze({
+					top: Math.floor(index / 4) * 70,
+					left: (index % 4) * 90,
+					width: 80,
+					height: 60,
+				}),
+			),
+		)
+		// The second tile takes the second place of the next row, and back.
+		expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [1] })).toBe(5)
+		expect(findGridStep({ boxes, anchor: 5, forward: false, sources: [5] })).toBe(1)
+		// The last tile of the full row lands on the nearest center of the uneven row below it.
+		expect(findGridStep({ boxes, anchor: 3, forward: true, sources: [3] })).toBe(6)
+		expect(findGridStep({ boxes, anchor: 4, forward: true, sources: [4] })).toBeUndefined()
+		expect(findGridStep({ boxes, anchor: 2, forward: false, sources: [2] })).toBeUndefined()
+		// A selection moves together, and a step never lands on a member.
+		expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [1, 5] })).toBe(4)
+		// A row that holds only members is passed over.
+		const column = [0, 1, 2].map((index) => ({ top: index * 50, left: 0, width: 80, height: 40 }))
+		expect(findGridStep({ boxes: column, anchor: 0, forward: true, sources: [0, 1] })).toBe(1)
+		expect(findGridStep({ boxes: column, anchor: 2, forward: false, sources: [1, 2] })).toBe(0)
+		for (const anchor of [-1, 7, 0.5, Number.NaN])
+			expect(findGridStep({ boxes, anchor, forward: true, sources: [] })).toBeUndefined()
+		expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [1, 1] })).toBeUndefined()
+		expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [7] })).toBeUndefined()
+	})
+
+	it('gives a row step between two equally near centers the earlier DOM position', () => {
+		// The single tile's center sits midway between the two centers of the other row.
+		const below = [
+			{ top: 0, left: 45, width: 80, height: 40 },
+			{ top: 50, left: 0, width: 80, height: 40 },
+			{ top: 50, left: 90, width: 80, height: 40 },
+		]
+		expect(findGridStep({ boxes: below, anchor: 0, forward: true, sources: [0] })).toBe(1)
+		const above = [
+			{ top: 0, left: 0, width: 80, height: 40 },
+			{ top: 0, left: 90, width: 80, height: 40 },
+			{ top: 50, left: 45, width: 80, height: 40 },
+		]
+		expect(findGridStep({ boxes: above, anchor: 2, forward: false, sources: [2] })).toBe(0)
+	})
+
+	it('reads only the declared sortable-list markup leaves', () => {
+		const host = document.createElement('ul')
+		expect(readDragMarkup(host)).toStrictEqual({})
+		host.setAttribute('data-vn-availability', '')
+		expect(readDragMarkup(host)).toStrictEqual({ availability: true })
+		host.setAttribute('data-vn-availability', 'false')
+		expect(readDragMarkup(host)).toStrictEqual({ availability: true })
+		host.removeAttribute('data-vn-availability')
+		for (const layout of ['grid', 'linear'] as const) {
+			host.setAttribute('data-vn-layout', layout)
+			expect(readDragMarkup(host)).toStrictEqual({ layout })
+		}
+		for (const value of ['', 'Grid', 'masonry', ' grid']) {
+			host.setAttribute('data-vn-layout', value)
+			expect(readDragMarkup(host)).toStrictEqual({})
+		}
+		host.setAttribute('data-vn-layout', 'grid')
+		host.setAttribute('data-vn-availability', '')
+		expect(readDragMarkup(host)).toStrictEqual({ availability: true, layout: 'grid' })
+	})
+
+	it('steps by the depth into each edge zone and holds still between the zones', () => {
+		const { zone, step } = VENEER_DRAG_SCROLL
+		const box = Object.freeze({ top: 100, left: 50, width: 300, height: 400 })
+		const point = Object.freeze({ x: 200, y: 300 })
+		const input = Object.freeze({ box, point })
+		expect(computeScroll(input)).toEqual({ x: 0, y: 0 })
+		expect(input).toEqual({
+			box: { top: 100, left: 50, width: 300, height: 400 },
+			point: { x: 200, y: 300 },
+		})
+		expect(computeScroll({ box, point: { x: 200, y: 100 + zone } })).toEqual({ x: 0, y: 0 })
+		expect(computeScroll({ box, point: { x: 200, y: 500 - zone } })).toEqual({ x: 0, y: 0 })
+		expect(computeScroll({ box, point: { x: 200, y: 100 + zone - 1 } })).toEqual({ x: 0, y: -1 })
+		expect(computeScroll({ box, point: { x: 350 - zone / 2, y: 300 } })).toEqual({
+			x: step / 2,
+			y: 0,
+		})
+		expect(computeScroll({ box, point: { x: 50, y: 100 } })).toEqual({ x: -step, y: -step })
+		expect(computeScroll({ box, point: { x: 350, y: 500 } })).toEqual({ x: step, y: step })
+	})
+
+	it('takes the full step beyond an edge and splits an axis shorter than two zones', () => {
+		const { zone, step } = VENEER_DRAG_SCROLL
+		const box = { top: 0, left: 0, width: 300, height: zone }
+		expect(computeScroll({ box, point: { x: -40, y: zone / 2 } })).toEqual({ x: -step, y: 0 })
+		expect(computeScroll({ box, point: { x: 900, y: zone * 3 } })).toEqual({ x: step, y: step })
+		expect(computeScroll({ box, point: { x: 150, y: 0 } })).toEqual({ x: 0, y: -step })
+		expect(computeScroll({ box, point: { x: 150, y: zone / 4 } })).toEqual({ x: 0, y: -step / 2 })
+		expect(computeScroll({ box, point: { x: 150, y: (zone * 3) / 4 } })).toEqual({
+			x: 0,
+			y: step / 2,
+		})
+	})
+
+	it('returns no step for an empty box or a coordinate that is not a number', () => {
+		const result = computeScroll({
+			box: { top: 0, left: 0, width: 0, height: Number.NaN },
+			point: { x: 0, y: 0 },
+		})
+		expect(Object.is(result.x, 0) && Object.is(result.y, 0)).toBe(true)
+		const unknown = computeScroll({
+			box: { top: 0, left: 0, width: 300, height: 300 },
+			point: { x: Number.NaN, y: -0 },
+		})
+		expect(Object.is(unknown.x, 0)).toBe(true)
+		expect(unknown.y).toBe(-VENEER_DRAG_SCROLL.step)
+	})
+
+	it('projects owned class tokens idempotently and restores a token only while the projection holds', async () => {
+		const element = document.createElement('input')
+		element.className = 'authored is-invalid'
+		const records = createRecorder<readonly [readonly MutationRecord[]]>()
+		const observer = new MutationObserver(records.handler)
+		observer.observe(element, { attributes: true })
+		try {
+			const first = projectEngineProperty(
+				projectEngineProperty([], element, 'is-invalid', null, 'class'),
+				element,
+				'form-check-input',
+				'',
+				'class',
+			)
+			await waitForDelay()
+			records.clear()
+			const second = projectEngineProperty(
+				projectEngineProperty(first, element, 'is-invalid', null, 'class'),
+				element,
+				'form-check-input',
+				'',
+				'class',
+			)
+			await waitForDelay()
+			expect(records.count).toBe(0)
+			expect(second).toHaveLength(2)
+			expect(
+				second.map((state) => [state.name, state.category, state.original, state.value]),
+			).toEqual([
+				['is-invalid', 'class', '', null],
+				['form-check-input', 'class', null, ''],
+			])
+			expect(second.every((state) => Object.isFrozen(state))).toBe(true)
+			// An author toggle after the projection survives: the token that no longer holds the projection stays as the author left it.
+			element.classList.add('external', 'is-invalid')
+			element.classList.remove('form-check-input')
+			restoreEngineProperties(second)
+			expect(element.classList.contains('is-invalid')).toBe(true)
+			expect(element.classList.contains('form-check-input')).toBe(false)
+			expect(element.classList.contains('authored')).toBe(true)
+			expect(element.classList.contains('external')).toBe(true)
+			// While the projection holds, restoration returns the authored membership.
+			const held = projectEngineProperty(
+				projectEngineProperty([], element, 'is-invalid', null, 'class'),
+				element,
+				'form-check-input',
+				'',
+				'class',
+			)
+			expect(element.classList.contains('is-invalid')).toBe(false)
+			expect(element.classList.contains('form-check-input')).toBe(true)
+			restoreEngineProperties(held)
+			expect(element.classList.contains('is-invalid')).toBe(true)
+			expect(element.classList.contains('form-check-input')).toBe(false)
+			expect(element.classList.contains('external')).toBe(true)
+		} finally {
+			observer.disconnect()
+		}
+	})
 })
 describe('file and pane engine leaves', () => {
 	it('matches a leading-dot exact MIME type rather than treating it as an extension', () => {
@@ -4247,7 +4279,7 @@ describe('listbox leaves', () => {
 })
 
 describe('immutable DOM walks', () => {
-	it('findSibling continues beyond a detached root moved into the sibling chain', () => {
+	it('`findSibling` continues beyond a detached root moved into the sibling chain', () => {
 		const root = build('div')
 		const container = build('div')
 		const first = build('span')
@@ -4265,7 +4297,7 @@ describe('immutable DOM walks', () => {
 		).toBe(tail)
 		expect(inspected.calls).toEqual([[first], [middle], [root], [tail]])
 	})
-	it('findSibling follows previous siblings beyond a moved detached root', () => {
+	it('`findSibling` follows previous siblings beyond a moved detached root', () => {
 		const root = build('div')
 		const container = build('div')
 		const first = build('span')
@@ -4283,7 +4315,7 @@ describe('immutable DOM walks', () => {
 		).toBe(tail)
 		expect(inspected.calls).toEqual([[first], [middle], [root], [tail]])
 	})
-	it('findSibling revisits a candidate when a predicate moves its rejected sibling before it', () => {
+	it('`findSibling` revisits a candidate when a predicate moves its rejected sibling before it', () => {
 		const root = build('div')
 		const first = build('span')
 		const middle = build('span')
@@ -4299,7 +4331,7 @@ describe('immutable DOM walks', () => {
 		).toBe(tail)
 		expect(inspected.calls).toEqual([[first], [middle], [first], [tail]])
 	})
-	it('findSibling follows reparented candidates past the original parent without repeated predicates', () => {
+	it('`findSibling` follows reparented candidates past the original parent without repeated predicates', () => {
 		const container = build('div')
 		const root = build('div')
 		const first = build('span')
@@ -4317,7 +4349,7 @@ describe('immutable DOM walks', () => {
 		).toBe(tail)
 		expect(inspected.calls).toEqual([[first], [middle], [root], [tail]])
 	})
-	it('findSibling reads native relations when the start shadows parentNode', () => {
+	it('`findSibling` reads native relations when the start shadows parentNode', () => {
 		const root = build('div')
 		const first = build('span')
 		const last = build('span')
@@ -4327,7 +4359,7 @@ describe('immutable DOM walks', () => {
 			last,
 		)
 	})
-	it('DOM walks read native roots and documents despite own overrides', () => {
+	it('reads native roots and documents despite own overrides during DOM walks', () => {
 		const root = build('div')
 		const first = build('span')
 		const last = build('span')
@@ -4341,7 +4373,7 @@ describe('immutable DOM walks', () => {
 			last,
 		)
 	})
-	it('findSibling returns the first accepted sibling in either direction and stops at the edge', () => {
+	it('`findSibling` returns the first accepted sibling in either direction and stops at the edge', () => {
 		const root = render(
 			'<button id="first"></button><span></span><button id="last"></button><button id="farther"></button>',
 		)
@@ -4363,7 +4395,7 @@ describe('immutable DOM walks', () => {
 		expect(browser.findSibling(null, 'nextElementSibling', () => true)).toBeUndefined()
 		expect(browser.findSibling(first, 'nextElementSibling', () => false)).toBeUndefined()
 	})
-	it('findSibling completes a 20000-sibling search in either direction like a short chain', () => {
+	it('`findSibling` completes a 20000-sibling search in either direction like a short chain', () => {
 		const root = build('div')
 		const siblings = Array.from({ length: 20000 }, () => build('span'))
 		root.append(...siblings)
@@ -4403,7 +4435,7 @@ describe('immutable DOM walks', () => {
 			)?.textContent,
 		)
 	})
-	it('findSibling tests a parentless start exactly once', () => {
+	it('`findSibling` tests a parentless start exactly once', () => {
 		const element = build('button')
 		const inspected = createRecorder<readonly [Element]>()
 		expect(
@@ -4422,7 +4454,7 @@ describe('immutable DOM walks', () => {
 		).toBeUndefined()
 		expect(inspected.calls).toEqual([[element]])
 	})
-	it('findSibling keeps fragment candidates nearest-first and stops after a match', () => {
+	it('`findSibling` keeps fragment candidates nearest-first and stops after a match', () => {
 		const root = document.createDocumentFragment()
 		const first = build('span')
 		const middle = build('span')
@@ -4445,7 +4477,7 @@ describe('immutable DOM walks', () => {
 		).toBe(middle)
 		expect(inspected.calls).toEqual([[last], [middle]])
 	})
-	it('findSibling stops when a rejected live candidate removes itself', () => {
+	it('`findSibling` stops when a rejected live candidate removes itself', () => {
 		const root = document.createDocumentFragment()
 		const first = build('span')
 		const middle = build('span')
@@ -4528,7 +4560,7 @@ describe('immutable DOM walks', () => {
 			root.remove()
 		}
 	})
-	it('collectAncestors keeps nearest-first order and excludes its boundary', () => {
+	it('`collectAncestors` keeps nearest-first order and excludes its boundary', () => {
 		const root = render('<section><nav><button></button></nav></section>')
 		root.remove()
 		const button = requireValue(root.querySelector('button'))
@@ -4540,7 +4572,7 @@ describe('immutable DOM walks', () => {
 		expect(browser.collectAncestors(null)).toEqual([])
 		expect(browser.collectAncestors(button)).toEqual([button, nav, section, root])
 	})
-	it('DOM walks ignore own overrides of sibling and parent element properties', () => {
+	it('ignores own overrides of sibling and parent element properties during DOM walks', () => {
 		const root = build('div')
 		const first = build('span')
 		const last = build('span')
@@ -4570,7 +4602,7 @@ describe('immutable DOM walks', () => {
 		).toBe(first)
 		expect(browser.collectAncestors(first)).toEqual([first, root])
 	})
-	it('collectAncestors includes native SVG ancestors between HTML elements', () => {
+	it('`collectAncestors` includes native SVG ancestors between HTML elements', () => {
 		const root = build('div')
 		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
 		const frame = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject')
@@ -4582,7 +4614,7 @@ describe('immutable DOM walks', () => {
 		expect(browser.collectAncestors(element, root)).toEqual([element, frame, svg])
 		expect(browser.collectAncestors(frame, undefined)).toEqual([frame, svg, root])
 	})
-	it('collectAncestors completes a 20000-deep chain with the same order as a short chain', () => {
+	it('`collectAncestors` completes a 20000-deep chain with the same order as a short chain', () => {
 		const ancestors = Array.from({ length: 20000 }, () => build('div'))
 		for (const [index, element] of ancestors.entries()) ancestors[index - 1]?.append(element)
 		const first = requireValue(ancestors[0])
@@ -4597,7 +4629,7 @@ describe('immutable DOM walks', () => {
 		expect(browser.collectAncestors(last, first)).toEqual(ancestors.slice(1).toReversed())
 		expect(browser.collectAncestors(last, last)).toEqual([])
 	})
-	it('hasButtonText owns its cursor regardless of an outside walker', () => {
+	it('`hasButtonText` owns its cursor regardless of an outside walker', () => {
 		const root = render(
 			'<p>Outside text</p><button id="icon"><span></span></button><button id="label">Copy</button>',
 		)
@@ -4614,7 +4646,7 @@ describe('immutable DOM walks', () => {
 			root.remove()
 		}
 	})
-	it('hasButtonText skips hidden and blank text and checks connected rendering', () => {
+	it('`hasButtonText` skips hidden and blank text and checks connected rendering', () => {
 		const root = render(
 			'<button id="hidden"><span hidden>Hidden</span><span class="visually-hidden">Name</span> </button><button id="visible"><span hidden>Hidden</span><strong>Visible</strong></button><button id="rendered"><span style="display:none">Hidden</span></button><button id="blank"></button>',
 		)
@@ -4635,11 +4667,16 @@ describe('immutable DOM walks', () => {
 })
 
 describe('structural tree pointer slots', () => {
-	it.each(TREE_SLOT_CASES)('$name', ({ source, hidden, point, slot }) => {
-		const shut = new Set<number>(hidden)
-		const rows = TREE_SLOT_ROWS.map((row, at) => (shut.has(at) ? { ...row, box: undefined } : row))
-		expect(findTreeSlot({ rows, source, point })).toStrictEqual(slot)
-	})
+	it.each(TREE_SLOT_CASES)(
+		'finds the pointer slot for the case: $name',
+		({ source, hidden, point, slot }) => {
+			const shut = new Set<number>(hidden)
+			const rows = TREE_SLOT_ROWS.map((row, at) =>
+				shut.has(at) ? { ...row, box: undefined } : row,
+			)
+			expect(findTreeSlot({ rows, source, point })).toStrictEqual(slot)
+		},
+	)
 
 	it('drops a leaf with no children before or after the whole branch and never inside it', () => {
 		// Archive grabbed; every pointer over the Install leaf drops beside it, under Guides.
@@ -4652,14 +4689,17 @@ describe('structural tree pointer slots', () => {
 
 describe('structural tree resolver', () => {
 	const outline = TREE_OUTLINE
-	it.each(TREE_MOVE_CASES)('$name', ({ rows, node, target, depth, expected }) => {
-		const result = resolveTreeMove(rows, node, target, depth)
-		expect(
-			result.success
-				? result.value.rows.map((row) => `${row.node}(${row.level})`).join(', ')
-				: `refused:${result.error}`,
-		).toBe(expected)
-	})
+	it.each(TREE_MOVE_CASES)(
+		'resolves the tree move for the case: $name',
+		({ rows, node, target, depth, expected }) => {
+			const result = resolveTreeMove(rows, node, target, depth)
+			expect(
+				result.success
+					? result.value.rows.map((row) => `${row.node}(${row.level})`).join(', ')
+					: `refused:${result.error}`,
+			).toBe(expected)
+		},
+	)
 
 	it('reads whole-branch membership, collapsed descendants included', () => {
 		const levels = [

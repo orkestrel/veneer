@@ -22,6 +22,8 @@ import {
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapButton')
+
 describe('button route restriction', () => {
 	it.each(['a', 'button'])('pins a CSS-disabled %s toggle against Bootstrap', async (tag) => {
 		const root = render(
@@ -305,10 +307,8 @@ describe('Button', () => {
 			root.remove()
 		}
 	})
-})
-
-const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapButton')
-it('consumes every selected departure', () => {
-	expect(ledger.unused).toEqual([])
-	expect(ledger.unproven).toEqual([])
+	it('consumes every selected departure', () => {
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([])
+	})
 })

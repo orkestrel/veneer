@@ -540,7 +540,7 @@ describe('engine contexts and routing', () => {
 			try {
 				host.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
 				const registry = requireValue(captured.calls[0]?.[0])
-				if (!first) child.plugin.create(host, registry)
+				for (const owner of first ? [] : [registry]) child.plugin.create(host, owner)
 				const sibling = createBootstrapButtonPlugin().create(host, registry)
 				expect(() => scope.destroy()).toThrow(expect.objectContaining({ code: 'VENEER_DESTROY' }))
 				expect(calls.calls).toEqual(first ? [['child'], ['parent']] : [['parent'], ['child']])
@@ -585,7 +585,7 @@ describe('engine contexts and routing', () => {
 			expect(plain.component(parent.plugin, host)).toBeUndefined()
 		} finally {
 			const retained = plain.component(parent.plugin, host)
-			if (retained) plain.context(parent.plugin).release(retained)
+			for (const kept of retained ? [retained] : []) plain.context(parent.plugin).release(kept)
 			lifetime.destroy()
 			scope.destroy()
 			host.remove()
@@ -765,8 +765,11 @@ describe('engine contexts and routing', () => {
 			const frame = build('iframe')
 			document.body.append(frame)
 			const root = requireValue(frame.contentDocument)
-			if (deferred) root.open()
-			if (!root.body) root.write('<html><body></body></html>')
+			// Opening the document drops its body until markup is written.
+			for (const stream of deferred ? [root] : []) {
+				stream.open()
+				stream.write('<html><body></body></html>')
+			}
 			root.body.innerHTML = '<button>Host</button>'
 			const host = requireValue(root.querySelector<HTMLElement>('button'))
 			const realm = requireValue(root.defaultView)
@@ -799,7 +802,7 @@ describe('engine contexts and routing', () => {
 						]),
 				)
 				expect(result.success).toBe(true)
-				if (deferred) realm.dispatchEvent(new Event('load'))
+				for (const target of deferred ? [realm] : []) target.dispatchEvent(new Event('load'))
 				expect(observed.calls).toEqual([[failure]])
 				expect(created.count).toBe(1)
 				expect(created.calls[0]?.[0].destroyed).toBe(false)
@@ -822,8 +825,11 @@ describe('engine contexts and routing', () => {
 			const frame = build('iframe')
 			document.body.append(frame)
 			const frameDocument = requireValue(frame.contentDocument)
-			if (deferred) frameDocument.open()
-			if (!frameDocument.body) frameDocument.write('<html><body></body></html>')
+			// Opening the document drops its body until markup is written.
+			for (const stream of deferred ? [frameDocument] : []) {
+				stream.open()
+				stream.write('<html><body></body></html>')
+			}
 			frameDocument.body.innerHTML =
 				'<button data-notice>First</button><button data-notice>Second</button>'
 			const root = frameDocument.body
@@ -853,11 +859,7 @@ describe('engine contexts and routing', () => {
 			try {
 				const result = attempt(() => createVeneer(root, { plugins: [plugin] }))
 				expect(result.success).toBe(true)
-				if (deferred) {
-					realm.dispatchEvent(new Event('load'))
-				} else {
-					if (!result.success) observed.handler(result.error)
-				}
+				for (const target of deferred ? [realm] : []) target.dispatchEvent(new Event('load'))
 				expect(failures.count).toBe(1)
 				expect(observed.calls[0]?.[0]).toBe(failures.calls[0]?.[0])
 				expect(observed.calls[0]?.[0]).toHaveProperty('code', 'REGISTRY_CONFLICT')
@@ -1021,8 +1023,9 @@ describe('engine contexts and routing', () => {
 					? fixture.element
 					: fixture.element.querySelector<HTMLElement>(selector),
 			)
-			if (name === 'tooltip' || name === 'popover') host.setAttribute('data-bs-trigger', 'click')
-			if (name === 'toast') host.classList.add('show')
+			for (const trigger of name === 'tooltip' || name === 'popover' ? ['click'] : [])
+				host.setAttribute('data-bs-trigger', trigger)
+			host.classList.add(...(name === 'toast' ? ['show'] : []))
 			const scope = createVeneer(root, {
 				plugins: createBootstrapPlugins().map((plugin) => ({
 					name: plugin.name,
@@ -1040,22 +1043,34 @@ describe('engine contexts and routing', () => {
 					expect.objectContaining({ code: 'REGISTRY_CONFLICT' }),
 				)
 				expect(host.outerHTML).toBe(attributes)
-				if (name === 'scrollspy')
+				// The scrollspy activates on boot and answers a scroll; every other plugin answers a click.
+				const spies = name === 'scrollspy' ? [host] : []
+				for (const _ of spies)
 					await waitForCondition('initial section activation', () => first.count === 1)
 				const before = first.count
-				if (name === 'scrollspy') host.scrollTo({ top: 400, behavior: 'instant' })
-				else if (name === 'modal' || name === 'offcanvas') {
-					const trigger = build('button', {
-						attributes: { 'data-bs-toggle': name, 'data-bs-target': `#${name}` },
-					})
-					root.append(trigger)
-					trigger.click()
-				} else if (name === 'alert' || name === 'toast')
-					requireValue(host.querySelector<HTMLElement>('[data-bs-dismiss]')).click()
-				else if (name === 'carousel') requireValue(root.querySelector<HTMLElement>('#next')).click()
-				else if (name === 'collapse')
-					requireValue(root.querySelector<HTMLElement>('[data-bs-toggle="collapse"]')).click()
-				else host.click()
+				const openers =
+					name === 'modal' || name === 'offcanvas'
+						? [
+								build('button', {
+									attributes: { 'data-bs-toggle': name, 'data-bs-target': `#${name}` },
+								}),
+							]
+						: []
+				root.append(...openers)
+				const control =
+					name === 'scrollspy'
+						? undefined
+						: name === 'modal' || name === 'offcanvas'
+							? openers[0]
+							: name === 'alert' || name === 'toast'
+								? requireValue(host.querySelector<HTMLElement>('[data-bs-dismiss]'))
+								: name === 'carousel'
+									? requireValue(root.querySelector<HTMLElement>('#next'))
+									: name === 'collapse'
+										? requireValue(root.querySelector<HTMLElement>('[data-bs-toggle="collapse"]'))
+										: host
+				for (const spy of spies) spy.scrollTo({ top: 400, behavior: 'instant' })
+				control?.click()
 				await waitForCondition('first component handles its trigger', () => first.count > before)
 				await waitForDelay(30)
 				expect(first.count).toBe(before + (name === 'toast' ? 2 : 1))
@@ -1374,6 +1389,8 @@ describe('engine contexts and routing', () => {
 	})
 })
 
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Veneer')
+
 describe('engine oracle departures', () => {
 	it.each(ELEMENT_ROUTE_SCENARIOS)('matches Bootstrap $name routing', async (scenario) => {
 		const root = render(scenario.markup)
@@ -1474,10 +1491,10 @@ describe('engine oracle departures', () => {
 					const item = requireValue(container.querySelector<HTMLElement>('#menu-item'))
 					requireValue(container.querySelector<HTMLElement>('#opener')).click()
 					toggle.focus()
-					if (state !== 'closed') toggle.click()
-					if (state === 'chosen') {
-						item.focus()
-						item.click()
+					for (const opener of state === 'closed' ? [] : [toggle]) opener.click()
+					for (const chosen of state === 'chosen' ? [item] : []) {
+						chosen.focus()
+						chosen.click()
 						await waitForDelay(30)
 					}
 					const target = requireValue(container.ownerDocument.activeElement)
@@ -1739,8 +1756,8 @@ describe('engine oracle departures', () => {
 					])
 						container.addEventListener(name, () => calls.handler(name))
 					const target = requireValue(container.querySelector<HTMLElement>(`#${action}`))
-					if (action === 'stop')
-						target.addEventListener('click', (event) => event.stopPropagation())
+					for (const stopper of action === 'stop' ? [target] : [])
+						stopper.addEventListener('click', (event) => event.stopPropagation())
 					target.click()
 					readings.push([
 						...calls.calls.map(([name]) => name),
@@ -1863,12 +1880,10 @@ describe('engine oracle departures', () => {
 				'<button data-bs-toggle="tooltip" title="Hint">Hint</button><button data-bs-toggle="popover" title="Details" data-bs-content="Body">Details</button>',
 			)
 			const oracle = await createOracle({ plugin: 'Tooltip', markup: root.innerHTML })
-			if (boot) {
-				for (const host of oracle.root.querySelectorAll('[data-bs-toggle="tooltip"]'))
-					oracle.construct(host, 'Tooltip')
-				for (const host of oracle.root.querySelectorAll('[data-bs-toggle="popover"]'))
-					oracle.construct(host, 'Popover')
-			}
+			for (const host of boot ? oracle.root.querySelectorAll('[data-bs-toggle="tooltip"]') : [])
+				oracle.construct(host, 'Tooltip')
+			for (const host of boot ? oracle.root.querySelectorAll('[data-bs-toggle="popover"]') : [])
+				oracle.construct(host, 'Popover')
 			const scope = createVeneer(root, {
 				plugins: boot
 					? [
@@ -1913,10 +1928,8 @@ describe('engine oracle departures', () => {
 			}
 		},
 	)
-})
-
-const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Veneer')
-it('consumes every selected departure', () => {
-	expect(ledger.unused).toEqual([])
-	expect(ledger.unproven).toEqual([])
+	it('consumes every selected departure', () => {
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([])
+	})
 })

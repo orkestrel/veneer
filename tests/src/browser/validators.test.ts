@@ -29,7 +29,7 @@ import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('browser input guards', () => {
-	it('isRealmNode accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isRealmNode` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isRealmNode')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isRealmNode')
@@ -64,7 +64,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isBrowserTextArea accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isBrowserTextArea` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isBrowserTextArea')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isBrowserTextArea')
@@ -96,7 +96,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isBrowserSelect accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isBrowserSelect` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isBrowserSelect')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isBrowserSelect')
@@ -128,7 +128,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isBrowserOption accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isBrowserOption` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isBrowserOption')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isBrowserOption')
@@ -160,7 +160,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isBrowserOptGroup accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isBrowserOptGroup` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isBrowserOptGroup')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isBrowserOptGroup')
@@ -192,7 +192,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isBrowserUList accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isBrowserUList` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isBrowserUList')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isBrowserUList')
@@ -224,7 +224,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isBrowserTemplate accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isBrowserTemplate` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isBrowserTemplate')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isBrowserTemplate')
@@ -256,7 +256,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isBrowserAnchor accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isBrowserAnchor` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isBrowserAnchor')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isBrowserAnchor')
@@ -288,7 +288,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isBrowserArea accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isBrowserArea` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isBrowserArea')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isBrowserArea')
@@ -320,7 +320,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isRealmDocumentFragment accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isRealmDocumentFragment` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isRealmDocumentFragment')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isRealmDocumentFragment')
@@ -354,7 +354,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isRealmPointerEvent accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isRealmPointerEvent` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isRealmPointerEvent')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isRealmPointerEvent')
@@ -391,7 +391,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isRealmMouseEvent accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isRealmMouseEvent` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isRealmMouseEvent')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isRealmMouseEvent')
@@ -430,7 +430,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isRealmInputEvent accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isRealmInputEvent` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isRealmInputEvent')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isRealmInputEvent')
@@ -467,7 +467,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isRealmFocusEvent accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isRealmFocusEvent` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isRealmFocusEvent')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isRealmFocusEvent')
@@ -504,7 +504,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isRealmDragEvent accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isRealmDragEvent` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isRealmDragEvent')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isRealmDragEvent')
@@ -536,7 +536,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isRealmDOMException accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isRealmDOMException` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isRealmDOMException')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isRealmDOMException')
@@ -573,7 +573,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isRealmKeyframeEffect accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isRealmKeyframeEffect` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isRealmKeyframeEffect')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isRealmKeyframeEffect')
@@ -610,7 +610,7 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('isRealmCSSTransition accepts native values across realms and refuses forged or hostile values', () => {
+	it('`isRealmCSSTransition` accepts native values across realms and refuses forged or hostile values', () => {
 		const guard: unknown = Reflect.get(browser, 'isRealmCSSTransition')
 		expect(guard).toBeTypeOf('function')
 		if (!isFunction(guard)) throw new Error('Missing isRealmCSSTransition')

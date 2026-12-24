@@ -30,6 +30,8 @@ import { readDepartures } from '../../../setup.js'
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapScrollspy')
+
 describe('Scrollspy lifetime', () => {
 	afterEach(() => createVeneer(document, { plugins: createBootstrapPlugins() }).destroy())
 
@@ -638,67 +640,84 @@ describe('Scrollspy oracle', () => {
 	})
 
 	it.each([
-		'element',
-		'viewport',
-		'nested nav',
-		'list group',
-		'dropdown',
-		'area',
-		'body fallback',
-		'offset truthy',
-		'offset zero',
-		'margin',
-		'threshold array',
-		'threshold string',
-		'activate veto',
-	])('matches real scrolling down and up for %s', async (scenario) => {
-		const viewport = scenario === 'viewport'
+		{ name: 'element' },
+		{ name: 'viewport', viewport: true },
+		{
+			name: 'nested nav',
+			prepare(fixture: ReturnType<typeof buildScrollspy>) {
+				const nested = build('nav', { classes: 'nav flex-column' })
+				nested.append(requireValue(fixture.navigation.querySelector('#second-link')))
+				requireValue(fixture.navigation.querySelector('#first-link')).after(nested)
+			},
+		},
+		{
+			name: 'list group',
+			prepare(fixture: ReturnType<typeof buildScrollspy>) {
+				fixture.navigation.className = 'list-group'
+				for (const link of fixture.navigation.querySelectorAll('a'))
+					link.className = 'list-group-item'
+				requireValue(fixture.navigation.querySelector('#disabled')).classList.add('disabled')
+			},
+		},
+		{
+			name: 'dropdown',
+			prepare(fixture: ReturnType<typeof buildScrollspy>) {
+				const dropdown = build('div', { classes: 'dropdown' })
+				dropdown.innerHTML =
+					'<a id="dropdown-toggle" class="dropdown-toggle" href="#">More</a><div class="dropdown-menu show"></div>'
+				const link = requireValue(fixture.navigation.querySelector('#last-link'))
+				link.className = 'dropdown-item'
+				requireValue(dropdown.querySelector('.dropdown-menu')).append(link)
+				fixture.navigation.append(dropdown)
+			},
+		},
+		{ name: 'area', area: true },
+		{
+			name: 'body fallback',
+			prepare(fixture: ReturnType<typeof buildScrollspy>) {
+				const wrapper = build('div', { classes: 'active', attributes: { id: 'root' } })
+				wrapper.append(fixture.navigation)
+				fixture.element.prepend(wrapper)
+				fixture.navigation.id = 'ss-target'
+				fixture.spy.setAttribute('data-bs-target', 'ss-target')
+			},
+		},
+		{
+			name: 'offset truthy',
+			attributes: { 'data-bs-offset': '80', 'data-bs-root-margin': '0px 0px -60%' },
+			rootMargin: '80px 0px -30%',
+		},
+		{
+			name: 'offset zero',
+			attributes: { 'data-bs-offset': '0', 'data-bs-root-margin': '0px 0px -60%' },
+			rootMargin: '0px 0px -60%',
+		},
+		{
+			name: 'margin',
+			attributes: { 'data-bs-root-margin': '0px 0px -60%' },
+			rootMargin: '0px 0px -60%',
+		},
+		{
+			name: 'threshold array',
+			attributes: { 'data-bs-threshold': '[0,0.25,0.75]' },
+			threshold: [0, 0.25, 0.75],
+		},
+		{
+			name: 'threshold string',
+			attributes: { 'data-bs-threshold': '0, 0.25, 0.75' },
+			threshold: [0, 0.25, 0.75],
+		},
+		{ name: 'activate veto', prevented: ['activate.bs.scrollspy'] },
+	])('matches real scrolling down and up for $name', async (row) => {
+		const { name: scenario, viewport = false, area = false, prevented = [] } = row
 		const intersection: IntersectionObserverInit = {
-			rootMargin:
-				scenario === 'offset truthy'
-					? '80px 0px -30%'
-					: scenario === 'offset zero' || scenario === 'margin'
-						? '0px 0px -60%'
-						: '0px 0px -25%',
-			threshold: scenario.startsWith('threshold') ? [0, 0.25, 0.75] : [0.1, 0.5, 1],
+			rootMargin: row.rootMargin ?? '0px 0px -25%',
+			threshold: row.threshold ?? [0.1, 0.5, 1],
 		}
-		const fixture = buildScrollspy(viewport, scenario === 'area')
-		if (scenario === 'body fallback') {
-			const wrapper = build('div', { classes: 'active', attributes: { id: 'root' } })
-			wrapper.append(fixture.navigation)
-			fixture.element.prepend(wrapper)
-			fixture.navigation.id = 'ss-target'
-			fixture.spy.setAttribute('data-bs-target', 'ss-target')
-		}
-		if (scenario === 'nested nav') {
-			const nested = build('nav', { classes: 'nav flex-column' })
-			nested.append(requireValue(fixture.navigation.querySelector('#second-link')))
-			requireValue(fixture.navigation.querySelector('#first-link')).after(nested)
-		}
-		if (scenario === 'list group') {
-			fixture.navigation.className = 'list-group'
-			for (const link of fixture.navigation.querySelectorAll('a'))
-				link.className = 'list-group-item'
-			requireValue(fixture.navigation.querySelector('#disabled')).classList.add('disabled')
-		}
-		if (scenario === 'dropdown') {
-			const dropdown = build('div', { classes: 'dropdown' })
-			dropdown.innerHTML =
-				'<a id="dropdown-toggle" class="dropdown-toggle" href="#">More</a><div class="dropdown-menu show"></div>'
-			const link = requireValue(fixture.navigation.querySelector('#last-link'))
-			link.className = 'dropdown-item'
-			requireValue(dropdown.querySelector('.dropdown-menu')).append(link)
-			fixture.navigation.append(dropdown)
-		}
-		if (scenario.startsWith('offset')) {
-			fixture.spy.setAttribute('data-bs-offset', scenario === 'offset truthy' ? '80' : '0')
-			fixture.spy.setAttribute('data-bs-root-margin', '0px 0px -60%')
-		}
-		if (scenario === 'margin') fixture.spy.setAttribute('data-bs-root-margin', '0px 0px -60%')
-		if (scenario === 'threshold array')
-			fixture.spy.setAttribute('data-bs-threshold', '[0,0.25,0.75]')
-		if (scenario === 'threshold string')
-			fixture.spy.setAttribute('data-bs-threshold', '0, 0.25, 0.75')
+		const fixture = buildScrollspy(viewport, area)
+		row.prepare?.(fixture)
+		for (const [name, value] of Object.entries(row.attributes ?? {}))
+			fixture.spy.setAttribute(name, value)
 		const oracle = await createOracle({
 			plugin: 'ScrollSpy',
 			markup: fixture.element.outerHTML,
@@ -716,8 +735,7 @@ describe('Scrollspy oracle', () => {
 			expect(expectedSpy.getBoundingClientRect().top).toBe(fixture.spy.getBoundingClientRect().top)
 			for (const root of [expectedRoot, fixture.element]) {
 				const spy = requireValue(root.querySelector<HTMLElement>('#spy'))
-				if (scenario === 'activate veto')
-					spy.addEventListener('activate.bs.scrollspy', (event) => event.preventDefault())
+				for (const type of prevented) spy.addEventListener(type, (event) => event.preventDefault())
 				transcripts.push(
 					await recordTranscript(root, async (checkpoint) => {
 						if (root === expectedRoot) oracle.call(spy, 'refresh')
@@ -799,18 +817,43 @@ describe('Scrollspy oracle', () => {
 		}
 	})
 
-	it.each(['plain', 'encoded', 'viewport', 'area', 'nested'])(
-		'matches smooth click interception and settled position for %s',
-		async (scenario) => {
+	it.each([
+		{ scenario: 'plain' },
+		{
+			scenario: 'encoded',
+			// The encoded target lies two sections away, and a smooth scroll that passes the section
+			// between activates it for as many intersection deliveries as the frames allow, in either
+			// implementation. Each root starts at that section, so the scroll crosses no other and
+			// both write one sequence.
+			async approach(root: HTMLElement, spy: HTMLElement) {
+				spy.scrollTo({
+					top: requireValue(spy.querySelector<HTMLElement>('#second')).offsetTop,
+					behavior: 'instant',
+				})
+				await waitForCondition('the second link is active before the click', () =>
+					requireValue(root.querySelector('#second-link')).classList.contains('active'),
+				)
+			},
+		},
+		{ scenario: 'viewport' },
+		{ scenario: 'area' },
+		{
+			scenario: 'nested',
+			prepare(navigation: HTMLElement) {
+				requireValue(navigation.querySelector('#second-link')).append(
+					build('span', { attributes: { id: 'second-icon' }, text: '>' }),
+				)
+			},
+		},
+	])(
+		'matches smooth click interception and settled position for $scenario',
+		async ({ scenario, approach, prepare }) => {
 			const viewport = scenario === 'viewport'
 			// A click on an icon inside the link names the icon as its target, so no section is read.
 			const nested = scenario === 'nested'
 			const fixture = buildScrollspy(viewport, scenario === 'area')
 			fixture.spy.setAttribute('data-bs-smooth-scroll', 'true')
-			if (nested)
-				requireValue(fixture.navigation.querySelector('#second-link')).append(
-					build('span', { attributes: { id: 'second-icon' }, text: '>' }),
-				)
+			prepare?.(fixture.navigation)
 			const oracle = await createOracle({
 				plugin: 'ScrollSpy',
 				markup: fixture.element.outerHTML,
@@ -830,19 +873,7 @@ describe('Scrollspy oracle', () => {
 					const link = requireValue(
 						root.querySelector<HTMLElement>(scenario === 'encoded' ? '#last-link' : '#second-link'),
 					)
-					if (scenario === 'encoded') {
-						// The encoded target lies two sections away, and a smooth scroll that passes the section
-						// between activates it for as many intersection deliveries as the frames allow, in either
-						// implementation. Each root starts at that section, so the scroll crosses no other and
-						// both write one sequence.
-						spy.scrollTo({
-							top: requireValue(spy.querySelector<HTMLElement>('#second')).offsetTop,
-							behavior: 'instant',
-						})
-						await waitForCondition('the second link is active before the click', () =>
-							requireValue(root.querySelector('#second-link')).classList.contains('active'),
-						)
-					}
+					await approach?.(root, spy)
 					transcripts.push(
 						await recordTranscript(root, async (checkpoint) => {
 							// A nested click starts no scroll, so it has no completion to await.
@@ -984,11 +1015,10 @@ describe('Scrollspy oracle', () => {
 		},
 	)
 
-	it.each(['shared-target', 'dropup'])(
-		'records the %s departure in both directions',
-		async (scenario) => {
-			const fixture = buildScrollspy()
-			if (scenario === 'shared-target') {
+	it.each([
+		{
+			scenario: 'shared-target',
+			prepare(fixture: ReturnType<typeof buildScrollspy>) {
 				fixture.spy.setAttribute('data-bs-smooth-scroll', 'true')
 				const other = build('div', {
 					attributes: {
@@ -999,7 +1029,11 @@ describe('Scrollspy oracle', () => {
 				})
 				other.style.cssText = 'height:200px;overflow:auto'
 				fixture.element.append(other)
-			} else {
+			},
+		},
+		{
+			scenario: 'dropup',
+			prepare(fixture: ReturnType<typeof buildScrollspy>) {
 				const dropdown = build('div', { classes: 'btn-group dropup' })
 				dropdown.innerHTML =
 					'<a class="dropdown-toggle" href="#">More</a><div class="dropdown-menu show"></div>'
@@ -1007,100 +1041,102 @@ describe('Scrollspy oracle', () => {
 				link.className = 'dropdown-item'
 				requireValue(dropdown.querySelector('.dropdown-menu')).append(link)
 				fixture.navigation.append(dropdown)
-			}
-			const oracle = await createOracle({ plugin: 'ScrollSpy', markup: fixture.element.outerHTML })
-			oracle.frame.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;border:0'
-			document.body.append(fixture.element)
-			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
-			const components: BootstrapScrollspyInterface[] = []
-			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
-			const stops: Array<() => void> = []
-			try {
-				for (const root of [expectedRoot, fixture.element]) {
-					const spy = requireValue(root.querySelector<HTMLElement>('#spy'))
-					const errors = createRecorder<readonly [string]>()
-					stops.push(
-						recordWindowErrors(requireValue(root.ownerDocument.defaultView), (event) =>
-							errors.handler(event.message),
-						),
-					)
-					for (const host of root.querySelectorAll<HTMLElement>('[data-bs-target]')) {
-						if (root === expectedRoot) oracle.call(host, 'refresh')
-						else components.push(createBootstrapScrollspy(host))
-					}
-					await settleScrollspy(spy)
-					transcripts.push(
-						await recordTranscript(root, async (checkpoint) => {
-							if (scenario === 'shared-target') {
-								const cancellations = createRecorder<readonly [boolean]>()
-								const link = requireValue(root.querySelector('#first-link'))
-								link.addEventListener(
-									'click',
-									(event) => {
-										cancellations.handler(event.defaultPrevented)
-										event.preventDefault()
-									},
-									{ once: true },
-								)
-								link.dispatchEvent(createPointerEvent('click'))
-								await settleScrollspy(spy)
-								checkpoint('scrollspy:shared-target', [
-									{
-										path: '$',
-										property: 'prevented',
-										value: String(requireValue(cancellations.calls[0])[0]),
-									},
-									{ path: '$', property: 'errors', value: String(errors.count) },
-								])
-							} else {
-								spy.scrollTo({ top: 800, behavior: 'instant' })
-								await settleScrollspy(spy)
-								checkpoint('scrollspy:dropup', [
-									{ path: '$', property: 'errors', value: String(errors.count) },
-								])
-							}
-							expect(root.querySelector('#last-link')?.classList.contains('active')).toBe(
-								scenario === 'dropup',
-							)
-						}),
-					)
-				}
-				const expected = requireValue(transcripts[0])
-				const actual = requireValue(transcripts[1])
-				const rows = ledger.rows.filter(
-					(row) =>
-						row.scenario.startsWith('scrollspy:') && row.scenario === `scrollspy:${scenario}`,
+			},
+		},
+	])('records the $scenario departure in both directions', async ({ scenario, prepare }) => {
+		const fixture = buildScrollspy()
+		prepare(fixture)
+		const oracle = await createOracle({ plugin: 'ScrollSpy', markup: fixture.element.outerHTML })
+		oracle.frame.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;border:0'
+		document.body.append(fixture.element)
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+		const components: BootstrapScrollspyInterface[] = []
+		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+		const stops: Array<() => void> = []
+		try {
+			for (const root of [expectedRoot, fixture.element]) {
+				const spy = requireValue(root.querySelector<HTMLElement>('#spy'))
+				const errors = createRecorder<readonly [string]>()
+				stops.push(
+					recordWindowErrors(requireValue(root.ownerDocument.defaultView), (event) =>
+						errors.handler(event.message),
+					),
 				)
-				expect(rows).toHaveLength(scenario === 'shared-target' ? 1 : 9)
-				expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
-				for (const row of rows) {
+				const hosts = [...root.querySelectorAll<HTMLElement>('[data-bs-target]')]
+				const [refreshed, constructed] = root === expectedRoot ? [hosts, []] : [[], hosts]
+				for (const host of refreshed) oracle.call(host, 'refresh')
+				for (const host of constructed) components.push(createBootstrapScrollspy(host))
+				await settleScrollspy(spy)
+				transcripts.push(
+					await recordTranscript(root, async (checkpoint) => {
+						if (scenario === 'shared-target') {
+							const cancellations = createRecorder<readonly [boolean]>()
+							const link = requireValue(root.querySelector('#first-link'))
+							link.addEventListener(
+								'click',
+								(event) => {
+									cancellations.handler(event.defaultPrevented)
+									event.preventDefault()
+								},
+								{ once: true },
+							)
+							link.dispatchEvent(createPointerEvent('click'))
+							await settleScrollspy(spy)
+							checkpoint('scrollspy:shared-target', [
+								{
+									path: '$',
+									property: 'prevented',
+									value: String(requireValue(cancellations.calls[0])[0]),
+								},
+								{ path: '$', property: 'errors', value: String(errors.count) },
+							])
+						} else {
+							spy.scrollTo({ top: 800, behavior: 'instant' })
+							await settleScrollspy(spy)
+							checkpoint('scrollspy:dropup', [
+								{ path: '$', property: 'errors', value: String(errors.count) },
+							])
+						}
+						expect(root.querySelector('#last-link')?.classList.contains('active')).toBe(
+							scenario === 'dropup',
+						)
+					}),
+				)
+			}
+			const expected = requireValue(transcripts[0])
+			const actual = requireValue(transcripts[1])
+			const rows = ledger.rows.filter(
+				(row) => row.scenario.startsWith('scrollspy:') && row.scenario === `scrollspy:${scenario}`,
+			)
+			expect(rows).toHaveLength(scenario === 'shared-target' ? 1 : 9)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			for (const row of rows) {
+				expect(
+					ledger.compare(
+						expected,
+						actual,
+						rows.filter((entry) => entry !== row),
+					).differences,
+				).toHaveLength(1)
+				for (const changed of [
+					{ ...row, bootstrap: 'wrong' },
+					{ ...row, engine: 'wrong' },
+				])
 					expect(
 						ledger.compare(
 							expected,
 							actual,
-							rows.filter((entry) => entry !== row),
-						).differences,
-					).toHaveLength(1)
-					for (const changed of [
-						{ ...row, bootstrap: 'wrong' },
-						{ ...row, engine: 'wrong' },
-					])
-						expect(
-							ledger.compare(
-								expected,
-								actual,
-								rows.map((entry) => (entry === row ? changed : entry)),
-							).differences.length,
-						).toBeGreaterThan(0)
-				}
-			} finally {
-				for (const stop of stops) stop()
-				for (const component of components) component.destroy()
-				oracle.destroy()
-				fixture.element.remove()
+							rows.map((entry) => (entry === row ? changed : entry)),
+						).differences.length,
+					).toBeGreaterThan(0)
 			}
-		},
-	)
+		} finally {
+			for (const stop of stops) stop()
+			for (const component of components) component.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
 
 	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
 		const root = render(
@@ -1127,10 +1163,9 @@ describe('Scrollspy oracle', () => {
 			root.remove()
 		}
 	})
-})
 
-const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapScrollspy')
-it('consumes every selected departure', () => {
-	expect(ledger.unused).toEqual([])
-	expect(ledger.unproven).toEqual([])
+	it('consumes every selected departure', () => {
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([])
+	})
 })

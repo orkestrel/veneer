@@ -467,8 +467,9 @@ describe('Settings', () => {
 			settings.destroy()
 			host.remove()
 			style.remove()
-			if (original.theme === null) document.documentElement.removeAttribute('data-bs-theme')
-			else document.documentElement.setAttribute('data-bs-theme', original.theme)
+			document.documentElement.removeAttribute('data-bs-theme')
+			for (const theme of original.theme === null ? [] : [original.theme])
+				document.documentElement.setAttribute('data-bs-theme', theme)
 			await page.viewport(original.width, original.height)
 			await removeDatabase(database)
 		}
@@ -935,8 +936,9 @@ describe('Settings', () => {
 			reader.destroy()
 			host.remove()
 			style.remove()
-			if (prior === null) document.documentElement.removeAttribute('data-bs-theme')
-			else document.documentElement.setAttribute('data-bs-theme', prior)
+			document.documentElement.removeAttribute('data-bs-theme')
+			for (const theme of prior === null ? [] : [prior])
+				document.documentElement.setAttribute('data-bs-theme', theme)
 			await removeDatabase(database)
 		}
 	})
@@ -963,24 +965,27 @@ describe('Settings', () => {
 					document.body.append(host)
 					const teardown = createTeardown()
 					try {
-						if (scenario === 'failed' || scenario === 'unavailable') {
+						const refused = scenario === 'failed' || scenario === 'unavailable'
+						for (const kind of refused ? [scenario] : []) {
 							const foreign =
-								scenario === 'failed'
+								kind === 'failed'
 									? await openPreferenceFixture(database, 'foreign')
 									: await openPreferenceFixture(database, 'id', 2)
 							foreign.close()
 						}
-						if (scenario === 'recovery')
-							await writePreferenceFixture(database, { id: 'workspace', version: 99 })
+						for (const version of scenario === 'recovery' ? [99] : [])
+							await writePreferenceFixture(database, { id: 'workspace', version })
 						const settings = new Settings(host, { database })
 						teardown.add(() => settings.destroy())
 						await settings.ready
 						const name = requireValue(host.querySelector<HTMLInputElement>('[name=name]'))
 						const email = requireValue(host.querySelector<HTMLInputElement>('[name=email]'))
 						const save = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]'))
-						if (scenario === 'invalid' || scenario === 'invalid-both') {
-							await userEvent.fill(email, 'invalid')
-							if (scenario === 'invalid-both') await userEvent.fill(name, '')
+						const invalid = scenario === 'invalid' || scenario === 'invalid-both'
+						for (const address of invalid ? ['invalid'] : []) {
+							await userEvent.fill(email, address)
+							for (const blank of scenario === 'invalid-both' ? [''] : [])
+								await userEvent.fill(name, blank)
 							await userEvent.click(save)
 							await waitForCondition(
 								`${scenario} lists its refusals`,
@@ -989,28 +994,28 @@ describe('Settings', () => {
 									(scenario === 'invalid' ? 1 : 2),
 							)
 						}
-						if (scenario === 'pending') {
+						for (const draft of scenario === 'pending' ? ['draft@example.test'] : []) {
 							const block = await holdPreferenceFixture(database)
 							teardown.add(async () => {
 								block.release()
 								await block.done
 							})
-							await userEvent.fill(email, 'draft@example.test')
+							await userEvent.fill(email, draft)
 							await userEvent.click(save)
 							await waitForCondition(
 								'the save is pending',
 								() => readRefusal('button', 'Cancel') === undefined,
 							)
 						}
-						if (scenario === 'failed') {
-							await userEvent.fill(email, 'retry@example.test')
+						for (const retry of scenario === 'failed' ? ['retry@example.test'] : []) {
+							await userEvent.fill(email, retry)
 							await userEvent.click(save)
 							await waitForCondition(
 								'the save fails',
 								() => readRefusal('button', 'Retry') === undefined,
 							)
 						}
-						if (scenario === 'conflict') {
+						for (const draft of scenario === 'conflict' ? ['draft@example.com'] : []) {
 							const other = new Preferences(database)
 							teardown.add(() => other.destroy())
 							await other.save({
@@ -1024,7 +1029,7 @@ describe('Settings', () => {
 									notifications: ['assignments'],
 								},
 							})
-							await userEvent.fill(email, 'draft@example.com')
+							await userEvent.fill(email, draft)
 							await userEvent.click(save)
 							await waitForCondition(
 								'the save conflicts',
@@ -1155,8 +1160,9 @@ describe('Settings', () => {
 				control.root.remove()
 			}
 		} finally {
-			if (prior === null) document.documentElement.removeAttribute('data-bs-theme')
-			else document.documentElement.setAttribute('data-bs-theme', prior)
+			document.documentElement.removeAttribute('data-bs-theme')
+			for (const theme of prior === null ? [] : [prior])
+				document.documentElement.setAttribute('data-bs-theme', theme)
 			settings.destroy()
 			host.remove()
 			style.remove()
@@ -1225,8 +1231,9 @@ describe('Settings', () => {
 				control.root.remove()
 			}
 		} finally {
-			if (prior === null) document.documentElement.removeAttribute('data-bs-theme')
-			else document.documentElement.setAttribute('data-bs-theme', prior)
+			document.documentElement.removeAttribute('data-bs-theme')
+			for (const theme of prior === null ? [] : [prior])
+				document.documentElement.setAttribute('data-bs-theme', theme)
 			settings.destroy()
 			other.destroy()
 			host.remove()
@@ -1301,9 +1308,9 @@ describe('Settings', () => {
 			expect(slot.querySelectorAll(':scope > [inert], :scope > [aria-hidden]')).toHaveLength(0)
 			const readings: unknown[] = []
 			for (const planted of [false, true]) {
-				if (planted) {
+				for (const node of planted ? [plant] : []) {
 					for (const pane of slot.children) pane.classList.remove('d-none')
-					document.head.append(plant)
+					document.head.append(node)
 				}
 				try {
 					discard.focus()
@@ -1466,7 +1473,7 @@ describe('Settings', () => {
 		}
 	})
 
-	it('teardown aborts the receipt and prevents stale acknowledgement or persistence', async () => {
+	it('aborts the receipt and prevents stale acknowledgement or persistence on teardown', async () => {
 		const database = `settings-${crypto.randomUUID()}`
 		const host = document.createElement('section')
 		document.body.append(host)

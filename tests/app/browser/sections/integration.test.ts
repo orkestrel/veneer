@@ -150,7 +150,8 @@ const POPUP_FIELDS: readonly string[] = [
 ]
 
 describe('section census', () => {
-	it('AF frames every open modal, drawer, and palette placement through the viewport', () => {
+	// AF
+	it('frames every open modal, drawer, and palette placement through the viewport', () => {
 		const states = [
 			'command-palette-open',
 			'offcanvas-options',
@@ -184,14 +185,16 @@ describe('section census', () => {
 		}
 	})
 
-	it('AF2 retires the duplicate Contents index capture while keeping the navigation assertion', () => {
+	// AF2
+	it('retires the duplicate Contents index capture while keeping the navigation assertion', () => {
 		expect(JOURNEYS.includes("'contents-index'")).toBe(false)
 		expect(JOURNEYS.includes("'contents-panel'")).toBe(true)
 		expect(JOURNEYS.includes('expect(index).toHaveLength(1)')).toBe(true)
 	})
 
+	// AF2
 	it.each(['dispatch-menu', 'mail-reader'])(
-		'AF2 frames %s as a viewport below lg and a whole page from lg',
+		'frames %s as a viewport below lg and a whole page from lg',
 		(state) => {
 			expect(
 				new RegExp(
@@ -202,7 +205,8 @@ describe('section census', () => {
 		},
 	)
 
-	it('AF records the reference skip link focused through a keyboard journey', () => {
+	// AF
+	it('records the reference skip link focused through a keyboard journey', () => {
 		expect(JOURNEYS.includes("'visually-hidden-specimen-focused',")).toBe(true)
 		expect(JOURNEYS.includes("await traverseFocus('link', 'Skip to the shipment list')")).toBe(true)
 		expect(
@@ -261,7 +265,7 @@ describe('section census', () => {
 	)
 
 	it.each(SECTIONS.map((section) => [section.title, section] as const))(
-		'%s shows every class it owns and only admitted classes',
+		'shows every owned class and only admitted classes in %s',
 		(_title, section) => {
 			const owned = [...FAMILIES]
 				.filter(([owner]) => owner.section === section.id)
@@ -596,7 +600,8 @@ describe('section census', () => {
 			expect(location.hash).toBe('#sortable-list')
 			expect(palette.classList.contains('show')).toBe(false)
 		} finally {
-			if (document.fullscreenElement !== null) await document.exitFullscreen()
+			const exit = document.fullscreenElement === null ? undefined : document.exitFullscreen()
+			await exit
 			destroyShowcase()
 			history.replaceState(null, '', `${location.pathname}${location.search}`)
 			await page.viewport(original.width, original.height)
@@ -740,28 +745,31 @@ describe('section census', () => {
 				const screen = host.closest<HTMLElement>('[data-workbench-screen]')
 				const modal = host.closest<HTMLElement>('.modal')
 				const name = `${host.closest('figure, .modal')?.id ?? 'unplaced'} > ${host.querySelector('input[id], select[id]')?.id ?? 'unnamed'}`
-				if (screen !== null && screen.hidden) {
-					location.hash = `#${screen.dataset.workbenchScreen ?? ''}`
-					await waitForCondition('the host screen shows', () => !screen.hidden, COMPONENT_WAIT)
+				for (const concealed of screen !== null && screen.hidden ? [screen] : []) {
+					location.hash = `#${concealed.dataset.workbenchScreen ?? ''}`
+					await waitForCondition('the host screen shows', () => !concealed.hidden, COMPONENT_WAIT)
 				}
-				if (modal !== null && !modal.classList.contains('show')) {
-					if (modal.id !== 'mail-compose') {
-						overruns.push(`${name}: held by a closed dialog`)
-						continue
-					}
+				const closed = modal !== null && !modal.classList.contains('show') ? modal : undefined
+				const held = closed !== undefined && closed.id !== 'mail-compose'
+				overruns.push(...(held ? [`${name}: held by a closed dialog`] : []))
+				for (const dialog of closed === undefined || held ? [] : [closed]) {
 					await clickAccessible('button', 'Compose')
 					await waitForCondition(
 						'the compose dialog shows',
-						() => modal.classList.contains('show') && host.getBoundingClientRect().height > 0,
+						() => dialog.classList.contains('show') && host.getBoundingClientRect().height > 0,
 						COMPONENT_WAIT,
 					)
 				}
-				if (!readListboxAnatomy(host).frame.matches('[popover]')) continue
-				const { block, inline } = readHostOverrun(host)
-				if (Math.abs(block) > HOST_TOLERANCE || Math.abs(inline) > HOST_TOLERANCE)
+				const popup = !held && readListboxAnatomy(host).frame.matches('[popover]')
+				for (const framed of popup ? [host] : []) {
+					const { block, inline } = readHostOverrun(framed)
+					const over = Math.abs(block) > HOST_TOLERANCE || Math.abs(inline) > HOST_TOLERANCE
 					overruns.push(
-						`${name}: block-end ${block.toFixed(1)}px, inline-end ${inline.toFixed(1)}px`,
+						...(over
+							? [`${name}: block-end ${block.toFixed(1)}px, inline-end ${inline.toFixed(1)}px`]
+							: []),
 					)
+				}
 			}
 			const popups = hosts.filter((host) => readListboxAnatomy(host).frame.matches('[popover]'))
 			expect(
@@ -1346,7 +1354,8 @@ describe('focus management figures', () => {
 		for (const _ of Array.from({ length: 6 })) {
 			await pressKeys('{Tab}')
 			expect(dialog.contains(document.activeElement)).toBe(true)
-			if (document.activeElement !== null) seen.add(document.activeElement)
+			for (const focused of document.activeElement === null ? [] : [document.activeElement])
+				seen.add(focused)
 		}
 		// The close button, the field, Cancel, and Save take focus before the trap wraps.
 		expect(seen.size).toBe(4)

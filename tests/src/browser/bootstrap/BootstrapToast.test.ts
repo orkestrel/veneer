@@ -23,10 +23,12 @@ import {
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
-// Oracle steps own interaction; a pointer left by another file must not hold dismissal.
-beforeEach(parkPointer)
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapToast')
 
 describe('Toast', () => {
+	// Oracle steps own interaction; a pointer left by another file must not hold dismissal.
+	beforeEach(parkPointer)
+
 	it('matches a vetoed show without shown events or class writes', async () => {
 		const result = await compareToast(
 			ledger,
@@ -300,20 +302,26 @@ describe('Toast', () => {
 				value: '["show","toast"]',
 			})
 	})
-	it.each([false, true])(
-		'matches focus hold through bounded no-hide windows with internal move=%s',
-		async (internal) => {
+	it.each([
+		{ internal: false, moves: [] },
+		{
+			internal: true,
+			moves: [
+				{ action: 'focus' as const, selector: '#second' },
+				{ action: 'call' as const, method: 'absence' },
+			],
+		},
+	])(
+		'matches focus hold through bounded no-hide windows with internal move=$internal',
+		async ({ internal, moves }) => {
 			const steps: OracleStep[] = [
 				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
 				{ action: 'focus', selector: '#first' },
 				{ action: 'call', method: 'absence' },
-			]
-			if (internal)
-				steps.push({ action: 'focus', selector: '#second' }, { action: 'call', method: 'absence' })
-			steps.push(
+				...moves,
 				{ action: 'focus', selector: '#outside' },
 				{ action: 'call', method: 'wait', until: 'hidden.bs.toast' },
-			)
+			]
 			const result = await compareToast(ledger, steps, false, true)
 			expect(result.comparison).toEqual({ differences: [], unused: [] })
 			expect(result.actual[2]?.readings).toContainEqual({
@@ -687,66 +695,68 @@ describe('Toast', () => {
 			root.remove()
 		}
 	})
-})
-
-const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapToast')
-it('hides on document overlay show only when opted in and releases the listener', async () => {
-	const oracle = await createOracle({
-		plugin: 'Toast',
-		markup:
-			'<div class="toast" data-bs-animation="false" data-bs-autohide="false"></div><div class="modal"></div>',
-	})
-	const expected = requireValue(oracle.root.querySelector('.toast'))
-	const root = render(
-		'<div class="toast" data-bs-animation="false"></div><div class="toast" data-bs-animation="false"></div><div class="modal"></div>',
-	)
-	document.body.append(root)
-	const hosts = root.querySelectorAll<HTMLElement>('.toast')
-	const opted = createBootstrapToast(requireValue(hosts[0]), {
-		dismiss: { automatic: false, overlay: true },
-	})
-	const ordinary = createBootstrapToast(requireValue(hosts[1]), { dismiss: { automatic: false } })
-	try {
-		for (const name of ['show.bs.modal', 'show.bs.offcanvas']) {
-			await oracle.call(expected, 'show')
-			requireValue(oracle.root.querySelector('.modal')).dispatchEvent(
-				new Event(name, { bubbles: true }),
-			)
-			opted.show()
-			ordinary.show()
-			requireValue(root.querySelector('.modal')).dispatchEvent(new Event(name, { bubbles: true }))
-			expect(opted.visible).toBe(false)
-			expect(ordinary.visible).toBe(true)
-			const bootstrap = [
-				{
-					label: 'toast:overlay-dismiss',
-					readings: [
-						{ path: '$', property: 'visible', value: String(expected.classList.contains('show')) },
-					],
-				},
-			]
-			const engine = [
-				{
-					label: 'toast:overlay-dismiss',
-					readings: [{ path: '$', property: 'visible', value: String(opted.visible) }],
-				},
-			]
-			const rows = ledger.rows.filter((row) => row.scenario === 'toast:overlay-dismiss')
-			expect(ledger.compare(bootstrap, engine, rows)).toEqual({ differences: [], unused: [] })
-			expect(ledger.compare(bootstrap, engine, []).differences).toHaveLength(1)
+	it('hides on document overlay show only when opted in and releases the listener', async () => {
+		const oracle = await createOracle({
+			plugin: 'Toast',
+			markup:
+				'<div class="toast" data-bs-animation="false" data-bs-autohide="false"></div><div class="modal"></div>',
+		})
+		const expected = requireValue(oracle.root.querySelector('.toast'))
+		const root = render(
+			'<div class="toast" data-bs-animation="false"></div><div class="toast" data-bs-animation="false"></div><div class="modal"></div>',
+		)
+		document.body.append(root)
+		const hosts = root.querySelectorAll<HTMLElement>('.toast')
+		const opted = createBootstrapToast(requireValue(hosts[0]), {
+			dismiss: { automatic: false, overlay: true },
+		})
+		const ordinary = createBootstrapToast(requireValue(hosts[1]), { dismiss: { automatic: false } })
+		try {
+			for (const name of ['show.bs.modal', 'show.bs.offcanvas']) {
+				await oracle.call(expected, 'show')
+				requireValue(oracle.root.querySelector('.modal')).dispatchEvent(
+					new Event(name, { bubbles: true }),
+				)
+				opted.show()
+				ordinary.show()
+				requireValue(root.querySelector('.modal')).dispatchEvent(new Event(name, { bubbles: true }))
+				expect(opted.visible).toBe(false)
+				expect(ordinary.visible).toBe(true)
+				const bootstrap = [
+					{
+						label: 'toast:overlay-dismiss',
+						readings: [
+							{
+								path: '$',
+								property: 'visible',
+								value: String(expected.classList.contains('show')),
+							},
+						],
+					},
+				]
+				const engine = [
+					{
+						label: 'toast:overlay-dismiss',
+						readings: [{ path: '$', property: 'visible', value: String(opted.visible) }],
+					},
+				]
+				const rows = ledger.rows.filter((row) => row.scenario === 'toast:overlay-dismiss')
+				expect(ledger.compare(bootstrap, engine, rows)).toEqual({ differences: [], unused: [] })
+				expect(ledger.compare(bootstrap, engine, []).differences).toHaveLength(1)
+			}
+			opted.destroy()
+			opted.element.classList.add('show')
+			document.dispatchEvent(new Event('show.bs.modal'))
+			expect(opted.element.classList.contains('show')).toBe(true)
+		} finally {
+			opted.destroy()
+			ordinary.destroy()
+			oracle.destroy()
+			root.remove()
 		}
-		opted.destroy()
-		opted.element.classList.add('show')
-		document.dispatchEvent(new Event('show.bs.modal'))
-		expect(opted.element.classList.contains('show')).toBe(true)
-	} finally {
-		opted.destroy()
-		ordinary.destroy()
-		oracle.destroy()
-		root.remove()
-	}
-})
-it('consumes every selected departure', () => {
-	expect(ledger.unused).toEqual([])
-	expect(ledger.unproven).toEqual([])
+	})
+	it('consumes every selected departure', () => {
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([])
+	})
 })

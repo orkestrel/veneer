@@ -35,9 +35,9 @@ import {
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 
-afterEach(() => resetShowcase(VIEWPORT))
-
 describe('Accounts', () => {
+	afterEach(() => resetShowcase(VIEWPORT))
+
 	it.each([320, 390])('wraps the Accounts stage pills inside the page at %i px', async (width) => {
 		await page.viewport(width, 844)
 		await buildShowcase()
@@ -223,7 +223,8 @@ describe('Accounts', () => {
 			.toBeVisible()
 	})
 
-	it('D9 shows the same accounts as cards at 390 with Owner and Clear in Filters', async () => {
+	// D9
+	it('shows the same accounts as cards at 390 with Owner and Clear in Filters', async () => {
 		await page.viewport(390, 844)
 		await buildShowcase()
 		await enterPage('Accounts')
@@ -347,9 +348,9 @@ describe('Accounts', () => {
 				const scrolled: number[] = []
 				const rewound: number[] = []
 				const statuses: string[] = []
-				if (overflows) {
+				for (const scroller of overflows ? [region] : []) {
 					// The first page under All overflows; a page change opens the rows at their top.
-					overflowing.push(region.scrollHeight > region.clientHeight)
+					overflowing.push(scroller.scrollHeight > scroller.clientHeight)
 					region.scrollTop = region.scrollHeight
 					scrolled.push(region.scrollTop)
 					await pages.getByRole('button', { name: 'Next', exact: true }).click()

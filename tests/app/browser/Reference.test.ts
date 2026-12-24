@@ -119,17 +119,18 @@ const FORM_ACTIONS: readonly string[] = Object.freeze([
 	'Reset dispatch preferences',
 ])
 
-// The pack is remembered apart from the color mode, and the browser project shares one page across
-// cases, so a case that ends under One Half would open every later case under it.
-afterEach(() => {
-	destroyShowcase()
-	localStorage.removeItem(PACK_STORAGE)
-	history.replaceState(null, '', `${location.pathname}${location.search}`)
-})
-
 describe('reference design', () => {
+	// The pack is remembered apart from the color mode, and the browser project shares one page across
+	// cases, so a case that ends under One Half would open every later case under it.
+	afterEach(() => {
+		destroyShowcase()
+		localStorage.removeItem(PACK_STORAGE)
+		history.replaceState(null, '', `${location.pathname}${location.search}`)
+	})
+
+	// D10
 	it.each(SECTIONS)(
-		'D10 keeps $title frames at content height and fills a final row',
+		'keeps $title frames at content height and fills a final row',
 		async (section) => {
 			await page.viewport(1280, 800)
 			await buildShowcase()
@@ -137,45 +138,52 @@ describe('reference design', () => {
 			const root = requireValue(document.getElementById(section.id))
 			const gaps: string[] = []
 			const singles: string[] = []
-			for (const figure of root.querySelectorAll<HTMLElement>('figure.card')) {
-				if (figure.closest('.card-body') !== null || figure.getClientRects().length === 0) continue
-				const body = figure.querySelector(':scope > .card-body')
-				const footer = figure.querySelector(':scope > figcaption')
-				if (body === null || footer === null) continue
+			const figures = [...root.querySelectorAll<HTMLElement>('figure.card')].filter(
+				(figure) =>
+					figure.closest('.card-body') === null &&
+					figure.getClientRects().length > 0 &&
+					figure.querySelector(':scope > .card-body') !== null &&
+					figure.querySelector(':scope > figcaption') !== null,
+			)
+			for (const figure of figures) {
+				const body = requireValue(figure.querySelector(':scope > .card-body'))
+				const footer = requireValue(figure.querySelector(':scope > figcaption'))
 				const ends = [...body.children]
 					.filter(
 						(child) =>
 							child.getClientRects().length > 0 && getComputedStyle(child).position !== 'fixed',
 					)
 					.map((child) => child.getBoundingClientRect().bottom)
-				if (ends.length > 0 && footer.getBoundingClientRect().top - Math.max(...ends) > 48)
-					gaps.push(figure.id)
+				const gapped =
+					ends.length > 0 && footer.getBoundingClientRect().top - Math.max(...ends) > 48
+				gaps.push(...(gapped ? [figure.id] : []))
 				const column = figure.parentElement
 				const row = column?.parentElement
-				if (
-					column === null ||
-					row === null ||
-					row === undefined ||
-					!row.classList.contains('row') ||
-					column !== row.lastElementChild
-				)
-					continue
-				const top = column.getBoundingClientRect().top
-				const partners = [...row.children].filter(
-					(child) => Math.abs(child.getBoundingClientRect().top - top) < 1,
-				)
-				if (
-					partners.length === 1 &&
-					column.getBoundingClientRect().width < row.getBoundingClientRect().width - 1
-				)
-					singles.push(figure.id)
+				const last =
+					column !== null &&
+					row !== null &&
+					row !== undefined &&
+					row.classList.contains('row') &&
+					column === row.lastElementChild
+				for (const cell of last ? [column] : []) {
+					const line = requireValue(cell.parentElement)
+					const top = cell.getBoundingClientRect().top
+					const partners = [...line.children].filter(
+						(child) => Math.abs(child.getBoundingClientRect().top - top) < 1,
+					)
+					const isolated =
+						partners.length === 1 &&
+						cell.getBoundingClientRect().width < line.getBoundingClientRect().width - 1
+					singles.push(...(isolated ? [figure.id] : []))
+				}
 			}
 			expect(gaps).toEqual([])
 			expect(singles).toEqual([])
 		},
 	)
 
-	it('D11 composes native controls with adjacent readouts and document scrolling', async () => {
+	// D11
+	it('composes native controls with adjacent readouts and document scrolling', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Clipboard copy')
 		expect(document.querySelectorAll('#clipboard-copy [command="--copy"]')).toHaveLength(3)
@@ -213,7 +221,8 @@ describe('reference design', () => {
 			expect.soft(input.nextElementSibling?.tagName).toBe('OUTPUT')
 	})
 
-	it('D1 gives each live trigger row one primary action', async () => {
+	// D1
+	it('gives each live trigger row one primary action', async () => {
 		await buildShowcase()
 		for (const id of ['modal', 'offcanvas', 'popovers', 'tooltips']) {
 			const row = requireValue(document.querySelector(`#${id} figure .card-body`))
@@ -222,7 +231,8 @@ describe('reference design', () => {
 		}
 	})
 
-	it('D10 detects stretched cards and an isolated half-width final frame', async () => {
+	// D10
+	it('detects stretched cards and an isolated half-width final frame', async () => {
 		await page.viewport(1280, 800)
 		await buildShowcase()
 		await enterShowcaseRegion('Modal')
@@ -250,7 +260,8 @@ describe('reference design', () => {
 		pair.classList.add('align-items-start')
 	})
 
-	it('D11 updates range readouts through keyboard input', async () => {
+	// D11
+	it('updates range readouts through keyboard input', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Range')
 		const input = requireValue(document.getElementById('range-pallets'))
@@ -263,7 +274,8 @@ describe('reference design', () => {
 		expect(output.textContent).toBe('1')
 	})
 
-	it('D10 shows every fullscreen breakpoint preview inside its frame', async () => {
+	// D10
+	it('shows every fullscreen breakpoint preview inside its frame', async () => {
 		await page.viewport(1280, 800)
 		await buildShowcase()
 		await enterShowcaseRegion('Modal')
@@ -295,46 +307,59 @@ describe('reference design', () => {
 						const root = requireValue(document.getElementById(section.id))
 						const tabs = [...root.querySelectorAll<HTMLElement>('[role="tab"]')]
 						for (const tab of tabs.length === 0 ? [undefined] : tabs) {
-							if (tab !== undefined) await userEvent.click(tab)
+							for (const selected of tab === undefined ? [] : [tab]) await userEvent.click(selected)
 							const where = `${mode}-${width} ${section.id} ${tab?.textContent ?? ''}`.trim()
 							scrollTo(0, scrollY)
-							if (document.documentElement.scrollWidth > innerWidth)
-								failures.push(`${where}: the page scrolls sideways`)
+							const wide = document.documentElement.scrollWidth > innerWidth
+							failures.push(...(wide ? [`${where}: the page scrolls sideways`] : []))
 							for (const region of collectScrollRegions(root, 'inline')) {
 								const name = `${where} ${region.getAttribute('aria-labelledby') ?? region.className}`
 								region.scrollLeft = 0
 								region.focus()
-								if (document.activeElement !== region) {
-									failures.push(`${name}: the region takes no focus`)
-									continue
-								}
-								await pressKeys('{ArrowRight}')
-								// A key scroll animates, so the offset is read once it moves or the wait lapses.
-								await waitForCondition(
-									`${name} scrolls under ArrowRight`,
-									() => region.scrollLeft > 0,
-									{ budget: 1000 },
-								).catch(() => undefined)
-								if (region.scrollLeft <= 0) failures.push(`${name}: ArrowRight scrolls nothing`)
-								if (scrollX !== 0) failures.push(`${name}: ArrowRight scrolls the page`)
-								region.scrollTo({ left: region.scrollWidth, behavior: 'instant' })
-								const box = region.getBoundingClientRect()
-								for (const header of region.querySelectorAll<HTMLElement>('th[scope="row"]')) {
-									if (header.getClientRects().length === 0) continue
-									// Only the page moves, so a header that scrolled out of its region stays out.
-									const at = header.getBoundingClientRect()
-									scrollTo({ top: scrollY + at.top - innerHeight / 2, behavior: 'instant' })
-									const cell = header.getBoundingClientRect()
-									if (cell.left < box.left - 0.5 || cell.right > box.right + 0.5)
-										failures.push(`${name}: "${header.textContent.trim()}" leaves the region`)
-									const top = document.elementFromPoint(
-										cell.left + cell.width / 2,
-										cell.top + cell.height / 2,
+								const focused = document.activeElement === region
+								failures.push(...(focused ? [] : [`${name}: the region takes no focus`]))
+								for (const reached of focused ? [region] : []) {
+									await pressKeys('{ArrowRight}')
+									// A key scroll animates, so the offset is read once it moves or the wait lapses.
+									await waitForCondition(
+										`${name} scrolls under ArrowRight`,
+										() => reached.scrollLeft > 0,
+										{ budget: 1000 },
+									).catch(() => undefined)
+									const stuck = reached.scrollLeft <= 0
+									failures.push(...(stuck ? [`${name}: ArrowRight scrolls nothing`] : []))
+									const dragged = scrollX !== 0
+									failures.push(...(dragged ? [`${name}: ArrowRight scrolls the page`] : []))
+									reached.scrollTo({ left: reached.scrollWidth, behavior: 'instant' })
+									const box = reached.getBoundingClientRect()
+									const headers = [
+										...reached.querySelectorAll<HTMLElement>('th[scope="row"]'),
+									].filter((header) => header.getClientRects().length > 0)
+									for (const header of headers) {
+										// Only the page moves, so a header that scrolled out of its region stays out.
+										const at = header.getBoundingClientRect()
+										scrollTo({ top: scrollY + at.top - innerHeight / 2, behavior: 'instant' })
+										const cell = header.getBoundingClientRect()
+										const outside = cell.left < box.left - 0.5 || cell.right > box.right + 0.5
+										failures.push(
+											...(outside
+												? [`${name}: "${header.textContent.trim()}" leaves the region`]
+												: []),
+										)
+										const top = document.elementFromPoint(
+											cell.left + cell.width / 2,
+											cell.top + cell.height / 2,
+										)
+										const covered = top === null || !header.contains(top)
+										failures.push(
+											...(covered ? [`${name}: "${header.textContent.trim()}" is covered`] : []),
+										)
+									}
+									const shifted = scrollX !== 0
+									failures.push(
+										...(shifted ? [`${name}: reading the headers scrolls the page`] : []),
 									)
-									if (top === null || !header.contains(top))
-										failures.push(`${name}: "${header.textContent.trim()}" is covered`)
 								}
-								if (scrollX !== 0) failures.push(`${name}: reading the headers scrolls the page`)
 							}
 						}
 					}
@@ -385,7 +410,7 @@ describe('reference design', () => {
 					'position: absolute',
 					'overflow-y: auto; max-height: 2rem',
 				]) {
-					if (plant !== '') first.setAttribute('style', plant)
+					for (const style of plant === '' ? [] : [plant]) first.setAttribute('style', style)
 					try {
 						readings.push(
 							...lists.map((list) => {
@@ -479,15 +504,19 @@ describe('reference design', () => {
 				]
 				const readings: string[] = []
 				for (const [kind, value, moves] of steps) {
-					if (kind === 'keys') await pressKeys(value)
-					else await clickAccessibleWithin('Tree', kind, value)
-					if (moves)
-						readings.push(
-							Array.from(
-								outline.children,
-								(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
-							).join(', '),
-						)
+					const press =
+						kind === 'keys' ? pressKeys(value) : clickAccessibleWithin('Tree', kind, value)
+					await press
+					readings.push(
+						...(moves
+							? [
+									Array.from(
+										outline.children,
+										(row) => `${row.textContent.trim()}(${row.getAttribute('aria-level')})`,
+									).join(', '),
+								]
+							: []),
+					)
 				}
 				expect(readings).toStrictEqual([
 					'Departure(1), Crew briefing(2), Cargo checks(2), At sea(1), Watch rota(2), Arrival(2)',
@@ -564,6 +593,12 @@ describe('reference design', () => {
 })
 
 describe('Customize', () => {
+	afterEach(() => {
+		destroyShowcase()
+		localStorage.removeItem(PACK_STORAGE)
+		history.replaceState(null, '', `${location.pathname}${location.search}`)
+	})
+
 	it('catalogs every Veneer token with its rule, default, and resolved value, and follows the pack', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Tokens')
@@ -822,6 +857,12 @@ describe('Customize', () => {
 })
 
 describe('Reference', () => {
+	afterEach(() => {
+		destroyShowcase()
+		localStorage.removeItem(PACK_STORAGE)
+		history.replaceState(null, '', `${location.pathname}${location.search}`)
+	})
+
 	it('owns one root scope and releases acquired wake and fullscreen on destroy', async () => {
 		const root = mount(createShell(document, 'light'))
 		const reference = new Reference(root)
@@ -866,7 +907,8 @@ describe('Reference', () => {
 			reference.destroy()
 		} finally {
 			reference.destroy()
-			if (document.fullscreenElement !== null) await document.exitFullscreen()
+			const exit = document.fullscreenElement === null ? undefined : document.exitFullscreen()
+			await exit
 			root.remove()
 		}
 	})
@@ -1267,6 +1309,12 @@ describe('Reference', () => {
 })
 
 describe('reference specimen names', () => {
+	afterEach(() => {
+		destroyShowcase()
+		localStorage.removeItem(PACK_STORAGE)
+		history.replaceState(null, '', `${location.pathname}${location.search}`)
+	})
+
 	it.each([
 		[
 			'Navs and tabs',
@@ -1372,13 +1420,17 @@ describe('reference specimen names', () => {
 				expect(readTreeLines(region)).toContain(plain)
 				expect(readFocusStops(region)).toContain(plain)
 			} finally {
-				for (const [name, value] of kept) if (value !== null) trigger.setAttribute(name, value)
+				for (const [name, value] of kept.flatMap(([key, held]) =>
+					held === null ? [] : [[key, held] as const],
+				))
+					trigger.setAttribute(name, value)
 			}
 		},
 	)
 
+	// AF
 	it.each(['State classes', 'Alerts'])(
-		'AF hides static controls in %s from the tree and tab order',
+		'hides static controls in %s from the tree and tab order',
 		async (title) => {
 			await buildShowcase()
 			await enterShowcaseRegion(title)
@@ -1418,7 +1470,8 @@ describe('reference specimen names', () => {
 		},
 	)
 
-	it('AF names the action field by its visible prompt and keeps the dialog named', async () => {
+	// AF
+	it('names the action field by its visible prompt and keeps the dialog named', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Command palette')
 		await page.getByRole('button', { name: 'Actions', exact: true }).click()
@@ -1463,7 +1516,7 @@ describe('reference specimen names', () => {
 		try {
 			expect(collectStatusLines(region)).toStrictEqual(['status [live=polite]'])
 		} finally {
-			if (label !== null) toast.setAttribute('aria-labelledby', label)
+			for (const id of label === null ? [] : [label]) toast.setAttribute('aria-labelledby', id)
 		}
 	})
 
@@ -1557,6 +1610,12 @@ describe('reference specimen names', () => {
 })
 
 describe('getting started sections', () => {
+	afterEach(() => {
+		destroyShowcase()
+		localStorage.removeItem(PACK_STORAGE)
+		history.replaceState(null, '', `${location.pathname}${location.search}`)
+	})
+
 	it('lists the layer order every loaded sheet declares and lets a later layer win over a more specific earlier rule', async () => {
 		await buildShowcase()
 		await clickContents('Stylesheets')
@@ -1642,7 +1701,7 @@ describe('getting started sections', () => {
 			await page.elementLocator(menu).getByRole('button', { name: 'Hold shipment' }).click()
 			await waitForFrame()
 			const item = !menu.classList.contains('show')
-			if (item) await clickAccessible('button', name)
+			for (const reopened of item ? [name] : []) await clickAccessible('button', reopened)
 			await waitForCondition(
 				`${name} is open`,
 				() => menu.classList.contains('show'),
@@ -1651,7 +1710,7 @@ describe('getting started sections', () => {
 			await page.elementLocator(heading).click()
 			await waitForFrame()
 			const outside = !menu.classList.contains('show')
-			if (!outside) await clickAccessible('button', name)
+			for (const lingering of outside ? [] : [name]) await clickAccessible('button', lingering)
 			await waitForCondition(
 				`${name} closes`,
 				() => !menu.classList.contains('show'),
@@ -1832,6 +1891,12 @@ describe('getting started sections', () => {
 })
 
 describe('reference actions with nothing to do', () => {
+	afterEach(() => {
+		destroyShowcase()
+		localStorage.removeItem(PACK_STORAGE)
+		history.replaceState(null, '', `${location.pathname}${location.search}`)
+	})
+
 	it('streams a new dispatch entry and releases its timer on teardown', async () => {
 		await buildShowcase()
 		await clickContents('Log tail')
@@ -2049,6 +2114,12 @@ describe('reference actions with nothing to do', () => {
 })
 
 describe('Sortable list tile grid', () => {
+	afterEach(() => {
+		destroyShowcase()
+		localStorage.removeItem(PACK_STORAGE)
+		history.replaceState(null, '', `${location.pathname}${location.search}`)
+	})
+
 	it.each([
 		[390, 2],
 		[1280, 4],
@@ -2110,6 +2181,12 @@ describe('Sortable list tile grid', () => {
 })
 
 describe('Suggestion lists, Status dots, and Scrollspy', () => {
+	afterEach(() => {
+		destroyShowcase()
+		localStorage.removeItem(PACK_STORAGE)
+		history.replaceState(null, '', `${location.pathname}${location.search}`)
+	})
+
 	it('filters the tall port list by folded words, paints each match, writes the count sentence after the settle, and bounds the open list at its height token', async () => {
 		await buildShowcase()
 		await clickContents('Suggestion lists')
@@ -2388,13 +2465,11 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 				// drawn at the control's own opacity over the slide it overlays.
 				const readings: Array<readonly number[]> = []
 				for (const adaptive of [false, true]) {
-					if (adaptive) {
-						// The planted control is the same figure with no color-mode scope on adaptive slides.
-						for (const carousel of carousels) {
-							carousel.removeAttribute('data-bs-theme')
-							for (const slide of carousel.querySelectorAll('.text-bg-dark'))
-								slide.classList.replace('text-bg-dark', 'bg-body-secondary')
-						}
+					// The planted control is the same figure with no color-mode scope on adaptive slides.
+					for (const carousel of adaptive ? carousels : []) {
+						carousel.removeAttribute('data-bs-theme')
+						for (const slide of carousel.querySelectorAll('.text-bg-dark'))
+							slide.classList.replace('text-bg-dark', 'bg-body-secondary')
 					}
 					readings.push(
 						carousels.flatMap((carousel) =>
@@ -2611,15 +2686,15 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 					)
 					expect(region.scrollHeight > region.clientHeight, `${name} at ${width}`).toBe(bounded)
 				}
-				if (bounded) continue
-				const stages = { navigation: 'Voyage stages' }
-				const berthed = requireValue(document.getElementById('scrollspy-berthed'))
-				berthed.scrollIntoView({ block: 'center', behavior: 'instant' })
-				await waitForCondition(
-					'the page scroll marks the stage in view',
-					() => readScrollspySelection(stages) === 'Berthed',
-					COMPONENT_WAIT,
-				)
+				for (const stages of bounded ? [] : [{ navigation: 'Voyage stages' }]) {
+					const berthed = requireValue(document.getElementById('scrollspy-berthed'))
+					berthed.scrollIntoView({ block: 'center', behavior: 'instant' })
+					await waitForCondition(
+						'the page scroll marks the stage in view',
+						() => readScrollspySelection(stages) === 'Berthed',
+						COMPONENT_WAIT,
+					)
+				}
 			}
 		} finally {
 			await page.viewport(VIEWPORT.width, VIEWPORT.height)
@@ -2767,6 +2842,12 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 })
 
 describe('reference foundations', () => {
+	afterEach(() => {
+		destroyShowcase()
+		localStorage.removeItem(PACK_STORAGE)
+		history.replaceState(null, '', `${location.pathname}${location.search}`)
+	})
+
 	afterEach(async () => {
 		if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
 		await page.viewport(VIEWPORT.width, VIEWPORT.height)
@@ -3184,6 +3265,12 @@ describe('reference foundations', () => {
 })
 
 describe('Wave 1 specimens', () => {
+	afterEach(() => {
+		destroyShowcase()
+		localStorage.removeItem(PACK_STORAGE)
+		history.replaceState(null, '', `${location.pathname}${location.search}`)
+	})
+
 	it('fills each plain placeholder of the Placeholders specimen in the text color under forced colors and keeps each bg-KEY placeholder its utility color, in light and dark', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Placeholders')

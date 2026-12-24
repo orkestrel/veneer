@@ -204,9 +204,9 @@ describe('backdrop', () => {
 			absent.destroy()
 		}
 	})
-})
 
-it('consumes every selected departure', () => {
-	expect(ledger.unused).toEqual([])
-	expect(ledger.unproven).toEqual([])
+	it('consumes every selected departure', () => {
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([])
+	})
 })

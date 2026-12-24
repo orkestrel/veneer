@@ -87,7 +87,7 @@ describe('Preferences', () => {
 		}
 	})
 
-	it('does not complete behind a real lock and aborts without writing', async () => {
+	it('stays pending behind a real lock and aborts without writing', async () => {
 		const name = `preferences-${crypto.randomUUID()}`
 		const preferences = new Preferences(name)
 		await preferences.read()
@@ -148,7 +148,7 @@ describe('Preferences', () => {
 		}
 	})
 
-	it('teardown aborts queued saves and permanently refuses further work', async () => {
+	it('aborts queued saves and permanently refuses further work on teardown', async () => {
 		const name = `preferences-${crypto.randomUUID()}`
 		const preferences = new Preferences(name)
 		await preferences.read()

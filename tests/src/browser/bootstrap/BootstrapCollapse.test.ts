@@ -29,29 +29,31 @@ import { describe, expect, it } from 'vitest'
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
-it('exposes the collapse hold used by parent cleanup', async () => {
-	const fixture = buildCollapse()
-	document.body.append(fixture.element)
-	const host = requireValue(fixture.element.querySelector<HTMLElement>('.collapse'))
-	const collapse = createBootstrapCollapse(host, { toggle: false })
-	try {
-		const hold = requireValue(collapse.hold)
-		hold.attributes.acquire(host, 'data-export-proof')
-		host.setAttribute('data-export-proof', 'held')
-		collapse.show()
-		await waitForCondition('exported hold panel opens', () => collapse.phase === 'shown')
-		expect(host.classList.contains('show')).toBe(true)
-		collapse.destroy()
-		expect(collapse.hold).toBe(hold)
-		expect(host.className).toBe('collapse')
-		expect(host.hasAttribute('data-export-proof')).toBe(false)
-	} finally {
-		collapse.destroy()
-		fixture.element.remove()
-	}
-})
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapCollapse')
 
 describe('Collapse oracle', () => {
+	it('exposes the collapse hold used by parent cleanup', async () => {
+		const fixture = buildCollapse()
+		document.body.append(fixture.element)
+		const host = requireValue(fixture.element.querySelector<HTMLElement>('.collapse'))
+		const collapse = createBootstrapCollapse(host, { toggle: false })
+		try {
+			const hold = requireValue(collapse.hold)
+			hold.attributes.acquire(host, 'data-export-proof')
+			host.setAttribute('data-export-proof', 'held')
+			collapse.show()
+			await waitForCondition('exported hold panel opens', () => collapse.phase === 'shown')
+			expect(host.classList.contains('show')).toBe(true)
+			collapse.destroy()
+			expect(collapse.hold).toBe(hold)
+			expect(host.className).toBe('collapse')
+			expect(host.hasAttribute('data-export-proof')).toBe(false)
+		} finally {
+			collapse.destroy()
+			fixture.element.remove()
+		}
+	})
+
 	it.each(COLLAPSE_ORACLE_SCENARIOS)(
 		'matches $name through the collapse data API',
 		async (scenario) => {
@@ -603,12 +605,11 @@ describe('Collapse oracle', () => {
 			const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 			try {
-				if (veto)
-					for (const root of [expectedRoot, fixture.element])
-						requireValue(root.querySelector('#first')).addEventListener(
-							'hide.bs.collapse',
-							(event) => event.preventDefault(),
-						)
+				const vetoed = veto ? [expectedRoot, fixture.element] : []
+				for (const root of vetoed)
+					requireValue(root.querySelector('#first')).addEventListener('hide.bs.collapse', (event) =>
+						event.preventDefault(),
+					)
 				const expected = await runSteps({ ...oracle, root: expectedRoot }, [
 					{ action: 'click', selector: '[data-bs-target="#second"]', until: 'shown.bs.collapse' },
 				])
@@ -630,8 +631,10 @@ describe('Collapse oracle', () => {
 		'matches a prevented show through the data API with default toggle %s',
 		async (defaultToggle) => {
 			const fixture = buildCollapse()
-			if (defaultToggle)
-				requireValue(fixture.element.querySelector('#panel')).removeAttribute('data-bs-toggle')
+			requireValue(fixture.element.querySelector('#panel')).toggleAttribute(
+				'data-bs-toggle',
+				!defaultToggle,
+			)
 			const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.element.outerHTML })
 			document.body.append(fixture.element)
 			const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
@@ -918,10 +921,9 @@ describe('Collapse oracle', () => {
 			root.remove()
 		}
 	})
-})
 
-const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapCollapse')
-it('consumes every selected departure', () => {
-	expect(ledger.unused).toEqual([])
-	expect(ledger.unproven).toEqual([])
+	it('consumes every selected departure', () => {
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([])
+	})
 })

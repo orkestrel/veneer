@@ -28,71 +28,76 @@ import {
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
-it.each([false, true])(
-	'exposes carousel holds and optional gestures with touch=%s',
-	async (touch) => {
-		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
-		const fixture = buildCarousel(false)
-		document.body.append(fixture.element)
-		const carousel = createBootstrapCarousel(fixture.host, { touch })
-		try {
-			const hold = requireValue(carousel.hold)
-			const swipe = carousel.swipe
-			hold.attributes.acquire(fixture.host, 'data-export-proof')
-			fixture.host.setAttribute('data-export-proof', 'held')
-			expect(swipe?.element).toBe(touch ? fixture.host : undefined)
-			fixture.host.dispatchEvent(
-				createPointerEvent('pointerdown', { pointerType: 'touch', clientX: 100 }),
-			)
-			fixture.host.dispatchEvent(
-				createPointerEvent('pointerup', { pointerType: 'touch', clientX: 10 }),
-			)
-			expect(carousel.index).toBe(touch ? 1 : 0)
-			if (!touch) carousel.next()
-			expect(carousel.index).toBe(1)
-			carousel.destroy()
-			expect(carousel.hold).toBe(hold)
-			expect(carousel.swipe).toBe(swipe)
-			expect(swipe?.destroyed).toBe(touch ? true : undefined)
-			expect(fixture.host.hasAttribute('data-export-proof')).toBe(false)
-			expect(fixture.host.classList.contains('pointer-event')).toBe(false)
-			expect(carousel.index).toBe(0)
-			fixture.host.dispatchEvent(
-				createPointerEvent('pointerup', { pointerType: 'touch', clientX: 10 }),
-			)
-			expect(carousel.index).toBe(0)
-		} finally {
-			carousel.destroy()
-			fixture.element.remove()
-			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
-		}
-	},
-)
-
-it('exposes a carousel hold without allocating unsupported gestures', async () => {
-	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
-	const fixture = buildCarousel(false)
-	const carousel = createBootstrapCarousel(fixture.host)
-	try {
-		expect(navigator.maxTouchPoints).toBe(0)
-		expect('ontouchstart' in document.documentElement).toBe(false)
-		const hold = requireValue(carousel.hold)
-		expect(carousel.swipe).toBeUndefined()
-		carousel.next()
-		expect(carousel.index).toBe(1)
-		hold.release()
-		expect(carousel.index).toBe(0)
-		carousel.destroy()
-		expect(carousel.hold).toBe(hold)
-		expect(carousel.swipe).toBeUndefined()
-	} finally {
-		carousel.destroy()
-		fixture.element.remove()
-	}
-})
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapCarousel')
 
 describe('Carousel oracle', () => {
 	beforeEach(releasePointer)
+
+	it.each([
+		{ touch: false, methods: ['next'] as const },
+		{ touch: true, methods: [] },
+	])(
+		'exposes carousel holds and optional gestures with touch=$touch',
+		async ({ touch, methods }) => {
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+			const fixture = buildCarousel(false)
+			document.body.append(fixture.element)
+			const carousel = createBootstrapCarousel(fixture.host, { touch })
+			try {
+				const hold = requireValue(carousel.hold)
+				const swipe = carousel.swipe
+				hold.attributes.acquire(fixture.host, 'data-export-proof')
+				fixture.host.setAttribute('data-export-proof', 'held')
+				expect(swipe?.element).toBe(touch ? fixture.host : undefined)
+				fixture.host.dispatchEvent(
+					createPointerEvent('pointerdown', { pointerType: 'touch', clientX: 100 }),
+				)
+				fixture.host.dispatchEvent(
+					createPointerEvent('pointerup', { pointerType: 'touch', clientX: 10 }),
+				)
+				expect(carousel.index).toBe(touch ? 1 : 0)
+				for (const method of methods) carousel[method]()
+				expect(carousel.index).toBe(1)
+				carousel.destroy()
+				expect(carousel.hold).toBe(hold)
+				expect(carousel.swipe).toBe(swipe)
+				expect(swipe?.destroyed).toBe(touch ? true : undefined)
+				expect(fixture.host.hasAttribute('data-export-proof')).toBe(false)
+				expect(fixture.host.classList.contains('pointer-event')).toBe(false)
+				expect(carousel.index).toBe(0)
+				fixture.host.dispatchEvent(
+					createPointerEvent('pointerup', { pointerType: 'touch', clientX: 10 }),
+				)
+				expect(carousel.index).toBe(0)
+			} finally {
+				carousel.destroy()
+				fixture.element.remove()
+				await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+			}
+		},
+	)
+
+	it('exposes a carousel hold without allocating unsupported gestures', async () => {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		const fixture = buildCarousel(false)
+		const carousel = createBootstrapCarousel(fixture.host)
+		try {
+			expect(navigator.maxTouchPoints).toBe(0)
+			expect('ontouchstart' in document.documentElement).toBe(false)
+			const hold = requireValue(carousel.hold)
+			expect(carousel.swipe).toBeUndefined()
+			carousel.next()
+			expect(carousel.index).toBe(1)
+			hold.release()
+			expect(carousel.index).toBe(0)
+			carousel.destroy()
+			expect(carousel.hold).toBe(hold)
+			expect(carousel.swipe).toBeUndefined()
+		} finally {
+			carousel.destroy()
+			fixture.element.remove()
+		}
+	})
 
 	it('restores counted carousel tokens while preserving author changes', () => {
 		const fixture = buildCarousel(false)
@@ -607,64 +612,57 @@ describe('Carousel oracle', () => {
 		expect(result.events).toHaveLength(scenario === 'gate' ? 0 : 1)
 	})
 	it.each([
-		'queue',
-		'hover',
-		'hover disabled',
-		'interaction',
-		'interval',
-		'interval false',
-		'hidden',
-		'hidden ancestor',
-		'double start',
-		'keep cycling',
-		'incoming interval',
-		'swipe short',
-		'swipe left',
-		'swipe right',
-		'swipe pending',
-		'swipe cycling',
-		'swipe rtl',
-		'touch off',
-		'touch hold',
-	])('matches controlled motion and bounded absence windows for %s', async (scenario) => {
-		const touch = scenario.startsWith('swipe') || scenario.startsWith('touch')
-		if (touch)
-			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		{ name: 'queue' },
+		{ name: 'hover' },
+		{ name: 'hover disabled', pause: 'false' },
+		{ name: 'interaction' },
+		{ name: 'interval', interval: '1000', slides: [{ index: 0, interval: '20' }] },
+		{ name: 'interval false', interval: 'false' },
+		{
+			name: 'hidden',
+			before: [
+				"for (const frame of document.querySelectorAll('iframe')) { const root = frame.contentDocument; if (!root) continue; for (const target of [root, ...Array.from(root.querySelectorAll('iframe'), child => child.contentDocument)]) if (target) Object.defineProperty(target, 'hidden', { configurable: true, value: true }); }",
+			],
+			after: [
+				"for (const frame of document.querySelectorAll('iframe')) if (frame.contentDocument) delete frame.contentDocument.hidden",
+			],
+		},
+		{ name: 'hidden ancestor', display: 'none' },
+		{ name: 'double start' },
+		{ name: 'keep cycling', interval: '80' },
+		{
+			name: 'incoming interval',
+			interval: '80',
+			transition: 'transform .02s linear',
+			slides: [{ index: 1, interval: '400' }],
+		},
+		{ name: 'swipe short', touch: true, pause: 'false' },
+		{ name: 'swipe left', touch: true, pause: 'false' },
+		{ name: 'swipe right', touch: true, pause: 'false' },
+		{ name: 'swipe pending', touch: true, pause: 'false' },
+		{ name: 'swipe cycling', touch: true, interval: '80', pause: 'false' },
+		{ name: 'swipe rtl', touch: true, pause: 'false', direction: 'rtl' as const },
+		{ name: 'touch off', touch: true, gesture: 'false', content: '<img alt="">' },
+		{ name: 'touch hold', touch: true },
+	])('matches controlled motion and bounded absence windows for $name', async (row) => {
+		const { name: scenario, touch = false, direction = 'ltr' } = row
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 1 })
 		const fixture = buildCarousel()
-		fixture.element.append(build('style', { text: '.carousel-item{transition:none!important}' }))
-		fixture.host.setAttribute('data-bs-interval', '30')
-		fixture.host.setAttribute('data-bs-ride', 'true')
-		if (scenario === 'hidden ancestor') fixture.element.style.display = 'none'
-		if (scenario === 'touch off') {
-			fixture.host.setAttribute('data-bs-touch', 'false')
-			requireValue(fixture.host.querySelector('.carousel-item')).append(
-				build('img', { attributes: { alt: '' } }),
-			)
-		}
-		if (['incoming interval', 'keep cycling', 'swipe cycling'].includes(scenario)) {
-			fixture.host.setAttribute('data-bs-interval', '80')
-			if (scenario === 'incoming interval') {
-				fixture.element.querySelector('style')?.remove()
-				fixture.element.append(
-					build('style', { text: '.carousel-item{transition:transform .02s linear!important}' }),
-				)
-				requireValue(fixture.host.querySelectorAll('.carousel-item')[1]).setAttribute(
-					'data-bs-interval',
-					'400',
-				)
-			}
-		}
-		if (scenario === 'hover disabled' || scenario.startsWith('swipe'))
-			fixture.host.setAttribute('data-bs-pause', 'false')
-		if (scenario === 'interval') {
-			fixture.host.setAttribute('data-bs-interval', '1000')
-			requireValue(fixture.host.querySelector('.active.carousel-item')).setAttribute(
-				'data-bs-interval',
-				'20',
-			)
-		}
-		if (scenario === 'interval false') fixture.host.setAttribute('data-bs-interval', 'false')
-		const direction = scenario === 'swipe rtl' ? 'rtl' : 'ltr'
+		fixture.element.append(
+			build('style', { text: `.carousel-item{transition:${row.transition ?? 'none'}!important}` }),
+		)
+		fixture.element.style.display = row.display ?? ''
+		for (const [name, value] of Object.entries({
+			'data-bs-interval': row.interval ?? '30',
+			'data-bs-ride': 'true',
+			...(row.pause === undefined ? {} : { 'data-bs-pause': row.pause }),
+			...(row.gesture === undefined ? {} : { 'data-bs-touch': row.gesture }),
+		}))
+			fixture.host.setAttribute(name, value)
+		const items = fixture.host.querySelectorAll('.carousel-item')
+		requireValue(items[0]).insertAdjacentHTML('beforeend', row.content ?? '')
+		for (const slide of row.slides ?? [])
+			requireValue(items[slide.index]).setAttribute('data-bs-interval', slide.interval)
 		const oracle = await createOracle({
 			plugin: 'Carousel',
 			markup: fixture.element.outerHTML,
@@ -681,12 +679,8 @@ describe('Carousel oracle', () => {
 		const holds: number[] = []
 		try {
 			oracle.call(expectedHost, 'pause')
-			if (scenario === 'hidden') {
-				await sendProtocol('Runtime.evaluate', {
-					expression:
-						"for (const frame of document.querySelectorAll('iframe')) { const root = frame.contentDocument; if (!root) continue; for (const target of [root, ...Array.from(root.querySelectorAll('iframe'), child => child.contentDocument)]) if (target) Object.defineProperty(target, 'hidden', { configurable: true, value: true }); }",
-				})
-			}
+			for (const expression of row.before ?? [])
+				await sendProtocol('Runtime.evaluate', { expression })
 			expect([document.hidden, oracle.document.hidden]).toEqual([
 				scenario === 'hidden',
 				scenario === 'hidden',
@@ -841,12 +835,9 @@ describe('Carousel oracle', () => {
 			oracle.destroy()
 			fixture.element.remove()
 			document.documentElement.dir = previousDirection
-			if (scenario === 'hidden')
-				await sendProtocol('Runtime.evaluate', {
-					expression:
-						"for (const frame of document.querySelectorAll('iframe')) if (frame.contentDocument) delete frame.contentDocument.hidden",
-				})
-			if (touch) await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+			for (const expression of row.after ?? [])
+				await sendProtocol('Runtime.evaluate', { expression })
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		}
 	})
 	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
@@ -874,14 +865,13 @@ describe('Carousel oracle', () => {
 			root.remove()
 		}
 	})
-})
 
-const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapCarousel')
-it('consumes every selected departure', () => {
-	expect(ledger.unused).toEqual([])
-	expect(ledger.unproven).toEqual([])
-})
+	it('consumes every selected departure', () => {
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([])
+	})
 
-it('routes a class-selector target to only the first host', async () => {
-	expect(await readTargetEvents('carousel')).toEqual({ bootstrap: 1, engine: 1 })
+	it('routes a class-selector target to only the first host', async () => {
+		expect(await readTargetEvents('carousel')).toEqual({ bootstrap: 1, engine: 1 })
+	})
 })

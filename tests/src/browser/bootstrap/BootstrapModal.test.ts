@@ -23,180 +23,192 @@ import {
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
-it.each([false, true])('exposes parent-owned modal collaborators with backdrop=%s', (enabled) => {
-	const body = new VeneerHold()
-	body.attributes.acquire(document.body, 'class')
-	body.attributes.acquire(document.body, 'style')
-	const root = render(
-		'<button>Outside</button><div class="modal" tabindex="-1"><div class="modal-dialog"><button>Inside</button></div></div>',
-	)
-	document.body.append(root)
-	const host = requireValue(root.querySelector<HTMLElement>('.modal'))
-	const outside = requireValue(root.querySelector('button'))
-	const modal = createBootstrapModal(host, { dismiss: { backdrop: enabled } })
-	try {
-		const backdrop = requireValue(modal.backdrop)
-		const trap = requireValue(modal.trap)
-		const lock = requireValue(modal.lock)
-		expect(backdrop.element).toBeUndefined()
-		expect(trap.active).toBe(false)
-		expect(lock.active).toBe(false)
-		const padding = Number.parseFloat(getComputedStyle(document.body).paddingRight)
-		const width = lock.width
-		modal.show()
-		expect(lock.active).toBe(true)
-		expect(document.body.style.overflow).toBe('hidden')
-		expect(document.body.style.paddingRight).toBe(`${padding + width}px`)
-		expect(trap.active).toBe(true)
-		outside.focus()
-		expect(host.contains(document.activeElement)).toBe(true)
-		expect(backdrop.element?.classList.contains('modal-backdrop')).toBe(enabled ? true : undefined)
-		expect(backdrop.element).toBe(document.querySelector('.modal-backdrop') ?? undefined)
-		modal.destroy()
-		expect(modal.backdrop).toBe(backdrop)
-		expect(modal.trap).toBe(trap)
-		expect(modal.lock).toBe(lock)
-		expect(backdrop.destroyed).toBe(true)
-		expect(backdrop.element?.isConnected ?? false).toBe(false)
-		expect(trap.destroyed).toBe(true)
-		expect(lock.destroyed).toBe(true)
-		expect(lock.active).toBe(false)
-		outside.focus()
-		expect(document.activeElement).toBe(outside)
-	} finally {
-		modal.destroy()
-		root.remove()
-		body.release()
-	}
-})
-
-describe('Modal authored focus', () => {
-	it('records opted-in focus and authored dialog departures', async () => {
-		const hold = new VeneerHold()
-		hold.attributes.acquire(document.body, 'class')
-		hold.attributes.acquire(document.body, 'style')
-		const root = render(
-			'<button id="opener">Open</button><div id="overlay" class="modal" role="alertdialog" tabindex="-1"><div class="modal-dialog"><button id="safe" autofocus>Keep</button></div></div>',
-		)
-		const oracle = await createOracle({ plugin: 'Modal', markup: root.innerHTML })
-		document.body.append(root)
-		const host = requireValue(root.querySelector<HTMLElement>('#overlay'))
-		const component = createBootstrapModal(host, { returnFocus: true })
-		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
-		try {
-			for (const container of [oracle.root, root]) {
-				const surface = requireValue(container.querySelector<HTMLElement>('#overlay'))
-				const opener = requireValue(container.querySelector<HTMLElement>('#opener'))
-				const shown = createRecorder<readonly [Event]>()
-				const hidden = createRecorder<readonly [Event]>()
-				surface.addEventListener('shown.bs.modal', shown.handler)
-				surface.addEventListener('hidden.bs.modal', hidden.handler)
-				opener.focus()
-				if (container === root) component.show(opener)
-				else oracle.call(surface, 'show', [opener])
-				await waitForCondition('shown', () => shown.count === 1)
-				const role = surface.getAttribute('role')
-				const focus = surface.ownerDocument.activeElement?.id
-				if (container === root) component.hide()
-				else oracle.call(surface, 'hide')
-				await waitForCondition('hidden', () => hidden.count === 1)
-				transcripts.push([
-					{
-						label: 'modal:authored-focus',
-						readings: [
-							{
-								path: '$',
-								property: 'roles',
-								value: JSON.stringify([role, surface.getAttribute('role')]),
-							},
-							{ path: '$', property: 'focus', value: focus },
-							{
-								path: '$',
-								property: 'returned',
-								value: String(surface.ownerDocument.activeElement === opener),
-							},
-						],
-					},
-				])
-			}
-			const expected = requireValue(transcripts[0])
-			const actual = requireValue(transcripts[1])
-			const rows = ledger.rows.filter((row) => row.scenario === 'modal:authored-focus')
-			expect(rows).toHaveLength(3)
-			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
-			expect(ledger.compare(expected, actual, []).differences.length).toBeGreaterThan(0)
-		} finally {
-			component.destroy()
-			oracle.destroy()
-			root.remove()
-			hold.release()
-		}
-	})
-	it('returns focus conditionally with ordered fallbacks', async () => {
-		const hold = new VeneerHold()
-		hold.attributes.acquire(document.body, 'class')
-		hold.attributes.acquire(document.body, 'style')
-		const root = render(
-			'<button id="opener">Open</button><button id="fallback">Fallback</button><button id="outside">Outside</button><div class="modal" tabindex="-1"><div class="modal-dialog"><button id="inside">Inside</button></div></div>',
-		)
-		document.body.append(root)
-		const host = requireValue(root.querySelector<HTMLElement>('.modal'))
-		const opener = requireValue(root.querySelector<HTMLButtonElement>('#opener'))
-		const fallback = requireValue(root.querySelector<HTMLButtonElement>('#fallback'))
-		const outside = requireValue(root.querySelector<HTMLButtonElement>('#outside'))
-		const inside = requireValue(root.querySelector<HTMLButtonElement>('#inside'))
-		const component = createBootstrapModal(host, { returnFocus: { fallback: [opener, fallback] } })
-		try {
-			opener.focus()
-			component.show(opener)
-			await waitForCondition('shown', () => component.phase === 'shown')
-			inside.focus()
-			opener.disabled = true
-			component.hide()
-			await waitForCondition('hidden', () => component.phase === 'hidden')
-			expect(document.activeElement).toBe(fallback)
-			opener.disabled = false
-			component.show(opener)
-			await waitForCondition('shown again', () => component.phase === 'shown')
-			component.hide()
-			outside.focus()
-			await waitForCondition('hidden again', () => component.phase === 'hidden')
-			expect(document.activeElement).toBe(outside)
-		} finally {
-			component.destroy()
-			root.remove()
-			hold.release()
-		}
-	})
-	it('preserves an authored alertdialog and selects eligible autofocus', async () => {
-		const hold = new VeneerHold()
-		hold.attributes.acquire(document.body, 'class')
-		hold.attributes.acquire(document.body, 'style')
-		const root = render(
-			'<div class="modal" role="alertdialog" tabindex="-1"><div class="modal-dialog"><button autofocus hidden>Hidden</button><button autofocus disabled>Disabled</button><button autofocus id="safe">Keep</button></div></div>',
-		)
-		document.body.append(root)
-		const host = requireValue(root.querySelector<HTMLElement>('.modal'))
-		const component = createBootstrapModal(host)
-		try {
-			component.show()
-			await waitForCondition('shown', () => component.phase === 'shown')
-			expect(host.getAttribute('role')).toBe('alertdialog')
-			expect(document.activeElement?.id).toBe('safe')
-			component.hide()
-			await waitForCondition('hidden', () => component.phase === 'hidden')
-			expect(host.getAttribute('role')).toBe('alertdialog')
-			component.destroy()
-			expect(host.getAttribute('role')).toBe('alertdialog')
-		} finally {
-			component.destroy()
-			root.remove()
-			hold.release()
-		}
-	})
-})
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapModal')
 
 describe('modal', () => {
+	it.each([false, true])('exposes parent-owned modal collaborators with backdrop=%s', (enabled) => {
+		const body = new VeneerHold()
+		body.attributes.acquire(document.body, 'class')
+		body.attributes.acquire(document.body, 'style')
+		const root = render(
+			'<button>Outside</button><div class="modal" tabindex="-1"><div class="modal-dialog"><button>Inside</button></div></div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('.modal'))
+		const outside = requireValue(root.querySelector('button'))
+		const modal = createBootstrapModal(host, { dismiss: { backdrop: enabled } })
+		try {
+			const backdrop = requireValue(modal.backdrop)
+			const trap = requireValue(modal.trap)
+			const lock = requireValue(modal.lock)
+			expect(backdrop.element).toBeUndefined()
+			expect(trap.active).toBe(false)
+			expect(lock.active).toBe(false)
+			const padding = Number.parseFloat(getComputedStyle(document.body).paddingRight)
+			const width = lock.width
+			modal.show()
+			expect(lock.active).toBe(true)
+			expect(document.body.style.overflow).toBe('hidden')
+			expect(document.body.style.paddingRight).toBe(`${padding + width}px`)
+			expect(trap.active).toBe(true)
+			outside.focus()
+			expect(host.contains(document.activeElement)).toBe(true)
+			expect(backdrop.element?.classList.contains('modal-backdrop')).toBe(
+				enabled ? true : undefined,
+			)
+			expect(backdrop.element).toBe(document.querySelector('.modal-backdrop') ?? undefined)
+			modal.destroy()
+			expect(modal.backdrop).toBe(backdrop)
+			expect(modal.trap).toBe(trap)
+			expect(modal.lock).toBe(lock)
+			expect(backdrop.destroyed).toBe(true)
+			expect(backdrop.element?.isConnected ?? false).toBe(false)
+			expect(trap.destroyed).toBe(true)
+			expect(lock.destroyed).toBe(true)
+			expect(lock.active).toBe(false)
+			outside.focus()
+			expect(document.activeElement).toBe(outside)
+		} finally {
+			modal.destroy()
+			root.remove()
+			body.release()
+		}
+	})
+
+	describe('authored focus', () => {
+		it('records opted-in focus and authored dialog departures', async () => {
+			const hold = new VeneerHold()
+			hold.attributes.acquire(document.body, 'class')
+			hold.attributes.acquire(document.body, 'style')
+			const root = render(
+				'<button id="opener">Open</button><div id="overlay" class="modal" role="alertdialog" tabindex="-1"><div class="modal-dialog"><button id="safe" autofocus>Keep</button></div></div>',
+			)
+			const oracle = await createOracle({ plugin: 'Modal', markup: root.innerHTML })
+			document.body.append(root)
+			const host = requireValue(root.querySelector<HTMLElement>('#overlay'))
+			const component = createBootstrapModal(host, { returnFocus: true })
+			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+			try {
+				for (const container of [oracle.root, root]) {
+					const surface = requireValue(container.querySelector<HTMLElement>('#overlay'))
+					const opener = requireValue(container.querySelector<HTMLElement>('#opener'))
+					const shown = createRecorder<readonly [Event]>()
+					const hidden = createRecorder<readonly [Event]>()
+					surface.addEventListener('shown.bs.modal', shown.handler)
+					surface.addEventListener('hidden.bs.modal', hidden.handler)
+					const show =
+						container === root
+							? component.show.bind(component, opener)
+							: oracle.call.bind(oracle, surface, 'show', [opener])
+					const hide =
+						container === root
+							? component.hide.bind(component)
+							: oracle.call.bind(oracle, surface, 'hide')
+					opener.focus()
+					show()
+					await waitForCondition('shown', () => shown.count === 1)
+					const role = surface.getAttribute('role')
+					const focus = surface.ownerDocument.activeElement?.id
+					hide()
+					await waitForCondition('hidden', () => hidden.count === 1)
+					transcripts.push([
+						{
+							label: 'modal:authored-focus',
+							readings: [
+								{
+									path: '$',
+									property: 'roles',
+									value: JSON.stringify([role, surface.getAttribute('role')]),
+								},
+								{ path: '$', property: 'focus', value: focus },
+								{
+									path: '$',
+									property: 'returned',
+									value: String(surface.ownerDocument.activeElement === opener),
+								},
+							],
+						},
+					])
+				}
+				const expected = requireValue(transcripts[0])
+				const actual = requireValue(transcripts[1])
+				const rows = ledger.rows.filter((row) => row.scenario === 'modal:authored-focus')
+				expect(rows).toHaveLength(3)
+				expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+				expect(ledger.compare(expected, actual, []).differences.length).toBeGreaterThan(0)
+			} finally {
+				component.destroy()
+				oracle.destroy()
+				root.remove()
+				hold.release()
+			}
+		})
+		it('returns focus conditionally with ordered fallbacks', async () => {
+			const hold = new VeneerHold()
+			hold.attributes.acquire(document.body, 'class')
+			hold.attributes.acquire(document.body, 'style')
+			const root = render(
+				'<button id="opener">Open</button><button id="fallback">Fallback</button><button id="outside">Outside</button><div class="modal" tabindex="-1"><div class="modal-dialog"><button id="inside">Inside</button></div></div>',
+			)
+			document.body.append(root)
+			const host = requireValue(root.querySelector<HTMLElement>('.modal'))
+			const opener = requireValue(root.querySelector<HTMLButtonElement>('#opener'))
+			const fallback = requireValue(root.querySelector<HTMLButtonElement>('#fallback'))
+			const outside = requireValue(root.querySelector<HTMLButtonElement>('#outside'))
+			const inside = requireValue(root.querySelector<HTMLButtonElement>('#inside'))
+			const component = createBootstrapModal(host, {
+				returnFocus: { fallback: [opener, fallback] },
+			})
+			try {
+				opener.focus()
+				component.show(opener)
+				await waitForCondition('shown', () => component.phase === 'shown')
+				inside.focus()
+				opener.disabled = true
+				component.hide()
+				await waitForCondition('hidden', () => component.phase === 'hidden')
+				expect(document.activeElement).toBe(fallback)
+				opener.disabled = false
+				component.show(opener)
+				await waitForCondition('shown again', () => component.phase === 'shown')
+				component.hide()
+				outside.focus()
+				await waitForCondition('hidden again', () => component.phase === 'hidden')
+				expect(document.activeElement).toBe(outside)
+			} finally {
+				component.destroy()
+				root.remove()
+				hold.release()
+			}
+		})
+		it('preserves an authored alertdialog and selects eligible autofocus', async () => {
+			const hold = new VeneerHold()
+			hold.attributes.acquire(document.body, 'class')
+			hold.attributes.acquire(document.body, 'style')
+			const root = render(
+				'<div class="modal" role="alertdialog" tabindex="-1"><div class="modal-dialog"><button autofocus hidden>Hidden</button><button autofocus disabled>Disabled</button><button autofocus id="safe">Keep</button></div></div>',
+			)
+			document.body.append(root)
+			const host = requireValue(root.querySelector<HTMLElement>('.modal'))
+			const component = createBootstrapModal(host)
+			try {
+				component.show()
+				await waitForCondition('shown', () => component.phase === 'shown')
+				expect(host.getAttribute('role')).toBe('alertdialog')
+				expect(document.activeElement?.id).toBe('safe')
+				component.hide()
+				await waitForCondition('hidden', () => component.phase === 'hidden')
+				expect(host.getAttribute('role')).toBe('alertdialog')
+				component.destroy()
+				expect(host.getAttribute('role')).toBe('alertdialog')
+			} finally {
+				component.destroy()
+				root.remove()
+				hold.release()
+			}
+		})
+	})
+
 	it('appends a never-connected host before shown in both realms', async () => {
 		const hold = new VeneerHold()
 		hold.attributes.acquire(document.body, 'class')
@@ -245,34 +257,35 @@ describe('modal', () => {
 				const host = engine
 					? fixture.element
 					: requireValue(oracle.root.querySelector<HTMLElement>('.modal'))
-				if (engine) document.body.append(fixture.element, style)
+				const installed = engine ? [fixture.element, style] : []
+				document.body.append(...installed)
 				const modal = engine ? createBootstrapModal(host) : undefined
+				const show = modal?.show.bind(modal) ?? oracle.call.bind(oracle, host, 'show')
+				const hide = modal?.hide.bind(modal) ?? oracle.call.bind(oracle, host, 'hide')
+				// Bootstrap reopens after its stale hide callback; the engine refuses the show for good.
+				const openings = engine ? 1 : 2
 				const events = createRecorder<readonly [string]>()
 				for (const name of ['show', 'shown', 'hide', 'hidden'])
 					host.addEventListener(`${name}.bs.modal`, () => events.handler(name))
 				try {
-					if (modal) modal.show()
-					else oracle.call(host, 'show')
+					show()
 					await waitForCondition('initial modal shown', () =>
 						events.calls.some(([name]) => name === 'shown'),
 					)
-					if (modal) modal.hide()
-					else oracle.call(host, 'hide')
+					hide()
 					await waitForCondition(
 						'host hidden before backdrop completion',
 						() => host.style.display === 'none',
 					)
 					expect(events.calls.some(([name]) => name === 'hidden')).toBe(false)
-					if (modal) modal.show()
-					else oracle.call(host, 'show')
+					show()
 					await waitForCondition('backdrop hide completes', () =>
 						events.calls.some(([name]) => name === 'hidden'),
 					)
-					if (!engine)
-						await waitForCondition(
-							'Bootstrap reopens after its stale hide callback',
-							() => events.calls.filter(([name]) => name === 'shown').length === 2,
-						)
+					await waitForCondition(
+						'realm reaches its own number of openings',
+						() => events.calls.filter(([name]) => name === 'shown').length === openings,
+					)
 					transcripts.push([
 						{
 							label: 'modal:backdrop-reentry',
@@ -288,10 +301,7 @@ describe('modal', () => {
 				} finally {
 					modal?.destroy()
 					oracle.destroy()
-					if (engine) {
-						fixture.element.remove()
-						style.remove()
-					}
+					for (const element of installed) element.remove()
 				}
 			}
 			const expected = requireValue(transcripts[0])
@@ -311,139 +321,194 @@ describe('modal', () => {
 			hold.release()
 		}
 	})
+	const SHOW: OracleStep = {
+		action: 'call',
+		selector: '#modal',
+		method: 'show',
+		until: 'shown.bs.modal',
+	}
+	const HIDE: OracleStep = {
+		action: 'call',
+		selector: '#modal',
+		method: 'hide',
+		until: 'hidden.bs.modal',
+	}
+	const PRESS: OracleStep = { action: 'click', selector: '#modal' }
+	const OPENER: OracleStep = { action: 'click', selector: '#opener' }
+	const UPDATE: OracleStep = { action: 'call', selector: '#modal', method: 'update' }
+	const SETTLE: OracleStep = { action: 'call', selector: '#modal', method: 'settle' }
+	const BARS = 'body{min-height:2600px}::-webkit-scrollbar{width:16px}'
 	it.each([
-		'hidden hide',
-		'veto then show',
-		'host scroll reset',
-		'body scroll reset',
-		'no backdrop click',
-		'static Escape',
-		'repeated static dismissal',
-		'removed descendant',
-		'trap release',
-		'open toggle fade',
-		'open toggle plain',
-		'veto disarms restoration',
-		'RTL overflow',
-		'prevented bounce',
-		'resize adjustment',
-		'compensation short',
-		'compensation tall',
-	])('matches Bootstrap audit: %s', async (scenario) => {
+		{
+			name: 'hidden hide',
+			steps: (): OracleStep[] => [{ action: 'call', selector: '#modal', method: 'hide' }],
+		},
+		{
+			name: 'veto then show',
+			prevented: [{ type: 'show.bs.modal', once: true }],
+			steps: (): OracleStep[] => [OPENER, SHOW, HIDE],
+		},
+		{
+			name: 'host scroll reset',
+			height: 2000,
+			steps: (): OracleStep[] => [
+				SHOW,
+				{ action: 'scroll', selector: '#modal', arguments: [150] },
+				HIDE,
+				SHOW,
+				HIDE,
+			],
+		},
+		{
+			name: 'body scroll reset',
+			height: 2000,
+			region: 'height:120px;overflow:auto',
+			steps: (): OracleStep[] => [
+				SHOW,
+				{ action: 'scroll', selector: '.modal-body', arguments: [150] },
+				HIDE,
+				{ action: 'call', selector: '#modal', method: 'scroll body' },
+				SHOW,
+				HIDE,
+			],
+		},
+		{
+			name: 'no backdrop click',
+			attributes: { 'data-bs-backdrop': 'false' },
+			steps: (): OracleStep[] => [SHOW, PRESS, HIDE],
+		},
+		{
+			name: 'static Escape',
+			attributes: { 'data-bs-backdrop': 'static' },
+			steps: (): OracleStep[] => [
+				SHOW,
+				{ action: 'key', selector: '#modal', key: 'Escape', until: 'hidden.bs.modal' },
+			],
+		},
+		{
+			name: 'repeated static dismissal',
+			attributes: { 'data-bs-backdrop': 'static' },
+			steps: (): OracleStep[] => [
+				SHOW,
+				{ action: 'call', selector: '#modal', method: 'repeated static dismissal' },
+				SETTLE,
+				HIDE,
+			],
+		},
+		{
+			name: 'removed descendant',
+			steps: (): OracleStep[] => [
+				SHOW,
+				{ action: 'call', selector: '#modal', method: 'removed descendant' },
+				HIDE,
+			],
+			prepare(host: HTMLElement) {
+				const child = requireValue(host.querySelector('.modal-body'))
+				child.addEventListener('click', () => child.remove())
+			},
+		},
+		{
+			name: 'trap release',
+			steps: (): OracleStep[] => [
+				SHOW,
+				{ action: 'call', selector: '#modal', method: 'release', until: 'hidden.bs.modal' },
+			],
+		},
+		{
+			name: 'open toggle fade',
+			steps: (): OracleStep[] => [SHOW, { ...OPENER, until: 'hidden.bs.modal' }],
+		},
+		{
+			name: 'open toggle plain',
+			fade: false,
+			steps: (): OracleStep[] => [SHOW, { ...OPENER, until: 'shown.bs.modal' }],
+		},
+		{
+			name: 'veto disarms restoration',
+			prevented: [{ type: 'show.bs.modal', once: true }],
+			steps: (): OracleStep[] => [OPENER, SHOW, HIDE],
+		},
+		{
+			name: 'RTL overflow',
+			height: 2000,
+			direction: 'rtl' as const,
+			steps: (): OracleStep[] => [SHOW, UPDATE, HIDE],
+		},
+		{
+			name: 'prevented bounce',
+			attributes: { 'data-bs-backdrop': 'static' },
+			prevented: [{ type: 'hidePrevented.bs.modal', once: false }],
+			steps: (): OracleStep[] => [SHOW, PRESS, HIDE],
+		},
+		{
+			name: 'resize adjustment',
+			height: 2000,
+			steps: (width: number): OracleStep[] => [
+				SHOW,
+				{ action: 'resize', arguments: [width, 400] },
+				HIDE,
+			],
+		},
+		{
+			name: 'compensation short',
+			sheet: BARS,
+			steps: (): OracleStep[] => [SHOW, UPDATE, HIDE],
+		},
+		{
+			name: 'compensation tall',
+			height: 2000,
+			sheet: BARS,
+			steps: (): OracleStep[] => [SHOW, UPDATE, HIDE],
+		},
+	])('matches Bootstrap audit: $name', async (row) => {
+		const { name: scenario, direction = 'ltr' } = row
 		const hold = new VeneerHold()
 		hold.attributes.acquire(document.body, 'class')
 		hold.attributes.acquire(document.body, 'style')
 		hold.attributes.acquire(document.documentElement, 'dir')
 		const viewport = { width: innerWidth, height: innerHeight }
-		const fixture = buildModal({ fade: scenario !== 'open toggle plain' })
+		const fixture = buildModal({ fade: row.fade ?? true })
 		const opener = build('button', {
 			attributes: { id: 'opener', 'data-bs-toggle': 'modal', 'data-bs-target': '#modal' },
 			text: 'Open',
 		})
 		const outside = build('button', { attributes: { id: 'outside' }, text: 'Outside' })
 		const body = requireValue(fixture.element.querySelector<HTMLElement>('.modal-body'))
-		if (scenario === 'body scroll reset') body.style.cssText = 'height:120px;overflow:auto'
-		if (
-			[
-				'host scroll reset',
-				'body scroll reset',
-				'RTL overflow',
-				'compensation tall',
-				'resize adjustment',
-			].includes(scenario)
-		)
-			body.append(build('div', { attributes: { style: 'height:2000px' } }))
-		if (['static Escape', 'repeated static dismissal', 'prevented bounce'].includes(scenario))
-			fixture.element.setAttribute('data-bs-backdrop', 'static')
-		if (scenario === 'no backdrop click') fixture.element.setAttribute('data-bs-backdrop', 'false')
-		const style = build('style', {
-			text: scenario.startsWith('compensation')
-				? 'body{min-height:2600px}::-webkit-scrollbar{width:16px}'
-				: '',
-		})
-		const steps: OracleStep[] = []
-		if (scenario === 'hidden hide')
-			steps.push({ action: 'call', selector: '#modal', method: 'hide' })
-		else {
-			if (scenario === 'veto then show' || scenario === 'veto disarms restoration')
-				steps.push({ action: 'click', selector: '#opener' })
-			steps.push({ action: 'call', selector: '#modal', method: 'show', until: 'shown.bs.modal' })
-			if (scenario.endsWith('scroll reset')) {
-				steps.push(
-					{
-						action: 'scroll',
-						selector: scenario.startsWith('body') ? '.modal-body' : '#modal',
-						arguments: [150],
-					},
-					{ action: 'call', selector: '#modal', method: 'hide', until: 'hidden.bs.modal' },
-				)
-				if (scenario === 'body scroll reset')
-					steps.push({ action: 'call', selector: '#modal', method: 'scroll body' })
-				steps.push({ action: 'call', selector: '#modal', method: 'show', until: 'shown.bs.modal' })
-			}
-			if (scenario === 'no backdrop click' || scenario === 'prevented bounce')
-				steps.push({ action: 'click', selector: '#modal' })
-			if (scenario === 'repeated static dismissal' || scenario === 'removed descendant')
-				steps.push({ action: 'call', selector: '#modal', method: scenario })
-			if (scenario === 'repeated static dismissal')
-				steps.push({ action: 'call', selector: '#modal', method: 'settle' })
-			if (scenario === 'RTL overflow' || scenario.startsWith('compensation'))
-				steps.push({ action: 'call', selector: '#modal', method: 'update' })
-			if (scenario === 'resize adjustment')
-				steps.push({ action: 'resize', arguments: [viewport.width, 400] })
-			if (scenario === 'trap release')
-				steps.push({
-					action: 'call',
-					selector: '#modal',
-					method: 'release',
-					until: 'hidden.bs.modal',
-				})
-			else if (scenario === 'static Escape')
-				steps.push({ action: 'key', selector: '#modal', key: 'Escape', until: 'hidden.bs.modal' })
-			else if (scenario.startsWith('open toggle'))
-				steps.push({
-					action: 'click',
-					selector: '#opener',
-					until: scenario.endsWith('plain') ? 'shown.bs.modal' : 'hidden.bs.modal',
-				})
-			else
-				steps.push({ action: 'call', selector: '#modal', method: 'hide', until: 'hidden.bs.modal' })
-		}
+		body.style.cssText = row.region ?? ''
+		const filler =
+			row.height === undefined
+				? []
+				: [build('div', { attributes: { style: `height:${row.height}px` } })]
+		body.append(...filler)
+		for (const [name, value] of Object.entries(row.attributes ?? {}))
+			fixture.element.setAttribute(name, value)
+		const style = build('style', { text: row.sheet ?? '' })
+		const nodes = [opener, outside, fixture.element, style]
+		const steps = row.steps(viewport.width)
 		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
 		const contents = document.createDocumentFragment()
 		contents.append(...document.body.childNodes)
 		try {
+			const oracle = await createOracle({
+				plugin: 'Modal',
+				markup: nodes.map((node) => node.outerHTML).join(''),
+				frame: { width: viewport.width, height: viewport.height, direction },
+			})
+			// The first pass ends by destroying the oracle, so the engine pass has the page to itself.
 			for (const engine of [false, true]) {
-				const oracle = await createOracle({
-					plugin: 'Modal',
-					markup:
-						opener.outerHTML + outside.outerHTML + fixture.element.outerHTML + style.outerHTML,
-					frame: {
-						width: viewport.width,
-						height: viewport.height,
-						direction: scenario === 'RTL overflow' ? 'rtl' : 'ltr',
-					},
-				})
 				const root = engine ? document.body : oracle.root
-				if (engine) {
-					oracle.destroy()
-					document.body.removeAttribute('style')
-					document.documentElement.dir = scenario === 'RTL overflow' ? 'rtl' : 'ltr'
-					document.body.append(opener, outside, fixture.element, style)
-				}
+				const installed = engine ? nodes : []
+				document.body.removeAttribute('style')
+				document.documentElement.dir = direction
+				document.body.append(...installed)
 				const host = requireValue(root.querySelector<HTMLElement>('#modal'))
 				const scope = engine
 					? createVeneer(document, { plugins: createBootstrapPlugins() })
 					: undefined
 				const modal = engine ? createBootstrapModal(host) : undefined
-				if (scenario === 'veto then show' || scenario === 'veto disarms restoration')
-					host.addEventListener('show.bs.modal', (event) => event.preventDefault(), { once: true })
-				if (scenario === 'prevented bounce')
-					host.addEventListener('hidePrevented.bs.modal', (event) => event.preventDefault())
-				if (scenario === 'removed descendant') {
-					const child = requireValue(host.querySelector('.modal-body'))
-					child.addEventListener('click', () => child.remove())
-				}
+				for (const { type, once } of row.prevented ?? [])
+					host.addEventListener(type, (event) => event.preventDefault(), { once })
+				row.prepare?.(host)
 				try {
 					const before = Math.abs(
 						requireValue(root.ownerDocument.defaultView).innerWidth -
@@ -534,12 +599,7 @@ describe('modal', () => {
 					modal?.destroy()
 					scope?.destroy()
 					oracle.destroy()
-					if (engine) {
-						opener.remove()
-						outside.remove()
-						fixture.element.remove()
-						style.remove()
-					}
+					for (const element of installed) element.remove()
 				}
 			}
 			expect(
@@ -548,7 +608,7 @@ describe('modal', () => {
 		} finally {
 			document.body.append(contents)
 			hold.release()
-			if (scenario === 'resize adjustment') await page.viewport(viewport.width, viewport.height)
+			await page.viewport(viewport.width, viewport.height)
 		}
 	})
 	it('serves a disabled modal toggle as Bootstrap does', async () => {
@@ -600,7 +660,8 @@ describe('modal', () => {
 					'modal autofocus completes',
 					() => modal.destroyed || modal.phase === 'shown',
 				)
-				if (!during) modal.destroy()
+				expect(modal.destroyed).toBe(during)
+				modal.destroy()
 				expect(modal.destroyed).toBe(true)
 				element.style.display = 'block'
 				outside.focus()
@@ -612,7 +673,8 @@ describe('modal', () => {
 			}
 		},
 	)
-	it('O2 writes nothing after destruction from hidePrevented', async () => {
+	// O2
+	it('writes nothing after destruction from hidePrevented', async () => {
 		const originalClass = document.body.getAttribute('class')
 		const originalStyle = document.body.getAttribute('style')
 		const fixture = buildModal()
@@ -629,10 +691,10 @@ describe('modal', () => {
 		} finally {
 			modal.destroy()
 			fixture.element.remove()
-			if (originalClass === null) document.body.removeAttribute('class')
-			else document.body.setAttribute('class', originalClass)
-			if (originalStyle === null) document.body.removeAttribute('style')
-			else document.body.setAttribute('style', originalStyle)
+			document.body.setAttribute('class', originalClass ?? '')
+			document.body.toggleAttribute('class', originalClass !== null)
+			document.body.setAttribute('style', originalStyle ?? '')
+			document.body.toggleAttribute('style', originalStyle !== null)
 		}
 	})
 	it('consumes stale focus restoration without focusing the destroyed opener', async () => {
@@ -661,10 +723,10 @@ describe('modal', () => {
 		} finally {
 			scope.destroy()
 			root.remove()
-			if (originalClass === null) document.body.removeAttribute('class')
-			else document.body.setAttribute('class', originalClass)
-			if (originalStyle === null) document.body.removeAttribute('style')
-			else document.body.setAttribute('style', originalStyle)
+			document.body.setAttribute('class', originalClass ?? '')
+			document.body.toggleAttribute('class', originalClass !== null)
+			document.body.setAttribute('style', originalStyle ?? '')
+			document.body.toggleAttribute('style', originalStyle !== null)
 		}
 	})
 
@@ -691,50 +753,43 @@ describe('modal', () => {
 				fixture.element.addEventListener(`${name}.bs.modal`, () => actual.handler(name))
 			}
 			try {
-				for (const toggle of [false, true]) {
+				for (const methods of [
+					['show', 'hide'],
+					['toggle', 'toggle'],
+				] as const) {
 					expected.clear()
 					actual.clear()
-					oracle.call(host, toggle ? 'toggle' : 'show')
-					oracle.call(host, toggle ? 'toggle' : 'hide')
-					if (toggle) {
-						component.toggle()
-						component.toggle()
-					} else {
-						component.show()
-						component.hide()
-					}
-					if (fade)
-						await waitForCondition(
-							'both fade modals complete opening',
-							() =>
-								expected.calls.some(([name]) => name === 'shown') &&
-								actual.calls.some(([name]) => name === 'shown'),
-						)
+					for (const method of methods) oracle.call(host, method)
+					for (const method of methods) component[method]()
+					await waitForCondition(
+						'both modals complete opening',
+						() =>
+							expected.calls.some(([name]) => name === 'shown') &&
+							actual.calls.some(([name]) => name === 'shown'),
+					)
 					expect(actual.calls).toEqual(expected.calls)
 					expect(component.visible).toBe(host.classList.contains('show'))
 					expect(expected.calls).toEqual(
 						(fade ? ['show', 'shown'] : ['show', 'shown', 'hide', 'hidden']).map((name) => [name]),
 					)
-					if (fade) {
-						oracle.call(host, 'hide')
-						component.hide()
-						await waitForCondition(
-							'both fade modals complete closing',
-							() =>
-								expected.calls.some(([name]) => name === 'hidden') &&
-								actual.calls.some(([name]) => name === 'hidden'),
-						)
-					}
+					oracle.call(host, 'hide')
+					component.hide()
+					await waitForCondition(
+						'both modals complete closing',
+						() =>
+							expected.calls.some(([name]) => name === 'hidden') &&
+							actual.calls.some(([name]) => name === 'hidden'),
+					)
 				}
 			} finally {
 				component.destroy()
 				oracle.destroy()
 				fixture.element.remove()
 				style.remove()
-				if (originalClass === null) document.body.removeAttribute('class')
-				else document.body.setAttribute('class', originalClass)
-				if (originalStyle === null) document.body.removeAttribute('style')
-				else document.body.setAttribute('style', originalStyle)
+				document.body.setAttribute('class', originalClass ?? '')
+				document.body.toggleAttribute('class', originalClass !== null)
+				document.body.setAttribute('style', originalStyle ?? '')
+				document.body.toggleAttribute('style', originalStyle !== null)
 			}
 		},
 	)
@@ -808,30 +863,88 @@ describe('modal', () => {
 			fixture.element.remove()
 			document.body.append(contents)
 			document.body.removeAttribute('class')
-			if (original === null) document.body.removeAttribute('style')
-			else document.body.setAttribute('style', original)
+			document.body.setAttribute('style', original ?? '')
+			document.body.toggleAttribute('style', original !== null)
 		}
 	})
 
+	const OPEN: OracleStep = {
+		action: 'call',
+		selector: '#modal',
+		method: 'open',
+		until: 'shown.bs.modal',
+	}
+	const DISPOSE: OracleStep = { action: 'call', selector: '#modal', method: 'dispose' }
+	const FOCUS: OracleStep = { action: 'focus', selector: '#opener' }
+	const STILL = '.modal,.modal-dialog,.modal-backdrop{transition:none!important}'
 	it.each([
-		'methods',
-		'focus disabled',
-		'static backdrop',
-		'Escape refused',
-		'drag out',
-		'overflow',
-		'show veto',
-		'hide veto',
-		'transition none',
-		'overlap',
-		'saved overflow',
-		'fixed and sticky',
-		'destroy opening',
-		'destroy hidden',
-		'destroy shown',
-		'trap',
-	])('matches Bootstrap for %s', async (scenario) => {
-		const fixture = buildModal({ fade: scenario !== 'methods' })
+		{ name: 'methods', fade: false, steps: [OPEN, HIDE] },
+		{
+			name: 'focus disabled',
+			attributes: { 'data-bs-focus': 'false' },
+			steps: [OPEN, FOCUS, HIDE],
+		},
+		{
+			name: 'static backdrop',
+			attributes: { 'data-bs-backdrop': 'static' },
+			steps: [OPEN, { ...PRESS, until: 'hidePrevented.bs.modal' }, SETTLE, HIDE],
+		},
+		{
+			name: 'Escape refused',
+			attributes: { 'data-bs-keyboard': 'false', 'data-bs-backdrop': 'static' },
+			steps: [
+				OPEN,
+				{
+					action: 'key' as const,
+					selector: '#modal',
+					key: 'Escape',
+					until: 'hidePrevented.bs.modal',
+				},
+				SETTLE,
+				HIDE,
+			],
+		},
+		{
+			name: 'drag out',
+			steps: [OPEN, { action: 'call' as const, selector: '#modal', method: 'drag' }, HIDE],
+		},
+		{ name: 'overflow', height: 2000, steps: [OPEN, UPDATE, HIDE] },
+		{
+			name: 'show veto',
+			prevented: ['show.bs.modal'],
+			steps: [{ action: 'call' as const, selector: '#modal', method: 'open' }],
+		},
+		{
+			name: 'hide veto',
+			prevented: ['hide.bs.modal'],
+			steps: [OPEN, { action: 'call' as const, selector: '#modal', method: 'hide' }],
+		},
+		{ name: 'transition none', sheet: STILL, steps: [OPEN, HIDE] },
+		{
+			// This case races the first modal's fade-out against the second backdrop's fade-in, so it runs without transitions.
+			name: 'overlap',
+			sheet: STILL,
+			neighbors: true,
+			steps: [
+				OPEN,
+				{ action: 'click' as const, selector: '#next', until: 'shown.bs.modal' },
+				{ ...HIDE, selector: '#sibling' },
+			],
+		},
+		{ name: 'saved overflow', overflow: 'auto', steps: [OPEN, HIDE] },
+		{ name: 'fixed and sticky', bars: true, steps: [OPEN, HIDE] },
+		{
+			name: 'destroy opening',
+			sheet: '.modal-backdrop{transition-duration:1s!important}',
+			steps: [{ action: 'call' as const, selector: '#modal', method: 'open' }, DISPOSE],
+		},
+		// A settled modal is hidden through its own transition before the hidden scenario destroys it.
+		{ name: 'destroy hidden', steps: [OPEN, HIDE, DISPOSE] },
+		{ name: 'destroy shown', steps: [OPEN, DISPOSE] },
+		{ name: 'trap', steps: [OPEN, FOCUS, HIDE] },
+	])('matches Bootstrap for $name', async (variant) => {
+		const { name: scenario, neighbors = false, bars = false, overflow = '', steps } = variant
+		const fixture = buildModal({ fade: variant.fade ?? true })
 		const opener = build('button', {
 			attributes: { id: 'opener', 'data-bs-toggle': 'modal', 'data-bs-target': '#modal' },
 			text: 'Open',
@@ -841,27 +954,17 @@ describe('modal', () => {
 			attributes: { id: 'next', 'data-bs-toggle': 'modal', 'data-bs-target': '#sibling' },
 			text: 'Next',
 		})
-		if (scenario === 'focus disabled') fixture.element.setAttribute('data-bs-focus', 'false')
-		if (scenario === 'static backdrop') fixture.element.setAttribute('data-bs-backdrop', 'static')
-		if (scenario === 'Escape refused') {
-			fixture.element.setAttribute('data-bs-keyboard', 'false')
-			fixture.element.setAttribute('data-bs-backdrop', 'static')
-		}
-		if (scenario === 'overflow')
-			requireValue(fixture.element.querySelector('.modal-content')).append(
-				build('div', { attributes: { style: 'height:2000px' } }),
-			)
-		if (scenario === 'overlap')
-			requireValue(fixture.element.querySelector('.modal-content')).append(next)
-		const style = build('style', {
-			text:
-				scenario === 'destroy opening'
-					? '.modal-backdrop{transition-duration:1s!important}'
-					: // The overlap case races the first modal's fade-out against the second backdrop's fade-in, so it runs without transitions.
-						scenario === 'transition none' || scenario === 'overlap'
-						? '.modal,.modal-dialog,.modal-backdrop{transition:none!important}'
-						: '',
-		})
+		for (const [name, value] of Object.entries(variant.attributes ?? {}))
+			fixture.element.setAttribute(name, value)
+		const filler =
+			variant.height === undefined
+				? []
+				: [build('div', { attributes: { style: `height:${variant.height}px` } })]
+		requireValue(fixture.element.querySelector('.modal-content')).append(
+			...filler,
+			...(neighbors ? [next] : []),
+		)
+		const style = build('style', { text: variant.sheet ?? '' })
 		const navbar = build('nav', {
 			classes: 'fixed-top',
 			attributes: { style: 'width:100%;padding-right:7px' },
@@ -872,69 +975,23 @@ describe('modal', () => {
 			attributes: { style: 'width:100%;padding-right:5px;margin-right:3px' },
 			text: 'Sticky',
 		})
-		const steps: OracleStep[] = [
-			{
-				action: 'call',
-				selector: '#modal',
-				method: 'open',
-				...(scenario === 'show veto' || scenario === 'destroy opening'
-					? {}
-					: { until: 'shown.bs.modal' }),
-			},
+		const nodes = [
+			opener,
+			fixture.element,
+			...(neighbors ? [sibling.element] : []),
+			style,
+			...(bars ? [navbar, sticky] : []),
 		]
-		if (scenario === 'static backdrop')
-			steps.push(
-				{ action: 'click', selector: '#modal', until: 'hidePrevented.bs.modal' },
-				{ action: 'call', selector: '#modal', method: 'settle' },
-			)
-		if (scenario === 'Escape refused')
-			steps.push(
-				{ action: 'key', selector: '#modal', key: 'Escape', until: 'hidePrevented.bs.modal' },
-				{ action: 'call', selector: '#modal', method: 'settle' },
-			)
-		if (scenario === 'drag out') steps.push({ action: 'call', selector: '#modal', method: 'drag' })
-		if (scenario === 'focus disabled') steps.push({ action: 'focus', selector: '#opener' })
-		if (scenario === 'trap') steps.push({ action: 'focus', selector: '#opener' })
-		if (scenario === 'overflow')
-			steps.push({ action: 'call', selector: '#modal', method: 'update' })
-		if (scenario === 'overlap')
-			steps.push(
-				{ action: 'click', selector: '#next', until: 'shown.bs.modal' },
-				{ action: 'call', selector: '#sibling', method: 'hide', until: 'hidden.bs.modal' },
-			)
-		else if (
-			scenario === 'destroy opening' ||
-			scenario === 'destroy hidden' ||
-			scenario === 'destroy shown'
-		) {
-			// A settled modal is hidden through its own transition before the hidden scenario destroys it.
-			if (scenario === 'destroy hidden')
-				steps.push({ action: 'call', selector: '#modal', method: 'hide', until: 'hidden.bs.modal' })
-			steps.push({ action: 'call', selector: '#modal', method: 'dispose' })
-		} else if (scenario !== 'show veto')
-			steps.push({
-				action: 'call',
-				selector: '#modal',
-				method: 'hide',
-				...(scenario === 'hide veto' ? {} : { until: 'hidden.bs.modal' }),
-			})
 		const oracle = await createOracle({
 			plugin: 'Modal',
-			markup:
-				opener.outerHTML +
-				fixture.element.outerHTML +
-				(scenario === 'overlap' ? sibling.markup : '') +
-				style.outerHTML +
-				(scenario === 'fixed and sticky' ? navbar.outerHTML + sticky.outerHTML : ''),
+			markup: nodes.map((node) => node.outerHTML).join(''),
 		})
 		try {
 			const target = requireValue(oracle.root.querySelector<HTMLElement>('#modal'))
-			if (scenario === 'saved overflow') oracle.root.style.overflow = 'auto'
-			if (scenario === 'show veto' || scenario === 'hide veto')
-				target.addEventListener(
-					scenario === 'show veto' ? 'show.bs.modal' : 'hide.bs.modal',
-					(event) => event.preventDefault(),
-				)
+			oracle.root.style.overflow = overflow
+			for (const type of variant.prevented ?? [])
+				for (const host of [target, fixture.element])
+					host.addEventListener(type, (event) => event.preventDefault())
 			const expected = await runSteps(
 				{
 					...oracle,
@@ -970,16 +1027,8 @@ describe('modal', () => {
 			contents.append(...document.body.childNodes)
 			const original = document.body.getAttribute('style')
 			document.body.removeAttribute('style')
-			if (scenario === 'saved overflow') document.body.style.overflow = 'auto'
-			document.body.append(opener, fixture.element)
-			if (scenario === 'overlap') document.body.append(sibling.element)
-			document.body.append(style)
-			if (scenario === 'fixed and sticky') document.body.append(navbar, sticky)
-			if (scenario === 'show veto' || scenario === 'hide veto')
-				fixture.element.addEventListener(
-					scenario === 'show veto' ? 'show.bs.modal' : 'hide.bs.modal',
-					(event) => event.preventDefault(),
-				)
+			document.body.style.overflow = overflow
+			document.body.append(...nodes)
 			const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 			try {
 				const actual = await runSteps(
@@ -1059,8 +1108,8 @@ describe('modal', () => {
 				sticky.remove()
 				document.body.append(contents)
 				document.body.removeAttribute('class')
-				if (original === null) document.body.removeAttribute('style')
-				else document.body.setAttribute('style', original)
+				document.body.setAttribute('style', original ?? '')
+				document.body.toggleAttribute('style', original !== null)
 			}
 		} finally {
 			oracle.destroy()
@@ -1170,14 +1219,13 @@ describe('modal', () => {
 			root.remove()
 		}
 	})
-})
 
-const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapModal')
-it('consumes every selected departure', () => {
-	expect(ledger.unused).toEqual([])
-	expect(ledger.unproven).toEqual([])
-})
+	it('consumes every selected departure', () => {
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([])
+	})
 
-it('routes a class-selector target to only the first host', async () => {
-	expect(await readTargetEvents('modal')).toEqual({ bootstrap: 1, engine: 1 })
+	it('routes a class-selector target to only the first host', async () => {
+		expect(await readTargetEvents('modal')).toEqual({ bootstrap: 1, engine: 1 })
+	})
 })

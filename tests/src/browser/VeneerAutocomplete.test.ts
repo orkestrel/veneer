@@ -28,14 +28,15 @@ import {
 } from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
-beforeAll(() => {
-	sheets.push(adoptSheet(bootstrap), adoptSheet(styles))
-})
-afterAll(() => {
-	for (const sheet of sheets) sheet.release()
-})
 
 describe('Autocomplete', () => {
+	beforeAll(() => {
+		sheets.push(adoptSheet(bootstrap), adoptSheet(styles))
+	})
+	afterAll(() => {
+		for (const sheet of sheets) sheet.release()
+	})
+
 	it('exposes its live choices and clears them after parent cleanup', () => {
 		const fixture = renderListboxFixture()
 		const autocomplete = createVeneerAutocomplete(fixture.host)
@@ -638,37 +639,38 @@ describe('Autocomplete', () => {
 			fixture.root.remove()
 		}
 	})
-})
-it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
-	'rolls back autocomplete hook getters and preserves the original error: cleanup=%s',
-	(throwing) => {
-		const fixture = lifecycle.renderListboxFixture()
-		const host = fixture.host
-		try {
-			const result = lifecycle.exerciseConstructionRollback(
-				host,
-				engines.createVeneerAutocompletePlugin(),
-				(context, failure) =>
-					new engines.VeneerAutocomplete(host, context, {
-						on: {
-							get query() {
-								if (failure) throw failure
-								return () => undefined
+
+	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+		'rolls back autocomplete hook getters and preserves the original error: cleanup=%s',
+		(throwing) => {
+			const fixture = lifecycle.renderListboxFixture()
+			const host = fixture.host
+			try {
+				const result = lifecycle.exerciseConstructionRollback(
+					host,
+					engines.createVeneerAutocompletePlugin(),
+					(context, failure) =>
+						new engines.VeneerAutocomplete(host, context, {
+							on: {
+								get query() {
+									if (failure) throw failure
+									return () => undefined
+								},
 							},
-						},
-					}),
-				throwing,
-			)
-			expect(result).toEqual({
-				original: true,
-				destroyed: [true],
-				released: [[true]],
-				retained: undefined,
-				restored: true,
-				recovered: true,
-			})
-		} finally {
-			fixture.root.remove()
-		}
-	},
-)
+						}),
+					throwing,
+				)
+				expect(result).toEqual({
+					original: true,
+					destroyed: [true],
+					released: [[true]],
+					retained: undefined,
+					restored: true,
+					recovered: true,
+				})
+			} finally {
+				fixture.root.remove()
+			}
+		},
+	)
+})

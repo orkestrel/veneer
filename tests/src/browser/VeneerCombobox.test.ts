@@ -26,14 +26,15 @@ import {
 import { adoptSheet, readAccessibilityNode, releaseTouch, tapTouch } from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
-beforeAll(() => {
-	sheets.push(adoptSheet(bootstrap), adoptSheet(styles))
-})
-afterAll(() => {
-	for (const sheet of sheets) sheet.release()
-})
 
 describe('Combobox', () => {
+	beforeAll(() => {
+		sheets.push(adoptSheet(bootstrap), adoptSheet(styles))
+	})
+	afterAll(() => {
+		for (const sheet of sheets) sheet.release()
+	})
+
 	it('exposes its live choices across refresh and parent cleanup', () => {
 		const fixture = renderComboboxFixture()
 		const combobox = createVeneerCombobox(fixture.host)
@@ -1210,37 +1211,38 @@ describe('Combobox', () => {
 			fixture.root.remove()
 		}
 	})
-})
-it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
-	'rolls back combobox hook getters and preserves the original error: cleanup=%s',
-	(throwing) => {
-		const fixture = lifecycle.renderComboboxFixture()
-		const host = fixture.host
-		try {
-			const result = lifecycle.exerciseConstructionRollback(
-				host,
-				engines.createVeneerComboboxPlugin(),
-				(context, failure) =>
-					new engines.VeneerCombobox(host, context, {
-						on: {
-							get query() {
-								if (failure) throw failure
-								return () => undefined
+
+	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+		'rolls back combobox hook getters and preserves the original error: cleanup=%s',
+		(throwing) => {
+			const fixture = lifecycle.renderComboboxFixture()
+			const host = fixture.host
+			try {
+				const result = lifecycle.exerciseConstructionRollback(
+					host,
+					engines.createVeneerComboboxPlugin(),
+					(context, failure) =>
+						new engines.VeneerCombobox(host, context, {
+							on: {
+								get query() {
+									if (failure) throw failure
+									return () => undefined
+								},
 							},
-						},
-					}),
-				throwing,
-			)
-			expect(result).toEqual({
-				original: true,
-				destroyed: [true],
-				released: [[true]],
-				retained: undefined,
-				restored: true,
-				recovered: true,
-			})
-		} finally {
-			fixture.root.remove()
-		}
-	},
-)
+						}),
+					throwing,
+				)
+				expect(result).toEqual({
+					original: true,
+					destroyed: [true],
+					released: [[true]],
+					retained: undefined,
+					restored: true,
+					recovered: true,
+				})
+			} finally {
+				fixture.root.remove()
+			}
+		},
+	)
+})

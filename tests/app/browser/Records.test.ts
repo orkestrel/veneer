@@ -37,9 +37,9 @@ import { readChevron, readDetailsToggle } from '../../setupStyles.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 
-afterEach(() => resetShowcase(VIEWPORT))
-
 describe('Records', () => {
+	afterEach(() => resetShowcase(VIEWPORT))
+
 	it.each([320, 360, 390, 440, 768, 991])(
 		'lets the Records region follow its rows below lg at %i px',
 		async (width) => {
@@ -672,7 +672,7 @@ describe('Records', () => {
 		async ({ theme, pack }) => {
 			await buildShowcase()
 			await applyTheme(theme)
-			if (pack) await applyPack(true)
+			for (const enabled of pack ? [true] : []) await applyPack(enabled)
 			await enterExample('Records')
 			await clickAccessibleWithin('Review the work', 'checkbox', 'Select this page')
 			await waitForFrame()
@@ -748,9 +748,9 @@ describe('Records', () => {
 			expect(first).toHaveLength(7)
 			expect(region.scrollHeight > region.clientHeight, 'the region scrolls').toBe(overflows)
 			const rewound: number[] = []
-			if (overflows) {
+			for (const scroller of overflows ? [region] : []) {
 				// A sort and a filter that keep the rows open them at their top.
-				region.scrollTop = region.scrollHeight
+				scroller.scrollTop = scroller.scrollHeight
 				await waitForCondition('the region scrolls to its end', () => region.scrollTop > 0)
 				requireValue(table.querySelector<HTMLElement>('[data-table-sort="effort"]')).click()
 				rewound.push(region.scrollTop)

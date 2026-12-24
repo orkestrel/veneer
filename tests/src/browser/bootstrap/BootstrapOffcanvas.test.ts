@@ -38,51 +38,7 @@ import guide from '../../../../guides/veneer.md?raw'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
 import 'bootstrap/dist/css/bootstrap.css'
 
-it.each([false, true])(
-	'exposes parent-owned offcanvas collaborators with backdrop=%s',
-	async (enabled) => {
-		const root = render(
-			'<button>Outside</button><div class="offcanvas offcanvas-start" tabindex="-1"><button>Inside</button></div>',
-		)
-		document.body.append(root)
-		const host = requireValue(root.querySelector<HTMLElement>('.offcanvas'))
-		const outside = requireValue(root.querySelector('button'))
-		const panel = createBootstrapOffcanvas(host, { dismiss: { backdrop: enabled } })
-		try {
-			const backdrop = requireValue(panel.backdrop)
-			const trap = requireValue(panel.trap)
-			const lock = requireValue(panel.lock)
-			expect(backdrop.element).toBeUndefined()
-			expect(trap.active).toBe(false)
-			expect(lock.active).toBe(false)
-			panel.show()
-			await waitForCondition('offcanvas collaborators activate', () => panel.phase === 'shown')
-			expect(lock.active).toBe(true)
-			expect(document.body.style.overflow).toBe('hidden')
-			expect(trap.active).toBe(true)
-			outside.focus()
-			expect(host.contains(document.activeElement)).toBe(true)
-			expect(backdrop.element?.classList.contains('offcanvas-backdrop')).toBe(
-				enabled ? true : undefined,
-			)
-			expect(backdrop.element).toBe(root.querySelector('.offcanvas-backdrop') ?? undefined)
-			panel.destroy()
-			expect(panel.backdrop).toBe(backdrop)
-			expect(panel.trap).toBe(trap)
-			expect(panel.lock).toBe(lock)
-			expect(backdrop.destroyed).toBe(true)
-			expect(backdrop.element?.isConnected ?? false).toBe(false)
-			expect(trap.destroyed).toBe(true)
-			expect(lock.destroyed).toBe(true)
-			expect(lock.active).toBe(false)
-			outside.focus()
-			expect(document.activeElement).toBe(outside)
-		} finally {
-			panel.destroy()
-			root.remove()
-		}
-	},
-)
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapOffcanvas')
 
 describe('Offcanvas authored focus', () => {
 	it('records opted-in focus and authored dialog departures', async () => {
@@ -102,14 +58,20 @@ describe('Offcanvas authored focus', () => {
 				const hidden = createRecorder<readonly [Event]>()
 				surface.addEventListener('shown.bs.offcanvas', shown.handler)
 				surface.addEventListener('hidden.bs.offcanvas', hidden.handler)
+				const show =
+					container === root
+						? component.show.bind(component, opener)
+						: oracle.call.bind(oracle, surface, 'show', [opener])
+				const hide =
+					container === root
+						? component.hide.bind(component)
+						: oracle.call.bind(oracle, surface, 'hide')
 				opener.focus()
-				if (container === root) component.show(opener)
-				else oracle.call(surface, 'show', [opener])
+				show()
 				await waitForCondition('shown', () => shown.count === 1)
 				const role = surface.getAttribute('role')
 				const focus = surface.ownerDocument.activeElement?.id
-				if (container === root) component.hide()
-				else oracle.call(surface, 'hide')
+				hide()
 				await waitForCondition('hidden', () => hidden.count === 1)
 				transcripts.push([
 					{
@@ -233,8 +195,8 @@ describe('drawer mode', () => {
 		} finally {
 			panel.destroy()
 			root.remove()
-			if (original === null) document.body.removeAttribute('style')
-			else document.body.setAttribute('style', original)
+			document.body.setAttribute('style', original ?? '')
+			document.body.toggleAttribute('style', original !== null)
 			await page.viewport(viewport.width, viewport.height)
 		}
 		expect(readings).toEqual([
@@ -379,9 +341,13 @@ describe('drawer mode', () => {
 				global: global.count,
 			}).toEqual({ modal: true, owner: [true], global: 0 })
 		} finally {
-			for (const { realm, descriptor } of saved)
-				if (descriptor === undefined) Reflect.deleteProperty(realm, 'getComputedStyle')
-				else Object.defineProperty(realm, 'getComputedStyle', descriptor)
+			for (const { realm, descriptor } of saved) {
+				Reflect.deleteProperty(realm, 'getComputedStyle')
+				Object.defineProperties(
+					realm,
+					descriptor === undefined ? {} : { getComputedStyle: descriptor },
+				)
+			}
 			panel.destroy()
 			frame.remove()
 		}
@@ -391,6 +357,51 @@ describe('drawer mode', () => {
 })
 
 describe('offcanvas', () => {
+	it.each([false, true])(
+		'exposes parent-owned offcanvas collaborators with backdrop=%s',
+		async (enabled) => {
+			const root = render(
+				'<button>Outside</button><div class="offcanvas offcanvas-start" tabindex="-1"><button>Inside</button></div>',
+			)
+			document.body.append(root)
+			const host = requireValue(root.querySelector<HTMLElement>('.offcanvas'))
+			const outside = requireValue(root.querySelector('button'))
+			const panel = createBootstrapOffcanvas(host, { dismiss: { backdrop: enabled } })
+			try {
+				const backdrop = requireValue(panel.backdrop)
+				const trap = requireValue(panel.trap)
+				const lock = requireValue(panel.lock)
+				expect(backdrop.element).toBeUndefined()
+				expect(trap.active).toBe(false)
+				expect(lock.active).toBe(false)
+				panel.show()
+				await waitForCondition('offcanvas collaborators activate', () => panel.phase === 'shown')
+				expect(lock.active).toBe(true)
+				expect(document.body.style.overflow).toBe('hidden')
+				expect(trap.active).toBe(true)
+				outside.focus()
+				expect(host.contains(document.activeElement)).toBe(true)
+				expect(backdrop.element?.classList.contains('offcanvas-backdrop')).toBe(
+					enabled ? true : undefined,
+				)
+				expect(backdrop.element).toBe(root.querySelector('.offcanvas-backdrop') ?? undefined)
+				panel.destroy()
+				expect(panel.backdrop).toBe(backdrop)
+				expect(panel.trap).toBe(trap)
+				expect(panel.lock).toBe(lock)
+				expect(backdrop.destroyed).toBe(true)
+				expect(backdrop.element?.isConnected ?? false).toBe(false)
+				expect(trap.destroyed).toBe(true)
+				expect(lock.destroyed).toBe(true)
+				expect(lock.active).toBe(false)
+				outside.focus()
+				expect(document.activeElement).toBe(outside)
+			} finally {
+				panel.destroy()
+				root.remove()
+			}
+		},
+	)
 	describe.each([false, true])('pending hide with fade: %s', (fade) => {
 		it.each(['data API', 'show'])(
 			'matches Bootstrap when %s reopens before hidden',
@@ -398,10 +409,10 @@ describe('offcanvas', () => {
 				const root = render(
 					'<button id="opener" data-bs-toggle="offcanvas" data-bs-target="#panel">Open</button><div id="panel" class="offcanvas offcanvas-start" tabindex="-1"><button data-bs-dismiss="offcanvas">Close</button></div>',
 				)
-				if (!fade)
-					root.append(
-						build('style', { text: '.offcanvas,.offcanvas-backdrop{transition:none!important}' }),
-					)
+				const still = build('style', {
+					text: '.offcanvas,.offcanvas-backdrop{transition:none!important}',
+				})
+				root.append(...(fade ? [] : [still]))
 				const oracle = await createOracle({ plugin: 'Offcanvas', markup: root.innerHTML })
 				const original = document.body.getAttribute('style')
 				document.body.append(root)
@@ -424,13 +435,20 @@ describe('offcanvas', () => {
 						await waitForCondition('initial show', () =>
 							events.calls.some(([event]) => event.type === 'shown.bs.offcanvas'),
 						)
+						const component = container === root ? createBootstrapOffcanvas(host) : undefined
+						const reopen =
+							via === 'data API'
+								? opener.click.bind(opener)
+								: (component?.show.bind(component, opener) ??
+									oracle.call.bind(oracle, host, 'show', [opener]))
 						requireValue(host.querySelector<HTMLElement>('button')).click()
-						if (via === 'data API') opener.click()
-						else if (container === oracle.root) oracle.call(host, 'show', [opener])
-						else createBootstrapOffcanvas(host).show(opener)
-						for (const label of ['reopen settled', 'after Escape']) {
-							if (label === 'after Escape')
-								host.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }))
+						reopen()
+						for (const { label, keys } of [
+							{ label: 'reopen settled', keys: [] },
+							{ label: 'after Escape', keys: ['Escape'] },
+						]) {
+							for (const key of keys)
+								host.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key }))
 							// The window includes Bootstrap's 300 ms panel transition and its 5 ms fallback.
 							await waitForDelay(400)
 							checkpoints.push({
@@ -477,8 +495,8 @@ describe('offcanvas', () => {
 					scope.destroy()
 					oracle.destroy()
 					root.remove()
-					if (original === null) document.body.removeAttribute('style')
-					else document.body.setAttribute('style', original)
+					document.body.setAttribute('style', original ?? '')
+					document.body.toggleAttribute('style', original !== null)
 				}
 			},
 		)
@@ -562,8 +580,8 @@ describe('offcanvas', () => {
 			scope.destroy()
 			oracle.destroy()
 			root.remove()
-			if (original === null) document.body.removeAttribute('style')
-			else document.body.setAttribute('style', original)
+			document.body.setAttribute('style', original ?? '')
+			document.body.toggleAttribute('style', original !== null)
 		}
 	})
 	it('keeps opener focus after a real reduced-motion backdrop press in both realms', async () => {
@@ -629,8 +647,8 @@ describe('offcanvas', () => {
 			scope.destroy()
 			oracle.destroy()
 			root.remove()
-			if (original === null) document.body.removeAttribute('style')
-			else document.body.setAttribute('style', original)
+			document.body.setAttribute('style', original ?? '')
+			document.body.toggleAttribute('style', original !== null)
 			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
 			await releasePane()
 		}
@@ -686,10 +704,10 @@ describe('offcanvas', () => {
 				offcanvas.destroy()
 				oracle.destroy()
 				fixture.element.remove()
-				if (original === null) document.body.removeAttribute('style')
-				else document.body.setAttribute('style', original)
-				if (originalClass === null) document.body.removeAttribute('class')
-				else document.body.setAttribute('class', originalClass)
+				document.body.setAttribute('style', original ?? '')
+				document.body.toggleAttribute('style', original !== null)
+				document.body.setAttribute('class', originalClass ?? '')
+				document.body.toggleAttribute('class', originalClass !== null)
 			}
 		},
 	)
@@ -719,38 +737,117 @@ describe('offcanvas', () => {
 		} finally {
 			scope.destroy()
 			root.remove()
-			if (originalClass === null) document.body.removeAttribute('class')
-			else document.body.setAttribute('class', originalClass)
-			if (originalStyle === null) document.body.removeAttribute('style')
-			else document.body.setAttribute('style', originalStyle)
+			document.body.setAttribute('class', originalClass ?? '')
+			document.body.toggleAttribute('class', originalClass !== null)
+			document.body.setAttribute('style', originalStyle ?? '')
+			document.body.toggleAttribute('style', originalStyle !== null)
 		}
 	})
 
+	const OPEN: OracleStep = {
+		action: 'call',
+		selector: '#offcanvas',
+		method: 'open',
+		until: 'shown.bs.offcanvas',
+	}
+	const HIDE: OracleStep = {
+		action: 'call',
+		selector: '#offcanvas',
+		method: 'hide',
+		until: 'hidden.bs.offcanvas',
+	}
+	const BOOT: OracleStep = { ...OPEN, method: 'boot' }
+	const PRESS: OracleStep = { action: 'click', selector: '#opener', until: 'shown.bs.offcanvas' }
+	const FOCUS: OracleStep = { action: 'focus', selector: '#opener' }
+	const DISPOSE: OracleStep = { action: 'call', selector: '#offcanvas', method: 'dispose' }
+	const ESCAPE: OracleStep = {
+		action: 'key',
+		selector: '#offcanvas',
+		key: 'Escape',
+		until: 'hidden.bs.offcanvas',
+	}
+	const BACKDROP: OracleStep = {
+		action: 'click',
+		selector: '.offcanvas-backdrop',
+		until: 'hidden.bs.offcanvas',
+	}
 	it.each([
-		'data API',
-		'methods',
-		'scroll with backdrop',
-		'scroll without backdrop',
-		'lock without backdrop',
-		'static backdrop',
-		'static Escape',
-		'never shown',
-		'reopen focus',
-		'checkbox trigger',
-		'Escape refused',
-		'Escape',
-		'backdrop',
-		'show veto',
-		'hide veto',
-		'overlap',
-		'responsive',
-		'load open',
-		'load dialog',
-		'transition none',
-		'destroy closing',
-		'destroy hidden',
-		'destroy shown',
-	])('matches Bootstrap for %s', async (scenario) => {
+		{ name: 'data API', steps: [PRESS, { ...BACKDROP, selector: '.btn-close' }] },
+		{ name: 'methods', steps: [OPEN, HIDE] },
+		{
+			name: 'scroll with backdrop',
+			attributes: { 'data-bs-scroll': 'true' },
+			steps: [OPEN, FOCUS, HIDE],
+		},
+		{
+			name: 'scroll without backdrop',
+			attributes: { 'data-bs-scroll': 'true', 'data-bs-backdrop': 'false' },
+			steps: [OPEN, FOCUS, HIDE],
+		},
+		{
+			name: 'lock without backdrop',
+			attributes: { 'data-bs-backdrop': 'false' },
+			steps: [OPEN, FOCUS, HIDE],
+		},
+		{
+			name: 'static backdrop',
+			attributes: { 'data-bs-backdrop': 'static' },
+			steps: [OPEN, { ...BACKDROP, until: 'hidePrevented.bs.offcanvas' }, HIDE],
+		},
+		{
+			name: 'static Escape',
+			attributes: { 'data-bs-backdrop': 'static' },
+			steps: [OPEN, ESCAPE],
+		},
+		{
+			name: 'never shown',
+			steps: [{ action: 'call' as const, selector: '#offcanvas', method: 'hide' }],
+		},
+		{ name: 'reopen focus', steps: [OPEN, HIDE, FOCUS, OPEN, FOCUS, HIDE] },
+		{ name: 'checkbox trigger', steps: [PRESS, HIDE] },
+		{
+			name: 'Escape refused',
+			attributes: { 'data-bs-keyboard': 'false' },
+			steps: [OPEN, { ...ESCAPE, until: 'hidePrevented.bs.offcanvas' }, HIDE],
+		},
+		{ name: 'Escape', steps: [OPEN, ESCAPE] },
+		{ name: 'backdrop', steps: [OPEN, BACKDROP] },
+		{
+			name: 'show veto',
+			prevented: ['show.bs.offcanvas'],
+			steps: [{ action: 'call' as const, selector: '#offcanvas', method: 'open' }],
+		},
+		{
+			name: 'hide veto',
+			prevented: ['hide.bs.offcanvas'],
+			steps: [OPEN, { action: 'call' as const, selector: '#offcanvas', method: 'hide' }],
+		},
+		{ name: 'overlap', steps: [{ ...HIDE, method: 'overlap' }] },
+		{
+			name: 'responsive',
+			steps: [
+				OPEN,
+				{ action: 'resize' as const, arguments: [1200, 896], until: 'hidden.bs.offcanvas' },
+				FOCUS,
+			],
+		},
+		// The boot step of a load scenario creates the scope, so no scope exists before it.
+		{ name: 'load open', scopes: [], steps: [BOOT, HIDE] },
+		{ name: 'load dialog', scopes: [], steps: [BOOT, HIDE] },
+		{
+			name: 'transition none',
+			sheet: '.offcanvas,.offcanvas-backdrop{transition:none!important}',
+			steps: [OPEN, HIDE],
+		},
+		{
+			name: 'destroy closing',
+			steps: [OPEN, { action: 'call' as const, selector: '#offcanvas', method: 'hide' }, DISPOSE],
+		},
+		// A settled panel is hidden through its own transition before the hidden scenario destroys it; the shown scenario destroys it open.
+		{ name: 'destroy hidden', steps: [OPEN, HIDE, DISPOSE] },
+		{ name: 'destroy shown', steps: [OPEN, DISPOSE] },
+	])('matches Bootstrap for $name', async (variant) => {
+		const { name: scenario, prevented = [], scopes = [document], steps } = variant
 		// Local buildOffcanvas copy; the report carries the shared harness patch.
 		const element = build('div', {
 			classes: `${scenario === 'responsive' ? 'offcanvas-lg' : 'offcanvas'} offcanvas-start`,
@@ -774,99 +871,19 @@ describe('offcanvas', () => {
 			},
 			text: 'Open',
 		})
-		if (scenario.startsWith('scroll')) element.setAttribute('data-bs-scroll', 'true')
-		if (scenario.endsWith('without backdrop')) element.setAttribute('data-bs-backdrop', 'false')
-		if (scenario.startsWith('static ')) element.setAttribute('data-bs-backdrop', 'static')
-		if (scenario === 'Escape refused') element.setAttribute('data-bs-keyboard', 'false')
-		const style = build('style', {
-			text:
-				scenario === 'transition none'
-					? '.offcanvas,.offcanvas-backdrop{transition:none!important}'
-					: '',
-		})
-		const steps: OracleStep[] = [
-			{
-				action: scenario === 'data API' || scenario === 'checkbox trigger' ? 'click' : 'call',
-				selector:
-					scenario === 'data API' || scenario === 'checkbox trigger' ? '#opener' : '#offcanvas',
-				method: scenario.startsWith('load ')
-					? 'boot'
-					: scenario === 'overlap'
-						? 'overlap'
-						: scenario === 'never shown'
-							? 'hide'
-							: 'open',
-				...(scenario === 'show veto' || scenario === 'never shown'
-					? {}
-					: { until: scenario === 'overlap' ? 'hidden.bs.offcanvas' : 'shown.bs.offcanvas' }),
-			},
-		]
-		if (scenario.startsWith('scroll') || scenario === 'lock without backdrop')
-			steps.push({ action: 'focus', selector: '#opener' })
-		if (scenario === 'static backdrop')
-			steps.push({
-				action: 'click',
-				selector: '.offcanvas-backdrop',
-				until: 'hidePrevented.bs.offcanvas',
-			})
-		if (scenario === 'Escape refused')
-			steps.push({
-				action: 'key',
-				selector: '#offcanvas',
-				key: 'Escape',
-				until: 'hidePrevented.bs.offcanvas',
-			})
-		if (scenario === 'responsive') {
-			steps.push({ action: 'resize', arguments: [1200, 896], until: 'hidden.bs.offcanvas' })
-			steps.push({ action: 'focus', selector: '#opener' })
-		} else if (scenario === 'Escape' || scenario === 'static Escape')
-			steps.push({
-				action: 'key',
-				selector: '#offcanvas',
-				key: 'Escape',
-				until: 'hidden.bs.offcanvas',
-			})
-		else if (scenario === 'backdrop')
-			steps.push({ action: 'click', selector: '.offcanvas-backdrop', until: 'hidden.bs.offcanvas' })
-		else if (
-			scenario !== 'overlap' &&
-			scenario !== 'show veto' &&
-			scenario !== 'never shown' &&
-			scenario !== 'destroy shown'
-		)
-			steps.push({
-				action: scenario === 'data API' ? 'click' : 'call',
-				selector: scenario === 'data API' ? '.btn-close' : '#offcanvas',
-				method: 'hide',
-				...(scenario === 'hide veto' || scenario === 'destroy closing'
-					? {}
-					: { until: 'hidden.bs.offcanvas' }),
-			})
-		// A settled panel is hidden through its own transition before the hidden scenario destroys it; the shown scenario destroys it open.
-		if (
-			scenario === 'destroy closing' ||
-			scenario === 'destroy hidden' ||
-			scenario === 'destroy shown'
-		)
-			steps.push({ action: 'call', selector: '#offcanvas', method: 'dispose' })
-		if (scenario === 'reopen focus')
-			steps.push(
-				{ action: 'focus', selector: '#opener' },
-				{ action: 'call', selector: '#offcanvas', method: 'open', until: 'shown.bs.offcanvas' },
-				{ action: 'focus', selector: '#opener' },
-				{ action: 'call', selector: '#offcanvas', method: 'hide', until: 'hidden.bs.offcanvas' },
-			)
+		for (const [name, value] of Object.entries(variant.attributes ?? {}))
+			element.setAttribute(name, value)
+		const style = build('style', { text: variant.sheet ?? '' })
 		const oracle = await createOracle({
 			plugin: 'Offcanvas',
 			markup: opener.outerHTML + parent.outerHTML + style.outerHTML,
 		})
 		const viewport = { width: innerWidth, height: innerHeight }
 		try {
-			if (scenario === 'show veto' || scenario === 'hide veto')
-				requireValue(oracle.root.querySelector('#offcanvas')).addEventListener(
-					scenario === 'show veto' ? 'show.bs.offcanvas' : 'hide.bs.offcanvas',
-					(event) => event.preventDefault(),
-				)
+			const target = requireValue(oracle.root.querySelector('#offcanvas'))
+			for (const type of prevented)
+				for (const host of [target, element])
+					host.addEventListener(type, (event) => event.preventDefault())
 			const expected = await runSteps(
 				{
 					...oracle,
@@ -899,13 +916,7 @@ describe('offcanvas', () => {
 			const original = document.body.getAttribute('style')
 			document.body.removeAttribute('style')
 			document.body.append(opener, parent, style)
-			if (scenario === 'show veto' || scenario === 'hide veto')
-				element.addEventListener(
-					scenario === 'show veto' ? 'show.bs.offcanvas' : 'hide.bs.offcanvas',
-					(event) => event.preventDefault(),
-				)
-			if (!scenario.startsWith('load '))
-				createVeneer(document, { plugins: createBootstrapPlugins() })
+			for (const scope of scopes) createVeneer(scope, { plugins: createBootstrapPlugins() })
 			try {
 				const actual = await runSteps(
 					{
@@ -1016,8 +1027,8 @@ describe('offcanvas', () => {
 				parent.remove()
 				style.remove()
 				document.body.append(contents)
-				if (original === null) document.body.removeAttribute('style')
-				else document.body.setAttribute('style', original)
+				document.body.setAttribute('style', original ?? '')
+				document.body.toggleAttribute('style', original !== null)
 			}
 		} finally {
 			oracle.destroy()
@@ -1143,14 +1154,13 @@ describe('offcanvas', () => {
 			root.remove()
 		}
 	})
-})
 
-const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapOffcanvas')
-it('consumes every selected departure', () => {
-	expect(ledger.unused).toEqual([])
-	expect(ledger.unproven).toEqual([])
-})
+	it('consumes every selected departure', () => {
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([])
+	})
 
-it('routes a class-selector target to only the first host', async () => {
-	expect(await readTargetEvents('offcanvas')).toEqual({ bootstrap: 1, engine: 1 })
+	it('routes a class-selector target to only the first host', async () => {
+		expect(await readTargetEvents('offcanvas')).toEqual({ bootstrap: 1, engine: 1 })
+	})
 })

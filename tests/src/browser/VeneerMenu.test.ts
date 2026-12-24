@@ -40,14 +40,15 @@ const MARKUP = `<div class="p-4">
 </div>`
 
 const sheets: Array<{ release(): void }> = []
-beforeAll(() => {
-	sheets.push(adoptSheet(bootstrap))
-})
-afterAll(() => {
-	for (const sheet of sheets) sheet.release()
-})
 
 describe('Menu', () => {
+	beforeAll(() => {
+		sheets.push(adoptSheet(bootstrap))
+	})
+	afterAll(() => {
+		for (const sheet of sheets) sheet.release()
+	})
+
 	it('opens once on a secondary click, the Menu key, and Shift+F10, anchored on its toggle, and stays closed on F10 alone', async () => {
 		const root = render(MARKUP)
 		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
@@ -72,10 +73,11 @@ describe('Menu', () => {
 				['F10 alone', '{F10}'],
 			] as const) {
 				shows.clear()
-				if (keys === undefined) await userEvent.click(folder, { button: 'right' })
-				else {
+				for (const target of keys === undefined ? [folder] : [])
+					await userEvent.click(target, { button: 'right' })
+				for (const sequence of keys === undefined ? [] : [keys]) {
 					file.focus()
-					await pressKeys(keys)
+					await pressKeys(sequence)
 				}
 				await waitForFrame()
 				const visible = menu.dropdown.visible
@@ -122,10 +124,11 @@ describe('Menu', () => {
 				['Shift+F10', '{Shift>}{F10}{/Shift}'],
 				['secondary click', undefined],
 			] as const) {
-				if (keys === undefined) await userEvent.click(folder, { button: 'right' })
-				else {
+				for (const target of keys === undefined ? [folder] : [])
+					await userEvent.click(target, { button: 'right' })
+				for (const sequence of keys === undefined ? [] : [keys]) {
 					file.focus()
-					await pressKeys(keys)
+					await pressKeys(sequence)
 				}
 				readings.handler(input, document.activeElement?.id ?? '')
 				menu.dropdown.hide()
@@ -421,8 +424,8 @@ describe('Menu', () => {
 				['plugin option', false, true],
 				['host markup over the plugin option', true, true],
 			] as const) {
-				if (markup) toggle.setAttribute(name, 'menu-file')
-				else toggle.removeAttribute(name)
+				toggle.removeAttribute(name)
+				for (const value of markup ? ['menu-file'] : []) toggle.setAttribute(name, value)
 				const scope = createVeneer(root, {
 					plugins: [createVeneerMenuPlugin(plugin ? { context: [folder] } : {})],
 				})

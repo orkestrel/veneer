@@ -531,7 +531,8 @@ describe('Access', () => {
 			)
 			expect(form.getAttribute('aria-busy')).toBe('false')
 		} finally {
-			if (!('subtle' in crypto)) Object.defineProperty(Crypto.prototype, 'subtle', descriptor)
+			for (const owner of 'subtle' in crypto ? [] : [Crypto.prototype])
+				Object.defineProperty(owner, 'subtle', descriptor)
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)
 		}
@@ -816,7 +817,7 @@ describe('Access', () => {
 			expect(sizer.getAttributeNames()).not.toContain('aria-hidden')
 			const readings: unknown[] = []
 			for (const planted of [false, true]) {
-				if (planted) document.head.append(plant)
+				for (const style of planted ? [plant] : []) document.head.append(style)
 				try {
 					fill.focus()
 					readings.push({

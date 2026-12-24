@@ -37,31 +37,31 @@ const host = new FixtureHolder<HTMLElement>()
 const sheet = new FixtureHolder<ReturnType<typeof adoptSheet>>()
 const scope = new FixtureHolder<VeneerInterface>()
 
-beforeEach(() => {
-	sheet.hold(adoptSheet(bootstrapSheet + stylesSheet))
-	const section = mount(document.createElement('section'))
-	section.className = 'p-3'
-	host.hold(section)
-	documents.hold(new Documents(section))
-	scope.hold(
-		createVeneer(section, {
-			plugins: [...createBootstrapPlugins(), createVeneerAutocompletePlugin()],
-		}),
-	)
-})
-
-afterEach(() => {
-	documents.value?.destroy()
-	scope.value?.destroy()
-	host.value?.remove()
-	sheet.value?.release()
-	documents.clear()
-	host.clear()
-	sheet.clear()
-	scope.clear()
-})
-
 describe('Documents', () => {
+	beforeEach(() => {
+		sheet.hold(adoptSheet(bootstrapSheet + stylesSheet))
+		const section = mount(document.createElement('section'))
+		section.className = 'p-3'
+		host.hold(section)
+		documents.hold(new Documents(section))
+		scope.hold(
+			createVeneer(section, {
+				plugins: [...createBootstrapPlugins(), createVeneerAutocompletePlugin()],
+			}),
+		)
+	})
+
+	afterEach(() => {
+		documents.value?.destroy()
+		scope.value?.destroy()
+		host.value?.remove()
+		sheet.value?.release()
+		documents.clear()
+		host.clear()
+		sheet.clear()
+		scope.clear()
+	})
+
 	it.each([320, 360, 390, 440])(
 		'keeps the phone document title readable and expansion bounded at %s',
 		async (width) => {
@@ -360,7 +360,8 @@ describe('Documents', () => {
 		for (const name of ['New', 'Rename', 'Remove', 'handoff.txt']) {
 			const button = page.getByRole('button', { name, exact: true }).element()
 			expect(button).toHaveProperty('disabled', true)
-			if (button instanceof HTMLButtonElement) button.click()
+			if (!(button instanceof HTMLButtonElement)) throw new Error(`${name} is not a button`)
+			button.click()
 		}
 		expect(composition.selected).toBe('release-notes.txt')
 		expect(form.values.text).toBe('Draft still here')
@@ -1025,7 +1026,7 @@ describe('Documents', () => {
 			planted.appendChild(document.createElement('div')).className = 'svh-100'
 			const walks: Array<readonly Element[]> = []
 			for (const control of [false, true]) {
-				if (control) screen.append(planted)
+				for (const node of control ? [planted] : []) screen.append(node)
 				walks.push(await collectTabStops(screen, first))
 			}
 			planted.remove()
@@ -1060,7 +1061,8 @@ describe('Documents', () => {
 		expect(form.status).toBe('abandoned')
 		expect(requireValue(host.value).querySelector('[data-documents-content]')).toBeNull()
 		expect(document.querySelector('.modal-backdrop')).toBeNull()
-		if (stale instanceof HTMLButtonElement) stale.click()
+		if (!(stale instanceof HTMLButtonElement)) throw new Error('New is not a button')
+		stale.click()
 		expect(workspace.count).toBe(0)
 		expect(document.activeElement?.closest('[data-documents-content]')).toBeNull()
 	})

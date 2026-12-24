@@ -54,7 +54,8 @@ describe('Article', () => {
 		},
 	)
 
-	it('D7 keeps Copy and its following output in the code block wrapper', async () => {
+	// D7
+	it('keeps Copy and its following output in the code block wrapper', async () => {
 		try {
 			await buildShowcase()
 			await enterPage('Article')
@@ -70,7 +71,8 @@ describe('Article', () => {
 		}
 	})
 
-	it('D7 shares a fixed readonly sample address across navigation', async () => {
+	// D7
+	it('shares a fixed readonly sample address across navigation', async () => {
 		try {
 			await buildShowcase()
 			await enterPage('Article')

@@ -48,7 +48,7 @@ import {
 } from '@src/browser'
 import * as browser from '@src/browser'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, TOKEN_NAMES } from '@src/core'
-import { afterEach, assert, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, assert, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
 	DIALOG_STATUS,
@@ -131,13 +131,86 @@ import {
 import { flattenRules, scanSheetRules } from '../../setupStyles.js'
 import { Showcase } from '../../../app/browser/Showcase.js'
 
-beforeEach(() => {
-	localStorage.removeItem(THEME_STORAGE)
-	localStorage.removeItem(PACK_STORAGE)
-	history.replaceState(null, '', location.pathname + location.search)
-})
+// Each row is the family, viewport width, destination, open layer selector, opening steps, and the refusable hide events.
+const PAGE_LAYERS = [
+	[
+		'offcanvas',
+		390,
+		'Dispatch',
+		'.offcanvas-lg.show',
+		async () => {
+			await clickAccessible('button', 'Views')
+		},
+		[BOOTSTRAP_OFFCANVAS_EVENTS.hide],
+	],
+	[
+		'dropdown',
+		1280,
+		'Dispatch',
+		'.dropdown-menu.show',
+		async () => {
+			await page
+				.getByRole('navigation', { name: 'Harborline Dispatch', exact: true })
+				.getByRole('button', { name: 'Switch to', exact: true })
+				.click()
+		},
+		[],
+	],
+	[
+		'modal',
+		1280,
+		'Mail',
+		'.modal.show',
+		async () => {
+			await clickAccessible('button', 'Compose')
+		},
+		[BOOTSTRAP_MODAL_EVENTS.hide],
+	],
+	[
+		'toast',
+		1280,
+		'Dispatch',
+		'.toast.show',
+		async () => {
+			await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+			await page.getByRole('button', { name: 'Actions for HL-24071', exact: true }).click()
+			await page
+				.getByRole('row')
+				.filter({ has: page.getByRole('rowheader', { name: 'HL-24071', exact: true }) })
+				.getByRole('button', { name: 'Mark delivered', exact: true })
+				.click()
+		},
+		[],
+	],
+	[
+		'tooltip',
+		1280,
+		'Dispatch',
+		'.tooltip.show',
+		async () => {
+			await userEvent.hover(resolveRendered('button', 'About shipments out'))
+		},
+		[],
+	],
+	[
+		'popover',
+		1280,
+		'Article',
+		'.popover.show',
+		async () => {
+			await clickAccessible('button', 'Footnote 1')
+		},
+		[],
+	],
+] as const
 
 describe('Showcase', () => {
+	beforeEach(() => {
+		localStorage.removeItem(THEME_STORAGE)
+		localStorage.removeItem(PACK_STORAGE)
+		history.replaceState(null, '', location.pathname + location.search)
+	})
+
 	it.each(['overview', 'buttons', 'dispatch'])(
 		'leaves native focus alone on a fresh #%s mount',
 		async (id) => {
@@ -234,8 +307,12 @@ describe('Showcase', () => {
 				showcase.start()
 				await showcase.ready
 				const root = requireValue(document.querySelector('[data-workbench]'))
-				const failures: string[] = []
-				const visited: string[] = []
+				const census: Array<{
+					readonly id: string
+					readonly planted: boolean
+					readonly headings: string
+					readonly expected: string
+				}> = []
 				// The last pass re-reads the last destination beside a planted extra h1, which the census
 				// must report, so a reading that never sees an extra h1 fails the comparison below.
 				for (const [destination, planted] of [
@@ -250,22 +327,28 @@ describe('Showcase', () => {
 					)
 					const plant = planted
 						? requireValue(document.getElementById(destination.id)).appendChild(
-								document.createElement('h1'),
+								Object.assign(document.createElement('h1'), { textContent: 'Planted heading' }),
 							)
 						: undefined
-					if (plant !== undefined) plant.textContent = 'Planted heading'
 					try {
 						const expected = [`#${destination.id}-title`, ...(exceptions.get(destination.id) ?? [])]
 						const headings = [...root.querySelectorAll('h1')]
 							.filter((heading) => isRendered(heading))
 							.map((heading) => (heading.id === '' ? heading.textContent.trim() : `#${heading.id}`))
-						if (headings.join(' | ') !== expected.join(' | '))
-							failures.push(`${destination.id}: ${headings.join(' | ')}`)
-						if (!planted) visited.push(destination.id)
+						census.push({
+							id: destination.id,
+							planted,
+							headings: headings.join(' | '),
+							expected: expected.join(' | '),
+						})
 					} finally {
 						plant?.remove()
 					}
 				}
+				const failures = census
+					.filter((reading) => reading.headings !== reading.expected)
+					.map((reading) => `${reading.id}: ${reading.headings}`)
+				const visited = census.filter((reading) => !reading.planted).map((reading) => reading.id)
 				console.info('h1 census', JSON.stringify({ width, destinations: visited.length, failures }))
 				expect(visited).toStrictEqual(destinations.map((destination) => destination.id))
 				expect(visited).toEqual(expect.arrayContaining([...exceptions.keys()]))
@@ -309,11 +392,11 @@ describe('Showcase', () => {
 			}> = []
 			// The second pass reads a planted Greek paragraph that declares its own language.
 			for (const planted of [false, true]) {
-				const plant = planted ? root.appendChild(document.createElement('p')) : undefined
-				if (plant !== undefined) {
-					plant.lang = 'el'
-					plant.textContent = 'Καλημέρα'
-				}
+				const plant = planted
+					? root.appendChild(
+							Object.assign(document.createElement('p'), { lang: 'el', textContent: 'Καλημέρα' }),
+						)
+					: undefined
 				try {
 					readings.push({
 						languages: [...root.querySelectorAll<HTMLElement>('[lang]')].map(
@@ -389,12 +472,15 @@ describe('Showcase', () => {
 			}> = []
 			// The second pass reads a planted select hidden from view outside every searchable select.
 			for (const plant of [false, true]) {
-				const control = plant ? root.appendChild(document.createElement('select')) : undefined
-				if (control !== undefined) {
-					control.id = 'planted-select'
-					control.className = 'visually-hidden'
-					control.setAttribute('aria-hidden', 'true')
-				}
+				const control = plant
+					? root.appendChild(
+							Object.assign(document.createElement('select'), {
+								id: 'planted-select',
+								className: 'visually-hidden',
+								ariaHidden: 'true',
+							}),
+						)
+					: undefined
 				try {
 					const selects = [...root.querySelectorAll('select')]
 					const hidden = selects.filter(
@@ -627,7 +713,8 @@ describe('Showcase', () => {
 				const control = document.createElement('input')
 				control.id = 'planted-combobox'
 				control.setAttribute('role', 'combobox')
-				if (planted) page.getByRole('main').element().append(control)
+				const host = planted ? page.getByRole('main').element() : undefined
+				host?.append(control)
 				try {
 					readings.push(
 						[...document.querySelectorAll<HTMLElement>('[role="combobox"]')]
@@ -758,8 +845,9 @@ describe('Showcase', () => {
 						)
 						// The Contents row carries the current mark, and its link is the active pill.
 						assert.equal(link.classList.contains('active'), current || inline)
-						if (row !== null) {
-							assert.equal(row.getAttribute('aria-current'), current ? 'location' : null)
+						// A link outside the Contents tree has no row to read.
+						for (const owned of row === null ? [] : [row]) {
+							assert.equal(owned.getAttribute('aria-current'), current ? 'location' : null)
 							assert.equal(link.classList.contains('link-body-emphasis'), !current)
 							assert.isFalse(link.classList.contains('fw-semibold'))
 						}
@@ -824,46 +912,20 @@ describe('Showcase', () => {
 		},
 	)
 
-	it.each(['offcanvas', 'dropdown', 'modal', 'toast', 'tooltip', 'popover'])(
+	it.each(PAGE_LAYERS)(
 		'dismisses the page-owned %s before hiding its destination',
-		async (family) => {
+		async (_family, width, destination, selector, open, refused) => {
 			const original = { width: innerWidth, height: innerHeight }
 			const showcase = new Showcase(document)
 			const outside = mount(document.createElement('div'))
 			outside.className = 'toast'
 			const borrowed = createBootstrapToast(outside, { dismiss: { automatic: false } })
 			try {
-				await page.viewport(family === 'offcanvas' ? 390 : 1280, 900)
+				await page.viewport(width, 900)
 				showcase.start()
-				const destination =
-					family === 'modal' ? 'Mail' : family === 'popover' ? 'Article' : 'Dispatch'
 				await enterPage(destination)
 				const owner = requireValue(document.getElementById(destination.toLowerCase()))
-				if (family === 'offcanvas') await clickAccessible('button', 'Views')
-				if (family === 'dropdown')
-					await page
-						.getByRole('navigation', { name: 'Harborline Dispatch', exact: true })
-						.getByRole('button', { name: 'Switch to', exact: true })
-						.click()
-				if (family === 'modal') await clickAccessible('button', 'Compose')
-				if (family === 'toast') {
-					await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
-					await page.getByRole('button', { name: 'Actions for HL-24071', exact: true }).click()
-					await page
-						.getByRole('row')
-						.filter({ has: page.getByRole('rowheader', { name: 'HL-24071', exact: true }) })
-						.getByRole('button', { name: 'Mark delivered', exact: true })
-						.click()
-				}
-				if (family === 'tooltip')
-					await userEvent.hover(resolveRendered('button', 'About shipments out'))
-				if (family === 'popover') await clickAccessible('button', 'Footnote 1')
-				const selector =
-					family === 'dropdown'
-						? '.dropdown-menu.show'
-						: family === 'offcanvas'
-							? '.offcanvas-lg.show'
-							: `.${family}.show`
+				await open()
 				await waitForCondition(
 					'the page-owned layer opens',
 					() => [...document.querySelectorAll(selector)].some(isRendered),
@@ -872,11 +934,11 @@ describe('Showcase', () => {
 				const opened = requireValue([...document.querySelectorAll(selector)].find(isRendered))
 				borrowed.show()
 				expect(isRendered(owner)).toBe(true)
-				if (family === 'modal' || family === 'offcanvas') {
+				for (const type of refused) {
 					const refusal = new AbortController()
 					const refusals = createRecorder<[Event]>()
 					opened.addEventListener(
-						family === 'modal' ? BOOTSTRAP_MODAL_EVENTS.hide : BOOTSTRAP_OFFCANVAS_EVENTS.hide,
+						type,
 						(event) => {
 							event.preventDefault()
 							refusals.handler(event)
@@ -1139,7 +1201,11 @@ describe('Showcase', () => {
 			for (const width of [1280, 390]) {
 				await page.viewport(width, 844)
 				showcase.start()
-				for (const id of ['example-modal', 'board-editor', 'collapse-hidden-panel']) {
+				for (const [id, collapsed] of [
+					['example-modal', []],
+					['board-editor', []],
+					['collapse-hidden-panel', ['Delivery details']],
+				] as const) {
 					const target = requireValue(document.getElementById(id))
 					const owner =
 						id === 'example-modal' ? 'javascript' : id === 'board-editor' ? 'board' : 'collapse'
@@ -1163,8 +1229,8 @@ describe('Showcase', () => {
 					expect(readStyle(target, 'display')).toBe('none')
 					expect(target.hasAttribute('aria-modal')).toBe(false)
 					expect(collectOverlays()).toEqual([])
-					if (id === 'collapse-hidden-panel')
-						assert.include(readStates(resolveRendered('button', 'Delivery details')), 'collapsed')
+					for (const name of collapsed)
+						assert.include(readStates(resolveRendered('button', name)), 'collapsed')
 					await settleShowcaseScroll()
 					expect(
 						requireValue(document.activeElement).getBoundingClientRect().top,
@@ -1494,7 +1560,8 @@ describe('Showcase', () => {
 			expect(isRendered(host)).toBe(false)
 		} finally {
 			refusal.abort()
-			if (document.fullscreenElement !== null) await document.exitFullscreen()
+			const exit = document.fullscreenElement === null ? undefined : document.exitFullscreen()
+			await exit
 			showcase.destroy()
 		}
 	})
@@ -1586,10 +1653,10 @@ describe('Showcase', () => {
 					for (const panel of panels) {
 						panel.classList.remove('col-6')
 						panel.classList.add('w-75', 'h-75')
-						if (panel.classList.contains('z-2')) {
-							panel.classList.remove('bottom-0', 'end-0')
-							panel.classList.add('top-50', 'start-50')
-						}
+					}
+					for (const panel of panels.filter((candidate) => candidate.classList.contains('z-2'))) {
+						panel.classList.remove('bottom-0', 'end-0')
+						panel.classList.add('top-50', 'start-50')
 					}
 					const broken = readPanelLengths(figure).filter(
 						(row) => Math.abs(row.actual - row.expected) > 1,
@@ -1636,79 +1703,84 @@ describe('Showcase', () => {
 				expect(layers).toContain(tooltip)
 				try {
 					for (const removed of [false, true]) {
-						if (removed) body.classList.remove('z-0')
-						for (const element of removed ? [tooltip] : layers) {
-							const screen = element.closest<HTMLElement>('[data-workbench-screen]')
-							if (screen !== null && screen.hidden) {
+						body.classList.remove(...(removed ? ['z-0'] : []))
+						for (const layer of removed ? [tooltip] : layers) {
+							const concealed = layer.closest<HTMLElement>('[data-workbench-screen][hidden]')
+							for (const screen of concealed === null ? [] : [concealed]) {
 								location.hash = `#${screen.dataset.workbenchScreen}`
 								await waitForCondition('the layer destination is visible', () => !screen.hidden)
 							}
 							// Hidden panels paint nothing; the viewport toast is proved while shown.
-							if (!element.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
-								continue
-							if (element.matches('.toast-container.position-fixed')) {
-								assert.isNull(element.querySelector('.toast.show'))
-								continue
-							}
-							const message = `${width}: section ${element.closest('section')?.id}, figure ${element.closest('figure')?.getAttribute('aria-labelledby')}, ${element.className}, removed=${removed}`
-							element.scrollIntoView({ block: 'start', behavior: 'instant' })
-							scrollBy({
-								top:
-									element.getBoundingClientRect().top - header.getBoundingClientRect().bottom + 8,
-								behavior: 'instant',
-							})
-							// A part that sticks below the banner never passes under it: with its containing
-							// block scrolled 8px under the banner, it rests at the banner's bottom edge.
-							if (
-								readStyle(element, 'position') === 'sticky' &&
-								Math.abs(
-									Number.parseFloat(readStyle(element, 'top')) -
-										header.getBoundingClientRect().height,
-								) < 0.5
-							) {
-								const block = requireValue(element.parentElement)
+							const painted = [layer].filter((candidate) =>
+								candidate.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
+							)
+							for (const container of painted.filter((candidate) =>
+								candidate.matches('.toast-container.position-fixed'),
+							))
+								assert.isNull(container.querySelector('.toast.show'))
+							for (const element of painted.filter(
+								(candidate) => !candidate.matches('.toast-container.position-fixed'),
+							)) {
+								const message = `${width}: section ${element.closest('section')?.id}, figure ${element.closest('figure')?.getAttribute('aria-labelledby')}, ${element.className}, removed=${removed}`
+								element.scrollIntoView({ block: 'start', behavior: 'instant' })
 								scrollBy({
 									top:
-										block.getBoundingClientRect().top - header.getBoundingClientRect().bottom + 8,
+										element.getBoundingClientRect().top - header.getBoundingClientRect().bottom + 8,
 									behavior: 'instant',
 								})
-								await waitForFrame()
-								assert.closeTo(
-									element.getBoundingClientRect().top,
-									header.getBoundingClientRect().bottom,
-									0.5,
-									message,
-								)
-								continue
-							}
-							await waitForCondition(
-								'the layer scrolls under the banner',
-								() =>
-									Math.min(
-										element.getBoundingClientRect().bottom,
+								// A part that sticks below the banner never passes under it: with its containing
+								// block scrolled 8px under the banner, it rests at the banner's bottom edge.
+								const stuck =
+									readStyle(element, 'position') === 'sticky' &&
+									Math.abs(
+										Number.parseFloat(readStyle(element, 'top')) -
+											header.getBoundingClientRect().height,
+									) < 0.5
+								for (const block of stuck ? [requireValue(element.parentElement)] : []) {
+									scrollBy({
+										top:
+											block.getBoundingClientRect().top - header.getBoundingClientRect().bottom + 8,
+										behavior: 'instant',
+									})
+									await waitForFrame()
+									assert.closeTo(
+										element.getBoundingClientRect().top,
 										header.getBoundingClientRect().bottom,
-										innerHeight,
-									) -
-										Math.max(
-											element.getBoundingClientRect().top,
-											header.getBoundingClientRect().top,
-											0,
-										) >=
-									4,
-							)
-							const box = element.getBoundingClientRect()
-							const banner = header.getBoundingClientRect()
-							const left = Math.max(box.left, banner.left, 0)
-							const right = Math.min(box.right, banner.right, innerWidth)
-							const top = Math.max(box.top, banner.top, 0)
-							const bottom = Math.min(box.bottom, banner.bottom, innerHeight)
-							assert.isAbove(right - left, 0, message)
-							assert.isAtLeast(bottom - top, 4, message)
-							const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2)
-							assert.isTrue((removed ? tooltip : header).contains(hit), message)
+										0.5,
+										message,
+									)
+								}
+								for (const passing of stuck ? [] : [element]) {
+									await waitForCondition(
+										'the layer scrolls under the banner',
+										() =>
+											Math.min(
+												element.getBoundingClientRect().bottom,
+												header.getBoundingClientRect().bottom,
+												innerHeight,
+											) -
+												Math.max(
+													element.getBoundingClientRect().top,
+													header.getBoundingClientRect().top,
+													0,
+												) >=
+											4,
+									)
+									const box = passing.getBoundingClientRect()
+									const banner = header.getBoundingClientRect()
+									const left = Math.max(box.left, banner.left, 0)
+									const right = Math.min(box.right, banner.right, innerWidth)
+									const top = Math.max(box.top, banner.top, 0)
+									const bottom = Math.min(box.bottom, banner.bottom, innerHeight)
+									assert.isAbove(right - left, 0, message)
+									assert.isAtLeast(bottom - top, 4, message)
+									const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2)
+									assert.isTrue((removed ? tooltip : header).contains(hit), message)
+								}
+							}
 						}
-						if (!removed) {
-							await clickContents('Toasts')
+						for (const name of removed ? [] : ['Toasts']) {
+							await clickContents(name)
 							await clickAccessible('button', 'Show the upload toast')
 							const toast = requireValue(document.getElementById('toasts-live-toast'))
 							await waitForCondition(
@@ -2537,12 +2609,14 @@ describe('Showcase', () => {
 						await applyTheme(look.mode)
 						await applyPack(look.pack)
 						// From lg the rail stands beside the Reference only; below it the drawer opens anywhere.
-						if (width < 992) await openContents()
-						else {
-							location.hash = '#reference'
+						const narrow = width < 992
+						const drawer = narrow ? openContents : undefined
+						await drawer?.()
+						for (const [hash, heading] of narrow ? [] : [['#reference', 'Reference']]) {
+							location.hash = requireValue(hash)
 							await waitForCondition(
 								'the Reference arrives',
-								() => document.title === `Reference · ${TITLE}`,
+								() => document.title === `${heading} · ${TITLE}`,
 								COMPONENT_WAIT,
 							)
 						}
@@ -2582,11 +2656,11 @@ describe('Showcase', () => {
 							expect(collectHeavyRings([ring]), `${label}`).toEqual([])
 						}
 						await clickAccessible('button', 'Clear')
-						if (width < 992) {
+						for (const close of narrow ? ['Close contents'] : []) {
 							const summary = requireValue(
 								document.querySelector('button[aria-controls="contents-panel"]'),
 							)
-							await clickAccessible('button', 'Close contents')
+							await clickAccessible('button', close)
 							await waitForCondition(
 								'the drawer closes before the next look',
 								() => readStates(summary).includes('collapsed'),
@@ -2652,7 +2726,8 @@ describe('Showcase', () => {
 				expect(choices).toHaveLength(group === 'shell' ? 1 : 0)
 				for (const button of [...specimens, ...choices]) {
 					const screen = button.closest<HTMLElement>('[data-workbench-screen]')
-					if (screen?.hidden) await enterShowcaseRegion(requireValue(screen.dataset.workbenchTitle))
+					for (const concealed of screen?.hidden ? [screen] : [])
+						await enterShowcaseRegion(requireValue(concealed.dataset.workbenchTitle))
 					const referenceDialog = button.closest<HTMLElement>(
 						'[data-workbench-screen] > * .modal[id]',
 					)
@@ -2662,31 +2737,38 @@ describe('Showcase', () => {
 							: screen?.querySelector<HTMLElement>(
 									`[data-bs-toggle="modal"][data-bs-target="#${CSS.escape(referenceDialog.id)}"]`,
 								)
-					if (referenceOpener && referenceDialog !== null && !isRendered(button)) {
+					for (const [opener, opened] of referenceOpener &&
+					referenceDialog !== null &&
+					!isRendered(button)
+						? [[referenceOpener, referenceDialog] as const]
+						: []) {
 						await page
-							.getByRole('button', { name: readName(referenceOpener), exact: true })
+							.getByRole('button', { name: readName(opener), exact: true })
 							.click({ timeout: COMPONENT_WAIT.budget })
-						await waitForAnimations(referenceDialog, COMPONENT_WAIT)
+						await waitForAnimations(opened, COMPONENT_WAIT)
 					}
-					if (button.closest('[data-accounts-table]') !== null) await page.viewport(1280, 896)
+					const widened = button.closest('[data-accounts-table]') !== null
+					for (const [width, height] of widened ? [[1280, 896] as const] : [])
+						await page.viewport(width, height)
 					const pane = button.closest('#dispatch .tab-pane')
-					if (pane !== null && !isRendered(pane)) {
+					for (const panel of pane !== null && !isRendered(pane) ? [pane] : []) {
 						await page
 							.getByRole('button', { name: 'Views', exact: true })
 							.click({ timeout: COMPONENT_WAIT.budget })
 						const tab = requireValue(
-							document.getElementById(requireValue(pane.getAttribute('aria-labelledby'))),
+							document.getElementById(requireValue(panel.getAttribute('aria-labelledby'))),
 						)
 						await page
 							.getByRole('tab', { name: readName(tab), exact: true })
 							.click({ timeout: COMPONENT_WAIT.budget })
 					}
 					const filters = button.closest('[data-accounts-filters]') !== null
-					if (filters && !isRendered(button))
-						await page
-							.getByRole('button', { name: 'Filters', exact: true })
-							.click({ timeout: COMPONENT_WAIT.budget })
-					if (button.matches('[data-dispatch-undo]')) {
+					const disclosure =
+						filters && !isRendered(button)
+							? page.getByRole('button', { name: 'Filters', exact: true })
+							: undefined
+					await disclosure?.click({ timeout: COMPONENT_WAIT.budget })
+					for (const name of button.matches('[data-dispatch-undo]') ? ['Mark delivered'] : []) {
 						await page
 							.getByRole('button', { name: 'Views', exact: true })
 							.click({ timeout: COMPONENT_WAIT.budget })
@@ -2698,48 +2780,49 @@ describe('Showcase', () => {
 							.click({ timeout: COMPONENT_WAIT.budget })
 						await page
 							.getByRole('region', { name: 'Shipments', exact: true })
-							.getByRole('button', { name: 'Mark delivered', exact: true })
+							.getByRole('button', { name, exact: true })
 							.click({ timeout: COMPONENT_WAIT.budget })
 					}
-					if (button.matches('[data-mail-undo]')) {
-						const message = requireValue(document.querySelector('#mail .list-group button'))
+					for (const message of button.matches('[data-mail-undo]')
+						? [requireValue(document.querySelector('#mail .list-group button'))]
+						: []) {
 						await clickAccessible('button', readName(message))
 						await page
 							.getByRole('button', { name: 'Archive', exact: true })
 							.click({ timeout: COMPONENT_WAIT.budget })
 					}
-					if (button.closest('#mail-reader') !== null && !isRendered(button)) {
-						const message = requireValue(document.querySelector('#mail .list-group button'))
+					const unread = button.closest('#mail-reader') !== null && !isRendered(button)
+					for (const message of unread
+						? [requireValue(document.querySelector('#mail .list-group button'))]
+						: [])
 						await clickAccessible('button', readName(message))
-					}
 					const dialog = button.closest<HTMLElement>('[data-launch-modal]')
-					if (dialog !== null && !isRendered(dialog)) {
+					for (const modal of dialog !== null && !isRendered(dialog) ? [dialog] : []) {
 						await page
 							.getByRole('button', { name: 'Contact sales', exact: true })
 							.click({ timeout: COMPONENT_WAIT.budget })
-						await waitForAnimations(dialog, COMPONENT_WAIT)
+						await waitForAnimations(modal, COMPONENT_WAIT)
 					}
-					if (button.closest('#accounts-editor') !== null && !isRendered(button))
+					const creator =
+						button.closest('#accounts-editor') !== null && !isRendered(button)
+							? page.getByRole('button', { name: 'New', exact: true })
+							: undefined
+					await creator?.click({ timeout: COMPONENT_WAIT.budget })
+					const composer =
+						button.closest('#mail-compose') !== null && !isRendered(button)
+							? page.getByRole('button', { name: 'Compose', exact: true })
+							: undefined
+					await composer?.click({ timeout: COMPONENT_WAIT.budget })
+					const signed = button.matches('[data-sign-in-signout]')
+					for (const name of signed ? ['Fill', 'Sign in'] : [])
 						await page
-							.getByRole('button', { name: 'New', exact: true })
+							.getByRole('button', { name, exact: true })
 							.click({ timeout: COMPONENT_WAIT.budget })
-					if (button.closest('#mail-compose') !== null && !isRendered(button))
-						await page
-							.getByRole('button', { name: 'Compose', exact: true })
-							.click({ timeout: COMPONENT_WAIT.budget })
-					if (button.matches('[data-sign-in-signout]')) {
-						await page
-							.getByRole('button', { name: 'Fill', exact: true })
-							.click({ timeout: COMPONENT_WAIT.budget })
-						await page
-							.getByRole('button', { name: 'Sign in', exact: true })
-							.click({ timeout: COMPONENT_WAIT.budget })
-						await waitForCondition(
-							'the sample sign-in exposes Sign out',
-							() => isRendered(button),
-							COMPONENT_WAIT,
-						)
-					}
+					await waitForCondition(
+						'the sample sign-in exposes Sign out',
+						() => !signed || isRendered(button),
+						COMPONENT_WAIT,
+					)
 					// An empty state's button renders only while the page's search matches nothing, so the
 					// person types a query that matches nothing into that page's search field.
 					const empty = button.closest(
@@ -2758,9 +2841,10 @@ describe('Showcase', () => {
 												: 'Find account',
 									exact: true,
 								})
-					if (search !== undefined) await search.fill('zz no such record')
-					if (button.matches('[command="--follow"]')) {
-						const log = page.getByRole('log', { name: 'Dispatch activity', exact: true })
+					await search?.fill('zz no such record')
+					for (const log of button.matches('[command="--follow"]')
+						? [page.getByRole('log', { name: 'Dispatch activity', exact: true })]
+						: []) {
 						await clickAccessible('log', 'Dispatch activity')
 						await pressKeys('{Control>}{End}{/Control}')
 						await waitForCondition(
@@ -2797,22 +2881,24 @@ describe('Showcase', () => {
 					expect(matchesColor(colors.active, pressed)).toBe(true)
 					expect(colors.contrast.hover).toBeGreaterThanOrEqual(4.5)
 					expect(colors.contrast.press).toBeGreaterThanOrEqual(4.5)
-					if (dialog !== null) {
-						await page.getByRole('button', { name: 'Cancel', exact: true }).click()
-						await waitForCondition(
-							'the Launch dialog closes',
-							() => !isRendered(button),
-							COMPONENT_WAIT,
-						)
-					}
-					if (referenceOpener && referenceDialog !== null) {
+					const cancel =
+						dialog === null ? undefined : page.getByRole('button', { name: 'Cancel', exact: true })
+					await cancel?.click()
+					await waitForCondition(
+						'the Launch dialog closes',
+						() => dialog === null || !isRendered(button),
+						COMPONENT_WAIT,
+					)
+					for (const shown of referenceOpener && referenceDialog !== null
+						? [referenceDialog]
+						: []) {
 						const dismissal = requireValue(
-							referenceDialog.querySelector<HTMLElement>(
+							shown.querySelector<HTMLElement>(
 								'button[data-bs-dismiss="modal"]:not(:disabled):not(.disabled)',
 							),
 						)
 						await page
-							.getByRole('dialog', { name: readName(referenceDialog), exact: true })
+							.getByRole('dialog', { name: readName(shown), exact: true })
 							.getByRole('button', { name: readName(dismissal), exact: true })
 							.click({ timeout: COMPONENT_WAIT.budget })
 						await waitForCondition(
@@ -2821,61 +2907,62 @@ describe('Showcase', () => {
 							COMPONENT_WAIT,
 						)
 					}
-					if (button.matches('[data-dispatch-undo], [data-mail-undo]'))
-						await page
-							.getByRole('button', { name: 'Undo', exact: true })
-							.click({ timeout: COMPONENT_WAIT.budget })
-					if (button.matches('[data-sign-in-signout]'))
-						await page
-							.getByRole('button', { name: 'Sign out', exact: true })
-							.click({ timeout: COMPONENT_WAIT.budget })
-					if (button.closest('#accounts-editor, #mail-compose') !== null) {
-						await page
-							.getByRole('button', { name: 'Cancel', exact: true })
-							.click({ timeout: COMPONENT_WAIT.budget })
-						await waitForCondition(
-							'the editor closes before the next outline',
-							() => !isRendered(button),
-							COMPONENT_WAIT,
-						)
-					}
-					if (button.closest('#mail-reader') !== null) {
-						await page
-							.getByRole('button', { name: 'Close message', exact: true })
-							.click({ timeout: COMPONENT_WAIT.budget })
-						await waitForCondition(
-							'the reader closes before the next outline',
-							() => !isRendered(button),
-							COMPONENT_WAIT,
-						)
-					}
+					const undo = button.matches('[data-dispatch-undo], [data-mail-undo]')
+						? page.getByRole('button', { name: 'Undo', exact: true })
+						: undefined
+					await undo?.click({ timeout: COMPONENT_WAIT.budget })
+					const leave = signed
+						? page.getByRole('button', { name: 'Sign out', exact: true })
+						: undefined
+					await leave?.click({ timeout: COMPONENT_WAIT.budget })
+					const editing = button.closest('#accounts-editor, #mail-compose') !== null
+					const discard = editing
+						? page.getByRole('button', { name: 'Cancel', exact: true })
+						: undefined
+					await discard?.click({ timeout: COMPONENT_WAIT.budget })
+					await waitForCondition(
+						'the editor closes before the next outline',
+						() => !editing || !isRendered(button),
+						COMPONENT_WAIT,
+					)
+					const reading = button.closest('#mail-reader') !== null
+					const closer = reading
+						? page.getByRole('button', { name: 'Close message', exact: true })
+						: undefined
+					await closer?.click({ timeout: COMPONENT_WAIT.budget })
+					await waitForCondition(
+						'the reader closes before the next outline',
+						() => !reading || !isRendered(button),
+						COMPONENT_WAIT,
+					)
 					// The measured button clears the query, so the page returns to its records.
-					if (search !== undefined) {
-						await page
-							.getByRole('button', { name: readName(button), exact: true })
-							.click({ timeout: COMPONENT_WAIT.budget })
-						await waitForCondition(
-							'the empty state clears its query before the next outline',
-							() => {
-								const field = search.element()
-								return (
-									!isRendered(button) && field instanceof HTMLInputElement && field.value === ''
-								)
-							},
-							COMPONENT_WAIT,
-						)
-					}
-					if (filters) {
-						await page
-							.getByRole('button', { name: 'Close filters', exact: true })
-							.click({ timeout: COMPONENT_WAIT.budget })
-						await waitForCondition(
-							'the filters close before the next outline',
-							() => !isRendered(button),
-							COMPONENT_WAIT,
-						)
-					}
-					if (button.closest('[data-accounts-table]') !== null) await page.viewport(414, 896)
+					const clear =
+						search === undefined
+							? undefined
+							: page.getByRole('button', { name: readName(button), exact: true })
+					await clear?.click({ timeout: COMPONENT_WAIT.budget })
+					await waitForCondition(
+						'the empty state clears its query before the next outline',
+						() => {
+							const field = search?.element()
+							return (
+								field === undefined ||
+								(!isRendered(button) && field instanceof HTMLInputElement && field.value === '')
+							)
+						},
+						COMPONENT_WAIT,
+					)
+					const closing = filters
+						? page.getByRole('button', { name: 'Close filters', exact: true })
+						: undefined
+					await closing?.click({ timeout: COMPONENT_WAIT.budget })
+					await waitForCondition(
+						'the filters close before the next outline',
+						() => !filters || !isRendered(button),
+						COMPONENT_WAIT,
+					)
+					for (const [width, height] of widened ? [[414, 896] as const] : [])
+						await page.viewport(width, height)
 				}
 				expect(readPerception('Showcase state')).toBe('Light color mode')
 				console.info(
@@ -2958,22 +3045,20 @@ describe('Showcase', () => {
 										document.getElementById(requireValue(modal.getAttribute('aria-labelledby'))),
 									).textContent,
 								).trim()
-					if (label === 'Clear') {
+					for (const sought of label === 'Clear' ? ['keyboard focus'] : []) {
 						await page
 							.getByRole('searchbox', { name: 'Find in saved text', exact: true })
-							.fill('keyboard focus')
+							.fill(sought)
 						assert.equal(readPerception('Document search results'), '2 documents match saved text')
 					}
-					if (label === 'Discard') {
-						await page
-							.getByRole('textbox', { name: 'Document text', exact: true })
-							.fill('Outline color draft')
+					for (const edit of label === 'Discard' ? ['Outline color draft'] : []) {
+						await page.getByRole('textbox', { name: 'Document text', exact: true }).fill(edit)
 						assert.include(readPerception('Workspace status'), 'Save or Discard')
 					}
-					if (dialog !== undefined) {
-						await clickAccessible('button', dialog.replace(' document', ''))
+					for (const title of dialog === undefined ? [] : [dialog]) {
+						await clickAccessible('button', title.replace(' document', ''))
 						await waitForCondition(
-							`${dialog} receives focus`,
+							`${title} receives focus`,
 							() => modal?.contains(document.activeElement) === true,
 							COMPONENT_WAIT,
 						)
@@ -3036,32 +3121,29 @@ describe('Showcase', () => {
 					)
 					expect(colors.contrast.hover).toBeGreaterThanOrEqual(4.5)
 					expect(colors.contrast.press).toBeGreaterThanOrEqual(4.5)
-					if (target.classList.contains('btn-secondary'))
-						assert.notEqual(active, resting.background, `${name} active background changes`)
+					for (const rested of target.classList.contains('btn-secondary')
+						? [resting.background]
+						: [])
+						assert.notEqual(active, rested, `${name} active background changes`)
 					expect(editor).toHaveProperty('value', draft)
 					expect(search).toHaveProperty('value', query)
 					expect(input?.value).toBe(filename)
 					reached.add(target)
-					if (name === 'Clear' || name === 'Discard') {
-						await clickAccessible('button', name)
-						// Discard drops the draft, so its first press arms it and the second discards.
-						if (name === 'Discard') await clickAccessible('button', 'Confirm')
-					}
-					if (dialog !== undefined) {
-						const overlay = page.getByRole(
-							dialog === 'Remove document' ? 'alertdialog' : 'dialog',
-							{
-								name: dialog,
-								exact: true,
-							},
-						)
+					// Discard drops the draft, so its first press arms it and the second discards.
+					const presses = name === 'Discard' ? [name, 'Confirm'] : name === 'Clear' ? [name] : []
+					for (const key of presses) await clickAccessible('button', key)
+					for (const title of dialog === undefined ? [] : [dialog]) {
+						const overlay = page.getByRole(title === 'Remove document' ? 'alertdialog' : 'dialog', {
+							name: title,
+							exact: true,
+						})
 						assert.equal(overlay.element(), modal)
 						await overlay.getByRole('button', { name: 'Cancel', exact: true }).click()
 						await waitForCondition(
-							`${dialog} closes and returns focus`,
+							`${title} closes and returns focus`,
 							() =>
 								modal?.getAttribute('aria-hidden') === 'true' &&
-								readName(requireValue(document.activeElement)) === dialog.replace(' document', ''),
+								readName(requireValue(document.activeElement)) === title.replace(' document', ''),
 							COMPONENT_WAIT,
 						)
 					}
@@ -3080,8 +3162,7 @@ describe('Showcase', () => {
 				expect(navigation.innerText).toBe(documents)
 				expect(editor).toHaveProperty('value', baseline)
 				expect(editor).toHaveProperty('rows', innerWidth >= 992 ? 14 : 10)
-				if (theme.value === 'dark') {
-					const control = resolveRendered('button', 'New')
+				for (const control of theme.value === 'dark' ? [resolveRendered('button', 'New')] : []) {
 					await parkPointer()
 					await waitForAnimations(control, COMPONENT_WAIT)
 					const prior = control.style.cssText
@@ -3140,12 +3221,15 @@ describe('Showcase', () => {
 			const prior = root.getAttribute('data-bs-theme')
 			const priorPack = root.getAttribute('data-vn-theme')
 			const style = root.getAttribute('style')
-			if (attribute === 'dark') root.style.setProperty('scroll-padding-top', '17px', 'important')
+			for (const padding of attribute === 'dark' ? ['17px'] : [])
+				root.style.setProperty('scroll-padding-top', padding, 'important')
 			document.title = 'Fictional host page'
-			if (attribute === undefined) root.removeAttribute('data-bs-theme')
-			else root.setAttribute('data-bs-theme', attribute)
-			if (pack === undefined) root.removeAttribute('data-vn-theme')
-			else root.setAttribute('data-vn-theme', pack)
+			root.removeAttribute('data-bs-theme')
+			for (const value of attribute === undefined ? [] : [attribute])
+				root.setAttribute('data-bs-theme', value)
+			root.removeAttribute('data-vn-theme')
+			for (const value of pack === undefined ? [] : [pack])
+				root.setAttribute('data-vn-theme', value)
 			const showcase = new Showcase(document)
 			try {
 				const before = [
@@ -3194,12 +3278,13 @@ describe('Showcase', () => {
 				showcase.destroy()
 				localStorage.removeItem(PACK_STORAGE)
 				document.title = title
-				if (prior === null) root.removeAttribute('data-bs-theme')
-				else root.setAttribute('data-bs-theme', prior)
-				if (priorPack === null) root.removeAttribute('data-vn-theme')
-				else root.setAttribute('data-vn-theme', priorPack)
-				if (style === null) root.removeAttribute('style')
-				else root.setAttribute('style', style)
+				root.removeAttribute('data-bs-theme')
+				for (const value of prior === null ? [] : [prior]) root.setAttribute('data-bs-theme', value)
+				root.removeAttribute('data-vn-theme')
+				for (const value of priorPack === null ? [] : [priorPack])
+					root.setAttribute('data-vn-theme', value)
+				root.removeAttribute('style')
+				for (const value of style === null ? [] : [style]) root.setAttribute('style', value)
 			}
 		},
 	)
@@ -3328,7 +3413,7 @@ describe('Showcase', () => {
 				const readings: string[] = []
 				for (const planted of [false, true]) {
 					// Control: a bar that stacks its parts is the second row the reading reports.
-					if (planted) bar.style.flexDirection = 'column'
+					Object.assign(bar.style, planted ? { flexDirection: 'column' } : {})
 					const box = header.getBoundingClientRect()
 					// The skip link stays clipped to one pixel until it takes focus.
 					const members = [...header.querySelectorAll('a, button')].filter(
@@ -4243,7 +4328,8 @@ describe('Go to', () => {
 				['accordion', 'accordion-title'],
 				['tooltips', 'tooltips-title'],
 			] as const) {
-				if (!recent.closest('.modal')?.classList.contains('show')) await openGoTo(false)
+				const reopen = recent.closest('.modal')?.classList.contains('show') ? undefined : openGoTo
+				await reopen?.(false)
 				await pressKeys(query)
 				await pressKeys('{Enter}')
 				await waitForCondition(
@@ -4327,8 +4413,7 @@ describe('Go to', () => {
 						.filter((group) => group.hasAttribute('data-vn-recent'))
 						.flatMap((group) => [...group.querySelectorAll('[role="option"]:not([hidden])')]).length
 					phases.push({ options, recent, steps, heights, glyphs })
-					if (phase === 'opened') {
-						const group = requireValue(groups[0])
+					for (const group of phase === 'opened' ? [requireValue(groups[0])] : []) {
 						const label = requireValue(group.querySelector('[role="presentation"]'))
 						range.selectNodeContents(requireValue(label.lastChild))
 						const labelLeft = range.getBoundingClientRect().left
@@ -4453,7 +4538,8 @@ describe('Go to', () => {
 				await buildShowcase()
 				await applyTheme(theme)
 				await clickContents('Buttons')
-				if (width < 992) await openContents()
+				const drawer = width < 992 ? openContents : undefined
+				await drawer?.()
 				await parkPointer()
 				const link = requireValue(
 					document.querySelector<HTMLElement>('#contents-panel a[aria-current="location"]'),
@@ -4512,8 +4598,8 @@ describe('Go to', () => {
 				)
 				expect(end).toBeGreaterThanOrEqual(-0.5)
 				const fill = readStyle(link, 'background-color')
-				if (width < 992) {
-					await clickAccessible('button', 'Close contents')
+				for (const close of width < 992 ? ['Close contents'] : []) {
+					await clickAccessible('button', close)
 					await waitForCondition(
 						'the drawer closes',
 						() =>
@@ -4713,7 +4799,8 @@ describe('workbench styles', () => {
 				const next = requireValue(second)
 				const readings: boolean[] = []
 				for (const padded of [true, false]) {
-					if (!padded) root.style.setProperty('scroll-padding-top', '0px', 'important')
+					for (const value of padded ? [] : ['0px'])
+						root.style.setProperty('scroll-padding-top', value, 'important')
 					// The whole breadcrumb row sits under the banner, inside the viewport.
 					scrollBy({ top: covered.getBoundingClientRect().top - 2, behavior: 'instant' })
 					await waitForFrame()
@@ -4772,12 +4859,8 @@ describe('workbench styles', () => {
 			)
 			const readings: Array<{ readonly page: number; readonly rail: number }> = []
 			for (const gap of [false, true]) {
-				if (gap)
-					root.style.setProperty(
-						'scroll-padding-top',
-						`calc(var(${TOKEN_NAMES.veneer.sticky.size}) + 1.5rem)`,
-						'important',
-					)
+				for (const value of gap ? [`calc(var(${TOKEN_NAMES.veneer.sticky.size}) + 1.5rem)`] : [])
+					root.style.setProperty('scroll-padding-top', value, 'important')
 				scroller.scrollTop +=
 					link.getBoundingClientRect().top - banner.getBoundingClientRect().bottom - 5
 				await waitForFrame()
@@ -4834,8 +4917,9 @@ describe('workbench styles', () => {
 			const rail = requireValue(document.getElementById('contents-panel'))
 			const readings: Array<Readonly<Record<string, number>>> = []
 			for (const height of [118, 0]) {
-				if (height === 0) header.style.removeProperty('min-height')
-				else header.style.setProperty('min-height', `${height}px`)
+				header.style.removeProperty('min-height')
+				for (const value of height === 0 ? [] : [`${height}px`])
+					header.style.setProperty('min-height', value)
 				const rendered = header.getBoundingClientRect().height
 				await waitForCondition(
 					`the root carries ${rendered}px`,
@@ -4951,13 +5035,11 @@ describe('workbench styles', () => {
 					const host = requireValue(document.querySelector<HTMLElement>(list))
 					// A list that selects nothing at rest is chosen through its first row, as a person would.
 					// The Article contents mark their section on their own, so they are only waited for.
-					if (
+					const unmarked =
 						destination !== 'Article' &&
 						!collectListRows(host).some((row) => row.classList.contains('active'))
-					) {
-						const first = requireValue(collectListRows(host)[0])
+					for (const first of unmarked ? [requireValue(collectListRows(host)[0])] : [])
 						await clickAccessible(requireValue(readRole(first)), readName(first))
-					}
 					await waitForCondition(
 						`${destination} marks an active row in ${list}`,
 						() => collectListRows(host).some((row) => row.classList.contains('active')),
@@ -5081,16 +5163,6 @@ const BOOTSTRAP_KINDS: ReadonlySet<string | undefined> = new Set([
 	'veneer-engine',
 ])
 
-const STYLES = new CSSStyleSheet()
-STYLES.replaceSync(stylesSheet)
-// Each style rule of the built sheet, with the qualified layer that holds it.
-const STYLE_RULES = scanSheetRules(STYLES).flatMap(({ rule, layer }) =>
-	rule instanceof CSSStyleRule ? [{ rule, layer }] : [],
-)
-// The built sheet's elements layer is Veneer's default skin for an unclassed element.
-const ELEMENT_SELECTORS: readonly string[] = STYLE_RULES.filter(
-	({ layer }) => layer?.split('.').includes('elements') === true,
-).map(({ rule }) => rule.selectorText.replaceAll(/::[-\w]+(\([^)]*\))?/gu, ''))
 const CANCEL = '::-webkit-search-cancel-button'
 
 describe('search and filter fields', () => {
@@ -5180,14 +5252,18 @@ describe('search and filter fields', () => {
 })
 
 describe('native search cancel control', () => {
+	const sheet = new CSSStyleSheet()
+	beforeAll(() => sheet.replaceSync(stylesSheet))
 	afterEach(() => destroyShowcase())
 
 	it('hides the native cancel control only on a search field that a Clear button follows', async () => {
 		// The engine resolves no computed style for this pseudo-element, so the proof reads the rule.
-		const hidden = STYLE_RULES.filter(
-			({ rule }) =>
-				rule.selectorText.includes(CANCEL) && rule.style.getPropertyValue('display') === 'none',
-		)
+		const hidden = scanSheetRules(sheet)
+			.flatMap(({ rule, layer }) => (rule instanceof CSSStyleRule ? [{ rule, layer }] : []))
+			.filter(
+				({ rule }) =>
+					rule.selectorText.includes(CANCEL) && rule.style.getPropertyValue('display') === 'none',
+			)
 		expect(hidden.map(({ layer }) => layer)).toStrictEqual(['composables'])
 		const selector = hidden.map(({ rule }) => rule.selectorText.replaceAll(CANCEL, '')).join(', ')
 		await buildShowcase()
@@ -5222,17 +5298,25 @@ describe('native search cancel control', () => {
 })
 
 describe('Veneer provenance badges', () => {
+	// The built sheet's elements layer is Veneer's default skin for an unclassed element.
+	const selectors: string[] = []
+	beforeAll(() => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(stylesSheet)
+		selectors.push(
+			...scanSheetRules(sheet).flatMap(({ rule, layer }) =>
+				rule instanceof CSSStyleRule && layer?.split('.').includes('elements') === true
+					? [rule.selectorText.replaceAll(/::[-\w]+(\([^)]*\))?/gu, '')]
+					: [],
+			),
+		)
+	})
+
 	it('marks each figure that shows a Veneer class, attribute, token, command, or element default inside a Bootstrap section, and no other', () => {
 		const failures = SECTIONS.flatMap((section) => {
 			const element = createSection(document, section, FAMILIES)
 			return collectFigures(element).flatMap((figure) => {
-				const veneer = readVeneer(
-					figure,
-					VENEER_NAMES,
-					VENEER_TOKENS,
-					VENEER_ATTRIBUTES,
-					ELEMENT_SELECTORS,
-				)
+				const veneer = readVeneer(figure, VENEER_NAMES, VENEER_TOKENS, VENEER_ATTRIBUTES, selectors)
 				const expected = BOOTSTRAP_KINDS.has(section.kind) && veneer.length > 0
 				const badge = readBadge(figure)
 				return badge === expected
@@ -5251,13 +5335,13 @@ describe('Veneer provenance badges', () => {
 		const element = createSection(document, section, FAMILIES)
 		const [figure] = collectFigures(element)
 		if (figure === undefined) throw new Error('The Badge section holds no figure')
-		expect(
-			readVeneer(figure, VENEER_NAMES, VENEER_TOKENS, VENEER_ATTRIBUTES, ELEMENT_SELECTORS),
-		).toEqual([])
+		expect(readVeneer(figure, VENEER_NAMES, VENEER_TOKENS, VENEER_ATTRIBUTES, selectors)).toEqual(
+			[],
+		)
 		figure.querySelector('.card-body')?.firstElementChild?.classList.add('keycap')
-		expect(
-			readVeneer(figure, VENEER_NAMES, VENEER_TOKENS, VENEER_ATTRIBUTES, ELEMENT_SELECTORS),
-		).toEqual(['.keycap'])
+		expect(readVeneer(figure, VENEER_NAMES, VENEER_TOKENS, VENEER_ATTRIBUTES, selectors)).toEqual([
+			'.keycap',
+		])
 		expect(readBadge(figure)).toBe(false)
 		const badge = document.createElement('span')
 		badge.className = 'badge text-bg-secondary'

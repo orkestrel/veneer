@@ -34,9 +34,9 @@ import {
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 
-afterEach(() => resetShowcase(VIEWPORT))
-
 describe('Dispatch', () => {
+	afterEach(() => resetShowcase(VIEWPORT))
+
 	it.each([320, 360, 390, 440])(
 		'keeps phone dispatch controls grouped and shipment rows compact at %s',
 		async (width) => {
@@ -111,8 +111,9 @@ describe('Dispatch', () => {
 		await expect.element(previous).toBeDisabled()
 	})
 
+	// D9
 	it.each(['Baltic ports', 'North Sea ports', 'Nordic ports'])(
-		'D9 each route row carries a bar whose value equals its percentage: %s',
+		'carries a bar whose value equals its percentage on the %s route row',
 		async (name) => {
 			await page.viewport(1280, 900)
 			await buildShowcase()
@@ -131,7 +132,8 @@ describe('Dispatch', () => {
 			expect(bar.getAttribute('max')).toBe('100')
 		},
 	)
-	it('D9 the fourth KPI is fully inside the 390 frame', async () => {
+	// D9
+	it('keeps the fourth KPI fully inside the 390 frame', async () => {
 		await page.viewport(390, 844)
 		await buildShowcase()
 		await enterPage('Dispatch')
@@ -144,11 +146,14 @@ describe('Dispatch', () => {
 		expect(last.left).toBeGreaterThan(first.left)
 		expect(last.top - first.top).toBeLessThanOrEqual(first.height + 9)
 	})
-	it.each([390, 1280])('D9 Shipments has no nested scrolling at %s', async (width) => {
+	// D9
+	it.each([390, 1280])('shows Shipments without nested scrolling at %s', async (width) => {
 		await page.viewport(width, 844)
 		await buildShowcase()
 		await enterPage('Dispatch')
-		if (width < 992) await page.getByRole('button', { name: 'Views', exact: true }).click()
+		const opener =
+			width < 992 ? page.getByRole('button', { name: 'Views', exact: true }) : undefined
+		await opener?.click()
 		await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
 		const panes = requireValue(document.querySelector<HTMLElement>('[data-dispatch-panes]'))
 		const region = requireValue(
@@ -161,7 +166,8 @@ describe('Dispatch', () => {
 			false,
 		)
 	})
-	it('AF names the narrow drawer and its trigger Views', async () => {
+	// AF
+	it('names the narrow drawer and its trigger Views', async () => {
 		try {
 			await page.viewport(390, 844)
 			await buildShowcase()
@@ -372,37 +378,28 @@ describe('Dispatch', () => {
 				const offsets: number[] = []
 				const statusTops: number[] = []
 				const rewound: number[] = []
-				if (overflows) {
+				for (const scroller of overflows ? [panes] : []) {
 					// Shipments under All overflows; the status stays put while the panes scroll, and a tab
 					// switch opens the incoming pane at its top. The check runs before any saved view,
 					// because a swap after one resets the offset whether or not the listener runs.
-					if (drawn) {
-						await page.getByRole('button', { name: 'Views', exact: true }).click()
-						await waitForAnimations(sidebar)
-					}
+					await openViewsDrawer(drawn, sidebar)
 					await tabs.getByRole('tab', { name: 'Shipments', exact: true }).click()
-					if (drawn) await waitForAnimations(sidebar)
-					overflowing.push(panes.scrollHeight > panes.clientHeight)
+					await waitForAnimations(sidebar)
+					overflowing.push(scroller.scrollHeight > scroller.clientHeight)
 					statusTops.push(status.getBoundingClientRect().top)
 					panes.scrollTop = panes.scrollHeight
 					offsets.push(panes.scrollTop)
 					statusTops.push(status.getBoundingClientRect().top)
-					if (drawn) {
-						await page.getByRole('button', { name: 'Views', exact: true }).click()
-						await waitForAnimations(sidebar)
-					}
+					await openViewsDrawer(drawn, sidebar)
 					await tabs.getByRole('tab', { name: 'Overview', exact: true }).click()
-					if (drawn) await waitForAnimations(sidebar)
+					await waitForAnimations(sidebar)
 					rewound.push(panes.scrollTop)
 				}
 				// Below lg the sidebar is a drawer that Views opens and a choice closes.
 				for (const tab of ['Shipments', 'Exceptions']) {
-					if (drawn) {
-						await page.getByRole('button', { name: 'Views', exact: true }).click()
-						await waitForAnimations(sidebar)
-					}
+					await openViewsDrawer(drawn, sidebar)
 					await tabs.getByRole('tab', { name: tab, exact: true }).click()
-					if (drawn) await waitForAnimations(sidebar)
+					await waitForAnimations(sidebar)
 					await expect.element(page.getByRole('tabpanel', { name: tab, exact: true })).toBeVisible()
 				}
 				for (const task of [
@@ -414,12 +411,9 @@ describe('Dispatch', () => {
 					await page.getByRole('button', { name: 'Confirm', exact: true }).click()
 					expect(readPerception('Dispatch status')).toContain(`${task} resolved.`)
 				}
-				if (drawn) {
-					await page.getByRole('button', { name: 'Views', exact: true }).click()
-					await waitForAnimations(sidebar)
-				}
+				await openViewsDrawer(drawn, sidebar)
 				await tabs.getByRole('tab', { name: 'Overview', exact: true }).click()
-				if (drawn) await waitForAnimations(sidebar)
+				await waitForAnimations(sidebar)
 				await expect
 					.element(
 						page
@@ -428,31 +422,22 @@ describe('Dispatch', () => {
 					)
 					.toHaveTextContent('Resolved: Delivery contact missing for HL-24079.')
 				for (const view of ['Delayed', 'Due today', 'All']) {
-					if (drawn) {
-						await page.getByRole('button', { name: 'Views', exact: true }).click()
-						await waitForAnimations(sidebar)
-					}
+					await openViewsDrawer(drawn, sidebar)
 
 					await page.getByRole('button', { name: view, exact: true }).click()
-					if (drawn) await waitForAnimations(sidebar)
+					await waitForAnimations(sidebar)
 				}
-				if (overflows) {
+				for (const scroller of overflows ? [panes] : []) {
 					// A saved view that keeps Shipments active fires no tab event, so the view opens the pane
 					// at its top itself.
-					if (drawn) {
-						await page.getByRole('button', { name: 'Views', exact: true }).click()
-						await waitForAnimations(sidebar)
-					}
+					await openViewsDrawer(drawn, sidebar)
 					await tabs.getByRole('tab', { name: 'Shipments', exact: true }).click()
-					if (drawn) await waitForAnimations(sidebar)
-					panes.scrollTop = panes.scrollHeight
-					offsets.push(panes.scrollTop)
-					if (drawn) {
-						await page.getByRole('button', { name: 'Views', exact: true }).click()
-						await waitForAnimations(sidebar)
-					}
+					await waitForAnimations(sidebar)
+					scroller.scrollTop = scroller.scrollHeight
+					offsets.push(scroller.scrollTop)
+					await openViewsDrawer(drawn, sidebar)
 					await page.getByRole('button', { name: 'Delayed', exact: true }).click()
-					if (drawn) await waitForAnimations(sidebar)
+					await waitForAnimations(sidebar)
 					rewound.push(panes.scrollTop)
 				}
 				// On an overflowing row Shipments overflowed, each scroll left an offset, the status held its
@@ -468,12 +453,9 @@ describe('Dispatch', () => {
 				dispatchWindow.classList.remove('svh-lg-75')
 				const free: number[] = []
 				for (const view of ['All', 'Delayed']) {
-					if (drawn) {
-						await page.getByRole('button', { name: 'Views', exact: true }).click()
-						await waitForAnimations(sidebar)
-					}
+					await openViewsDrawer(drawn, sidebar)
 					await page.getByRole('button', { name: view, exact: true }).click()
-					if (drawn) await waitForAnimations(sidebar)
+					await waitForAnimations(sidebar)
 					await waitForFrame()
 					free.push(frame.getBoundingClientRect().height)
 				}
@@ -542,15 +524,12 @@ describe('Dispatch', () => {
 				const region = requireValue(
 					document.querySelector<HTMLElement>('#dispatch-shipments [role="region"]'),
 				)
-				if (drawn) {
-					await page.getByRole('button', { name: 'Views', exact: true }).click()
-					await waitForAnimations(sidebar)
-				}
+				await openViewsDrawer(drawn, sidebar)
 				await page
 					.getByRole('tablist', { name: 'Dispatch views', exact: true })
 					.getByRole('tab', { name: 'Shipments', exact: true })
 					.click()
-				if (drawn) await waitForAnimations(sidebar)
+				await waitForAnimations(sidebar)
 				await expect
 					.element(page.getByRole('tabpanel', { name: 'Shipments', exact: true }))
 					.toBeVisible()
@@ -599,15 +578,12 @@ describe('Dispatch', () => {
 					document.querySelector<HTMLElement>('#dispatch-shipments [role="region"]'),
 				)
 				const hint = requireValue(document.getElementById('dispatch-table-hint'))
-				if (drawn) {
-					await page.getByRole('button', { name: 'Views', exact: true }).click()
-					await waitForAnimations(sidebar)
-				}
+				await openViewsDrawer(drawn, sidebar)
 				await page
 					.getByRole('tablist', { name: 'Dispatch views', exact: true })
 					.getByRole('tab', { name: 'Shipments', exact: true })
 					.click()
-				if (drawn) await waitForAnimations(sidebar)
+				await waitForAnimations(sidebar)
 				await expect
 					.element(page.getByRole('tabpanel', { name: 'Shipments', exact: true }))
 					.toBeVisible()
@@ -790,7 +766,8 @@ describe('Dispatch', () => {
 				const placed = panel.getAttribute('style') ?? ''
 				const reach: boolean[] = []
 				for (const control of [false, true]) {
-					if (control) panel.style.setProperty('transform', 'translateY(100vh)', 'important')
+					for (const shift of control ? ['translateY(100vh)'] : [])
+						panel.style.setProperty('transform', shift, 'important')
 					reach.push(readPanelReach(panel))
 				}
 				panel.setAttribute('style', placed)
@@ -971,7 +948,7 @@ describe('Dispatch', () => {
 				await recordPaneStep(panes, dispatchWindow, sentences, tops)
 				await openViewsDrawer(drawn, sidebar)
 				await tabs.getByRole('tab', { name: 'Shipments', exact: true }).click()
-				if (drawn) await waitForAnimations(sidebar)
+				await waitForAnimations(sidebar)
 				await page.getByRole('searchbox', { name: 'Find shipment', exact: true }).fill('zzz')
 				await recordPaneStep(panes, dispatchWindow, sentences, tops)
 				await page.getByRole('button', { name: 'Clear', exact: true }).click()
@@ -984,11 +961,11 @@ describe('Dispatch', () => {
 				await openViewsDrawer(drawn, sidebar)
 				await waitForAnimations(saved)
 				await page.getByRole('button', { name: 'Due today', exact: true }).click()
-				if (drawn) await waitForAnimations(sidebar)
+				await waitForAnimations(sidebar)
 				await recordPaneStep(panes, dispatchWindow, sentences, tops)
 				await openViewsDrawer(drawn, sidebar)
 				await tabs.getByRole('tab', { name: 'Exceptions', exact: true }).click()
-				if (drawn) await waitForAnimations(sidebar)
+				await waitForAnimations(sidebar)
 				for (const task of [
 					'Customs document check',
 					'Carrier delay',

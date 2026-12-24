@@ -18,6 +18,31 @@ import {
 	waitForPointerDown,
 } from '../../setupBrowser.js'
 
+// Each row ends an active native gesture through one cancellation source.
+const GESTURE_ENDINGS: ReadonlyArray<{
+	readonly ending: string
+	readonly finish: (host: HTMLElement, separator: Element, pointerId: number) => unknown
+}> = [
+	{ ending: 'escape', finish: () => userEvent.keyboard('{Escape}') },
+	{
+		ending: 'cancel',
+		finish: (_host, separator, pointerId) =>
+			separator.dispatchEvent(createPointerEvent('pointercancel', { pointerId })),
+	},
+	{
+		ending: 'capture',
+		finish: (_host, separator, pointerId) => separator.releasePointerCapture(pointerId),
+	},
+	{ ending: 'blur', finish: () => window.dispatchEvent(new Event('blur')) },
+	{ ending: 'disconnect', finish: (host) => host.remove() },
+	{
+		ending: 'geometry',
+		finish: (host) => {
+			host.style.width = '640px'
+		},
+	},
+]
+
 describe('Splitter', () => {
 	it('matches every event cancelability to the gesture contract', async () => {
 		const { host, separator } = renderSplitterFixture()
@@ -222,7 +247,7 @@ describe('Splitter', () => {
 			on: { change: changed.handler, end: ended.handler },
 		})
 		try {
-			for (const ending of ['escape', 'cancel', 'capture', 'blur', 'disconnect', 'geometry']) {
+			for (const { ending, finish } of GESTURE_ENDINGS) {
 				const rect = separator.getBoundingClientRect()
 				const { x, y } = readProtocolPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
 				await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
@@ -245,18 +270,12 @@ describe('Splitter', () => {
 				})
 				await waitForCondition('native gesture pane change', () => splitter.size !== 50)
 				expect(splitter.size).toBeGreaterThan(50)
-				if (ending === 'escape') await userEvent.keyboard('{Escape}')
-				else if (ending === 'cancel')
-					separator.dispatchEvent(createPointerEvent('pointercancel', { pointerId }))
-				else if (ending === 'capture') separator.releasePointerCapture(pointerId)
-				else if (ending === 'blur') window.dispatchEvent(new Event('blur'))
-				else if (ending === 'disconnect') host.remove()
-				else host.style.width = '640px'
+				await finish(host, separator, pointerId)
 				await waitForCondition(`splitter ${ending} cancellation`, () => !splitter.resizing)
 				expect(splitter.size).toBe(50)
 				expect(changed.calls.at(-1)?.[0].detail.by).toBe('restore')
 				expect(ended.calls.at(-1)?.[0].detail.canceled).toBe(true)
-				if (!host.isConnected) document.body.append(host)
+				document.body.append(...(host.isConnected ? [] : [host]))
 				host.style.width = '600px'
 				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseReleased',
@@ -630,7 +649,7 @@ describe('Splitter', () => {
 		}
 	})
 
-	it('handles vetoed and destroyed start hooks and recovers from a throwing resize hook', () => {
+	it('leaves resizing off for vetoed and destroyed start hooks and recovers from a throwing resize hook', () => {
 		const { host, separator } = renderSplitterFixture()
 		const vetoed = createVeneerSplitter(host, { on: { start: (event) => event.preventDefault() } })
 		separator.dispatchEvent(
@@ -779,7 +798,7 @@ describe('Splitter', () => {
 		})
 		try {
 			for (const action of ['cancel', 'destroy']) {
-				if (action === 'destroy') destroying.abort()
+				for (const controller of action === 'destroy' ? [destroying] : []) controller.abort()
 				const rect = separator.getBoundingClientRect()
 				const point = readProtocolPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
 				const destination = readProtocolPoint(separator, {
@@ -826,37 +845,38 @@ describe('Splitter', () => {
 			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 		}
 	})
-})
-it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
-	'rolls back splitter hook getters and preserves the original error: cleanup=%s',
-	(throwing) => {
-		const fixture = lifecycle.renderSplitterFixture()
-		const host = fixture.host
-		try {
-			const result = lifecycle.exerciseConstructionRollback(
-				host,
-				engines.createVeneerSplitterPlugin(),
-				(context, failure) =>
-					new engines.VeneerSplitter(host, context, {
-						on: {
-							get start() {
-								if (failure) throw failure
-								return () => undefined
+
+	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+		'rolls back splitter hook getters and preserves the original error: cleanup=%s',
+		(throwing) => {
+			const fixture = lifecycle.renderSplitterFixture()
+			const host = fixture.host
+			try {
+				const result = lifecycle.exerciseConstructionRollback(
+					host,
+					engines.createVeneerSplitterPlugin(),
+					(context, failure) =>
+						new engines.VeneerSplitter(host, context, {
+							on: {
+								get start() {
+									if (failure) throw failure
+									return () => undefined
+								},
 							},
-						},
-					}),
-				throwing,
-			)
-			expect(result).toEqual({
-				original: true,
-				destroyed: [true],
-				released: [[true]],
-				retained: undefined,
-				restored: true,
-				recovered: true,
-			})
-		} finally {
-			fixture.host.remove()
-		}
-	},
-)
+						}),
+					throwing,
+				)
+				expect(result).toEqual({
+					original: true,
+					destroyed: [true],
+					released: [[true]],
+					retained: undefined,
+					restored: true,
+					recovered: true,
+				})
+			} finally {
+				fixture.host.remove()
+			}
+		},
+	)
+})

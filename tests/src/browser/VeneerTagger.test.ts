@@ -10,21 +10,23 @@ import { renderTagsFixture } from '../../setupBrowser.js'
 import { adoptSheet, readAccessibilityNode } from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
-beforeAll(() => sheets.push(adoptSheet(bootstrap), adoptSheet(styles)))
-afterAll(() => {
-	for (const sheet of sheets) sheet.release()
-})
 
 describe('Tagger', () => {
+	beforeAll(() => sheets.push(adoptSheet(bootstrap), adoptSheet(styles)))
+	afterAll(() => {
+		for (const sheet of sheets.splice(0)) sheet.release()
+	})
+
 	it.each(['anatomy', 'parent', 'presentation'] as const)(
 		'validates %s before reading options or checking the maximum',
 		(fault) => {
 			const fixture = renderTagsFixture()
 			const reads = createRecorder<readonly []>()
 			const failure = new Error('Options must follow anatomy')
-			if (fault === 'anatomy') fixture.input.remove()
-			if (fault === 'parent') fixture.host.remove()
-			if (fault === 'presentation') fixture.root.classList.add('input-group')
+			const doomed =
+				fault === 'anatomy' ? fixture.input : fault === 'parent' ? fixture.host : undefined
+			doomed?.remove()
+			fixture.root.classList.add(...(fault === 'presentation' ? ['input-group'] : []))
 			const code =
 				fault === 'anatomy'
 					? 'LISTBOX_ANATOMY'
@@ -517,42 +519,48 @@ describe('Tagger', () => {
 			fixture.root.remove()
 		}
 	})
-})
-it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
-	'rolls back tagger hook getters and preserves the original error: cleanup=%s',
-	(throwing) => {
-		const fixture = lifecycle.renderTagsFixture()
-		const host = fixture.host
-		try {
-			const result = lifecycle.exerciseConstructionRollback(
-				host,
-				engines.createVeneerTaggerPlugin(),
-				(context, failure) =>
-					new engines.VeneerTagger(host, context, {
-						on: {
-							get change() {
-								if (failure) throw failure
-								return () => undefined
+
+	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+		'rolls back tagger hook getters and preserves the original error: cleanup=%s',
+		(throwing) => {
+			const fixture = lifecycle.renderTagsFixture()
+			const host = fixture.host
+			try {
+				const result = lifecycle.exerciseConstructionRollback(
+					host,
+					engines.createVeneerTaggerPlugin(),
+					(context, failure) =>
+						new engines.VeneerTagger(host, context, {
+							on: {
+								get change() {
+									if (failure) throw failure
+									return () => undefined
+								},
 							},
-						},
-					}),
-				throwing,
-			)
-			expect(result).toEqual({
-				original: true,
-				destroyed: [true],
-				released: [[true]],
-				retained: undefined,
-				restored: true,
-				recovered: true,
-			})
-		} finally {
-			fixture.root.remove()
-		}
-	},
-)
+						}),
+					throwing,
+				)
+				expect(result).toEqual({
+					original: true,
+					destroyed: [true],
+					released: [[true]],
+					retained: undefined,
+					restored: true,
+					recovered: true,
+				})
+			} finally {
+				fixture.root.remove()
+			}
+		},
+	)
+})
 
 describe('Tagger listed values and chosen options', () => {
+	beforeAll(() => sheets.push(adoptSheet(bootstrap), adoptSheet(styles)))
+	afterAll(() => {
+		for (const sheet of sheets.splice(0)) sheet.release()
+	})
+
 	it.each(lifecycle.TAGGER_REFUSAL_ORDER)(
 		'refuses $token with its first failing rule, keeps the sentence clear of the popup, and reopens on the next input',
 		async ({ token, sentence }) => {
@@ -1016,22 +1024,22 @@ describe('Tagger listed values and chosen options', () => {
 			fixture.root.remove()
 		}
 	})
-})
 
-it('keeps its validated maximum after the caller changes the options object', () => {
-	const fixture = renderTagsFixture()
-	const options = { maximum: 2 }
-	const tags = entry.createVeneerTagger(fixture.host, options)
-	try {
-		Object.assign(options, { maximum: NaN })
-		expect(tags.add('crew@example.test')).toBe(true)
-		expect(tags.add('pilot@example.test')).toBe(false)
-		expect(tags.values.map(({ value }) => value)).toEqual([
-			'desk@example.test',
-			'crew@example.test',
-		])
-	} finally {
-		tags.destroy()
-		fixture.root.remove()
-	}
+	it('keeps its validated maximum after the caller changes the options object', () => {
+		const fixture = renderTagsFixture()
+		const options = { maximum: 2 }
+		const tags = entry.createVeneerTagger(fixture.host, options)
+		try {
+			Object.assign(options, { maximum: NaN })
+			expect(tags.add('crew@example.test')).toBe(true)
+			expect(tags.add('pilot@example.test')).toBe(false)
+			expect(tags.values.map(({ value }) => value)).toEqual([
+				'desk@example.test',
+				'crew@example.test',
+			])
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
 })

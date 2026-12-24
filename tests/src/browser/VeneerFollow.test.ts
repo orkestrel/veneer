@@ -8,26 +8,26 @@ import { userEvent } from 'vitest/browser'
 import styles from '../../../dist/src/styles/index.css?raw'
 import { stageMedia, releaseMedia } from '@orkestrel/test/browser'
 
-it('exposes the follow hold used by parent cleanup', () => {
-	const root = render('<div data-vn-follow><div data-vn-follow-end></div></div>')
-	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
-	const follow = entry.createVeneerFollow(host)
-	try {
-		const hold = requireValue(follow.hold)
-		expect(host.getAttribute('tabindex')).toBe('-1')
-		hold.attributes.acquire(host, 'data-export-proof')
-		host.setAttribute('data-export-proof', 'held')
-		follow.destroy()
-		expect(follow.hold).toBe(hold)
-		expect(host.hasAttribute('tabindex')).toBe(false)
-		expect(host.hasAttribute('data-export-proof')).toBe(false)
-	} finally {
-		follow.destroy()
-		root.remove()
-	}
-})
-
 describe('following log', () => {
+	it('exposes the follow hold used by parent cleanup', () => {
+		const root = render('<div data-vn-follow><div data-vn-follow-end></div></div>')
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
+		const follow = entry.createVeneerFollow(host)
+		try {
+			const hold = requireValue(follow.hold)
+			expect(host.getAttribute('tabindex')).toBe('-1')
+			hold.attributes.acquire(host, 'data-export-proof')
+			host.setAttribute('data-export-proof', 'held')
+			follow.destroy()
+			expect(follow.hold).toBe(hold)
+			expect(host.hasAttribute('tabindex')).toBe(false)
+			expect(host.hasAttribute('data-export-proof')).toBe(false)
+		} finally {
+			follow.destroy()
+			root.remove()
+		}
+	})
+
 	it('retains committed following state after an external marker removal without another arrival', async () => {
 		const root = render(
 			'<div data-vn-follow style="height:100px;overflow:auto"><p>Short</p><div data-vn-follow-end></div></div>',
@@ -173,37 +173,38 @@ describe('following log', () => {
 			root.remove()
 		}
 	})
-})
-it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
-	'rolls back follow hook getters and preserves the original error: cleanup=%s',
-	(throwing) => {
-		const root = render('<div data-vn-follow><div data-vn-follow-end></div></div>')
-		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
-		try {
-			const result = lifecycle.exerciseConstructionRollback(
-				host,
-				engines.createVeneerFollowPlugin(),
-				(context, failure) =>
-					new engines.VeneerFollow(host, context, {
-						on: {
-							get follow() {
-								if (failure) throw failure
-								return () => undefined
+
+	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+		'rolls back follow hook getters and preserves the original error: cleanup=%s',
+		(throwing) => {
+			const root = render('<div data-vn-follow><div data-vn-follow-end></div></div>')
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
+			try {
+				const result = lifecycle.exerciseConstructionRollback(
+					host,
+					engines.createVeneerFollowPlugin(),
+					(context, failure) =>
+						new engines.VeneerFollow(host, context, {
+							on: {
+								get follow() {
+									if (failure) throw failure
+									return () => undefined
+								},
 							},
-						},
-					}),
-				throwing,
-			)
-			expect(result).toEqual({
-				original: true,
-				destroyed: [true],
-				released: [[true]],
-				retained: undefined,
-				restored: true,
-				recovered: true,
-			})
-		} finally {
-			root.remove()
-		}
-	},
-)
+						}),
+					throwing,
+				)
+				expect(result).toEqual({
+					original: true,
+					destroyed: [true],
+					released: [[true]],
+					retained: undefined,
+					restored: true,
+					recovered: true,
+				})
+			} finally {
+				root.remove()
+			}
+		},
+	)
+})

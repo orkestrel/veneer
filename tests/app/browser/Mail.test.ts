@@ -48,9 +48,9 @@ const CONTACTS = Object.freeze([
 ] as const)
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 
-afterEach(() => resetShowcase(VIEWPORT))
-
 describe('Mail', () => {
+	afterEach(() => resetShowcase(VIEWPORT))
+
 	it.each([320, 360, 390, 440])(
 		'keeps phone mail actions aligned and recipient focus singular at %s',
 		async (width) => {
@@ -280,7 +280,8 @@ describe('Mail', () => {
 		},
 	)
 
-	it('D7 centres the empty reader block', async () => {
+	// D7
+	it('centres the empty reader block', async () => {
 		await page.viewport(1280, 800)
 		await buildShowcase()
 		await enterPage('Mail')
@@ -302,7 +303,8 @@ describe('Mail', () => {
 		).toBeLessThanOrEqual(1)
 	})
 
-	it('D7 matches Compose to the search field height with one grouped Clear', async () => {
+	// D7
+	it('matches Compose to the search field height with one grouped Clear', async () => {
 		await buildShowcase()
 		await enterPage('Mail')
 		const search = page.getByRole('searchbox', { name: 'Search mail', exact: true }).element()
@@ -313,7 +315,8 @@ describe('Mail', () => {
 		expect(search.parentElement?.querySelectorAll('[data-mail-clear]')).toHaveLength(1)
 	})
 
-	it.each([390, 1280])('D3 keeps Mail panes out of nested scrollers at %s', async (width) => {
+	// D3
+	it.each([390, 1280])('keeps Mail panes out of nested scrollers at %s', async (width) => {
 		await page.viewport(width, 800)
 		await buildShowcase()
 		await enterPage('Mail')
@@ -321,10 +324,10 @@ describe('Mail', () => {
 		const window = requireValue(scroller.closest<HTMLElement>('.row'))
 		const navigation = page.getByRole('navigation', { name: 'Folders', exact: true })
 		for (const folder of ['Inbox', 'Flagged', 'Sent', 'Archive']) {
-			if (width < 992) {
-				await page.getByRole('button', { name: 'Folders', exact: true }).click()
-				await waitForAnimations(document.body)
-			}
+			const toggle =
+				width < 992 ? page.getByRole('button', { name: 'Folders', exact: true }) : undefined
+			await toggle?.click()
+			await waitForAnimations(document.body)
 			await navigation.getByRole('button', { name: new RegExp(`^${folder}`, 'u') }).click()
 			await waitForAnimations(document.body)
 			expect(
@@ -332,13 +335,13 @@ describe('Mail', () => {
 					? scroller.scrollHeight - scroller.clientHeight
 					: Math.abs(window.getBoundingClientRect().height - 600),
 			).toBeLessThanOrEqual(1)
-			for (const pane of window.querySelectorAll<HTMLElement>('*')) {
-				if (!pane.checkVisibility({ visibilityProperty: true })) continue
-				if (
-					!/auto|scroll/u.test(getComputedStyle(pane).overflowY) ||
-					pane.scrollHeight <= pane.clientHeight
-				)
-					continue
+			const scrollers = [...window.querySelectorAll<HTMLElement>('*')].filter(
+				(pane) =>
+					pane.checkVisibility({ visibilityProperty: true }) &&
+					/auto|scroll/u.test(getComputedStyle(pane).overflowY) &&
+					pane.scrollHeight > pane.clientHeight,
+			)
+			for (const pane of scrollers) {
 				for (const ancestor of collectAncestors(pane, document.body)) {
 					expect(
 						/auto|scroll/u.test(getComputedStyle(ancestor).overflowY) &&
@@ -354,7 +357,8 @@ describe('Mail', () => {
 		}
 	})
 
-	it('AF keeps Compose actions after the fields in a footer associated with the form', async () => {
+	// AF
+	it('keeps Compose actions after the fields in a footer associated with the form', async () => {
 		await buildShowcase()
 		await enterPage('Mail')
 		await page.getByRole('button', { name: 'Compose', exact: true }).click()
@@ -456,6 +460,12 @@ describe('Mail', () => {
 				const readerScroller = reader
 				const search = page.getByRole('searchbox', { name: 'Search mail', exact: true })
 				const navigation = page.getByRole('navigation', { name: 'Folders', exact: true })
+				const opener = drawn
+					? page.getByRole('button', { name: 'Folders', exact: true })
+					: undefined
+				const closer = drawn
+					? page.getByRole('button', { name: 'Close message', exact: true })
+					: undefined
 				// Sub-pixel layout rounds a fixed fraction of the viewport within half a pixel.
 				const box = mailWindow.getBoundingClientRect()
 				expect(
@@ -515,22 +525,21 @@ describe('Mail', () => {
 				const offsets: number[] = []
 				const visits = ['Flagged', 'Sent', 'Inbox', 'Inbox']
 				for (const [visit, folder] of visits.entries()) {
-					if ((visits[visit - 1] ?? 'Inbox') === 'Inbox' && overflows) {
-						scroller.scrollTop = scroller.scrollHeight
-						offsets.push(scroller.scrollTop)
+					const reset = (visits[visit - 1] ?? 'Inbox') === 'Inbox' && overflows
+					for (const list of reset ? [scroller] : []) {
+						list.scrollTop = list.scrollHeight
+						offsets.push(list.scrollTop)
 					}
-					if (drawn) {
-						await page.getByRole('button', { name: 'Folders', exact: true }).click()
-						await waitForAnimations(folders)
-					}
+					await opener?.click()
+					await waitForAnimations(folders)
 					await navigation.getByRole('button', { name: new RegExp(`^${folder}`, 'u') }).click()
-					if (drawn) await waitForAnimations(folders)
+					await waitForAnimations(folders)
 					expect(readPerception('Search results')).toContain(`in ${folder}`)
 					expect(scroller.scrollTop).toBe(0)
 				}
-				if (overflows) {
-					scroller.scrollTop = scroller.scrollHeight
-					offsets.push(scroller.scrollTop)
+				for (const list of overflows ? [scroller] : []) {
+					list.scrollTop = list.scrollHeight
+					offsets.push(list.scrollTop)
 				}
 				await search.fill('e')
 				expect(readPerception('Search results')).toContain('match “e”.')
@@ -544,10 +553,10 @@ describe('Mail', () => {
 				// list in view, because the click would scroll a button it must reveal back to the top.
 				const plant = document.createElement('div')
 				plant.className = 'svh-100'
-				if (overflows) {
+				for (const list of overflows ? [scroller] : []) {
 					empty.prepend(plant)
-					scroller.scrollTop = scroller.scrollHeight
-					offsets.push(scroller.scrollTop)
+					list.scrollTop = list.scrollHeight
+					offsets.push(list.scrollTop)
 				}
 				// Each scroll on an overflowing row left an offset, so each reset before it rewound a real one.
 				expect(offsets.map((offset) => offset > 0)).toEqual(
@@ -559,7 +568,7 @@ describe('Mail', () => {
 				plant.remove()
 				const inbox = page.getByRole('region', { name: 'Inbox', exact: true })
 				await inbox.getByRole('button', { name: /Customs documents for Hamburg/u }).click()
-				if (drawn) await waitForAnimations(reader)
+				await waitForAnimations(reader)
 				await page
 					.elementLocator(requireValue(document.querySelector('button[data-mail-archive]')))
 					.click()
@@ -581,16 +590,14 @@ describe('Mail', () => {
 					.toBeVisible()
 				await waitForAnimations(document.body)
 				await page.getByRole('button', { name: 'Close notification', exact: true }).click()
-				if (drawn) await waitForAnimations(reader)
-				if (drawn) {
-					await page.getByRole('button', { name: 'Folders', exact: true }).click()
-					await waitForAnimations(folders)
-				}
+				await waitForAnimations(reader)
+				await opener?.click()
+				await waitForAnimations(folders)
 				await navigation.getByRole('button', { name: /^Archive/u }).click()
-				if (drawn) await waitForAnimations(folders)
+				await waitForAnimations(folders)
 				expect(readPerception('Search results')).toBe('1 message in Archive, 0 unread.')
 				await page.getByRole('region', { name: 'Archive', exact: true }).getByRole('button').click()
-				if (drawn) await waitForAnimations(reader)
+				await waitForAnimations(reader)
 				await page.getByRole('button', { name: 'More actions', exact: true }).click()
 				await page.getByRole('button', { name: 'Move to Inbox', exact: true }).click()
 				await expect
@@ -600,28 +607,24 @@ describe('Mail', () => {
 							.filter({ hasText: 'Message moved to Inbox.' }),
 					)
 					.toBeVisible()
-				if (drawn) await waitForAnimations(reader)
+				await waitForAnimations(reader)
 				expect(readPerception('Search results')).toBe('No messages in Archive.')
 				await page.getByRole('button', { name: 'Close notification', exact: true }).click()
-				if (drawn) {
-					await page.getByRole('button', { name: 'Folders', exact: true }).click()
-					await waitForAnimations(folders)
-				}
+				await opener?.click()
+				await waitForAnimations(folders)
 				await navigation.getByRole('button', { name: /^Sent/u }).click()
-				if (drawn) await waitForAnimations(folders)
+				await waitForAnimations(folders)
 				// Each reader scrolls inside its window, and another message opens it at its top.
 				const sent = page.getByRole('region', { name: 'Sent', exact: true })
 				await sent.getByRole('button', { name: /Long routing note A/u }).click()
-				if (drawn) await waitForAnimations(reader)
+				await waitForAnimations(reader)
 				expect(readerScroller.scrollHeight).toBeGreaterThan(readerScroller.clientHeight)
 				readerScroller.scrollTop = readerScroller.scrollHeight
 				expect(readerScroller.scrollTop).toBeGreaterThan(0)
-				if (drawn) {
-					await page.getByRole('button', { name: 'Close message', exact: true }).click()
-					await waitForAnimations(reader)
-				}
+				await closer?.click()
+				await waitForAnimations(reader)
 				await sent.getByRole('button', { name: /Long routing note B/u }).click()
-				if (drawn) await waitForAnimations(reader)
+				await waitForAnimations(reader)
 				expect(readerScroller.scrollHeight).toBeGreaterThan(readerScroller.clientHeight)
 				expect(readerScroller.scrollTop).toBe(0)
 				readerScroller.scrollTop = readerScroller.scrollHeight
@@ -640,19 +643,15 @@ describe('Mail', () => {
 				expect(recording.sizes.length > arrival.length).toBe(drawn)
 				expect(recording.sizes.slice(0, arrival.length)).toEqual(arrival)
 				// Control: without svh-lg-75 the frame follows the folder's message count.
-				if (drawn) {
-					await page.getByRole('button', { name: 'Close message', exact: true }).click()
-					await waitForAnimations(reader)
-				}
+				await closer?.click()
+				await waitForAnimations(reader)
 				mailWindow.classList.remove('svh-lg-75')
 				const free: number[] = []
 				for (const folder of ['Inbox', 'Sent']) {
-					if (drawn) {
-						await page.getByRole('button', { name: 'Folders', exact: true }).click()
-						await waitForAnimations(folders)
-					}
+					await opener?.click()
+					await waitForAnimations(folders)
 					await navigation.getByRole('button', { name: new RegExp(`^${folder}`, 'u') }).click()
-					if (drawn) await waitForAnimations(folders)
+					await waitForAnimations(folders)
 					await waitForFrame()
 					free.push(frame.getBoundingClientRect().height)
 				}
@@ -728,7 +727,7 @@ describe('Mail', () => {
 		expect(readStyle(menu, 'position')).toBe('fixed')
 		const reach: boolean[] = []
 		for (const control of [false, true]) {
-			if (control) menu.style.position = 'absolute'
+			Object.assign(menu.style, control ? { position: 'absolute' } : {})
 			reach.push(readPanelReach(menu))
 		}
 		expect(reach).toEqual([true, false])
@@ -1237,7 +1236,7 @@ describe('Mail', () => {
 					.getByRole('region', { name: 'Inbox', exact: true })
 					.getByRole('button', { name: /Customs documents for Hamburg/u })
 					.click()
-				if (!shown) await waitForAnimations(reader)
+				for (const drawer of shown ? [] : [reader]) await waitForAnimations(drawer)
 				expect(readPerception('Search results')).toBe('6 messages in Inbox, 3 unread.')
 				await page
 					.elementLocator(requireValue(document.querySelector('button[data-mail-archive]')))
@@ -1264,6 +1263,8 @@ describe('Mail', () => {
 })
 
 describe('Mail compose recipient', () => {
+	afterEach(() => resetShowcase(VIEWPORT))
+
 	it('validates every free-text recipient and sends the complete open list', async () => {
 		await page.viewport(1280, 844)
 		await buildShowcase()
