@@ -30,7 +30,7 @@ Which requests open the action menu `VeneerMenu` owns, which element each sessio
 | native  | outcome   | whether the browser's own menu shows: prevented or kept                                     |
 | focus   | outcome   | where focus is after the request: item, toggle, or kept                                     |
 | returns | outcome   | which element the session returns focus to: control, earlier, or target                     |
-| lands   | outcome   | where focus is after the close: origin, toggle, or page                                     |
+| lands   | outcome   | where focus is after the close: origin, toggle, or page, or kept for a menu that stays open |
 
 ## Lifecycle transitions
 
@@ -76,13 +76,13 @@ Which requests open the action menu `VeneerMenu` owns, which element each sessio
 
 ## Closes
 
-| id      | by           | guard                  | seat   | origin | lands  | why                                                                             | state | today |
-| ------- | ------------ | ---------------------- | ------ | ------ | ------ | ------------------------------------------------------------------------------- | ----- | ----- |
-| menu-28 | escape       | nothing                |        | live   | origin | Escape returns focus to the origin from the menu and from the toggle.           | holds |       |
-| menu-29 | escape       | composing \| prevented |        | live   | origin | The Dropdown closes on Escape as Bootstrap does, and focus follows every close. | holds |       |
-| menu-30 | escape       |                        |        | lost   | toggle | A lost origin leaves focus on the toggle.                                       | holds |       |
-| menu-31 | item \| hide |                        | menu   | live   | origin | Focus still inside a menu that hides moves to the origin.                       | holds |       |
-| menu-32 | item \| hide |                        | menu   | lost   | toggle | A lost origin leaves focus on the toggle.                                       | holds |       |
-| menu-33 | item \| hide |                        | toggle |        | toggle | A close other than Escape leaves focus on the toggle that holds it.             | holds |       |
-| menu-34 | toggle       |                        |        |        | toggle | A click on the toggle closes the menu and keeps focus there.                    | holds |       |
-| menu-35 | page \| tab  |                        |        |        | page   | Focus that left the menu before the close stays where the person took it.       | holds |       |
+| id      | by           | guard                  | seat   | origin | lands  | why                                                                              | state | today |
+| ------- | ------------ | ---------------------- | ------ | ------ | ------ | -------------------------------------------------------------------------------- | ----- | ----- |
+| menu-28 | escape       | nothing                |        | live   | origin | Escape returns focus to the origin from the menu and from the toggle.            | holds |       |
+| menu-29 | escape       | composing \| prevented |        |        | kept   | The Dropdown leaves a key another listener prevented and a composition's Escape. | holds |       |
+| menu-30 | escape       | nothing                |        | lost   | toggle | A lost origin leaves focus on the toggle.                                        | holds |       |
+| menu-31 | item \| hide |                        | menu   | live   | origin | Focus still inside a menu that hides moves to the origin.                        | holds |       |
+| menu-32 | item \| hide |                        | menu   | lost   | toggle | A lost origin leaves focus on the toggle.                                        | holds |       |
+| menu-33 | item \| hide |                        | toggle |        | toggle | A close other than Escape leaves focus on the toggle that holds it.              | holds |       |
+| menu-34 | toggle       |                        |        |        | toggle | A click on the toggle closes the menu and keeps focus there.                     | holds |       |
+| menu-35 | page \| tab  |                        |        |        | page   | Focus that left the menu before the close stays where the person took it.        | holds |       |

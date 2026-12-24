@@ -240,6 +240,35 @@ describe('Menu', () => {
 		}
 	})
 
+	it('opens no menu on a context request another listener prevented', async () => {
+		const root = render(MARKUP)
+		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
+		const folder = requireValue(root.querySelector<HTMLElement>('#menu-folder'))
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+		})
+		const stop = new AbortController()
+		try {
+			const menu = requireValue(
+				new VeneerRegistry(document).component(createVeneerMenuPlugin(), toggle),
+			)
+			window.addEventListener('contextmenu', (event) => event.preventDefault(), {
+				capture: true,
+				signal: stop.signal,
+			})
+			await userEvent.click(folder, { button: 'right' })
+			expect(menu.dropdown.visible).toBe(false)
+			stop.abort()
+			// Control: the same request with no earlier prevention opens the menu.
+			await userEvent.click(folder, { button: 'right' })
+			expect(menu.dropdown.visible).toBe(true)
+		} finally {
+			stop.abort()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
 	it('leaves the native menu to a disabled toggle', async () => {
 		const root = render(MARKUP)
 		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))

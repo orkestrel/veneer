@@ -299,6 +299,7 @@ export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdo
 					const event = interaction.event
 					const menu = component.menu
 					if (!isRealmKeyboardEvent(event) || !menu || component.destroyed) return
+					if (event.defaultPrevented || event.isComposing) return
 					const key = event.key
 					if (!['ArrowUp', 'ArrowDown', 'Escape'].includes(key)) return
 					if (

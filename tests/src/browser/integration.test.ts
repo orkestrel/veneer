@@ -4418,12 +4418,12 @@ describe('decision matrix parity', () => {
 						page,
 						KEY_GUARDS[String(subject.guard)] ?? {},
 					)
-					expect(menu.dropdown.visible).toBe(false)
 					return {
 						subject,
 						observed: {
 							lands:
 								[
+									{ name: 'kept', element: menu.dropdown.visible ? document.activeElement : null },
 									{ name: 'origin', element: share },
 									{ name: 'toggle', element: toggle },
 									{ name: 'page', element: page },

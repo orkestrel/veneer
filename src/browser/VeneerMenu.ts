@@ -134,6 +134,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 		const dropdown = this.#dropdown
 		const menu = dropdown.menu
 		if (this.destroyed || dropdown.destroyed || !menu || isDisabled(this.#element)) return
+		if (event.defaultPrevented) return
 		const focused = this.#element.ownerDocument.activeElement
 		// A target that holds the toggle or the menu reports requests from inside them; those keep the open session's origin.
 		const owned =
