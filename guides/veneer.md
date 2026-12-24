@@ -8423,9 +8423,7 @@ function orders the rows of every table except the `tooltip` and `toast` tables 
 starts, where it can, in the state the preceding row on the same specimen left, and each row's
 arrange phase drives its specimen to the row's `from` state. When a row fails, read the row before
 it too, because both rows act on one mount. The table remounts the page only when an alert row, or
-a toast row without an opener, finds its specimen sentence gone, as the
-`reuses one engine mount and restores a dismissed specimen before the next row` case pins; see the
-[setup proofs](../tests/setupBrowser.test.ts). The following Variant placement subsection places
+a toast row without an opener, finds its specimen sentence gone. The following Variant placement subsection places
 each table.
 
 ### Variant placement
@@ -8453,9 +8451,7 @@ a responsive navbar toggler or drawer opener renders only below its breakpoint; 
 navbar carries no `navbar-expand` class, so its toggler renders at both widths. At 1280 px, the
 `navbar-1280` table keeps the click rows and the `Field notes hidden through {Escape}` row, and the
 `responsive-offcanvas-1280` table drops the `tab:shown` rows. The 390 px tables carry every event,
-so the 1280 px tables keep only the rows that prove the control is available there, as the
-`keeps wide navbar and drawer availability with an unchanged row in each table` case pins; see the
-[setup proofs](../tests/setupBrowser.test.ts).
+so the 1280 px tables keep only the rows that prove the control is available there.
 
 The JavaScript section carries no scroll-spy region and no sticky navigation, so no `scrollspy`
 component table drives it.
