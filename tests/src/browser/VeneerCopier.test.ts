@@ -852,7 +852,7 @@ describe('Copier', () => {
 		}
 	})
 
-	it('reports the platform write rejection after transient activation expires', async () => {
+	it('reports the platform write rejection after transient activation ends', async () => {
 		const frame = document.createElement('iframe')
 		frame.allow = "clipboard-write 'none'"
 		frame.srcdoc = '<pre>Denied after activation</pre>'
@@ -878,12 +878,9 @@ describe('Copier', () => {
 			expect(rejection.name).toBe('NotAllowedError')
 			await userEvent.click(frame)
 			expect(realm.navigator.userActivation.isActive).toBe(true)
-			// Chromium's activation window lasts 5 seconds; the budget also permits scheduling delay.
-			await waitForCondition(
-				'transient activation expires',
-				() => !realm.navigator.userActivation.isActive,
-				{ budget: 10000 },
-			)
+			// Opening a window consumes the activation that otherwise lasts Chromium's 5 seconds.
+			realm.open('about:blank')?.close()
+			expect(realm.navigator.userActivation.isActive).toBe(false)
 			await copier.copy()
 			expect(results.count).toBe(1)
 			expect(results.calls[0]?.[0].detail.text).toBe('Denied after activation')
@@ -899,7 +896,7 @@ describe('Copier', () => {
 		}
 	})
 
-	it('leaves the document untouched when the write rejects after transient activation expires', async () => {
+	it('leaves the document untouched when the write rejects after transient activation ends', async () => {
 		const frame = document.createElement('iframe')
 		frame.allow = "clipboard-write 'none'"
 		frame.srcdoc = '<pre>Denied after activation</pre><button>Keep focus</button>'
@@ -928,11 +925,8 @@ describe('Copier', () => {
 			if (!(rejection instanceof realm.DOMException)) throw new Error('Missing platform rejection')
 			await userEvent.click(frame)
 			expect(realm.navigator.userActivation.isActive).toBe(true)
-			await waitForCondition(
-				'transient activation expires before observing the document',
-				() => !realm.navigator.userActivation.isActive,
-				{ budget: 10000 },
-			)
+			realm.open('about:blank')?.close()
+			expect(realm.navigator.userActivation.isActive).toBe(false)
 			button.focus()
 			button.addEventListener('focusout', focusouts.handler)
 			observer.observe(root.body, { childList: true, subtree: true })
@@ -955,7 +949,7 @@ describe('Copier', () => {
 		}
 	})
 
-	it('copies without the clipboard API on a real click and reports refusal after activation expires', async () => {
+	it('copies without the clipboard API on a real click and reports refusal after activation ends', async () => {
 		const frame = document.createElement('iframe')
 		frame.style.border = '0'
 		frame.srcdoc =
@@ -1003,12 +997,8 @@ describe('Copier', () => {
 			await userEvent.click(paste)
 			await userEvent.keyboard('{Control>}v{/Control}')
 			expect(paste.value).toBe('withheld text')
-			// Chromium's activation window lasts 5 seconds; the budget also permits scheduling delay.
-			await waitForCondition(
-				'transient activation expires without the clipboard API',
-				() => !realm.navigator.userActivation.isActive,
-				{ budget: 10000 },
-			)
+			realm.open('about:blank')?.close()
+			expect(realm.navigator.userActivation.isActive).toBe(false)
 			await copier.copy()
 			expect(results.count).toBe(2)
 			const detail = requireValue(results.calls[1]?.[0].detail)

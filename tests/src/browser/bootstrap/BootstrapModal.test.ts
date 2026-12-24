@@ -246,7 +246,10 @@ describe('modal', () => {
 		hold.attributes.acquire(document.body, 'class')
 		hold.attributes.acquire(document.body, 'style')
 		const fixture = buildModal({ fade: true })
-		const style = build('style', { text: '.modal-backdrop{transition-duration:.4s!important}' })
+		// Only the backdrop's fade-out carries the race, so the other transitions stay short.
+		const style = build('style', {
+			text: '.modal-dialog{transition-duration:.1s!important}.modal-backdrop{transition-duration:.4s!important}.modal-backdrop.show{transition-duration:.1s!important}',
+		})
 		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
 		try {
 			for (const engine of [false, true]) {
@@ -338,6 +341,7 @@ describe('modal', () => {
 	const UPDATE: OracleStep = { action: 'call', selector: '#modal', method: 'update' }
 	const SETTLE: OracleStep = { action: 'call', selector: '#modal', method: 'settle' }
 	const BARS = 'body{min-height:2600px}::-webkit-scrollbar{width:16px}'
+	const SHORT = '.modal,.modal-dialog,.modal-backdrop{transition-duration:.1s!important}'
 	it.each([
 		{
 			name: 'hidden hide',
@@ -351,6 +355,7 @@ describe('modal', () => {
 		{
 			name: 'host scroll reset',
 			height: 2000,
+			sheet: SHORT,
 			steps: (): OracleStep[] => [
 				SHOW,
 				{ action: 'scroll', selector: '#modal', arguments: [150] },
@@ -362,6 +367,7 @@ describe('modal', () => {
 		{
 			name: 'body scroll reset',
 			height: 2000,
+			sheet: SHORT,
 			region: 'height:120px;overflow:auto',
 			steps: (): OracleStep[] => [
 				SHOW,
@@ -387,6 +393,7 @@ describe('modal', () => {
 		},
 		{
 			name: 'repeated static dismissal',
+			sheet: SHORT,
 			attributes: { 'data-bs-backdrop': 'static' },
 			steps: (): OracleStep[] => [
 				SHOW,
@@ -886,11 +893,13 @@ describe('modal', () => {
 		},
 		{
 			name: 'static backdrop',
+			sheet: SHORT,
 			attributes: { 'data-bs-backdrop': 'static' },
 			steps: [OPEN, { ...PRESS, until: 'hidePrevented.bs.modal' }, SETTLE, HIDE],
 		},
 		{
 			name: 'Escape refused',
+			sheet: SHORT,
 			attributes: { 'data-bs-keyboard': 'false', 'data-bs-backdrop': 'static' },
 			steps: [
 				OPEN,
@@ -1157,7 +1166,7 @@ describe('modal', () => {
 		const other = createBootstrapModal(second.element)
 		try {
 			modal.show()
-			await waitForDelay(550)
+			await waitForCondition('first modal shown', () => modal.phase === 'shown')
 			expect(modal.phase).toBe('shown')
 			expect(document.body.classList.contains('modal-open')).toBe(true)
 			modal.hide()
@@ -1171,15 +1180,15 @@ describe('modal', () => {
 			// first modal's teardown, and releases it when it hides.
 			const next = createBootstrapModal(fixture.element)
 			other.show()
-			await waitForDelay(550)
+			await waitForCondition('other modal shown', () => other.phase === 'shown')
 			next.show()
-			await waitForDelay(550)
+			await waitForCondition('next modal shown', () => next.phase === 'shown')
 			expect(document.body.classList.contains('modal-open')).toBe(true)
 			next.destroy()
 			await waitForDelay(50)
 			expect(document.body.classList.contains('modal-open')).toBe(true)
 			other.hide()
-			await waitForDelay(550)
+			await waitForCondition('other modal hidden', () => other.phase === 'hidden')
 			expect(document.body.classList.contains('modal-open')).toBe(false)
 		} finally {
 			new VeneerRegistry(document)

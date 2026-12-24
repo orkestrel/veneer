@@ -14,7 +14,7 @@ import {
 	render,
 	sendProtocol,
 } from '@orkestrel/test/browser'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { readDepartures } from '../../../setup.js'
 import {
 	readTargetEvents,
@@ -263,7 +263,10 @@ describe('Carousel oracle', () => {
 	})
 	it('records pause, typed detail, and destruction departures with a bounded no-event window', async () => {
 		const fixture = buildCarousel()
-		const oracle = await createOracle({ plugin: 'Carousel', markup: fixture.markup })
+		fixture.element.append(
+			build('style', { text: '.carousel-item{transition-duration:.2s!important}' }),
+		)
+		const oracle = await createOracle({ plugin: 'Carousel', markup: fixture.element.outerHTML })
 		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 		const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('#carousel'))
 		document.body.append(fixture.element)
@@ -307,7 +310,8 @@ describe('Carousel oracle', () => {
 						checkpoint('carousel-destroy-pending')
 						target.call('dispose')
 						checkpoint('carousel-destroy')
-						await waitForDelay(660)
+						// The destroyed slide's callback is due 205 ms after its start.
+						await waitForDelay(260)
 						checkpoint('carousel-destroyed', [
 							{
 								path: '$',
@@ -449,6 +453,9 @@ describe('Carousel oracle', () => {
 	it('keeps a slide in flight through the swipe and hover pauses, as Bootstrap does', async () => {
 		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 		const fixture = buildCarousel()
+		fixture.element.append(
+			build('style', { text: '.carousel-item{transition-duration:.2s!important}' }),
+		)
 		const oracle = await createOracle({ plugin: 'Carousel', markup: fixture.element.outerHTML })
 		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 		const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('#carousel'))
@@ -496,62 +503,99 @@ describe('Carousel oracle', () => {
 			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		}
 	})
-	it.each(['animated', 'synchronous', 'reduced', 'disabled', 'encoded'])(
-		'matches next, previous, and indicators through controls: %s',
-		async (scenario) => {
-			const result = await compareCarousel(ledger, scenario, [
-				{ action: 'click', selector: '#next', until: 'slid.bs.carousel' },
-				{ action: 'click', selector: '#previous', until: 'slid.bs.carousel' },
-				{ action: 'click', selector: '[data-bs-slide-to="2"]', until: 'slid.bs.carousel' },
+	describe('completed slides', () => {
+		// Every slide here runs to its end, so both realms take a shorter transition than Bootstrap's.
+		const sheet =
+			'@media (prefers-reduced-motion:no-preference){.carousel-item{transition-duration:.15s}}'
+		const style = build('style', { text: sheet })
+		const lifetime = new AbortController()
+		beforeAll(() => {
+			document.head.append(style)
+			document.addEventListener(
+				'load',
+				({ target }) => {
+					if (target instanceof HTMLIFrameElement)
+						target.contentDocument?.head.append(build('style', { text: sheet }))
+				},
+				{ capture: true, signal: lifetime.signal },
+			)
+		})
+		afterAll(() => {
+			lifetime.abort()
+			style.remove()
+		})
+
+		it.each(['animated', 'synchronous', 'reduced', 'disabled', 'encoded'])(
+			'matches next, previous, and indicators through controls: %s',
+			async (scenario) => {
+				const result = await compareCarousel(ledger, scenario, [
+					{ action: 'click', selector: '#next', until: 'slid.bs.carousel' },
+					{ action: 'click', selector: '#previous', until: 'slid.bs.carousel' },
+					{ action: 'click', selector: '[data-bs-slide-to="2"]', until: 'slid.bs.carousel' },
+				])
+				expect(result.comparison).toEqual({ differences: [], unused: [] })
+				expect(result.index).toBe(2)
+				for (const instrument of [
+					'class',
+					'aria-current',
+					'focus',
+					'prevented',
+					'events[0].name',
+					'events[0].relatedTarget',
+					'events[0].direction',
+					'events[0].from',
+					'events[0].to',
+					'writes[0].class.after',
+				]) {
+					const checkpoint = requireValue(result.actual[0])
+					const reading = requireValue(
+						checkpoint.readings.find((candidate) => candidate.property === instrument),
+					)
+					const control = [
+						{
+							...checkpoint,
+							readings: checkpoint.readings.map((candidate) =>
+								candidate === reading ? { ...candidate, value: 'incorrect' } : candidate,
+							),
+						},
+						...result.actual.slice(1),
+					]
+					expect(ledger.compare(result.expected, control, []).differences.length).toBeGreaterThan(0)
+				}
+			},
+		)
+		it('matches method movement, selection, bounds, and same-index refusal', async () => {
+			const result = await compareCarousel(ledger, 'animated', [
+				{ action: 'call', selector: '#carousel', method: 'next', until: 'slid.bs.carousel' },
+				{ action: 'call', selector: '#carousel', method: 'prev', until: 'slid.bs.carousel' },
+				{
+					action: 'call',
+					selector: '#carousel',
+					method: 'to',
+					arguments: [2],
+					until: 'slid.bs.carousel',
+				},
+				{ action: 'call', selector: '#carousel', method: 'to', arguments: [2] },
+				{ action: 'call', selector: '#carousel', method: 'to', arguments: [-1] },
+				{ action: 'call', selector: '#carousel', method: 'to', arguments: [3] },
 			])
 			expect(result.comparison).toEqual({ differences: [], unused: [] })
-			expect(result.index).toBe(2)
-			for (const instrument of [
-				'class',
-				'aria-current',
-				'focus',
-				'prevented',
-				'events[0].name',
-				'events[0].relatedTarget',
-				'events[0].direction',
-				'events[0].from',
-				'events[0].to',
-				'writes[0].class.after',
-			]) {
-				const checkpoint = requireValue(result.actual[0])
-				const reading = requireValue(
-					checkpoint.readings.find((candidate) => candidate.property === instrument),
-				)
-				const control = [
-					{
-						...checkpoint,
-						readings: checkpoint.readings.map((candidate) =>
-							candidate === reading ? { ...candidate, value: 'incorrect' } : candidate,
-						),
-					},
-					...result.actual.slice(1),
-				]
-				expect(ledger.compare(result.expected, control, []).differences.length).toBeGreaterThan(0)
-			}
-		},
-	)
-	it('matches method movement, selection, bounds, and same-index refusal', async () => {
-		const result = await compareCarousel(ledger, 'animated', [
-			{ action: 'call', selector: '#carousel', method: 'next', until: 'slid.bs.carousel' },
-			{ action: 'call', selector: '#carousel', method: 'prev', until: 'slid.bs.carousel' },
-			{
-				action: 'call',
-				selector: '#carousel',
-				method: 'to',
-				arguments: [2],
-				until: 'slid.bs.carousel',
+			expect(result.events).toHaveLength(3)
+		})
+		it.each(['ltr', 'rtl'])(
+			'matches physical keyboard arrows and editable exemptions: %s',
+			async (scenario) => {
+				const result = await compareCarousel(ledger, scenario, [
+					{ action: 'key', selector: '#carousel', key: 'ArrowDown' },
+					{ action: 'key', selector: '#carousel', key: 'ArrowRight', until: 'slid.bs.carousel' },
+					{ action: 'key', selector: '#carousel', key: 'ArrowLeft', until: 'slid.bs.carousel' },
+					{ action: 'key', selector: 'input', key: 'ArrowRight' },
+					{ action: 'key', selector: 'textarea', key: 'ArrowLeft' },
+				])
+				expect(result.comparison).toEqual({ differences: [], unused: [] })
+				expect(result.events).toHaveLength(2)
 			},
-			{ action: 'call', selector: '#carousel', method: 'to', arguments: [2] },
-			{ action: 'call', selector: '#carousel', method: 'to', arguments: [-1] },
-			{ action: 'call', selector: '#carousel', method: 'to', arguments: [3] },
-		])
-		expect(result.comparison).toEqual({ differences: [], unused: [] })
-		expect(result.events).toHaveLength(3)
+		)
 	})
 	it.each(['next', 'prev'])('refuses %s during a pending slide', async (method) => {
 		const result = await compareCarousel(ledger, 'animated', [
@@ -592,20 +636,6 @@ describe('Carousel oracle', () => {
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
 		expect(result.events).toHaveLength(1)
 	})
-	it.each(['ltr', 'rtl'])(
-		'matches physical keyboard arrows and editable exemptions: %s',
-		async (scenario) => {
-			const result = await compareCarousel(ledger, scenario, [
-				{ action: 'key', selector: '#carousel', key: 'ArrowDown' },
-				{ action: 'key', selector: '#carousel', key: 'ArrowRight', until: 'slid.bs.carousel' },
-				{ action: 'key', selector: '#carousel', key: 'ArrowLeft', until: 'slid.bs.carousel' },
-				{ action: 'key', selector: 'input', key: 'ArrowRight' },
-				{ action: 'key', selector: 'textarea', key: 'ArrowLeft' },
-			])
-			expect(result.comparison).toEqual({ differences: [], unused: [] })
-			expect(result.events).toHaveLength(2)
-		},
-	)
 	it.each(['gate', 'veto', 'empty'])('matches an unchanged carousel for %s', async (scenario) => {
 		const result = await compareCarousel(ledger, scenario, [{ action: 'click', selector: '#next' }])
 		expect(result.comparison).toEqual({ differences: [], unused: [] })

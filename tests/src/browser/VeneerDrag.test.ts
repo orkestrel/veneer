@@ -157,7 +157,10 @@ describe('VeneerDrag', () => {
 		const first = requireValue(host.querySelector<HTMLElement>('li'))
 		const grip = requireValue(first.querySelector('button'))
 		const ancestors = Array.from({ length: 20000 }, () => document.createElement('div'))
-		for (const [index, ancestor] of ancestors.entries().toArray().toReversed())
+		// Every insertion walks its ancestors, so blocks of 100 build first and then join.
+		for (const [index, ancestor] of [...ancestors.entries()].toSorted(
+			([left], [right]) => Number(left % 100 === 0) - Number(right % 100 === 0),
+		))
 			ancestors[index - 1]?.append(ancestor)
 		const bottom = requireValue(ancestors.at(-1))
 		const errors = createRecorder<readonly [unknown]>()
@@ -2732,15 +2735,20 @@ describe('VeneerDrag', () => {
 		}
 	})
 
-	it('destroys a 20000-controller ownership chain built through public crossings without recursive teardown', () => {
+	it('destroys a 16000-controller ownership chain built through public crossings without recursive teardown', () => {
+		// A teardown that calls itself one time per controller overflows Chromium 161's stack here.
 		const root = render('<div></div>')
-		document.body.append(root)
-		const hosts = Array.from({ length: 20000 }, () => document.createElement('ol'))
+		root.hidden = true
+		const hosts = Array.from({ length: 16000 }, () => document.createElement('ol'))
 		for (const host of hosts) host.setAttribute('data-vn-drag', 'teardown-chain')
 		const first = requireValue(hosts[0])
 		const item = document.createElement('li')
 		item.draggable = true
 		item.textContent = 'Receipt'
+		const forward = document.createElement('button')
+		forward.setAttribute('command', '--forward')
+		forward.setAttribute('commandfor', 'teardown-chain')
+		item.append(forward)
 		first.append(item)
 		root.append(first)
 		const registry = new VeneerRegistry(document)
@@ -2757,32 +2765,28 @@ describe('VeneerDrag', () => {
 			},
 			registry.context(createVeneerTreePlugin()),
 		)
+		const crossed = createRecorder<readonly [boolean]>()
 		const started = performance.now()
 		try {
 			for (const [index, host] of hosts.slice(1).entries()) {
 				const previous = requireValue(hosts[index])
 				root.append(host)
 				const parent = requireValue(context.component(previous))
-				previous.addEventListener('keydown', (event) => parent.receive(event, item), { once: true })
-				item.dispatchEvent(
-					new KeyboardEvent('keydown', {
-						bubbles: true,
-						cancelable: true,
-						key: 'ArrowRight',
-						altKey: true,
-					}),
-				)
-				expect(item.parentElement).toBe(host)
+				previous.addEventListener('click', (event) => parent.receive(event, item), { once: true })
+				forward.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+				crossed.handler(item.parentElement === host)
 				previous.nextElementSibling?.remove()
 				previous.remove()
 			}
 			const built = performance.now()
-			expect(owned.count).toBe(20000)
+			expect(crossed.count).toBe(15999)
+			expect(crossed.calls.every(([arrived]) => arrived)).toBe(true)
+			expect(owned.count).toBe(16000)
 			const result = attempt(() => drag.destroy())
 			const elapsed = performance.now() - built
 			expect(
 				result.success,
-				`depth=20000 build=${built - started}ms destroy=${elapsed}ms error=${String(result.success ? '' : result.error)}`,
+				`depth=16000 build=${built - started}ms destroy=${elapsed}ms error=${String(result.success ? '' : result.error)}`,
 			).toBe(true)
 			expect(owned.calls.every(([component]) => component.destroyed)).toBe(true)
 			expect(hosts.every((host) => context.component(host) === undefined)).toBe(true)

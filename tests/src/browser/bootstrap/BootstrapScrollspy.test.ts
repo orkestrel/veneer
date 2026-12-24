@@ -43,7 +43,10 @@ describe('Scrollspy lifetime', () => {
 		const navigation = build('nav')
 		const lists = Array.from({ length: 20000 }, () => build('div', { classes: 'nav' }))
 		const links = lists.map(() => build('a', { classes: 'nav-link', text: 'Parent' }))
-		for (const [index, list] of lists.entries().toArray().toReversed()) {
+		// Every insertion walks its ancestors, so blocks of 100 build first and then join.
+		for (const [index, list] of [...lists.entries()].toSorted(
+			([left], [right]) => Number(left % 100 === 0) - Number(right % 100 === 0),
+		)) {
 			const parent = lists[index - 1] ?? navigation
 			parent.append(requireValue(links[index]), list)
 		}

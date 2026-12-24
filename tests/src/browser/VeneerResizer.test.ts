@@ -168,16 +168,23 @@ describe('Resizer', () => {
 		for (const direction of ['ltr', 'rtl']) {
 			const { host, table, cells, separators } = renderResizerFixture()
 			host.dir = direction
-			const resizer = createVeneerResizer(table, { step: 5 })
 			const separator = requireValue(separators[1])
+			const next = requireValue(cells[2])
 			const row = cells.reduce((total, cell) => total + cell.getBoundingClientRect().width, 0)
 			const share = (requireValue(cells[1]).getBoundingClientRect().width * 100) / row
+			// The next column gives no width under its content, so the step is half its room in any font.
+			const width = readBoxWidth(next)
+			table.style.setProperty('width', '0px')
+			const step = ((width - readBoxWidth(next)) * 50) / row
+			table.style.removeProperty('width')
+			const resizer = createVeneerResizer(table, { step })
 			try {
+				expect(step).toBeGreaterThan(1)
 				separator.focus()
 				const grow = direction === 'ltr' ? 'ArrowRight' : 'ArrowLeft'
 				const shrink = direction === 'ltr' ? 'ArrowLeft' : 'ArrowRight'
 				await userEvent.keyboard(`{${grow}}`)
-				expect(requireValue(resizer.sizes)[1]).toBeCloseTo(share + 5, 1)
+				expect(requireValue(resizer.sizes)[1]).toBeCloseTo(share + step, 1)
 				await userEvent.keyboard(`{${shrink}}`)
 				expect(requireValue(resizer.sizes)[1]).toBeCloseTo(share, 1)
 				await userEvent.keyboard(`{Shift>}{${grow}}{/Shift}`)

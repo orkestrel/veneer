@@ -4616,7 +4616,11 @@ describe('immutable DOM walks', () => {
 	})
 	it('`collectAncestors` completes a 20000-deep chain with the same order as a short chain', () => {
 		const ancestors = Array.from({ length: 20000 }, () => build('div'))
-		for (const [index, element] of ancestors.entries()) ancestors[index - 1]?.append(element)
+		// Every insertion walks its ancestors, so blocks of 100 build first and then join.
+		for (const [index, element] of [...ancestors.entries()].toSorted(
+			([left], [right]) => Number(left % 100 === 0) - Number(right % 100 === 0),
+		))
+			ancestors[index - 1]?.append(element)
 		const first = requireValue(ancestors[0])
 		const last = requireValue(ancestors.at(-1))
 		const short = render('<section><nav><button></button></nav></section>')
