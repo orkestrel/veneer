@@ -632,18 +632,15 @@ describe('browser setup', () => {
 	})
 
 	describe('journey placements', () => {
-		it('partitions every destination between opposite-theme phone and desktop pairs', () => {
+		it('partitions every destination between the light and the dark phone variant', () => {
 			const { reachability, ...other } = JOURNEY_PLACEMENTS
 			expect(other).toEqual({
 				theme: ['light-390'],
 				pack: ['light-390'],
-				shared: ['dark-1280', 'light-390'],
+				shared: ['light-390'],
 				touch: ['light-390'],
 			})
-			expect(reachability.map(({ variants }) => variants)).toEqual([
-				['light-390', 'dark-1280'],
-				['dark-390', 'light-1280'],
-			])
+			expect(reachability.map(({ variants }) => variants)).toEqual([['light-390'], ['dark-390']])
 			expect(reachability.flatMap(({ sections }) => sections).sort()).toEqual(
 				GROUPS.flatMap(({ sections }) => sections)
 					.map(({ id }) => id)

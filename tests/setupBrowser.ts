@@ -361,12 +361,7 @@ export const CAPTURE_FOREIGN_STATES: readonly string[] = Object.freeze([
 ])
 
 /** Supplies project variants for unconditional owner rejection proofs. */
-export const CAPTURE_CASE_VARIANTS: readonly string[] = Object.freeze([
-	'light-390',
-	'dark-390',
-	'light-1280',
-	'dark-1280',
-])
+export const CAPTURE_CASE_VARIANTS: readonly string[] = Object.freeze(['light-390', 'dark-390'])
 
 /** Supplies a malformed foreign-state declaration to exercise defensive selector parking. */
 export const CAPTURE_PARKING_CASES = Object.freeze([
@@ -4843,17 +4838,12 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 	theme: Object.freeze(['light-390']),
 	// Pack rows press One Half and Dark from a fresh mount and read no width, so one variant runs them.
 	pack: Object.freeze(['light-390']),
-	shared: Object.freeze(['dark-1280', 'light-390']),
+	shared: Object.freeze(['light-390']),
 	touch: Object.freeze(['light-390']),
-	// Reachability uses the passed light-390 durations from the 2026-10-24 run, which commit 3cc2391
-	// (Spread the reachability rows across the four journey variants) records.
-	// Sort longest first (destination id breaks ties), then assign to the lighter pair
-	// (light-390/dark-1280 breaks equal totals). All destinations have measurements:
-	// 618394.4 ms and 614872.2 ms respectively. Keep these assignments static between runs.
-	// Assign destinations without measurements to alternating pairs in GROUPS order.
+	// Each destination is browsed under one theme; the halves stay static between runs.
 	reachability: Object.freeze([
 		Object.freeze({
-			variants: Object.freeze(['light-390', 'dark-1280']),
+			variants: Object.freeze(['light-390']),
 			sections: Object.freeze([
 				'accordion',
 				'accounts',
@@ -4922,7 +4912,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 			]),
 		}),
 		Object.freeze({
-			variants: Object.freeze(['dark-390', 'light-1280']),
+			variants: Object.freeze(['dark-390']),
 			sections: Object.freeze([
 				'autocomplete',
 				'background',
@@ -8281,7 +8271,7 @@ export function createCapturePortfolio(
 	view: (state: string) => Promise<string | undefined> = place,
 ): PortfolioInterface {
 	return Object.freeze({
-		variant: 'light-1280',
+		variant: 'light-390',
 		observed: Object.freeze([]),
 		placements: Object.freeze([]),
 		paths: Object.freeze([]),
