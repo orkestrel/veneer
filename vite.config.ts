@@ -1,6 +1,7 @@
 import type { JourneyVariant } from '@orkestrel/test'
 import type { PluginOption, UserConfig } from 'vite'
 import { mergeConfig } from 'vite'
+import { createProgressPlugin } from '@orkestrel/test/server'
 import { existsSync, renameSync } from 'node:fs'
 import { playwright } from '@vitest/browser-playwright'
 import { viteSingleFile } from 'vite-plugin-singlefile'
@@ -11,6 +12,7 @@ import tsconfig from './tsconfig.json' with { type: 'json' }
 import {
 	enforceBuildLog,
 	environmentBoundary,
+	hashShowcasePolicy,
 	outputBoundary,
 	resolveApplication,
 	resolveExternal,
@@ -29,8 +31,6 @@ const optimizeDeps = {
 		'@orkestrel/test',
 		'@orkestrel/test/browser',
 		'@orkestrel/contract',
-		'@orkestrel/indexeddb',
-		'@orkestrel/markdown',
 		'@orkestrel/form',
 		'@orkestrel/table',
 		'@orkestrel/form/browser',
@@ -340,7 +340,7 @@ const showcaseStamp: PluginOption = {
 				typeof file.source === 'string' &&
 				file.fileName.endsWith('.html')
 			) {
-				file.source = stampPage(file.source)
+				file.source = stampPage(hashShowcasePolicy(file.source))
 			}
 		}
 	},
@@ -610,9 +610,10 @@ export function benchBrowser(override?: UserConfig): UserConfig {
 }
 
 export default defineConfig({
+	plugins: [createProgressPlugin()],
 	resolve,
 	test: {
-		// Vitest 5.0.5 hands cached code to the module runner as bytes, which breaks stack mapping.
+		// Keep off: Vitest fsModuleCache misses --no-save installs; saves under 7% (2026-12-05).
 		fsModuleCache: false,
 		projects: [
 			'./configs/src/vite.styles.config.ts',

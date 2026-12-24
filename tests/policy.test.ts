@@ -4,8 +4,11 @@ import { describe, expect, it } from 'vitest'
 import { POLICY_BANNED_TERMS, POLICY_JUDGED_TERMS } from '../configs/policy.js'
 import {
 	BRIDGE_POLICY_CONTROLS,
+	CAMPAIGN_POLICY_CONTROLS,
+	CONTRACT_POLICY_CONTROLS,
 	createPolicyScratch,
 	createPolicyCatalog,
+	createPolicyRuleMap,
 	createPolicySurfaceFixture,
 	createPolicySurfaceGuide,
 	describeSurfaceCollision,
@@ -13,13 +16,17 @@ import {
 	createSkillMetadata,
 	DIST_POLICY_CONTROLS,
 	DIST_POLICY_MESSAGE,
+	inspectPolicyCeilings,
 	inspectPolicyControl,
+	inspectPolicyDirectives,
 	inspectPolicyDist,
 	inspectPolicyFilenamePaths,
 	inspectPolicyMirrorPaths,
 	inspectPolicyMirrors,
 	inspectPolicyPortability,
+	inspectPolicyProse,
 	inspectPolicyShellPaths,
+	inspectPolicySettings,
 	inspectPolicyShells,
 	inspectPolicyText,
 	inspectPolicyWiring,
@@ -30,8 +37,13 @@ import {
 	isPolicyMirror,
 	isPolicyStray,
 	matchesSkillTrigger,
+	parsePolicyProseExclusions,
 	parseSkillFrontmatter,
 	POLICY_CATALOG_FILE,
+	POLICY_CEILINGS,
+	POLICY_MAX_BULLET_LENGTH,
+	POLICY_PROSE_PROTECTED,
+	POLICY_RULE_ROOT,
 	POLICY_SURFACE_HOST,
 	POLICY_SURFACE_CATALOG,
 	POLICY_CONTROLS,
@@ -42,6 +54,9 @@ import {
 	POLICY_SUPPRESSION_DIRECTIVE,
 	POLICY_TERM_FILE,
 	POLICY_TERM_HEADING,
+	PERMISSION_POLICY_CONTROLS,
+	PERMISSION_POLICY_DENY,
+	POLICY_SETTINGS_FILE,
 	PORTABILITY_POLICY_CONTROLS,
 	PROSE_POLICY_CONTROLS,
 	PROSE_POLICY_MANIFEST,
@@ -50,6 +65,8 @@ import {
 	readPolicyPackage,
 	readPolicyPaths,
 	readPolicyProse,
+	readPolicyProseExclusions,
+	renderPolicySettings,
 	readPolicyTerms,
 	readSkillFamily,
 	RULES_POLICY_CONTROLS,
@@ -69,23 +86,47 @@ import {
 } from './setupPolicy.js'
 
 describe('root setup mirror controls', () => {
-	for (const control of SETUP_POLICY_CONTROLS) {
-		it(`${control.label} [membership: ${control.membership}]`, () => {
+	it.for(SETUP_POLICY_CONTROLS)(
+		'passes the control that $label [membership: $membership]',
+		(control) => {
 			expect(
 				inspectPolicyControl(control).filter((violation) => violation.rule === 'mirror'),
 			).toEqual(control.violations)
-		})
-	}
+		},
+	)
 })
 
 describe('tests-tree placement controls', () => {
-	for (const control of INFRASTRUCTURE_POLICY_CONTROLS) {
-		it(`${control.label} [membership: ${control.membership}]`, () => {
+	it.for(INFRASTRUCTURE_POLICY_CONTROLS)(
+		'passes the control that $label [membership: $membership]',
+		(control) => {
 			expect(
 				inspectPolicyControl(control).filter((violation) => violation.rule === 'mirror'),
 			).toEqual(control.violations)
-		})
-	}
+		},
+	)
+})
+
+describe('campaign test-name controls', () => {
+	it.for(CAMPAIGN_POLICY_CONTROLS)(
+		'passes the control that $label [membership: $membership]',
+		(control) => {
+			expect(
+				inspectPolicyControl(control).filter((violation) => violation.rule === 'mirror'),
+			).toEqual(control.violations)
+		},
+	)
+})
+
+describe('interface contract controls', () => {
+	it.for(CONTRACT_POLICY_CONTROLS)(
+		'passes the control that $label [membership: $membership]',
+		(control) => {
+			expect(
+				inspectPolicyControl(control).filter((violation) => violation.rule === 'contract'),
+			).toEqual(control.violations)
+		},
+	)
 })
 
 describe('surface policy controls', () => {
@@ -567,12 +608,10 @@ describe('policy population controls', () => {
 })
 
 describe('instrument negative controls', () => {
-	for (const control of POLICY_CONTROLS) {
-		it(`${control.label} [membership: ${control.membership}]`, () => {
-			const violations = inspectPolicyControl(control)
-			expect(violations.some((violation) => violation.rule === control.rule)).toBe(true)
-		})
-	}
+	it.for(POLICY_CONTROLS)('passes the control that $label [membership: $membership]', (control) => {
+		const violations = inspectPolicyControl(control)
+		expect(violations.some((violation) => violation.rule === control.rule)).toBe(true)
+	})
 })
 
 describe('skill family policy', () => {
@@ -613,39 +652,37 @@ describe('skill family policy', () => {
 		expect(frontmatter?.description).toBe('Use this skill when a continuation contains: a colon.')
 	})
 
-	for (const control of SKILL_POLICY_CONTROLS.filter(
-		(candidate) => candidate.violations !== undefined,
-	)) {
-		it(`${control.label} [membership: ${control.membership}]`, () => {
+	it.for(SKILL_POLICY_CONTROLS.filter((candidate) => candidate.violations !== undefined))(
+		'passes the control that $label [membership: $membership] with its listed violations',
+		(control) => {
 			expect(inspectPolicyControl(control)).toEqual(control.violations)
-		})
-	}
+		},
+	)
 
-	for (const control of SKILL_POLICY_CONTROLS.filter(
-		(candidate) => candidate.violations === undefined,
-	)) {
-		it(`${control.label} [membership: ${control.membership}]`, () => {
+	it.for(SKILL_POLICY_CONTROLS.filter((candidate) => candidate.violations === undefined))(
+		'passes the control that $label [membership: $membership] with one violation of its rule',
+		(control) => {
 			const violations = inspectPolicyControl(control)
 			expect(violations).toHaveLength(1)
 			expect(violations[0]?.rule).toBe(control.rule)
 			expect(control.line === undefined || violations[0]?.line === control.line).toBe(true)
 			expect(control.message === undefined || violations[0]?.message === control.message).toBe(true)
-		})
-	}
+		},
+	)
 
-	it(`${SKILL_POLICY_APOSTROPHE.label} [membership: ${SKILL_POLICY_APOSTROPHE.membership}]`, () => {
+	it('accepts escaped apostrophes in agents/openai.yaml values [membership: immediate directories beneath .agents/skills]', () => {
 		expect(inspectPolicyControl(SKILL_POLICY_APOSTROPHE)).toEqual([])
 	})
 
-	it(`${SKILL_POLICY_FOLDED.label} [membership: ${SKILL_POLICY_FOLDED.membership}]`, () => {
+	it('accepts a folded description containing a colon [membership: folded description scalars in discovered skill frontmatter]', () => {
 		expect(inspectPolicyControl(SKILL_POLICY_FOLDED)).toEqual([])
 	})
 
-	it(`${SKILL_POLICY_BACKTICKED.label} [membership: ${SKILL_POLICY_BACKTICKED.membership}]`, () => {
+	it('accepts a backticked TODO in skill prose [membership: TODO occurrences inside matched inline backtick spans in discovered skill documents]', () => {
 		expect(inspectPolicyControl(SKILL_POLICY_BACKTICKED)).toEqual([])
 	})
 
-	it(`${SKILL_POLICY_FENCED.label} [membership: ${SKILL_POLICY_FENCED.membership}]`, () => {
+	it('accepts a TODO in a three-space-indented fenced skill example [membership: TODO occurrences inside fenced code blocks indented no more than three spaces in discovered skill documents]', () => {
 		expect(inspectPolicyControl(SKILL_POLICY_FENCED)).toEqual([])
 	})
 
@@ -660,7 +697,7 @@ describe('skill family policy', () => {
 		expect(inspectPolicyControl(SKILL_POLICY_PARAGRAPHS)).toEqual([])
 	})
 
-	it(`${SKILL_POLICY_EXCLUSION.label} [membership: ${SKILL_POLICY_EXCLUSION.membership}]`, () => {
+	it('excludes .claude/skills from the skill family [membership: directories outside .agents/skills]', () => {
 		expect(inspectPolicyControl(SKILL_POLICY_EXCLUSION)).toEqual([])
 	})
 })
@@ -670,37 +707,40 @@ describe('skill bridge policy', () => {
 		expect(inspectSkillBridges(process.cwd())).toEqual([])
 	})
 
-	for (const control of BRIDGE_POLICY_CONTROLS) {
-		it(`${control.label} [membership: ${control.membership}]`, () => {
+	it.for(BRIDGE_POLICY_CONTROLS)(
+		'passes the control that $label [membership: $membership]',
+		(control) => {
 			const violations = inspectPolicyControl(control)
 			expect(violations).toHaveLength(1)
 			expect(violations[0]?.rule).toBe(control.rule)
 			expect(control.line === undefined || violations[0]?.line === control.line).toBe(true)
 			expect(control.message === undefined || violations[0]?.message === control.message).toBe(true)
-		})
-	}
+		},
+	)
 })
 
 describe('rule map policy', () => {
-	for (const control of RULES_POLICY_CONTROLS) {
-		it(`${control.label} [membership: ${control.membership}]`, () => {
+	it.for(RULES_POLICY_CONTROLS)(
+		'passes the control that $label [membership: $membership]',
+		(control) => {
 			const violations = inspectPolicyControl(control)
 			expect(violations).toHaveLength(1)
 			expect(violations[0]?.rule).toBe(control.rule)
 			expect(control.message === undefined || violations[0]?.message === control.message).toBe(true)
-		})
-	}
+		},
+	)
 })
 
 describe('portability policy', () => {
-	for (const control of PORTABILITY_POLICY_CONTROLS) {
-		it(`${control.label} [membership: ${control.membership}]`, () => {
+	it.for(PORTABILITY_POLICY_CONTROLS)(
+		'passes the control that $label [membership: $membership]',
+		(control) => {
 			const violations = inspectPolicyControl(control)
 			expect(violations).toHaveLength(1)
 			expect(violations[0]?.rule).toBe(control.rule)
 			expect(control.message === undefined || violations[0]?.message === control.message).toBe(true)
-		})
-	}
+		},
+	)
 
 	it('rejects a character Windows refuses inside a path segment', () => {
 		// A Windows host refuses to create this name, so the population itself is the control.
@@ -801,14 +841,49 @@ describe('portability policy', () => {
 	})
 })
 
+describe('permission policy', () => {
+	it.for(PERMISSION_POLICY_CONTROLS)(
+		'passes the control that $label [membership: $membership]',
+		(control) => {
+			expect(
+				inspectPolicyControl(control).filter((violation) => violation.rule === 'permission'),
+			).toEqual(control.violations)
+		},
+	)
+
+	it('reports nothing for a workspace without a permission file and refuses one planted there', () => {
+		const scratch = createPolicyScratch({ prefix: 'orkestrel-policy-settings-' })
+		try {
+			expect(inspectPolicySettings(scratch.path)).toEqual([])
+			// The control: a permission file with an empty deny list, planted in the same workspace,
+			// reports, so the empty result is the absent file and not a reader that reads nothing.
+			scratch.write(POLICY_SETTINGS_FILE, renderPolicySettings([], []))
+			expect(inspectPolicySettings(scratch.path)).toContainEqual({
+				rule: 'permission',
+				path: '.claude/settings.json',
+				message:
+					'permission deny list leaves git checkout * open, which .agents/orchestration.md § Permission floor forbids: add Bash(git checkout *)',
+			})
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('holds the shipped permission file to the permission laws', () => {
+		expect(isPolicyFile(process.cwd(), POLICY_SETTINGS_FILE)).toBe(true)
+		expect(inspectPolicySettings(process.cwd())).toEqual([])
+	})
+})
+
 describe('dist import policy', () => {
-	for (const control of DIST_POLICY_CONTROLS) {
-		it(`${control.label} [membership: ${control.membership}]`, () => {
+	it.for(DIST_POLICY_CONTROLS)(
+		'passes the control that $label [membership: $membership]',
+		(control) => {
 			expect(
 				inspectPolicyControl(control).filter((violation) => violation.rule === 'dist'),
 			).toEqual(control.violations)
-		})
-	}
+		},
+	)
 
 	// The valid file beside the broken one proves the sweep ran over the workspace and refused the
 	// file it could not read, rather than reporting nothing because it read nothing.
@@ -837,13 +912,14 @@ describe('dist import policy', () => {
 })
 
 describe('text integrity policy', () => {
-	for (const control of TEXT_POLICY_CONTROLS) {
-		it(`${control.label} [membership: ${control.membership}]`, () => {
+	it.for(TEXT_POLICY_CONTROLS)(
+		'passes the control that $label [membership: $membership]',
+		(control) => {
 			expect(
 				inspectPolicyControl(control).filter((violation) => violation.rule === 'text'),
 			).toEqual(control.violations)
-		})
-	}
+		},
+	)
 
 	// A text fixture is a JavaScript string and cannot hold a byte sequence UTF-8 never carries, so
 	// the bytes are written directly. The valid file beside the broken one proves the sweep ran
@@ -870,16 +946,17 @@ describe('text integrity policy', () => {
 })
 
 describe('prose policy', () => {
-	for (const control of PROSE_POLICY_CONTROLS) {
-		it(`${control.label} [membership: ${control.membership}]`, () => {
+	it.for(PROSE_POLICY_CONTROLS)(
+		'passes the control that $label [membership: $membership]',
+		(control) => {
 			const violations = inspectPolicyControl(control).filter(
 				(violation) => violation.rule === 'prose',
 			)
 			expect(violations).toHaveLength(1)
 			expect(violations[0]?.message).toBe(control.message)
 			expect(violations[0]?.line).toBe(control.line)
-		})
-	}
+		},
+	)
 
 	// A mirror is excluded from the term sweep, so the exclusion needs evidence rather than
 	// silence. The catalog table is that evidence, and it is a second mechanism: it is regenerated
@@ -924,6 +1001,147 @@ describe('prose policy', () => {
 		expect(paths.some((path) => path.startsWith('dist/'))).toBe(false)
 		expect(paths.some((path) => path.startsWith('tmp/'))).toBe(false)
 		expect(paths.some((path) => path.startsWith('.orkestrel/'))).toBe(false)
+		expect(paths.some((path) => path.startsWith('.venv/'))).toBe(false)
+	})
+
+	it('parses workspace ignore directory exclusions while skipping globs, negations, and protected roots', () => {
+		const parsed = parsePolicyProseExclusions(
+			[
+				'# comment',
+				'',
+				'!keep/',
+				'*.md',
+				'build*',
+				'../outside/',
+				'./anchored-dir/',
+				'/root-only/',
+				'vendor/',
+				'data/cache/',
+				'guides/',
+				'.claude/rules/',
+				'src/',
+				'tests/',
+				...POLICY_PROSE_PROTECTED.map((directory) => `${directory}/`),
+			].join('\n'),
+		)
+		expect([...parsed.names].sort()).toEqual(['vendor'])
+		expect([...parsed.paths].sort()).toEqual(['anchored-dir', 'data/cache', 'root-only'])
+	})
+
+	it('applies anchored workspace ignore paths only at the repository root and returns empty sets without .gitignore', () => {
+		const scratch = createPolicyScratch({ prefix: 'orkestrel-policy-gitignore-' })
+		try {
+			expect(readPolicyProseExclusions(scratch.path)).toEqual({
+				names: new Set(),
+				paths: new Set(),
+			})
+			scratch.write('package.json', PROSE_POLICY_MANIFEST)
+			writePolicySurfaceHost(scratch)
+			scratch.write('.gitignore', '/cache/\n')
+			scratch.write('cache/README.md', '# Root cache\n\nA reader should skip this directory.\n')
+			scratch.write('docs/cache/README.md', '# Nested cache\n\nA reader arrives via this term.\n')
+			expect(readPolicyProse(scratch.path)).toEqual(['docs/cache/README.md'])
+			expect(inspectPolicyWorkspace(scratch.path)).toEqual([
+				{
+					rule: 'prose',
+					path: 'docs/cache/README.md',
+					line: 3,
+					message: 'prose carries no banned term: via (through, by using)',
+				},
+			])
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('refuses to let .gitignore silence protected directories, wildcards, or README.md', () => {
+		const scratch = createPolicyScratch({ prefix: 'orkestrel-policy-protected-ignore-' })
+		try {
+			scratch.write('package.json', PROSE_POLICY_MANIFEST)
+			scratch.write('.gitignore', 'guides/\n.claude/\nsrc/\n*\n.*\nREADME.md\n')
+			scratch.write('AGENTS.md', createPolicyRuleMap([`${POLICY_RULE_ROOT}/local.md`]))
+			scratch.write(`${POLICY_RULE_ROOT}/local.md`, '# Local\n\nA reader should see this.\n')
+			scratch.write('guides/sample.md', '# Sample\n\nA reader arrives via this term.\n')
+			scratch.write('README.md', '# Front page\n\nA reader should read this.\n')
+			const prosePaths = inspectPolicyWorkspace(scratch.path)
+				.filter((violation) => violation.rule === 'prose')
+				.map((violation) => violation.path)
+			expect(prosePaths).toEqual([`${POLICY_RULE_ROOT}/local.md`, 'README.md', 'guides/sample.md'])
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('excludes .venv and .gitignore-excluded non-protected directories from text integrity sweeps', () => {
+		const scratch = createPolicyScratch({ prefix: 'orkestrel-policy-venv-text-' })
+		try {
+			scratch.write('package.json', PROSE_POLICY_MANIFEST)
+			scratch.write('.gitignore', 'vendor/\n')
+			scratch.write('.venv/pkg/README.md', '# Env\n\nbell \u0007\n')
+			scratch.write('vendor/README.md', '# Vendor\n\nbell \u0007\n')
+			scratch.write('README.md', '# Front page\n\ncolor \u001B[31m\n')
+			expect(inspectPolicyText(scratch.path)).toEqual([
+				{
+					rule: 'text',
+					path: 'README.md',
+					line: 3,
+					message: 'text carries no replacement, byte-order, or control character: \\u001B',
+				},
+			])
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('keeps unanchored workspace ignore names from excluding directories inside protected roots', () => {
+		const scratch = createPolicyScratch({ prefix: 'orkestrel-policy-protected-nested-' })
+		try {
+			scratch.write('package.json', PROSE_POLICY_MANIFEST)
+			scratch.write('.gitignore', 'references/\n')
+			scratch.write(
+				'vendor/references/README.md',
+				'# Vendor\n\nA reader should skip this directory.\n',
+			)
+			scratch.write(
+				'.agents/skills/sample/references/guide.md',
+				'# Ref\n\nA reader arrives via this term.\n',
+			)
+			expect(readPolicyProse(scratch.path)).toEqual(['.agents/skills/sample/references/guide.md'])
+			expect(inspectPolicyProse(scratch.path)).toEqual([
+				{
+					rule: 'prose',
+					path: '.agents/skills/sample/references/guide.md',
+					line: 3,
+					message: 'prose carries no banned term: via (through, by using)',
+				},
+			])
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('excludes agent worktrees under .claude/worktrees while still inspecting .claude/rules', () => {
+		const scratch = createPolicyScratch({ prefix: 'orkestrel-policy-worktrees-' })
+		try {
+			scratch.write('package.json', PROSE_POLICY_MANIFEST)
+			scratch.write('AGENTS.md', createPolicyRuleMap([`${POLICY_RULE_ROOT}/local.md`]))
+			scratch.write(`${POLICY_RULE_ROOT}/local.md`, '# Local\n\nA reader arrives via this term.\n')
+			scratch.write(
+				'.claude/worktrees/lane/README.md',
+				'# Worktree\n\nA reader should stay excluded.\n',
+			)
+			expect(readPolicyProse(scratch.path)).toEqual(['.claude/rules/local.md', 'AGENTS.md'])
+			expect(inspectPolicyProse(scratch.path)).toEqual([
+				{
+					rule: 'prose',
+					path: '.claude/rules/local.md',
+					line: 3,
+					message: 'prose carries no banned term: via (through, by using)',
+				},
+			])
+		} finally {
+			scratch.destroy()
+		}
 	})
 })
 
@@ -993,7 +1211,7 @@ describe('repository policy', () => {
 				'AGENTS.md',
 				'# AGENTS.md\n\nRead `node_modules/@orkestrel/scaffold/dist/host/AGENTS.md` for the canon.\n',
 			)
-			scratch.write('.claude/settings.json', '{\n\t"permissions": {\n\t\t"allow": []\n\t}\n}\n')
+			scratch.write(POLICY_SETTINGS_FILE, renderPolicySettings([], PERMISSION_POLICY_DENY))
 			scratch.write(
 				'.claude/agents/orkestrel.md',
 				'# Orkestrel\n\nThe agent carrying the package catalog.\n',
@@ -1073,5 +1291,290 @@ describe('policy configuration wiring', () => {
 
 	it('reports a configuration that is not a record', () => {
 		expect(inspectPolicyWiring([], [], [])).toEqual(['Oxlint configuration must be a record'])
+	})
+})
+
+describe('instruction policy ceilings and directives', () => {
+	it('accepts a clean canon workspace within every ceiling and directive rule', () => {
+		const scratch = createPolicyScratch({ prefix: 'orkestrel-policy-canon-' })
+		try {
+			expect(POLICY_MAX_BULLET_LENGTH).toBe(240)
+			expect(POLICY_CEILINGS).toEqual({
+				agents: { hard: 12_000, target: 10_500 },
+				orchestration: { hard: 12_000, target: 10_500 },
+				subpage: { hard: 8_000, target: 6_500 },
+				rule: { hard: 20_000, target: 16_000 },
+				agent: { hard: 20_000, target: 16_000 },
+				skill: { hard: 16_000, target: 12_000 },
+				reference: { hard: 128_000, target: 64_000 },
+			})
+			scratch.write('AGENTS.md', '# AGENTS.md\n\n- Keep standing directives concise.\n')
+			scratch.write('.agents/orchestration.md', '# Orchestration\n\n- Route each unit by size.\n')
+			scratch.write(
+				'.agents/orchestration/plan.md',
+				'# Plan\n\n- Update the ledger after probes.\n',
+			)
+			scratch.write(
+				'.claude/rules/sample.md',
+				[
+					'# Sample rules',
+					'',
+					'- Validate every path before reading it.',
+					'',
+					'```markdown',
+					`- ${'x'.repeat(260)}`,
+					'- Recorded 2026-01-01 in order to test fences.',
+					'```',
+					'',
+				].join('\n'),
+			)
+			scratch.write(
+				'.claude/agents/orkestrel.md',
+				[
+					'# Orkestrel',
+					'',
+					'<!-- orkestrel:catalog -->',
+					`- ${'c'.repeat(260)}`,
+					'Updated 2026-01-01 in order to regenerate.',
+					'<!-- /orkestrel:catalog -->',
+					'',
+				].join('\n'),
+			)
+			scratch.write(
+				'.agents/skills/sample/SKILL.md',
+				[
+					'---',
+					'name: sample',
+					'description: >-',
+					`  ${'d'.repeat(260)}`,
+					'---',
+					'',
+					'# Sample skill',
+					'',
+					'- Run the single scoped check after editing.',
+					'',
+				].join('\n'),
+			)
+			scratch.write(
+				'.agents/skills/sample/references/guide.md',
+				`# Ref\n\n- ${'r'.repeat(260)}\n- Measured 2026-01-01 in order to skip.\n`,
+			)
+			scratch.write(
+				'guides/sample.md',
+				`# Guide\n\n- ${'g'.repeat(260)}\n- Added 2026-01-01 in order to document.\n`,
+			)
+			scratch.write('README.md', '# Readme\n\nShipped 2026-01-01 in order to test exclusions.\n')
+			scratch.write('.agents/platforms/windows.md', '# Windows\n\nMeasured 2026-01-01.\n')
+			expect(inspectPolicyCeilings(scratch.path)).toEqual([])
+			expect(inspectPolicyDirectives(scratch.path)).toEqual([])
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('keeps vendored consumers without .agents/ clean for directives while checking AGENTS.md and orkestrel.md ceilings', () => {
+		const scratch = createPolicyScratch({ prefix: 'orkestrel-policy-vendored-' })
+		try {
+			scratch.write('AGENTS.md', '# AGENTS.md\n\nRead node_modules/@orkestrel/scaffold.\n')
+			scratch.write('.claude/agents/orkestrel.md', '# Orkestrel\n\nCatalog pointer.\n')
+			scratch.write(
+				'.claude/rules/local.md',
+				`# Local\n\n- ${'a'.repeat(POLICY_CEILINGS.rule.hard + 10)}\nMeasured 2026-01-01 in order to check isolation.\n`,
+			)
+			expect(inspectPolicyCeilings(scratch.path)).toEqual([])
+			expect(inspectPolicyDirectives(scratch.path)).toEqual([])
+
+			scratch.write('AGENTS.md', 'a'.repeat(POLICY_CEILINGS.agents.hard + 1))
+			expect(inspectPolicyCeilings(scratch.path)).toEqual([
+				expect.objectContaining({ rule: 'rules', path: 'AGENTS.md' }),
+			])
+			expect(inspectPolicyDirectives(scratch.path)).toEqual([])
+
+			scratch.write('AGENTS.md', '# AGENTS.md\n')
+			scratch.write('.claude/agents/orkestrel.md', 'b'.repeat(POLICY_CEILINGS.agent.hard + 1))
+			expect(inspectPolicyCeilings(scratch.path)).toEqual([
+				expect.objectContaining({ rule: 'rules', path: '.claude/agents/orkestrel.md' }),
+			])
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('reports each canon instruction tier that exceeds its hard byte ceiling', () => {
+		const scratch = createPolicyScratch({ prefix: 'orkestrel-policy-ceilings-' })
+		try {
+			scratch.write('.agents/orchestration.md', '# Orchestration\n')
+			scratch.write('.agents/orchestration/sub.md', 's'.repeat(POLICY_CEILINGS.subpage.hard + 1))
+			scratch.write('.claude/rules/wide.md', 'r'.repeat(POLICY_CEILINGS.rule.hard + 1))
+			scratch.write('.agents/skills/sample/SKILL.md', 'k'.repeat(POLICY_CEILINGS.skill.hard + 1))
+			scratch.write(
+				'.agents/skills/sample/references/ref.md',
+				'f'.repeat(POLICY_CEILINGS.reference.hard + 1),
+			)
+			expect(
+				inspectPolicyCeilings(scratch.path).map((violation) => ({
+					rule: violation.rule,
+					path: violation.path,
+				})),
+			).toEqual([
+				{ rule: 'rules', path: '.agents/skills/sample/SKILL.md' },
+				{ rule: 'rules', path: '.agents/orchestration/sub.md' },
+				{ rule: 'rules', path: '.claude/rules/wide.md' },
+				{ rule: 'rules', path: '.agents/skills/sample/references/ref.md' },
+			])
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('reports bullets over 240 normalized characters across continuations while ignoring tables and headings', () => {
+		const scratch = createPolicyScratch({ prefix: 'orkestrel-policy-bullets-' })
+		try {
+			scratch.write('.agents/orchestration.md', '# Orchestration\n')
+			scratch.write(
+				'.claude/rules/sample.md',
+				[
+					`# ${'h'.repeat(260)}`,
+					'',
+					`| ${'t'.repeat(260)} | ok |`,
+					'| --- | --- |',
+					'',
+					`- ${'b'.repeat(POLICY_MAX_BULLET_LENGTH)}`,
+					`- ${'w'.repeat(120)}`,
+					`  ${'z'.repeat(121)}`,
+					'',
+				].join('\n'),
+			)
+			expect(inspectPolicyDirectives(scratch.path)).toEqual([
+				{
+					rule: 'prose',
+					path: '.claude/rules/sample.md',
+					line: 7,
+					message: 'instruction bullet exceeds 240 characters (242)',
+				},
+			])
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('reports historical dates while passing literal YYYY-MM-DD tokens and platform files', () => {
+		const scratch = createPolicyScratch({ prefix: 'orkestrel-policy-dates-' })
+		try {
+			scratch.write('.agents/orchestration.md', '# Orchestration\n')
+			scratch.write('.claude/rules/writing.md', '# Writing\n\n- Format dates as YYYY-MM-DD.\n')
+			scratch.write('.agents/platforms/windows.md', '# Windows\n\nMeasured 2026-01-01.\n')
+			scratch.write('.agents/transports/codex.md', '# Codex\n\n- Measured 2026-03-03 on a host.\n')
+			scratch.write(
+				'.claude/rules/sample.md',
+				[
+					'# Sample',
+					'',
+					'- Recorded 2026-01-01 during setup.',
+					'',
+					'```text',
+					'2026-02-02',
+					'```',
+					'',
+				].join('\n'),
+			)
+			expect(inspectPolicyDirectives(scratch.path)).toEqual([
+				{
+					rule: 'prose',
+					path: '.agents/transports/codex.md',
+					line: 3,
+					message: 'instruction file carries historical date: 2026-03-03',
+				},
+				{
+					rule: 'prose',
+					path: '.claude/rules/sample.md',
+					line: 3,
+					message: 'instruction file carries historical date: 2026-01-01',
+				},
+			])
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('reports filler phrases while exempting writing.md substitutions table rows', () => {
+		const scratch = createPolicyScratch({ prefix: 'orkestrel-policy-filler-' })
+		try {
+			scratch.write('.agents/orchestration.md', '# Orchestration\n')
+			scratch.write(
+				'.claude/rules/writing.md',
+				[
+					'# Writing',
+					'',
+					'## Substitutions',
+					'',
+					'| Term | Replacement |',
+					'| --- | --- |',
+					'| `in order to` | `to` |',
+					'| keep in mind | delete |',
+					'',
+				].join('\n'),
+			)
+			scratch.write(
+				'.claude/rules/sample.md',
+				[
+					'# Sample',
+					'',
+					'- Run the check in order to confirm parity.',
+					'- Keep in mind that timers remain deterministic.',
+					'',
+				].join('\n'),
+			)
+			expect(inspectPolicyDirectives(scratch.path)).toEqual([
+				{
+					rule: 'prose',
+					path: '.claude/rules/sample.md',
+					line: 3,
+					message: 'instruction file carries filler phrase: in order to',
+				},
+				{
+					rule: 'prose',
+					path: '.claude/rules/sample.md',
+					line: 4,
+					message: 'instruction file carries filler phrase: keep in mind',
+				},
+			])
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('reports duplicate directives across distinct canon files while exempting bridge files', () => {
+		const scratch = createPolicyScratch({ prefix: 'orkestrel-policy-dupes-' })
+		try {
+			const directive =
+				'Validate every untrusted path before spawning any child process in this workspace.'
+			scratch.write('.agents/orchestration.md', '# Orchestration\n')
+			scratch.write('AGENTS.md', `# AGENTS.md\n\n- ${directive}\n`)
+			scratch.write(
+				'.claude/rules/sample.md',
+				[
+					'# Sample',
+					'',
+					'- Validate every untrusted path before spawning',
+					'  any child process in this workspace.',
+					'',
+				].join('\n'),
+			)
+			scratch.write('.claude/AGENTS.md', `# Bridge\n\n- ${directive}\n`)
+			scratch.write('.gemini/GEMINI.md', `# Bridge\n\n- ${directive}\n`)
+			scratch.write('.gemini/agents/orkestrel.md', `# Mirror\n\n- ${directive}\n`)
+			scratch.write('.claude/skills/sample/SKILL.md', `# Skill bridge\n\n- ${directive}\n`)
+			expect(inspectPolicyDirectives(scratch.path)).toEqual([
+				{
+					rule: 'prose',
+					path: 'AGENTS.md',
+					line: 3,
+					message: 'duplicate directive also appears in .claude/rules/sample.md',
+				},
+			])
+		} finally {
+			scratch.destroy()
+		}
 	})
 })

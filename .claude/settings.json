@@ -71,9 +71,8 @@
 			"Bash(git revert *)",
 			"Bash(git branch)",
 			"Bash(git branch *)",
-			"Bash(git checkout -B *)",
-			"Bash(git switch *)",
-			"Bash(git switch -c *)",
+			"Bash(git stash list *)",
+			"Bash(git stash show *)",
 			"Bash(git rev-parse *)",
 			"Bash(git rev-list *)",
 			"Bash(git remote)",
@@ -129,15 +128,11 @@
 			"Bash(node tmp/*)",
 			"Bash(node scripts/*)",
 			"Bash(node --version)",
-			"Bash(node_modules/.bin/scaffold audit)",
 			"Bash(node_modules/.bin/scaffold *)",
-			"Bash(npx scaffold audit)",
 			"Bash(npx scaffold *)",
 			"Bash(npx oxfmt *)",
 			"Bash(npx oxlint *)",
 			"Bash(npx prettier --check *)",
-			"Bash(node_modules/.bin/scaffold audit *)",
-			"Bash(npx scaffold audit *)",
 			"Bash(npx vitest run *)",
 			"Bash(npx tsc --noEmit *)",
 			"Bash(npm test)",
@@ -866,15 +861,64 @@
 			"Bash(scp)",
 			"Bash(scp *)",
 			"Bash(rsync --delete *)",
-			"Bash(git reset --hard)",
-			"Bash(git reset --hard *)",
+			"Bash(git reset)",
+			"Bash(git reset *)",
 			"Bash(git clean)",
 			"Bash(git clean *)",
 			"Bash(git restore *)",
-			"Bash(git stash drop)",
+			"Bash(git checkout *)",
+			"Bash(git switch *)",
+			"Bash(git stash)",
+			"Bash(git stash -*)",
+			"Bash(git stash apply *)",
+			"Bash(git stash branch *)",
+			"Bash(git stash clear *)",
+			"Bash(git stash create *)",
 			"Bash(git stash drop *)",
-			"Bash(git stash clear)",
-			"Bash(git checkout -- *)",
+			"Bash(git stash export *)",
+			"Bash(git stash import *)",
+			"Bash(git stash pop *)",
+			"Bash(git stash push *)",
+			"Bash(git stash save *)",
+			"Bash(git stash store *)",
+			"Bash(python*)",
+			"Bash(py)",
+			"Bash(py *)",
+			"Bash(py.exe)",
+			"Bash(py.exe *)",
+			"Bash(sed -i*)",
+			"Bash(sed --in-place*)",
+			"Bash(sed * -i*)",
+			"Bash(sed * --in-place*)",
+			"PowerShell(git reset)",
+			"PowerShell(git reset *)",
+			"PowerShell(git clean)",
+			"PowerShell(git clean *)",
+			"PowerShell(git restore *)",
+			"PowerShell(git checkout *)",
+			"PowerShell(git switch *)",
+			"PowerShell(git stash)",
+			"PowerShell(git stash -*)",
+			"PowerShell(git stash apply *)",
+			"PowerShell(git stash branch *)",
+			"PowerShell(git stash clear *)",
+			"PowerShell(git stash create *)",
+			"PowerShell(git stash drop *)",
+			"PowerShell(git stash export *)",
+			"PowerShell(git stash import *)",
+			"PowerShell(git stash pop *)",
+			"PowerShell(git stash push *)",
+			"PowerShell(git stash save *)",
+			"PowerShell(git stash store *)",
+			"PowerShell(python*)",
+			"PowerShell(py)",
+			"PowerShell(py *)",
+			"PowerShell(py.exe)",
+			"PowerShell(py.exe *)",
+			"PowerShell(sed -i*)",
+			"PowerShell(sed --in-place*)",
+			"PowerShell(sed * -i*)",
+			"PowerShell(sed * --in-place*)",
 			"Bash(git push --force)",
 			"Bash(git push --force *)",
 			"Bash(git push -f)",
@@ -984,18 +1028,34 @@
 					},
 					{
 						"type": "command",
-						"command": "\"$CLAUDE_PROJECT_DIR\"/scripts/cursor.sh",
-						"timeout": 120
-					},
-					{
-						"type": "command",
-						"command": "\"$CLAUDE_PROJECT_DIR\"/scripts/codex.sh",
-						"timeout": 120
+						"command": "if [ \"${CLAUDE_CODE_REMOTE:-}\" = \"true\" ]; then \"$CLAUDE_PROJECT_DIR\"/scripts/antigravity.sh; fi",
+						"timeout": 300
 					},
 					{
 						"type": "command",
 						"command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -f .agents/skills/orkestrel-dispatch/scripts/sweep.ts ] && node .agents/skills/orkestrel-dispatch/scripts/sweep.ts --report || true",
 						"timeout": 30
+					}
+				]
+			},
+			{
+				"matcher": "startup|resume|compact",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "cd \"$CLAUDE_PROJECT_DIR\" && if [ -f node_modules/@orkestrel/scaffold/dist/agents/skills/orkestrel-parallel/scripts/board.js ]; then node node_modules/@orkestrel/scaffold/dist/agents/skills/orkestrel-parallel/scripts/board.js --hook claude; elif [ -f .agents/skills/orkestrel-parallel/scripts/board.ts ]; then node .agents/skills/orkestrel-parallel/scripts/board.ts --hook claude; fi",
+						"timeout": 15
+					}
+				]
+			}
+		],
+		"UserPromptSubmit": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "cd \"$CLAUDE_PROJECT_DIR\" && if [ -f node_modules/@orkestrel/scaffold/dist/agents/skills/orkestrel-parallel/scripts/board.js ]; then node node_modules/@orkestrel/scaffold/dist/agents/skills/orkestrel-parallel/scripts/board.js --hook claude; elif [ -f .agents/skills/orkestrel-parallel/scripts/board.ts ]; then node .agents/skills/orkestrel-parallel/scripts/board.ts --hook claude; fi",
+						"timeout": 15
 					}
 				]
 			}
@@ -1007,6 +1067,11 @@
 						"type": "command",
 						"command": "git -C \"${CLAUDE_PROJECT_DIR}\" diff --check",
 						"timeout": 30
+					},
+					{
+						"type": "command",
+						"command": "cd \"$CLAUDE_PROJECT_DIR\" && if [ -f node_modules/@orkestrel/scaffold/dist/agents/skills/orkestrel-parallel/scripts/board.js ]; then node node_modules/@orkestrel/scaffold/dist/agents/skills/orkestrel-parallel/scripts/board.js --hook claude; elif [ -f .agents/skills/orkestrel-parallel/scripts/board.ts ]; then node .agents/skills/orkestrel-parallel/scripts/board.ts --hook claude; fi",
+						"timeout": 15
 					}
 				]
 			}
