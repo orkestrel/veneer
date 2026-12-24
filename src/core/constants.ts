@@ -4829,6 +4829,8 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			active: 'data-vn-active' as const,
 			label: 'data-vn-label' as const,
 			value: 'data-vn-value' as const,
+			pinned: 'data-vn-pinned' as const,
+			aside: 'data-vn-aside' as const,
 		}),
 		toaster: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-toaster' as const,

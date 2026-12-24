@@ -589,6 +589,7 @@ export const VENEER_AUTOCOMPLETE_EVENTS: Readonly<
 	select: 'select.vn.autocomplete',
 	query: 'query.vn.autocomplete',
 	change: 'change.vn.autocomplete',
+	state: 'state.vn.autocomplete',
 })
 
 /** Supplies autocomplete options with the default status sentence and no initial hooks. */
@@ -598,6 +599,7 @@ export const VENEER_AUTOCOMPLETE_DEFAULTS: VeneerAutocompleteOptions = Object.fr
 export const VENEER_TAGGER_EVENTS: Readonly<Record<keyof VeneerTaggerEventMap, string>> =
 	Object.freeze({
 		change: 'change.vn.tagger',
+		state: 'state.vn.tagger',
 	})
 
 /** Sets the milliseconds a listbox waits after its last filter before writing the status sentence. */
@@ -607,6 +609,7 @@ export const VENEER_LISTBOX_SETTLE = 500
 export const VENEER_PALETTE_EVENTS: Readonly<Record<keyof VeneerPaletteEventMap, string>> =
 	Object.freeze({
 		select: 'select.vn.palette',
+		state: 'state.vn.palette',
 	})
 
 /** Supplies palette options with no shortcut, the default status sentence, and no initial hooks. */
@@ -624,6 +627,7 @@ export const VENEER_COMBOBOX_EVENTS: Readonly<Record<keyof VeneerComboboxEventMa
 		query: 'query.vn.combobox',
 		select: 'select.vn.combobox',
 		change: 'change.vn.combobox',
+		state: 'state.vn.combobox',
 	})
 
 /** Supplies combobox options with the default refusal message and no initial hooks. */

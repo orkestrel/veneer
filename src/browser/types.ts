@@ -3916,6 +3916,38 @@ export type VeneerListboxDescribeHandler = (count: number, query: string) => str
 export type VeneerListboxShowHandler = (count: number, query: string) => boolean
 
 /**
+ * Carries a listbox's expansion, active option, and match count as one reading.
+ *
+ * @example
+ * ```ts
+ * function describe(state: VeneerListboxState): string {
+ * 	return state.expanded ? `${state.count} matches` : 'closed'
+ * }
+ * ```
+ */
+export interface VeneerListboxState {
+	/** If `true`, the list shows; if `false`, it is collapsed. */
+	readonly expanded: boolean
+	/** Returns the active option, absent when none is active. */
+	readonly active: HTMLElement | undefined
+	/** Returns the number of enabled visible options that are not pinned. */
+	readonly count: number
+}
+
+/**
+ * Receives a listbox's state after its expansion, active option, or match count changes.
+ *
+ * @remarks
+ * The engine reports one time for the changes of one task, with the values read when it reports, and never after `destroy`.
+ *
+ * @example
+ * ```ts
+ * const state: VeneerListboxStateHandler = (reading) => console.log(reading.count)
+ * ```
+ */
+export type VeneerListboxStateHandler = (state: VeneerListboxState) => void
+
+/**
  * Configures the shared listbox engine.
  *
  * @remarks
@@ -3935,6 +3967,8 @@ export interface VeneerListboxOptions {
 	readonly describe?: VeneerListboxDescribeHandler
 	/** Gates typed text and its remote response; explicit opening requests ignore this gate. Default: typed text always shows it. */
 	readonly show?: VeneerListboxShowHandler
+	/** Receives the state after each change of the expansion, the active option, or the match count. Default: no report. */
+	readonly state?: VeneerListboxStateHandler
 	/** Receives every commit request. */
 	readonly select: VeneerListboxSelectHandler
 }
@@ -4078,6 +4112,8 @@ export interface VeneerAutocompleteEventMap {
 	readonly select: ComponentEvent<VeneerListboxSelection>
 	/** Reports the written value after the input and change events and the popup's closing. */
 	readonly change: ComponentEvent<VeneerListboxSelection>
+	/** Reports the listbox's state after its expansion, active option, or match count changes. */
+	readonly state: ComponentEvent<VeneerListboxState>
 }
 
 /**
@@ -4138,6 +4174,8 @@ export interface VeneerPaletteInterface extends ComponentInterface {
 export interface VeneerPaletteEventMap {
 	/** Proposes an activation before the modal hides; prevention keeps the palette open. The detail names the source option, never a recent copy. */
 	readonly select: ComponentEvent<VeneerListboxSelection>
+	/** Reports the listbox's state after its expansion, active option, or match count changes. */
+	readonly state: ComponentEvent<VeneerListboxState>
 }
 
 /**
@@ -4278,6 +4316,8 @@ export interface VeneerComboboxEventMap {
 	readonly select: ComponentEvent<VeneerListboxSelection>
 	/** Reports a changed value after the select's input and change events and the popup's closing. */
 	readonly change: ComponentEvent<VeneerComboboxChange>
+	/** Reports the listbox's state after its expansion, active option, or match count changes. */
+	readonly state: ComponentEvent<VeneerListboxState>
 }
 
 /**
@@ -4320,6 +4360,8 @@ export type VeneerTaggerDescribeHandler = (notice: VeneerTaggerNotice) => string
 /** Maps token changes to the committed values the native select holds. */
 export interface VeneerTaggerEventMap {
 	readonly change: ComponentEvent<readonly VeneerListboxOption[]>
+	/** Reports the listbox's state after its expansion, active option, or match count changes. */
+	readonly state: ComponentEvent<VeneerListboxState>
 }
 
 /** Configures the token limit, the listed-values rule, localized wording, and change hooks. */
