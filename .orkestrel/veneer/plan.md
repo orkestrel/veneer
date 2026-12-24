@@ -231,7 +231,14 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - The five held briefs carry the reference look block; `recipes` holds twelve patterns.
 - Stage 0 closed on 2026-12-24: gap 85 is OBSOLETE under D4 (`.orkestrel/veneer/gaps.md` § Closed), the Board paint ruling is superseded, and P6 holds its sentence; step 9 of S14 keeps only its removal of S12 to S19.
 - Done on 2026-12-24: the `matrix-d` follow-up (`e399924`), by the Orchestrator; `mode` launched.
-- Next: accept `look`, `field`, and `mode`; send `look` its correction round; amend the held briefs with the reference look, and launch them three at a time.
+- **Accepted on 2026-12-24 in `7affe2d`: `look` round 2, `field`, and `mode`.** Rulings by the Orchestrator:
+  - `look`: accepted as built. In One Half light, 7 colored-text tokens read under their bar on the page color, as they do on `bg-body-tertiary`; no existing token moves, and the guide points colored text on the page to the emphasis tokens.
+  - `field`: a host that sends queries asks nothing until `compositionend`; every other host filters composing text as it changes.
+  - `mode`: a module script paints the first frame only with `blocking="render"`; a classic script needs nothing. `VENEER_MODE_CHOICES` is exported. The shell and the Color modes specimen run on the engine.
+  - The Orchestrator added the `state` payload to the four field rows of `EVENT_ROWS` and repaired one `no-branched-case` finding in `tests/src/browser/VeneerIntake.test.ts`.
+- Running since 2026-12-24: `recipes`, `prices`, and `files`. Held: `access`, `shell`, and the `VeneerMode` print option.
+- Nits for the `shell` unit, read by the Orchestrator at 390 px: the footer prints `Build` against its hash with no space; the page still paints the card color until `body` carries `bg-page`; every `btn-outline-dark` action moves to `btn-body`.
+- Next: accept `recipes`, `prices`, and `files` as each returns and read its frames in the four looks; launch `access`, `shell`, and the print option into the freed lanes; write unit `trim`.
 
 ## Open decisions
 
