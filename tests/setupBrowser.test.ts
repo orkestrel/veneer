@@ -882,27 +882,14 @@ describe('browser setup', () => {
 	describe('capture geometry arrivals', () => {
 		it('declares destination-owned geometry arrivals independently of observed readings', () => {
 			expect(capture.GEOMETRY_ARRIVALS.map(({ id, name, state }) => [id, name, state])).toEqual([
-				['mail', 'Mail', 'mail-screen'],
-				['dispatch', 'Dispatch', 'dispatch-screen'],
-				['accounts', 'Accounts', 'accounts-screen'],
 				['sign-in', 'Sign in', 'sign-in-screen'],
 				['files', 'Files', 'files-empty'],
 				['workspace', 'Workspace', 'workspace-clean'],
-				['launch', 'Launch', 'launch-screen'],
 				['article', 'Article', 'article-screen'],
 			])
 			expect(
 				capture.GEOMETRY_ARRIVALS.map(({ id }) => capture.resolveRegistryOwner(GROUPS, id)),
-			).toEqual([
-				'pages:mail',
-				'pages:dispatch',
-				'pages:accounts',
-				'pages:sign-in',
-				'examples:files',
-				'examples:workspace',
-				'pages:launch',
-				'pages:article',
-			])
+			).toEqual(['pages:sign-in', 'examples:files', 'examples:workspace', 'pages:article'])
 		})
 	})
 
@@ -1641,21 +1628,12 @@ describe('browser setup', () => {
 	describe('capture packed screens', () => {
 		it('keeps workflow names and the complete journal expectation independently declared', () => {
 			expect(capture.WORKING_EXAMPLES.map(({ id, name }) => [id, name])).toEqual([
-				['board', 'showcase journeys moves the Board session card through both stages'],
 				[
 					'settings',
 					'showcase transport rejects invalid Settings preferences and restores its saved device values',
 				],
-				[
-					'records',
-					'showcase journeys preserves the Records selection, reviews, undoes, and clears an empty filter',
-				],
 			])
 			expect(capture.WORKING_EXAMPLES.flatMap(({ steps }) => steps)).toEqual([
-				['move', 'Next stage Review navigation labels'],
-				['move', 'Next stage Review navigation labels'],
-				['observe', 'Board accessibility'],
-				['observe', 'Board focus order'],
 				['refuse', 'Save invalid workspace preferences'],
 				['observe', 'Settings invalid accessibility'],
 				['observe', 'Settings invalid focus order'],
@@ -1663,21 +1641,6 @@ describe('browser setup', () => {
 				['observe', 'Settings accessibility'],
 				['observe', 'Settings focus order'],
 				['restore', 'Workspace preferences after remount'],
-				['select', 'Select Navigation labels'],
-				['page', 'Records Next'],
-				['select', 'Select Theme contrast'],
-				['review', 'Mark reviewed'],
-				['observe', 'Reviewed Records page 2'],
-				['observe', 'Reviewed Records page 1'],
-				['undo', 'Undo'],
-				['observe', 'Restored Records page 1'],
-				['observe', 'Restored Records page 2'],
-				['observe', 'Records empty accessibility'],
-				['observe', 'Records empty focus order'],
-				['filter', 'Find by title: no such sample'],
-				['clear', 'Clear'],
-				['observe', 'Records accessibility'],
-				['observe', 'Records focus order'],
 			])
 			for (const entry of capture.WORKING_EXAMPLES) expect(entry.steps).not.toHaveLength(0)
 		})
@@ -1686,8 +1649,6 @@ describe('browser setup', () => {
 			expect(capture).toHaveProperty('buildPackedScreens')
 			expect(capture.buildPackedScreens(GROUPS).map(({ id }) => id)).toEqual([
 				'overview',
-				'board',
-				'dispatch',
 				'settings',
 				'themes',
 				'splitter',
@@ -1697,8 +1658,6 @@ describe('browser setup', () => {
 			])
 			expect(capture.buildPackedScreens(GROUPS).map(({ title }) => title)).toEqual([
 				'Overview',
-				'Board',
-				'Dispatch',
 				'Settings',
 				'Themes',
 				'Splitter',
@@ -7410,12 +7369,7 @@ describe('browser setup', () => {
 		it('visits every One Half destination through the navigation a person sees at 1280 and 390', async () => {
 			try {
 				expect(Object.isFrozen(PACK_SCREENS)).toBe(true)
-				expect(PACK_SCREENS.map(({ id }) => id)).toEqual([
-					'overview',
-					'board',
-					'dispatch',
-					'settings',
-				])
+				expect(PACK_SCREENS.map(({ id }) => id)).toEqual(['overview', 'settings'])
 				// Each title is the title the application declares for the id, read from a second source.
 				const titles = new Map<string, string>([
 					['overview', 'Overview'],

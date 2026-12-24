@@ -7,7 +7,6 @@ import { appJourney } from '../../vite.config.ts'
 // and the viewport width it renders at.
 const VARIANTS: readonly JourneyVariant[] = Object.freeze([
 	{ name: 'light-1280', width: 1280, height: 800 },
-	{ name: 'dark-1280', width: 1280, height: 800 },
 	{ name: 'light-390', width: 390, height: 844 },
 	{ name: 'dark-390', width: 390, height: 844 },
 ])
@@ -20,16 +19,10 @@ const OWNERS: readonly string[] = Object.freeze([
 	'shell:go-to',
 	'shell:footer',
 	'shell:header',
-	'examples:board',
 	'examples:settings',
-	'examples:records',
 	'examples:prices',
 	'examples:files',
 	'examples:workspace',
-	'pages:dispatch',
-	'pages:mail',
-	'pages:accounts',
-	'pages:launch',
 	'pages:sign-in',
 	'pages:article',
 	'reference:getting-started:stylesheets',

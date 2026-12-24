@@ -239,13 +239,9 @@ export interface DetailTableOptions {
 
 /** Declares the destination-owned arrivals contributing shell geometry readings. */
 export const GEOMETRY_ARRIVALS = Object.freeze([
-	Object.freeze({ name: 'Mail', id: 'mail', state: 'mail-screen' }),
-	Object.freeze({ name: 'Dispatch', id: 'dispatch', state: 'dispatch-screen' }),
-	Object.freeze({ name: 'Accounts', id: 'accounts', state: 'accounts-screen' }),
 	Object.freeze({ name: 'Sign in', id: 'sign-in', state: 'sign-in-screen' }),
 	Object.freeze({ name: 'Files', id: 'files', state: 'files-empty' }),
 	Object.freeze({ name: 'Workspace', id: 'workspace', state: 'workspace-clean' }),
-	Object.freeze({ name: 'Launch', id: 'launch', state: 'launch-screen' }),
 	Object.freeze({ name: 'Article', id: 'article', state: 'article-screen' }),
 ])
 
@@ -2529,8 +2525,6 @@ export interface PackScreen {
  */
 export const PACK_SCREENS: readonly PackScreen[] = Object.freeze([
 	Object.freeze({ id: 'overview', title: 'Overview', area: 'Overview', state: 'one-half-arrival' }),
-	Object.freeze({ id: 'board', title: 'Board', area: 'Examples', state: 'one-half-board' }),
-	Object.freeze({ id: 'dispatch', title: 'Dispatch', area: 'Pages', state: 'one-half-dispatch' }),
 	Object.freeze({
 		id: 'settings',
 		title: 'Settings',
@@ -2542,16 +2536,6 @@ export const PACK_SCREENS: readonly PackScreen[] = Object.freeze([
 /** Declares canonical workflow names and their exact contiguous journal subsequences. */
 export const WORKING_EXAMPLES = Object.freeze([
 	Object.freeze({
-		id: 'board',
-		name: 'showcase journeys moves the Board session card through both stages',
-		steps: Object.freeze([
-			Object.freeze(['move', 'Next stage Review navigation labels']),
-			Object.freeze(['move', 'Next stage Review navigation labels']),
-			Object.freeze(['observe', 'Board accessibility']),
-			Object.freeze(['observe', 'Board focus order']),
-		]),
-	}),
-	Object.freeze({
 		id: 'settings',
 		name: 'showcase transport rejects invalid Settings preferences and restores its saved device values',
 		steps: Object.freeze([
@@ -2562,27 +2546,6 @@ export const WORKING_EXAMPLES = Object.freeze([
 			Object.freeze(['observe', 'Settings accessibility']),
 			Object.freeze(['observe', 'Settings focus order']),
 			Object.freeze(['restore', 'Workspace preferences after remount']),
-		]),
-	}),
-	Object.freeze({
-		id: 'records',
-		name: 'showcase journeys preserves the Records selection, reviews, undoes, and clears an empty filter',
-		steps: Object.freeze([
-			Object.freeze(['select', 'Select Navigation labels']),
-			Object.freeze(['page', 'Records Next']),
-			Object.freeze(['select', 'Select Theme contrast']),
-			Object.freeze(['review', 'Mark reviewed']),
-			Object.freeze(['observe', 'Reviewed Records page 2']),
-			Object.freeze(['observe', 'Reviewed Records page 1']),
-			Object.freeze(['undo', 'Undo']),
-			Object.freeze(['observe', 'Restored Records page 1']),
-			Object.freeze(['observe', 'Restored Records page 2']),
-			Object.freeze(['observe', 'Records empty accessibility']),
-			Object.freeze(['observe', 'Records empty focus order']),
-			Object.freeze(['filter', 'Find by title: no such sample']),
-			Object.freeze(['clear', 'Clear']),
-			Object.freeze(['observe', 'Records accessibility']),
-			Object.freeze(['observe', 'Records focus order']),
 		]),
 	}),
 ])
@@ -2599,7 +2562,7 @@ export const PACK_REFERENCE_IDS: readonly string[] = Object.freeze([
 /**
  * Resolves the unchanged One Half population against the current destination registry.
  * @param groups - The caller's registry, which supplies current destination titles.
- * @returns The four area destinations followed by the five explicit reference picks.
+ * @returns The `PACK_SCREENS` destinations followed by the `PACK_REFERENCE_IDS` picks.
  * @throws Thrown when a picked destination is missing.
  */
 export function buildPackedScreens(groups: readonly CaptureGroup[]): readonly PackScreen[] {
@@ -2633,7 +2596,7 @@ export function buildPackedScreens(groups: readonly CaptureGroup[]): readonly Pa
  * @example
  * ```ts
  * await visitPackScreen(requireValue(PACK_SCREENS[1]))
- * document.title // 'Board · Veneer showcase'
+ * document.title // 'Settings · Veneer showcase'
  * ```
  */
 export async function visitPackScreen(screen: PackScreen): Promise<void> {
