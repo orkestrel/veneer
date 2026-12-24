@@ -274,6 +274,141 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 		]),
 	}),
+	Object.freeze({
+		name: 'collapse',
+		subjects: Object.freeze(['src/browser/bootstrap/BootstrapCollapse.ts']),
+		contract: 'tests/src/browser/bootstrap/BootstrapCollapse.test.ts:57',
+		deadlock: false,
+		invariants: Object.freeze(['opensOnePanel', 'keepsNestedPanel', 'releasesOnDestroy']),
+		states: 138,
+		controls: Object.freeze([
+			Object.freeze({ target: 'opensOnePanel', from: '		close(sibling)\n', to: '' }),
+			Object.freeze({
+				target: 'keepsNestedPanel',
+				from: " || container() === 'collapsing'",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: '	if (state.destroyed[panel]) return\n	state.phase[panel] = wait',
+				to: '	state.phase[panel] = wait',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'tab',
+		subjects: Object.freeze(['src/browser/bootstrap/BootstrapTab.ts']),
+		deadlock: false,
+		invariants: Object.freeze(['keepsSelectedPane', 'hidesDeselectedPane', 'releasesOnDestroy']),
+		states: 148,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'keepsSelectedPane',
+				from: '	if (state.selected === pane) return\n	state.shown[pane] = false\n',
+				to: '	state.shown[pane] = false\n',
+			}),
+			Object.freeze({
+				target: 'keepsSelectedPane',
+				from: '	if (arriving) settle(pane)\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'hidesDeselectedPane',
+				from: '	if (state.selected !== pane) return\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'hidesDeselectedPane',
+				from: '	if (leaving) settle(other)\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: '	state.leaving[other] = false\n',
+				to: '',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'toast',
+		subjects: Object.freeze(['src/browser/bootstrap/BootstrapToast.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'settlesNewestRequest',
+			'fadesWhileHiding',
+			'holdsWhileHovered',
+			'armsOnlyVisible',
+			'releasesOnDestroy',
+		]),
+		states: 52,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'settlesNewestRequest',
+				from: "	discard('hiding')\n	state.intent = 'open'\n",
+				to: "	state.intent = 'open'\n",
+			}),
+			Object.freeze({
+				target: 'fadesWhileHiding',
+				from: "	discard('showing')\n	state.intent = 'closed'\n",
+				to: "	state.intent = 'closed'\n",
+			}),
+			Object.freeze({
+				target: 'holdsWhileHovered',
+				from: '	clear()\n	state.timers += 1\n',
+				to: '	state.timers += 1\n',
+			}),
+			Object.freeze({
+				target: 'armsOnlyVisible',
+				from: "	clear()\n	discard('showing')\n",
+				to: "	discard('showing')\n",
+			}),
+			Object.freeze({
+				target: 'armsOnlyVisible',
+				from: "	if (state.intent !== 'open') return\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: '	clear()\n	state.destroyed = true\n',
+				to: '	state.destroyed = true\n',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'carousel',
+		subjects: Object.freeze(['src/browser/bootstrap/BootstrapCarousel.ts']),
+		contract: 'tests/src/browser/bootstrap/BootstrapCarousel.test.ts:648',
+		deadlock: false,
+		invariants: Object.freeze([
+			'settlesNewestSelection',
+			'keepsPaused',
+			'cyclesAfterResume',
+			'releasesOnDestroy',
+		]),
+		states: 963,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'settlesNewestSelection',
+				from: '		state.selections.push(item)\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'keepsPaused',
+				from: "	if (state.target !== 'none') state.resumed = false\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'cyclesAfterResume',
+				from: '	if (state.resumed) state.cycling = true\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: '	state.resumed = false\n	state.cycling = false\n}\n',
+				to: '	state.resumed = false\n}\n',
+			}),
+		]),
+	}),
 ])
 
 /** Lists every decision-matrix scope proved under {@link MATRIX_ROOT}. */

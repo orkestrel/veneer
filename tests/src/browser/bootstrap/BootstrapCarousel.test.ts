@@ -870,6 +870,34 @@ describe('Carousel oracle', () => {
 			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		}
 	})
+	it('stays paused when the pointer returns before the slide in flight ends', async () => {
+		const fixture = buildCarousel()
+		fixture.element.append(
+			build('style', { text: '.carousel-item{transition-duration:.2s!important}' }),
+		)
+		document.body.append(fixture.element)
+		const slides = createRecorder<readonly [Event]>()
+		const carousel = createBootstrapCarousel(fixture.host, {
+			autoplay: { interval: 50, ride: 'interaction' },
+			on: { slide: slides.handler },
+		})
+		try {
+			carousel.next()
+			for (const name of ['mouseenter', 'mouseleave', 'mouseenter'])
+				fixture.host.dispatchEvent(createPointerEvent(name, { bubbles: false }))
+			await waitForCondition('slide finished', () => !carousel.sliding)
+			expect(carousel.cycling).toBe(false)
+			// A resumed cycle's 50 ms interval fires within this window.
+			await waitForDelay(120)
+			expect(slides.count).toBe(1)
+			for (const name of ['mouseleave', 'mouseenter', 'mouseleave'])
+				fixture.host.dispatchEvent(createPointerEvent(name, { bubbles: false }))
+			expect(carousel.cycling).toBe(true)
+		} finally {
+			carousel.destroy()
+			fixture.element.remove()
+		}
+	})
 	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
 		const root = render(
 			'<div id="configured" class="carousel" data-bs-ride="carousel" data-bs-interval="false"><div class="carousel-inner"><div class="carousel-item active">First</div><div class="carousel-item">Second</div></div></div>',

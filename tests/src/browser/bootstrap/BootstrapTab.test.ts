@@ -686,6 +686,72 @@ describe('Tab oracle', () => {
 		}
 	})
 
+	it('keeps a reselected fading pane shown while the selection it superseded completes', async () => {
+		const fixture = buildTabs(true, true)
+		document.body.append(fixture.element)
+		const first = createBootstrapTab(
+			requireValue(fixture.element.querySelector<HTMLElement>('#first')),
+		)
+		const last = createBootstrapTab(
+			requireValue(fixture.element.querySelector<HTMLElement>('#last')),
+		)
+		const panes = ['#first-pane', '#last-pane'].map((selector) =>
+			requireValue(fixture.element.querySelector<HTMLElement>(selector)),
+		)
+		const readings = createRecorder<readonly [string]>()
+		const observer = new MutationObserver(() =>
+			readings.handler(panes.map((pane) => pane.classList.contains('show')).join(' ')),
+		)
+		try {
+			last.show()
+			await waitForDelay(60)
+			first.show()
+			for (const pane of panes) observer.observe(pane, { attributeFilter: ['class'] })
+			// Both selections' 150 ms waits end within this window.
+			await waitForDelay(300)
+			expect(new Set(readings.calls.map(([shown]) => shown))).toEqual(new Set(['true false']))
+			expect(panes.map((pane) => pane.className)).toEqual([
+				'tab-pane fade show active',
+				'tab-pane fade',
+			])
+		} finally {
+			observer.disconnect()
+			first.destroy()
+			last.destroy()
+			fixture.element.remove()
+		}
+	})
+
+	it('settles its fading panes when a live sibling outlasts its destroy', async () => {
+		const fixture = buildTabs(true, true)
+		document.body.append(fixture.element)
+		const first = createBootstrapTab(
+			requireValue(fixture.element.querySelector<HTMLElement>('#first')),
+		)
+		const last = createBootstrapTab(
+			requireValue(fixture.element.querySelector<HTMLElement>('#last')),
+		)
+		const panes = ['#first-pane', '#last-pane'].map((selector) =>
+			requireValue(fixture.element.querySelector<HTMLElement>(selector)),
+		)
+		try {
+			last.show()
+			last.destroy()
+			// The destroyed tab's 150 ms waits would end within this window.
+			await waitForDelay(200)
+			expect(panes.map((pane) => pane.className)).toEqual([
+				'tab-pane fade',
+				'tab-pane fade active show',
+			])
+			first.destroy()
+			expect(fixture.element.outerHTML).toBe(fixture.markup)
+		} finally {
+			first.destroy()
+			last.destroy()
+			fixture.element.remove()
+		}
+	})
+
 	it('binds typed hooks, retains nullable legacy payloads, and releases a destroyed lifetime', () => {
 		const fixture = buildTabs()
 		document.body.append(fixture.element)

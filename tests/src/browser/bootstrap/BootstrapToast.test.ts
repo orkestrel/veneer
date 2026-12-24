@@ -9,8 +9,20 @@ import {
 	createBootstrapToast,
 } from '@src/browser'
 import { readDepartures } from '../../../setup.js'
-import { createRecorder, requireValue, waitForDelay, waitForEvent } from '@orkestrel/test'
-import { build, parkPointer, render, sendProtocol } from '@orkestrel/test/browser'
+import {
+	createRecorder,
+	requireValue,
+	waitForCondition,
+	waitForDelay,
+	waitForEvent,
+} from '@orkestrel/test'
+import {
+	build,
+	createPointerEvent,
+	parkPointer,
+	render,
+	sendProtocol,
+} from '@orkestrel/test/browser'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
 	DepartureLedger,
@@ -669,6 +681,113 @@ describe('Toast', () => {
 			fixture.element.remove()
 		}
 	})
+	it('keeps a toast shown when a show supersedes its pending hide', async () => {
+		const fixture = buildToast({ fade: true })
+		document.body.append(fixture.element)
+		const events = createRecorder<readonly [string]>()
+		const toast = createBootstrapToast(fixture.element, { dismiss: { automatic: false } })
+		try {
+			toast.show()
+			await waitForCondition('toast shown', () => toast.phase === 'shown')
+			for (const name of ['show', 'shown', 'hide', 'hidden'])
+				fixture.element.addEventListener(`${name}.bs.toast`, () => events.handler(name))
+			toast.hide()
+			toast.show()
+			await waitForCondition('superseding show completes', () =>
+				events.calls.some(([name]) => name === 'shown'),
+			)
+			expect(toast.phase).toBe('shown')
+			expect(fixture.element.className).toBe('toast fade show')
+			expect(events.calls).toEqual([['hide'], ['show'], ['shown']])
+		} finally {
+			toast.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('keeps a hiding toast faded out when its hide supersedes a pending show', async () => {
+		const fixture = buildToast({ fade: true })
+		document.body.append(fixture.element)
+		const events = createRecorder<readonly [string]>()
+		const classes = createRecorder<readonly [string]>()
+		for (const name of ['show', 'shown', 'hide', 'hidden'])
+			fixture.element.addEventListener(`${name}.bs.toast`, () => events.handler(name))
+		const observer = new MutationObserver(() => classes.handler(fixture.element.className))
+		const toast = createBootstrapToast(fixture.element, { dismiss: { automatic: false } })
+		try {
+			toast.show()
+			await waitForDelay(60)
+			toast.hide()
+			observer.observe(fixture.element, { attributeFilter: ['class'] })
+			await waitForCondition('superseding hide completes', () =>
+				events.calls.some(([name]) => name === 'hidden'),
+			)
+			await waitForDelay()
+			expect(classes.calls).toEqual([['toast fade hide']])
+			expect(events.calls).toEqual([['show'], ['hide'], ['hidden']])
+		} finally {
+			observer.disconnect()
+			toast.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('holds a toast shown twice while the pointer rests on it', async () => {
+		const fixture = buildToast({ fade: true })
+		document.body.append(fixture.element)
+		const events = createRecorder<readonly [string]>()
+		for (const name of ['shown', 'hide'])
+			fixture.element.addEventListener(`${name}.bs.toast`, () => events.handler(name))
+		const toast = createBootstrapToast(fixture.element, {
+			dismiss: { automatic: true, delay: 200 },
+		})
+		try {
+			toast.show()
+			toast.show()
+			await waitForCondition('both shows complete', () => events.count === 2)
+			fixture.element.dispatchEvent(createPointerEvent('mouseover'))
+			// The window crosses the 200 ms deadline either show armed.
+			await waitForDelay(300)
+			expect(events.calls).toEqual([['shown'], ['shown']])
+			expect(toast.phase).toBe('shown')
+		} finally {
+			toast.destroy()
+			fixture.element.remove()
+		}
+	})
+	it.each([
+		{ arm: 'before', enter: [], leave: [] },
+		{ arm: 'during', enter: ['mouseover'], leave: ['mouseout'] },
+	])(
+		'hides one time when the automatic dismissal is armed $arm the hide',
+		async ({ enter, leave }) => {
+			const fixture = buildToast({ fade: true })
+			document.body.append(fixture.element)
+			const events = createRecorder<readonly [string]>()
+			const toast = createBootstrapToast(fixture.element, {
+				dismiss: { automatic: true, delay: 40 },
+			})
+			try {
+				toast.show()
+				await waitForEvent<readonly [Event]>((listener) => {
+					fixture.element.addEventListener('shown.bs.toast', listener)
+					return () => fixture.element.removeEventListener('shown.bs.toast', listener)
+				}, 'shown toast')
+				for (const name of ['hide', 'hidden'])
+					fixture.element.addEventListener(`${name}.bs.toast`, () => events.handler(name))
+				for (const name of enter) fixture.element.dispatchEvent(createPointerEvent(name))
+				toast.hide()
+				for (const name of leave) fixture.element.dispatchEvent(createPointerEvent(name))
+				await waitForCondition('hide completes', () =>
+					events.calls.some(([name]) => name === 'hidden'),
+				)
+				// A dismissal armed 40 ms after the hide completes within this window.
+				await waitForDelay(100)
+				expect(events.calls).toEqual([['hide'], ['hidden']])
+			} finally {
+				toast.destroy()
+				fixture.element.remove()
+			}
+		},
+	)
 	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
 		const root = render(
 			'<div id="configured" class="toast show" data-bs-animation="false"><button data-bs-dismiss="toast">Dismiss</button></div>',

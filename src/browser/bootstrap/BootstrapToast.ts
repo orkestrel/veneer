@@ -90,6 +90,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 		if (emitEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.show).defaultPrevented || this.destroyed)
 			return
 		this.#clear()
+		this.#discard('hiding')
 		if (this.#options.animation) this.#element.classList.add(CLASS_NAMES.bootstrap.composables.fade)
 		this.#element.classList.remove(UNDECLARED_CLASS_NAMES.hide)
 		reflow(this.#element)
@@ -110,6 +111,8 @@ export class BootstrapToast implements BootstrapToastInterface {
 			return
 		if (emitEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.hide).defaultPrevented || this.destroyed)
 			return
+		this.#clear()
+		this.#discard('showing')
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.showing)
 		if (this.#options.animation) {
 			const pending = new AbortController()
@@ -140,6 +143,14 @@ export class BootstrapToast implements BootstrapToastInterface {
 		else this.#close()
 	}
 
+	#discard(phase: 'showing' | 'hiding'): void {
+		for (const [pending, current] of this.#pending) {
+			if (current !== phase) continue
+			pending.abort()
+			this.#pending.delete(pending)
+		}
+	}
+
 	#open(): void {
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.showing)
 		emitEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.open)
@@ -157,6 +168,8 @@ export class BootstrapToast implements BootstrapToastInterface {
 
 	#schedule(): void {
 		if (this.destroyed || !this.#options.dismiss?.automatic || this.#mouse || this.#keyboard) return
+		if (!this.visible) return
+		this.#clear()
 		this.#timer = window.setTimeout(
 			() => this.hide(),
 			this.#options.dismiss.delay ?? BOOTSTRAP_TOAST_DEFAULTS.delay,

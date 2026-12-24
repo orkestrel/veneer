@@ -190,7 +190,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 		if (!parent) return []
 		const nested = Array.from(
 			parent.querySelectorAll(
-				`:scope .${CLASS_NAMES.bootstrap.components.collapse.base} .${CLASS_NAMES.bootstrap.components.collapse.base}`,
+				`:scope :is(.${CLASS_NAMES.bootstrap.components.collapse.base}, .${CLASS_NAMES.bootstrap.composables.collapsing}) .${CLASS_NAMES.bootstrap.components.collapse.base}`,
 			),
 		)
 		return Array.from(parent.querySelectorAll(selector))

@@ -627,6 +627,35 @@ describe('Collapse oracle', () => {
 		},
 	)
 
+	it.each([
+		['closing', 'collapse show'],
+		['opening', 'collapse'],
+	])(
+		'keeps a nested panel open when a sibling opens while its container is %s',
+		async (_motion, classes) => {
+			const fixture = buildAccordion()
+			requireValue(fixture.element.querySelector('#first')).className = classes
+			document.body.append(fixture.element)
+			const [container, sibling] = ['#first', '#second'].map((selector) =>
+				createBootstrapCollapse(
+					requireValue(fixture.element.querySelector<HTMLElement>(selector)),
+					{ toggle: false },
+				),
+			)
+			const nested = requireValue(fixture.element.querySelector<HTMLElement>('#nested'))
+			try {
+				container?.toggle()
+				sibling?.show()
+				await waitForCondition('sibling opened', () => sibling?.phase === 'shown')
+				expect(nested.className).toBe('collapse show')
+			} finally {
+				container?.destroy()
+				sibling?.destroy()
+				fixture.element.remove()
+			}
+		},
+	)
+
 	it.each([false, true])(
 		'matches a prevented show through the data API with default toggle %s',
 		async (defaultToggle) => {

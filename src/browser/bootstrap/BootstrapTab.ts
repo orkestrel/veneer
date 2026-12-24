@@ -28,6 +28,7 @@ export class BootstrapTab implements BootstrapTabInterface {
 	#controller = new AbortController()
 	#unbind: () => void
 	#hold: VeneerHoldInterface = new VeneerHold()
+	readonly #fades = new Map<Promise<void>, HTMLElement>()
 
 	/** Initializes tab roles and binds the host's keyboard and hook listeners.
 	 * @param element - Tab, pill, or list toggle.
@@ -134,6 +135,14 @@ export class BootstrapTab implements BootstrapTabInterface {
 		this.#unbind()
 		this.#hold.release()
 		this.#context.release(this)
+		if (this.#children().some((child) => this.#context.component(child) !== undefined))
+			for (const element of this.#fades.values())
+				if (element.getAttribute('role') !== 'tab')
+					element.classList.toggle(
+						CLASS_NAMES.bootstrap.composables.show,
+						element.classList.contains(CLASS_NAMES.bootstrap.composables.active),
+					)
+		this.#fades.clear()
 	}
 
 	#target(element: HTMLElement): HTMLElement | undefined {
@@ -177,12 +186,22 @@ export class BootstrapTab implements BootstrapTabInterface {
 		else this.#deactivated(element, related)
 	}
 	async #finishActivation(element: HTMLElement, related?: HTMLElement | null): Promise<void> {
-		await awaitTransition(element, true, this.#controller.signal)
-		if (!this.destroyed) this.#activated(element, related)
+		await this.#fade(element)
+		if (this.destroyed || !element.classList.contains(CLASS_NAMES.bootstrap.composables.active))
+			return
+		this.#activated(element, related)
 	}
 	async #finishDeactivation(element: HTMLElement, related?: HTMLElement): Promise<void> {
-		await awaitTransition(element, true, this.#controller.signal)
-		if (!this.destroyed) this.#deactivated(element, related)
+		await this.#fade(element)
+		if (this.destroyed || element.classList.contains(CLASS_NAMES.bootstrap.composables.active))
+			return
+		this.#deactivated(element, related)
+	}
+	async #fade(element: HTMLElement): Promise<void> {
+		const wait = awaitTransition(element, true, this.#controller.signal)
+		this.#fades.set(wait, element)
+		await wait
+		this.#fades.delete(wait)
 	}
 	#activated(element: HTMLElement, related?: HTMLElement | null): void {
 		if (element.getAttribute('role') !== 'tab') {

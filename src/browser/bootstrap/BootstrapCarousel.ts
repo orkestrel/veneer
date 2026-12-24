@@ -36,6 +36,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 	#timer: number | undefined
 	#touch: number | undefined
 	#interval: number
+	#epoch = 0
 	#swipe: BootstrapSwipeInterface | undefined
 	#hold: VeneerHoldInterface = new VeneerHold()
 	#pending:
@@ -195,17 +196,25 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 	}
 	/** Suspends cycling and lets a slide in flight finish its transition. */
 	pause(): void {
-		if (!this.destroyed) this.#clear()
+		if (this.destroyed) return
+		if (this.sliding) this.#epoch += 1
+		this.#clear()
 	}
 	/** Resumes ride-enabled cycling after the pending slide finishes. */
 	resume(): void {
 		if (this.destroyed || !this.#options.autoplay?.ride) return
-		if (this.sliding)
-			this.#element.addEventListener(BOOTSTRAP_CAROUSEL_EVENTS.change, () => this.start(), {
-				once: true,
-				signal: this.#lifetime.signal,
-			})
-		else this.start()
+		if (!this.sliding) {
+			this.start()
+			return
+		}
+		const epoch = this.#epoch
+		this.#element.addEventListener(
+			BOOTSTRAP_CAROUSEL_EVENTS.change,
+			() => {
+				if (epoch === this.#epoch) this.start()
+			},
+			{ once: true, signal: this.#lifetime.signal },
+		)
 	}
 	/** Releases waits, intervals, gesture input, hooks, and registry ownership. */
 	destroy(): void {
