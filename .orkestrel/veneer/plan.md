@@ -162,8 +162,14 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - Direction (2026-11-25, the user, relayed by the brokerage Orchestrator): "I really want veneer to be built to serve brokerage, as well as applications like lloyds and terrain ... I don't want veneer to implement anything more yet but I want it to know and learn about them and this that I want, and I want it to plan for it". `.orkestrel/veneer/research/applications.md` holds what was learned, and `.orkestrel/veneer/designs/completion.md` the plan, with the user's rulings of 2026-11-25 on browsers, the focus ring, the theme, Vue, the showcase pages, and the release. § Sequence is unchanged until the user says to proceed. Its records hold everything a later session needs: the plan, the inventory, the rulings, and each gap's and idea's closer.
 - Hold, with one exception (2026-11-25, the user): "Fix the border now and hold the rest until until I say so. Be open for communication in case brokerage needs information from you but don't start the plan without my go ahead. In the meantime make sure to properly save the plan." The exception is `designs/completion.md` § The ring, as the unit `ring`. Answer brokerage by reading only.
 - Done on 2026-11-25: `ring` landed (`cf06c8e9`). The browser's black outline is gone in both packs, and One Half draws its 2-pixel blue ring. The user ruled "We don't need full runs, if you run the relevant tests, keep them focused and scoped to what we need", so it ran only the cases it touches, each as a light ticket, and no gate; the journey case `Mail composes with one focus ring and cancels` is written and not run, and neither is `test:distribution`. Its review failed seven claims, each repaired; one closure check closed four and left three, repaired after it. The user then asked for the unit to wind down, so the check of those last three was cancelled, and no agent but their writer has read them.
-- In flight on 2026-12-24: S21's unit `lint`, as file-disjoint writer lanes under W5's bound of three, each proving a file by its single-file lint and test run before and after its edits.
-- Next: close S21. Finish `lint` over the 110 test files, install the pinned Chromium build, retarget the cited case titles, have `verifier` read `format:check`, `lint:check`, `check`, `build`, `test`, and `scaffold audit` one time, rebuild the showcase (R6), and push. Then open S22 with its instruments and its one deep round, whose ruling the `planner` signs before any S23 unit.
+- **Ruling of 2026-12-24 on test cost (the user).** "Keep runs as scoped and focused as possible, never a full run"; "cut down on them as much as possible and keep the main high value ones that really pin down the foundation, and we need to properly tune them to work efficiently and effectively." "Them" is the tests, the journeys, and the captures. Standing from then:
+  - No unit and no gate runs `npm test`, `npm run test:app`, or a whole project. A writer proves a file by its single-file run; a file whose single-file run exceeds one minute is proved statically (lint, types, and assertion-count parity) until `trim` shortens it.
+  - S21 closes on the static gates (`format:check`, `lint:check`, `check`, `build`, `scaffold audit`), `test:guides`, and the lanes' single-file readings. V7 limits the claim to those readings: no cross-file run backs the adoption.
+  - S22 opens with unit `trim` (§ S22), ahead of every other unit, because every later proof pays the suite's cost.
+  - The user also ruled "Package needs to follow the rules" on the concept index: `@orkestrel/guide` admits the `Showcase` column `.claude/rules/documentation.md` directs (W10: a unit in the guide repository, commit `41d1049` on its branch `claude/sleepy-ritchie-b123kc`). Deferral Q12 restores the column here.
+  - The user directed "commit and push to main" after the adoption aligns; that word covers the one push that closes S21.
+- In flight on 2026-12-24: S21's unit `lint`, as file-disjoint writer lanes under W5's bound of three. Lanes C, D, and E returned with every file at 0 findings and its single-file run read; lanes A, B, and F are open.
+- Next: close S21. Accept lanes A, B, and F, install the pinned Chromium build, reread `tests/src/browser/VeneerResizer.test.ts` and `tests/src/browser/VeneerCopier.test.ts` on it, retarget the cited case titles until `npm run test:guides` exits 0, read the static gates one time, rebuild the showcase (R6), and push to `main`. Then open S22 with unit `trim`.
 
 ## Open decisions
 
@@ -250,6 +256,7 @@ Scaffold `.claude/rules/campaign.md` § Deferrals owns this table, and `deferral
 | Q9 | Candidates C13 to C18 as baseline engines | 2026-11-11 | the reopen trigger of `ideas.md` § uiCookies candidate parts holds for the proposed candidate | 2026-12-24 | HOLD (count=1) | the uiCookies review of 2026-11-11 (`e5eee43`) declined each; `designs/completion.md` keeps them out |
 | Q10 | The device and headed readings of § S17, with gap 2 and gap 38 | 2026-11-22 | the user supplies a dated reading | 2026-12-24 | HOLD (count=1) | the user takes them; without a reading the guide names each unverified (V7) and S26's `checker` pass closes the claim |
 | Q11 | A Vue face and its composables | 2026-11-25 | S20 publishes and the user opens the Vue work | 2026-12-24 | HOLD (count=1) | the user's ruling of 2026-11-25: "I'm looking to add Vue stuff after we finish with veneer"; `designs/completion.md` § After completion holds the ground |
+| Q12 | The `Showcase` column of the concept index in `guides/README.md` | 2026-12-24 | `@orkestrel/guide@0.0.44` published | 2026-12-24 | HOLD (count=1) | `@orkestrel/guide` 0.0.43 refuses a fifth column and loses the whole guide registration; guide commit `41d1049` admits it |
 
 ## Deferred triggers
 
@@ -307,7 +314,16 @@ Chunks S21 to S26 and S20 are the open sequence. Each maps to a step of scaffold
 
 #### S22: The instruments and the blind audit
 
-**Exit.** Run the instruments cheapest first, each as one light lane, then the one deep round.
+**Exit.** Run unit `trim` first, then the instruments cheapest first, each as one light lane, then the one deep round.
+
+Unit `trim` cuts and tunes the tests, the journeys, and the captures (the user's ruling of 2026-12-24 on test cost). Its property: each test project's own run finishes in minutes on this host, so a scoped proof never idles a lane.
+
+- Keep the cases that pin the foundation: the engines and helpers of `src/core` and `src/browser`, the Bootstrap parity cases, the style contracts, `tests/conformance.test.ts`, and `tests/distribution.test.ts`. In each kept file, tune every slow case: shrink a stress fixture to its load kind, mount one time per `describe` where cases only read, and replace a real-time wait with the event it waits for.
+- Cut the application tests under `tests/app/` to one mount case and one primary journey per page, and keep more only for the reference and the shell, where a case is the campaign's proof of a claim row at phone width, in light, or in dark.
+- Cut every `tests/setup*.ts` helper that loses its last caller, with its case in `tests/setup*.test.ts`.
+- Cut the journeys and the captures to the reference, the shell, and the kept examples at the frames S26's one capture reads.
+- Each writer returns the deleted titles. The Orchestrator removes each deleted title's citation from `guides/veneer.md`, `tenets.md`, and this file in one mechanical pass, and S26's document pass rewrites what remains.
+- One slice per writer, file-disjoint, proved by the single-file run of each reduced file.
 
 1. The case register: `discovery.ts --cases` over every project. Fix each `title` row, settle each `drift` row, and enter each `orphan`, `unasserted`, `duplicate`, and `delay` row in the defect matrix.
 2. The census: `census.ts` over the class files of `src/browser` for the `implements`, `arity`, `state`, and `compound` readings.
@@ -358,7 +374,7 @@ Each writer audits before editing, repairs with red-then-green proof, writes onl
 
 **Exit.**
 
-- `verifier` runs the tree-wide gates one time: `format:check`, `lint:check`, `check`, `build`, `test`, `test:app`, `test:distribution`, `scaffold audit`, and `scaffold surface`.
+- `verifier` reads the static gates one time (`format:check`, `lint:check`, `check`, `build`, `scaffold audit`, and `scaffold surface`), then each test project one time, one project per command, on the suite `trim` left; it runs no `npm test`.
 - One capture on that tree: `capture registry`, then `capture frames` over the reference, the shell, and the kept examples with `light-390` inspected first (V2), then `capture stale` and the preflight. Read each S12 and S13 row's frame criterion on these frames. Record the measured walls.
 - One verdict over `designs/reverdict.md`, scoped to the reference, the shell, and the kept examples, under `orkestrel-polish`; name the stopped pages unjudged.
 - The Evidence `checker` pass of § S17 and one skill trial of § S19.
