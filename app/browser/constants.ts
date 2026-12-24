@@ -2589,7 +2589,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'relative-time',
 				title: 'Relative time',
 				group: 'content',
-				lead: 'Timestamps that read as relative to now, in the language of the page.',
+				lead: 'Timestamps that read as relative to the time of reading, in the language of the page.',
 				kind: 'native',
 			}),
 			Object.freeze({
