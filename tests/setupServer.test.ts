@@ -646,19 +646,20 @@ describe('inventory oracle', () => {
 			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
 			'npm ci',
 		)
-		const exact: string[] = []
-		for (const [index, region] of record.regions.entries()) {
+		for (const [index, region] of record.regions.entries())
 			expect(region.firstLine).toBe(
 				index === 0 ? 1 : requireValue(record.regions[index - 1]).lastLine + 1,
 			)
-			const rendered = renderNodes(
-				record.nodes.filter(
-					(node) => node.line >= region.firstLine && node.line <= region.lastLine,
-				),
+		const exact = record.regions
+			.filter(
+				(region) =>
+					renderNodes(
+						record.nodes.filter(
+							(node) => node.line >= region.firstLine && node.line <= region.lastLine,
+						),
+					) === readInventoryRegion(record, region.partial),
 			)
-			const raw = readInventoryRegion(record, region.partial)
-			if (rendered === raw) exact.push(region.partial)
-		}
+			.map((region) => region.partial)
 		expect(requireValue(record.regions.at(-1)).lastLine + 1).toBe(12049)
 		expect(record.regions).toHaveLength(53)
 		expect(record.regions.reduce((sum, region) => sum + region.important, 0)).toBe(

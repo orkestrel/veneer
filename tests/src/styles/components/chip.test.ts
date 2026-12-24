@@ -5,9 +5,9 @@ import { adoptSheet, readStyle, readToken, render } from '@orkestrel/test/browse
 import { afterEach, describe, expect, it } from 'vitest'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('chip', () => {
+	afterEach(() => teardown.destroy())
+
 	it('draws the chip remove as btn-close with a 24 px hit area, Bootstrap ring, and Bootstrap disabled opacity', () => {
 		for (const text of [bootstrap, styles]) {
 			const sheet = adoptSheet(text)

@@ -22,9 +22,9 @@ import { CONTRAST_LOOKS, matchesRingShadow, renderResizerLook } from '../../../s
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('resizer composables', () => {
+	afterEach(() => teardown.destroy())
+
 	it('places separator chrome in composables and scopes every selector to the resizable table', () => {
 		const adopted = adoptSheet(partial)
 		teardown.add(() => adopted.release())

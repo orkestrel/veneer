@@ -10,8 +10,6 @@ import { page } from 'vitest/browser'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const LEVEL = CLASS_NAMES.veneer.modifiers.level
 const FADE = CLASS_NAMES.bootstrap.composables.fade
 const SHOW = CLASS_NAMES.bootstrap.composables.show
@@ -22,6 +20,8 @@ const MARKUP =
 	'<div style="inline-size: 480px"><button type="button">Before</button><ul class="nav nav-tabs"><li class="nav-item"><button type="button" class="nav-link active" data-bs-target="#level-short">Short</button></li><li class="nav-item"><button type="button" class="nav-link" data-bs-target="#level-tall">Tall</button></li><li class="nav-item"><button type="button" class="nav-link" data-bs-target="#level-middle">Middle</button></li></ul><div class="tab-content level"><div id="level-short" class="tab-pane active show"><div style="block-size: 100px"><button type="button">Short action</button></div></div><div id="level-tall" class="tab-pane"><div style="block-size: 300px"><button type="button">Tall action</button></div></div><div id="level-middle" class="tab-pane"><div style="block-size: 200px"><button type="button">Middle action</button></div></div></div><button type="button">After</button></div>'
 
 describe('tabs components', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the tabs component partial in one components block, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer components', '@layer bootstrap')
 		expect(control).not.toBe(partial)

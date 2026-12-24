@@ -443,7 +443,8 @@ describe('split runner', () => {
 		).not.toEqual([1, 1, 46, 1])
 	})
 
-	it('shared title h1: records a named file whole when another file opens a case with its group title', () => {
+	// Shared title h1
+	it('records a named file whole when another file opens a case with its group title', () => {
 		const files: readonly SplitFile[] = [
 			{
 				file: 'named.test.ts',
@@ -481,7 +482,8 @@ describe('split runner', () => {
 		expect(distributeSplitUnits(units, record.durations, hashes)).toEqual(units)
 	})
 
-	it('shared title h2: replays the red run, so the faulted file still strips the named file', () => {
+	// Shared title h2
+	it('replays the red run, so the faulted file still strips the named file', () => {
 		// The distributed run: named.test.ts's groups passed; other.test.ts's top-level T was skipped by
 		// the pattern that excluded T, and the audit named it lost.
 		const files: readonly SplitFile[] = [
@@ -547,7 +549,8 @@ describe('split runner', () => {
 		).toBe(true)
 	})
 
-	it('shared title h3: strips a kept entry, and leaves a file absent from the report unchanged', () => {
+	// Shared title h3
+	it('strips a kept entry, and leaves a file absent from the report unchanged', () => {
 		const files: readonly SplitFile[] = [
 			{
 				file: 'named.test.ts',
@@ -607,7 +610,8 @@ describe('split runner', () => {
 		})
 	})
 
-	it('shared title h4: records groups under the hash when no title is shared', () => {
+	// Shared title h4
+	it('records groups under the hash when no title is shared', () => {
 		expect(
 			recordSplitDurations(
 				[],
@@ -661,7 +665,8 @@ describe('split runner', () => {
 		})
 	})
 
-	it('shared title h5: strips a named file whose own group title opens another of its groups', () => {
+	// Shared title h5
+	it('strips a named file whose own group title opens another of its groups', () => {
 		expect(
 			recordSplitDurations(
 				[],
@@ -1267,14 +1272,16 @@ describe('split runner', () => {
 			// The seed run records the groups, the second distributes them, and the edit inserts a new
 			// top-level case that no recorded group holds.
 			for (const edit of [false, false, true]) {
-				if (edit)
-					writeFileSync(
-						source,
-						readFileSync(source, 'utf8').replace(
-							"import { describe, it } from 'vitest'\n",
-							"import { describe, it } from 'vitest'\nit('inserted case', () => appendFileSync(new URL('./executions.log', import.meta.url), 'inserted case\\n'))\n",
-						),
-					)
+				const text = readFileSync(source, 'utf8')
+				writeFileSync(
+					source,
+					edit
+						? text.replace(
+								"import { describe, it } from 'vitest'\n",
+								"import { describe, it } from 'vitest'\nit('inserted case', () => appendFileSync(new URL('./executions.log', import.meta.url), 'inserted case\\n'))\n",
+							)
+						: text,
+				)
 				writeFileSync(log, '')
 				const result = await promisify(execFile)(
 					process.execPath,
@@ -1757,14 +1764,14 @@ describe('styles face load reader', () => {
 describe('guide case readers', () => {
 	it('reads lexical tokens with escapes and hides comments and literal contents', () => {
 		expect(Object.isFrozen(CASE_ESCAPES)).toBe(true)
-		const source = '// ignored\n/* ignored */ "panel\\\" title"'
+		const source = '// ignored\n/* ignored */ "panel\\" title"'
 		expect(readCaseToken(source, 0)).toEqual({
 			start: 25,
 			end: source.length,
-			text: '"panel\\\" title"',
+			text: '"panel\\" title"',
 			title: 'panel" title',
 		})
-		expect(readCaseToken("'\\x41\\u0042\\u{1f600}\\n\\t\\\\\\\'\\q\\0\\b\\f\\v\\r'", 0).title).toBe(
+		expect(readCaseToken("'\\x41\\u0042\\u{1f600}\\n\\t\\\\\\'\\q\\0\\b\\f\\v\\r'", 0).title).toBe(
 			"AB😀\n\t\\'q\0\b\f\v\r",
 		)
 		expect(readCaseToken("'joined\\\r\nline'", 0).title).toBe('joinedline')
@@ -1949,7 +1956,7 @@ describe('guide case readers', () => {
 		)
 		expect(message).toBe('3: walks the moon on a Tuesday')
 	})
-	it('does not read a planted CSS value as a citation', () => {
+	it('reads a planted CSS value as no citation', () => {
 		const citations = readCaseCitations(guide)
 		expect(readCaseCitations(guide + '\n\n`1280px`')).toHaveLength(citations.length)
 	})
@@ -2008,71 +2015,73 @@ describe('guide case readers', () => {
 	})
 })
 
-it('matches departure proof titles to consumers and rejects missing or unrelated titles', () => {
-	const row = {
-		scenario: 'proof',
-		path: '$::title',
-		bootstrap: 'Before',
-		engine: 'After',
-		reason: 'Title control',
-		proof: 'bootstrap/BootstrapTip.test.ts: preserves the title, profile=%s',
-	}
-	expect(matchesDepartureProof(row, 'preserves the title, profile=tooltip')).toBe(true)
-	expect(matchesDepartureProof(row, 'removes the title, profile=tooltip')).toBe(false)
-	expect(
-		matchesDepartureProof({ ...row, proof: 'bootstrap/BootstrapTip.test.ts: $name' }, 'anything'),
-	).toBe(false)
-	expect(
-		matchesDepartureProof({ ...row, proof: 'bootstrap/BootstrapTip.test.ts:' }, 'anything'),
-	).toBe(false)
-	expect(
-		matchesDepartureProof(
-			{ ...row, proof: 'bootstrap/BootstrapTip.test.ts: preserves the title' },
-			'preserves the title',
-		),
-	).toBe(true)
-})
-
-it('assigns every Engine departure to exactly one proof family', () => {
-	const families = createDepartureFamilies()
-	const rows = readDepartures(guide, 'Engine departures')
-	expect(rows.length).toBeGreaterThan(0)
-	for (const row of rows)
+describe('departure proofs', () => {
+	it('matches departure proof titles to consumers and rejects missing or unrelated titles', () => {
+		const row = {
+			scenario: 'proof',
+			path: '$::title',
+			bootstrap: 'Before',
+			engine: 'After',
+			reason: 'Title control',
+			proof: 'bootstrap/BootstrapTip.test.ts: preserves the title, profile=%s',
+		}
+		expect(matchesDepartureProof(row, 'preserves the title, profile=tooltip')).toBe(true)
+		expect(matchesDepartureProof(row, 'removes the title, profile=tooltip')).toBe(false)
 		expect(
-			Object.values(families).filter((select) => select(row)),
-			`${row.scenario} ${row.path}`,
-		).toHaveLength(1)
-	const planted = {
-		scenario: 'unclaimed',
-		path: '$::title',
-		bootstrap: '<unset>',
-		engine: 'Title',
-		reason: 'Control',
-		proof: 'unknown.test.ts: no family',
-	}
-	expect(Object.values(families).filter((select) => select(planted))).toHaveLength(0)
-	for (const proof of [
-		'Tip.test.ts: misplaced family',
-		'other/Tip.test.ts: misplaced family',
-		'bootstrap/Veneer.test.ts: misplaced family',
-		'bootstrap/helpers.test.ts: misplaced family',
-	]) {
-		expect(Object.values(families).filter((select) => select({ ...planted, proof }))).toHaveLength(
-			0,
-		)
-	}
-	for (const [family, file] of Object.entries({
-		BootstrapTip: 'bootstrap/BootstrapTip',
-		Veneer: 'Veneer',
-		helpers: 'helpers',
-	})) {
+			matchesDepartureProof({ ...row, proof: 'bootstrap/BootstrapTip.test.ts: $name' }, 'anything'),
+		).toBe(false)
 		expect(
-			requireValue(families[family])({
-				...planted,
-				proof: `${file}.test.ts: control`,
-			}),
+			matchesDepartureProof({ ...row, proof: 'bootstrap/BootstrapTip.test.ts:' }, 'anything'),
+		).toBe(false)
+		expect(
+			matchesDepartureProof(
+				{ ...row, proof: 'bootstrap/BootstrapTip.test.ts: preserves the title' },
+				'preserves the title',
+			),
 		).toBe(true)
-	}
+	})
+
+	it('assigns every Engine departure to exactly one proof family', () => {
+		const families = createDepartureFamilies()
+		const rows = readDepartures(guide, 'Engine departures')
+		expect(rows.length).toBeGreaterThan(0)
+		for (const row of rows)
+			expect(
+				Object.values(families).filter((select) => select(row)),
+				`${row.scenario} ${row.path}`,
+			).toHaveLength(1)
+		const planted = {
+			scenario: 'unclaimed',
+			path: '$::title',
+			bootstrap: '<unset>',
+			engine: 'Title',
+			reason: 'Control',
+			proof: 'unknown.test.ts: no family',
+		}
+		expect(Object.values(families).filter((select) => select(planted))).toHaveLength(0)
+		for (const proof of [
+			'Tip.test.ts: misplaced family',
+			'other/Tip.test.ts: misplaced family',
+			'bootstrap/Veneer.test.ts: misplaced family',
+			'bootstrap/helpers.test.ts: misplaced family',
+		]) {
+			expect(
+				Object.values(families).filter((select) => select({ ...planted, proof })),
+			).toHaveLength(0)
+		}
+		for (const [family, file] of Object.entries({
+			BootstrapTip: 'bootstrap/BootstrapTip',
+			Veneer: 'Veneer',
+			helpers: 'helpers',
+		})) {
+			expect(
+				requireValue(families[family])({
+					...planted,
+					proof: `${file}.test.ts: control`,
+				}),
+			).toBe(true)
+		}
+	})
 })
 
 import {

@@ -9,8 +9,6 @@ import { page } from 'vitest/browser'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const AVATAR = CLASS_NAMES.veneer.components.avatar
 const SIZE = TOKEN_NAMES.veneer.avatar.size
 const SQUARE =
@@ -37,6 +35,8 @@ const STOCK =
 const NOTE = '<span>Harbor master on the night shift at the east quay</span>'
 
 describe('avatar components', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the avatar component partial in one components block, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer components', '@layer bootstrap')
 		expect(control).not.toBe(partial)

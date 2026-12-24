@@ -38,8 +38,6 @@ import {
 } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const ROWS = buildPaintRows()
 const GUARD = ':not(.is-valid, .is-invalid, .was-validated :valid, .was-validated :invalid)'
 const SUBJECTS = ROWS.map(
@@ -85,6 +83,8 @@ const STATES =
 	'<input class="form-control" data-state="control"><select class="form-select" data-state="select"><option>Pier</option></select><input type="checkbox" class="form-check-input" data-state="focus" aria-label="Focus"><input type="checkbox" class="form-check-input" data-state="checked" checked aria-label="Checked"><input type="radio" class="form-check-input" data-state="radio" checked aria-label="Radio"><input type="checkbox" class="form-check-input" data-state="mixed" aria-label="Mixed"><input class="form-control is-invalid" data-state="invalid"><form class="was-validated"><input type="checkbox" class="form-check-input" data-state="valid" checked aria-label="Valid"><input type="checkbox" class="form-check-input" data-state="disabled" checked disabled aria-label="Disabled"></form><input type="range" class="form-range" data-state="range" aria-label="Range"><input type="range" class="form-range" data-state="inert" disabled aria-label="Inert">'
 
 describe('paint components', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the paint component partial in one components block, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer components', '@layer bootstrap')
 		expect(control).not.toBe(partial)

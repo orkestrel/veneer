@@ -30,13 +30,13 @@ import {
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 // The grip is two rem long and three border widths thick; its ring is a shadow of the pack's ring width.
 const GRIP = 32
 const THICK = 3
 
 describe('splitter composables', () => {
+	afterEach(() => teardown.destroy())
+
 	it('places interaction chrome in composables and scopes every selector to the splitter host', () => {
 		const adopted = adoptSheet(partial)
 		teardown.add(() => adopted.release())

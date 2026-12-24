@@ -42,13 +42,13 @@ import {
 } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const LIGHT = ':scope, [data-bs-theme="light"]'
 const DARK = ':scope[data-bs-theme="dark"], [data-bs-theme="dark"]'
 const FIXTURE: Readonly<Record<'light' | 'dark', Readonly<Record<string, string>>>> = derived
 
 describe('theme packs', () => {
+	afterEach(() => teardown.destroy())
+
 	it('ships the shared order with only pack scopes, token declarations, and no fabricated defaults', () => {
 		expect(sheet.trimStart().startsWith(LAYER_STATEMENT)).toBe(true)
 		expect(styles.trimStart().startsWith(LAYER_STATEMENT)).toBe(true)
@@ -199,12 +199,13 @@ describe('theme packs', () => {
 			`<div data-vn-theme="one-half"></div><div data-vn-theme="one-half" data-bs-theme="dark"></div>`,
 		)
 		teardown.add(() => fixture.remove())
-		const missed = []
+		const readings = []
 		const ratios: number[] = []
 		for (const [index, mode] of (['light', 'dark'] as const).entries()) {
 			const root = requireValue(fixture.children[index])
-			for (const { modes, foreground, ink, background, bar } of rows) {
-				if (!modes.includes(mode)) continue
+			for (const { foreground, ink, background, bar } of rows.filter(({ modes }) =>
+				modes.includes(mode),
+			)) {
 				const probe = render(
 					`<span style="color: ${ink}; background-color: var(${background})">Harbor</span>`,
 				)
@@ -212,8 +213,11 @@ describe('theme packs', () => {
 				const ratio = readContrast(requireValue(probe.firstElementChild))
 				probe.remove()
 				ratios.push(ratio)
-				if (ratio < bar)
-					missed.push(`${mode} ${foreground} as ${ink} on ${background}: ${ratio.toFixed(2)}`)
+				readings.push({
+					label: `${mode} ${foreground} as ${ink} on ${background}: ${ratio.toFixed(2)}`,
+					ratio,
+					bar,
+				})
 			}
 			for (const bar of [4.5, 3]) {
 				const control = buildContrast(bar)
@@ -223,6 +227,7 @@ describe('theme packs', () => {
 				control.root.remove()
 			}
 		}
+		const missed = readings.filter(({ ratio, bar }) => ratio < bar).map(({ label }) => label)
 		expect(missed).toEqual([])
 		expect(ratios.length).toBe(
 			rows.filter(({ modes }) => modes.includes('light')).length +

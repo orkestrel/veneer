@@ -8,8 +8,6 @@ import { page } from 'vitest/browser'
 import { flattenRules, readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const SIZE = `var(${TOKEN_NAMES.veneer.sticky.size})`
 const BELOW = [
 	{ property: 'position', value: 'sticky', important: false },
@@ -19,6 +17,8 @@ const BELOW = [
 ]
 
 describe('sticky modifiers', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the sticky partial in one modifiers block with a below class at every breakpoint, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer modifiers', '@layer bootstrap')
 		expect(control).not.toBe(partial)
@@ -93,8 +93,8 @@ describe('sticky modifiers', () => {
 		] as const) {
 			await page.viewport(width, 800)
 			const sheets = [composable, partial].map((text) => adoptSheet(text))
-			if (size === undefined) root.style.removeProperty(TOKEN_NAMES.veneer.sticky.size)
-			else root.style.setProperty(TOKEN_NAMES.veneer.sticky.size, size)
+			// A null value removes the property, which leaves the sheet's zero default.
+			root.style.setProperty(TOKEN_NAMES.veneer.sticky.size, size ?? null)
 			const fixture = render(
 				'<div class="sticky-offset" data-offset>' +
 					'<div class="sticky-below" data-below></div><div class="sticky-lg-below" data-responsive></div>' +

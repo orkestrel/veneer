@@ -9,9 +9,9 @@ import { page } from 'vitest/browser'
 import { readAtPlacement, readControlStyles, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('splitter surfaces', () => {
+	afterEach(() => teardown.destroy())
+
 	it('keeps natural pane heights in an unconstrained vertical host and ratios in a constrained host', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		teardown.add(() => page.viewport(original.width, original.height))

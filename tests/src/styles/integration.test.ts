@@ -50,9 +50,9 @@ import {
 import { THEME_KEYS, buildSortTable, readSequences, readSortMark } from '../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('design library integration', () => {
+	afterEach(() => teardown.destroy())
+
 	beforeEach(async () => {
 		for (const text of [bootstrap, styles, themes]) {
 			const adopted = adoptSheet(text)
@@ -494,8 +494,10 @@ describe('design library integration', () => {
 					const offset = fixture.host.getBoundingClientRect()
 					fixture.root.style.top = `${room === 844 ? 380 : Math.ceil((room - offset.height) / 2) + 2 - offset.top}px`
 					const anatomy = readListboxAnatomy(fixture.host)
-					if (engine === undefined) fixture.frame.showPopover()
-					else if ('show' in engine) engine.show()
+					const unhosted = engine === undefined ? fixture.frame : undefined
+					unhosted?.showPopover()
+					const shown = engine !== undefined && 'show' in engine ? engine : undefined
+					shown?.show()
 					await waitForFrame()
 					await waitForFrame()
 					const field = fixture.host.getBoundingClientRect()
@@ -546,6 +548,8 @@ describe('design library integration', () => {
 })
 
 describe('style additions in the published cascade', () => {
+	afterEach(() => teardown.destroy())
+
 	beforeEach(() => {
 		for (const text of [bootstrap, styles, themes]) {
 			const adopted = adoptSheet(text)
@@ -553,7 +557,8 @@ describe('style additions in the published cascade', () => {
 		}
 	})
 
-	it('S15 keeps flush geometry, a contrasting rest edge, focus paint, text states, and a dashed changed edge that yields to focus, read-only, and disabled', async () => {
+	// S15
+	it('keeps flush geometry, a contrasting rest edge, focus paint, text states, and a dashed changed edge that yields to focus, read-only, and disabled', async () => {
 		await stageMedia({ motion: false })
 		teardown.add(() => releaseMedia())
 		for (const look of CONTRAST_LOOKS) {
@@ -757,7 +762,8 @@ describe('style additions in the published cascade', () => {
 			.toBe('solid')
 	})
 
-	it('S6 turns the summary chevron and opens exclusive native disclosures by keyboard with reduced motion', async () => {
+	// S6
+	it('turns the summary chevron and opens exclusive native disclosures by keyboard with reduced motion', async () => {
 		await stageMedia({ motion: false })
 		teardown.add(() => releaseMedia())
 		const fixture = render(
@@ -781,7 +787,8 @@ describe('style additions in the published cascade', () => {
 		expect(readStyle(first, 'interpolate-size')).toBe('allow-keywords')
 	})
 
-	it('S6 draws one chevron for a summary, a tree row, and a table detail toggle, turning over 0.2s and not at all under reduced motion', async () => {
+	// S6
+	it('draws one chevron for a summary, a tree row, and a table detail toggle, turning over 0.2s and not at all under reduced motion', async () => {
 		teardown.add(() => releaseMedia())
 		const fixture = render(
 			'<details><summary>Departure</summary><p>North pier</p></details><div class="list-group" role="tree" aria-label="Folders" data-vn-tree><div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="false">Projects</div></div><table data-vn-table><tbody><tr data-table-key="a"><td><button type="button" data-table-expand aria-expanded="false">Details</button></td></tr></tbody></table>',
@@ -852,7 +859,8 @@ describe('style additions in the published cascade', () => {
 		}
 	})
 
-	it('S7 gives native meters progress tokens and semantic emphasis paints in every look', async () => {
+	// S7
+	it('gives native meters progress tokens and semantic emphasis paints in every look', async () => {
 		const sheet = adoptSheet(styles)
 		teardown.add(() => sheet.release())
 		for (const look of CONTRAST_LOOKS) {
@@ -918,7 +926,8 @@ describe('style additions in the published cascade', () => {
 		).toBe(false)
 	})
 
-	it('S7 paints each native meter fill down the full height of its track in light and dark at native scale', async () => {
+	// S7
+	it('paints each native meter fill down the full height of its track in light and dark at native scale', async () => {
 		for (const look of CONTRAST_LOOKS.filter(({ pack }) => !pack)) {
 			const fixture = renderContrastLook(
 				look,
@@ -960,7 +969,8 @@ describe('style additions in the published cascade', () => {
 		}
 	})
 
-	it('N4 paints current navigation, pages, and list items like active while false and empty stay at rest', () => {
+	// N4
+	it('paints current navigation, pages, and list items like active while false and empty stay at rest', () => {
 		for (const [parent, child, tag] of [
 			['nav nav-pills', 'nav-link', 'a'],
 			['nav nav-tabs', 'nav-link', 'a'],
@@ -986,7 +996,8 @@ describe('style additions in the published cascade', () => {
 		}
 	})
 
-	it('S5 derives completed steps from the current step and keeps authored state text', async () => {
+	// S5
+	it('derives completed steps from the current step and keeps authored state text', async () => {
 		const fixture = render(
 			'<ol class="list-group list-group-numbered list-group-horizontal-sm steps"><li class="list-group-item">Booked<span class="visually-hidden"> Completed</span></li><li class="list-group-item" aria-current="step">Loading</li><li class="list-group-item">Delivered</li></ol>',
 		)
@@ -1027,7 +1038,8 @@ describe('style additions in the published cascade', () => {
 		expect(readStyle(doneItem, 'font-weight')).toBe(readStyle(currentItem, 'font-weight'))
 	})
 
-	it('S2 gives each status a distinct glyph, theme token, 1em box, and accessible name', async () => {
+	// S2
+	it('gives each status a distinct glyph, theme token, 1em box, and accessible name', async () => {
 		for (const look of CONTRAST_LOOKS) {
 			const fixture = renderContrastLook(
 				look,
@@ -1068,7 +1080,8 @@ describe('style additions in the published cascade', () => {
 		}
 	})
 
-	it('S4 composes timeline markers with active, disabled, and flush list groups', () => {
+	// S4
+	it('composes timeline markers with active, disabled, and flush list groups', () => {
 		const fixture = render(
 			'<ol class="list-group list-group-flush timeline"><li class="list-group-item">Booked</li><li class="list-group-item active">Loading</li><li class="list-group-item disabled">Delivered</li></ol>',
 		)
@@ -1094,7 +1107,8 @@ describe('style additions in the published cascade', () => {
 		expect(matchesColor(connector.borderInlineStartColor, border)).toBe(true)
 	})
 
-	it('S12 styles opt-in keycaps and nested combinations without changing plain kbd', () => {
+	// S12
+	it('styles opt-in keycaps and nested combinations without changing plain kbd', () => {
 		const fixture = render(
 			'<kbd>Plain</kbd><kbd class="keycap"><kbd>Ctrl</kbd> + <kbd>K</kbd></kbd>',
 		)
@@ -1126,7 +1140,8 @@ describe('style additions in the published cascade', () => {
 			expect(readStyle(key, 'background-color')).toBe('rgba(0, 0, 0, 0)')
 	})
 
-	it('S8 stops glow and wave motion and removes the wave mask only for reduced motion', async () => {
+	// S8
+	it('stops glow and wave motion and removes the wave mask only for reduced motion', async () => {
 		teardown.add(() => releaseMedia())
 		const fixture = render(
 			'<span class="placeholder-glow"><span class="placeholder col-6"></span></span><span class="placeholder-wave"><span class="placeholder col-6"></span></span>',
@@ -1143,7 +1158,8 @@ describe('style additions in the published cascade', () => {
 		expect(readStyle(wave, 'mask-image')).toBe('none')
 	})
 
-	it('I9 paints aria-disabled and busy buttons from disabled variables while retaining pointer, width, and focus', async () => {
+	// I9
+	it('paints aria-disabled and busy buttons from disabled variables while retaining pointer, width, and focus', async () => {
 		await stageMedia({ motion: false })
 		teardown.add(() => releaseMedia())
 		const fixture = render('<button class="btn btn-primary">Save route</button>')
@@ -1174,17 +1190,18 @@ describe('style additions in the published cascade', () => {
 		] as const
 		for (const [, variable, value] of planted) button.style.setProperty(variable, value)
 		for (const attribute of [undefined, 'aria-disabled', 'aria-busy']) {
-			if (attribute !== undefined) button.setAttribute(attribute, 'true')
+			button.ariaDisabled = attribute === 'aria-disabled' ? 'true' : null
+			button.ariaBusy = attribute === 'aria-busy' ? 'true' : null
 			// Control: the resting button paints none of the disabled values.
 			expect(
 				planted.map(([property, , value]) => matchesColor(readStyle(button, property), value)),
 				`${attribute ?? 'rest'} paint`,
 			).toStrictEqual(planted.map(() => attribute !== undefined))
-			if (attribute !== undefined) button.removeAttribute(attribute)
 		}
 	})
 
-	it('U10 draws a busy button with the disabled paint, its label, and a small spinner that grows it and slows under reduced motion', async () => {
+	// U10
+	it('draws a busy button with the disabled paint, its label, and a small spinner that grows it and slows under reduced motion', async () => {
 		const fixture = render(
 			'<button type="button" class="btn btn-primary" aria-busy="true"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Save route</button><button type="button" class="btn btn-primary" aria-disabled="true">Save route</button><button type="button" class="btn btn-primary">Save route</button>',
 		)
@@ -1215,7 +1232,8 @@ describe('style additions in the published cascade', () => {
 		expect(readStyle(requireValue(grow.firstElementChild), 'animation-name')).toBe('spinner-grow')
 	})
 
-	it('S6 animates intrinsic disclosure height and S2 preserves shapes in forced colors', async () => {
+	// S6, S2
+	it('animates intrinsic disclosure height and preserves shapes in forced colors', async () => {
 		teardown.add(() => releaseMedia())
 		await stageMedia({ motion: true })
 		const fixture = render(
@@ -1248,7 +1266,8 @@ describe('style additions in the published cascade', () => {
 		expect(readStyle(requireValue(fixture.querySelector('meter')), 'appearance')).toBe('auto')
 	})
 
-	it('S15 retains validation paint over the changed mark and N4 leaves disabled current controls at rest', async () => {
+	// S15, N4
+	it('retains validation paint over the changed mark and leaves disabled current controls at rest', async () => {
 		await stageMedia({ motion: false })
 		teardown.add(() => releaseMedia())
 		for (const look of CONTRAST_LOOKS) {

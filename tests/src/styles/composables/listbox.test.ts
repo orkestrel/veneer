@@ -19,9 +19,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('listbox composables', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the listbox composable partial in one composables block, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer composables', '@layer bootstrap')
 		expect(control).not.toBe(partial)

@@ -9,9 +9,9 @@ import { renderListboxOptions, LISTBOX_PORTS } from '../../../setupBrowser.js'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('listbox surfaces', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the listbox surface partial in one surfaces block, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer surfaces', '@layer bootstrap')
 		expect(control).not.toBe(partial)

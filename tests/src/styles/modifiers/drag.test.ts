@@ -27,9 +27,9 @@ import {
 } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('sortable modifiers', () => {
+	afterEach(() => teardown.destroy())
+
 	it('recolors the line, the over tint, and the empty outline for every theme color on every list-group variant', async () => {
 		const sheets = [bootstrap, styles].map((text) => adoptSheet(text))
 		for (const adopted of sheets) teardown.add(() => adopted.release())

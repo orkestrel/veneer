@@ -9,8 +9,6 @@ import { page } from 'vitest/browser'
 import { flattenRules, readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const TITLED = CLASS_NAMES.veneer.components.offcanvas.titled
 // A responsive panel with a titled header and a body of navigation links, as a sidebar reader draws it.
 const PANEL =
@@ -27,6 +25,8 @@ const PROPERTIES = Object.freeze([
 ])
 
 describe('titled offcanvas components', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the titled partial in one components block with its header rules at every responsive breakpoint, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer components', '@layer bootstrap')
 		expect(control).not.toBe(partial)

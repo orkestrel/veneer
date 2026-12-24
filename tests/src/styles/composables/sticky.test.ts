@@ -7,8 +7,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { flattenRules, readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 // A fixed part over the page, a target far below it, and a sticky part beside a long column whose
 // first link sits where the stuck part pins it.
 const FIXTURE =
@@ -19,6 +17,8 @@ const FIXTURE =
 	'</div>'
 
 describe('sticky composables', () => {
+	afterEach(() => teardown.destroy())
+
 	it('places only the root sticky size and the scroll padding it sets in composables, beside a planted bootstrap control', () => {
 		const control = composable.replace('@layer composables', '@layer bootstrap')
 		expect(control).not.toBe(composable)

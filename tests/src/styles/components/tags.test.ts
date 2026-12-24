@@ -5,9 +5,9 @@ import { adoptSheet, readStyle, render, waitForFrame } from '@orkestrel/test/bro
 import { afterEach, describe, expect, it } from 'vitest'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('input tags paint', () => {
+	afterEach(() => teardown.destroy())
+
 	it('paints the form-control wrapper from the focus token when its input or a chip holds focus', async () => {
 		for (const text of [bootstrap, styles]) {
 			const sheet = adoptSheet(text)

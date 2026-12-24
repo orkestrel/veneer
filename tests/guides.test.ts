@@ -393,7 +393,7 @@ await new GuideCommand({
 	})
 
 	describe('guide claims', () => {
-		it('veneer guide copier result row names every error the copier reports', () => {
+		it('names every error the copier reports in the veneer guide copier result row', () => {
 			const guide = requireValue(files['guides/veneer.md'])
 			const source = requireValue(files['src/browser/VeneerCopier.ts'])
 			const row = requireValue(/^\| `result\.vn\.copier` .*$/mu.exec(guide)?.[0])

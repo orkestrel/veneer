@@ -8,9 +8,9 @@ import { CONTRAST_LOOKS, renderResizerLook } from '../../../setupBrowser.js'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('resizer surfaces', () => {
+	afterEach(() => teardown.destroy())
+
 	it('places separator geometry in surfaces and scopes every selector to the resizable table', () => {
 		const adopted = adoptSheet(partial)
 		teardown.add(() => adopted.release())

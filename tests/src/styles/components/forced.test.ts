@@ -18,8 +18,6 @@ import { userEvent } from 'vitest/browser'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 // Bootstrap stays adopted in both arrangements, so the added one reads only what `./styles` layers
 // over it.
 const ARRANGEMENTS: ReadonlyArray<readonly [string, readonly string[]]> = [
@@ -71,6 +69,8 @@ const CONTROLS: ReadonlyArray<readonly [string, string]> = [
 ]
 
 describe('forced components', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the forced component partial in one components block, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer components', '@layer bootstrap')
 		expect(control).not.toBe(partial)

@@ -9,8 +9,6 @@ import { page } from 'vitest/browser'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const BREAKPOINTS = [
 	['sm', 576],
 	['md', 768],
@@ -29,6 +27,8 @@ const SIDES = [
 const NONE = ['0px', 'none']
 
 describe('border utilities', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the border utility partial in one utilities block, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer utilities', '@layer bootstrap')
 		expect(control).not.toBe(partial)

@@ -21,9 +21,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { readAtPlacement, readControlStyles, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('intake composables', () => {
+	afterEach(() => teardown.destroy())
+
 	it('places only attribute-scoped interaction chrome in composables', () => {
 		const adopted = adoptSheet(partial)
 		teardown.add(() => adopted.release())

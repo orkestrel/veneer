@@ -7,12 +7,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const BREAKPOINTS = { sm: 576, md: 768, lg: 992, xl: 1200, xxl: 1400 }
 const VALUES = ['auto', 'hidden', 'scroll', 'visible']
 
 describe('overflow utilities', () => {
+	afterEach(() => teardown.destroy())
+
 	it('emits each breakpoint form of overflow, overflow-x, and overflow-y with every value, none of them in the Bootstrap sheet', () => {
 		const classes = Object.values(CLASS_NAMES.veneer.utilities.overflow).flatMap((group) => [
 			group.auto,

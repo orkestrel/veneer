@@ -32,13 +32,13 @@ import {
 } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const ACTIVE = CLASS_NAMES.bootstrap.composables.active
 const NUMBERED = CLASS_NAMES.bootstrap.components.list.group.numbered
 const HINT = ATTRIBUTE_NAMES.veneer.drag.hint
 
 describe('sortable composables', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the drag composable partial in one composables block, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer composables', '@layer bootstrap')
 		expect(control).not.toBe(partial)

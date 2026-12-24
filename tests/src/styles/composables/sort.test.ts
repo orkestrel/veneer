@@ -22,9 +22,9 @@ import {
 } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('sort composables', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the sort composable partial in one composables block, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer composables', '@layer bootstrap')
 		expect(control).not.toBe(partial)
@@ -65,8 +65,7 @@ describe('sort composables', () => {
 				const header = requireValue(fixture.querySelector('th'))
 				const button = requireValue(header.querySelector('button'))
 				for (const value of [undefined, ...SORT_VALUES]) {
-					if (value === undefined) header.removeAttribute('aria-sort')
-					else header.setAttribute('aria-sort', value)
+					header.ariaSort = value ?? null
 					const { content, ...mark } = readSortMark(button)
 					readings.push([
 						`${theme} ${value ?? 'absent'}`,
@@ -109,8 +108,7 @@ describe('sort composables', () => {
 		const button = requireValue(header.querySelector('button'))
 		const named: boolean[] = []
 		for (const value of [undefined, ...SORT_VALUES]) {
-			if (value === undefined) header.removeAttribute('aria-sort')
-			else header.setAttribute('aria-sort', value)
+			header.ariaSort = value ?? null
 			named.push(
 				page.getByRole('button', { name: 'Parcels', exact: true }).elements().includes(button),
 			)

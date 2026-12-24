@@ -9,8 +9,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { THEME_KEYS, flattenRules } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 // Each button state Bootstrap 5.3.8 moves toward black or white, under its `_variables.scss` amount
 // name, beside the property its `.btn-KEY` declares.
 const BUTTON = Object.freeze([
@@ -44,6 +42,8 @@ const SURFACES = ['bg-body', 'bg-body-tertiary', 'bg-body-secondary']
 const NAVBAR_LOOKS = `<div data-vn-theme="one-half" data-bs-theme="light" data-look="light">${SURFACES}<div data-bs-theme="dark" data-look="dark island">${SURFACES}</div></div><div data-vn-theme="one-half" data-bs-theme="dark" data-look="dark">${SURFACES}<div data-bs-theme="light" data-look="light island">${SURFACES}</div></div>`
 
 describe('One Half pack', () => {
+	afterEach(() => teardown.destroy())
+
 	it("derives every button and table hover, active, and stripe value in light and dark by Bootstrap's own amounts over the pack's own fills, beside a planted value (I-3)", () => {
 		// Bootstrap's amounts, read from its own Sass variables as percents.
 		const shades = BUTTON.map(([state]) =>

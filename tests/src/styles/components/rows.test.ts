@@ -8,8 +8,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const ROWS = CLASS_NAMES.veneer.components.list.group.rows
 const FLUSH = CLASS_NAMES.bootstrap.components.list.group.flush
 const ACTIVE = CLASS_NAMES.bootstrap.composables.active
@@ -32,6 +30,8 @@ const PROPERTIES = Object.freeze([
 ])
 
 describe('list group rows components', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the rows partial in one components block keyed on the opt-in class, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer components', '@layer bootstrap')
 		expect(control).not.toBe(partial)

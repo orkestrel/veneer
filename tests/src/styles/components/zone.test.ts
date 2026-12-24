@@ -21,8 +21,6 @@ import { CONTRAST_LOOKS } from '../../../setupBrowser.js'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const ZONE = CLASS_NAMES.veneer.components.drop.zone
 // The host sits on the page, inside a card body, and across a card whose cap paints its own fill.
 const SURFACES =
@@ -31,6 +29,8 @@ const SURFACES =
 	'<div class="card %host%" data-surface="cap" data-state="cap"><div class="card-header">Files</div><div class="card-body">Drop</div></div>'
 
 describe('zone components', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the zone component partial in one components block, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer components', '@layer bootstrap')
 		expect(control).not.toBe(partial)

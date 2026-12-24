@@ -16,12 +16,12 @@ import { CONTRAST_LOOKS, renderContrastLook } from '../../../setupBrowser.js'
 import { readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const TOASTS =
 	'<div data-vn-toaster><div class="toast show" data-vn-severity="alert"><div class="toast-body">Dock 4 closes in ten minutes.</div></div><div class="toast show" data-vn-severity="status"><div class="toast-body">Receipt saved.</div></div></div>'
 
 describe('toaster composables', () => {
+	afterEach(() => teardown.destroy())
+
 	beforeEach(() => {
 		for (const text of [bootstrap, styles, themes]) {
 			const adopted = adoptSheet(text)

@@ -21,8 +21,6 @@ import { countDarkPixels, readPickerOutline } from '../../setupBrowser.js'
 import { THEME_KEYS, readAtPlacement, readPlacement } from '../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const MODES: readonly string[] = ['light', 'dark']
 // Each look names the sheets it adopts, the pack scope it renders under, and the ring width in pixels
 // its pack declares: Bootstrap alone has no ring, the Default pack keeps Bootstrap's 0.25rem, and One
@@ -137,6 +135,8 @@ const PLACES: ReadonlyArray<readonly [string, string, 'none' | 'solid' | 'shadow
 ]
 
 describe('reset layer', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the reset partial in one reset block of zero-specificity outline rules, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer reset', '@layer bootstrap')
 		expect(control).not.toBe(partial)
@@ -211,11 +211,6 @@ describe('reset layer', () => {
 					const active = requireValue(document.activeElement)
 					expect(active.getAttribute('data-floor'), `${look} ${mode}`).toBe(name)
 					const style = readStyle(active, 'outline-style')
-					if (look === 'alone') {
-						readings.push(`${look} ${mode} ${name}: ${style}`)
-						expected.push(`${look} ${mode} ${name}: auto`)
-						continue
-					}
 					// The token's own rem against the root font size is a second mechanism to the resolved outline.
 					const ring = Number.parseFloat(readToken(active, '--bs-focus-ring-width')) * rootSize
 					const colored = matchesColor(
@@ -223,9 +218,11 @@ describe('reset layer', () => {
 						readToken(active, '--bs-focus-ring-color'),
 					)
 					readings.push(
-						`${look} ${mode} ${name}: ${style} ${readPixels(active, 'outline-width')}px of ${ring}px ${colored}`,
+						`${look} ${mode} ${name}: ${look === 'alone' ? style : `${style} ${readPixels(active, 'outline-width')}px of ${ring}px ${colored}`}`,
 					)
-					expected.push(`${look} ${mode} ${name}: solid ${width}px of ${width}px true`)
+					expected.push(
+						`${look} ${mode} ${name}: ${look === 'alone' ? 'auto' : `solid ${width}px of ${width}px true`}`,
+					)
 				}
 			}
 			fixture.remove()
@@ -381,18 +378,11 @@ describe('reset layer', () => {
 					expect(document.activeElement, `${look} ${mode} ${type}`).toBe(field)
 					const channels = requireValue(parseColor(reached.color)).slice(0, 3)
 					const name = `${look} ${mode} ${type}`
-					if (look === 'alone') {
-						// The browser's own outline is near black under a light color scheme, and a light ink under a dark one.
-						readings.push(
-							`${name}: ${reached.style !== 'none'} ${channels.every((channel) => channel < 64)}`,
-						)
-						expected.push(`${name}: true ${mode === 'light'}`)
-						continue
-					}
+					// The browser's own outline is near black under a light color scheme, and a light ink under a dark one.
 					readings.push(
-						`${name}: ${reached.style} ${matchesColor(reached.color, readToken(field, '--bs-focus-ring-color'))}`,
+						`${name}: ${look === 'alone' ? `${reached.style !== 'none'} ${channels.every((channel) => channel < 64)}` : `${reached.style} ${matchesColor(reached.color, readToken(field, '--bs-focus-ring-color'))}`}`,
 					)
-					expected.push(`${name}: solid true`)
+					expected.push(`${name}: ${look === 'alone' ? `true ${mode === 'light'}` : 'solid true'}`)
 				}
 			}
 		}
@@ -425,16 +415,11 @@ describe('reset layer', () => {
 				const option = requireValue(held[0])
 				const channels = requireValue(parseColor(readStyle(option, 'outline-color'))).slice(0, 3)
 				const name = `${look} ${mode}`
-				if (look === 'alone') {
-					// The browser's own outline is near black under a light color scheme, and a light ink under a dark one.
-					readings.push(`${name}: ${channels.every((channel) => channel < 64)}`)
-					expected.push(`${name}: ${mode === 'light'}`)
-				} else {
-					readings.push(
-						`${name}: ${matchesColor(readStyle(option, 'outline-color'), readToken(option, '--bs-focus-ring-color'))}`,
-					)
-					expected.push(`${name}: true`)
-				}
+				// The browser's own outline is near black under a light color scheme, and a light ink under a dark one.
+				readings.push(
+					`${name}: ${look === 'alone' ? channels.every((channel) => channel < 64) : matchesColor(readStyle(option, 'outline-color'), readToken(option, '--bs-focus-ring-color'))}`,
+				)
+				expected.push(`${name}: ${look !== 'alone' || mode === 'light'}`)
 				fixture.remove()
 			}
 		}

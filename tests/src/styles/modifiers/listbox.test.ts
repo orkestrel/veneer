@@ -10,9 +10,9 @@ import { LISTBOX_PORTS, renderListboxOptions } from '../../../setupBrowser.js'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('listbox modifiers', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the listbox modifier partial in one modifiers block that sets only the height token, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer modifiers', '@layer bootstrap')
 		expect(control).not.toBe(partial)

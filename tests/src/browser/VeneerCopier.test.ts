@@ -504,7 +504,8 @@ describe('Copier', () => {
 		const host = requireValue(root.querySelector('pre'))
 		const labeled = requireValue(root.querySelector<HTMLButtonElement>('#failure-name-copy'))
 		const linked = requireValue(root.querySelector<HTMLButtonElement>('#failure-name-linked'))
-		const copier = createVeneerCopier(host, { duration: 150 })
+		// The window outlasts two accessibility reads and ends inside the wait's default budget.
+		const copier = createVeneerCopier(host, { duration: 800 })
 		const listeners = new AbortController()
 		document.addEventListener('copy', (event) => event.preventDefault(), {
 			signal: listeners.signal,
@@ -571,7 +572,8 @@ describe('Copier', () => {
 		const host = requireValue(root.querySelector('pre'))
 		const labeled = requireValue(root.querySelector<HTMLButtonElement>('#name-copy'))
 		const linked = requireValue(root.querySelector<HTMLButtonElement>('#name-linked'))
-		const copier = createVeneerCopier(host, { duration: 150 })
+		// The window outlasts two accessibility reads and ends inside the wait's default budget.
+		const copier = createVeneerCopier(host, { duration: 800 })
 		try {
 			await userEvent.click(host)
 			expect((await readAccessibilityNode(labeled)).name).toBe('Copy tracking number')

@@ -7,8 +7,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { flattenRules, readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 // Every Bootstrap display utility declares its value `!important` outside every layer, after
 // reboot's own `[hidden]` rule at equal specificity. Each class here applies at every width.
 const DISPLAYS = [
@@ -22,6 +20,8 @@ const DISPLAYS = [
 ]
 
 describe('display utilities', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the display utility partial in one utilities block, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer utilities', '@layer bootstrap')
 		expect(control).not.toBe(partial)

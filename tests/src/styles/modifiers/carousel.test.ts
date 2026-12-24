@@ -30,8 +30,6 @@ import {
 } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const EMPHASIS = CLASS_NAMES.veneer.modifiers.carousel.body.emphasis
 // A body-emphasis carousel on a transparent slide, so each part reads against the surface the
 // fixture renders it on: an active and an inactive indicator, both controls, and a caption.
@@ -41,6 +39,8 @@ const INACTIVE = '.carousel-indicators [data-bs-target]:not(.active)'
 const ICONS = ['.carousel-control-prev-icon', '.carousel-control-next-icon']
 
 describe('carousel modifiers', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the carousel modifier partial in one modifiers block, with the forced-colors fill as its one condition, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer modifiers', '@layer bootstrap')
 		expect(control).not.toBe(partial)

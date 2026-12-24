@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { compileString, NodePackageImporter } from 'sass'
 import { isRecord, isString } from '@orkestrel/contract'
+import { requireValue } from '@orkestrel/test'
 import { removeTree } from '@orkestrel/test/server'
 import { DISTRIBUTION_COMPILER } from './setupDistribution.js'
 import {
@@ -923,13 +924,7 @@ function buildProvenance(): Provenance {
 }
 
 const SCRATCH = mkdtempSync(join(tmpdir(), 'distribution-'))
-const CACHE = join(SCRATCH, 'cache')
-mkdirSync(CACHE, { recursive: true })
-// The scratch tree holds the npm cache, the packed archive, and the installed
-// consumer, so its removal is registered before the first thing that can throw.
-afterAll(() => {
-	removeTree(SCRATCH)
-})
+const CACHE = requireValue(mkdirSync(join(SCRATCH, 'cache'), { recursive: true }))
 const PING_RESULT = runNpm(PING, ROOT)
 const PING_REASON = describePingReason(PING_RESULT)
 
@@ -963,243 +958,6 @@ function openConsumer<T>(install: () => T): T | undefined {
 	}
 }
 
-const STAGE = openConsumer(buildStage)
-const PROVENANCE = openConsumer(buildProvenance)
-
-describe('packed Bootstrap Sass', () => {
-	it('builds the bare drop-in export through Vite from a packed consumer [requires the registry]', async (context) => {
-		const stage = requireConsumer(STAGE, context)
-		const entry = join(stage.consumer, 'dropin.scss')
-		writeFileSync(entry, "@use '@orkestrel/veneer/bootstrap/scss' with ($layered: false);")
-		const result = await build({
-			configFile: false,
-			root: stage.consumer,
-			logLevel: 'silent',
-			build: { write: false, minify: false, cssMinify: false, rollupOptions: { input: entry } },
-		})
-		if (Array.isArray(result) || !('output' in result)) throw new Error('Expected one Vite build')
-		const asset = result.output.find(
-			(output) => output.type === 'asset' && output.fileName.endsWith('.css'),
-		)
-		if (asset === undefined || asset.type !== 'asset' || typeof asset.source !== 'string')
-			throw new Error('Expected CSS output')
-		const bundled = readFileSync(
-			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
-			'utf8',
-		)
-		expect(asset.source).not.toContain('@layer')
-		expect(roundTrip(asset.source)).toBe(roundTrip(bundled))
-	})
-	it('compiles the drop-in export through a package importer [requires the registry]', (context) => {
-		const stage = requireConsumer(STAGE, context)
-		const specifier = `${readManifestName(join(stage.installed, 'package.json'))}/bootstrap/scss`
-		const compiled = compileString(`@use 'pkg:${specifier}' with ($layered: false);`, {
-			importers: [new NodePackageImporter(stage.consumer)],
-		}).css
-		expect(compiled).not.toContain('@layer')
-		const bundled = readFileSync(
-			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
-			'utf8',
-		)
-		expect(roundTrip(compiled)).toBe(roundTrip(bundled))
-		expect(() =>
-			compileString(`@use '${specifier}' with ($layered: false);`, {
-				loadPaths: [join(stage.consumer, 'node_modules')],
-			}),
-		).toThrow("Can't find stylesheet")
-	})
-})
-
-describe('packed styles Sass', () => {
-	it.for(sassModules)(
-		'reaches the packed Sass module $route',
-		({ route, target, emits }, context) => {
-			const stage = requireConsumer(STAGE, context)
-			const compiled = compileString(`@use 'pkg:@orkestrel/veneer/${route}';`, {
-				importers: [new NodePackageImporter(stage.consumer)],
-			})
-			expect(compiled.loadedUrls.map((url) => realpathSync.native(fileURLToPath(url)))).toContain(
-				realpathSync.native(join(stage.installed, target)),
-			)
-			expect(compiled.css.length > 0).toBe(emits)
-			expect(() =>
-				compileString(`@use 'pkg:@orkestrel/veneer/${route}/absent';`, {
-					importers: [new NodePackageImporter(stage.consumer)],
-				}),
-			).toThrow("Can't find stylesheet")
-		},
-	)
-
-	it('builds the documented bare Sass module through Vite', async (context) => {
-		const stage = requireConsumer(STAGE, context)
-		const entry = join(stage.consumer, 'meter.scss')
-		writeFileSync(
-			entry,
-			"@use '@orkestrel/veneer/styles/scss/mixins' as veneer;\n.custom-meter { background: veneer.meter-fill(success, true); }",
-		)
-		const result = await build({
-			configFile: false,
-			root: stage.consumer,
-			logLevel: 'silent',
-			build: { write: false, minify: false, cssMinify: false, rollupOptions: { input: entry } },
-		})
-		if (Array.isArray(result) || !('output' in result)) throw new Error('Expected one Vite build')
-		const asset = result.output.find(
-			(output) => output.type === 'asset' && output.fileName.endsWith('.css'),
-		)
-		if (asset === undefined || asset.type !== 'asset' || typeof asset.source !== 'string')
-			throw new Error('Expected CSS output')
-		expect(roundTrip(asset.source)).toBe(
-			roundTrip('.custom-meter { background: var(--bs-success); }'),
-		)
-	})
-
-	// Sass's Windows package importer folds path casing while relative imports retain it.
-	// The guide scopes this canonical-URL limitation to Windows; other hosts cannot prove it.
-	it.runIf(process.platform === 'win32')(
-		'retains the documented Windows packed mixins limitation',
-		(context) => {
-			const stage = requireConsumer(STAGE, context)
-			const compiled = compileString(
-				"@use 'pkg:@orkestrel/veneer/bootstrap/scss/mixins' with ($layered: false);\n@use 'pkg:@orkestrel/veneer/bootstrap/scss/utilities';",
-				{
-					importers: [new NodePackageImporter(stage.consumer)],
-				},
-			)
-			expect(compiled.css.includes('@layer bootstrap')).toBe(true)
-			expect(
-				compiled.loadedUrls.filter((url) => url.pathname.endsWith('/bootstrap/_mixins.scss')),
-			).toHaveLength(2)
-		},
-	)
-
-	// The same Windows importer casing split loads drag through two canonical URLs.
-	it.runIf(process.platform === 'win32')(
-		'retains the documented Windows packed drag limitation',
-		(context) => {
-			const stage = requireConsumer(STAGE, context)
-			const compiled = compileString(
-				"@use 'pkg:@orkestrel/veneer/styles/scss/composables/drag';\n@use 'pkg:@orkestrel/veneer/styles/scss';",
-				{
-					importers: [new NodePackageImporter(stage.consumer)],
-				},
-			)
-			const rules = Array.from(compiled.css.matchAll(/\[data-vn-drag\]\s*\{/gu))
-			expect(rules).toHaveLength(2)
-			expect(
-				compiled.loadedUrls.filter((url) => url.pathname.endsWith('/composables/_drag.scss')),
-			).toHaveLength(2)
-		},
-	)
-
-	it('compiles the styles Sass export through a package importer [requires the registry]', async (context) => {
-		const stage = requireConsumer(STAGE, context)
-		const { default: maps } = await import('./fixtures/bootstrap/maps.json')
-		const compiled = compileString("@use 'pkg:@orkestrel/veneer/styles/scss';", {
-			importers: [new NodePackageImporter(stage.consumer)],
-		}).css
-		const rules = [...compiled.matchAll(/([^{}]+)\{\s*--vn-drag-color:\s*([^;]+);/gu)].map(
-			(match) => ({
-				selectors: (match[1] ?? '')
-					.trim()
-					.split(',')
-					.map((selector) => selector.trim().replace(/\s+/gu, ' ')),
-				value: match[2],
-			}),
-		)
-		expect(Array.from(compiled.matchAll(/\[data-vn-drag\]\s*\{/gu))).toHaveLength(1)
-		expect(rules).toEqual(
-			maps['theme-colors'].keys.map((key, index) => ({
-				selectors: [
-					'[data-vn-drag].drag-' + key,
-					'[data-vn-drag].drag-' + key + ' > [data-bs-theme]',
-				],
-				value: maps['theme-colors-text'].values[index],
-			})),
-		)
-		expect(compiled).toContain('--vn-btn-primary-hover-bg: #0b5ed7;')
-	})
-	it('compiles the themes Sass export through a package importer with no color rule [requires the registry]', (context) => {
-		const stage = requireConsumer(STAGE, context)
-		const compiled = compileString("@use 'pkg:@orkestrel/veneer/styles/themes/scss';", {
-			importers: [new NodePackageImporter(stage.consumer)],
-		}).css
-		expect(compiled).toContain("@scope ([data-vn-theme='default']) to ([data-vn-theme])")
-		expect(compiled).toContain("@scope ([data-vn-theme='one-half']) to ([data-vn-theme])")
-		expect(compiled).not.toContain('one-half-light')
-		expect(compiled).not.toContain(':root')
-		expect(compiled).not.toContain('--vn-drag-color')
-	})
-})
-
-describe('distribution classifiers', () => {
-	it('classifies synthetic export mappings without a registry stage', () => {
-		const root = join(SCRATCH, 'classifiers')
-		writeFile(
-			join(root, 'package.json'),
-			JSON.stringify({
-				type: 'commonjs',
-				exports: {
-					condition: { browser: './b.js', default: './n.js' },
-					convention: { default: './dist/src/browser/index.js' },
-					universal: { default: './shared.js' },
-					'import-shared': {
-						browser: './shared.mjs',
-						import: './shared.mjs',
-						default: './node.js',
-					},
-					'require-shared': {
-						browser: './shared.cjs',
-						require: './shared.cjs',
-						default: './node.js',
-					},
-					node: { node: './node.js', default: './node.js' },
-					silent: { 'module-sync': './x.cjs', import: './x.mjs' },
-					module: { require: './x.mjs' },
-					'nested-module': { require: './module/x.js' },
-					'nested-commonjs': { require: './commonjs/x.js' },
-					esm: { import: './x.mjs' },
-				},
-			}),
-		)
-		writeFile(join(root, 'module/package.json'), '{ "type": "module" }\n')
-		writeFile(join(root, 'commonjs/package.json'), '{ "type": "commonjs" }\n')
-		const manifest = readJson(join(root, 'package.json'))
-		if (!isRecord(manifest) || !isRecord(manifest.exports)) {
-			throw new Error('The classifier fixture declares no exports map')
-		}
-		const mappings = manifest.exports
-		expect({
-			condition: resolvesBrowser(mappings.condition),
-			convention: resolvesBrowser(mappings.convention),
-			universal: resolvesBrowser(mappings.universal),
-			import: resolvesBrowser(mappings['import-shared']),
-			require: resolvesBrowser(mappings['require-shared']),
-			node: resolvesBrowser(mappings.node),
-		}).toStrictEqual({
-			condition: true,
-			convention: true,
-			universal: false,
-			import: false,
-			require: false,
-			node: false,
-		})
-		expect({
-			silent: resolvesCommonJS(mappings.silent, root),
-			module: resolvesCommonJS(mappings.module, root),
-			nestedModule: resolvesCommonJS(mappings['nested-module'], root),
-			nestedCommonJS: resolvesCommonJS(mappings['nested-commonjs'], root),
-			esm: resolvesCommonJS(mappings.esm, root),
-		}).toStrictEqual({
-			silent: true,
-			module: false,
-			nestedModule: false,
-			nestedCommonJS: true,
-			esm: false,
-		})
-	})
-})
-
 // An installed consumer, or a skip naming what the run could not reach. `it.skipIf`
 // carries no reason, so the gate sits here where the test context can state one.
 function requireConsumer<T>(consumer: T | undefined, context: TestContext): T {
@@ -1209,343 +967,593 @@ function requireConsumer<T>(consumer: T | undefined, context: TestContext): T {
 	return consumer
 }
 
-describe('source browser consumer', () => {
-	it('keeps the explicit Bootstrap collection and drops it from a bare scope', async () => {
-		const factories = JSON.stringify(join(ROOT, 'src/browser/index.ts').replaceAll('\\', '/'))
-		const bundles: string[] = []
-		for (const factory of ['createBootstrapPlugins', 'createBootstrapModal', 'createVeneer']) {
-			const entry = join(SCRATCH, `${factory}.js`)
-			writeFileSync(entry, `import { ${factory} } from ${factories}\nconsole.log(${factory})\n`)
+describe('distribution', () => {
+	// The scratch tree holds the npm cache, the packed archive, and the installed
+	// consumer, so its removal is registered before the first install can throw.
+	afterAll(() => {
+		removeTree(SCRATCH)
+	})
+	const STAGE = openConsumer(buildStage)
+	const PROVENANCE = openConsumer(buildProvenance)
+
+	describe('packed Bootstrap Sass', () => {
+		it('builds the bare drop-in export through Vite from a packed consumer [requires the registry]', async (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const entry = join(stage.consumer, 'dropin.scss')
+			writeFileSync(entry, "@use '@orkestrel/veneer/bootstrap/scss' with ($layered: false);")
 			const result = await build({
 				configFile: false,
-				root: ROOT,
+				root: stage.consumer,
 				logLevel: 'silent',
-				resolve: { alias: { '@src/core': join(ROOT, 'src/core/index.ts') } },
-				build: { write: false, minify: false, rollupOptions: { input: entry } },
+				build: { write: false, minify: false, cssMinify: false, rollupOptions: { input: entry } },
 			})
 			if (Array.isArray(result) || !('output' in result)) throw new Error('Expected one Vite build')
-			bundles.push(
-				result.output
-					.filter((output) => output.type === 'chunk')
-					.map((output) => output.code)
-					.join('\n'),
+			const asset = result.output.find(
+				(output) => output.type === 'asset' && output.fileName.endsWith('.css'),
 			)
-		}
-		const [collection, modal, veneer] = bundles
-		if (collection === undefined || modal === undefined || veneer === undefined)
-			throw new Error('Expected all consumer bundles')
-		for (const name of [
-			'Alert',
-			'Button',
-			'Carousel',
-			'Collapse',
-			'Dropdown',
-			'Modal',
-			'Offcanvas',
-			'Popover',
-			'Scrollspy',
-			'Tab',
-			'Toast',
-			'Tooltip',
-		])
-			expect.soft(collection).toContain(`function createBootstrap${name}Plugin(`)
-		expect.soft(collection).toContain('function createBootstrapPlugins(')
-		expect(veneer).toContain('function createVeneer(')
-		expect(veneer).not.toContain('function createBootstrapPlugins(')
-		expect.soft(modal).toContain('function createBootstrapModalPlugin(')
-		for (const name of [
-			'BootstrapAlert',
-			'BootstrapButton',
-			'BootstrapCarousel',
-			'BootstrapCollapse',
-			'BootstrapDropdown',
-			'BootstrapOffcanvas',
-			'BootstrapTip',
-			'BootstrapScrollspy',
-			'BootstrapTab',
-			'BootstrapToast',
-		]) {
-			const declaration = new RegExp(
-				'\\b(?:class\\s+' + name + '\\b|' + name + '\\s*=\\s*class\\b)',
-				'u',
+			if (asset === undefined || asset.type !== 'asset' || typeof asset.source !== 'string')
+				throw new Error('Expected CSS output')
+			const bundled = readFileSync(
+				createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
+				'utf8',
 			)
-			expect.soft(collection, name + ' control').toMatch(declaration)
-			expect.soft(modal, name + ' excluded').not.toMatch(declaration)
-			expect.soft(veneer, name + ' excluded from bare scope').not.toMatch(declaration)
-		}
-		expect
-			.soft(
-				modal.includes('function createBootstrapTooltipPlugin('),
-				'createModal keeps the tooltip plugin',
-			)
-			.toBe(false)
-		expect
-			.soft(modal.includes('function createBootstrapPlugins('), 'createModal keeps the collection')
-			.toBe(false)
-	})
-})
-
-describe('installed package consumer', () => {
-	it('reads every collaborator getter through the packed interfaces', (context) => {
-		const stage = requireConsumer(STAGE, context)
-		const names = Array.from(
-			new Set(
-				browserConsumer.getters.flatMap(([owner, , type]) => [
-					owner,
-					...Array.from((type ?? '').matchAll(/\b\w+Interface\b/gu), (match) => match[0]),
-				]),
-			),
-		).join(', ')
-		const source = [
-			`import type { ${names} } from '@orkestrel/veneer/browser'`,
-			...browserConsumer.getters.map(
-				([owner, property, type], index) =>
-					`declare const owner${index}: ${owner}\nconst value${index}: ${type} = owner${index}.${property}`,
-			),
-		].join('\n')
-		writeFile(join(stage.consumer, 'getters.ts'), source)
-		const project = writeProject(stage, 'getters', BROWSER_DRIVER, ['./getters.ts'])
-		expect(checkProject(stage, project)).toEqual([])
-		writeFile(join(stage.consumer, 'getters.ts'), `${source}\nowner0.backdrop = value0\n`)
-		const refused = checkProject(stage, project)
-		expect(refused).toHaveLength(1)
-		expect(refused[0]).toContain(
-			"TS2540: Cannot assign to 'backdrop' because it is a read-only property",
-		)
-	})
-
-	it('constructs the documented support classes from the packed browser entry [requires a browser]', async (context) => {
-		const stage = requireConsumer(STAGE, context)
-		const guide = readFileSync(join(ROOT, 'guides/veneer.md'), 'utf8')
-		const source = /### Construct support classes\r?\n[\s\S]*?```ts\r?\n([\s\S]*?)\r?\n```/u.exec(
-			guide,
-		)?.[1]
-		if (source === undefined) throw new Error('Expected the direct support construction fence')
-		const entry = join(stage.consumer, 'supports.ts')
-		writeFile(entry, source)
-		const project = writeProject(stage, 'supports', BROWSER_DRIVER, ['./supports.ts'])
-		expect(checkProject(stage, project)).toEqual([])
-		writeFile(entry, `${source}\nnew BootstrapTrap(document)\n`)
-		const refused = checkProject(stage, project)
-		expect(refused).toHaveLength(1)
-		expect(refused[0]).toContain('Document')
-		expect(refused[0]).toContain('HTMLElement')
-		writeFile(
-			entry,
-			`${source}\nglobalThis.subject = Object.values(supports).map((support) => support.constructor.name)\n`,
-		)
-		const page = join(stage.consumer, 'support-page')
-		writeFile(join(page, 'index.html'), '<script type="module" src="../supports.ts"></script>')
-		await build({
-			configFile: false,
-			root: page,
-			logLevel: 'silent',
-			build: { outDir: 'bundle', minify: false },
+			expect(asset.source).not.toContain('@layer')
+			expect(roundTrip(asset.source)).toBe(roundTrip(bundled))
 		})
-		const browser = await launchBrowser(
-			resolveBrowser(resolvePinnedBrowser(), process.platform, process.env),
-			context,
-		)
-		try {
-			expect(await readBrowserExports(browser, join(page, 'bundle'))).toEqual(
-				browserConsumer.supports,
+		it('compiles the drop-in export through a package importer [requires the registry]', (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const specifier = `${readManifestName(join(stage.installed, 'package.json'))}/bootstrap/scss`
+			const compiled = compileString(`@use 'pkg:${specifier}' with ($layered: false);`, {
+				importers: [new NodePackageImporter(stage.consumer)],
+			}).css
+			expect(compiled).not.toContain('@layer')
+			const bundled = readFileSync(
+				createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
+				'utf8',
 			)
-		} finally {
-			await browser.close()
-		}
+			expect(roundTrip(compiled)).toBe(roundTrip(bundled))
+			expect(() =>
+				compileString(`@use '${specifier}' with ($layered: false);`, {
+					loadPaths: [join(stage.consumer, 'node_modules')],
+				}),
+			).toThrow("Can't find stylesheet")
+		})
 	})
 
-	it('drops Bootstrap plugins from a packed createVeneer-only consumer', async (context) => {
-		const stage = requireConsumer(STAGE, context)
-		const specifier = JSON.stringify(
-			`${readManifestName(join(stage.installed, 'package.json'))}/browser`,
+	describe('packed styles Sass', () => {
+		it.for(sassModules)(
+			'reaches the packed Sass module $route',
+			({ route, target, emits }, context) => {
+				const stage = requireConsumer(STAGE, context)
+				const compiled = compileString(`@use 'pkg:@orkestrel/veneer/${route}';`, {
+					importers: [new NodePackageImporter(stage.consumer)],
+				})
+				expect(compiled.loadedUrls.map((url) => realpathSync.native(fileURLToPath(url)))).toContain(
+					realpathSync.native(join(stage.installed, target)),
+				)
+				expect(compiled.css.length > 0).toBe(emits)
+				expect(() =>
+					compileString(`@use 'pkg:@orkestrel/veneer/${route}/absent';`, {
+						importers: [new NodePackageImporter(stage.consumer)],
+					}),
+				).toThrow("Can't find stylesheet")
+			},
 		)
-		const entry = join(stage.consumer, 'bare-scope.js')
-		writeFileSync(
-			entry,
-			`import { createVeneer } from ${specifier}\nglobalThis.scope = createVeneer(document)\n`,
-		)
-		const result = await build({
-			configFile: false,
-			root: stage.consumer,
-			logLevel: 'silent',
-			build: { write: false, minify: false, rollupOptions: { input: entry } },
+
+		it('builds the documented bare Sass module through Vite', async (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const entry = join(stage.consumer, 'meter.scss')
+			writeFileSync(
+				entry,
+				"@use '@orkestrel/veneer/styles/scss/mixins' as veneer;\n.custom-meter { background: veneer.meter-fill(success, true); }",
+			)
+			const result = await build({
+				configFile: false,
+				root: stage.consumer,
+				logLevel: 'silent',
+				build: { write: false, minify: false, cssMinify: false, rollupOptions: { input: entry } },
+			})
+			if (Array.isArray(result) || !('output' in result)) throw new Error('Expected one Vite build')
+			const asset = result.output.find(
+				(output) => output.type === 'asset' && output.fileName.endsWith('.css'),
+			)
+			if (asset === undefined || asset.type !== 'asset' || typeof asset.source !== 'string')
+				throw new Error('Expected CSS output')
+			expect(roundTrip(asset.source)).toBe(
+				roundTrip('.custom-meter { background: var(--bs-success); }'),
+			)
 		})
-		if (Array.isArray(result) || !('output' in result))
-			throw new Error('Expected one packed consumer build')
-		const code = result.output
-			.filter((output) => output.type === 'chunk')
-			.map((output) => output.code)
-			.join('\n')
-		expect(code).toContain('createVeneer')
-		expect(code).not.toContain('createBootstrapPlugins')
-		for (const family of [
-			'Alert',
-			'Button',
-			'Carousel',
-			'Collapse',
-			'Dropdown',
-			'Modal',
-			'Offcanvas',
-			'Popover',
-			'Scrollspy',
-			'Tab',
-			'Toast',
-			'Tooltip',
-		])
-			expect(code.includes(`function createBootstrap${family}Plugin(`)).toBe(false)
+
+		// Sass's Windows package importer folds path casing while relative imports retain it.
+		// The guide scopes this canonical-URL limitation to Windows; other hosts cannot prove it.
+		it.runIf(process.platform === 'win32')(
+			'retains the documented Windows packed mixins limitation',
+			(context) => {
+				const stage = requireConsumer(STAGE, context)
+				const compiled = compileString(
+					"@use 'pkg:@orkestrel/veneer/bootstrap/scss/mixins' with ($layered: false);\n@use 'pkg:@orkestrel/veneer/bootstrap/scss/utilities';",
+					{
+						importers: [new NodePackageImporter(stage.consumer)],
+					},
+				)
+				expect(compiled.css.includes('@layer bootstrap')).toBe(true)
+				expect(
+					compiled.loadedUrls.filter((url) => url.pathname.endsWith('/bootstrap/_mixins.scss')),
+				).toHaveLength(2)
+			},
+		)
+
+		// The same Windows importer casing split loads drag through two canonical URLs.
+		it.runIf(process.platform === 'win32')(
+			'retains the documented Windows packed drag limitation',
+			(context) => {
+				const stage = requireConsumer(STAGE, context)
+				const compiled = compileString(
+					"@use 'pkg:@orkestrel/veneer/styles/scss/composables/drag';\n@use 'pkg:@orkestrel/veneer/styles/scss';",
+					{
+						importers: [new NodePackageImporter(stage.consumer)],
+					},
+				)
+				const rules = Array.from(compiled.css.matchAll(/\[data-vn-drag\]\s*\{/gu))
+				expect(rules).toHaveLength(2)
+				expect(
+					compiled.loadedUrls.filter((url) => url.pathname.endsWith('/composables/_drag.scss')),
+				).toHaveLength(2)
+			},
+		)
+
+		it('compiles the styles Sass export through a package importer [requires the registry]', async (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const { default: maps } = await import('./fixtures/bootstrap/maps.json')
+			const compiled = compileString("@use 'pkg:@orkestrel/veneer/styles/scss';", {
+				importers: [new NodePackageImporter(stage.consumer)],
+			}).css
+			const rules = [...compiled.matchAll(/([^{}]+)\{\s*--vn-drag-color:\s*([^;]+);/gu)].map(
+				(match) => ({
+					selectors: (match[1] ?? '')
+						.trim()
+						.split(',')
+						.map((selector) => selector.trim().replace(/\s+/gu, ' ')),
+					value: match[2],
+				}),
+			)
+			expect(Array.from(compiled.matchAll(/\[data-vn-drag\]\s*\{/gu))).toHaveLength(1)
+			expect(rules).toEqual(
+				maps['theme-colors'].keys.map((key, index) => ({
+					selectors: [
+						'[data-vn-drag].drag-' + key,
+						'[data-vn-drag].drag-' + key + ' > [data-bs-theme]',
+					],
+					value: maps['theme-colors-text'].values[index],
+				})),
+			)
+			expect(compiled).toContain('--vn-btn-primary-hover-bg: #0b5ed7;')
+		})
+		it('compiles the themes Sass export through a package importer with no color rule [requires the registry]', (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const compiled = compileString("@use 'pkg:@orkestrel/veneer/styles/themes/scss';", {
+				importers: [new NodePackageImporter(stage.consumer)],
+			}).css
+			expect(compiled).toContain("@scope ([data-vn-theme='default']) to ([data-vn-theme])")
+			expect(compiled).toContain("@scope ([data-vn-theme='one-half']) to ([data-vn-theme])")
+			expect(compiled).not.toContain('one-half-light')
+			expect(compiled).not.toContain(':root')
+			expect(compiled).not.toContain('--vn-drag-color')
+		})
 	})
-	it('drops the registry a packed consumer does not import', async (context) => {
-		const stage = requireConsumer(STAGE, context)
-		const specifier = JSON.stringify(readManifestName(join(stage.installed, 'package.json')))
-		const bundles: string[] = []
-		for (const registry of ['TOKEN_NAMES', 'CLASS_NAMES']) {
-			const entry = join(stage.consumer, `${registry}.js`)
-			writeFileSync(entry, `import { ${registry} } from ${specifier}\nconsole.log(${registry})\n`)
+
+	describe('distribution classifiers', () => {
+		it('classifies synthetic export mappings without a registry stage', () => {
+			const root = join(SCRATCH, 'classifiers')
+			writeFile(
+				join(root, 'package.json'),
+				JSON.stringify({
+					type: 'commonjs',
+					exports: {
+						condition: { browser: './b.js', default: './n.js' },
+						convention: { default: './dist/src/browser/index.js' },
+						universal: { default: './shared.js' },
+						'import-shared': {
+							browser: './shared.mjs',
+							import: './shared.mjs',
+							default: './node.js',
+						},
+						'require-shared': {
+							browser: './shared.cjs',
+							require: './shared.cjs',
+							default: './node.js',
+						},
+						node: { node: './node.js', default: './node.js' },
+						silent: { 'module-sync': './x.cjs', import: './x.mjs' },
+						module: { require: './x.mjs' },
+						'nested-module': { require: './module/x.js' },
+						'nested-commonjs': { require: './commonjs/x.js' },
+						esm: { import: './x.mjs' },
+					},
+				}),
+			)
+			writeFile(join(root, 'module/package.json'), '{ "type": "module" }\n')
+			writeFile(join(root, 'commonjs/package.json'), '{ "type": "commonjs" }\n')
+			const manifest = readJson(join(root, 'package.json'))
+			if (!isRecord(manifest) || !isRecord(manifest.exports)) {
+				throw new Error('The classifier fixture declares no exports map')
+			}
+			const mappings = manifest.exports
+			expect({
+				condition: resolvesBrowser(mappings.condition),
+				convention: resolvesBrowser(mappings.convention),
+				universal: resolvesBrowser(mappings.universal),
+				import: resolvesBrowser(mappings['import-shared']),
+				require: resolvesBrowser(mappings['require-shared']),
+				node: resolvesBrowser(mappings.node),
+			}).toStrictEqual({
+				condition: true,
+				convention: true,
+				universal: false,
+				import: false,
+				require: false,
+				node: false,
+			})
+			expect({
+				silent: resolvesCommonJS(mappings.silent, root),
+				module: resolvesCommonJS(mappings.module, root),
+				nestedModule: resolvesCommonJS(mappings['nested-module'], root),
+				nestedCommonJS: resolvesCommonJS(mappings['nested-commonjs'], root),
+				esm: resolvesCommonJS(mappings.esm, root),
+			}).toStrictEqual({
+				silent: true,
+				module: false,
+				nestedModule: false,
+				nestedCommonJS: true,
+				esm: false,
+			})
+		})
+	})
+
+	describe('source browser consumer', () => {
+		it('keeps the explicit Bootstrap collection and drops it from a bare scope', async () => {
+			const factories = JSON.stringify(join(ROOT, 'src/browser/index.ts').replaceAll('\\', '/'))
+			const bundles: string[] = []
+			for (const factory of ['createBootstrapPlugins', 'createBootstrapModal', 'createVeneer']) {
+				const entry = join(SCRATCH, `${factory}.js`)
+				writeFileSync(entry, `import { ${factory} } from ${factories}\nconsole.log(${factory})\n`)
+				const result = await build({
+					configFile: false,
+					root: ROOT,
+					logLevel: 'silent',
+					resolve: { alias: { '@src/core': join(ROOT, 'src/core/index.ts') } },
+					build: { write: false, minify: false, rollupOptions: { input: entry } },
+				})
+				if (Array.isArray(result) || !('output' in result))
+					throw new Error('Expected one Vite build')
+				bundles.push(
+					result.output
+						.filter((output) => output.type === 'chunk')
+						.map((output) => output.code)
+						.join('\n'),
+				)
+			}
+			const [collection, modal, veneer] = bundles
+			if (collection === undefined || modal === undefined || veneer === undefined)
+				throw new Error('Expected all consumer bundles')
+			for (const name of [
+				'Alert',
+				'Button',
+				'Carousel',
+				'Collapse',
+				'Dropdown',
+				'Modal',
+				'Offcanvas',
+				'Popover',
+				'Scrollspy',
+				'Tab',
+				'Toast',
+				'Tooltip',
+			])
+				expect.soft(collection).toContain(`function createBootstrap${name}Plugin(`)
+			expect.soft(collection).toContain('function createBootstrapPlugins(')
+			expect(veneer).toContain('function createVeneer(')
+			expect(veneer).not.toContain('function createBootstrapPlugins(')
+			expect.soft(modal).toContain('function createBootstrapModalPlugin(')
+			for (const name of [
+				'BootstrapAlert',
+				'BootstrapButton',
+				'BootstrapCarousel',
+				'BootstrapCollapse',
+				'BootstrapDropdown',
+				'BootstrapOffcanvas',
+				'BootstrapTip',
+				'BootstrapScrollspy',
+				'BootstrapTab',
+				'BootstrapToast',
+			]) {
+				const declaration = new RegExp(
+					'\\b(?:class\\s+' + name + '\\b|' + name + '\\s*=\\s*class\\b)',
+					'u',
+				)
+				expect.soft(collection, name + ' control').toMatch(declaration)
+				expect.soft(modal, name + ' excluded').not.toMatch(declaration)
+				expect.soft(veneer, name + ' excluded from bare scope').not.toMatch(declaration)
+			}
+			expect
+				.soft(
+					modal.includes('function createBootstrapTooltipPlugin('),
+					'createModal keeps the tooltip plugin',
+				)
+				.toBe(false)
+			expect
+				.soft(
+					modal.includes('function createBootstrapPlugins('),
+					'createModal keeps the collection',
+				)
+				.toBe(false)
+		})
+	})
+
+	describe('installed package consumer', () => {
+		it('reads every collaborator getter through the packed interfaces', (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const names = Array.from(
+				new Set(
+					browserConsumer.getters.flatMap(([owner, , type]) => [
+						owner,
+						...Array.from((type ?? '').matchAll(/\b\w+Interface\b/gu), (match) => match[0]),
+					]),
+				),
+			).join(', ')
+			const source = [
+				`import type { ${names} } from '@orkestrel/veneer/browser'`,
+				...browserConsumer.getters.map(
+					([owner, property, type], index) =>
+						`declare const owner${index}: ${owner}\nconst value${index}: ${type} = owner${index}.${property}`,
+				),
+			].join('\n')
+			writeFile(join(stage.consumer, 'getters.ts'), source)
+			const project = writeProject(stage, 'getters', BROWSER_DRIVER, ['./getters.ts'])
+			expect(checkProject(stage, project)).toEqual([])
+			writeFile(join(stage.consumer, 'getters.ts'), `${source}\nowner0.backdrop = value0\n`)
+			const refused = checkProject(stage, project)
+			expect(refused).toHaveLength(1)
+			expect(refused[0]).toContain(
+				"TS2540: Cannot assign to 'backdrop' because it is a read-only property",
+			)
+		})
+
+		it('constructs the documented support classes from the packed browser entry [requires a browser]', async (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const guide = readFileSync(join(ROOT, 'guides/veneer.md'), 'utf8')
+			const source = /### Construct support classes\r?\n[\s\S]*?```ts\r?\n([\s\S]*?)\r?\n```/u.exec(
+				guide,
+			)?.[1]
+			if (source === undefined) throw new Error('Expected the direct support construction fence')
+			const entry = join(stage.consumer, 'supports.ts')
+			writeFile(entry, source)
+			const project = writeProject(stage, 'supports', BROWSER_DRIVER, ['./supports.ts'])
+			expect(checkProject(stage, project)).toEqual([])
+			writeFile(entry, `${source}\nnew BootstrapTrap(document)\n`)
+			const refused = checkProject(stage, project)
+			expect(refused).toHaveLength(1)
+			expect(refused[0]).toContain('Document')
+			expect(refused[0]).toContain('HTMLElement')
+			writeFile(
+				entry,
+				`${source}\nglobalThis.subject = Object.values(supports).map((support) => support.constructor.name)\n`,
+			)
+			const page = join(stage.consumer, 'support-page')
+			writeFile(join(page, 'index.html'), '<script type="module" src="../supports.ts"></script>')
+			await build({
+				configFile: false,
+				root: page,
+				logLevel: 'silent',
+				build: { outDir: 'bundle', minify: false },
+			})
+			const browser = await launchBrowser(
+				resolveBrowser(resolvePinnedBrowser(), process.platform, process.env),
+				context,
+			)
+			try {
+				expect(await readBrowserExports(browser, join(page, 'bundle'))).toEqual(
+					browserConsumer.supports,
+				)
+			} finally {
+				await browser.close()
+			}
+		})
+
+		it('drops Bootstrap plugins from a packed createVeneer-only consumer', async (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const specifier = JSON.stringify(
+				`${readManifestName(join(stage.installed, 'package.json'))}/browser`,
+			)
+			const entry = join(stage.consumer, 'bare-scope.js')
+			writeFileSync(
+				entry,
+				`import { createVeneer } from ${specifier}\nglobalThis.scope = createVeneer(document)\n`,
+			)
 			const result = await build({
 				configFile: false,
 				root: stage.consumer,
 				logLevel: 'silent',
 				build: { write: false, minify: false, rollupOptions: { input: entry } },
 			})
-			if (Array.isArray(result) || !('output' in result)) throw new Error('Expected one Vite build')
-			bundles.push(
-				result.output
-					.filter((output) => output.type === 'chunk')
-					.map((output) => output.code)
-					.join('\n'),
-			)
-		}
-		const [tokens, classes] = bundles
-		if (tokens === undefined || classes === undefined)
-			throw new Error('Expected both consumer bundles')
-		// The class value is a whole string literal; the token registry legitimately holds the same
-		// letters inside `--vn-btn-primary-hover-bg`.
-		expect.soft(tokens).toContain('--bs-primary')
-		expect
-			.soft(/(["'`])btn-primary\1/.test(tokens), 'TOKEN_NAMES retains class payload')
-			.toBe(false)
-		expect.soft(tokens.includes('CLASS_NAMES'), 'TOKEN_NAMES retains class identifier').toBe(false)
-		expect.soft(classes).toMatch(/(["'`])btn-primary\1/)
-		expect.soft(classes.includes('--bs-primary'), 'CLASS_NAMES retains token payload').toBe(false)
-	})
+			if (Array.isArray(result) || !('output' in result))
+				throw new Error('Expected one packed consumer build')
+			const code = result.output
+				.filter((output) => output.type === 'chunk')
+				.map((output) => output.code)
+				.join('\n')
+			expect(code).toContain('createVeneer')
+			expect(code).not.toContain('createBootstrapPlugins')
+			for (const family of [
+				'Alert',
+				'Button',
+				'Carousel',
+				'Collapse',
+				'Dropdown',
+				'Modal',
+				'Offcanvas',
+				'Popover',
+				'Scrollspy',
+				'Tab',
+				'Toast',
+				'Tooltip',
+			])
+				expect(code.includes(`function createBootstrap${family}Plugin(`)).toBe(false)
+		})
+		it('drops the registry a packed consumer does not import', async (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const specifier = JSON.stringify(readManifestName(join(stage.installed, 'package.json')))
+			const bundles: string[] = []
+			for (const registry of ['TOKEN_NAMES', 'CLASS_NAMES']) {
+				const entry = join(stage.consumer, `${registry}.js`)
+				writeFileSync(entry, `import { ${registry} } from ${specifier}\nconsole.log(${registry})\n`)
+				const result = await build({
+					configFile: false,
+					root: stage.consumer,
+					logLevel: 'silent',
+					build: { write: false, minify: false, rollupOptions: { input: entry } },
+				})
+				if (Array.isArray(result) || !('output' in result))
+					throw new Error('Expected one Vite build')
+				bundles.push(
+					result.output
+						.filter((output) => output.type === 'chunk')
+						.map((output) => output.code)
+						.join('\n'),
+				)
+			}
+			const [tokens, classes] = bundles
+			if (tokens === undefined || classes === undefined)
+				throw new Error('Expected both consumer bundles')
+			// The class value is a whole string literal; the token registry legitimately holds the same
+			// letters inside `--vn-btn-primary-hover-bg`.
+			expect.soft(tokens).toContain('--bs-primary')
+			expect
+				.soft(/(["'`])btn-primary\1/.test(tokens), 'TOKEN_NAMES retains class payload')
+				.toBe(false)
+			expect
+				.soft(tokens.includes('CLASS_NAMES'), 'TOKEN_NAMES retains class identifier')
+				.toBe(false)
+			expect.soft(classes).toMatch(/(["'`])btn-primary\1/)
+			expect.soft(classes.includes('--bs-primary'), 'CLASS_NAMES retains token payload').toBe(false)
+		})
 
-	// The guard law names two pairings: the `require` entry against the `import` entry, and the
-	// installed package against a copy of its files at a second path. Each copy loads as its own
-	// module instance, so the distinct-class count is the control that the matrix crosses copies.
-	it('recognizes every packed copy error from every copy guard [requires the registry]', (context) => {
-		const stage = requireConsumer(STAGE, context)
-		const root = stage.entries.find((entry) => entry.subpath === '.')
-		if (root === undefined || !root.importable || !root.loadable)
-			throw new Error('Expected the root entry to ship an import and a loadable require target')
-		const target = resolveTarget(root.mapping, RUNTIME_CONDITIONS.module)
-		if (target === undefined) throw new Error('Expected an import target for the root entry')
-		const name = readManifestName(join(stage.installed, 'package.json'))
-		const copy = join(stage.consumer, 'second', 'node_modules', ...name.split('/'))
-		cpSync(stage.installed, copy, { recursive: true })
-		const driver = join(stage.consumer, 'guard.mjs')
-		writeFile(driver, GUARD_DRIVER_SOURCE)
-		const result = runNode([driver, root.specifier, join(copy, target)], stage.consumer)
-		if (result.status !== 0) throw new Error(`The guard driver failed: ${readOutput(result)}`)
-		const copies = ['import', 'require', 'copy']
-		expect(JSON.parse(result.stdout)).toStrictEqual({
-			classes: copies.length,
-			keyed: true,
-			verdicts: Object.fromEntries(
-				copies.flatMap((guard) =>
-					copies.map((origin) => [
-						`${guard} guard, ${origin} error`,
-						{ error: true, subclass: true, lookalike: false, proxy: false, plain: false },
-					]),
+		// The guard law names two pairings: the `require` entry against the `import` entry, and the
+		// installed package against a copy of its files at a second path. Each copy loads as its own
+		// module instance, so the distinct-class count is the control that the matrix crosses copies.
+		it('recognizes every packed copy error from every copy guard [requires the registry]', (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const root = stage.entries.find((entry) => entry.subpath === '.')
+			if (root === undefined || !root.importable || !root.loadable)
+				throw new Error('Expected the root entry to ship an import and a loadable require target')
+			const target = resolveTarget(root.mapping, RUNTIME_CONDITIONS.module)
+			if (target === undefined) throw new Error('Expected an import target for the root entry')
+			const name = readManifestName(join(stage.installed, 'package.json'))
+			const copy = join(stage.consumer, 'second', 'node_modules', ...name.split('/'))
+			cpSync(stage.installed, copy, { recursive: true })
+			const driver = join(stage.consumer, 'guard.mjs')
+			writeFile(driver, GUARD_DRIVER_SOURCE)
+			const result = runNode([driver, root.specifier, join(copy, target)], stage.consumer)
+			if (result.status !== 0) throw new Error(`The guard driver failed: ${readOutput(result)}`)
+			const copies = ['import', 'require', 'copy']
+			expect(JSON.parse(result.stdout)).toStrictEqual({
+				classes: copies.length,
+				keyed: true,
+				verdicts: Object.fromEntries(
+					copies.flatMap((guard) =>
+						copies.map((origin) => [
+							`${guard} guard, ${origin} error`,
+							{ error: true, subclass: true, lookalike: false, proxy: false, plain: false },
+						]),
+					),
 				),
-			),
+			})
+		})
+
+		it('packs one archive and installs it in isolation [requires the registry]', (context) => {
+			const stage = requireConsumer(STAGE, context)
+			expect(stage.archives).toHaveLength(1)
+			expect(existsSync(join(stage.installed, 'package.json'))).toBe(true)
+			expect(stage.entries.length).toBeGreaterThan(0)
+		})
+
+		it('ships every relative target its exports map names [requires the registry]', (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const relative = stage.targets.filter((target) => target.startsWith('./'))
+			expect(relative).not.toStrictEqual([])
+			expect(relative.filter((target) => !existsSync(join(stage.installed, target)))).toStrictEqual(
+				[],
+			)
+		})
+
+		// Every published subpath is driven, excluded by name, or reported here. A dropped
+		// one leaves no trace: no runtime test, no declaration comparison, and no place in
+		// the resolution compile, so the run reports success for a subpath it never
+		// measured.
+		it('declares types for every module it publishes [requires the registry]', (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const partitioned = [
+				...stage.entries.map((entry) => entry.subpath),
+				...stage.undeclared,
+				...stage.excluded,
+			]
+			expect(stage.undeclared).toStrictEqual([])
+			expect(partitioned.sort()).toStrictEqual([...stage.subpaths].sort())
+			// A driven subpath answers a runtime condition. One resolving a declaration and
+			// no Node or browser target compiles for a consumer and throws when that consumer
+			// loads it. Each later drive retires itself for that entry, so this assertion names
+			// the subpath rather than counting it as driven.
+			const unreachable = stage.entries.filter(
+				(entry) => !entry.importable && !entry.requirable && !entry.browsable,
+			)
+			expect(unreachable.map((entry) => entry.subpath)).toStrictEqual([])
+			const untypable = selectUntypable(stage.entries, stage.installed)
+			expect(untypable.map((entry) => entry.subpath)).toStrictEqual([])
+		})
+
+		it('refuses a subpath its exports map does not name [requires the registry]', (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const name = readManifestName(join(stage.installed, 'package.json'))
+			const driver = join(stage.consumer, ESM_DRIVER)
+			const result = runNode([driver, `${name}${ABSENT_SUBPATH}`], stage.consumer)
+			expect(result.status).not.toBe(0)
+			expect(readOutput(result)).toContain('ERR_PACKAGE_PATH_NOT_EXPORTED')
+		})
+
+		// The absent subpath is the firing control: a resolution that reports nothing
+		// for every published entry has not been shown to resolve anything at all. Each
+		// module format carries its own control, because a format that resolves nothing
+		// is silent for the same reason a resolution that resolves nothing is.
+		it('compiles a consumer under every module resolution [requires the registry]', (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const name = readManifestName(join(stage.installed, 'package.json'))
+			const reported: string[] = []
+			const silent: string[] = []
+			for (const driver of RESOLUTIONS) {
+				for (const [extension, format] of FORMATS.filter(
+					([, candidate]) => selectEntries(stage.entries, driver.conditions[candidate]).length > 0,
+				)) {
+					const written = selectEntries(stage.entries, driver.conditions[format])
+					const label = `${driver.label}.${extension}`
+					const probe = `probe.${label}`
+					const specifiers = written.map((entry) => entry.specifier)
+					writeConsumerProbe(stage, probe, specifiers)
+					const project = writeProject(stage, probe, driver, [`./${probe}`])
+					for (const message of checkProject(stage, project)) {
+						reported.push(`${label}: ${message}`)
+					}
+					const control = `control.${label}`
+					writeConsumerProbe(stage, control, [`${name}${ABSENT_SUBPATH}`])
+					const refused = writeProject(stage, control, driver, [`./${control}`])
+					silent.push(...(checkProject(stage, refused).length === 0 ? [label] : []))
+				}
+			}
+			expect(reported).toStrictEqual([])
+			expect(silent).toStrictEqual([])
 		})
 	})
 
-	it('packs one archive and installs it in isolation [requires the registry]', (context) => {
-		const stage = requireConsumer(STAGE, context)
-		expect(stage.archives).toHaveLength(1)
-		expect(existsSync(join(stage.installed, 'package.json'))).toBe(true)
-		expect(stage.entries.length).toBeGreaterThan(0)
-	})
-
-	it('ships every relative target its exports map names [requires the registry]', (context) => {
-		const stage = requireConsumer(STAGE, context)
-		const relative = stage.targets.filter((target) => target.startsWith('./'))
-		expect(relative).not.toStrictEqual([])
-		expect(relative.filter((target) => !existsSync(join(stage.installed, target)))).toStrictEqual(
-			[],
-		)
-	})
-
-	// Every published subpath is driven, excluded by name, or reported here. A dropped
-	// one leaves no trace: no runtime test, no declaration comparison, and no place in
-	// the resolution compile, so the run reports success for a subpath it never
-	// measured.
-	it('declares types for every module it publishes [requires the registry]', (context) => {
-		const stage = requireConsumer(STAGE, context)
-		const partitioned = [
-			...stage.entries.map((entry) => entry.subpath),
-			...stage.undeclared,
-			...stage.excluded,
-		]
-		expect(stage.undeclared).toStrictEqual([])
-		expect(partitioned.sort()).toStrictEqual([...stage.subpaths].sort())
-		// A driven subpath answers a runtime condition. One resolving a declaration and
-		// no Node or browser target compiles for a consumer and throws when that consumer
-		// loads it. Each later drive retires itself for that entry, so this assertion names
-		// the subpath rather than counting it as driven.
-		const unreachable = stage.entries.filter(
-			(entry) => !entry.importable && !entry.requirable && !entry.browsable,
-		)
-		expect(unreachable.map((entry) => entry.subpath)).toStrictEqual([])
-		const untypable = selectUntypable(stage.entries, stage.installed)
-		expect(untypable.map((entry) => entry.subpath)).toStrictEqual([])
-	})
-
-	it('refuses a subpath its exports map does not name [requires the registry]', (context) => {
-		const stage = requireConsumer(STAGE, context)
-		const name = readManifestName(join(stage.installed, 'package.json'))
-		const driver = join(stage.consumer, ESM_DRIVER)
-		const result = runNode([driver, `${name}${ABSENT_SUBPATH}`], stage.consumer)
-		expect(result.status).not.toBe(0)
-		expect(readOutput(result)).toContain('ERR_PACKAGE_PATH_NOT_EXPORTED')
-	})
-
-	// The absent subpath is the firing control: a resolution that reports nothing
-	// for every published entry has not been shown to resolve anything at all. Each
-	// module format carries its own control, because a format that resolves nothing
-	// is silent for the same reason a resolution that resolves nothing is.
-	it('compiles a consumer under every module resolution [requires the registry]', (context) => {
-		const stage = requireConsumer(STAGE, context)
-		const name = readManifestName(join(stage.installed, 'package.json'))
-		const reported: string[] = []
-		const silent: string[] = []
-		for (const driver of RESOLUTIONS) {
-			for (const [extension, format] of FORMATS) {
-				const written = selectEntries(stage.entries, driver.conditions[format])
-				if (written.length === 0) continue
-				const label = `${driver.label}.${extension}`
-				const probe = `probe.${label}`
-				const specifiers = written.map((entry) => entry.specifier)
-				writeConsumerProbe(stage, probe, specifiers)
-				const project = writeProject(stage, probe, driver, [`./${probe}`])
-				for (const message of checkProject(stage, project)) {
-					reported.push(`${label}: ${message}`)
-				}
-				const control = `control.${label}`
-				writeConsumerProbe(stage, control, [`${name}${ABSENT_SUBPATH}`])
-				const refused = writeProject(stage, control, driver, [`./${control}`])
-				if (checkProject(stage, refused).length === 0) silent.push(label)
-			}
-		}
-		expect(reported).toStrictEqual([])
-		expect(silent).toStrictEqual([])
-	})
-})
-
-for (const entry of STAGE?.entries ?? []) {
-	describe(`installed entry ${entry.subpath}`, () => {
+	describe.each(STAGE?.entries ?? [])('installed entry $subpath', (entry) => {
 		it.runIf(entry.importable)(
 			'publishes what it declares to a Node import, and no more',
 			(context) => {
@@ -1655,100 +1663,104 @@ for (const entry of STAGE?.entries ?? []) {
 			},
 		)
 	})
-}
 
-// What the test toolchain imports from each provenance package, read from the tree
-// rather than listed, so an import added anywhere in the toolchain joins the proof.
-const IMPORTS = PROVENANCE_PACKAGES.flatMap((name) =>
-	readPackageImports(name).map((row) => ({ ...row, name })),
-)
-
-// A dependency pin or a consumed test capability is only as good as what a clean
-// registry install of it supplies: the workspace's own `node_modules` can hold a
-// linked, patched, or stale copy. Each case reads the provenance consumer, installed
-// from the registry at this workspace's declared ranges with an empty cache.
-describe('registry provenance', () => {
-	it('derives a capability population from the test toolchain', () => {
-		expect(IMPORTS).not.toStrictEqual([])
-		expect(
-			PROVENANCE_PACKAGES.filter((name) => !IMPORTS.some((row) => row.name === name)),
-		).toStrictEqual([])
-		expect(IMPORTS.filter((row) => row.files.length === 0)).toStrictEqual([])
-	})
-
-	it('installs the provenance packages through its own scratch cache [requires the registry]', (context) => {
-		const provenance = requireConsumer(PROVENANCE, context)
-		const result = runNpm(['config', 'get', 'cache'], provenance.consumer, provenance.cache)
-		expect(result.status).toBe(0)
-		expect(resolve(result.stdout.trim())).toBe(resolve(provenance.cache))
-	})
-
-	it.for(IMPORTS)(
-		'supplies what the toolchain imports from $specifier through a clean registry install [requires the registry]',
-		(row, context) => {
-			const provenance = requireConsumer(PROVENANCE, context)
-			const manifest = readJson(join(provenance.installed, ...row.name.split('/'), 'package.json'))
-			if (!isRecord(manifest) || !isRecord(manifest.exports)) {
-				throw new Error(`The installed ${row.name} publishes no exports map`)
-			}
-			const subpath = row.specifier === row.name ? '.' : `.${row.specifier.slice(row.name.length)}`
-			expect(Object.keys(manifest.exports)).toContain(subpath)
-			const slug = row.specifier.replaceAll(/[^\w]+/gu, '-')
-			const module = `provenance.${slug}.ts`
-			writeImportProbe(provenance, module, row.specifier, [ABSENT_EXPORT], [])
-			const project = writeProject(provenance, `provenance.${slug}`, BROWSER_DRIVER, [
-				`./${module}`,
-			])
-			const control = checkProject(provenance, project)
-			expect(control).toHaveLength(1)
-			expect(control[0]).toContain(ABSENT_EXPORT)
-			writeImportProbe(provenance, module, row.specifier, row.values, row.types)
-			expect.soft(checkProject(provenance, project)).toStrictEqual([])
-			// A browser entry loads only inside a browser runner, so Node cannot read its
-			// runtime names; its runtime parity is that package's own release gate.
-			if (resolvesBrowser(manifest.exports[subpath])) return
-			const published = driveRuntime(provenance, row.specifier, ESM_DRIVER)
-			expect
-				.soft([...row.values, ABSENT_EXPORT].filter((name) => !published.includes(name)))
-				.toStrictEqual([ABSENT_EXPORT])
-		},
+	// What the test toolchain imports from each provenance package, read from the tree
+	// rather than listed, so an import added anywhere in the toolchain joins the proof.
+	const IMPORTS = PROVENANCE_PACKAGES.flatMap((name) =>
+		readPackageImports(name).map((row) => ({ ...row, name })),
 	)
 
-	it('runs every command the package scripts take from the provenance packages through a clean registry install [requires the registry]', (context) => {
-		const provenance = requireConsumer(PROVENANCE, context)
-		const bins: Readonly<Record<string, string>> = Object.fromEntries(
-			PROVENANCE_PACKAGES.flatMap((name) =>
-				Object.entries(readPackageBins(join(provenance.installed, ...name.split('/')))),
-			),
+	// A dependency pin or a consumed test capability is only as good as what a clean
+	// registry install of it supplies: the workspace's own `node_modules` can hold a
+	// linked, patched, or stale copy. Each case reads the provenance consumer, installed
+	// from the registry at this workspace's declared ranges with an empty cache.
+	describe('registry provenance', () => {
+		it('derives a capability population from the test toolchain', () => {
+			expect(IMPORTS).not.toStrictEqual([])
+			expect(
+				PROVENANCE_PACKAGES.filter((name) => !IMPORTS.some((row) => row.name === name)),
+			).toStrictEqual([])
+			expect(IMPORTS.filter((row) => row.files.length === 0)).toStrictEqual([])
+		})
+
+		it('installs the provenance packages through its own scratch cache [requires the registry]', (context) => {
+			const provenance = requireConsumer(PROVENANCE, context)
+			const result = runNpm(['config', 'get', 'cache'], provenance.consumer, provenance.cache)
+			expect(result.status).toBe(0)
+			expect(resolve(result.stdout.trim())).toBe(resolve(provenance.cache))
+		})
+
+		it.for(IMPORTS)(
+			'supplies what the toolchain imports from $specifier through a clean registry install [requires the registry]',
+			(row, context) => {
+				const provenance = requireConsumer(PROVENANCE, context)
+				const manifest = readJson(
+					join(provenance.installed, ...row.name.split('/'), 'package.json'),
+				)
+				if (!isRecord(manifest) || !isRecord(manifest.exports)) {
+					throw new Error(`The installed ${row.name} publishes no exports map`)
+				}
+				const subpath =
+					row.specifier === row.name ? '.' : `.${row.specifier.slice(row.name.length)}`
+				expect(Object.keys(manifest.exports)).toContain(subpath)
+				const slug = row.specifier.replaceAll(/[^\w]+/gu, '-')
+				const module = `provenance.${slug}.ts`
+				writeImportProbe(provenance, module, row.specifier, [ABSENT_EXPORT], [])
+				const project = writeProject(provenance, `provenance.${slug}`, BROWSER_DRIVER, [
+					`./${module}`,
+				])
+				const control = checkProject(provenance, project)
+				expect(control).toHaveLength(1)
+				expect(control[0]).toContain(ABSENT_EXPORT)
+				writeImportProbe(provenance, module, row.specifier, row.values, row.types)
+				expect.soft(checkProject(provenance, project)).toStrictEqual([])
+				// A browser entry loads only inside a browser runner, so Node cannot read its
+				// runtime names; its runtime parity is that package's own release gate.
+				const published = resolvesBrowser(manifest.exports[subpath])
+					? row.values
+					: driveRuntime(provenance, row.specifier, ESM_DRIVER)
+				expect
+					.soft([...row.values, ABSENT_EXPORT].filter((name) => !published.includes(name)))
+					.toStrictEqual([ABSENT_EXPORT])
+			},
 		)
-		const rows = readScriptCommands(Object.keys(bins))
-		expect(rows).not.toStrictEqual([])
-		const failures = rows.flatMap((row) => {
-			const target = bins[row.bin]
-			if (!existsSync(join(provenance.installed, '.bin', row.bin))) {
-				return [`${row.script}: no ${row.bin} link in node_modules/.bin`]
-			}
-			if (target === undefined || !existsSync(target)) {
-				return [`${row.script}: ${row.bin} names no installed entry`]
-			}
-			const args = row.subcommand === undefined ? [] : [row.subcommand]
-			const result = runNode([target, ...args, ABSENT_OPTION], provenance.consumer)
-			const output = readOutput(result)
-			return result.status === 64 && !output.includes('Unknown command')
-				? []
-				: [`${row.script}: ${row.bin} ${args.join(' ')} exited ${result.status}: ${output}`]
+
+		it('runs every command the package scripts take from the provenance packages through a clean registry install [requires the registry]', (context) => {
+			const provenance = requireConsumer(PROVENANCE, context)
+			const bins: Readonly<Record<string, string>> = Object.fromEntries(
+				PROVENANCE_PACKAGES.flatMap((name) =>
+					Object.entries(readPackageBins(join(provenance.installed, ...name.split('/')))),
+				),
+			)
+			const rows = readScriptCommands(Object.keys(bins))
+			expect(rows).not.toStrictEqual([])
+			const failures = rows.flatMap((row) => {
+				const target = bins[row.bin]
+				if (!existsSync(join(provenance.installed, '.bin', row.bin))) {
+					return [`${row.script}: no ${row.bin} link in node_modules/.bin`]
+				}
+				if (target === undefined || !existsSync(target)) {
+					return [`${row.script}: ${row.bin} names no installed entry`]
+				}
+				const args = row.subcommand === undefined ? [] : [row.subcommand]
+				const result = runNode([target, ...args, ABSENT_OPTION], provenance.consumer)
+				const output = readOutput(result)
+				return result.status === 64 && !output.includes('Unknown command')
+					? []
+					: [`${row.script}: ${row.bin} ${args.join(' ')} exited ${result.status}: ${output}`]
+			})
+			expect(failures).toStrictEqual([])
+			// An unregistered command must be refused by the same parser, or the checks above
+			// could pass on a command line it never reads.
+			const controls = Object.entries(bins).map(([bin, target]) => {
+				const result = runNode([target, ABSENT_COMMAND], provenance.consumer)
+				return [
+					bin,
+					result.status,
+					readOutput(result).includes(`Unknown command "${ABSENT_COMMAND}"`),
+				]
+			})
+			expect(controls).toStrictEqual(Object.keys(bins).map((bin) => [bin, 64, true]))
 		})
-		expect(failures).toStrictEqual([])
-		// An unregistered command must be refused by the same parser, or the checks above
-		// could pass on a command line it never reads.
-		const controls = Object.entries(bins).map(([bin, target]) => {
-			const result = runNode([target, ABSENT_COMMAND], provenance.consumer)
-			return [
-				bin,
-				result.status,
-				readOutput(result).includes(`Unknown command "${ABSENT_COMMAND}"`),
-			]
-		})
-		expect(controls).toStrictEqual(Object.keys(bins).map((bin) => [bin, 64, true]))
 	})
 })

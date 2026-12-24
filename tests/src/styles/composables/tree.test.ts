@@ -16,9 +16,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { renderTreeFixture } from '../../../setupBrowser.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('tree composables', () => {
+	afterEach(() => teardown.destroy())
+
 	it('indents flat levels logically and draws disclosure marks without adding accessible text', async () => {
 		for (const sheet of [bootstrap, styles]) teardown.add(adoptSheet(sheet).release)
 		// The chevron turns over a transition, so reduced motion lets each turn read at once.

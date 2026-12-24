@@ -50,9 +50,9 @@ import {
 import { CLASS_SHEET_SAMPLE, CLASS_SHEET_NAMES, collectLeaves } from './setup.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('CSSOM instruments', () => {
+	afterEach(() => teardown.destroy())
+
 	it('reads control geometry and paint and detects a changed declaration', () => {
 		const fixture = render('<button>Action</button>')
 		teardown.add(() => fixture.remove())
@@ -519,6 +519,8 @@ describe('at-rule placement instruments', () => {
 })
 
 describe('sortable matrix instruments', () => {
+	afterEach(() => teardown.destroy())
+
 	const group = CLASS_NAMES.bootstrap.components.list.group
 	const responsive = Object.entries(group.horizontal)
 		.filter(([key]) => key !== 'base')
@@ -638,6 +640,8 @@ describe('sortable matrix instruments', () => {
 })
 
 describe('sort mark instruments', () => {
+	afterEach(() => teardown.destroy())
+
 	it('builds a sortable table with three header buttons and a text header in the requested mode', () => {
 		const template = document.createElement('template')
 		const placed = ['light', 'dark'].map((theme) => {
@@ -713,6 +717,8 @@ describe('sort mark instruments', () => {
 })
 
 describe('theme pack instruments', () => {
+	afterEach(() => teardown.destroy())
+
 	it('reads each scope with its bounds, layer, and own rules, an empty scope included, beside an unscoped control', () => {
 		const adopted = adoptSheet(
 			"@layer theme { @scope ([data-vn-theme='harbor']) to ([data-vn-theme]) {} } @layer theme { @scope ([data-vn-theme='meadow']) to ([data-vn-theme]) { :scope { --vn-probe: light; } .pier { color: red; } } } @scope (.dock) { .berth { color: blue; } } .unscoped { color: green; }",
@@ -1022,6 +1028,8 @@ describe('contrast bar builder', () => {
 })
 
 describe('details toggle readers', () => {
+	afterEach(() => teardown.destroy())
+
 	it('reads the button named for a record and refuses an element that is not a button', () => {
 		const fixture = render(
 			'<button type="button" aria-label="Details Harbor">Open</button><div role="button" aria-label="Details Quay">Open</div>',

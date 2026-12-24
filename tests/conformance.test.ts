@@ -543,16 +543,14 @@ describe('Bootstrap artifact conformance', () => {
 			)
 			expect(roundTrip(compileSass(entry))).toBe(roundTrip(original))
 			for (const mutated of [false, true]) {
-				if (mutated) {
-					scratch.write(
-						'bootstrap/components/_type.scss',
-						source.slice(0, start) + source.slice(end),
-					)
-					scratch.write(
-						'bootstrap/components/_images.scss',
-						images.replace('@include layer {', '@include layer {\n' + rule),
-					)
-				}
+				scratch.write(
+					'bootstrap/components/_type.scss',
+					mutated ? source.slice(0, start) + source.slice(end) : source,
+				)
+				scratch.write(
+					'bootstrap/components/_images.scss',
+					mutated ? images.replace('@include layer {', '@include layer {\n' + rule) : images,
+				)
 				for (const name of ['type', 'images']) {
 					const partial = scratch.write(
 						'partial.scss',

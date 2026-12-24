@@ -7,7 +7,7 @@ import type {
 	TokenMap,
 	TokenName,
 } from '@src/core'
-import { isRecord, isString } from '@orkestrel/contract'
+import { isRecord } from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src/core'
 import * as entry from '@src/core'
@@ -482,9 +482,9 @@ describe('src core entry', () => {
 		const pending: unknown[] = [ATTRIBUTE_NAMES]
 		while (pending.length > 0) {
 			const node = requireValue(pending.pop())
-			if (isString(node)) continue
+			// A string leaf reads as frozen, so one assertion covers leaves and groups.
 			expect(Object.isFrozen(node)).toBe(true)
-			if (isRecord(node)) pending.push(...Object.values(node))
+			pending.push(...Object.values(isRecord(node) ? node : {}))
 		}
 	})
 
@@ -498,7 +498,7 @@ describe('src core entry', () => {
 		while (pending.length > 0) {
 			const group = requireValue(pending.pop())
 			expect(Object.isFrozen(group)).toBe(true)
-			if (isRecord(group)) pending.push(...Object.values(group).filter(isRecord))
+			pending.push(...Object.values(isRecord(group) ? group : {}).filter(isRecord))
 		}
 	})
 })

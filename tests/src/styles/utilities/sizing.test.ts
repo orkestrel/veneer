@@ -10,8 +10,6 @@ import { page } from 'vitest/browser'
 import { flattenRules, readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 // Layout resolves a block size to a sixty-fourth of a pixel, so half a pixel separates rounding
 // from a wrong fraction; every control reads a height far outside it.
 const ROUNDING = 0.5
@@ -24,6 +22,8 @@ const HEIGHTS = [
 ]
 
 describe('sizing utilities', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the sizing utility partial in one utilities block, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer utilities', '@layer bootstrap')
 		expect(control).not.toBe(partial)

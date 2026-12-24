@@ -13,17 +13,17 @@ import {
 	stageMedia,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
+import { page } from 'vitest/browser'
 import { readAtPlacement, readPlacement, readSortMark } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 // One record with its row Details toggle, and a page toggle in the table's caption.
 const MARKUP =
 	'<table class="table caption-top" data-vn-table><caption><button type="button" class="btn btn-sm btn-outline-secondary" data-table-expand="page" aria-expanded="false">Open all</button></caption><thead><tr><th scope="col">Title</th><th scope="col">Open</th></tr></thead><tbody><tr data-table-key="WK-101"><th scope="row">Navigation labels</th><td><button type="button" class="btn btn-sm btn-outline-secondary" data-table-expand aria-expanded="false">Details</button></td></tr></tbody></table>'
 
 describe('expand composables', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the expand partial in one composables block scoped to the table', () => {
 		const adopted = adoptSheet(partial)
 		teardown.add(() => adopted.release())
@@ -93,8 +93,11 @@ describe('expand composables', () => {
 				// detail cell, and over the keyed row, the detail cell keeps its fill and paints no shadow,
 				// while the keyed row takes the stripe and then the hover.
 				const shades: string[] = []
-				for (const hovered of [undefined, cell, first?.cells[1]]) {
-					if (hovered !== undefined) await userEvent.hover(hovered)
+				const targets = [undefined, cell, first?.cells[1]].map(
+					(element) => element && page.elementLocator(element),
+				)
+				for (const target of targets) {
+					await target?.hover()
 					expect(matchesColor(readStyle(cell, 'background-color'), surface), `${theme}`).toBe(true)
 					expect(readStyle(cell, 'box-shadow'), `${theme}`).toBe('none')
 					const shadow = readStyle(keyed, 'box-shadow')

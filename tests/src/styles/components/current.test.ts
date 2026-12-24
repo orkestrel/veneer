@@ -9,8 +9,6 @@ import { page } from 'vitest/browser'
 import { CONTRAST_LOOKS } from '../../../setupBrowser.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const STEPS = CLASS_NAMES.veneer.components.steps
 const TIMELINE = CLASS_NAMES.veneer.components.timeline
 const ACTIVE = CLASS_NAMES.bootstrap.composables.active
@@ -31,6 +29,8 @@ const PROPERTIES = Object.freeze([
 ])
 
 describe('current item components', () => {
+	afterEach(() => teardown.destroy())
+
 	it.each(CONTRAST_LOOKS)(
 		'paints the current step equal to an .active control in color, fill, border, margin, weight, and row size, vertical at 390 and horizontal at 1280, in $name',
 		async (look) => {

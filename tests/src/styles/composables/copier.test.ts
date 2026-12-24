@@ -19,9 +19,9 @@ import { CONTRAST_LOOKS } from '../../../setupBrowser.js'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('copier composables', () => {
+	afterEach(() => teardown.destroy())
+
 	it('places only copied-state and failed-state chrome in composables', () => {
 		const adopted = adoptSheet(partial)
 		teardown.add(() => adopted.release())
@@ -64,9 +64,12 @@ describe('copier composables', () => {
 						const [copied, resting] = Array.from(fixture.querySelectorAll('button'))
 						const button = requireValue(copied)
 						const label = `${look.name} ${surface} ${scope || 'plain'}`
-						for (const state of ['rest', 'hover']) {
-							if (state === 'hover')
-								await page.getByRole('button', { name: 'Copied', exact: true }).hover()
+						const hovered = page.getByRole('button', { name: 'Copied', exact: true })
+						for (const { state, target } of [
+							{ state: 'rest', target: undefined },
+							{ state: 'hover', target: hovered },
+						]) {
+							await target?.hover()
 							expect(
 								matchesColor(
 									readStyle(button, 'background-color'),
@@ -115,9 +118,12 @@ describe('copier composables', () => {
 						const [failed, resting] = Array.from(fixture.querySelectorAll('button'))
 						const button = requireValue(failed)
 						const label = `${look.name} ${surface} ${scope || 'plain'}`
-						for (const state of ['rest', 'hover']) {
-							if (state === 'hover')
-								await page.getByRole('button', { name: 'Failed', exact: true }).hover()
+						const hovered = page.getByRole('button', { name: 'Failed', exact: true })
+						for (const { state, target } of [
+							{ state: 'rest', target: undefined },
+							{ state: 'hover', target: hovered },
+						]) {
+							await target?.hover()
 							expect(
 								matchesColor(
 									readStyle(button, 'background-color'),
@@ -162,9 +168,12 @@ describe('copier composables', () => {
 				)
 				try {
 					const button = requireValue(fixture.querySelector('button'))
-					for (const state of ['rest', 'hover']) {
-						if (state === 'hover')
-							await page.getByRole('button', { name: 'Failed', exact: true }).hover()
+					const hovered = page.getByRole('button', { name: 'Failed', exact: true })
+					for (const { state, target } of [
+						{ state: 'rest', target: undefined },
+						{ state: 'hover', target: hovered },
+					]) {
+						await target?.hover()
 						expect(
 							readContrast(button),
 							`${look.name} ${surface} ${state} fill label`,

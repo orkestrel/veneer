@@ -24,9 +24,9 @@ import { BOOTSTRAP_WITNESSES, LAYER_ORDER, SHEET_LAYERS } from './setup.js'
 import { collectLayerClasses } from './setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('cross-face composition', () => {
+	afterEach(() => teardown.destroy())
+
 	it('resolves an earlier unlayered spinner animation over the lifted sheet but not the drop-in', () => {
 		const readings = [built, bundled].map((text) => {
 			const earlier = adoptSheet(keyframes)
@@ -299,8 +299,7 @@ describe('built sheet layers', () => {
 		const measured = []
 		for (const [index, left] of sheets.entries()) {
 			for (const [offset, right] of sheets.slice(index + 1).entries()) {
-				for (const layer of left.owned) {
-					if (!right.owned.includes(layer)) continue
+				for (const layer of left.owned.filter((name) => right.owned.includes(name))) {
 					const names = left.layers.get(layer) ?? []
 					measured.push({ left: index, right: index + offset + 1, layer })
 					expect(names.filter((name) => right.layers.get(layer)?.includes(name))).toEqual([])

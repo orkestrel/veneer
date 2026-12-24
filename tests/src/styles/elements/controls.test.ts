@@ -32,9 +32,9 @@ import {
 } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 describe('element-local controls', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes only zero-specificity element admission in the elements layer with registered exact exclusions', () => {
 		const adopted = adoptSheet(partial)
 		teardown.add(() => adopted.release())

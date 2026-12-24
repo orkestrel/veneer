@@ -43,7 +43,6 @@ import {
 } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
 
 const CHECK = CLASS_NAMES.veneer.modifiers.contrast.check
 const OUTLINE = CLASS_NAMES.veneer.modifiers.contrast.outline
@@ -204,6 +203,8 @@ const ISOLATIONS = [
 ]
 
 describe('contrast modifiers', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes the contrast modifier partial in one modifiers block, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer modifiers', '@layer bootstrap')
 		expect(control).not.toBe(partial)

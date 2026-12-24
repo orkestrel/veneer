@@ -17,11 +17,11 @@ import { page } from 'vitest/browser'
 import { readAtPlacement, readPlacement, scanSheetRules } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-afterEach(() => teardown.destroy())
-
 const MARKUP = '<details><summary>Departure</summary><p>North pier</p></details>'
 
 describe('element-local details', () => {
+	afterEach(() => teardown.destroy())
+
 	it('writes only zero-specificity declarations in the elements layer', () => {
 		const adopted = adoptSheet(partial)
 		teardown.add(() => adopted.release())
