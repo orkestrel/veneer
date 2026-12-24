@@ -23,6 +23,7 @@ import {
 	readSettingsSlot,
 	resetShowcase,
 	settleShowcaseScroll,
+	writePreferenceFixture,
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
@@ -185,7 +186,7 @@ describe('Settings', () => {
 					text: 'team@example.com',
 					presses: [discard],
 					tone: 'danger',
-					sentence: 'Choose Confirm to drop your changes.',
+					sentence: 'Press Discard again to drop your changes.',
 				},
 				{
 					text: 'team@example.com',
@@ -211,6 +212,87 @@ describe('Settings', () => {
 					discard.classList.contains('btn-body'),
 				]).toStrictEqual([tone === 'danger', tone !== 'danger'])
 			}
+		} finally {
+			settings.destroy()
+			host.remove()
+			await removeDatabase(database)
+		}
+	})
+
+	it('keeps Reload in place while Discard is armed, so a press on Reload arms Reload and a second one reloads', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		const host = document.createElement('section')
+		host.className = 'p-3'
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		try {
+			await settings.ready
+			const status = requireValue(host.querySelector('[data-settings-status]'))
+			const name = requireValue(host.querySelector<HTMLInputElement>('[name=name]'))
+			const discard = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]'))
+			const reload = requireValue(
+				host.querySelector<HTMLButtonElement>('.card-footer [data-settings-reload]'),
+			)
+			await userEvent.fill(
+				requireValue(host.querySelector<HTMLInputElement>('[name=email]')),
+				'team@example.com',
+			)
+			await userEvent.click(
+				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]')),
+			)
+			await waitForCondition(
+				'the save settles',
+				() => status.textContent === 'Saved on this device',
+			)
+			await userEvent.fill(name, 'Unsaved name')
+			reload.scrollIntoView({ block: 'center', behavior: 'instant' })
+			const rest = reload.getBoundingClientRect().toJSON()
+			await userEvent.click(discard)
+			expect(discard.hasAttribute('data-vn-armed')).toBe(true)
+			expect(reload.getBoundingClientRect().toJSON()).toStrictEqual(rest)
+			await expect.element(discard).toHaveAccessibleName('Discard')
+			await userEvent.click(reload)
+			expect([discard, reload].map((button) => button.hasAttribute('data-vn-armed'))).toStrictEqual(
+				[false, true],
+			)
+			expect([...discard.classList]).toStrictEqual(['btn', 'btn-body'])
+			expect(status.textContent).toBe('Press Reload again to replace your draft.')
+			expect(name.value).toBe('Unsaved name')
+			await expect.element(reload).toHaveAccessibleName('Reload')
+			// The engine holds back a press inside a click run, so the confirming press is a key.
+			await pressKeys('{Enter}')
+			await waitForCondition('the reload lands', () => name.value === 'My workspace')
+		} finally {
+			settings.destroy()
+			host.remove()
+			await removeDatabase(database)
+		}
+	})
+
+	it('states what the recovery Reset removes while it is armed, at its resting width, and recovers on its second press', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		await writePreferenceFixture(database, { id: 'workspace', revision: 'unreadable' })
+		await buildShowcase()
+		const host = document.createElement('section')
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		try {
+			await settings.ready
+			const status = requireValue(host.querySelector('[data-settings-status]'))
+			const reset = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-recover]'))
+			const width = reset.getBoundingClientRect().width
+			await userEvent.click(reset)
+			expect(status.textContent).toBe('Press Reset again to remove the unreadable preferences.')
+			expect(reset.getBoundingClientRect().width).toBe(width)
+			expect([...reset.classList]).toStrictEqual(['btn', 'btn-sm', 'btn-danger'])
+			await userEvent.click(reset)
+			await waitForCondition(
+				'the recovery lands',
+				() => status.textContent === 'No saved preferences on this device yet.',
+			)
+			expect([...reset.classList]).toStrictEqual(['btn', 'btn-sm', 'btn-body'])
 		} finally {
 			settings.destroy()
 			host.remove()

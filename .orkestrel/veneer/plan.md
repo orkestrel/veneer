@@ -242,8 +242,8 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - `prices`: the Price cell is a number field (gap 65), and the armed Discard reads "Confirm discard".
   - `files`: Remove at rest wears `btn-body`; the count wears the reference pill.
   - `recipes`: a pattern's behavior cases run in one look, and one paint case runs in each other look.
-- Accepted and committed on 2026-12-24: `prices`, `files`, `recipes`, `print`, `access`, `shell`, the caption rhythm, and the three label units. Running: `armed`. No unit is held.
-- Next: read the S25 runs on the commit (the `app:browser` project, `setupBrowser.test.ts`, and the journey in `light-390` and `dark-390`); accept `armed`; read the frames at 390 px; rebuild the showcase and push. Then S26.
+- Accepted and committed on 2026-12-24: `prices`, `files`, `recipes`, `print`, `access`, `shell`, the caption rhythm, the three label units, and `armed`. S25 ran on `2ec1747` and its findings are repaired. No unit runs and none is held.
+- Next: S26: one capture in the four looks at 390 px read frame by frame with the verdict, the nit round from that read (the confirm glyph option, the showcase first frame, the pressed mode button), then one document pass. Then the falsify round and S20.
 
 ## Open decisions
 

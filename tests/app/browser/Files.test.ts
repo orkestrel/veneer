@@ -74,7 +74,7 @@ describe('Files', () => {
 			}
 			await page.getByRole('button', { name: 'Reset', exact: true }).click()
 			expect(status.textContent).toBe(
-				'Choose Confirm reset to remove every held file and restore the list size.',
+				'Press Reset again to remove every held file and restore the list size.',
 			)
 			heights.push(panes.getBoundingClientRect().top - intake.getBoundingClientRect().top)
 			await pressKeys('{Escape}')
@@ -223,13 +223,12 @@ describe('Files', () => {
 			])
 		}
 		await reset.click()
-		const confirm = page.getByRole('button', { name: 'Confirm reset', exact: true })
 		expect(strip.className.match(tints)?.sort()).toStrictEqual([
 			'bg-warning-subtle',
 			'text-warning-emphasis',
 		])
-		expect([...confirm.element().classList]).toContain('btn-danger')
-		expect([...confirm.element().classList]).not.toContain('btn-body')
+		expect([...reset.element().classList]).toContain('btn-danger')
+		expect([...reset.element().classList]).not.toContain('btn-body')
 		await pressKeys('{Escape}')
 		expect(strip.className.match(tints)?.sort()).toStrictEqual([
 			'bg-secondary-subtle',
@@ -238,7 +237,7 @@ describe('Files', () => {
 		expect([...reset.element().classList]).toContain('btn-body')
 		expect([...reset.element().classList]).not.toContain('btn-danger')
 		await reset.click()
-		await confirm.click()
+		await reset.click()
 		expect(readPerception('Files status')).toBe('Files reset. No files added.')
 		expect(strip.className.match(tints)?.sort()).toStrictEqual([
 			'bg-success-subtle',
@@ -505,7 +504,7 @@ describe('Files', () => {
 		dispatchIntakeSelection(input, [file])
 		expect(readPerception('Files status')).toBe('1 file added. 1 held on this page.')
 		await page.getByRole('button', { name: 'Reset', exact: true }).click()
-		await page.getByRole('button', { name: 'Confirm reset', exact: true }).click()
+		await page.getByRole('button', { name: 'Reset', exact: true }).click()
 		expect(document.activeElement).toBe(input)
 		expect(readPerception('Files status')).toBe('Files reset. No files added.')
 	})

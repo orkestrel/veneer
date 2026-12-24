@@ -39,7 +39,8 @@ import { PRICES_TEMPLATE } from './templates.js'
  * refused cell, clearing the search and turning the page where it must; otherwise it writes one
  * partial row per changed product and acknowledges the receipt. Discard confirms with a second press
  * and returns every cell to the saved list. Reset confirms with a second press while anything differs
- * from the sample, and otherwise clears the search at once. Each takes the danger fill while armed.
+ * from the sample, and otherwise clears the search at once. Each keeps its word and takes the danger
+ * fill while armed.
  */
 export class Prices {
 	readonly #host: HTMLElement
@@ -126,11 +127,11 @@ export class Prices {
 			schema.fields.map((field) => [field.name, host.ownerDocument.createElement('div')]),
 		)
 		this.#discarding = createVeneerConfirm(discard, {
-			describe: () => 'Confirm discard',
+			describe: () => 'Discard',
 			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
 		})
 		this.#resetting = createVeneerConfirm(reset, {
-			describe: () => 'Confirm reset',
+			describe: () => 'Reset',
 			when: () => this.#changed(),
 			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
 		})
@@ -416,6 +417,8 @@ export class Prices {
 		for (const { element, armed } of [this.#discarding, this.#resetting]) {
 			element.classList.toggle('btn-danger', armed)
 			element.classList.toggle('btn-body', !armed)
+			// The gate's warning glyph would widen the button and move its neighbor.
+			if (armed) element.querySelector('svg')?.remove()
 		}
 		const clean = !document.dirty
 		const held = this.#host.ownerDocument.activeElement
@@ -442,12 +445,12 @@ export class Prices {
 		).size
 		if (this.#discarding.armed)
 			this.#announce({
-				text: `Choose Confirm discard to drop ${cells.length} unsaved ${cells.length === 1 ? 'change' : 'changes'}.`,
+				text: `Press Discard again to drop ${cells.length} unsaved ${cells.length === 1 ? 'change' : 'changes'}.`,
 				tone: 'danger',
 			})
 		else if (this.#resetting.armed)
 			this.#announce({
-				text: 'Choose Confirm reset to restore the sample prices and drop every change.',
+				text: 'Press Reset again to restore the sample prices and drop every change.',
 				tone: 'danger',
 			})
 		else if (this.#result !== undefined) this.#announce(this.#result)

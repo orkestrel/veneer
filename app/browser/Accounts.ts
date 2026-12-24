@@ -141,7 +141,7 @@ export class Accounts {
 		this.#note = note
 		this.#warning = warning
 		this.#confirm = createVeneerConfirm(cancel, {
-			describe: () => 'Confirm discard',
+			describe: () => 'Cancel',
 			when: () => this.#document?.dirty === true,
 			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
 		})
@@ -957,10 +957,14 @@ export class Accounts {
 		if (!this.#confirm.armed) this.#cancel.click()
 	}
 
-	// The footer note and the discard warning share one cell, so arming moves neither button.
+	// The footer note and the discard warning share one cell, and the armed Cancel keeps its word
+	// without the gate's warning glyph, so arming moves neither button.
 	#warn(): void {
 		const armed = this.#confirm.armed
-		this.#warning.value = armed ? 'Choose Confirm discard to drop your changes.' : ''
+		this.#cancel.classList.toggle('btn-danger', armed)
+		this.#cancel.classList.toggle('btn-outline-secondary', !armed)
+		if (armed) this.#cancel.querySelector('svg')?.remove()
+		this.#warning.value = armed ? 'Press Cancel again to drop your changes.' : ''
 		this.#note.classList.toggle('active', !armed)
 	}
 

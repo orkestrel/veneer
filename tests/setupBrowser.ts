@@ -7585,10 +7585,6 @@ export async function writePreferenceFixture(name: string, value: unknown): Prom
 export const TWO_WORD_LABELS: readonly string[] = Object.freeze([
 	'Add 1',
 	'Add 10',
-	'Confirm discard',
-	'Confirm reload',
-	'Confirm reset',
-	'Confirm resolve',
 	'Forgot password?',
 	'Full screen',
 	'Go to',

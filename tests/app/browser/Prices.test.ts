@@ -11,7 +11,7 @@ import {
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { ATTRIBUTE_NAMES, CLASS_NAMES } from '@src/core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { collectNames } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import {
@@ -154,7 +154,7 @@ describe('Prices', () => {
 		await waitForCondition('page 1 draws again', () => readRowKeys(stage)[0] === 'PL-101')
 		expect(price.element()).toHaveProperty('value', '1.505')
 		await TASK.getByRole('button', { name: 'Discard', exact: true }).click()
-		await TASK.getByRole('button', { name: 'Confirm discard', exact: true }).click()
+		await TASK.getByRole('button', { name: 'Discard', exact: true }).click()
 		await waitForCondition(
 			'the discard lands',
 			() => STATUS.element().textContent === 'Unsaved changes discarded.',
@@ -162,7 +162,7 @@ describe('Prices', () => {
 		expect(price.element()).toHaveProperty('value', '0.85')
 		await typeAccessible('Price (required) PL-102', '1.50')
 		await TASK.getByRole('button', { name: 'Discard', exact: true }).click()
-		await TASK.getByRole('button', { name: 'Confirm discard', exact: true }).click()
+		await TASK.getByRole('button', { name: 'Discard', exact: true }).click()
 		await waitForCondition(
 			'the second discard lands',
 			() => resolveRendered('Price (required) PL-102').getAttribute('data-vn-changed') === null,
@@ -363,8 +363,6 @@ describe('Prices', () => {
 		const glyphs = Array.from(strip.querySelectorAll<HTMLElement>('[aria-hidden="true"]:not(svg)'))
 		expect(glyphs).toHaveLength(3)
 		const discard = TASK.getByRole('button', { name: 'Discard', exact: true })
-		const dropping = TASK.getByRole('button', { name: 'Confirm discard', exact: true })
-		const confirm = TASK.getByRole('button', { name: 'Confirm reset', exact: true })
 		const reset = TASK.getByRole('button', { name: 'Reset', exact: true })
 		// One primary action, and every other button in the neutral treatment.
 		expect(Array.from(stage.querySelectorAll('form .btn-primary'), readName)).toStrictEqual([
@@ -377,10 +375,9 @@ describe('Prices', () => {
 		expect(strip.classList.contains('bg-warning-subtle')).toBe(true)
 		expect(glyphs.filter((glyph) => glyph.checkVisibility())).toHaveLength(1)
 		await discard.click()
-		expect(STATUS.element().textContent).toBe('Choose Confirm discard to drop 1 unsaved change.')
-		expect(dropping.element().querySelectorAll('svg')).toHaveLength(1)
-		expect([...dropping.element().classList]).toContain('btn-danger')
-		expect([...dropping.element().classList]).not.toContain('btn-body')
+		expect(STATUS.element().textContent).toBe('Press Discard again to drop 1 unsaved change.')
+		expect([...discard.element().classList]).toContain('btn-danger')
+		expect([...discard.element().classList]).not.toContain('btn-body')
 		expect(strip.classList.contains('bg-danger-subtle')).toBe(true)
 		expect(strip.classList.contains('bg-warning-subtle')).toBe(false)
 		await pressKeys('{Escape}')
@@ -389,8 +386,11 @@ describe('Prices', () => {
 		)
 		expect(strip.classList.contains('bg-warning-subtle')).toBe(true)
 		await reset.click()
-		expect([...confirm.element().classList]).toContain('btn-danger')
-		await confirm.click()
+		expect(STATUS.element().textContent).toBe(
+			'Press Reset again to restore the sample prices and drop every change.',
+		)
+		expect([...reset.element().classList]).toContain('btn-danger')
+		await reset.click()
 		await waitForCondition(
 			'the reset lands',
 			() => STATUS.element().textContent === 'Sample prices restored.',
@@ -398,6 +398,30 @@ describe('Prices', () => {
 		expect([...reset.element().classList]).toContain('btn-body')
 		expect(strip.classList.contains('bg-success-subtle')).toBe(true)
 		expect(glyphs.filter((glyph) => glyph.checkVisibility())).toHaveLength(1)
+	}, 30_000)
+
+	it('keeps Save in place while Discard is armed, so a press on Save saves', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterExample('Prices')
+		const save = TASK.getByRole('button', { name: 'Save', exact: true })
+		const discard = requireValue(
+			document.querySelector<HTMLButtonElement>('#prices [data-price-discard]'),
+		)
+		await typeAccessible('Price (required) PL-101', '0.95')
+		save.element().scrollIntoView({ block: 'center', behavior: 'instant' })
+		const rest = save.element().getBoundingClientRect().toJSON()
+		await userEvent.click(discard)
+		expect(discard.hasAttribute('data-vn-armed')).toBe(true)
+		expect(save.element().getBoundingClientRect().toJSON()).toStrictEqual(rest)
+		await expect.element(discard).toHaveAccessibleName('Discard')
+		await save.click()
+		await waitForCondition(
+			'the save lands',
+			() => STATUS.element().textContent === 'Saved 1 change in 1 product.',
+		)
+		expect(discard.hasAttribute('data-vn-armed')).toBe(false)
+		expect([...discard.classList]).toStrictEqual(['btn', 'btn-body'])
 	}, 30_000)
 
 	it('sets the figures in monospace at the end of their columns, and names each uppercase header in sentence case', async () => {

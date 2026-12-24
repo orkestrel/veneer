@@ -80,16 +80,20 @@ export class Records {
 			},
 		})
 		this.#resizer = createVeneerResizer(table)
-		const warning = 'Choose Confirm reset to drop your reviews.'
+		const warning = 'Press Reset again to drop your reviews.'
 		this.#confirm = createVeneerConfirm(reset, {
-			describe: () => 'Confirm reset',
+			describe: () => 'Reset',
 			when: () => this.#changed(),
 			on: {
 				arm: () => {
+					// The gate's warning glyph would widen Reset and move Clear from under a press.
+					reset.querySelector('svg')?.remove()
+					reset.classList.replace('btn-outline-secondary', 'btn-danger')
 					this.#rest = this.#status()?.value ?? ''
 					this.#announce(warning)
 				},
 				disarm: () => {
+					reset.classList.replace('btn-danger', 'btn-outline-secondary')
 					if (this.#status()?.value === warning) this.#announce(this.#rest)
 				},
 			},

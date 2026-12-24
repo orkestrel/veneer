@@ -91,14 +91,20 @@ export class Documents {
 		const media = (element.ownerDocument.defaultView ?? window).matchMedia('(min-width: 992px)')
 		media.addEventListener('change', () => this.#layout(media), { signal })
 		this.#layout(media)
-		// Remove keeps the one-word armed label, because a wider one moves Rename from under a press.
+		// An armed Remove takes its resting icon and word back from the gate's warning glyph, and an armed
+		// Discard keeps its word alone, because a wider label moves the neighbor from under a press.
+		const label = Array.from(remove.childNodes)
 		this.#confirm = createVeneerConfirm(remove, {
+			describe: () => 'Remove',
 			on: {
 				arm: () => {
+					remove.replaceChildren(...label)
+					remove.classList.replace('btn-outline-danger', 'btn-danger')
 					this.#message = this.#warning()
 					this.#render()
 				},
 				disarm: () => {
+					remove.classList.replace('btn-danger', 'btn-outline-danger')
 					if (this.#message !== this.#warning()) return
 					this.#message = ''
 					this.#render()
@@ -107,13 +113,16 @@ export class Documents {
 		})
 		// Discard is disabled while the draft is clean, so every press that reaches it would lose work.
 		this.#discard = createVeneerConfirm(discard, {
-			describe: () => 'Confirm discard',
+			describe: () => 'Discard',
 			on: {
 				arm: () => {
+					discard.querySelector('svg')?.remove()
+					discard.classList.replace('btn-outline-secondary', 'btn-danger')
 					this.#message = this.#caution()
 					this.#render()
 				},
 				disarm: () => {
+					discard.classList.replace('btn-danger', 'btn-outline-secondary')
 					if (this.#message !== this.#caution()) return
 					this.#message = ''
 					this.#render()
@@ -370,14 +379,14 @@ export class Documents {
 	#warning(): string {
 		return this.#selected === undefined
 			? ''
-			: `Remove ${this.#selected}? Its saved text will be removed from this page session. This cannot be undone. Choose Confirm to remove it.`
+			: `Press Remove again to remove ${this.#selected} and its saved text from this page session. This cannot be undone.`
 	}
 
 	// Names what the armed Discard would drop, kept apart from Remove's warning.
 	#caution(): string {
 		return this.#selected === undefined
 			? ''
-			: `Discard your changes to ${this.#selected}? Its saved text stays. Choose Confirm discard to continue.`
+			: `Press Discard again to drop your changes to ${this.#selected}. Its saved text stays.`
 	}
 
 	#name(dialog: string): string | undefined {

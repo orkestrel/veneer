@@ -6,11 +6,12 @@ import { createVeneer, createBootstrapPlugins, createVeneerAutocompletePlugin } 
 import { createRecorder, requireValue } from '@orkestrel/test'
 import { adoptSheet, clickAccessible, mount } from '@orkestrel/test/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { Documents } from '../../../app/browser/Documents.js'
 import { FixtureHolder } from '../../setup.js'
 import { readTreeLines } from '../../setupBrowser.js'
 
+const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 const documents = new FixtureHolder<Documents>()
 const host = new FixtureHolder<HTMLElement>()
 const sheet = new FixtureHolder<ReturnType<typeof adoptSheet>>()
@@ -91,7 +92,7 @@ describe('Documents', () => {
 		await clickAccessible('button', 'Save')
 		await editor.fill('Unacknowledged text')
 		await clickAccessible('button', 'Discard')
-		await clickAccessible('button', 'Confirm discard')
+		await clickAccessible('button', 'Discard')
 		expect(form.values.text).toBe('Second accepted text')
 		expect(form.baseline.text).toBe('Second accepted text')
 		expect(form.dirty).toBe(false)
@@ -101,9 +102,43 @@ describe('Documents', () => {
 		expect(form.dirty).toBe(false)
 		await editor.fill('Temporary')
 		await clickAccessible('button', 'Discard')
-		await clickAccessible('button', 'Confirm discard')
+		await clickAccessible('button', 'Discard')
 		expect(editor.element()).toHaveProperty('value', '')
 		expect(form.dirty).toBe(false)
 		expect(form.status).toBe('editing')
+	})
+
+	it('keeps Rename in place while Remove is armed, so a press on Rename opens its dialog', async () => {
+		await page.viewport(1280, 900)
+		try {
+			const root = requireValue(host.value)
+			const rename = requireValue(
+				root.querySelector<HTMLButtonElement>('button[data-documents-rename]'),
+			)
+			const remove = requireValue(root.querySelector<HTMLButtonElement>('#documents-remove'))
+			const status = requireValue(root.querySelector('[data-documents-status]'))
+			const rest = rename.getBoundingClientRect().toJSON()
+			const width = remove.getBoundingClientRect().width
+			await userEvent.click(remove)
+			expect(remove.hasAttribute('data-vn-armed')).toBe(true)
+			expect(rename.getBoundingClientRect().toJSON()).toStrictEqual(rest)
+			expect(remove.getBoundingClientRect().width).toBe(width)
+			await expect.element(remove).toHaveAccessibleName('Remove')
+			expect(remove.classList.contains('btn-danger')).toBe(true)
+			expect(remove.classList.contains('btn-outline-danger')).toBe(false)
+			expect(status.textContent).toBe(
+				'Press Remove again to remove release-notes.txt and its saved text from this page session. This cannot be undone.',
+			)
+			await userEvent.click(rename)
+			await expect
+				.element(page.getByRole('dialog', { name: 'Rename document', exact: true }))
+				.toBeVisible()
+			expect(remove.hasAttribute('data-vn-armed')).toBe(false)
+			expect(remove.classList.contains('btn-outline-danger')).toBe(true)
+			expect(remove.classList.contains('btn-danger')).toBe(false)
+			expect(requireValue(documents.value).workspace?.has('release-notes.txt')).toBe(true)
+		} finally {
+			await page.viewport(VIEWPORT.width, VIEWPORT.height)
+		}
 	})
 })

@@ -1,10 +1,11 @@
 import { readPerception } from '@orkestrel/test/browser'
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import { afterEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import {
 	applyTheme,
 	buildShowcase,
+	enterExample,
 	resetShowcase,
 	settleShowcaseScroll,
 } from '../../setupBrowser.js'
@@ -51,6 +52,40 @@ describe('Records', () => {
 			expect(readPerception('Review the work')).toContain('0 selected across pages')
 		},
 	)
+
+	it('keeps Clear in place while Reset is armed, so a press on Clear clears the filters', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterExample('Records')
+		const region = page.getByRole('region', { name: 'Review the work', exact: true })
+		const search = region.getByRole('searchbox', { name: 'Find by title', exact: true })
+		const clear = region.getByRole('button', { name: 'Clear', exact: true })
+		const reset = requireValue(document.querySelector<HTMLButtonElement>('[data-record-reset]'))
+		await region.getByRole('checkbox', { name: 'Select Navigation labels', exact: true }).click()
+		await region.getByRole('button', { name: 'Review', exact: true }).click()
+		await search.fill('Navigation')
+		expect(readPerception('Records status')).toBe('1 matching records.')
+		clear.element().scrollIntoView({ block: 'center', behavior: 'instant' })
+		const rest = clear.element().getBoundingClientRect().toJSON()
+		await userEvent.click(reset)
+		expect(reset.hasAttribute('data-vn-armed')).toBe(true)
+		expect(clear.element().getBoundingClientRect().toJSON()).toStrictEqual(rest)
+		await expect.element(reset).toHaveAccessibleName('Reset')
+		expect([...reset.classList]).toStrictEqual(['btn', 'btn-danger'])
+		expect(readPerception('Records status')).toBe('Press Reset again to drop your reviews.')
+		await clear.click()
+		expect(search.element()).toHaveProperty('value', '')
+		expect(readPerception('Records status')).toBe('8 matching records.')
+		expect(reset.hasAttribute('data-vn-armed')).toBe(false)
+		expect([...reset.classList]).toStrictEqual(['btn', 'btn-outline-secondary'])
+		// Reset dropped nothing: the review stands.
+		expect(
+			region
+				.getByRole('row', { name: /Navigation labels/u })
+				.getByRole('cell', { name: 'Reviewed', exact: true })
+				.elements(),
+		).toHaveLength(1)
+	})
 
 	it('keeps selection across pages, applies review, undoes statuses, and resets the session', async () => {
 		await buildShowcase()

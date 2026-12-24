@@ -7223,7 +7223,11 @@ to the discard warning in the polite Card editor status.
 Board, Settings, and Records reserve filled primary buttons for Add, Save, and Review
 in their respective tasks. Board and Records draw their secondary actions, including Clear, Undo,
 Edit, and Details, with `btn-outline-secondary`; Settings draws Retry, Reload, Reset, Discard, and
-Cancel with `btn-body`, and an armed Discard, Reload, or Reset takes `btn-danger`. The Records pager
+Cancel with `btn-body`. Every button of these pages that confirms with a second press keeps its word
+and its width while it is armed, takes `btn-danger` in place of its resting class, and leaves the
+effect of the second press to the status sentence, "Press Discard again to drop your changes.": its
+`describe` returns the resting word, and its page drops the gate's warning glyph, so the button beside
+it stays under the pointer. The Records pager
 retains its small pagination.
 
 Settings, the Workspace preferences task, borrows a Form document through its native binding. Form
@@ -7232,7 +7236,7 @@ device persistence and acknowledges a receipt only after its readwrite transacti
 uses native required and email controls with named rule messages, and `binding: { defer: true }`
 holds blur feedback through a button press. Discard, Reload while the draft is `dirty`, and the recovery Reset confirm
 through `createVeneerConfirm` with a second press, and the render that writes every status writes the
-armed Discard's or Reload's consequence, so no later render overwrites it. One
+armed Discard's, Reload's, or Reset's consequence, so no later render overwrites it. One
 `card shadow-sm` holds the task. Its `card-footer` follows the last field and holds Save, Discard,
 Reload, and Cancel, then the status in a tint, a glyph, and words; Save shows a `spinner-border-sm`
 while a save runs. Over the first field, one slot holds the form summary, a failed save, a revision conflict,
@@ -7356,8 +7360,9 @@ refuses an invalid cell and a product name that another row holds, and keeps eve
 refused cell is out of view, the form binding's `reveal` option clears a search that hides the first
 one and turns to the page `pagination.locate` gives. The binding then focuses the cell with its
 refusal already named, and the status says what moved. Discard and Reset
-confirm through `createVeneerConfirm` with a second press, and each takes `btn-danger` while it waits
-for that press, reading Confirm discard or Confirm reset. Discard returns every cell, paged-out cells
+confirm through `createVeneerConfirm` with a second press, and each keeps its word and takes
+`btn-danger` while it waits for that press, as the
+`keeps Save in place while Discard is armed, so a press on Save saves` case reads. Discard returns every cell, paged-out cells
 included, to the saved list, and Reset restores the sample while anything differs from it and clears
 the search at once otherwise. When
 Save and Discard go inactive, focus passes to the cell last edited, or to the search where the save
@@ -7427,7 +7432,7 @@ The pane bar follows the band, outside the collapsing pane, in a group named Lis
 Show, Reset, Smaller, and Larger, in the order Tab reaches them. All four are `btn btn-sm btn-body` in equal
 columns, two to a row below `sm` and four from `sm`, as the
 `lays the four pane controls out as one group in equal columns at %i px, %i to a row` case reads.
-Reset turns `btn-danger` and reads Confirm reset while it is armed. The
+Reset turns `btn-danger` and keeps its word while it is armed. The
 splitter frame holds the file list and the File details inspector. Each list row holds a type glyph
 from `FILE_KINDS`, the name, and a kind, size, and identity line inside a native selector button
 inside a `list-group` row. The selected row carries `active`, Bootstrap's solid active fill,
@@ -7508,10 +7513,10 @@ disabled list color equals its action color.
 New opens a Bootstrap modal with an editable unused `untitled-N.txt` name. Names are trimmed,
 nonblank, case-sensitive session keys without slash or backslash, and Create and Rename refuse
 collisions before writing or moving. Remove confirms with a second press through `createVeneerConfirm`
-rather than a dialog: the first press arms it in place, its outline danger paint unchanged, with the
-warning glyph and the word Confirm, and the Workspace status names the selected document and the
-saved-text loss, "Remove NAME? Its saved text will be removed from this page session. This cannot
-be undone. Choose Confirm to remove it.", until it disarms. Escape, leaving the button, or the
+rather than a dialog: the first press arms it in place, with its icon and word unchanged and
+`btn-danger` in place of `btn-outline-danger`, and the Workspace status names the selected document
+and the saved-text loss, "Press Remove again to remove NAME and its saved text from this page session.
+This cannot be undone.", until it disarms. Escape, leaving the button, or the
 five-second window disarm it and restore the status; the second press removes the document and
 moves focus to the selected surviving document, then New. The shared `returnFocus` helper returns
 New and Rename's dialogs to their openers. Save writes the submitted Form receipt synchronously, verifies saved text, and
@@ -7617,7 +7622,7 @@ toast with Undo that restores their previous status, and each row's Copy writes 
 and reports on itself. Exceptions lists each open exception as a warning alert with Resolve,
 which removes it and adds an Activity entry. Nothing reopens an exception, so each Resolve confirms
 through its own `createVeneerConfirm` gate with a second press, and the status names the exception while
-it is armed, because the armed word replaces the button's hidden subject; the gate is destroyed with
+it is armed. The armed button keeps its word and its hidden subject; the gate is destroyed with
 its exception and with the page. The
 polite Dispatch status reports each change in
 `text-body-secondary`, in a row an `invisible` sizer holds at the longest sentence the page writes,
@@ -7651,12 +7656,12 @@ focusable summary, and Send saves the message to Sent with the receipt
 `Saved to Sent. Nothing left this page.` Cancel, Close, Escape, and a departure release the draft
 unsent. While the draft is `dirty`, Cancel confirms through `createVeneerConfirm` with a second press,
 its `when` reading the draft, and the modal's cancelable `hide.bs.modal` turns Close, Escape, and a
-backdrop click into an arming press of Cancel, because a `.btn-close` cannot show the armed word.
+backdrop click into an arming press of Cancel, because a `.btn-close` cannot take the danger fill.
 The scrollable dialog puts Cancel then Send in its footer; both name the form through their
 `form` attributes. The binding's `defer: true` holds blur feedback through the pointer press.
 The footer keeps the sentence explaining that Send saves to Sent on this page, in a
 `tab-content level` cell it shares with the polite Compose status, which reads
-`Choose Confirm discard to drop this message.` in its place while Cancel is armed.
+`Press Cancel again to drop this message.` in its place while Cancel is armed.
 Compose and Reply focus the To field through its authored `autofocus`. Modal's `returnFocus`
 returns to the opener, or the folder heading when the opener is unavailable. Named `required` and
 `email` rules run over a required native multiple select bound as `control: 'list'`; empty fields report
@@ -7735,7 +7740,7 @@ in whole dollars of 0 or more. Save writes through the Form into the Table, show
 and reports the page that holds the account or that the filters hide it. The editor guards its
 draft as Compose does: while the draft is `dirty`, Cancel confirms with a second press, Close,
 Escape, and a backdrop click arm it instead of hiding, and the footer note gives way to
-`Choose Confirm discard to drop your changes.` in the polite Editor status. The
+`Press Cancel again to drop your changes.` in the polite Editor status. The
 `moves a selected proposal to Contract while an unselected account stays in Proposal` case drives it; see the
 [Accounts proofs](../tests/app/browser/Accounts.test.ts).
 

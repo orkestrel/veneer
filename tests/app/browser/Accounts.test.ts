@@ -1,7 +1,8 @@
+import { requireValue, waitForCondition } from '@orkestrel/test'
 import { readPerception } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
-import { buildShowcase, enterPage, resetShowcase } from '../../setupBrowser.js'
+import { page, userEvent } from 'vitest/browser'
+import { buildShowcase, enterPage, resetShowcase, waitForPaint } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 
@@ -47,6 +48,31 @@ describe('Accounts', () => {
 		await expect
 			.element(page.getByRole('checkbox', { name: 'Select Northwind Freight Group', exact: true }))
 			.toBeChecked()
+	})
+
+	it('keeps Save in place while Cancel is armed, and closes the editor on its second press', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		await page.getByRole('button', { name: 'New', exact: true }).click()
+		const cancel = requireValue(document.querySelector<HTMLButtonElement>('[data-accounts-cancel]'))
+		const save = page.getByRole('button', { name: 'Save', exact: true })
+		await page
+			.getByRole('textbox', { name: 'Name (required)', exact: true })
+			.fill('Amber Coast Freight')
+		await waitForPaint()
+		const rest = save.element().getBoundingClientRect().toJSON()
+		await userEvent.click(cancel)
+		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-danger'])
+		expect(readPerception('Editor status')).toBe('Press Cancel again to drop your changes.')
+		expect(save.element().getBoundingClientRect().toJSON()).toStrictEqual(rest)
+		await userEvent.click(cancel)
+		await waitForCondition(
+			'the editor closes',
+			() => cancel.closest('.modal')?.classList.contains('show') === false,
+		)
+		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-outline-secondary'])
+		expect(readPerception('Accounts status')).not.toContain('Amber Coast Freight')
 	})
 
 	it('moves a selected proposal to Contract while an unselected account stays in Proposal', async () => {

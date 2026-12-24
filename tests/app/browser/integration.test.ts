@@ -657,11 +657,11 @@ describe('showcase transport', () => {
 					.getByRole('button', { name: 'Reload', exact: true })
 					.click()
 				expect(document.querySelector('[data-settings-status]')?.textContent).toBe(
-					'Choose Confirm reload to replace your draft.',
+					'Press Reload again to replace your draft.',
 				)
 				await page
 					.getByRole('region', { name: 'Workspace preferences', exact: true })
-					.getByRole('button', { name: 'Confirm reload', exact: true })
+					.getByRole('button', { name: 'Reload', exact: true })
 					.click()
 				await waitForCondition(
 					'other connection revision is visible',
@@ -836,6 +836,8 @@ describe('showcase refusals', () => {
 			{
 				owner: resolveRegistryOwner(GROUPS, 'reference'),
 				variant: VARIANT,
+				// Six Contents visits at phone width run past the default cap on a loaded host.
+				timeout: 60_000,
 			},
 			RULES,
 		),
@@ -972,8 +974,10 @@ describe('showcase matrix', () => {
 				expect(isRendered(heading)).toBe(true)
 				expect(document.querySelectorAll('[data-workbench-screen]:not([hidden])')).toHaveLength(1)
 				expect(readPack()).toBe('one-half')
+				// The pack's body token applies, and the body paints the pack's page color one step under it.
+				expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[theme])).toBe(true)
 				expect(
-					matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[theme]),
+					matchesColor(readStyle(document.body, 'background-color'), readRootToken('--vn-page-bg')),
 				).toBe(true)
 				const subjects = collectTextSubjects(root)
 				// The population holds the destination's own heading, so an empty or misplaced sweep fails.
@@ -2179,11 +2183,11 @@ describe('showcase journeys', () => {
 				.click()
 			expect(readControlValue('textbox', 'Document text')).toBe('Discard this later draft')
 			expect(readText(status)).toBe(
-				'Discard your changes to release-notes.txt? Its saved text stays. Choose Confirm discard to continue.',
+				'Press Discard again to drop your changes to release-notes.txt. Its saved text stays.',
 			)
 			await page
 				.getByRole('region', { name: 'Write session documents', exact: true })
-				.getByRole('button', { name: 'Confirm discard', exact: true })
+				.getByRole('button', { name: 'Discard', exact: true })
 				.click()
 			expect(readControlValue('textbox', 'Document text')).toBe('Second acknowledged baseline')
 			expect(readText(status)).toBe('Changes discarded.')
@@ -2207,7 +2211,7 @@ describe('showcase journeys', () => {
 				.click()
 			await page
 				.getByRole('region', { name: 'Write session documents', exact: true })
-				.getByRole('button', { name: 'Confirm discard', exact: true })
+				.getByRole('button', { name: 'Discard', exact: true })
 				.click()
 			expect(readControlValue('textbox', 'Document text')).toBe('')
 			await page.getByRole('button', { name: 'handoff.txt', exact: true }).click()
@@ -2969,7 +2973,7 @@ describe('showcase journeys', () => {
 				.getByRole('textbox', { name: 'Product (required) PL-108', exact: true })
 				.fill('Corner protectors, foam')
 			await page.getByRole('button', { name: 'Discard', exact: true }).click()
-			expect(readText(status)).toBe('Choose Confirm discard to drop 5 unsaved changes.')
+			expect(readText(status)).toBe('Press Discard again to drop 5 unsaved changes.')
 			expect(resolveRendered('spinbutton', 'Price (required) PL-107')).toHaveProperty(
 				'value',
 				'5.00',
@@ -4094,8 +4098,13 @@ describe('showcase journeys', () => {
 							)
 							const unhinted = scrollers
 								.filter((scroller) => {
-									const hint = scroller.previousElementSibling
-									return hint === null || hint.localName !== 'p' || !isRendered(hint)
+									// The hint is the paragraph before the scroller, or the last line of the header before it.
+									const before = scroller.previousElementSibling
+									const hint =
+										before?.localName === 'p'
+											? before
+											: before?.querySelector(':scope > p:last-child')
+									return hint === null || hint === undefined || !isRendered(hint)
 								})
 								.map((scroller) => scroller.getAttribute('aria-labelledby'))
 							expect(unhinted).toEqual([])

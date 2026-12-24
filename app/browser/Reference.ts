@@ -260,18 +260,20 @@ export class Reference {
 			// The engine removes the options it created and restores the authored selection on reset, so
 			// Reset loses work only while the options differ from the ones the markup authored.
 			const authored = new Set(select.options)
-			const warning = 'Choose Confirm reset to return the recipients to Harbor desk.'
+			const warning = 'Press Reset again to return the recipients to Harbor desk.'
 			const confirm = createVeneerConfirm(reset, {
-				describe: () => 'Confirm reset',
+				describe: () => 'Reset',
 				when: () =>
 					Array.from(select.options).some(
 						(option) => !authored.has(option) || option.selected !== option.defaultSelected,
 					),
 				on: {
 					arm: () => {
+						this.#fill(reset, true)
 						output.value = warning
 					},
 					disarm: () => {
+						this.#fill(reset, false)
 						output.value = ''
 					},
 				},
@@ -568,17 +570,19 @@ export class Reference {
 			const output = host.querySelector('output')
 			const reset = host.querySelector<HTMLButtonElement>('button[type="reset"]')
 			const warning =
-				'Choose Confirm reset to return the dispatch preferences to their last saved values.'
+				'Press Reset again to return the dispatch preferences to their last saved values.'
 			const confirm =
 				reset === null
 					? undefined
 					: createVeneerConfirm(reset, {
-							describe: () => 'Confirm reset',
+							describe: () => 'Reset',
 							on: {
 								arm: () => {
+									this.#fill(reset, true)
 									if (output !== null) output.value = warning
 								},
 								disarm: () => {
+									this.#fill(reset, false)
 									if (output !== null && output.value === warning) output.value = 'Unsaved changes'
 								},
 							},
@@ -821,15 +825,17 @@ export class Reference {
 				{ signal: lifetime.signal },
 			)
 			// Reset drops every attached file, so it arms while the input holds one.
-			const warning = 'Choose Confirm reset to remove every attached file.'
+			const warning = 'Press Reset again to remove every attached file.'
 			const confirm = createVeneerConfirm(reset, {
-				describe: () => 'Confirm reset',
+				describe: () => 'Reset',
 				when: () => (input.files?.length ?? 0) > 0,
 				on: {
 					arm: () => {
+						this.#fill(reset, true)
 						output.value = warning
 					},
 					disarm: () => {
+						this.#fill(reset, false)
 						if (output.value === warning) this.#attached(output, input.files?.length ?? 0)
 					},
 				},
@@ -1010,6 +1016,14 @@ export class Reference {
 		}
 		const output = host.querySelector('output')
 		if (output !== null) output.value = `Choice: ${change.choice}. Mode: ${change.mode}.`
+	}
+
+	// Swaps a gated Reset between its resting class and the danger fill. The gate's warning glyph
+	// would widen the armed button and move its neighbor, so only the word stays.
+	#fill(reset: HTMLButtonElement, armed: boolean): void {
+		reset.classList.toggle('btn-danger', armed)
+		reset.classList.toggle('btn-outline-secondary', !armed)
+		if (armed) reset.querySelector('svg')?.remove()
 	}
 
 	#attached(output: HTMLOutputElement, count: number): void {

@@ -528,13 +528,25 @@ export class Dispatch {
 		this.#stage.querySelector('[data-dispatch-exceptions]')?.append(item)
 		if (!(resolve instanceof HTMLButtonElement)) return
 		resolve.value = exception.id
-		// The armed label replaces the hidden subject, so the status names what Resolve would close.
-		const warning = `Resolve ${exception.title}? It cannot be reopened. Choose Confirm resolve to continue.`
+		const warning = `Press Resolve again to resolve ${exception.title}. It cannot be reopened.`
+		// An armed Resolve takes its word and hidden subject back from the gate's warning glyph, so its
+		// width and its accessible name stay.
+		const label = Array.from(resolve.childNodes)
 		this.#confirms.set(
 			resolve,
 			createVeneerConfirm(resolve, {
-				describe: () => 'Confirm resolve',
-				on: { arm: () => this.#arm(warning), disarm: () => this.#disarm(warning) },
+				describe: () => 'Resolve',
+				on: {
+					arm: () => {
+						resolve.replaceChildren(...label)
+						resolve.classList.replace('btn-outline-secondary', 'btn-danger')
+						this.#arm(warning)
+					},
+					disarm: () => {
+						resolve.classList.replace('btn-danger', 'btn-outline-secondary')
+						this.#disarm(warning)
+					},
+				},
 			}),
 		)
 	}

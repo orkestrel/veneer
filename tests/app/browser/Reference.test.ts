@@ -21,7 +21,7 @@ import {
 } from '@orkestrel/test/browser'
 import { isObject, isString } from '@orkestrel/contract'
 import { afterEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { EVENT_ROWS, PACK_STORAGE } from '../../../app/browser/constants.js'
 import { createShell } from '../../../app/browser/factories.js'
 import { describeColor } from '../../../app/browser/helpers.js'
@@ -403,6 +403,56 @@ describe('Reference', () => {
 			root.remove()
 		}
 	})
+
+	it('keeps the word and width of each armed specimen Reset in the danger fill, and states its loss beside it', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Form state')
+		await page
+			.getByRole('textbox', { name: 'Dispatch reference', exact: true })
+			.fill('Southbound parcels')
+		await enterShowcaseRegion('Tags input')
+		requireValue(
+			document.querySelector<HTMLSelectElement>('#tags-recipients')?.options[0],
+		).selected = false
+		await enterShowcaseRegion('File drop')
+		dispatchIntakeSelection(
+			requireValue(document.querySelector<HTMLInputElement>('#file-drop-attach-input')),
+			[new File(['berth'], 'berth.txt', { type: 'text/plain' })],
+		)
+		for (const [title, selector, sentence] of [
+			[
+				'Form state',
+				'#form-state form[data-vn-form]',
+				'Press Reset again to return the dispatch preferences to their last saved values.',
+			],
+			[
+				'Tags input',
+				'#tags-input form:has([data-tags-reset])',
+				'Press Reset again to return the recipients to Harbor desk.',
+			],
+			[
+				'File drop',
+				'#file-drop form:has(button[type="reset"])',
+				'Press Reset again to remove every attached file.',
+			],
+		] as const) {
+			await enterShowcaseRegion(title)
+			const form = requireValue(document.querySelector<HTMLFormElement>(selector))
+			const reset = requireValue(form.querySelector<HTMLButtonElement>('button[type="reset"]'))
+			const status = requireValue(
+				form.querySelector<HTMLOutputElement>('output[aria-label$=" status"]'),
+			)
+			const width = reset.getBoundingClientRect().width
+			await userEvent.click(reset)
+			expect(status.value, `${title}`).toBe(sentence)
+			expect(reset.textContent.trim(), `${title}`).toBe('Reset')
+			expect(reset.getBoundingClientRect().width, `${title}`).toBe(width)
+			expect([...reset.classList], `${title}`).toStrictEqual(['btn', 'btn-danger'])
+			await userEvent.keyboard('{Escape}')
+			expect([...reset.classList], `${title}`).toStrictEqual(['btn', 'btn-outline-secondary'])
+			expect(status.value, `${title}`).not.toBe(sentence)
+		}
+	}, 60_000)
 
 	it('uses the same reference lifetime for a test mount and production departure', async () => {
 		await buildShowcase()

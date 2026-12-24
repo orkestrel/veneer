@@ -707,14 +707,15 @@ describe('browser setup', () => {
 			const cases = collectCaptureCases(task.file)
 			expect(
 				cases.find(
-					(entry) => entry.name === 'capture assignment assigns the overlay frame to Tooltips',
+					(entry) =>
+						entry.name === 'browser setup capture assignment assigns the overlay frame to Tooltips',
 				),
 			).toBeDefined()
 			expect(
 				cases.find(
 					(entry) =>
 						entry.name ===
-						'capture parking collects nested filtered declarations without losing their metadata',
+						'browser setup capture parking collects nested filtered declarations without losing their metadata',
 				),
 			).toMatchObject({ mode: 'run' })
 		})
@@ -1816,7 +1817,7 @@ describe('browser setup', () => {
 			expect(isRendered(page.getByRole('region', { name: 'Files', exact: true }).element())).toBe(
 				true,
 			)
-			expect(readPerception('Files')).toContain('Add files')
+			expect(readPerception('Files')).toContain('ADD FILES')
 			await clickContents('Form controls')
 			expect(location.hash).toBe('#form-controls')
 			expect(document.title).toBe('Form controls · Veneer showcase')
@@ -1826,7 +1827,7 @@ describe('browser setup', () => {
 			await enterShowcaseRegion('Files')
 			expect(location.hash).toBe('#files')
 			expect(document.title).toBe('Files · Veneer showcase')
-			expect(readPerception('Files')).toContain('Add files')
+			expect(readPerception('Files')).toContain('ADD FILES')
 			const region = page.getByRole('region', { name: 'Files', exact: true }).element()
 			await enterShowcaseRegion('Files')
 			expect(page.getByRole('region', { name: 'Files', exact: true }).element()).toBe(region)

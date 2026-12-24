@@ -2,7 +2,7 @@ import { requireValue, waitForCondition } from '@orkestrel/test'
 import { readPerception, readText, typeAccessible } from '@orkestrel/test/browser'
 import { VeneerRegistry, createBootstrapModalPlugin } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import {
 	COMPONENT_WAIT,
 	buildShowcase,
@@ -10,6 +10,7 @@ import {
 	enterPage,
 	readListboxOptions,
 	resetShowcase,
+	waitForPaint,
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
@@ -63,6 +64,31 @@ describe('Mail', () => {
 
 describe('Mail compose recipient', () => {
 	afterEach(() => resetShowcase(VIEWPORT))
+
+	it('keeps Send in place while Cancel is armed, and closes Compose on its second press', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Mail')
+		await page.getByRole('button', { name: 'Compose', exact: true }).click()
+		const cancel = requireValue(document.querySelector<HTMLButtonElement>('[data-mail-cancel]'))
+		const send = page.getByRole('button', { name: 'Send', exact: true })
+		await page
+			.getByRole('textbox', { name: 'Subject (required)', exact: true })
+			.fill('Unsent draft')
+		await waitForPaint()
+		const rest = send.element().getBoundingClientRect().toJSON()
+		await userEvent.click(cancel)
+		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-danger'])
+		expect(readPerception('Compose status')).toBe('Press Cancel again to drop this message.')
+		expect(send.element().getBoundingClientRect().toJSON()).toStrictEqual(rest)
+		await userEvent.click(cancel)
+		await waitForCondition(
+			'Compose closes',
+			() => cancel.closest('.modal')?.classList.contains('show') === false,
+			COMPONENT_WAIT,
+		)
+		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-outline-secondary'])
+	})
 
 	it('sends a free-text address that matches no contact', async () => {
 		await page.viewport(1280, 844)

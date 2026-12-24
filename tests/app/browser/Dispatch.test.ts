@@ -32,20 +32,32 @@ describe('Dispatch', () => {
 		await enterPage('Dispatch')
 		await page.getByRole('tab', { name: 'Exceptions', exact: true }).click()
 		expect(document.querySelectorAll('[data-dispatch-exception-item] h3 svg')).toHaveLength(3)
-		await page.getByRole('button', { name: 'Resolve Customs document check', exact: true }).click()
-		await page.getByRole('button', { name: 'Confirm resolve', exact: true }).click()
+		const customs = page.getByRole('button', {
+			name: 'Resolve Customs document check',
+			exact: true,
+		})
+		const width = customs.element().getBoundingClientRect().width
+		await customs.click()
+		expect(readPerception('Dispatch status')).toBe(
+			'Press Resolve again to resolve Customs document check. It cannot be reopened.',
+		)
+		expect(customs.element().getBoundingClientRect().width).toBe(width)
+		expect([...customs.element().classList]).toStrictEqual(['btn', 'btn-sm', 'btn-danger'])
+		await customs.click()
 		expect(readPerception('Dispatch status')).toBe(
 			'Customs document check resolved. 2 open exceptions left; Activity lists the change.',
 		)
 		await page.getByRole('button', { name: 'Resolve Carrier delay', exact: true }).click()
-		await page.getByRole('button', { name: 'Confirm resolve', exact: true }).click()
+		await page.getByRole('button', { name: 'Resolve Carrier delay', exact: true }).click()
 		expect(readPerception('Dispatch status')).toBe(
 			'Carrier delay resolved. 1 open exception left; Activity lists the change.',
 		)
 		await page
 			.getByRole('button', { name: 'Resolve Delivery contact missing', exact: true })
 			.click()
-		await page.getByRole('button', { name: 'Confirm resolve', exact: true }).click()
+		await page
+			.getByRole('button', { name: 'Resolve Delivery contact missing', exact: true })
+			.click()
 		expect(readPerception('Dispatch status')).toBe(
 			'Delivery contact missing resolved. No open exceptions left; Activity lists the change.',
 		)

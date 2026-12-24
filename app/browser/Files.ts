@@ -112,12 +112,14 @@ export class Files {
 			},
 		})
 		this.#compose()
-		const warning = 'Choose Confirm reset to remove every held file and restore the list size.'
+		const warning = 'Press Reset again to remove every held file and restore the list size.'
 		this.#confirm = createVeneerConfirm(reset, {
-			describe: () => 'Confirm reset',
+			describe: () => 'Reset',
 			when: () => this.#entries.length > 0,
 			on: {
 				arm: () => {
+					// The gate's warning glyph would shift the word off its resting place.
+					reset.querySelector('svg')?.remove()
 					reset.classList.replace('btn-body', 'btn-danger')
 					this.#announce(warning, 'warning')
 				},

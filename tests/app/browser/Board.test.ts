@@ -1,8 +1,8 @@
-import { requireValue } from '@orkestrel/test'
+import { requireValue, waitForCondition } from '@orkestrel/test'
 import { clickAccessibleWithin, readPerception } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { buildShowcase, readBoardRegions, resetShowcase } from '../../setupBrowser.js'
+import { buildShowcase, readBoardRegions, resetShowcase, waitForPaint } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 
@@ -29,6 +29,32 @@ describe('Board', () => {
 			[...board.querySelectorAll('[data-board-count]')].map((count) => count.textContent),
 		).toStrictEqual(['2', '0', '1'])
 		expect(board.querySelectorAll('.badge[aria-label]')).toHaveLength(0)
+	})
+
+	it('keeps Save in place while Cancel is armed, and closes the editor on its second press', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await page.getByRole('button', { name: 'Add', exact: true }).click()
+		const dialog = page.getByRole('dialog', { name: 'Add card', exact: true })
+		const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true })
+		const save = dialog.getByRole('button', { name: 'Save', exact: true })
+		await dialog
+			.getByRole('textbox', { name: 'Card title (required)', exact: true })
+			.fill('Check the berth')
+		await waitForPaint()
+		const rest = save.element().getBoundingClientRect().toJSON()
+		await cancel.click()
+		expect([...cancel.element().classList]).toStrictEqual(['btn', 'btn-danger'])
+		expect(readPerception('Card editor status')).toBe('Press Cancel again to drop your changes.')
+		expect(save.element().getBoundingClientRect().toJSON()).toStrictEqual(rest)
+		await cancel.click()
+		await waitForCondition(
+			'the editor closes',
+			() => document.querySelector('#board-editor.show') === null,
+		)
+		const resting = requireValue(document.querySelector('[data-board-cancel]'))
+		expect([...resting.classList]).toStrictEqual(['btn', 'btn-outline-secondary'])
+		expect(document.querySelector('#board')?.textContent).not.toContain('Check the berth')
 	})
 
 	it('commits selected cards through a real pointer drag and retains their native checks', async () => {
