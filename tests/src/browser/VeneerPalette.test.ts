@@ -89,6 +89,33 @@ describe('Palette', () => {
 		}
 	})
 
+	it('draws a recent copy disabled while its author disables the source of a shown palette', async () => {
+		const fixture = renderPaletteFixture()
+		const palette = createVeneerPalette(fixture.host)
+		const option = requireValue(fixture.options[4])
+		try {
+			palette.modal.show()
+			expect(palette.select(option)).toBe(true)
+			palette.modal.show()
+			const recent = requireValue(fixture.recent)
+			const copy = requireValue(recent.querySelector<HTMLElement>('[role="option"]'))
+			expect(palette.active).toBe(copy)
+			option.setAttribute('aria-disabled', 'true')
+			await waitForCondition(
+				'the copy reads disabled',
+				() => copy.getAttribute('aria-disabled') === 'true',
+			)
+			expect([copy.hidden, recent.hidden]).toEqual([false, false])
+			await waitForCondition('the disabled copy stops being active', () => palette.active !== copy)
+			option.removeAttribute('aria-disabled')
+			await waitForCondition('the copy reads enabled', () => !copy.hasAttribute('aria-disabled'))
+			expect(palette.select(copy)).toBe(true)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it.each(['option', 'group'])(
 		'hides a recent copy with its source when the author hides the %s, and returns it with the source',
 		async (level) => {

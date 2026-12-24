@@ -23,7 +23,13 @@ import {
 	readListboxOptions,
 	renderComboboxFixture,
 } from '../../setupBrowser.js'
-import { adoptSheet, readAccessibilityNode, releaseTouch, tapTouch } from '@orkestrel/test/browser'
+import {
+	adoptSheet,
+	createKeyboardEvent,
+	readAccessibilityNode,
+	releaseTouch,
+	tapTouch,
+} from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
 
@@ -49,6 +55,32 @@ describe('Combobox', () => {
 			expect(fixture.input.validity.valid).toBe(true)
 			expect(fixture.control.validity.valid).toBe(true)
 		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('settles nothing on an Enter another listener prevented', () => {
+		const fixture = renderComboboxFixture({ value: 'gdansk' })
+		const combobox = createVeneerCombobox(fixture.host)
+		const stop = new AbortController()
+		try {
+			fixture.input.focus()
+			window.addEventListener('keydown', (event) => event.preventDefault(), {
+				capture: true,
+				signal: stop.signal,
+			})
+			for (const text of ['zz', 'riga']) {
+				fixture.input.value = text
+				fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter' }))
+				expect([combobox.value, fixture.input.value]).toStrictEqual(['gdansk', text])
+				expect(fixture.input.validity.customError).toBe(false)
+			}
+			stop.abort()
+			fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter' }))
+			expect([combobox.value, fixture.input.value]).toStrictEqual(['riga', 'Rīga'])
+		} finally {
+			stop.abort()
 			combobox.destroy()
 			fixture.root.remove()
 		}

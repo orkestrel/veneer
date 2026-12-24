@@ -28,6 +28,7 @@ import {
 } from '@orkestrel/test'
 import {
 	build,
+	createKeyboardEvent,
 	createPointerEvent,
 	readProtocolPoint,
 	waitForFrame,
@@ -236,6 +237,58 @@ describe('tip engine audit', () => {
 			root.remove()
 		}
 	})
+	it('hides every open persistent tip on one Escape', () => {
+		const root = render(
+			'<button type="button" title="Opens the order">Order</button><button type="button" title="Opens the invoice">Invoice</button>',
+		)
+		const tips = Array.from(root.querySelectorAll('button'), (trigger) =>
+			createBootstrapTooltip(trigger, { persistent: true, animation: false }),
+		)
+		try {
+			for (const tip of tips) tip.show()
+			const event = createKeyboardEvent('keydown', { key: 'Escape' })
+			root.dispatchEvent(event)
+			expect([tips.map((tip) => tip.visible), event.defaultPrevented]).toEqual([
+				[false, false],
+				true,
+			])
+		} finally {
+			for (const tip of tips) tip.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		{ guard: 'prevented', targets: [window], isComposing: false },
+		{ guard: 'composing', targets: [], isComposing: true },
+	])(
+		'keeps an open persistent tip and the default of an Escape that is $guard',
+		({ guard, targets, isComposing }) => {
+			const root = render('<button type="button" title="Opens the order">Order</button>')
+			const trigger = requireValue(root.querySelector('button'))
+			const tip = createBootstrapTooltip(trigger, { persistent: true, animation: false })
+			const stop = new AbortController()
+			try {
+				for (const target of targets)
+					target.addEventListener('keydown', (event) => event.preventDefault(), {
+						capture: true,
+						signal: stop.signal,
+					})
+				tip.show()
+				const event = createKeyboardEvent('keydown', { key: 'Escape', isComposing })
+				trigger.dispatchEvent(event)
+				expect([tip.visible, event.defaultPrevented]).toEqual([true, guard === 'prevented'])
+				stop.abort()
+				trigger.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+				expect(tip.visible).toBe(false)
+			} finally {
+				stop.abort()
+				tip.destroy()
+				root.remove()
+			}
+		},
+	)
+
 	it('inherits persistent dismissal in delegated tips and respects a hide veto', async () => {
 		const root = render('<button title="Delegated help">Help</button>')
 		document.body.append(root)

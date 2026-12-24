@@ -108,6 +108,7 @@ import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@o
 import {
 	build,
 	createDragEvent,
+	createKeyboardEvent,
 	parkPointer,
 	readProtocolPoint,
 	render,
@@ -1084,6 +1085,37 @@ describe('plugin factories', () => {
 		} finally {
 			scope.destroy()
 			frame.remove()
+		}
+	})
+
+	it.each([
+		{ guard: 'prevented', targets: [window], isComposing: false },
+		{ guard: 'composing', targets: [], isComposing: true },
+	])('keeps a drag a scope routes when its Escape is $guard', ({ targets, isComposing }) => {
+		const root = renderDragGroup()
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const item = requireValue(host.querySelector<HTMLElement>('li'))
+		const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		const stop = new AbortController()
+		try {
+			for (const target of targets)
+				target.addEventListener('keydown', (event) => event.preventDefault(), {
+					capture: true,
+					signal: stop.signal,
+				})
+			grip.dispatchEvent(createDragEvent('dragstart', { clientX: 40, clientY: 40 }))
+			expect(item.hasAttribute('data-vn-dragging')).toBe(true)
+			grip.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape', isComposing }))
+			expect(item.hasAttribute('data-vn-dragging')).toBe(true)
+			stop.abort()
+			grip.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(item.hasAttribute('data-vn-dragging')).toBe(false)
+		} finally {
+			stop.abort()
+			scope.destroy()
+			root.remove()
 		}
 	})
 

@@ -47,17 +47,18 @@ Which gesture a `VeneerDrag` host is in after each event, which grabs it refuses
 
 ## Grab admission
 
-| id      | by            | fault                                                   | answer  | default   | why                                                                   | state           | today  |
-| ------- | ------------- | ------------------------------------------------------- | ------- | --------- | --------------------------------------------------------------------- | --------------- | ------ |
-| drag-14 |               | nothing                                                 | starts  |           | A grab with no fault starts a gesture.                                | holds           |        |
-| drag-15 |               | disabled \| vetoed \| unresolved                        | refused |           | A disabled item, a veto, and a selection that repeats an item refuse. | holds           |        |
-| drag-16 | drag \| touch | handle \| button                                        | refused |           | A grab off the handle or on a button inside it starts nothing.        | holds           |        |
-| drag-17 | key           | button \| bare \| shift \| control \| meta \| composing | refused |           | Only Alt with an arrow, on the item or its handle, moves the item.    | holds           |        |
-| drag-18 | key           | prevented                                               | refused |           | A key another listener prevented moves nothing.                       | owed prevention | starts |
-| drag-19 | drag          | nothing                                                 |         | kept      | The browser runs an admitted drag.                                    | holds           |        |
-| drag-20 | drag          | not nothing                                             |         | prevented | The browser runs no refused drag.                                     | holds           |        |
-| drag-21 | key           | nothing \| vetoed \| prevented                          |         | prevented | The host claims the chord on every item it can move, vetoed or not.   | holds           |        |
-| drag-22 | key           | none nothing \| vetoed \| prevented                     |         | kept      | A key the host does not take keeps its default.                       | holds           |        |
+| id      | by            | fault                                                   | answer  | default   | why                                                                   | state | today |
+| ------- | ------------- | ------------------------------------------------------- | ------- | --------- | --------------------------------------------------------------------- | ----- | ----- |
+| drag-14 |               | nothing                                                 | starts  |           | A grab with no fault starts a gesture.                                | holds |       |
+| drag-15 |               | disabled \| vetoed \| unresolved                        | refused |           | A disabled item, a veto, and a selection that repeats an item refuse. | holds |       |
+| drag-16 | drag \| touch | handle \| button                                        | refused |           | A grab off the handle or on a button inside it starts nothing.        | holds |       |
+| drag-17 | key           | button \| bare \| shift \| control \| meta \| composing | refused |           | Only Alt with an arrow, on the item or its handle, moves the item.    | holds |       |
+| drag-18 | key           | prevented                                               | refused |           | A key another listener prevented moves nothing.                       | holds |       |
+| drag-19 | drag          | nothing                                                 |         | kept      | The browser runs an admitted drag.                                    | holds |       |
+| drag-20 | drag          | not nothing                                             |         | prevented | The browser runs no refused drag.                                     | holds |       |
+| drag-21 | key           | nothing \| vetoed                                       |         | prevented | The host claims the chord on every item it can move, vetoed or not.   | holds |       |
+| drag-32 | key           | prevented                                               |         | prevented | A key another listener prevented stays prevented.                     | holds |       |
+| drag-22 | key           | none nothing \| vetoed \| prevented                     |         | kept      | A key the host does not take keeps its default.                       | holds |       |
 
 ## Drops
 

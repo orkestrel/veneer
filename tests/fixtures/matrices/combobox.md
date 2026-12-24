@@ -28,6 +28,9 @@ What a `VeneerCombobox` settles typed text into, what each door lists and makes 
 | listed   | outcome   | every or matches                                                                              |
 | active   | outcome   | chosen, first, last, or nothing                                                               |
 | answer   | outcome   | accepted or refused                                                                           |
+| key      | condition | Enter, ArrowDown, or ArrowUp, pressed over typed text in a closed field                       |
+| guard    | condition | nothing or prevented, read from the event                                                     |
+| response | outcome   | whether the key settles the text or opens the popup: acts or nothing                          |
 
 ## Settlement
 
@@ -66,3 +69,10 @@ What a `VeneerCombobox` settles typed text into, what each door lists and makes 
 | combobox-20 | select \| input \| change | refresh                            | accepted | A commit in progress reads the select again before it writes the field. | holds |       |
 | combobox-21 | settled                   | select \| clear \| refresh \| show | accepted | The settled commit's own event reports a finished commit.               | holds |       |
 | combobox-22 | settled                   | hide                               | refused  | The settled commit closed the popup before its event.                   | holds |       |
+
+## Key guards
+
+| id          | key                           | guard     | response | why                                                         | state | today |
+| ----------- | ----------------------------- | --------- | -------- | ----------------------------------------------------------- | ----- | ----- |
+| combobox-24 | Enter \| ArrowDown \| ArrowUp | nothing   | acts     | Enter settles typed text, and an arrow opens its matches.   | holds |       |
+| combobox-25 | Enter \| ArrowDown \| ArrowUp | prevented | nothing  | A key another listener prevented settles and opens nothing. | holds |       |

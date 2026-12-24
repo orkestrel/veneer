@@ -39,6 +39,7 @@ export class BootstrapTip<
 > implements BootstrapTipInterface<P> {
 	static #sequence = 0
 	static #hosts = new WeakMap<HTMLElement, Set<BootstrapTipInterface>>()
+	static #dismissals = new WeakSet<Event>()
 	#element: HTMLElement
 	#context: ComponentContext<BootstrapTipInterface<P>>
 	#profile: P
@@ -89,7 +90,14 @@ export class BootstrapTip<
 			element.ownerDocument.addEventListener(
 				'keydown',
 				(event) => {
-					if (event.key !== 'Escape' || !this.visible) return
+					if (
+						(event.defaultPrevented && !BootstrapTip.#dismissals.has(event)) ||
+						event.isComposing ||
+						event.key !== 'Escape' ||
+						!this.visible
+					)
+						return
+					BootstrapTip.#dismissals.add(event)
 					event.preventDefault()
 					event.stopPropagation()
 					this.hide()

@@ -865,7 +865,7 @@ export interface BootstrapDropdownInterface extends ComponentInterface {
 	/** Returns the dynamic placement controller, absent before creation, while placement is bypassed, and after hide or destruction clears it. The parent owns its lifetime; a later dynamic show creates a replacement. */
 	readonly position: BootstrapPlacementInterface | undefined
 	/**
-	 * Closes an enabled open menu when the event satisfies its dismissal policy.
+	 * Closes an open menu when the event satisfies its dismissal policy.
 	 * @param event - Native click or key release to evaluate.
 	 */
 	dismiss(event: Event): void

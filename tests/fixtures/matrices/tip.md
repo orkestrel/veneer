@@ -84,14 +84,14 @@ When a `BootstrapTip` shows, waits, and leaves, which triggers hold it open, whi
 
 ## Escape
 
-| id     | persistent | visible | guard         | escape | default   | why                                                               | state            | today     |
-| ------ | ---------- | ------- | ------------- | ------ | --------- | ----------------------------------------------------------------- | ---------------- | --------- |
-| tip-36 | true       | true    | nothing       | hides  | prevented | Escape dismisses an open persistent tip and stops there.          | holds            |           |
-| tip-37 | false      |         |               | stays  |           | Without the persistent option, Escape passes the tip by.          | holds            |           |
-| tip-38 | true       | false   |               | stays  |           | A persistent tip that is not visible has nothing to dismiss.      | holds            |           |
-| tip-39 | false      |         | not prevented |        | kept      | Without the persistent option, the key keeps its default.         | holds            |           |
-| tip-40 | true       | false   | not prevented |        | kept      | A persistent tip that is not visible leaves the key alone.        | holds            |           |
-| tip-41 |            |         | prevented     |        | prevented | A key another listener prevented stays prevented.                 | holds            |           |
-| tip-42 | true       | true    | composing     | stays  |           | Escape belongs to the composition.                                | owed composition | hides     |
-| tip-43 | true       | true    | composing     |        | kept      | Escape belongs to the composition, so the tip leaves its default. | owed composition | prevented |
-| tip-44 | true       | true    | prevented     | stays  |           | A key another listener prevented dismisses no tip.                | owed prevention  | hides     |
+| id     | persistent | visible | guard         | escape | default   | why                                                               | state | today |
+| ------ | ---------- | ------- | ------------- | ------ | --------- | ----------------------------------------------------------------- | ----- | ----- |
+| tip-36 | true       | true    | nothing       | hides  | prevented | Escape dismisses an open persistent tip and stops there.          | holds |       |
+| tip-37 | false      |         |               | stays  |           | Without the persistent option, Escape passes the tip by.          | holds |       |
+| tip-38 | true       | false   |               | stays  |           | A persistent tip that is not visible has nothing to dismiss.      | holds |       |
+| tip-39 | false      |         | not prevented |        | kept      | Without the persistent option, the key keeps its default.         | holds |       |
+| tip-40 | true       | false   | not prevented |        | kept      | A persistent tip that is not visible leaves the key alone.        | holds |       |
+| tip-41 |            |         | prevented     |        | prevented | A key another listener prevented stays prevented.                 | holds |       |
+| tip-42 | true       | true    | composing     | stays  |           | Escape belongs to the composition.                                | holds |       |
+| tip-43 | true       | true    | composing     |        | kept      | Escape belongs to the composition, so the tip leaves its default. | holds |       |
+| tip-44 | true       | true    | prevented     | stays  |           | A key another listener prevented dismisses no tip.                | holds |       |

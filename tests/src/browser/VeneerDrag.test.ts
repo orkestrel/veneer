@@ -16,6 +16,7 @@ import {
 } from '@orkestrel/test'
 import {
 	createDragEvent,
+	createKeyboardEvent,
 	createPointerEvent,
 	parkPointer,
 	readProtocolPoint,
@@ -2414,6 +2415,67 @@ describe('VeneerDrag', () => {
 		} finally {
 			drag.destroy()
 			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('moves nothing on a chord another listener prevented', () => {
+		const root = renderDragGroup()
+		const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const grip = requireValue(host.querySelector<HTMLElement>('[draggable]'))
+		const before = Array.from(host.children)
+		const starts = createRecorder<readonly [VeneerDragEventMap['start']]>()
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		const drag = createVeneerDrag(host, { on: { start: starts.handler } })
+		const stop = new AbortController()
+		try {
+			window.addEventListener('keydown', (event) => event.preventDefault(), {
+				capture: true,
+				signal: stop.signal,
+			})
+			grip.dispatchEvent(createKeyboardEvent('keydown', { key: 'ArrowDown', altKey: true }))
+			expect(starts.count).toBe(0)
+			expect(Array.from(host.children)).toEqual(before)
+			stop.abort()
+			grip.dispatchEvent(createKeyboardEvent('keydown', { key: 'ArrowDown', altKey: true }))
+			expect(starts.count).toBe(1)
+			expect(host.children[1]).toBe(before[0])
+		} finally {
+			stop.abort()
+			drag.destroy()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		{ guard: 'prevented', targets: [window], isComposing: false },
+		{ guard: 'composing', targets: [], isComposing: true },
+	])('keeps a held item when the received Escape is $guard', ({ targets, isComposing }) => {
+		const root = renderDragGroup()
+		const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const item = requireValue(host.querySelector<HTMLElement>('li'))
+		const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+		const drag = createVeneerDrag(host)
+		const stop = new AbortController()
+		try {
+			for (const name of ['dragstart', 'keydown'])
+				host.addEventListener(name, (event) => drag.receive(event, item))
+			for (const target of targets)
+				target.addEventListener('keydown', (event) => event.preventDefault(), {
+					capture: true,
+					signal: stop.signal,
+				})
+			grip.dispatchEvent(createDragEvent('dragstart', { clientX: 40, clientY: 40 }))
+			expect(item.hasAttribute('data-vn-dragging')).toBe(true)
+			grip.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape', isComposing }))
+			expect(item.hasAttribute('data-vn-dragging')).toBe(true)
+			stop.abort()
+			grip.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(item.hasAttribute('data-vn-dragging')).toBe(false)
+		} finally {
+			stop.abort()
+			drag.destroy()
 			root.remove()
 		}
 	})

@@ -186,7 +186,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				this.#observer = new realm.MutationObserver(() => this.#follow())
 				this.#observer.observe(anatomy.listbox, {
 					attributes: true,
-					attributeFilter: ['hidden'],
+					attributeFilter: ['hidden', 'aria-disabled'],
 					subtree: true,
 				})
 			}
@@ -338,9 +338,6 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		if (blank) {
 			if (this.#recent.some(([source]) => this.#concealed(source))) this.#listbox?.filter('')
 			for (const [source, copy] of this.#recent) {
-				const disabled = source.getAttribute('aria-disabled')
-				if (disabled === null) copy.removeAttribute('aria-disabled')
-				else copy.setAttribute('aria-disabled', disabled)
 				if (source.isConnected && this.#anatomy.listbox.contains(source)) group.append(copy)
 				else copy.remove()
 			}
@@ -357,6 +354,10 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		for (const [source, copy] of this.#recent) {
 			const hidden = this.#concealed(source)
 			if (copy.hidden !== hidden) copy.hidden = hidden
+			const disabled = source.getAttribute('aria-disabled')
+			if (copy.getAttribute('aria-disabled') === disabled) continue
+			if (disabled === null) copy.removeAttribute('aria-disabled')
+			else copy.setAttribute('aria-disabled', disabled)
 		}
 	}
 

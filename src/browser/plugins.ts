@@ -761,7 +761,13 @@ export function createVeneerDragPlugin(
 		clear: {
 			events: ['drop', 'dragend', 'keydown'],
 			execute: (event, context) => {
-				if (event.type === 'keydown' && (!isRealmKeyboardEvent(event) || event.key !== 'Escape'))
+				if (
+					event.type === 'keydown' &&
+					(!isRealmKeyboardEvent(event) ||
+						event.key !== 'Escape' ||
+						event.defaultPrevented ||
+						event.isComposing)
+				)
 					return
 				const target = event.target
 				const document = isRealmElement(target)

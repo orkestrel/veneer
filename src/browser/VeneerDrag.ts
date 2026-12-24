@@ -923,6 +923,7 @@ export class VeneerDrag implements VeneerDragInterface {
 	}
 
 	#keyboard(event: KeyboardEvent, item: HTMLElement): void {
+		if (event.defaultPrevented || event.isComposing) return
 		if (event.key === 'Escape') {
 			this.end()
 			return
@@ -934,7 +935,6 @@ export class VeneerDrag implements VeneerDragInterface {
 			event.ctrlKey ||
 			event.metaKey ||
 			event.shiftKey ||
-			event.isComposing ||
 			this.#item ||
 			this.#touch ||
 			this.#tree()

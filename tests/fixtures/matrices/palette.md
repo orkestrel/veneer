@@ -55,9 +55,9 @@ When the `VeneerPalette` shortcut acts, and when an option the person or a scrip
 
 ## Recent copies
 
-| id         | source   | moment | copy     | why                                                             | state       | today   |
-| ---------- | -------- | ------ | -------- | --------------------------------------------------------------- | ----------- | ------- |
-| palette-15 | kept     |        | enabled  | A chosen option keeps an enabled recent copy.                   | holds       |         |
-| palette-16 | hidden   |        | absent   | An option the author hides takes its recent copy with it.       | holds       |         |
-| palette-17 | disabled | closed | disabled | The next opening draws the copy of a disabled option disabled.  | holds       |         |
-| palette-18 | disabled | shown  | disabled | A copy that refuses a press must not be drawn as one that runs. | owed copies | enabled |
+| id         | source   | moment | copy     | why                                                             | state | today |
+| ---------- | -------- | ------ | -------- | --------------------------------------------------------------- | ----- | ----- |
+| palette-15 | kept     |        | enabled  | A chosen option keeps an enabled recent copy.                   | holds |       |
+| palette-16 | hidden   |        | absent   | An option the author hides takes its recent copy with it.       | holds |       |
+| palette-17 | disabled | closed | disabled | The next opening draws the copy of a disabled option disabled.  | holds |       |
+| palette-18 | disabled | shown  | disabled | A copy that refuses a press must not be drawn as one that runs. | holds |       |

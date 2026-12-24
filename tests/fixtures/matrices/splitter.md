@@ -21,8 +21,10 @@ Which state `VeneerSplitter` holds after each call, key, press, and gesture endi
 | ending      | condition | the event that ends the gesture                                                                 |
 | travel      | condition | the pointer's path: toward a larger primary pane, toward a smaller one, or across the axis      |
 | pane        | outcome   | moves or kept                                                                                   |
-| door        | condition | resize, collapse, expand, arrow, home, enter, or press                                          |
+| door        | condition | resize, collapse, expand, arrow, home, enter, press, or escape during a gesture                 |
 | fault       | condition | nothing, or the one reason to refuse that the request meets                                     |
+| guard       | condition | nothing, composing, or prevented, read from the Escape event                                    |
+| gesture     | outcome   | whether Escape ends the gesture: ends or continues                                              |
 | to          | outcome   | expanded, collapsed, grabbed, or destroyed                                                      |
 | size        | outcome   | kept as the gesture left it, or back at the origin                                              |
 | restore     | outcome   | whether a change event with `by: 'restore'` is sent: sent or nothing                            |
@@ -69,13 +71,21 @@ Which state `VeneerSplitter` holds after each call, key, press, and gesture endi
 
 ## Requests
 
-| id          | door                   | fault                                                      | answer   | default   | why                                                                             | state           | today    |
-| ----------- | ---------------------- | ---------------------------------------------------------- | -------- | --------- | ------------------------------------------------------------------------------- | --------------- | -------- |
-| splitter-18 |                        | nothing                                                    | accepted |           | A request with no fault changes the size or starts a gesture.                   | holds           |          |
-| splitter-19 |                        | host \| separator \| hidden \| vetoed \| reentrant \| same | refused  |           | A disabled or hidden splitter, a veto, a reentrant call, and no change refuse.  | holds           |          |
-| splitter-20 |                        | shift \| control \| meta \| alt \| composing               | refused  |           | A modifier key and composition pass every key through.                          | holds           |          |
-| splitter-21 |                        | prevented                                                  | refused  |           | A key another listener prevented sizes no pane.                                 | owed prevention | accepted |
-| splitter-22 | arrow \| home \| enter | nothing \| same \| vetoed \| prevented                     |          | prevented | A key the separator owns never scrolls the page, whether or not the size moves. | holds           |          |
-| splitter-23 | arrow \| home \| enter | none nothing \| same \| vetoed \| prevented                |          | kept      | A key the separator does not take keeps its default.                            | holds           |          |
-| splitter-24 | press                  | nothing                                                    |          | prevented | A captured press selects no text.                                               | holds           |          |
-| splitter-25 | press                  | not nothing                                                |          | kept      | A press that starts no gesture keeps its default.                               | holds           |          |
+| id          | door                   | fault                                                      | answer   | default   | why                                                                             | state | today |
+| ----------- | ---------------------- | ---------------------------------------------------------- | -------- | --------- | ------------------------------------------------------------------------------- | ----- | ----- |
+| splitter-18 |                        | nothing                                                    | accepted |           | A request with no fault changes the size or starts a gesture.                   | holds |       |
+| splitter-19 |                        | host \| separator \| hidden \| vetoed \| reentrant \| same | refused  |           | A disabled or hidden splitter, a veto, a reentrant call, and no change refuse.  | holds |       |
+| splitter-20 |                        | shift \| control \| meta \| alt \| composing               | refused  |           | A modifier key and composition pass every key through.                          | holds |       |
+| splitter-21 |                        | prevented                                                  | refused  |           | A key another listener prevented sizes no pane.                                 | holds |       |
+| splitter-22 | arrow \| home \| enter | nothing \| same \| vetoed \| prevented                     |          | prevented | A key the separator owns never scrolls the page, whether or not the size moves. | holds |       |
+| splitter-23 | arrow \| home \| enter | none nothing \| same \| vetoed \| prevented                |          | kept      | A key the separator does not take keeps its default.                            | holds |       |
+| splitter-24 | press                  | nothing                                                    |          | prevented | A captured press selects no text.                                               | holds |       |
+| splitter-25 | press                  | not nothing                                                |          | kept      | A press that starts no gesture keeps its default.                               | holds |       |
+
+## Escape
+
+| id          | door   | guard     | gesture   | default   | why                                               | state | today |
+| ----------- | ------ | --------- | --------- | --------- | ------------------------------------------------- | ----- | ----- |
+| splitter-31 | escape | nothing   | ends      | prevented | Escape ends the gesture and claims the key.       | holds |       |
+| splitter-32 | escape | composing | continues | kept      | Escape belongs to the composition.                | holds |       |
+| splitter-33 | escape | prevented | continues | prevented | A key another listener prevented ends no gesture. | holds |       |

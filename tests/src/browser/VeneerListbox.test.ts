@@ -100,6 +100,45 @@ describe('Listbox', () => {
 		},
 	)
 
+	it.each([
+		{ key: 'ArrowDown' },
+		{ key: 'ArrowUp' },
+		{ key: 'ArrowUp', altKey: true },
+		{ key: 'Home' },
+		{ key: 'End' },
+		{ key: 'Tab' },
+		{ key: 'Escape' },
+	])('keeps a shown list and commits nothing on a key another listener prevented: %o', (press) => {
+		const fixture = renderListboxFixture()
+		const commits = createRecorder<readonly [HTMLElement, string]>()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			select: commits.handler,
+		})
+		const stop = new AbortController()
+		const option = requireValue(fixture.options[1])
+		try {
+			listbox.expand()
+			listbox.activate(option)
+			window.addEventListener('keydown', (event) => event.preventDefault(), {
+				capture: true,
+				signal: stop.signal,
+			})
+			fixture.input.dispatchEvent(createKeyboardEvent('keydown', press))
+			expect([listbox.expanded, listbox.active === option, commits.count]).toEqual([true, true, 0])
+			stop.abort()
+			fixture.input.dispatchEvent(createKeyboardEvent('keydown', press))
+			expect([listbox.expanded, listbox.active === option, commits.count]).not.toEqual([
+				true,
+				true,
+				0,
+			])
+		} finally {
+			stop.abort()
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('opens with no option active on Alt+ArrowDown under automatic activation', async () => {
 		const fixture = renderListboxFixture()
 		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {

@@ -550,7 +550,15 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 
 	#prepare(event: KeyboardEvent): void {
 		const listbox = this.#listbox
-		if (this.destroyed || !listbox || event.isComposing || event.ctrlKey || event.metaKey) return
+		if (
+			this.destroyed ||
+			!listbox ||
+			event.defaultPrevented ||
+			event.isComposing ||
+			event.ctrlKey ||
+			event.metaKey
+		)
+			return
 		if (event.key === 'Enter') {
 			if (!event.altKey && !(listbox.expanded && listbox.active)) this.#settle('keyboard')
 		} else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !event.shiftKey)

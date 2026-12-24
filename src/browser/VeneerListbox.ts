@@ -620,7 +620,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 	}
 
 	#keyboard(event: KeyboardEvent): void {
-		if (this.destroyed || event.isComposing || event.ctrlKey || event.metaKey) return
+		if (
+			this.destroyed ||
+			event.defaultPrevented ||
+			event.isComposing ||
+			event.ctrlKey ||
+			event.metaKey
+		)
+			return
 		const popup = hasListboxPopover(this.#anatomy)
 		const active = this.#active
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -640,7 +647,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		} else if (event.key === 'Home' || event.key === 'End') {
 			if (active) this.#activate(undefined)
 		} else if (event.key === 'Enter') {
-			if (event.defaultPrevented || event.altKey || !this.#expanded) return
+			if (event.altKey || !this.#expanded) return
 			if (active) {
 				event.preventDefault()
 				this.#options.select(active, 'keyboard')

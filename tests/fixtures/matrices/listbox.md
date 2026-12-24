@@ -16,12 +16,13 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 | from      | condition | closed, armed, open, active, or destroyed, read from the input's ARIA        |
 | event     | condition | a public call, typed text, a key, a press, a focus move, or an author change |
 | key       | condition | `KeyboardEvent.key`                                                          |
-| held      | condition | nothing, a modifier key, or composition                                      |
+| held      | condition | nothing, a modifier key, composing, or prevented by another listener         |
 | popup     | condition | `hasListboxPopover`                                                          |
 | automatic | condition | the `automatic` option                                                       |
 | to        | outcome   | closed, armed, open, active, or destroyed                                    |
 | default   | outcome   | prevented or kept                                                            |
 | commit    | outcome   | keyboard or nothing                                                          |
+| list      | outcome   | whether the list and its active option stand as they were: kept or changed   |
 
 ## Lifecycle transitions
 
@@ -91,3 +92,10 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 | listbox-57 | open \| active  | Escape               | nothing \| shift \| alt      | true  | prevented | nothing  | Escape on a shown popup stops there, so an enclosing dialog stays open. | holds |       |
 | listbox-58 | closed \| armed | Escape               | nothing \| shift \| alt      |       | kept      | nothing  | Escape on a closed list reaches the enclosing dialog.                   | holds |       |
 | listbox-59 | open \| active  | Escape               | nothing \| shift \| alt      | false | kept      | nothing  | Escape on an in-flow list reaches the enclosing dialog.                 | holds |       |
+| listbox-60 |                 |                      | prevented                    |       | prevented | nothing  | A key another listener prevented commits nothing.                       | holds |       |
+
+## Prevented keys
+
+| id         | held      | list | why                                                                        | state | today |
+| ---------- | --------- | ---- | -------------------------------------------------------------------------- | ----- | ----- |
+| listbox-61 | prevented | kept | A key another listener prevented opens, moves, clears, and closes nothing. | holds |       |

@@ -1060,7 +1060,7 @@ one table per interface, each row carrying the method's doc-block description.
 | `toggle`  | `void`  | Closes an open menu and opens a closed one.                                                                                                                                     |
 | `update`  | `void`  | Recomputes the open menu's placement.                                                                                                                                           |
 | `destroy` | `void`  | Tears the component down and releases every resource it owns.                                                                                                                   |
-| `dismiss` | `void`  | Closes an enabled open menu when the event satisfies its dismissal policy.                                                                                                      |
+| `dismiss` | `void`  | Closes an open menu when the event satisfies its dismissal policy.                                                                                                              |
 
 #### `BootstrapModalInterface`
 

@@ -2,7 +2,12 @@ import type { VeneerSplitterEventMap, VeneerSplitterInterface } from '@src/brows
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
-import { createPointerEvent, sendProtocol, readProtocolPoint } from '@orkestrel/test/browser'
+import {
+	createKeyboardEvent,
+	createPointerEvent,
+	sendProtocol,
+	readProtocolPoint,
+} from '@orkestrel/test/browser'
 import {
 	createVeneerSplitter,
 	createVeneerSplitterPlugin,
@@ -151,6 +156,30 @@ describe('Splitter', () => {
 			host.remove()
 		}
 	})
+
+	it.each(['ArrowRight', 'Home', 'End', 'Enter'])(
+		'keeps the pane size when another listener prevented the %s key',
+		(key) => {
+			const { host, separator } = renderSplitterFixture()
+			const splitter = createVeneerSplitter(host, { collapsible: true })
+			const stop = new AbortController()
+			try {
+				window.addEventListener('keydown', (event) => event.preventDefault(), {
+					capture: true,
+					signal: stop.signal,
+				})
+				separator.dispatchEvent(createKeyboardEvent('keydown', { key }))
+				expect(splitter.size).toBe(50)
+				stop.abort()
+				separator.dispatchEvent(createKeyboardEvent('keydown', { key }))
+				expect(splitter.size).not.toBe(50)
+			} finally {
+				stop.abort()
+				splitter.destroy()
+				host.remove()
+			}
+		},
+	)
 
 	it('uses stacked physical geometry and vertical keyboard commands', async () => {
 		const { host, primary, separator } = renderSplitterFixture(true)
@@ -303,6 +332,38 @@ describe('Splitter', () => {
 			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 		}
 	})
+
+	it.each([
+		{ guard: 'prevented', targets: [window], isComposing: false },
+		{ guard: 'composing', targets: [], isComposing: true },
+	])(
+		'keeps a gesture and the default of an Escape that is $guard',
+		async ({ guard, targets, isComposing }) => {
+			const { host, separator } = renderSplitterFixture()
+			const splitter = createVeneerSplitter(host)
+			const stop = new AbortController()
+			try {
+				for (const target of targets)
+					target.addEventListener('keydown', (event) => event.preventDefault(), {
+						capture: true,
+						signal: stop.signal,
+					})
+				await pressMouse(readProtocolPoint(separator, { x: 12, y: 20 }))
+				await waitForCondition('the press starts a gesture', () => splitter.resizing)
+				const event = createKeyboardEvent('keydown', { key: 'Escape', isComposing })
+				separator.dispatchEvent(event)
+				expect([splitter.resizing, event.defaultPrevented]).toEqual([true, guard === 'prevented'])
+				stop.abort()
+				separator.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+				expect(splitter.resizing).toBe(false)
+			} finally {
+				stop.abort()
+				splitter.destroy()
+				host.remove()
+				await releaseNativeDrag()
+			}
+		},
+	)
 
 	it('accepts hidden construction and refuses hidden, disconnected, disabled, and failed-capture operations', () => {
 		const { host, separator } = renderSplitterFixture()

@@ -111,10 +111,15 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			element.ownerDocument.addEventListener(
 				'keydown',
 				(event) => {
-					if (event.key === 'Escape' && this.resizing) {
-						event.preventDefault()
-						this.#finish(true)
-					}
+					if (
+						event.defaultPrevented ||
+						event.isComposing ||
+						event.key !== 'Escape' ||
+						!this.resizing
+					)
+						return
+					event.preventDefault()
+					this.#finish(true)
 				},
 				settings,
 			)
@@ -285,6 +290,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			this.#busy ||
 			this.resizing ||
 			!this.#available() ||
+			event.defaultPrevented ||
 			event.altKey ||
 			event.ctrlKey ||
 			event.metaKey ||
