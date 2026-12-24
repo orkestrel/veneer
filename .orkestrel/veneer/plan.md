@@ -229,6 +229,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - The round also carries the page color rule, the purple cut, and `btn-body`, and it owns the style fixtures and its rows of `tests/conformance.test.ts`.
 - The structural label gains `font-monospace`, as terrain and brokerage draw it; the `shell` unit changes the guide's pretitle string and the page heads.
 - The five held briefs carry the reference look block; `recipes` holds twelve patterns.
+- Stage 0 closed on 2026-12-24: gap 85 is OBSOLETE under D4 (`.orkestrel/veneer/gaps.md` § Closed), the Board paint ruling is superseded, and P6 holds its sentence; step 9 of S14 keeps only its removal of S12 to S19.
 - Done on 2026-12-24: the `matrix-d` follow-up (`e399924`), by the Orchestrator; `mode` launched.
 - Next: accept `look`, `field`, and `mode`; send `look` its correction round; amend the held briefs with the reference look, and launch them three at a time.
 
