@@ -37,7 +37,6 @@ import {
 	BootstrapLock,
 	VeneerRegistry,
 	createBootstrapButtonPlugin,
-	createBootstrapPlugins,
 	createBootstrapCollapse,
 	createVeneerDragPlugin,
 	createBootstrapToast,
@@ -45,14 +44,10 @@ import {
 } from '@src/browser'
 import {
 	AUTOCOMPLETE_INPUT_TYPES,
-	BOARD_INPUTS,
 	BROWSER_PROOFS,
-	DOCUMENT_WIDTHS,
 	DragReaction,
-	FILE_CAPTURE_ACTIONS,
 	FROZEN_CONTROLS,
 	PACK_SCREENS,
-	PANE_TERMS,
 	REFUSAL_ATTRIBUTES,
 	REFUSED_CONTROLS,
 	REQUIRED_MARKER,
@@ -65,7 +60,6 @@ import {
 	clickContents,
 	clickDialogBackdrop,
 	collectAutocompleteFields,
-	collectFrozenShowcase,
 	collectMissingShowcaseClasses,
 	collectPageControls,
 	collectRequiredControls,
@@ -80,7 +74,6 @@ import {
 	enterPage,
 	enterShowcaseRegion,
 	guardShowcaseScenarios,
-	holdPreferenceFixture,
 	isModalSettled,
 	isPageLocked,
 	observeShowcaseRefusal,
@@ -93,7 +86,6 @@ import {
 	readArrivalOffset,
 	readCDPField,
 	readDestinations,
-	readFrozenShowcase,
 	readOpenGroups,
 	readOutlineColors,
 	readOverlayHolds,
@@ -136,8 +128,6 @@ import {
 	build,
 	clickAccessible,
 	clickAccessibleWithin,
-	collectScrollRegions,
-	createHarness,
 	createJournal,
 	createKeyboardEvent,
 	createPointerEvent,
@@ -199,10 +189,8 @@ import {
 	collectControlsById,
 	collectExposedIcons,
 	collectFrozenWordIds,
-	collectListRows,
 	collectLiteralTokens,
 	collectMarkedInvalid,
-	collectMisplacedHeaders,
 	collectNonDisplayTokens,
 	collectOffSurface,
 	collectOwnedElements,
@@ -211,18 +199,10 @@ import {
 	collectTextNodes,
 	collectTokenMisses,
 	collectVisibleFigureIds,
-	measureColumnDrift,
-	computeTint,
 	countLineRows,
 	fillStorageFrom,
-	hasBoxes,
-	matchesSelectorSafely,
 	matchesTokenColor,
-	openViewsDrawer,
 	plantLayerSheets,
-	readAccountCell,
-	readActiveBackground,
-	readActiveMarks,
 	readBoardRegions,
 	readBoxWidth,
 	readButtonReadings,
@@ -234,15 +214,10 @@ import {
 	readDisabledStates,
 	readDismissNames,
 	readDismissStates,
-	readEtaLines,
-	readFirstLineBox,
-	readFirstTextNode,
 	readFocusStops,
 	readFollowOffset,
 	readFrameLabels,
 	readFrameMirror,
-	readGutter,
-	readHeaderLines,
 	readHintedLabels,
 	readIconColor,
 	readLabelledButton,
@@ -251,19 +226,14 @@ import {
 	readMiddle,
 	readModeBackgrounds,
 	readMoveEdges,
-	readOutputGap,
 	readOwnedInks,
 	readOwnedState,
 	readPackName,
 	readPaintStates,
 	readPlacementPoint,
 	readRecordCells,
-	readRenderedHeadings,
 	readResizerRollback,
-	readRowRules,
-	readScrollerLabels,
 	readSelectorText,
-	readSeparatorRange,
 	readShadowDarkening,
 	readSideRoom,
 	readTabRings,
@@ -274,11 +244,6 @@ import {
 	readTopOffset,
 	readTreeLines,
 	readWrapReading,
-	readWrappedAccounts,
-	readWrappedCells,
-	readWrappedHeaders,
-	recordFrameStep,
-	recordPaneStep,
 	replaceTipHtml,
 	resolveColor,
 	resolveRelativeTime,
@@ -357,7 +322,6 @@ import {
 	dispatchFilesDrop,
 	dispatchIntakeSelection,
 	dropTipPlacement,
-	executeShowcaseHarness,
 	fillStorage,
 	indexByName,
 	isDimension,
@@ -447,182 +411,18 @@ describe('browser setup', () => {
 	})
 
 	describe('relocated browser infrastructure', () => {
-		it('measures listbox overrun against its own field', () => {
-			const root = render(
-				'<div data-vn-autocomplete style="width:120px;height:60px"><input autocomplete="off" style="display:block;box-sizing:border-box;width:100px;height:30px"><div><ul role="listbox"></ul></div></div>',
-			)
-			try {
-				const host = requireValue(root.querySelector<HTMLElement>('[data-vn-autocomplete]'))
-				const result = capture.readHostOverrun(host)
-				expect(result.inline).toBeCloseTo(20)
-				expect(result.block).toBeCloseTo(30)
-			} finally {
-				root.remove()
-			}
-		})
-		it('sizes and restores figure viewports and returns a placed figure state', async () => {
-			const viewport = { width: innerWidth, height: innerHeight }
-			const shots = createRecorder<readonly [string, Element | undefined]>()
-			try {
-				await capture.sizeFigures()
-				expect(innerWidth).toBe(1280)
-				expect(innerHeight).toBe(800)
-				await capture.buildShowcase()
-				const portfolio = capture.createCapturePortfolio(async (state, element) => {
-					shots.handler(state, element)
-					return undefined
-				})
-				expect(
-					await capture.frameFigure(
-						portfolio,
-						false,
-						'Pagination',
-						'pagination-current',
-						'pagination-current',
-					),
-				).toBe('pagination-current')
-				expect(shots.calls).toEqual([
-					['pagination-current', document.getElementById('pagination-current')],
-				])
-				expect(document.getElementById('pagination-current')).not.toBeNull()
-			} finally {
-				await capture.restoreFigures(viewport)
-			}
-			expect(innerWidth).toBe(viewport.width)
-			expect(innerHeight).toBe(viewport.height)
-			expect(location.hash).toBe('')
-		})
-		it('reads section membership and refuses missing sections and groups', () => {
+		it('reads a section and refuses a missing section', () => {
 			const FAMILIES = collectFamilies(collectNames(CLASS_NAMES), OWNERSHIP)
 			expect(capture.readSection('badge', createSection, SECTIONS, FAMILIES).id).toBe('badge')
 			expect(() =>
 				capture.readSection('absent-section', createSection, SECTIONS, FAMILIES),
 			).toThrow('Value is required')
-			const group = requireValue(GROUPS.find((entry) => entry.sections.length > 0))
-			expect(capture.readGroupSections(group.id, GROUPS)).toEqual(
-				group.sections.map(({ id }) => id),
-			)
-			expect(() => capture.readGroupSections('absent-group', GROUPS)).toThrow('Value is required')
-			expect(capture.holdsScrollSpy('scrollspy', FRAGMENTS)).toBe(true)
-			expect(capture.holdsScrollSpy('absent-section', FRAGMENTS)).toBe(false)
 		})
-		it('reads named buttons, sibling menus, panels, slides, and navigation marks', () => {
+		it('reads price feedback without asserting in setup', () => {
 			const root = render(
-				'<div><button aria-describedby="helper-panel">Open menu</button><div class="dropdown-menu"></div></div><div id="helper-panel"></div><div class="carousel-item active"> Active slide </div><nav><div><a aria-current="page">Current</a><a>Other</a><a aria-current="page">Also current</a></div></nav>',
+				'<input aria-label="Helper price" aria-describedby="helper-feedback"><span id="helper-feedback">Required price</span>',
 			)
 			try {
-				const button = capture.readButton(root, 'Open menu')
-				expect(() => capture.readButton(root, 'Missing')).toThrow('Value is required')
-				expect(capture.readMenu(button)).toBe(root.querySelector('.dropdown-menu'))
-				expect(capture.readPanel(button)?.id).toBe('helper-panel')
-				button.removeAttribute('aria-describedby')
-				expect(capture.readPanel(button)).toBeUndefined()
-				expect(capture.readSlide(root)).toBe('Active slide')
-				const mark = requireValue(root.querySelector<HTMLElement>('a'))
-				expect(capture.readOthers(mark, 'a').map((node) => node.textContent)).toEqual(['Other'])
-				const before = capture.readLook(mark)
-				mark.style.color = 'rgb(255, 0, 0)'
-				expect(capture.readLook(mark)).not.toBe(before)
-			} finally {
-				root.remove()
-			}
-		})
-		it('waits for overlay and description states and clicks a real element', async () => {
-			const root = render(
-				'<button aria-describedby="helper-tip">Trigger</button><div id="helper-tip" class="show"></div>',
-			)
-			const trigger = capture.readButton(root, 'Trigger')
-			const panel = requireValue(root.querySelector<HTMLElement>('#helper-tip'))
-			const clicks = createRecorder<readonly [Event]>()
-			trigger.addEventListener('click', clicks.handler)
-			try {
-				expect(await capture.waitForPanel(trigger)).toBe(panel)
-				await capture.waitForOpen(panel, false)
-				expect(capture.readShown(panel)).toBe(true)
-				panel.classList.add('showing')
-				expect(capture.readShown(panel)).toBe(false)
-				panel.className = ''
-				await capture.waitForClosed(panel)
-				panel.remove()
-				await capture.waitForNoPanel(trigger)
-				await capture.clickElement(trigger)
-				expect(clicks.count).toBe(1)
-				const backdrop = build('div', { classes: 'modal-backdrop' })
-				root.append(backdrop)
-				expect(capture.findOverlayBackdrop()).toBe(backdrop)
-				backdrop.classList.add('position-absolute')
-				expect(capture.findOverlayBackdrop()).toBeUndefined()
-			} finally {
-				root.remove()
-			}
-		})
-		it('opens and closes a real dropdown through the relocated drivers', async () => {
-			const root = render(
-				'<div class="dropdown"><button data-bs-toggle="dropdown" aria-expanded="false">Helper menu</button><div class="dropdown-menu"><button class="dropdown-item">Choice</button></div></div>',
-			)
-			const engine = createVeneer(root, { plugins: createBootstrapPlugins() })
-			try {
-				const toggle = capture.readButton(root, 'Helper menu')
-				await capture.openMenu('Helper menu', toggle)
-				expect(toggle.getAttribute('aria-expanded')).toBe('true')
-				await capture.closeMenu(toggle)
-				expect(toggle.getAttribute('aria-expanded')).toBe('false')
-			} finally {
-				engine.destroy()
-				root.remove()
-			}
-		})
-		it('reads field words and query membership without including unrelated fields', () => {
-			const root = render(
-				'<label for="helper-query"> Find   ports </label><input id="helper-query" aria-label="Search routes" placeholder="Filter destinations"><input type="search"><input role="searchbox"><input placeholder="Account name">',
-			)
-			try {
-				const field = requireValue(root.querySelector('input'))
-				expect(capture.readWords(field)).toBe('Find ports | Search routes | Filter destinations')
-				expect(capture.collectQueries(root)).toEqual(
-					[...root.querySelectorAll('input')].slice(0, 3),
-				)
-				expect(capture.SHOWCASE_QUERY.test('Account name')).toBe(false)
-			} finally {
-				root.remove()
-			}
-		})
-		it('reads provenance and caption badges from explicit evidence', () => {
-			const root = render(
-				'<figure><figcaption><code>createVeneer</code></figcaption><button class="helper-veneer" data-vn-proof command="--clear">--helper-token</button></figure>',
-			)
-			const figure = requireValue(root.querySelector('figure'))
-			try {
-				expect(capture.readBadge(figure)).toBe(false)
-				expect(
-					capture.readVeneer(figure, new Set(['helper-veneer']), ['--helper-token'], new Set(), [
-						'button',
-					]),
-				).toEqual([
-					'createVeneer()',
-					'.helper-veneer',
-					'[data-vn-proof]',
-					'[command="--clear"]',
-					'button',
-					'--helper-token',
-				])
-				const badge = build('span', { classes: 'badge', text: 'Veneer' })
-				requireValue(figure.querySelector('figcaption')).append(badge)
-				expect(capture.readBadge(figure)).toBe(true)
-				badge.textContent = 'Bootstrap'
-				expect(capture.readBadge(figure)).toBe(false)
-			} finally {
-				root.remove()
-			}
-		})
-		it('reads header framing and price feedback without asserting in setup', () => {
-			const root = render(
-				'<div data-workbench-frame><header style="border-bottom:1px solid; background:transparent; box-shadow:none"><h1>Helper page</h1></header><header><h2>Subheading</h2></header></div><input aria-label="Helper price" aria-describedby="helper-feedback"><span id="helper-feedback">Required price</span>',
-			)
-			try {
-				expect(capture.readPageHeaders()).toEqual([
-					{ heading: 'Helper page', border: '1px', background: 'rgba(0, 0, 0, 0)', shadow: 'none' },
-				])
 				expect(capture.readPriceFeedback('Helper price')).toBe('Required price')
 				requireValue(root.querySelector('#helper-feedback')).remove()
 				expect(capture.readPriceFeedback('Helper price')).toBeUndefined()
@@ -1838,10 +1638,9 @@ describe('browser setup', () => {
 	})
 
 	describe('preference fixtures', () => {
-		it('writes native records and holds a transaction until explicitly released', async () => {
+		it('writes native records that a later connection reads', async () => {
 			const name = `preference-fixture-${crypto.randomUUID()}`
 			await writePreferenceFixture(name, { id: 'workspace', value: 7 })
-			const block = await holdPreferenceFixture(name)
 			const connection = await openPreferenceFixture(name)
 			try {
 				const pending = new Promise<unknown>((resolve, reject) => {
@@ -1852,12 +1651,8 @@ describe('browser setup', () => {
 					request.addEventListener('success', () => resolve(request.result))
 					request.addEventListener('error', () => reject(request.error))
 				})
-				block.release()
-				await block.done
 				expect(await pending).toEqual({ id: 'workspace', value: 7 })
 			} finally {
-				block.release()
-				await block.done
 				connection.close()
 				await removeDatabase(name)
 			}
@@ -2143,14 +1938,6 @@ describe('browser setup', () => {
 	})
 
 	describe('showcase mount', () => {
-		it('declares document layout widths and visible pane discovery queries', () => {
-			expect(DOCUMENT_WIDTHS).toEqual([1280, 390, 320])
-			expect(PANE_TERMS).toEqual(['panes', 'resizable', 'collapsible'])
-			expect(BOARD_INPUTS).toEqual(['mouse', 'touch', 'pen'])
-			expect(Object.isFrozen(BOARD_INPUTS)).toBe(true)
-			expect(Object.isFrozen(DOCUMENT_WIDTHS)).toBe(true)
-			expect(Object.isFrozen(PANE_TERMS)).toBe(true)
-		})
 		it('follows hinted Contents links with unchanged titles and enters Files by region name', async () => {
 			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
 			await clickContents('Files')
@@ -5816,59 +5603,6 @@ describe('browser setup', () => {
 			}
 		})
 
-		it('includes roleless computed scrollers and static active tabs in its census', async () => {
-			try {
-				await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
-				try {
-					await clickContents('Overflow')
-					const overflow = requireValue(document.getElementById('overflow'))
-					const scroller = requireValue(collectScrollRegions(overflow, 'inline')[0])
-					scroller.removeAttribute('role')
-					expect(collectScrollRegions(overflow, 'inline')).toContain(scroller)
-					const frozen = collectFrozenShowcase()
-					const active = requireValue(frozen.find((element) => element.matches('.nav-link.active')))
-					const before = readFrozenShowcase(frozen)
-					active.classList.remove('active')
-					expect(readFrozenShowcase(frozen)).not.toEqual(before)
-				} finally {
-					await releaseMedia()
-				}
-			} finally {
-				await parkPointer()
-			}
-		})
-
-		it('retains each failing row name and the error recorded by the harness', async () => {
-			try {
-				const row = requireValue(THEME_SCENARIOS[0])
-				const harness = createHarness({
-					scenarios: [
-						{
-							...row,
-							assert: () => {
-								throw new Error('Deliberately broken showcase row')
-							},
-						},
-						requireValue(THEME_SCENARIOS[1]),
-					],
-					build: () => buildShowcase(),
-					state: readTheme,
-				})
-				try {
-					const failures = await executeShowcaseHarness(harness)
-					expect(failures).toHaveLength(1)
-					expect(failures[0]).toContain(`${row.transition.name}:`)
-					expect(failures[0]).toContain('Deliberately broken showcase row')
-					expect(harness.failures).toEqual([row.transition.name])
-					expect(harness.passed).toBe(1)
-				} finally {
-					harness.destroy()
-				}
-			} finally {
-				await parkPointer()
-			}
-		}, 30_000)
-
 		it('drives every color-mode row through the header buttons', async () => {
 			try {
 				await executeScenarios(THEME_SCENARIOS, () => buildShowcase())
@@ -7448,7 +7182,7 @@ describe('browser setup', () => {
 			)
 		})
 
-		it('pins the frozen, refused, and file capture controls to the landed markup and names', async () => {
+		it('pins the frozen and refused controls to the landed markup and names', async () => {
 			try {
 				await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
 				for (const [region, name, states] of FROZEN_CONTROLS) {
@@ -7496,14 +7230,6 @@ describe('browser setup', () => {
 				}
 				// Control: a live control is not refused.
 				expect(readRefusal('button', 'Light')).toBeUndefined()
-				await clickContents('Files')
-				expect(readName(resolveAccessibleWithin('Files', 'button', FILE_CAPTURE_ACTIONS[0]))).toBe(
-					'Reset',
-				)
-				// Control: the retired label names no control.
-				expect(() => resolveAccessibleWithin('Files', 'button', 'Reset files')).toThrow(
-					'Interactive target "Reset files" is not reachable inside "Files"',
-				)
 			} finally {
 				await parkPointer()
 			}
@@ -7556,74 +7282,6 @@ describe('browser setup', () => {
 			expect(countLineRows(requireValue(fixture.querySelector('#many')))).toBe(3)
 		})
 
-		it('lists the header, body, and ETA cells that wrap and leaves out visually hidden headers', () => {
-			const fixture = render(
-				`<table id="grid" style="table-layout:fixed;width:300px;border-collapse:collapse;${STYLE}"><thead><tr><th style="width:100px;padding:0">Short</th><th style="width:40px;padding:0">Long wrapped header</th><th style="padding:0"><span class="visually-hidden">Hidden header that wraps too</span></th></tr></thead><tbody><tr><td style="padding:0">a</td><td style="padding:0">wrap these words</td><td style="padding:0">b</td></tr></tbody></table><table id="eta" style="table-layout:fixed;width:350px;border-collapse:collapse;${STYLE}"><tbody><tr><td style="width:50px;padding:0">a</td><td style="width:50px;padding:0">a</td><td style="width:50px;padding:0">a</td><td style="width:50px;padding:0">a</td><td style="width:50px;padding:0">a</td><td style="width:50px;padding:0">a</td><td style="width:50px;padding:0">aaa bbb ccc</td></tr><tr><td>a</td><td>a</td><td>a</td><td>a</td><td>a</td><td>a</td><td>aa</td></tr></tbody></table>`,
-			)
-			proofs.add(() => fixture.remove())
-			const grid = requireValue(fixture.querySelector<HTMLTableElement>('#grid'))
-			expect(readWrappedHeaders(requireValue(grid.tHead))).toEqual(['Long wrapped header'])
-			expect(readWrappedCells(grid)).toEqual(['wrap these words'])
-			expect(readEtaLines(requireValue(fixture.querySelector<HTMLTableElement>('#eta')))).toEqual([
-				3, 1,
-			])
-		})
-
-		it('lists the wrapping name, region, and owner cells of the accounts beside the wrapping headers', () => {
-			const fixture = render(
-				`<table style="table-layout:fixed;width:200px;border-collapse:collapse;${STYLE}"><thead><tr><th style="width:40px;padding:0">Account name</th><th style="padding:0">Region</th></tr></thead><tbody><tr><td data-accounts-cell="name" style="width:40px;padding:0">Northwind Freight</td><td data-accounts-cell="region" style="padding:0">EU</td></tr></tbody></table>`,
-			)
-			proofs.add(() => fixture.remove())
-			const head = requireValue(fixture.querySelector('thead'))
-			expect(readWrappedAccounts(head)).toEqual(['Account name', 'Northwind Freight'])
-		})
-
-		it('reads the gap before a figure line and below an output as the margin between them', () => {
-			const fixture = render(
-				`<div style="display:flex;${STYLE}"><span id="near-figure">ab</span><span id="near" style="margin-left:10px">cd</span></div><div style="display:flex;${STYLE}"><span id="far-figure">ab</span><span id="far" style="margin-left:40px">cd</span></div><output style="display:block;${STYLE}">text</output><ul id="close" style="margin:0;padding:0"></ul><ul id="open" style="margin:12px 0 0;padding:0"></ul>`,
-			)
-			proofs.add(() => fixture.remove())
-			const near = readGutter(
-				requireValue(fixture.querySelector('#near')),
-				requireValue(fixture.querySelector('#near-figure')),
-			)
-			const far = readGutter(
-				requireValue(fixture.querySelector('#far')),
-				requireValue(fixture.querySelector('#far-figure')),
-			)
-			expect(near).toBeGreaterThanOrEqual(10)
-			expect(far - near).toBeCloseTo(30, 0)
-			const output = requireValue(fixture.querySelector('output'))
-			const close = readOutputGap(requireValue(fixture.querySelector('#close')), output)
-			expect(close).toBeGreaterThanOrEqual(0)
-			expect(
-				readOutputGap(requireValue(fixture.querySelector('#open')), output) - close,
-			).toBeCloseTo(12, 0)
-		})
-
-		it('reads the first line box of a nested element, a sort header, and the headers off their edge', () => {
-			const fixture = render(
-				`<table style="${STYLE}"><thead><tr><th><button type="button" data-table-sort="name" style="margin:0;padding:0;border:0;font:inherit">Name</button></th></tr></thead><tbody><tr id="row"><td><span class="x">abc</span></td></tr></tbody></table>`,
-			)
-			proofs.add(() => fixture.remove())
-			const row = requireValue(fixture.querySelector('#row'))
-			const span = requireValue(row.querySelector('.x'))
-			expect(readFirstLineBox(row, '.x').left).toBeCloseTo(span.getBoundingClientRect().left, 1)
-			expect(() => readFirstLineBox(row, '.none')).toThrow('Value is required')
-			const table = requireValue(fixture.querySelector('table'))
-			const [line] = readHeaderLines(table, 'name')
-			expect(readHeaderLines(table, 'name')).toHaveLength(1)
-			expect(collectMisplacedHeaders(table, [['name', 'left', requireValue(line).left]])).toEqual(
-				[],
-			)
-			const misplaced = collectMisplacedHeaders(table, [
-				['name', 'left', requireValue(line).left + 5],
-			])
-			expect(misplaced).toHaveLength(1)
-			expect(requireValue(misplaced[0])).toContain('name left ')
-			expect(() => readHeaderLines(table, 'absent')).toThrow('Value is required')
-		})
-
 		it('reads how far a wrapping specimen runs past its frame and how many lines it lays out', () => {
 			const fixture = render(
 				`<figure id="held"><div style="width:60px;${STYLE}"><p class="text-nowrap" style="margin:0;white-space:nowrap">aaaa bbbb cccc dddd</p></div></figure><figure id="wrapped"><div style="width:60px;${STYLE}"><p class="text-wrap" style="margin:0">aaaa bbbb cccc dddd</p></div></figure>`,
@@ -7674,20 +7332,6 @@ describe('browser setup', () => {
 			const box = frame.getBoundingClientRect()
 			expect(readCornerElement(box, 4)).toBe(fixture.querySelector('#inner'))
 			expect(readCornerElement(box, 0)).toBe(frame)
-		})
-
-		it('measures how far columns moved and reads no earlier edge as not a number', () => {
-			expect(measureColumnDrift([0, 10], [0, 12])).toBe(2)
-			expect(measureColumnDrift([5], [5])).toBe(0)
-			expect(measureColumnDrift([0], [1, 2])).toBeNaN()
-		})
-
-		it('reads the thicker rule between each pair of rows', () => {
-			const fixture = render(
-				'<table style="border-collapse:separate"><tbody><tr><td style="border-bottom:3px solid">a</td></tr><tr><td style="border-top:2px solid">b</td></tr></tbody></table>',
-			)
-			proofs.add(() => fixture.remove())
-			expect(readRowRules(Array.from(fixture.querySelectorAll('tr')))).toEqual([3, 0])
 		})
 	})
 
@@ -7796,25 +7440,12 @@ describe('browser setup', () => {
 		const proofs = createTeardown()
 		afterEach(() => proofs.destroy())
 
-		it('lists the rendered headings, the list rows, and the figures a host shows', () => {
+		it('lists the figures a host shows', () => {
 			const fixture = render(
-				'<main><h1 id="a">A</h1><h1 id="b" hidden>B</h1></main><ul id="rows"><li class="list-group-item">1</li><li><a class="nav-link">2</a></li><li>3</li></ul><div id="host"><figure id="f1"></figure><figure id="f2" style="display:none"></figure></div>',
+				'<div id="host"><figure id="f1"></figure><figure id="f2" style="display:none"></figure></div>',
 			)
 			proofs.add(() => fixture.remove())
-			expect(readRenderedHeadings()).toEqual(['a'])
-			expect(collectListRows(requireValue(fixture.querySelector('#rows')))).toHaveLength(2)
 			expect(collectVisibleFigureIds(requireValue(fixture.querySelector('#host')))).toEqual(['f1'])
-		})
-
-		it('reads the first direct text child and refuses an element that holds none', () => {
-			const fixture = render('<p id="has"><b>x</b>text</p><p id="none"><b>x</b></p>')
-			proofs.add(() => fixture.remove())
-			expect(readFirstTextNode(requireValue(fixture.querySelector('#has'))).textContent).toBe(
-				'text',
-			)
-			expect(() => readFirstTextNode(requireValue(fixture.querySelector('#none')))).toThrow(
-				'Value is required',
-			)
 		})
 
 		it('lists the ancestors of an element from its parent up to a stop', () => {
@@ -7827,22 +7458,6 @@ describe('browser setup', () => {
 				collectAncestors(leaf, requireValue(fixture.querySelector('#stop'))).map((node) => node.id),
 			).toEqual(['inner', 'outer'])
 			expect(collectAncestors(leaf, document.documentElement).at(-1)).toBe(document.body)
-		})
-
-		it('reads the labels of scroll frames, whether an element has a box, and the marks that render', () => {
-			const fixture = render(
-				'<div id="frame"><div aria-label="Log" style="overflow:auto;height:20px"><div style="height:100px"></div></div><div class="plain" style="overflow:auto;height:20px"><div style="height:100px"></div></div></div><div id="strip"><span>a</span><span style="display:none">b</span><span>c</span></div>',
-			)
-			proofs.add(() => fixture.remove())
-			expect(readScrollerLabels(requireValue(fixture.querySelector('#frame')))).toEqual([
-				'Log',
-				'plain',
-			])
-			const strip = requireValue(fixture.querySelector('#strip'))
-			expect(hasBoxes(document.body)).toBe(true)
-			expect(hasBoxes(requireValue(strip.children[1]))).toBe(false)
-			expect(readActiveMarks(strip, hasBoxes)).toEqual(['a', 'c'])
-			expect(readActiveMarks(strip, isRendered)).toEqual(['a', 'c'])
 		})
 
 		it('reads the frame labels and the labels of the scrollers a shown hint precedes', () => {
@@ -7900,29 +7515,6 @@ describe('browser setup', () => {
 			])
 			expect(collectControlsById('controls')).toHaveLength(5)
 			expect(() => collectControlsById('absent')).toThrow('Value is required')
-		})
-
-		it('reads a separator range, an active background that is put back, and a safe selector match', async () => {
-			const adopted = adoptSheet(
-				'.probe { background-color: rgb(1, 2, 3) } .probe.active { background-color: rgb(4, 5, 6) }',
-			)
-			proofs.add(() => adopted.release())
-			const fixture = render(
-				'<div role="separator" aria-valuenow="50" aria-valuemin="0" aria-orientation="vertical"></div><div class="probe"></div>',
-			)
-			proofs.add(() => fixture.remove())
-			expect(readSeparatorRange(requireValue(fixture.querySelector('[role="separator"]')))).toEqual(
-				['50', '0', null, 'vertical'],
-			)
-			const probe = requireValue(fixture.querySelector<HTMLElement>('.probe'))
-			expect(await readActiveBackground(probe, false)).toBe('rgb(4, 5, 6)')
-			expect(probe.classList.contains('active')).toBe(false)
-			expect(await readActiveBackground(probe, true)).toBe('rgb(4, 5, 6)')
-			expect(probe.classList.contains('active')).toBe(true)
-			expect(matchesSelectorSafely(probe, '.probe')).toBe(true)
-			expect(matchesSelectorSafely(probe, '.other')).toBe(false)
-			expect(matchesSelectorSafely(probe, '   ')).toBe(false)
-			expect(matchesSelectorSafely(probe, ':::bad')).toBe(false)
 		})
 
 		it('appends an image specimen with an optional source and refuses a specimen that is not an image', () => {
@@ -8018,12 +7610,6 @@ describe('browser setup', () => {
 			expect(() => readIconColor(requireValue(fixture.querySelector('#bare')))).toThrow(
 				'Value is required',
 			)
-		})
-
-		it('computes the channel of a color tinted halfway to white', () => {
-			expect(computeTint(0)).toBe(128)
-			expect(computeTint(100)).toBe(178)
-			expect(computeTint(255)).toBe(255)
 		})
 
 		it('lists the elements a theme scope owns and the state input and inks it owns', () => {
@@ -8280,39 +7866,6 @@ describe('browser setup', () => {
 			expect(event.target).toBe(button)
 		})
 
-		it('opens the Views drawer only where the sidebar is drawn as one', async () => {
-			const fixture = render(
-				'<button type="button">Views</button><aside id="sidebar" style="display:block">Sidebar</aside>',
-			)
-			proofs.add(() => fixture.remove())
-			const clicks = createRecorder<readonly [Event]>()
-			requireValue(fixture.querySelector('button')).addEventListener('click', clicks.handler)
-			const sidebar = requireValue(fixture.querySelector<HTMLElement>('#sidebar'))
-			await openViewsDrawer(false, sidebar)
-			expect(clicks.count).toBe(0)
-			await openViewsDrawer(true, sidebar)
-			expect(clicks.count).toBe(1)
-		})
-
-		it('reads a frame height and a status sentence with the pane place after animations settle', async () => {
-			const fixture = render(
-				'<div id="frame" style="margin:0;height:30px"><div style="height:20px"></div><div id="panes"></div></div><div role="region" aria-label="Dispatch status">Ready</div>',
-			)
-			proofs.add(() => fixture.remove())
-			const frame = requireValue(fixture.querySelector<HTMLElement>('#frame'))
-			const panes = requireValue(fixture.querySelector<HTMLElement>('#panes'))
-			const names: string[] = []
-			const heights: number[] = []
-			await recordFrameStep(frame, names, heights, 'settled')
-			expect(names).toEqual(['settled'])
-			expect(heights).toEqual([30])
-			const sentences: string[] = []
-			const tops: number[] = []
-			await recordPaneStep(panes, frame, sentences, tops)
-			expect(sentences).toEqual(['Ready'])
-			expect(tops).toEqual([20])
-		})
-
 		it('writes halving runs of text under numbered keys until the storage refuses one more', () => {
 			const storage = createStorage({ quota: 3 })
 			expect(fillStorageFrom(storage, 8, 0)).toEqual([
@@ -8355,16 +7908,6 @@ describe('browser setup', () => {
 	describe('showcase page readers', () => {
 		const proofs = createTeardown()
 		afterEach(() => proofs.destroy())
-
-		it('reads the cell of an accounts table row for the account a button opens', () => {
-			const fixture = render(
-				'<table><tbody><tr><td><button type="button" aria-label="Open Northwind">Open</button></td><td data-accounts-cell="region">EU</td></tr><tr><td><button type="button" aria-label="Open Harbor">Open</button></td><td data-accounts-cell="region">US</td></tr></tbody></table>',
-			)
-			proofs.add(() => fixture.remove())
-			expect(readAccountCell('Northwind', 'region')).toBe('EU')
-			expect(readAccountCell('Harbor', 'region')).toBe('US')
-			expect(() => readAccountCell('Harbor', 'absent')).toThrow('Value is required')
-		})
 
 		it('reads the pack the One Half button announces as applied and Bootstrap otherwise', () => {
 			destroyShowcase()
