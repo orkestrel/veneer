@@ -173,6 +173,10 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - The Orchestrator rules this re-baseline and S22's reconciled matrix itself. The deep round's reports are evidence for that ruling, and no `planner` signature gates S23.
   - The Orchestrator reads every frame of S26's capture itself and writes the verdict and its nitpicks; a fix unit repairs what that verdict lists, and the Orchestrator reads the repaired frames again before the release commit.
   - Work leaves in batches of file-disjoint briefs, three lanes at a time (W5).
+- **Ruling of 2026-12-24 on visible wording (the user).** "Make sure that all the wording and naming in the pages that show also follow our rules strictly." Standing from then:
+  - Scaffold `.claude/rules/writing.md` governs every string a page shows: text, accessible names, titles, placeholders, and sample content. The Orchestrator writes each rewording itself.
+  - The unconditional rows of the substitution table (`POLICY_BANNED_TERMS` of `configs/policy.ts`) are proved by one case over the mounted application; the Orchestrator judges the contextual rows by their banned sense at each look.
+  - Rulings on the contextual rows: a spatial or breakpoint `above` or `below` stays and a cross-reference takes `preceding` or `following`; `New` as the name of a create action stays and a novelty claim goes; `here` stays outside link text; first person stays inside quoted sample speech and the sample article.
 - In flight on 2026-12-24: S21's unit `lint`, as file-disjoint writer lanes under W5's bound of three. Lanes C, D, and E returned with every file at 0 findings and its single-file run read; lanes A, B, and F are open.
 - Next: close S21. Accept lanes A, B, and F, install the pinned Chromium build, reread `tests/src/browser/VeneerResizer.test.ts` and `tests/src/browser/VeneerCopier.test.ts` on it, retarget the cited case titles until `npm run test:guides` exits 0, read the static gates one time, rebuild the showcase (R6), and push to `main`. Then open S22 with unit `trim`.
 
