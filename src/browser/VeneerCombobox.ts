@@ -445,12 +445,10 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		)
 		if (changed.length !== records.length) {
 			this.#render()
-			if (
-				!(
-					this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.filter) === 'none' &&
-					this.input.ownerDocument.activeElement === this.input
-				)
-			)
+			if (!(
+				this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.filter) === 'none' &&
+				this.input.ownerDocument.activeElement === this.input
+			))
 				this.#reflect(false)
 		}
 		if (changed.length > 0) this.#mirror()
