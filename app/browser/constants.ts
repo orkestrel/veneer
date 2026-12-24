@@ -1611,7 +1611,7 @@ export const BERTH_SCHEMA = Object.freeze<FormSchema>({
 /** Words the contact field's refusals for the Form state reference. */
 export const CONTACT_MESSAGES = Object.freeze({
 	required: 'Enter an email address.',
-	email: 'Enter an address such as desk@harborexpress.test.',
+	email: 'Enter a full email address.',
 })
 
 /**

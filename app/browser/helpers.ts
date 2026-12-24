@@ -900,7 +900,7 @@ export function describeWakeRefusal(reading: WakeReading): string {
  * Renders the detail lines that print the facts behind a refused screen lock request.
  *
  * @param reading - The page facts read when the refusal arrived.
- * @returns The error as `NAME: MESSAGE` for an `Error` and as its string otherwise, then
+ * @returns `error name: NAME` for an `Error` and `error name: unknown` otherwise, then
  * `location.protocol`, `isSecureContext`, whether `navigator.wakeLock` is undefined, whether `self`
  * is `top`, the policy answer or `unknown`, the visibility at request, and `navigator.userAgent`,
  * each as `LABEL: VALUE`; the permission state follows last when `permission` is defined.
@@ -925,7 +925,7 @@ export function describeWakeRefusal(reading: WakeReading): string {
 export function renderWakeReading(reading: WakeReading): readonly string[] {
 	const error = reading.error
 	return [
-		isError(error) ? `${error.name}: ${error.message}` : String(error),
+		`error name: ${isError(error) ? error.name : 'unknown'}`,
 		`location.protocol: ${reading.protocol}`,
 		`isSecureContext: ${reading.secure}`,
 		`navigator.wakeLock === undefined: ${reading.missing}`,

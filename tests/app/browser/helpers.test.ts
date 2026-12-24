@@ -708,7 +708,7 @@ describe('renderWakeReading', () => {
 
 	it('prints the error, the context, the API, the frame, the policy, the visibility, and the user agent in order', () => {
 		expect(renderWakeReading(reading)).toStrictEqual([
-			'NotAllowedError: Wake Lock permission request denied',
+			'error name: NotAllowedError',
 			'location.protocol: https:',
 			'isSecureContext: true',
 			'navigator.wakeLock === undefined: false',
@@ -732,7 +732,7 @@ describe('renderWakeReading', () => {
 				visibility: 'visible',
 			}).slice(0, 7),
 		).toStrictEqual([
-			'NotSupportedError: This browser does not support the screen wake lock',
+			'error name: NotSupportedError',
 			'location.protocol: file:',
 			'isSecureContext: false',
 			'navigator.wakeLock === undefined: true',
@@ -742,13 +742,13 @@ describe('renderWakeReading', () => {
 		])
 	})
 
-	it('prints a value that is not an Error as its string and a missing policy answer as unknown', () => {
+	it('prints a value that is not an Error as an unknown name and a missing policy answer as unknown', () => {
 		const lines = renderWakeReading({ ...reading, error: 'Screen lock busy', allowed: undefined })
-		expect(lines[0]).toBe('Screen lock busy')
+		expect(lines[0]).toBe('error name: unknown')
 		expect(lines[5]).toBe('featurePolicy screen-wake-lock: unknown')
-		expect(renderWakeReading({ ...reading, error: undefined })[0]).toBe('undefined')
+		expect(renderWakeReading({ ...reading, error: undefined })[0]).toBe('error name: unknown')
 		expect(renderWakeReading({ ...reading, error: { name: 'NotAllowedError' } })[0]).toBe(
-			'[object Object]',
+			'error name: unknown',
 		)
 	})
 

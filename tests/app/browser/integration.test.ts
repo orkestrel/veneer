@@ -2539,7 +2539,7 @@ describe('showcase journeys', () => {
 				)
 				const lines = detail.innerText.split('\n')
 				expect(lines.slice(0, 7)).toEqual([
-					'NotAllowedError: Wake Lock permission request denied',
+					'error name: NotAllowedError',
 					'location.protocol: http:',
 					'isSecureContext: true',
 					'navigator.wakeLock === undefined: false',
@@ -3747,9 +3747,7 @@ describe('showcase journeys', () => {
 				.fill('not-an-address')
 			await pressKeys('{Tab}')
 			await expect
-				.element(
-					page.getByText('Enter an address such as desk@harborexpress.test.', { exact: true }),
-				)
+				.element(page.getByText('Enter a full email address.', { exact: true }))
 				.toBeVisible()
 			expect(field.classList.contains('is-invalid')).toBe(true)
 			expect(output.getBoundingClientRect().top - field.getBoundingClientRect().top).toBeCloseTo(
@@ -3769,10 +3767,7 @@ describe('showcase journeys', () => {
 				() => !field.classList.contains('is-invalid'),
 			)
 			expect(
-				page
-					.getByText('Enter an address such as desk@harborexpress.test.', { exact: true })
-					.elements()
-					.some(isRendered),
+				page.getByText('Enter a full email address.', { exact: true }).elements().some(isRendered),
 			).toBe(false)
 		},
 	)
