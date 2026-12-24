@@ -224,6 +224,11 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - Owed to S26's document pass: a guide section on constructing and destroying an engine inside a framework component.
   - Every kept page and the shell wear the reference look: the page color under body-surface cards, the guide's structural label string, monospace figures, one primary per bar, `btn-body` for the rest, and stacked full-width actions under `sm`.
 - Briefs written and checked: `mode`, `recipes`, `prices`, `files`, `access`, and `shell`. Hold `recipes`, `prices`, `files`, `access`, and `shell` until the rulings that follow `refs`.
+- `look` returned on 2026-12-24 with items 1, 2, 3, 4, and 6 built and its print rule stopped. Rulings, sent as its correction round:
+  - The sheets gain no print rule: the proven patch adds 11.8 kB to the themes sheet for a case one attribute write serves. After `mode` returns, `VeneerMode` gains an option that paints a named mode from `beforeprint` to `afterprint` with no `change` event.
+  - The round also carries the page color rule, the purple cut, and `btn-body`, and it owns the style fixtures and its rows of `tests/conformance.test.ts`.
+- The structural label gains `font-monospace`, as terrain and brokerage draw it; the `shell` unit changes the guide's pretitle string and the page heads.
+- The five held briefs carry the reference look block; `recipes` holds twelve patterns.
 - Done on 2026-12-24: the `matrix-d` follow-up (`e399924`), by the Orchestrator; `mode` launched.
 - Next: accept `look`, `field`, and `mode`; send `look` its correction round; amend the held briefs with the reference look, and launch them three at a time.
 
