@@ -1,96 +1,174 @@
-# What brokerage, terrain, and lloyds are built from
+# What garage, terrain, and brokerage are built from
 
-The user's direction of 2026-11-25: "I really want veneer to be built to serve brokerage, as well as applications like lloyds and terrain, I think there is a lot veneer can learn and use from them especially terrain". This file records what the three applications hold today, what Veneer has for each part, and the gap. `.orkestrel/veneer/designs/completion.md` holds the plan that follows from it.
+The user's direction of 2026-12-24: "I went ahead and added terrain and garage and brokerage for reference, no need for the rest, just these have really great ui that i like, also see uicookies.com for anything opensource related to bootstrap, they are also a reference with what i am looking for". This file records every interface part the three applications build from, what Veneer holds for each part, the gap, and the uiCookies card that shows the same part. It holds evidence and no decision; `.orkestrel/veneer/designs/completion.md` holds the plan.
 
-Read on 2026-11-25 at terrain `44dc238`, lloyds `ed7240f`, and brokerage `cb78438` with the uncommitted bar its builders were landing that day. A citation names the repository, then a path inside it; `terrain:` and `lloyds:` paths sit under `app/browser/`, and `brokerage:` paths under `app/vue/` unless they open with `.orkestrel`. Nothing was run, and no rendered page was measured for this file; a contrast figure is a reading its own repository recorded.
+Read on 2026-12-24 at garage `e4066ed`, terrain `9521d87`, and brokerage `71f4bd4`, with Veneer at `ce5ec6f` and the uncommitted changes of that day, which add § Purple and the page color to the guide. Nothing was run in an application and no page was rendered for this file. A contrast figure is one that the application's own repository records.
 
 ## The three applications
 
-- All three are Vue applications on Bootstrap's classes and Bootstrap Icons, and none depends on Veneer.
-- terrain and lloyds load Halfmoon 2.0.2, a Bootstrap skin that replaces Bootstrap's sheet and keeps its class names, with the `modern` core. Halfmoon sets a 0.875rem base size and its own color tokens (terrain:styles/index.scss:4-5). Terrain adds two token blocks and one focus rule; lloyds adds three rules (lloyds:styles/main.scss).
-- brokerage compiles stock Bootstrap's Sass with One Half's values and writes no rule of its own in the new shell (brokerage:styles/palette.scss).
-- lloyds and terrain descend from one codebase. Terrain is ahead on the look, the dialogs, save feedback, the results comparison, and the phone. lloyds is ahead on the delete confirmation and on how a boot or storage failure speaks.
+- All three are Vue applications on Bootstrap's class names and Bootstrap Icons, and none depends on Veneer.
+- garage loads stock Bootstrap and one authored sheet, `garage:app/vue/focus.css:1`, that retunes tokens and adds rules.
+- terrain loads Halfmoon with its `modern` core in place of Bootstrap's sheet (`terrain:app/browser/styles/index.scss:4`), two token partials, and one focus rule.
+- brokerage compiles Bootstrap's Sass with One Half's values (`brokerage:app/vue/styles/palette.scss:4`) and adds a second sheet of three focus rules (`brokerage:app/vue/styles/focus.css:1`).
 
-## Parts the three share
+## Parts
 
-| Part | brokerage | terrain | lloyds | Veneer today | Gap |
-| --- | --- | --- | --- | --- | --- |
-| Eyebrow over a heading, a field, a column, a figure | `.orkestrel/brokerage/designs/line.md` § The look | App.vue:97, 33 uses of one string | partial, without the monospace | utilities | A recipe. `text-uppercase` changes the name Chrome computes, so a field or a column header under an eyebrow carries an `aria-label` |
-| Monospace figures | `line.md` § The look | `font-monospace` on every figure | partial | `--bs-font-monospace` | none |
-| Pill: an icon and words on a subtle fill | `line.md` § The look | 13 uses, BuildingTable.vue:404 | `text-bg-*` badges in place of it | utilities | A recipe |
-| Figure: an eyebrow over a monospace value in a tertiary box | `line.md` § The look | CarrierResults.vue:627-688 | the same tiles | utilities | A recipe |
-| Icon tile for a brand or a record | `line.md` § The look | Toolbar.vue:127-142 | the same mark | `avatar` covers people alone | A recipe |
-| Card header: eyebrow and heading left, state and count right | views/ProfileView.vue | BuildingTable.vue:356-409 | BuildingTable.vue:318-354 | guide § Page header and empty states | A recipe |
-| One row: icon, title, second line, one datum | components/BarLine.vue, used in five places | `d-flex gap-2 align-items-start` 21 times | the same | `list-group-rows`, Listbox options | A recipe for the inside; the host keeps its own role |
-| Loading, empty, and failed page | views, components/PageRoot.vue | App.vue:124-160 | App.vue:163-202 | guide § Page header and empty states | A loading and a failed recipe with Retry |
-| Save state in words and an icon | the receipt of `line.md` § The feedback contract | BuildingTable.vue:367-402 | none | `aria-busy` paint, gap 6's line classes | A recipe; the state is the application's, and `@orkestrel/form` gives autosave to its host |
-| Overlays under Vue | composables/useHost.ts, useModal.ts, useDropdown.ts, useOffcanvas.ts, useHold.ts | four dialogs never disposed; a `transitionend` is faked to finish a pending one (helpers.ts:941) | a native `dialog` (components/DeleteDialog.vue) | `BootstrapModal`, `BootstrapOffcanvas`, `BootstrapDropdown`, `BootstrapCollapse`, each with `destroy()`, authored `alertdialog`, and focus return | How a Vue component constructs, reads, and destroys one |
-| Toasts | Bootstrap Toast, one live region | stores/ToastStore.ts, components/ToastHost.vue | the same files | `VeneerToaster` | A proof that Toaster adopts toasts Vue renders |
-| Confirm | an inline Cancel and Confirm pair; components/ConfirmCard.vue | none: Delete acts at once | an alert dialog, safe answer first | `VeneerConfirm`, two presses; `BootstrapModal` | none |
-| Color mode | composables/useMode.ts, follows the system and a stored choice | composables/useTheme.ts, a stored choice alone | the same | the showcase's own code (guide § Color mode and theme) | One small engine: it resolves the system's mode and a choice the application passes, paints the root, and reports a change; the application keeps the choice |
-| Focus after a removal or a close | PageRoot.vue | Toolbar.vue:74-81, TipsTricksModal.vue:14-57 | Toolbar.vue:103-109 | `returnFocus` on overlays | A recipe: await the removal, then focus a named survivor |
-| A control that is off and says why | a locked row with its reason | Toolbar.vue:201-213, one sentence for the tooltip and `aria-describedby` | the same, with a generated id | guide § Pending paint | A recipe |
-| Focus ring | palette.scss: 2 pixels in the link's blue, 4.09 or more | styles/index.scss:14-24: cyan, 3 pixels, after a reading under 3:1 | styles/main.scss:81-88: `--bs-emphasis-color`, near black in light, after readings from 1.307 to 2.751 | Bootstrap's halo in every pack (P5) | The user's ruling; § Findings |
-| Phone: a table's extra columns | cards and `col-12` rows | columns hide by breakpoint and the field moves into the detail row | the same idea, less complete | Bootstrap display utilities | A recipe |
+The following table holds one row per part. Read its columns as follows:
 
-## Parts terrain and lloyds share
+- **Application cells** hold a path from the root of that checkout, with the line that shows the part, or `none`. A cell reads not read where no file of the checkout holds the evidence.
+- **Veneer today** names a class, an attribute, an engine, or a section of `guides/veneer.md` (§).
+- **Gap** holds `none` where that answer serves the part as the applications build it, `recipe` where stock classes and Veneer's classes draw the part and no guide section states the composition, or a sentence that names what is missing.
+- **uiCookies** names cards from the six `uicookies` files of `.orkestrel/veneer/research/`. A card there shows a comparable part, and most were not opened.
 
-| Part | terrain | lloyds | Veneer today | Gap |
-| --- | --- | --- | --- | --- |
-| A schedule edited in its cells | BuildingTable.vue:547-606, borderless inputs | BuildingTable.vue:412-549 | `form-control-flush`, `data-vn-changed`, `VeneerTable`, the Prices page | none in the parts; a whole ledger is unproved |
-| Typed text kept while the record refreshes | `v-value`, BuildingTable.vue:177-185 | the same | `@orkestrel/form` keeps a focused control's text | none |
-| Autosave: a delay, then a flush when the page hides | BuildingTable.vue:187-257 | none | `@orkestrel/form` leaves it to its host | none; a recipe, if a second application wants it |
-| Detail rows, expand all, select all with a mixed box | BuildingTable.vue:429-957 | BuildingTable.vue:329-745 | `VeneerTable` (`data-table-expand`, `data-table-page`) | Vue renders the rows, so the table binding reads rows Vue owns: unproved |
-| A file dropped anywhere on the page | composables/useDragDrop.ts, DragOverlay.vue | the same | `VeneerIntake` on a host | A recipe; the two files are one design in two forks, and idea 123's trigger asks for more |
-| A wide table a keyboard can scroll | CarrierResults.vue:158-215: a focus stop only while it overflows | none, so two carriers are out of reach | `table-responsive` with an authored `tabindex` | A recipe with a named focus stop |
-| Verdict card: a tinted header, icon, name, badge, two figures, a short list | CarrierResults.vue:583-709 | CarrierResults.vue:492-522 | `card`, utilities | A recipe |
-| A list cut to three with Show all | CarrierResults.vue:711-1064, with Collapse disposed on each update | a click toggle that can drift | `BootstrapCollapse` | The Vue construction above |
-| Dialog chrome | one recipe, six dialogs, three title sizes | h5 and h6 titles | `BootstrapModal` | A recipe with one title size |
-| Tabs | one nav of pills, no tab role | tab roles with no arrow keys, so a keyboard can't reach Results (lloyds:App.vue:116-151) | `BootstrapTab` | none |
-| Danger check for rows marked for deletion | none | `form-check-input-danger` | `is-invalid` means something else | none planned; one consumer |
-| A field as wide as its digits | a readout under `sm` | two `inline-size` rules | `w-auto` with the `size` attribute on a text field | A recipe |
-| Printing | 26 `d-print-*` uses and one print table | `d-print-none` | Bootstrap's print utilities | A reading of both packs in print |
-
-## Parts only brokerage holds
-
-| Part | Where | Veneer today | Gap |
-| --- | --- | --- | --- |
-| The bar: search and ask in one field | components/BarField.vue, bars/ | `VeneerListbox`, `VeneerAutocomplete` | Ideas 461 and 462, 469 to 471 |
-| A working line with a phase, a clock, Stop, and steps | `line.md` § The feedback contract; not landed | `aria-busy` paint, gap 6 | Idea 463 |
-| Thinking that opens, closes, and is remembered | the same | `BootstrapCollapse` | Idea 464 |
-| The receipt with Undo; a batch counted row by row | the same | Toaster's kept receipt | Idea 466 |
-| The bell and its list | the same | Toaster's arrival | Idea 467 |
-| The trail of lines; the record in hand | the same | none | none: the application's |
-| The purple role, a dark page under lighter cards | styles/palette.scss | One Half | Idea 468 |
+| Part | garage | terrain | brokerage | Veneer today | Gap | uiCookies |
+| --- | --- | --- | --- | --- | --- | --- |
+| Page surface: a canvas one step under the cards | `app/vue/index.html:9`, light alone | `app/browser/styles/_tokens.scss:8`, light; the dark pair is Halfmoon's own and not read | `app/vue/components/PageRoot.vue:555`; `app/vue/styles/palette.scss:103`, dark | `bg-page`; § Purple and the page color | `bg-page` equals the card's color in the default pack and in One Half light, and sits apart from it only in One Half dark. | none |
+| Card surface: a body-colored block with a small shadow | `app/vue/pages/StepPage.vue:335` | `app/vue/components/BuildingTable.vue:359` | `app/vue/views/RecordSheet.vue:222`, with a border | `card`; `shadow-sm`; § Harborline pages | none | Stat Cards |
+| Shadow tokens that carry a 1px edge, so a white card keeps an edge on the canvas | `app/vue/focus.css:74` | none | none | § Theme packs | No pack sets a shadow token, so no pack's card shadow carries an edge. | none |
+| Palette on root tokens: neutrals, roles, links, radii | `app/vue/focus.css:2`, every literal in one block | `app/browser/styles/_tokens.scss:1`; `app/browser/styles/_theme.scss:1` | `app/vue/styles/palette.scss:16`, through Sass | § Theme packs; § Component paint | none | none |
+| Heading scale and monospace stack set as tokens | none | `app/browser/styles/_tokens.scss:19`; `app/browser/styles/_tokens.scss:21` | none | § Theme packs | No pack sets a heading size or a monospace stack; idea 468 holds the monospace half. | none |
+| Purple role beside Bootstrap's keys | none | none | `app/vue/styles/palette.scss:149` | `btn-purple`; `bg-purple-subtle`; § Purple and the page color | none | none |
+| Dark scope on one part of a light page | `app/vue/focus.css:83`, the header alone | `app/vue/components/ToastHost.vue:35`, a toast | none | § Theme packs | none | Dark In-App Header |
+| Top bar | `app/vue/components/AppHeader.vue:40`, dark | `app/vue/components/Toolbar.vue:121`, flows with the page | `app/vue/components/PageRoot.vue:563`, sticky from `lg` | `data-vn-sticky`; § Header; § Harborline pages | none | Application Header; Search-First Header |
+| Skip link | `app/vue/components/AppHeader.vue:42` | `app/vue/App.vue:85` | `app/vue/components/PageRoot.vue:556` | `visually-hidden-focusable`; § Header | none | none |
+| Icon tile for a brand or a record: a glyph in a tinted, bordered square | `app/vue/components/AppHeader.vue:55` | `app/vue/components/Toolbar.vue:127` | `app/vue/components/PageRoot.vue:574`; `app/vue/views/RecordSheet.vue:225` | `avatar`, a round mark; § Working examples | recipe | Initials and Icon Avatars |
+| Page navigation in the top bar | `app/vue/components/AppHeader.vue:63` | none | none | § Current state and sequences | none | Navigation Links |
+| Underline navigation with quiet inactive links, a primary active link, and an emphasis active link on a dark bar, where garage's primary reads 1.92:1 | `app/vue/focus.css:136`; `app/vue/focus.css:143` | none | none | `nav-underline`; § Current state and sequences | Veneer paints the current underline link and leaves an inactive one in the link color, with no quiet inactive ink. | Sliding Underline Tabs |
+| Navigation inside a page or a panel: pills or links that swap its content | `app/vue/pages/ReferencePage.vue:20` | `app/vue/components/guides/CarrierGuidesModal.vue:114`, a side column from `md` and a sideways row on a phone | `app/vue/components/RecordParts.vue:67`; `app/vue/components/BarBrowse.vue:103` | `nav-pills`; `BootstrapTab`; § Current state and sequences | none | Vertical Settings Tabs; Pill and Chip Navigation |
+| Parts of a record folded into one menu on a phone, with a count on each | none | none | `app/vue/components/RecordParts.vue:37` | `BootstrapDropdown`; `nav-pills` | recipe | Overflow Tabs with a More Menu; Filter Tabs with Counts |
+| Account, role, or command menu in the bar | `app/vue/components/RoleMenu.vue:37`, a native `details` | `app/vue/components/Toolbar.vue:231` | `app/vue/components/PersonMenu.vue:23` | `BootstrapDropdown`; `VeneerMenu` | none | Account Dropdown Menus; Action Dropdown Menus |
+| Active menu item filled from the primary token | `app/vue/focus.css:147` | none | `app/vue/styles/palette.scss:16`, through Sass | § Component paint | none | none |
+| Page head: small label, `h1`, one quiet line, actions at the end | `app/vue/pages/StepPage.vue:304` | `app/vue/App.vue:92` | `app/vue/views/ListSheet.vue:138` | § Page header and empty states | none | Page Header Breadcrumbs |
+| Structural label: small, uppercase, semibold, secondary ink | `app/vue/pages/StepPage.vue:311`, sans-serif | `app/vue/App.vue:98`, monospace | `app/vue/views/ListSheet.vue:144`, monospace | § Page header and empty states | none | none |
+| Column or group header in the structural label's manner | `app/vue/components/ReviewAnalysis.vue:222`, sentence case | `app/vue/components/BuildingTable.vue:503` | `app/vue/views/MembersView.vue:268` | `table`; `VeneerTable` | recipe | Minimal Table |
+| Page head that shrinks when the page holds work | none | `app/vue/App.vue:105` | `app/vue/components/PageRoot.vue:582` | `lead`; § Page header and empty states, one size alone | recipe | Shrinking Sticky Header |
+| Section head: a heading and its count or link on one line, wrapping on a phone | `app/vue/components/ReviewAnalysis.vue:278` | `app/vue/components/CarrierResults.vue:307` | none | § Page header and empty states | none | none |
+| Card header band with a title | `app/vue/components/MarketPanel.vue:128`, in the verdict's tint | `app/vue/components/guides/GuideNotices.vue:99` | none | `card-header`; § Harborline pages | none | none |
+| Summary band: a label, one sentence, a status pill, and an action in one tinted card | none | `app/vue/components/CarrierResults.vue:337` | none | `card`; `bg-body-tertiary` | recipe | none |
+| Section open in the page as a disclosure | `app/vue/components/AnswerSections.vue:19` | `app/vue/components/AuditPanel.vue:222`; `app/vue/components/TipsTricks.vue:81`, an accordion | `app/vue/components/RecordFold.vue:59` | `accordion`; `BootstrapCollapse`; § Native disclosures and meters | none | Basic Accordions; Details Element Tree Views |
+| Empty section cut to one quiet line that reads None | `app/vue/components/ReviewAnalysis.vue:275` | none | none | `text-body-secondary` | recipe | none |
+| Side panel beside the work: sticky and scrolling by itself on a wide page, a disclosure on a phone | `app/vue/constants.ts:285` | none | none | `sticky-lg-below`; `offcanvas-lg`; § Sticky offset | recipe | Sticky Table of Contents; Classic App Sidebars |
+| Height up to that of the window, because Bootstrap has no utility for it | `app/vue/focus.css:224` | none | `app/vue/styles/palette.scss:191`, two maximum heights in `dvh` for a floating panel | `svh-100`; `sticky-below` | No class sets a maximum height by the viewport on a part that does not stick; gap 2 holds `max-dvh-100`. | none |
+| Text capped at a number of lines or a height, then scrolled or opened | `app/vue/focus.css:219`, five lines of a receipt | none | `app/vue/styles/palette.scss:193`; `app/vue/components/RecordText.vue:40`, with Show more | `min-lh-1`, a minimum; `BootstrapCollapse` | No class caps a text's height, because the line classes set a minimum alone. | none |
+| Footer of a card, a step, or a dialog, on a band with a top rule | `app/vue/components/StepFooter.vue:21`, Back, the primary, and a live condition | `app/vue/components/AuditPanel.vue:385`, provenance alone | `app/vue/views/SignInView.vue:121`; `app/vue/components/MemberInvite.vue:208` | `card-footer`; `modal-footer`; § Harborline pages | recipe | none |
+| Stage rail: stages with a state glyph, a remaining count, and one segment per step | `app/vue/components/StageRail.vue:26` | none | none | `steps`; § Current state and sequences | recipe | Horizontal Progress Steps; Stepper Styles |
+| Numbered instructions | none | `app/vue/components/CSVDropZone.vue:125`; `app/vue/components/TipsTricks.vue:58` | none | `list-group-numbered`; § Current state and sequences | none | How It Works Sections |
+| Dialog frame: a title, a close control, a scrolling body, a footer | `app/vue/components/DialogFrame.vue:41`, a native `dialog` | `app/vue/components/SchedulePanel.vue:77`, full screen on a phone | `app/vue/components/MemberInvite.vue:129` | `BootstrapModal`; `modal-dialog-scrollable`; § Overlay focus and readable hints | none | Basic Modals; Form Modals |
+| Overlay or disclosure that a framework component builds and disposes | none | `app/vue/components/TipsTricks.vue:21` | `app/vue/composables/useModal.ts:5` | `BootstrapModal`; `BootstrapCollapse` | No guide section states how a framework component constructs and destroys an engine beside elements the framework patches. | none |
+| Searchable, grouped jump list in a dialog, with the current row marked | `app/vue/components/StepsDialog.vue:138` | none | none | `VeneerPalette`; § Command palette | none | Command Palette Menu |
+| Toast | `app/vue/components/ReceiptToast.vue:75`, one receipt with Undo | `app/vue/components/ToastHost.vue:21`, success and danger fills | none | `VeneerToaster`; § Toast stack | none | Toast Notifications; Notification Toast Stack |
+| Room for a toast at the end of the page, and focus that scrolls clear of it | `app/vue/focus.css:229`; `app/vue/components/ReceiptToast.vue:34`, which moves a control out from under the toast | none | none | `data-vn-sticky`, the top edge alone; § Sticky offset | Nothing keeps the end of the page or a focused control clear of a part fixed at the bottom. | Sticky Cookie Bar Footer |
+| Receipt in the page beside the change, with Undo | none | none | `app/vue/components/RecordReceipt.vue:25`; `app/vue/components/TurnReceipt.vue:39` | `VeneerToaster`, a floating receipt alone | recipe | Editable To-Do List with Undo |
+| Confirmation of a destructive act | `app/vue/components/FileDialog.vue:220`, a second press that turns the button red under a warning | none; `app/vue/components/Toolbar.vue:208` deletes at the first press | `app/vue/views/MembersView.vue:325`, an inline Cancel and Reset pair | `VeneerConfirm`; § Two-press confirmation | none | Confirmation Dialogs |
+| Question before unsaved work is dropped | none | none | `app/vue/components/EntryForm.vue:517` | `VeneerForm`; `VeneerConfirm`; § Harborline pages | none | Confirmation Dialogs |
+| Loading page or block | `app/vue/components/PlaceholderRows.vue:13`, a skeleton | `app/vue/App.vue:145`, a spinner, a heading, and a sentence | `app/vue/views/ProfileView.vue:158`, a small spinner; `app/vue/views/ListSheet.vue:199`, a word | `placeholder-glow`; `spinner-border`; § Pending paint and motion preference | recipe | Skeleton Loading Card; Accessible Loaders |
+| Empty page or list | `app/vue/components/StepsDialog.vue:163`, with Clear | `app/vue/components/CSVDropZone.vue:55`, two ways to begin | `app/vue/components/RecordRows.vue:218`, one sentence | § Page header and empty states | none | Empty, Loading and Error States |
+| Failed page or block with a retry | `app/vue/App.vue:146`; `app/vue/components/RetryNotice.vue:16` | `app/vue/App.vue:125` | `app/vue/views/ProfileView.vue:161`; `app/vue/views/ListSheet.vue:205` | `alert-danger`; § Working examples | recipe | Empty, Loading and Error States |
+| Missing or gone record | `app/vue/components/MissingNotice.vue:7` | none | `app/vue/views/HandSheet.vue:91` | § Page header and empty states | none | none |
+| Save state in words | `app/vue/components/SoFarPanel.vue:220`, one sentence at rest | `app/vue/components/BuildingTable.vue:386`, four states with a glyph | `app/vue/components/EntryForm.vue:547`, on the button | `VeneerForm`; `aria-busy`; § Working examples | recipe | Loading-State Buttons |
+| Refused save with a way to keep the work | `app/vue/components/StorageAlert.vue:22`, a download | `app/vue/components/BuildingTable.vue:389`, words alone | `app/vue/components/EntryNotice.vue:12` | `alert-danger`; § Working examples | none | Alerts with Actions and Lists |
+| Field written while the person types, after a delay, and flushed when the page hides | none | `app/vue/components/BuildingTable.vue:218`; `app/vue/components/BuildingTable.vue:245` | none | `VeneerForm`, a receipt on submit | No engine writes a field before submit. | none |
+| Typed text kept while the record refreshes | none | `app/vue/components/BuildingTable.vue:180` | `app/vue/components/EntryField.vue:203`, a clash the person settles | `VeneerForm`; § Form presentation | none | none |
+| Edit that meets a colleague's change: their value, Keep, and Accept | none | none | `app/vue/components/EntryField.vue:203`; `app/vue/components/EntryNotice.vue:16` | § Working examples | recipe | none |
+| Color mode and the home of the choice | none; `app/vue/index.html:6` declares light alone, by the owner's ruling at `.orkestrel/garage/designs/guided.md:83` | `app/vue/composables/useTheme.ts:21`, the settings store, light until chosen, with no system reading | `app/vue/helpers.ts:1345`, local storage; `app/vue/composables/useMode.ts:23` follows the system until a choice | § Color mode and theme, the showcase's own code | No exported engine reads the system's mode, paints the root, and reports a change. | Day / Night Toggles |
+| Focus ring in place of the stock marks | `app/vue/focus.css:173`, 2px in the emphasis color, held at 3:1 by `tests/app/vue/focus.test.ts:108` | `app/browser/styles/index.scss:14`, 3px in cyan with a 3px offset, where the skin's marks read under 3:1; no figure | `app/vue/styles/focus.css:1`; `app/vue/styles/palette.scss:126`, 2px in the link's blue; the mark on a filled button reads 3.96:1 or more in light and 4.69:1 in dark at `.orkestrel/brokerage/designs/veneer.md:53` | § Theme packs, One Half's 2px blue ring at 3:1 | none | none |
+| Field focus: border and ring after a pointer press too | `app/vue/focus.css:203` | `app/browser/styles/index.scss:15`, a select alone | `app/vue/styles/palette.scss:129` | `--vn-form-focus-border`; § Component paint | none | Text Inputs |
+| Focus ring of a field in an error or valid state | `app/vue/focus.css:206`, the one ring in the emphasis color | none | `app/vue/styles/palette.scss:137`, the state's color at the ring's width | § Theme packs | One Half keeps Bootstrap's wide translucent halo on a validated field; idea 473 holds it. | Validation States |
+| No ring on a heading that script focuses | `app/vue/focus.css:214` | none | `app/vue/styles/focus.css:5` | § Styles sheet | none | none |
+| Ring on the picker button inside a date field | none | none | `app/vue/styles/focus.css:9` | § Styles sheet | none | Date Picker Input |
+| Ring on a box that holds the field, a chip, and buttons | none | none | `app/vue/styles/palette.scss:186`; `app/vue/components/BarField.vue:405` | `tags`, for a Tagger host | No class draws the ring on a compound field without the Tagger; idea 470 holds it. | none |
+| Focus after a removal or a close: a named survivor | `app/vue/components/ReceiptToast.vue:68` | `app/vue/components/Toolbar.vue:80` | `app/vue/components/RecordRows.vue:83` | `returnFocus`; `VeneerToaster`; § Overlay focus and readable hints | recipe | none |
+| Phone table: rows that stack or columns that hide | `app/vue/components/MatrixTable.vue:164`, scrolls sideways | `app/vue/components/BuildingTable.vue:473`, hides columns; `app/vue/components/BuildingTable.vue:797`, and moves the field into the detail row | `app/vue/views/MembersView.vue:259`, a grid of rows | `table-responsive`; § Harborline pages, the Accounts cards | none | Responsive Stack Table |
+| Wide table that a keyboard can scroll | `app/vue/components/MatrixTable.vue:167`, always a stop | `app/vue/components/CarrierResults.vue:1093`, a stop only while measured to overflow | none | `table-responsive`; § Harborline pages | No engine measures an overflowing region and adds or removes its tab stop. | Frozen Column and Header |
+| Phone buttons: full width in a stack, side by side from `sm` | `app/vue/components/StepFooter.vue:21` | `app/vue/components/Toolbar.vue:171`; `app/vue/components/CSVDropZone.vue:83` | none | `d-grid`; `d-sm-flex` | recipe | none |
+| Phone target of 40px or more from padding, tighter from a breakpoint | none | `app/vue/components/BuildingTable.vue:420`; `app/vue/components/Toolbar.vue:147` | `app/vue/views/ListSheet.vue:161` | `py-md-1`; `btn-sm` | recipe | Button Size Scale |
+| Printing: chrome left out, and no tint or shadow on paper | `app/vue/focus.css:102`; `app/vue/components/AppHeader.vue:40` | `app/vue/components/Toolbar.vue:121`; `app/vue/components/CarrierResults.vue:388`, a print table in place of the screen's cards | none | `d-print-none`; `d-print-table` | No Veneer rule or guide section covers paper, so a tint or a shadow prints as the browser decides. | Classic Printable Invoices; Printable Planner |
+| Paper form: printed boxes, blank lines, and signature lines | `app/vue/components/PaperSection.vue:64`; `app/vue/pages/PaperPage.vue:80` | none | none | `border-bottom`; `visually-hidden` | recipe | Classic Printable Invoices |
+| Neutral button: body ink and body fill inside a bounded edge | `app/vue/focus.css:124`, because a bare `btn` declares no hover or disabled paint | `app/vue/components/Toolbar.vue:146`, the outline secondary button | `app/vue/views/ListSheet.vue:161` | `btn-outline-secondary`; `contrast-outline` | No class draws a button with body ink, a body fill, a 3:1 edge, and a neutral hover; the outline button fills on hover. | Every Button State |
+| Primary button that follows the primary token in every state | `app/vue/focus.css:111`, because the compiled button holds a literal for each state | none | `app/vue/styles/palette.scss:131`, with no darker border | `btn-primary`; `--vn-btn-primary-hover-bg`; § Component paint | Hover and press tokens hold compiled literals, so a page that sets `--bs-primary` sets each of them too. | Every Button State |
+| Large primary button for the one next act of a page | `app/vue/pages/StartPage.vue:105` | none | none | `btn-lg`; `btn-primary` | none | Button Size Scale |
+| Destructive control that stays neutral until it can act | none | `app/vue/components/Toolbar.vue:203` | none | `btn-outline-secondary`; `btn-danger` | recipe | none |
+| Control that is off and says why | `app/vue/components/StepFooter.vue:40`, the condition beside the button | `app/vue/components/Toolbar.vue:56`, one sentence for the tooltip and the description | `app/vue/components/RecordMenu.vue:44`; `app/vue/components/EntryField.vue:187` | `aria-disabled`; § Pending paint and motion preference | none | Icon Button and Help Tooltips |
+| Busy button | none | none | `app/vue/components/EntryForm.vue:544` | `aria-busy`; § Pending paint and motion preference | none | Loading-State Buttons |
+| Toggle button and a pair that switches a view | none | `app/vue/components/Toolbar.vue:213`; `app/vue/components/CarrierResults.vue:549` | none | `BootstrapButton`; `btn-check`; § Contrast classes | none | Segmented Controls |
+| Quiet link: no underline at rest, underline under the pointer | `app/vue/components/ReviewSummary.vue:72` | none | `app/vue/components/PageRoot.vue:571`, no underline at all | `link-underline-opacity-0`; `link-underline-opacity-100-hover` | none | Underline Styles |
+| Edge of a control at 3:1, where garage reads the stock border under 1.4:1 | `app/vue/focus.css:164` | none | `app/vue/styles/palette.scss:128` | `contrast-field`; `contrast-check`; § Contrast classes | none | none |
+| Checked and mixed box filled from the primary token | `app/vue/focus.css:157` | none | none | § Component paint | none | Checkbox States |
+| Field label over its control | `app/vue/components/QuestionField.vue:518` | `app/vue/components/BuildingTable.vue:798` | `app/vue/components/EntryField.vue:86`, monospace and uppercase | `form-label`; `VeneerForm` | none | Form Layouts |
+| Field message tied to its control | `app/vue/components/FindingLine.vue:45` | `app/vue/components/BuildingTable.vue:912` | `app/vue/components/EntryField.vue:228` | `invalid-feedback`; `VeneerForm`; § Form presentation | none | Validation States |
+| Field as wide as its content | `app/vue/components/ValueInput.vue:393` | `app/vue/components/BuildingTable.vue:587`, a readout in the field's place on a phone | `app/vue/components/EntryField.vue:160` | `w-auto`; `form-control` | recipe | none |
+| Question row: a numbered chip in the answer's state, the prompt, the answer | `app/vue/components/QuestionField.vue:320` | none | none | `badge` | recipe | none |
+| Follow-up or detail in a well behind a start rule | `app/vue/components/QuestionField.vue:515` | `app/vue/components/AuditPanel.vue:234`; `app/vue/components/BuildingTable.vue:706` | none | `border-start` | recipe | none |
+| Terms or help opened under a field | `app/vue/components/QuestionField.vue:348` | none | none | § Native disclosures and meters | none | none |
+| Choice tiles: buttons over hidden radios, the chosen one with a check | `app/vue/components/ChoiceInput.vue:208`, a primary edge on a subtle fill | none | none | `btn-check`; `btn-group` | recipe | Radio Cards; Selectable Cards |
+| Check or radio list with a second line for each meaning | `app/vue/components/ChoiceInput.vue:225` | none | none | `form-check`; `contrast-check` | none | Checkbox Lists |
+| Field group with a unit, a percent, or a press that fills a value | `app/vue/components/ValueInput.vue:379` | `app/vue/components/BuildingTable.vue:884` | `app/vue/components/EntryField.vue:178`, a press that fills today | `input-group`; `input-group-text` | none | Input Groups |
+| Batch answer and offer: one press that answers the rest or adds a line, with its reason | `app/vue/components/RestButton.vue:20`; `app/vue/components/OfferLine.vue:13` | none | none | `btn-outline-secondary` | recipe | Alerts with Actions and Lists |
+| Lookup field over records, with a floating list under it | `app/vue/components/ValueInput.vue:414`, a native list | none | `app/vue/components/EntryLookup.vue:129` | `VeneerCombobox`; `VeneerAutocomplete` | none | Searchable Select Comboboxes; Autocomplete Search Boxes |
+| Search-and-ask bar: one chip for the open record, results, Browse, and Ask in one field | none | none | `app/vue/components/BarField.vue:401` | `VeneerListbox`; `VeneerTagger`; `VeneerPalette` | No engine holds one replaceable record chip, a locked row with its reason, or an Enter that acts only on rows for the typed text; ideas 461 and 462 hold them. | Search-First Header; Command Palette Search |
+| Repeating rows with Add, Remove, and None | `app/vue/components/RowsField.vue:504` | `app/vue/components/Toolbar.vue:181` | none | `table`; `btn-outline-secondary` | recipe | Invoice Builder Forms |
+| Record that folds to one line of its answers, with a state tag | `app/vue/components/RecordCard.vue:109` | none | `app/vue/components/RecordRow.vue:66` | § Native disclosures and meters | recipe | none |
+| Running total in the tone of its verdict | `app/vue/components/GridField.vue:398` | `app/vue/components/BuildingTable.vue:927` | none | `text-success-emphasis`; `text-danger-emphasis` | recipe | Grouped Rows with Subtotals |
+| File intake: a drop area and a picker | `app/vue/components/FileDialog.vue:142`, a picker alone | `app/vue/components/CSVDropZone.vue:55` | none | `VeneerIntake`; `drop-zone`; § File intake | none | Drag and Drop Dropzones |
+| File dropped anywhere on the page, under an overlay that names the drop | none | `app/vue/components/DragOverlay.vue:13` | none | `VeneerIntake`; § File intake | The over paint tints the host alone, and nothing covers the page to name the drop. | none |
+| Figures, codes, and references in monospace, set to the end in a table | `app/vue/components/AnswerSections.vue:43`, a row's number alone | `app/vue/components/BuildingTable.vue:675` | `app/vue/components/RecordFacts.vue:37` | `font-monospace`; `text-end` | none | none |
+| Status pill or tag: a glyph and a word on a subtle fill | `app/vue/components/StatusTag.vue:14` | `app/vue/components/CarrierResults.vue:362` | `app/vue/components/RecordActs.vue:34`; `app/vue/components/RecordReceipt.vue:39` | `badge`; `status-dot`; § Status marks and keycaps | none | Status and Count Badges |
+| Row state that settles in the background: a count of errors, a spinner, a retry chip | none | `app/vue/components/BuildingTable.vue:614` | none | `badge`; `spinner-border`; `aria-busy` | recipe | none |
+| Figure tile: a value and its name in a tertiary box | `app/vue/components/AuditReport.vue:60` | `app/vue/components/CarrierResults.vue:659` | none | § Harborline pages, the Dispatch metric cards | none | Stat Cards; KPI Stat Widgets |
+| Count tile that jumps to its section | `app/vue/components/ReviewAnalysis.vue:181` | none | none | `btn-outline-secondary` | recipe | Tabs Carrying Their Own Metric |
+| One row: a glyph, a title, a second line, one datum at the end | `app/vue/components/ExampleList.vue:21` | none | `app/vue/components/BarLine.vue:15`; `app/vue/components/RecordRow.vue:48` | `list-group`; `list-group-rows`; § List group rows | recipe | none |
+| Ruled list of plain lines or documents, flush with its card | `app/vue/components/SoFarPanel.vue:194`; `app/vue/components/AuditReport.vue:72` | `app/vue/components/CSVDropZone.vue:126` | `app/vue/components/RecordRows.vue:221` | `list-group`; `list-group-flush` | none | none |
+| Reference table inside a card or a dialog | `app/vue/components/ReviewAnalysis.vue:219` | `app/vue/components/guides/GuideNotices.vue:104` | none | `table`; `table-responsive` | none | Minimal Table |
+| List of reasons, each behind its own glyph | none | `app/vue/components/CarrierResults.vue:720` | none | `list-unstyled`; `d-flex` | recipe | none |
+| Action row in body ink, because the component ships the secondary tier | `app/vue/focus.css:152` | none | `app/vue/components/BarLine.vue:40`, through ink classes inside the row | `list-group-item-action` | No class rests an action row in body ink; the `text-body` utility also holds over the active row's ink. | none |
+| Facts of a record: a list of names and values | `app/vue/components/ReviewAnalysis.vue:259` | `app/vue/components/AuditPanel.vue:304` | `app/vue/components/RecordFacts.vue:27` | § Working examples, the Files inspector | none | none |
+| Question and answer list with a number gutter and Change on each row | `app/vue/components/AnswerSections.vue:38` | none | none | `font-monospace`; § Working examples, the Files inspector | recipe | none |
+| Verdict card: a tint, a glyph, a word, the figures, and the reasons | `app/vue/pages/MarketsPage.vue:230` | `app/vue/components/CarrierResults.vue:591` | none | `card`; `stretched-link` | recipe | none |
+| Strip of sibling records with the open one marked | `app/vue/pages/MarketsPage.vue:277` | none | none | `nav-pills`; `stretched-link` | recipe | Tabs Carrying Their Own Metric |
+| Long list cut to a preview with Show all | none | `app/vue/components/CarrierResults.vue:765` | none | `BootstrapCollapse` | recipe | none |
+| Comparison table: one column per rival, with row names quieter than the codes | `app/vue/components/MatrixTable.vue:170` | `app/vue/components/CarrierResults.vue:1097` | none | `table`; `table-responsive` | recipe | Comparison Table |
+| Filter bar, range sentence, and pager over a table | `app/vue/components/MatrixTable.vue:104`; `app/vue/components/MatrixTable.vue:225` | none | none | `VeneerTable`; `data-table-range`; § Table presentation | none | Data Table Toolbar; Table Pagination |
+| Schedule edited in its cells | `app/vue/components/GridField.vue:371`, labelled inputs in each line | `app/vue/components/BuildingTable.vue:552`, borderless inputs | none | `form-control-flush`; `data-vn-changed`; § Flush controls | none | Inline Editable Cells |
+| Detail row, expand all, and select all | none | `app/vue/components/BuildingTable.vue:430`; `app/vue/components/BuildingTable.vue:507`; `app/vue/components/BuildingTable.vue:701` | none | `VeneerTable`; `data-table-expand`; `data-table-select` | none | Expandable Rows; Selectable Rows |
+| History: who, when, and each value before and after | none | none | `app/vue/components/RecordHistory.vue:155` | `timeline`; § Current state and sequences | recipe | Dense Audit Log Timeline |
+| Notice in the page: a glyph, a sentence, and an action | `app/vue/components/RetryNotice.vue:16` | `app/vue/components/TipsTricks.vue:47` | `app/vue/components/EntryNotice.vue:12`, ink with no box | `alert`; `alert-link` | none | Status Alerts; Alerts with Actions and Lists |
+| Announcement region that stands before it speaks | `app/vue/components/ChangeLine.vue:16` | `app/vue/App.vue:191` | `app/vue/components/RecordReceipt.vue:25` | `min-lh-1`; § Line reservation; § Toast stack | none | none |
+| Copy with its result | `app/vue/components/CopyLine.vue:19` | none | none | `VeneerCopier`; § Copy button | none | Buttons That Change on Click |
+| Secret shown one time, ready to select | none | none | `app/vue/components/MemberIssued.vue:21` | `VeneerCopier`; `user-select-all` | recipe | none |
+| Sign-in card | none | none | `app/vue/views/SignInView.vue:49` | § Harborline pages | none | SaaS Login Page with SSO |
+| Question and answer thread: earlier turns as rows, the open one in full, an unread one bold | none | none | `app/vue/components/TurnEarlier.vue:51`; `app/vue/components/TurnLine.vue:95` | `VeneerFollow`, inside its own scroller; § Follow log | recipe | AI Assistant Chat UI |
+| Working line: an elapsed clock, Stop, and steps that fill | none | none | `app/vue/components/TurnExchange.vue:368`; `app/vue/components/TurnSteps.vue:53` | `aria-busy`; `min-lh-1` | No part or section states a working line with its clock, Stop, and steps; idea 463 holds it. | none |
+| Thinking that opens and is remembered by the person's choice | none | none | `app/vue/components/TurnExchange.vue:538`; `app/vue/turns/helpers.ts:2567` | `BootstrapCollapse` | recipe | none |
+| Proposed change to approve: each value before and after, with its acts | none | none | `app/vue/components/TurnProposal.vue:25` | `btn-primary`; `aria-busy` | recipe | Actionable Notifications |
+| Dated answer with a refresh | none | none | `app/vue/components/TurnDated.vue:15` | `VeneerTime`; § Relative time | recipe | none |
 
 ## Findings
 
-- **Little code goes away.** Adoption deletes about 200 lines of overlay and mode composables and a 178-line palette in brokerage, and about 400 to 600 lines in terrain and in lloyds. The gain is one look, one set of proofs, and the defects the copies carry: dialogs never disposed (terrain), tabs a keyboard can't reach (lloyds), a ring under 3:1 in every copy of the skin.
-- **The look is recipes.** Every class in terrain's 22 components is stock Bootstrap. What reads as terrain is a handful of strings used everywhere, and Halfmoon's smaller base size and cool ink.
-- **Three applications built three focus rings,** each after measuring Bootstrap's or the skin's ring under 3:1, and P5 forbids all three.
-- **One Half's values aren't brokerage's in three places** (idea 468): the primary fill, a purple role, and the dark page.
-- **Vue renders; an engine writes.** Bootstrap's classes (`show`, `collapsing`) and Veneer's attributes live on elements Vue patches. Terrain remounts by key, disposes before each update, and fakes a transition's end to stay safe. No Veneer proof renders under Vue.
+- **The page surface differs in three ways.** garage paints one light scheme, brokerage paints a darker page in both modes, and terrain's own sheets set the light pair alone (Page surface; Color mode).
+- **Three applications hold three focus rings:** emphasis ink, cyan, and the link's blue. garage and terrain record the stock marks under 3:1, and brokerage records its user's refusal of the browser's dark outline (Focus ring; Field focus). garage's emphasis ink is near black in light, which the user ruled out for Veneer on 2026-11-25.
+- **Two applications built one neutral button** from a bare `btn` and a border class, and terrain uses the outline secondary button for the same acts (Neutral button).
+- **Two applications raised the edge of a field to `--bs-secondary`,** and Veneer's `contrast-field` paints the same edge from `--bs-secondary-color` (Edge of a control).
+- **Every rule of terrain's sheets sets a token or draws a ring,** and terrain writes no component rule (Palette; Heading scale; Focus ring).
+- **garage's sheet holds rules that no other sheet matches:** the underline navigation, the action row's ink, the edge in the shadow, the room for a toast, and the print rule (rows of those names).
+- **The bottom edge has no owner in Veneer.** `VeneerSticky` pads the scroll at the top, and garage wrote two rules and a script for the bottom (Room for a toast).
+- **Two applications added maximum heights,** because a part had to scroll by itself and Bootstrap has no utility for that height (Height up to that of the window; Text capped).
+- **The structural label splits the three.** terrain and brokerage set it in monospace, and garage in the body face; the other classes match (Structural label).
+- **Confirmation runs from none to two presses.** terrain deletes at the first press, garage turns the button red for a second press, and brokerage opens a Cancel and Reset pair (Confirmation).
+- **Each application takes its own way through a phone table:** a sideways scroll, hidden columns with a detail row, and stacked rows (Phone table; Wide table).
+- **The parts of brokerage's question thread stand in no other application** (Search-and-ask bar; Question and answer thread; Working line; Thinking; Proposed change; Dated answer).
 
-## What terrain and lloyds teach the look
+## What terrain teaches the look
 
-Adopt, as recipes:
+The following list holds each bullet of the 2026-11-25 reading that terrain's files at `9521d87` still show, with its line:
 
-- **One string for every structural label.** Terrain's page eyebrow wore the primary color until it read as a link; one quiet recipe replaced both (terrain:App.vue:92-99).
-- **Figures, codes, and references in monospace, right-aligned in a table;** a code compared across columns reads louder than its row label.
-- **Meaning three ways:** a tint, an icon, and the word (terrain:CarrierResults.vue:31-32). The card keeps its own neutral border; a fourth colored edge was tried and dropped.
-- **One primary in a bar.** Terrain's bar held two equal primaries until nine flat buttons became five controls, with the rest in two named menus.
-- **A destructive control is neutral until it can act,** then solid; its reason is one sentence a pointer and a screen reader both get (terrain:Toolbar.vue:195-213).
-- **The header shrinks when there is work on the page:** the lead and the docket belong to the empty page (terrain:App.vue:50-59).
-- **A bar that flows with the page** where the content needs the room; the sticky one covered the focused row.
-- **Level by measuring.** Two headings sat 2.3 pixels apart because their rows had different heights; the repair was one height, not a nudge (terrain `bed79ef`).
-- **Phone targets of 40 pixels from padding,** with a glyph at `fs-5`, because larger steps shrink on a phone.
-- **A save state that names what happened,** because a live region is heard alone.
-- **A failure that says what failed:** lloyds splits a file that didn't parse from a store that refused the write (lloyds `e508e8c`).
-- **The safe answer first** in a dialog that can't be undone, and focus sent to a surviving control after it (lloyds `5a4f6eb`).
-
-Refuse:
-
-- **A near-black ring** (lloyds), by the user's ruling.
-- **A colored start edge on a tint** (terrain:BuildingTable.vue:700), the pattern the user refuses for a selection.
-- **Icon-only commands that scroll sideways on a phone** (lloyds:Toolbar.vue:136-153), two of them with one glyph.
-- **Halfmoon itself,** its size and its tokens; the user ruled it out for brokerage on 2026-11-22 (brokerage:.orkestrel/brokerage/research/style.md).
+- **One string for every structural label.** The page label wore the primary color until it read as a link; one quiet string replaced it (`terrain:app/vue/App.vue:93`).
+- **Figures and codes in monospace, set to the end in a table;** a code compared across columns reads louder than its row name (`terrain:app/vue/components/CarrierResults.vue:1113`).
+- **Meaning three ways:** a tint, an icon, and the word (`terrain:app/vue/components/CarrierResults.vue:31`). The card keeps its own neutral border, because a colored edge added marks near 3:1 (`terrain:app/vue/components/CarrierResults.vue:585`).
+- **One primary in a bar.** The bar held two equal primaries until nine flat buttons became five controls, with the rest in two named menus (`terrain:app/vue/components/Toolbar.vue:20`).
+- **A destructive control is neutral until it can act,** then solid (`terrain:app/vue/components/Toolbar.vue:203`); its reason is one sentence that a pointer and a screen reader both get (`terrain:app/vue/components/Toolbar.vue:56`).
+- **The page head shrinks when there is work on the page:** the lead and the docket belong to the empty page (`terrain:app/vue/App.vue:51`).
+- **The bar flows with the page;** the sticky one covered the row that held focus (`terrain:app/vue/components/Toolbar.vue:24`).
+- **Phone targets of 40 pixels come from padding,** with a glyph at `fs-5`, because larger steps shrink on a phone (`terrain:app/vue/components/BuildingTable.vue:420`).
+- **A save state names what happened,** because a live region is heard alone (`terrain:app/vue/components/BuildingTable.vue:383`).
+- **A detail row takes a colored start edge on a tint** (`terrain:app/vue/components/BuildingTable.vue:706`), a treatment that tenet P6 excludes for a selection.
+- **Halfmoon supplies the base size and the color tokens** (`terrain:app/browser/styles/index.scss:4`); the user ruled that skin out for brokerage on 2026-11-22 (`brokerage:.orkestrel/brokerage/research/style.md:7`).
