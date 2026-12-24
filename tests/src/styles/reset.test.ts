@@ -361,20 +361,20 @@ describe('reset layer', () => {
 				teardown.add(() => adopted.release())
 			}
 			for (const mode of MODES) {
-				for (const type of ['date', 'time', 'month', 'week']) {
-					const fixture = render(
-						`<button type="button" data-start>Start</button><div data-bs-theme="${mode}" ${scope} class="bg-body text-body"><input type="${type}" aria-label="Pick" data-picker></div>`,
+				const types = ['date', 'time', 'month', 'week']
+				const fixture = render(
+					`<div data-bs-theme="${mode}" ${scope} class="bg-body text-body">${types.map((type) => `<input type="${type}" aria-label="Pick" data-picker="${type}"><button type="button" data-after="${type}">After</button>`).join('')}</div>`,
+				)
+				teardown.add(() => fixture.remove())
+				for (const type of types) {
+					const field = requireValue(
+						fixture.querySelector<HTMLInputElement>(`[data-picker="${type}"]`),
 					)
-					teardown.add(() => fixture.remove())
-					const field = requireValue(fixture.querySelector<HTMLInputElement>('[data-picker]'))
-					requireValue(fixture.querySelector<HTMLElement>('[data-start]')).focus()
-					// Each Tab press moves through the field's segments to its picker button, which paints an outline only while it holds focus.
-					let outline = await readPickerOutline(field)
-					for (let presses = 0; presses < 8 && outline?.style === 'none'; presses++) {
-						await userEvent.tab()
-						outline = await readPickerOutline(field)
-					}
-					const reached = requireValue(outline)
+					requireValue(fixture.querySelector<HTMLElement>(`[data-after="${type}"]`)).focus()
+					// The picker button is the field's last stop, so one Shift+Tab from the button after the field
+					// lands on it. It paints an outline only while it holds focus.
+					await userEvent.tab({ shift: true })
+					const reached = requireValue(await readPickerOutline(field))
 					expect(document.activeElement, `${look} ${mode} ${type}`).toBe(field)
 					const channels = requireValue(parseColor(reached.color)).slice(0, 3)
 					const name = `${look} ${mode} ${type}`
@@ -461,7 +461,7 @@ describe('reset layer', () => {
 			teardown.add(() => adopted.release())
 		}
 		const fixture = render(
-			'<div data-vn-theme="default" data-bs-theme="light" class="bg-body text-body"><button type="button" data-start>Start</button><input type="date" aria-label="Pick"><select multiple class="form-select" aria-label="Ports"><option>Kiel</option><option>Riga</option></select></div>',
+			'<div data-vn-theme="default" data-bs-theme="light" class="bg-body text-body"><input type="date" aria-label="Pick"><select multiple class="form-select" aria-label="Ports"><option>Kiel</option><option>Riga</option></select></div>',
 		)
 		teardown.add(() => fixture.remove())
 		const field = requireValue(fixture.querySelector<HTMLInputElement>('input'))
@@ -470,12 +470,9 @@ describe('reset layer', () => {
 		for (const forced of [true, false]) {
 			await stageMedia({ forced })
 			const highlight = requireValue(parseCSSColor('Highlight', requireValue(field.parentElement)))
-			requireValue(fixture.querySelector<HTMLElement>('[data-start]')).focus()
-			let picker = requireValue(await readPickerOutline(field))
-			for (let presses = 0; presses < 8 && picker.style === 'none'; presses++) {
-				await userEvent.tab()
-				picker = requireValue(await readPickerOutline(field))
-			}
+			select.focus()
+			await userEvent.tab({ shift: true })
+			const picker = requireValue(await readPickerOutline(field))
 			readings.push(
 				`${forced} picker: ${picker.style} ${picker.width} ${matchesColor(requireValue(parseColor(picker.color)), highlight)}`,
 			)

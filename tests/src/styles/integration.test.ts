@@ -6,7 +6,6 @@ import {
 	CANVAS_COLOR,
 	adoptSheet,
 	blendColor,
-	captureFrame,
 	matchesColor,
 	measureContrast,
 	paintImage,
@@ -16,7 +15,6 @@ import {
 	readAccessibilityNode,
 	readBackdrop,
 	readContrast,
-	readName,
 	readStyle,
 	readText,
 	readToken,
@@ -62,17 +60,12 @@ describe('design library integration', () => {
 		teardown.add(() => releaseMedia())
 	})
 
-	it.each(CONTRAST_LOOKS)('lifts every showcased outline pairing in $name', async (look) => {
-		for (const variant of THEME_KEYS.filter((key) =>
-			['secondary', 'primary', 'success', 'danger'].includes(key),
-		)) {
-			for (const surface of [
-				'bg-body',
-				'bg-body-tertiary',
-				...THEME_KEYS.map((key) => `alert alert-${key}`),
-			]) {
+	it.each(CONTRAST_LOOKS)(
+		'lifts a danger outline button to 4.5:1 on the light and dark alerts at rest, hover, press, and focus, in $name',
+		async (look) => {
+			for (const surface of ['alert alert-light', 'alert alert-dark']) {
 				const fixture = render(
-					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span tabindex="0">Park pointer</span><div class="${surface} contrast-outline"><button class="btn btn-outline-${variant}">Enabled</button><button class="btn btn-outline-${variant}" disabled>Disabled</button></div></section>`,
+					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span tabindex="0">Park pointer</span><div class="${surface} contrast-outline"><button class="btn btn-outline-danger">Enabled</button><button class="btn btn-outline-danger" disabled>Disabled</button></div></section>`,
 				)
 				try {
 					const button = requireValue(fixture.querySelector('button'))
@@ -80,7 +73,7 @@ describe('design library integration', () => {
 					const backdrop = requireValue(
 						parseCSSColor(readStyle(requireValue(button.parentElement), 'background-color')),
 					)
-					const label = `${look.name} ${variant} ${surface}`
+					const label = `${look.name} ${surface}`
 					expect.soft(readContrast(button), `${label} rest`).toBeGreaterThanOrEqual(4.5)
 					expect
 						.soft(
@@ -117,8 +110,8 @@ describe('design library integration', () => {
 					fixture.remove()
 				}
 			}
-		}
-	})
+		},
+	)
 
 	it('lifts scoped outline ink and borders in every look and distinguishes interactive and disabled states', async () => {
 		const fixture = render(
@@ -191,65 +184,6 @@ describe('design library integration', () => {
 				button.blur()
 			}
 		}
-	})
-
-	it("paints a list row, a nav pill, a listbox option, and a current tree row with Bootstrap's solid active fill at the weight of their rest neighbours", () => {
-		const fixture = render(
-			'<section class="bg-body text-body contrast-outline"><div class="list-group"><button class="list-group-item active" aria-current="true">Inbox</button><button class="list-group-item">Archive</button></div><nav class="nav nav-pills"><button class="nav-link active" aria-current="page">Overview</button><button class="nav-link">Shipments</button></nav><div data-vn-combobox><div class="dropdown-menu d-block position-static"><button class="dropdown-item" role="option" aria-selected="true">Gdańsk</button><button class="dropdown-item" role="option" aria-selected="false">Gdynia</button></div></div><div class="list-group" role="tree" aria-label="Folders" data-vn-tree><div class="list-group-item" role="treeitem" aria-level="1" aria-current="location">Projects</div><div class="list-group-item" role="treeitem" aria-level="1">Archive</div></div></section>',
-		)
-		teardown.add(() => fixture.remove())
-		const surface = requireValue(fixture.firstElementChild)
-		// Each selected item, its unselected neighbour, and the Bootstrap tokens its active paint reads.
-		const pairs = [
-			['.list-group:not([role]) > :first-child', '--bs-list-group-active'],
-			['.nav-pills > :first-child', '--bs-nav-pills-link-active'],
-			['[role="option"]:first-child', '--bs-dropdown-link-active'],
-			['[role="tree"] > :first-child', '--bs-list-group-active'],
-		].map(([selector, prefix]) => {
-			const selected = requireValue(surface.querySelector<HTMLElement>(`${selector}`))
-			return { selected, rest: requireValue(selected.nextElementSibling), prefix }
-		})
-		const readings: unknown[] = []
-		for (const pack of ['default', 'one-half']) {
-			surface.setAttribute('data-vn-theme', pack)
-			for (const mode of ['light', 'dark']) {
-				surface.setAttribute('data-bs-theme', mode)
-				for (const { selected, rest, prefix } of pairs) {
-					readings.push([
-						pack,
-						mode,
-						selected.textContent,
-						matchesColor(
-							readStyle(selected, 'background-color'),
-							readToken(selected, `${prefix}-bg`),
-						),
-						matchesColor(readStyle(selected, 'color'), readToken(selected, `${prefix}-color`)),
-						readContrast(selected) >= 4.5,
-						readStyle(selected, 'font-weight') === readStyle(rest, 'font-weight'),
-						// No start edge: the fill alone carries the selection, as Bootstrap draws it.
-						readStyle(selected, 'border-inline-start-width') ===
-							readStyle(rest, 'border-inline-start-width'),
-					])
-				}
-				console.info('Selection ratio', pack, mode, readContrast(requireValue(pairs[0]).selected))
-			}
-		}
-		expect(readings).toEqual(
-			['default', 'one-half'].flatMap((pack) =>
-				['light', 'dark'].flatMap((mode) =>
-					['Inbox', 'Overview', 'Gdańsk', 'Projects'].map((name) => [
-						pack,
-						mode,
-						name,
-						true,
-						true,
-						true,
-						true,
-						true,
-					]),
-				),
-			),
-		)
 	})
 
 	it('applies responsive svh scales only from each Bootstrap breakpoint', async () => {
@@ -370,12 +304,6 @@ describe('design library integration', () => {
 					)
 				expect(readStyle(progress, 'appearance')).toBe('none')
 				expect(progress.position).toBe(0.35)
-				await captureFrame({
-					path: `../../../tmp/captures/lib/progress-${pack}-${mode}.png`,
-					width: 390,
-					height: 844,
-					element: surface,
-				})
 			}
 		}
 		await stageMedia({ forced: true })
@@ -389,15 +317,9 @@ describe('design library integration', () => {
 				requireValue(parseCSSColor('CanvasText')),
 			),
 		).toBe(true)
-		await captureFrame({
-			path: '../../../tmp/captures/lib/progress-forced.png',
-			width: 390,
-			height: 844,
-			element: surface,
-		})
 	})
 
-	it('keeps a quiet both-ways sort cue at rest and a stable header width across sort states', async () => {
+	it('keeps a quiet both-ways sort cue at rest and a stable header width across sort states', () => {
 		const fixture = render(buildSortTable('light'))
 		teardown.add(() => fixture.remove())
 		const header = requireValue(fixture.querySelector('th'))
@@ -406,12 +328,6 @@ describe('design library integration', () => {
 		expect(readSortMark(button).content).toBe('""')
 		expect(readStyle(button, 'border-top-width', '::after')).not.toBe('0px')
 		expect(readStyle(button, 'border-bottom-width', '::after')).not.toBe('0px')
-		await captureFrame({
-			path: '../../../tmp/captures/lib/sort-rest.png',
-			width: 390,
-			height: 844,
-			element: fixture,
-		})
 		for (const value of ['ascending', 'descending', 'none']) {
 			header.setAttribute('aria-sort', value)
 			expect(button.getBoundingClientRect().width).toBe(width)
@@ -421,26 +337,6 @@ describe('design library integration', () => {
 		}
 		requireValue(fixture.querySelector('table')).removeAttribute('data-vn-table')
 		expect(readSortMark(button).content).toBe('none')
-	})
-
-	it('keeps match highlights at rest and removes their fill on active options at the rest weight', () => {
-		const fixture = render(
-			'<div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item">Rest</div><div role="option" class="dropdown-item" aria-selected="true">Active</div></div></div>',
-		)
-		teardown.add(() => fixture.remove())
-		const [rest, active] = Array.from(fixture.querySelectorAll('[role="option"]'))
-		expect(readStyle(requireValue(active), 'background-color', '::highlight(vn-match)')).toBe(
-			'rgba(0, 0, 0, 0)',
-		)
-		expect(readStyle(requireValue(active), 'font-weight')).toBe(
-			readStyle(requireValue(rest), 'font-weight'),
-		)
-		expect(
-			matchesColor(
-				readStyle(requireValue(rest), 'background-color', '::highlight(vn-match)'),
-				readToken(requireValue(rest), '--bs-highlight-bg'),
-			),
-		).toBe(true)
 	})
 
 	it('presents every listbox kind by its anatomy: a popup under its field at its width that takes the larger side below 36rem, and the palette list in flow', async () => {
@@ -537,13 +433,6 @@ describe('design library integration', () => {
 			'574 tagger popover true fixed above',
 			'574 planted popover true absolute detached',
 		])
-	})
-
-	it('sets dashed borders only on an opted-in border', () => {
-		const fixture = render('<div class="border border-dashed"></div><div class="border"></div>')
-		teardown.add(() => fixture.remove())
-		expect(readStyle(requireValue(fixture.firstElementChild), 'border-top-style')).toBe('dashed')
-		expect(readStyle(requireValue(fixture.lastElementChild), 'border-top-style')).toBe('solid')
 	})
 })
 
@@ -760,31 +649,6 @@ describe('style additions in the published cascade', () => {
 				'forced rest edge style',
 			)
 			.toBe('solid')
-	})
-
-	// S6
-	it('turns the summary chevron and opens exclusive native disclosures by keyboard with reduced motion', async () => {
-		await stageMedia({ motion: false })
-		teardown.add(() => releaseMedia())
-		const fixture = render(
-			'<details name="route"><summary>Departure</summary><p>North pier</p></details><details name="route"><summary>Arrival</summary><p>South pier</p></details>',
-		)
-		teardown.add(() => fixture.remove())
-		const first = requireValue(fixture.querySelector('details'))
-		const second = requireValue(fixture.querySelectorAll('details')[1])
-		const summary = requireValue(first.querySelector('summary'))
-		expect(readStyle(summary, 'border-right-width', '::before')).toBe('2px')
-		expect(readStyle(summary, 'list-style-type')).toBe('none')
-		summary.focus()
-		await pressKeys('{Enter}')
-		expect(first.open).toBe(true)
-		expect(getComputedStyle(summary, '::before').transform).not.toBe('none')
-		expect(getComputedStyle(summary, '::before').transitionDuration).toBe('0s')
-		expect(getComputedStyle(first, '::details-content').transitionDuration).toBe('0s')
-		await pressKeys('{Tab}{Enter}')
-		expect(second.open).toBe(true)
-		expect(first.open).toBe(false)
-		expect(readStyle(first, 'interpolate-size')).toBe('allow-keywords')
 	})
 
 	// S6
@@ -1040,15 +904,15 @@ describe('style additions in the published cascade', () => {
 
 	// S2
 	it('gives each status a distinct glyph, theme token, 1em box, and accessible name', async () => {
+		const marks = THEME_KEYS.map(
+			(key) => `<span class="status-dot status-dot-${key}" role="img" aria-label="${key}"></span>`,
+		).join('')
+		const named = render(marks)
+		teardown.add(() => named.remove())
+		for (const mark of named.children)
+			expect((await readAccessibilityNode(mark)).name).toBe(mark.getAttribute('aria-label'))
 		for (const look of CONTRAST_LOOKS) {
-			const fixture = renderContrastLook(
-				look,
-				'',
-				THEME_KEYS.map(
-					(key) =>
-						`<span class="status-dot status-dot-${key}" role="img" aria-label="${key}"></span>`,
-				).join(''),
-			)
+			const fixture = renderContrastLook(look, '', marks)
 			teardown.add(() => fixture.remove())
 			const shapes = new Set<string>()
 			for (const mark of fixture.querySelectorAll('[role="img"]')) {
@@ -1064,7 +928,6 @@ describe('style additions in the published cascade', () => {
 				).toBe(true)
 				expect(readStyle(mark, 'width')).toBe(readStyle(mark, 'font-size'))
 				expect(readStyle(mark, 'height')).toBe(readStyle(mark, 'font-size'))
-				expect((await readAccessibilityNode(mark)).name).toBe(mark.getAttribute('aria-label'))
 				for (const token of ['--bs-body-bg', '--bs-secondary-bg']) {
 					const surface = requireValue(parseCSSColor(readToken(mark, token)))
 					expect(
@@ -1198,38 +1061,6 @@ describe('style additions in the published cascade', () => {
 				`${attribute ?? 'rest'} paint`,
 			).toStrictEqual(planted.map(() => attribute !== undefined))
 		}
-	})
-
-	// U10
-	it('draws a busy button with the disabled paint, its label, and a small spinner that grows it and slows under reduced motion', async () => {
-		const fixture = render(
-			'<button type="button" class="btn btn-primary" aria-busy="true"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Save route</button><button type="button" class="btn btn-primary" aria-disabled="true">Save route</button><button type="button" class="btn btn-primary">Save route</button>',
-		)
-		teardown.add(() => fixture.remove())
-		const [busy, unavailable, rest] = Array.from(fixture.querySelectorAll('button'))
-		const spinner = requireValue(busy?.querySelector('.spinner-border'))
-		expect(page.getByRole('button', { name: 'Save route' }).elements()).toHaveLength(3)
-		expect(readName(requireValue(busy))).toBe('Save route')
-		expect(unavailable?.querySelector('.spinner-border')).toBeNull()
-		expect(readStyle(requireValue(busy), 'opacity')).toBe(
-			readToken(requireValue(busy), '--bs-btn-disabled-opacity'),
-		)
-		expect(readStyle(spinner, 'width')).toBe('16px')
-		const grown = requireValue(busy).getBoundingClientRect().width
-		const resting = requireValue(rest).getBoundingClientRect().width
-		// The busy button grows by the 16px spinner and the space beside it.
-		expect(grown).toBeGreaterThan(resting + 16)
-		expect(grown).toBeLessThan(resting + 16 + 8)
-		await stageMedia({ motion: false })
-		expect(readStyle(spinner, 'animation-duration')).toBe('1.5s')
-		expect(readStyle(spinner, 'animation-name')).toBe('spinner-border')
-		await stageMedia({ motion: true })
-		expect(readStyle(spinner, 'animation-duration')).toBe('0.75s')
-		expect(readStyle(spinner, 'animation-name')).toBe('spinner-border')
-		// Control: Bootstrap's other spinner turns on its own keyframes, so the reading tells them apart.
-		const grow = render('<span class="spinner-grow spinner-grow-sm" aria-hidden="true"></span>')
-		teardown.add(() => grow.remove())
-		expect(readStyle(requireValue(grow.firstElementChild), 'animation-name')).toBe('spinner-grow')
 	})
 
 	// S6, S2

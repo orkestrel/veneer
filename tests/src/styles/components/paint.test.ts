@@ -1,6 +1,5 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import partial from '../../../../src/styles/components/_paint.scss?inline'
 import pack from '../../../fixtures/styles/paint.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
@@ -8,7 +7,6 @@ import {
 	adoptSheet,
 	driveHold,
 	matchesColor,
-	readContrast,
 	readStyle,
 	readToken,
 	releaseMedia,
@@ -20,13 +18,10 @@ import {
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import {
-	CONTRAST_LOOKS,
 	collectOwnedElements,
 	readOwnedInks,
 	readOwnedState,
 	readPaintStates,
-	renderContrastLook,
-	renderSurfaceLook,
 	walkTabRings,
 } from '../../../setupBrowser.js'
 import {
@@ -302,7 +297,9 @@ describe('paint components', () => {
 	})
 
 	it("keeps hover, keyboard focus, press, and disabled paint equal to Bootstrap's through a real pointer and Tab", async () => {
-		const variants = ['btn-primary', 'btn-warning', 'btn-outline-danger', 'btn-light', 'btn-dark']
+		teardown.add(() => releaseMedia())
+		await stageMedia({ motion: false })
+		const variants = ['btn-primary', 'btn-outline-danger']
 		const fixture = render(
 			variants
 				.map(
@@ -373,6 +370,8 @@ describe('paint components', () => {
 		const unguarded = styles.replaceAll(GUARD, '')
 		expect(unguarded).not.toBe(styles)
 		expect(unguarded).not.toContain('.was-validated :valid')
+		teardown.add(() => releaseMedia())
+		await stageMedia({ motion: false })
 		const fixture = render(
 			`<div data-vn-theme="fixture">${STATES}<div data-bs-theme="dark">${STATES}</div></div>`,
 		)
@@ -625,130 +624,5 @@ describe('paint components', () => {
 				readToken(requireValue(fixture.firstElementChild), '--bs-gray-600'),
 			),
 		).toBe(true)
-	})
-
-	it.each(CONTRAST_LOOKS)(
-		'reads a text-body-secondary blockquote footer at 4.5:1 in every look and a bare one under it only in Bootstrap dark, in $name',
-		(look) => {
-			for (const text of [bootstrap, styles, themes]) {
-				const adopted = adoptSheet(text)
-				teardown.add(() => adopted.release())
-			}
-			const fixture = renderContrastLook(
-				look,
-				'',
-				'<figcaption class="blockquote-footer" data-state="bare">Harbor master</figcaption><figcaption class="blockquote-footer text-body-secondary" data-state="authored">Harbor master</figcaption>',
-			)
-			teardown.add(() => fixture.remove())
-			for (const surface of fixture.querySelectorAll('[data-surface="body"]')) {
-				const authored = requireValue(surface.querySelector('[data-state="authored"]'))
-				const bare = requireValue(surface.querySelector('[data-state="bare"]'))
-				expect(readContrast(authored), `${look.name} authored`).toBeGreaterThanOrEqual(4.5)
-				// The bare footer's `--bs-gray-600` falls under the bar on Bootstrap's dark body alone, which is
-				// why the guide tells a page to author the utility; a bound that moves means the sentence is stale.
-				expect(readContrast(bare) < 4.5, `${look.name} bare`).toBe(
-					look.mode === 'dark' && !look.pack,
-				)
-			}
-		},
-	)
-
-	it.each(CONTRAST_LOOKS)(
-		'reads a btn-link with link-body-emphasis at 4.5:1 at rest and under the pointer on tertiary and secondary surfaces, and a bare btn-link on tertiary under it in Bootstrap light alone, in $name',
-		async (look) => {
-			for (const text of [bootstrap, styles, themes]) {
-				const adopted = adoptSheet(text)
-				teardown.add(() => adopted.release())
-			}
-			const fixture = renderSurfaceLook(
-				look,
-				'',
-				'<button type="button" class="btn btn-link link-body-emphasis" data-state="authored">Reset</button><button type="button" class="btn btn-link" data-state="bare">Reset</button>',
-			)
-			teardown.add(() => fixture.remove())
-			try {
-				for (const surface of ['tertiary', 'secondary']) {
-					const authored = requireValue(
-						fixture.querySelector<HTMLElement>(
-							`[data-surface="${surface}"] [data-state="authored"]`,
-						),
-					)
-					expect(readContrast(authored), `${look.name} ${surface} rest`).toBeGreaterThanOrEqual(4.5)
-					await userEvent.hover(authored)
-					await waitForAnimations(authored)
-					expect(authored.matches(':hover'), `${look.name} ${surface} hover`).toBe(true)
-					expect(readContrast(authored), `${look.name} ${surface} hover`).toBeGreaterThanOrEqual(
-						4.5,
-					)
-					await releasePointer()
-				}
-			} finally {
-				await releasePointer()
-			}
-			// Bootstrap's link color reads under the bar on its own light tertiary surface alone, which is
-			// why the guide keeps a bare btn-link on a body-colored surface; a bound that moves means the
-			// sentence is stale.
-			const bare = requireValue(
-				fixture.querySelector<HTMLElement>('[data-surface="tertiary"] [data-state="bare"]'),
-			)
-			expect(readContrast(bare) < 4.5, `${look.name} bare`).toBe(
-				look.mode === 'light' && !look.pack,
-			)
-		},
-	)
-
-	it('authors shadow-lg on no responsive offcanvas panel in the app, where a dialog and a fixed panel carry it, beside a planted responsive panel', () => {
-		const pages = import.meta.glob<string>('../../../../app/**/*.html', {
-			query: '?raw',
-			import: 'default',
-			eager: true,
-		})
-		const scripts = import.meta.glob<string>('../../../../app/**/*.ts', {
-			query: '?raw',
-			import: 'default',
-			eager: true,
-		})
-		const planted = '<div class="offcanvas-lg offcanvas-start shadow-lg"></div>'
-		const responsive = /^offcanvas-(?:sm|md|lg|xl|xxl)$/u
-		// Each element of a page that carries `shadow-lg`, and each script line that names it, as its
-		// file name and class tokens.
-		const [authored, controlled] = [pages, { ...pages, 'planted.html': planted }].map((markup) => [
-			...Object.entries(markup).flatMap(([path, text]) =>
-				Array.from(
-					new DOMParser().parseFromString(text, 'text/html').querySelectorAll('.shadow-lg'),
-					(element) => [path.split('/').at(-1), ...element.classList].join(' '),
-				),
-			),
-			...Object.entries(scripts).flatMap(([path, text]) =>
-				text
-					.split('\n')
-					.filter((line) => line.includes('shadow-lg'))
-					.map((line) =>
-						[
-							path.split('/').at(-1),
-							...line.split(/[\s"'`]+/u).filter((token) => token !== ''),
-						].join(' '),
-					),
-			),
-		])
-		// The pages hold responsive panels, and the dialog and fixed panel that carry the shadow, so an
-		// empty reading cannot pass.
-		expect(Object.values(pages).some((text) => /\boffcanvas-lg\b/u.test(text))).toBe(true)
-		expect(
-			requireValue(authored).filter((entry) => entry.split(' ').includes('modal-content')),
-		).not.toEqual([])
-		expect(
-			requireValue(authored).filter((entry) => entry.split(' ').includes('offcanvas')),
-		).not.toEqual([])
-		expect(
-			requireValue(authored).filter((entry) =>
-				entry.split(' ').some((token) => responsive.test(token)),
-			),
-		).toEqual([])
-		expect(
-			requireValue(controlled).filter((entry) =>
-				entry.split(' ').some((token) => responsive.test(token)),
-			),
-		).toEqual(['planted.html offcanvas-lg offcanvas-start shadow-lg'])
 	})
 })

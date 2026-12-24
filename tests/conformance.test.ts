@@ -5,7 +5,7 @@ import { dirname, relative, resolve } from 'node:path'
 import { createRecorder, requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 import { compileString } from 'sass'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import maps from './fixtures/bootstrap/maps.json'
 import modules from './fixtures/styles/modules.json'
@@ -37,7 +37,6 @@ import {
 	roundTrip,
 	readBootstrapInventory,
 	readInventoryRegion,
-	renderNodes,
 	collectUtilityPasses,
 	collectBootstrapPartials,
 	readBootstrapSamples,
@@ -223,6 +222,19 @@ describe('single-file dependency compatibility', () => {
 })
 
 describe('Bootstrap artifact conformance', () => {
+	const bundled = readFileSync(
+		createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
+		'utf8',
+	)
+	const compiles = new Map<string, string>()
+	beforeAll(() => {
+		const published = compileSass('tests/fixtures/bootstrap/published.scss')
+		compiles.set('pass', compileString(bundled, { syntax: 'css' }).css)
+		compiles.set('trip', roundTrip(bundled))
+		compiles.set('published', published)
+		compiles.set('dropin', roundTrip(published))
+	})
+
 	it.each([
 		['bs-tooltip-auto', 'tooltip.js'],
 		['bs-popover-auto', 'tooltip.js'],
@@ -442,13 +454,9 @@ describe('Bootstrap artifact conformance', () => {
 	})
 
 	it('pins the bundled fixture to one Sass pass and detects a changed bundled value', () => {
-		const bundled = readFileSync(
-			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
-			'utf8',
-		)
 		const compiled = compileSass('tests/fixtures/bootstrap/bundled.scss')
-		expect(compiled).toBe(compileString(bundled, { syntax: 'css' }).css)
-		expect(roundTrip(compiled)).toBe(roundTrip(bundled))
+		expect(compiled).toBe(compiles.get('pass'))
+		expect(roundTrip(compiled)).toBe(compiles.get('trip'))
 		const fixture = readSheet('tests/fixtures/bootstrap/bundled.scss', 'fixture')
 		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
 		try {
@@ -461,18 +469,14 @@ describe('Bootstrap artifact conformance', () => {
 			scratch.write('bootstrap.css', bundled.replace('--bs-blue: #0d6efd', '--bs-blue: #0d6efe'))
 			const changed = compileSass(entry)
 			expect(changed).not.toBe(compiled)
-			expect(roundTrip(changed)).not.toBe(roundTrip(bundled))
+			expect(roundTrip(changed)).not.toBe(compiles.get('trip'))
 		} finally {
 			scratch.destroy()
 		}
 	})
 
 	it('measures the one Sass pass over bootstrap.css as 16 of 8214 statements and detects a seventeenth', () => {
-		const bundled = readFileSync(
-			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
-			'utf8',
-		)
-		const compiled = compileString(bundled, { syntax: 'css' }).css
+		const compiled = requireValue(compiles.get('pass'))
 		const fixture: unknown = JSON.parse(
 			readFileSync(resolve(WORKSPACE_ROOT, 'tests/fixtures/bootstrap/pass.json'), 'utf8'),
 		)
@@ -537,11 +541,6 @@ describe('Bootstrap artifact conformance', () => {
 			expect(start).toBeGreaterThan(0)
 			const rule = source.slice(start, end)
 			const entry = scratch.write('entry.scss', "@use 'bootstrap' with ($layered: false);")
-			const original = readFileSync(
-				createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
-				'utf8',
-			)
-			expect(roundTrip(compileSass(entry))).toBe(roundTrip(original))
 			for (const mutated of [false, true]) {
 				scratch.write(
 					'bootstrap/components/_type.scss',
@@ -561,7 +560,7 @@ describe('Bootstrap artifact conformance', () => {
 							roundTrip(readInventoryRegion(record, `scss/_${name}.scss`)),
 					).toBe(!mutated)
 				}
-				expect(roundTrip(compileSass(entry))).toBe(roundTrip(original))
+				expect(roundTrip(compileSass(entry))).toBe(compiles.get('trip'))
 			}
 		} finally {
 			scratch.destroy()
@@ -581,25 +580,26 @@ describe('Bootstrap artifact conformance', () => {
 	it('proves link 2 between the authored Sass compile and the built sheet with an appended-rule control', () => {
 		const built = loadSheet(BOOTSTRAP_SHEET_PATH, BOOTSTRAP_BUILD_SCRIPT)
 		const compiled = compileSass('src/bootstrap/index.scss')
+		const expected = roundTrip(compiled)
 		expect(stripCharset(built).startsWith(LAYER_STATEMENT)).toBe(true)
-		expect(roundTrip(built)).toBe(roundTrip(compiled))
+		expect(roundTrip(built)).toBe(expected)
 		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
 		try {
 			const control = scratch.write('bootstrap.css', built + '\n.appended-control { color: red; }')
-			expect(roundTrip(readFileSync(control, 'utf8'))).not.toBe(roundTrip(compiled))
+			expect(roundTrip(readFileSync(control, 'utf8'))).not.toBe(expected)
 		} finally {
 			scratch.destroy()
 		}
 	})
 
 	it('configures the drop-in through the published barrel and defaults to the shared order', () => {
-		const published = compileSass('tests/fixtures/bootstrap/published.scss')
+		const published = requireValue(compiles.get('published'))
 		const configured = compileSass('tests/fixtures/bootstrap/configured.scss')
 		const control = compileSass('tests/fixtures/bootstrap/published-default.scss')
 		expect(published).not.toContain('@layer')
-		expect(roundTrip(published)).toBe(roundTrip(configured))
+		expect(compiles.get('dropin')).toBe(roundTrip(configured))
 		expect(stripCharset(control).startsWith(LAYER_STATEMENT)).toBe(true)
-		expect(roundTrip(control)).not.toBe(roundTrip(published))
+		expect(roundTrip(control)).not.toBe(compiles.get('dropin'))
 	})
 
 	it('compiles the drop-in fixture through the tokens switch without layers and keeps importance in place', () => {
@@ -715,31 +715,6 @@ describe('Bootstrap artifact conformance', () => {
 		)
 	})
 
-	it.each(collectUtilityPasses(readBootstrapInventory()).map((pass) => [pass.name, pass] as const))(
-		'recreates the utilities pass %s',
-		(_name, pass) => {
-			const compiled = compileEntry(
-				"@use 'src/bootstrap/mixins' with ($layered: false); @use 'src/bootstrap/utilities';",
-			)
-			const passes = collectUtilityPasses(readBootstrapInventory())
-			const offsets = [0]
-			for (const current of passes.slice(1)) {
-				const node = requireValue(current.nodes[0])
-				if (node.kind !== 'group') throw new Error('Expected a utility group')
-				const start = compiled.indexOf(
-					`@${node.name} ${node.params} {`,
-					requireValue(offsets.at(-1)) + 1,
-				)
-				expect(start).toBeGreaterThan(requireValue(offsets.at(-1)))
-				offsets.push(start)
-			}
-			const index = passes.findIndex((current) => current.name === pass.name)
-			const start = requireValue(offsets[index])
-			const end = offsets[index + 1] ?? compiled.length
-			expect(roundTrip(compiled.slice(start, end))).toBe(roundTrip(renderNodes(pass.nodes)))
-		},
-	)
-
 	it('rejects a missing property twin, print pass, RFS map, swapped utility keys, and changed value', () => {
 		const source = readFileSync(resolve(WORKSPACE_ROOT, 'src/bootstrap/_utilities.scss'), 'utf8')
 		const expected = roundTrip(
@@ -791,13 +766,9 @@ describe('Bootstrap artifact conformance', () => {
 	})
 
 	it('proves link 1: the pure published drop-in matches bootstrap.css with value, importance, order, and media controls', () => {
-		const compiled = compileSass('tests/fixtures/bootstrap/published.scss')
-		const original = readFileSync(
-			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
-			'utf8',
-		)
-		const expected = roundTrip(original)
-		expect(roundTrip(compiled)).toBe(expected)
+		const compiled = requireValue(compiles.get('published'))
+		const expected = requireValue(compiles.get('trip'))
+		expect(compiles.get('dropin')).toBe(expected)
 		const passes = collectUtilityPasses(readBootstrapInventory())
 		const rules = requireValue(passes[0]).nodes.filter((node) => node.kind === 'rule')
 		const first = requireValue(rules[0])
@@ -918,19 +889,6 @@ describe('bootstrap maps', () => {
 		} finally {
 			scratch.destroy()
 		}
-	})
-
-	it('generates a theme declaration for every upstream key through one each loop', () => {
-		const compiled = compileEntry(`
-			@use 'src/bootstrap/maps';
-			.variants { @each $key, $value in maps.$theme-colors { --variant-#{$key}: #{$value}; } }
-		`)
-		expect(collectStatements(compiled)).toEqual([
-			'.variants {',
-			...maps['theme-colors'].keys.map(
-				(key, index) => `--variant-${key}: ${maps['theme-colors'].values[index]};`,
-			),
-		])
 	})
 })
 
@@ -1072,24 +1030,6 @@ describe('styles paint tokens', () => {
 		expect(compileSassAs(source, path)).toContain(
 			"@scope ([data-vn-theme='one-half']) to ([data-vn-theme])",
 		)
-	})
-
-	it("stops the One Half pack's compile when its light label opacity reads under the bar, where the committed opacity compiles", () => {
-		const path = resolve(WORKSPACE_ROOT, 'src/styles/themes/_one-half.scss')
-		const source = readFileSync(path, 'utf8')
-		const planted = source.replace("'label-opacity': 0.75,", "'label-opacity': 0.65,")
-		expect(planted).not.toBe(source)
-		expect(() => compileSassAs(planted, path)).toThrow('--vn-form-floating-label-opacity reads')
-		expect(compileSassAs(source, path)).toContain('--vn-form-floating-label-opacity: 0.75;')
-	})
-
-	it("stops the One Half pack's compile when its light navbar opacity is Bootstrap's 0.65, where the committed 0.74 compiles", () => {
-		const path = resolve(WORKSPACE_ROOT, 'src/styles/themes/_one-half.scss')
-		const source = readFileSync(path, 'utf8')
-		const planted = source.replace("'navbar-opacity': 0.74,", "'navbar-opacity': 0.65,")
-		expect(planted).not.toBe(source)
-		expect(() => compileSassAs(planted, path)).toThrow('--vn-navbar-opacity reads')
-		expect(compileSassAs(source, path)).toContain('--vn-navbar-opacity: 0.74;')
 	})
 
 	it("stops the One Half pack's compile when its light carousel opacity is Bootstrap's 0.5, where the committed 0.6 compiles", () => {

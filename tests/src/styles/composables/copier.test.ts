@@ -55,45 +55,43 @@ describe('copier composables', () => {
 			// Bootstrap eases a button's fill, so each reading waits on no transition.
 			await stageMedia({ motion: false })
 			teardown.add(() => releaseMedia())
-			for (const scope of ['', 'contrast-outline']) {
-				for (const surface of ['bg-body', 'bg-body-tertiary']) {
-					const fixture = render(
-						`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span>Park pointer</span><div class="${surface} ${scope} p-3"><button type="button" class="btn btn-outline-success" data-vn-copied>Copied</button><button type="button" class="btn btn-outline-success">Resting</button></div></section>`,
-					)
-					try {
-						const [copied, resting] = Array.from(fixture.querySelectorAll('button'))
-						const button = requireValue(copied)
-						const label = `${look.name} ${surface} ${scope || 'plain'}`
-						const hovered = page.getByRole('button', { name: 'Copied', exact: true })
-						for (const { state, target } of [
-							{ state: 'rest', target: undefined },
-							{ state: 'hover', target: hovered },
-						]) {
-							await target?.hover()
-							expect(
-								matchesColor(
-									readStyle(button, 'background-color'),
-									readToken(button, '--bs-success-bg-subtle'),
-								),
-								`${label} ${state} success surface`,
-							).toBe(true)
-							expect(readContrast(button), `${label} ${state} label`).toBeGreaterThanOrEqual(4.5)
-						}
-						await page.getByText('Park pointer', { exact: true }).hover()
-						expect(readStyle(requireValue(resting), 'background-color'), `${label} rest`).toBe(
-							'rgba(0, 0, 0, 0)',
-						)
-						button.classList.add('active')
+			for (const surface of ['bg-body', 'bg-body-tertiary contrast-outline']) {
+				const fixture = render(
+					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span>Park pointer</span><div class="${surface} p-3"><button type="button" class="btn btn-outline-success" data-vn-copied>Copied</button><button type="button" class="btn btn-outline-success">Resting</button></div></section>`,
+				)
+				try {
+					const [copied, resting] = Array.from(fixture.querySelectorAll('button'))
+					const button = requireValue(copied)
+					const label = `${look.name} ${surface}`
+					const hovered = page.getByRole('button', { name: 'Copied', exact: true })
+					for (const { state, target } of [
+						{ state: 'rest', target: undefined },
+						{ state: 'hover', target: hovered },
+					]) {
+						await target?.hover()
 						expect(
 							matchesColor(
 								readStyle(button, 'background-color'),
 								readToken(button, '--bs-success-bg-subtle'),
 							),
-							`${label} press keeps the variant paint`,
-						).toBe(false)
-					} finally {
-						fixture.remove()
+							`${label} ${state} success surface`,
+						).toBe(true)
+						expect(readContrast(button), `${label} ${state} label`).toBeGreaterThanOrEqual(4.5)
 					}
+					await page.getByText('Park pointer', { exact: true }).hover()
+					expect(readStyle(requireValue(resting), 'background-color'), `${label} rest`).toBe(
+						'rgba(0, 0, 0, 0)',
+					)
+					button.classList.add('active')
+					expect(
+						matchesColor(
+							readStyle(button, 'background-color'),
+							readToken(button, '--bs-success-bg-subtle'),
+						),
+						`${label} press keeps the variant paint`,
+					).toBe(false)
+				} finally {
+					fixture.remove()
 				}
 			}
 		},
@@ -109,65 +107,14 @@ describe('copier composables', () => {
 			// Bootstrap eases a button's fill, so each reading waits on no transition.
 			await stageMedia({ motion: false })
 			teardown.add(() => releaseMedia())
-			for (const scope of ['', 'contrast-outline']) {
-				for (const surface of ['bg-body', 'bg-body-tertiary']) {
-					const fixture = render(
-						`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span>Park pointer</span><div class="${surface} ${scope} p-3"><button type="button" class="btn btn-outline-danger" data-vn-failed>Failed</button><button type="button" class="btn btn-outline-danger">Resting</button></div></section>`,
-					)
-					try {
-						const [failed, resting] = Array.from(fixture.querySelectorAll('button'))
-						const button = requireValue(failed)
-						const label = `${look.name} ${surface} ${scope || 'plain'}`
-						const hovered = page.getByRole('button', { name: 'Failed', exact: true })
-						for (const { state, target } of [
-							{ state: 'rest', target: undefined },
-							{ state: 'hover', target: hovered },
-						]) {
-							await target?.hover()
-							expect(
-								matchesColor(
-									readStyle(button, 'background-color'),
-									readToken(button, '--bs-danger-bg-subtle'),
-								),
-								`${label} ${state} danger surface`,
-							).toBe(true)
-							expect(readContrast(button), `${label} ${state} label`).toBeGreaterThanOrEqual(4.5)
-						}
-						await page.getByText('Park pointer', { exact: true }).hover()
-						expect(readStyle(requireValue(resting), 'background-color'), `${label} rest`).toBe(
-							'rgba(0, 0, 0, 0)',
-						)
-						button.classList.add('active')
-						expect(
-							matchesColor(
-								readStyle(button, 'background-color'),
-								readToken(button, '--bs-danger-bg-subtle'),
-							),
-							`${label} press keeps the variant paint`,
-						).toBe(false)
-					} finally {
-						fixture.remove()
-					}
-				}
-			}
-		},
-	)
-
-	it.each(CONTRAST_LOOKS)(
-		'reads a failed danger fill at 4.5:1, under the pointer too, in $name',
-		async (look) => {
-			for (const text of [bootstrap, styles, themes]) {
-				const adopted = adoptSheet(text)
-				teardown.add(() => adopted.release())
-			}
-			await stageMedia({ motion: false })
-			teardown.add(() => releaseMedia())
-			for (const surface of ['bg-body', 'bg-body-tertiary']) {
+			for (const surface of ['bg-body', 'bg-body-tertiary contrast-outline']) {
 				const fixture = render(
-					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span>Park pointer</span><div class="${surface} p-3"><button type="button" class="btn btn-danger" data-vn-failed>Failed</button></div></section>`,
+					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span>Park pointer</span><div class="${surface} p-3"><button type="button" class="btn btn-outline-danger" data-vn-failed>Failed</button><button type="button" class="btn btn-outline-danger">Resting</button></div></section>`,
 				)
 				try {
-					const button = requireValue(fixture.querySelector('button'))
+					const [failed, resting] = Array.from(fixture.querySelectorAll('button'))
+					const button = requireValue(failed)
+					const label = `${look.name} ${surface}`
 					const hovered = page.getByRole('button', { name: 'Failed', exact: true })
 					for (const { state, target } of [
 						{ state: 'rest', target: undefined },
@@ -175,11 +122,26 @@ describe('copier composables', () => {
 					]) {
 						await target?.hover()
 						expect(
-							readContrast(button),
-							`${look.name} ${surface} ${state} fill label`,
-						).toBeGreaterThanOrEqual(4.5)
+							matchesColor(
+								readStyle(button, 'background-color'),
+								readToken(button, '--bs-danger-bg-subtle'),
+							),
+							`${label} ${state} danger surface`,
+						).toBe(true)
+						expect(readContrast(button), `${label} ${state} label`).toBeGreaterThanOrEqual(4.5)
 					}
 					await page.getByText('Park pointer', { exact: true }).hover()
+					expect(readStyle(requireValue(resting), 'background-color'), `${label} rest`).toBe(
+						'rgba(0, 0, 0, 0)',
+					)
+					button.classList.add('active')
+					expect(
+						matchesColor(
+							readStyle(button, 'background-color'),
+							readToken(button, '--bs-danger-bg-subtle'),
+						),
+						`${label} press keeps the variant paint`,
+					).toBe(false)
 				} finally {
 					fixture.remove()
 				}

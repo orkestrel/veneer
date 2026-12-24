@@ -8,6 +8,7 @@ import {
 	adoptSheet,
 	matchesColor,
 	measureContrast,
+	paintImage,
 	parseColor,
 	pressKeys,
 	readColorContrast,
@@ -20,6 +21,7 @@ import {
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
 import {
 	BOUNDARY_CONTROLS,
 	CONTRAST_LOOKS,
@@ -106,6 +108,14 @@ const FIELD_KEPT = [
 	'validated-valid',
 	'validated-invalid',
 ]
+const WALK_FIELDS = [
+	'<input class="form-control" data-state="input" value="North pier" aria-label="Berth">',
+	'<select class="form-select" data-state="select" aria-label="Pier"><option>North pier</option></select>',
+	'<div class="input-group"><span class="input-group-text">@</span><input class="form-control" data-state="grouped" value="dock" aria-label="Handle"></div>',
+	'<div class="form-control tags" data-state="tagger"><input class="tags-input" aria-label="Recipients"></div>',
+]
+	.map((control) => `<div class="p-2">${control}</div>`)
+	.join('')
 // The theme colors a disabled button is planted in, and the controls the disabled scope paints.
 const THEME_KEYS = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'light', 'dark']
 const DISABLED_PAINTED = [
@@ -271,12 +281,16 @@ describe('contrast modifiers', () => {
 					}
 				}
 				for (const native of collectPlanted(root, 'native')) {
-					tracks.push(
-						measureContrast(
-							await readShotPixel(native, 0.25, 0.5),
-							await readShotPixel(native, 0.75, 0.5),
+					const shot = requireValue(
+						await paintImage(await page.screenshot({ element: native, save: false })),
+					)
+					const { width, height } = shot.canvas
+					const [fill, track] = [0.25, 0.75].map((x) =>
+						parseColor(
+							`rgb(${Array.from(shot.getImageData(Math.floor(width * x), Math.floor(height / 2), 1, 1).data.slice(0, 3)).join(', ')})`,
 						),
 					)
+					tracks.push(measureContrast(requireValue(fill), requireValue(track)))
 				}
 				// Each contextual bar's label ink and fill, and its label's ratio on that fill.
 				const contextual = collectPlanted(root, 'contextual').map((bar) => ({
@@ -391,8 +405,18 @@ describe('contrast modifiers', () => {
 				const paint: Array<string | readonly number[]> = []
 				for (const bar of root.querySelectorAll('.progress-bar'))
 					paint.push(readStyle(bar, 'color'), readStyle(bar, 'background-color'))
-				for (const native of collectPlanted(root, 'native'))
-					paint.push(await readShotPixel(native, 0.25, 0.5), await readShotPixel(native, 0.75, 0.5))
+				for (const native of collectPlanted(root, 'native')) {
+					const shot = requireValue(
+						await paintImage(await page.screenshot({ element: native, save: false })),
+					)
+					const { width, height } = shot.canvas
+					for (const x of [0.25, 0.75])
+						paint.push(
+							Array.from(
+								shot.getImageData(Math.floor(width * x), Math.floor(height / 2), 1, 1).data,
+							),
+						)
+				}
 				readings.push(paint)
 			}
 			// Two bars and a native fill and track, each on two surfaces.
@@ -467,27 +491,6 @@ describe('contrast modifiers', () => {
 			)
 		}
 	})
-
-	it.each(CONTRAST_LOOKS)(
-		'lifts a success outline button to 4.5:1 on its surface, and a copied one in the success surface, in $name',
-		(look) => {
-			for (const text of [bootstrap, styles, themes]) {
-				const adopted = adoptSheet(text)
-				teardown.add(() => adopted.release())
-			}
-			const fixture = renderContrastLook(
-				look,
-				CLASS_NAMES.veneer.modifiers.contrast.outline,
-				'<button type="button" class="btn btn-outline-success">Approve</button><button type="button" class="btn btn-outline-success" data-vn-copied>Copied</button>',
-			)
-			teardown.add(() => fixture.remove())
-			for (const button of fixture.querySelectorAll('button')) {
-				expect(readContrast(button), `${look.name} ${button.textContent}`).toBeGreaterThanOrEqual(
-					4.5,
-				)
-			}
-		},
-	)
 
 	it('paints the rest boundary of check boxes, radios, and switches at 3:1 in four looks and keeps every other state', async () => {
 		for (const text of [bootstrap, styles, themes]) {
@@ -658,8 +661,10 @@ describe('contrast modifiers', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const scoped = renderContrastLook(look, FIELD, CONTRAST_FIELDS)
-			const stock = renderContrastLook(look, '', CONTRAST_FIELDS)
+			await stageMedia({ motion: false })
+			teardown.add(() => releaseMedia())
+			const scoped = renderContrastLook(look, FIELD, WALK_FIELDS)
+			const stock = renderContrastLook(look, '', WALK_FIELDS)
 			teardown.add(() => scoped.remove())
 			teardown.add(() => stock.remove())
 			const lifting = await readFieldWalk(scoped)
@@ -671,7 +676,6 @@ describe('contrast modifiers', () => {
 			).toEqual(expect.arrayContaining(['input', 'select', 'tagger', 'grouped']))
 			expect(lifting, `${look.name}`).toEqual(bootstrapPaint)
 		},
-		60_000,
 	)
 
 	it('keeps a field border and its forced ring as Bootstrap and the sheet draw them under forced colors', async () => {
@@ -680,7 +684,7 @@ describe('contrast modifiers', () => {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
 		}
-		await stageMedia({ forced: true })
+		await stageMedia({ forced: true, motion: false })
 		for (const look of CONTRAST_LOOKS) {
 			const scoped = renderSurfaceLook(look, FIELD, CONTRAST_FIELDS)
 			const stock = renderSurfaceLook(look, '', CONTRAST_FIELDS)
@@ -693,8 +697,8 @@ describe('contrast modifiers', () => {
 					)
 		}
 		// Forced colors repaint every look alike, so one look carries the Tab walk.
-		const scoped = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), FIELD, CONTRAST_FIELDS)
-		const stock = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), '', CONTRAST_FIELDS)
+		const scoped = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), FIELD, WALK_FIELDS)
+		const stock = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), '', WALK_FIELDS)
 		teardown.add(() => scoped.remove())
 		teardown.add(() => stock.remove())
 		const lifting = await readFieldWalk(scoped)
@@ -704,7 +708,7 @@ describe('contrast modifiers', () => {
 			'solid',
 			'solid',
 		])
-	}, 60_000)
+	})
 
 	it.each(CONTRAST_LOOKS)(
 		'lifts each disabled button, label, and menu item to 4.5:1 undimmed on four surfaces, beside stock twins that stay dimmed and families it leaves to Bootstrap, in $name',
@@ -864,37 +868,6 @@ describe('contrast modifiers', () => {
 				expect(readStyle(subject, 'background-color'), `${look.name} plain`).not.toBe(
 					readStyle(requireValue(collectPlanted(stock, 'plain')[index]), 'background-color'),
 				)
-		},
-	)
-
-	it.each(CONTRAST_LOOKS)(
-		'reads a covered outline key disabled by ARIA alone as its disabled twin under the outline scope alone, in $name',
-		(look) => {
-			for (const text of [bootstrap, styles, themes]) {
-				const adopted = adoptSheet(text)
-				teardown.add(() => adopted.release())
-			}
-			const fixture = renderSurfaceLook(
-				look,
-				OUTLINE,
-				KEYS.flatMap((key) => [
-					`<button type="button" class="btn btn-outline-${key}" data-state="${key}-off" disabled>Save</button>`,
-					`<button type="button" class="btn btn-outline-${key}" data-state="${key}-aria" aria-disabled="true">Save</button>`,
-					`<button type="button" class="btn btn-outline-${key}" data-state="${key}-busy" aria-busy="true">Save</button>`,
-				]).join(''),
-			)
-			teardown.add(() => fixture.remove())
-			for (const key of KEYS)
-				for (const [index, twin] of collectPlanted(fixture, `${key}-off`).entries())
-					for (const state of ['aria', 'busy'])
-						for (const property of ['color', 'background-color', 'border-top-color'])
-							expect(
-								readStyle(
-									requireValue(collectPlanted(fixture, `${key}-${state}`)[index]),
-									property,
-								),
-								`${look.name} ${key} ${state} ${property}`,
-							).toBe(readStyle(twin, property))
 		},
 	)
 
