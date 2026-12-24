@@ -4006,6 +4006,7 @@ describe('showcase journeys', () => {
 							expect(document.title).toContain(section.title)
 							expect(readPage()).not.toMatch(LEAKED_VALUES)
 							expect(document.activeElement).toBe(heading)
+							expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
 							expect(
 								document.querySelectorAll('[data-workbench-screen]:not([hidden])'),
 							).toHaveLength(1)
