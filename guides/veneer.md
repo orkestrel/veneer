@@ -6910,7 +6910,7 @@ dark, or contrast-stepped ring in its place, and One Half draws its own blue rin
 
 `EXAMPLE_SECTIONS` declares the six examples, and `createExample` renders each stage's compact intro:
 the Example eyebrow from `md`, the task heading at `fs-3 mb-1`, and a wrapping small row holding the
-lead, the Page session or This device pill, and What runs here. That button opens a full-width
+lead, the Page session or This device badge, and What runs here. That button opens a full-width
 Collapse containing the scope note, each export with its package entry and role, and reference links.
 The `keeps compact shell intros and opens their details at full width` factory case and
 the destination-owned `keeps the intro and window geometry on arrival at '$name'` journeys read structure and window positions.
@@ -8030,7 +8030,7 @@ otherwise a plain Screen lock refused. The page reads the policy from the `allow
 `document.featurePolicy` where the browser provides it, and treats a missing answer as unknown,
 never as a refusal. A failed release reads Screen lock release failed. The detail list isn't a
 live region; the switch names it through `aria-describedby`, and its `user-select-all` class makes
-a selection inside it take the whole list for copying. It prints the error's name and message, the `location.protocol` value, the
+a selection inside it take the whole list for copying. It prints the error's name, the `location.protocol` value, the
 `isSecureContext` value, whether `navigator.wakeLock` is undefined, whether `self` is `top`,
 the policy answer or `unknown`, the visibility when the request started, the
 `navigator.userAgent` value, and the screen-wake-lock permission state after the permission query
