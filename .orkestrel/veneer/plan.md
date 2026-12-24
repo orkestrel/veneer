@@ -106,7 +106,8 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - "You need to read from the scaffold package repo the AGENTS.md as well as the agents, skills, and rules, we follow and use all of those strictly, they are very important especially for naming and wording."
   - "Sounds good, in the meantime, reassess and realign the plans and goals while following our tenets."
   - "Find the most efficient way to go through everything to completion and use the perfection cycle to help you from orkestrel-harden, it doesn't have to be perfect but the process to use is best in general. Also implement orkestrel-tla and orkestrel-matrix to help finding gaps and issues deterministically."
-  - The Orchestrator reads the fourth as the user's word to proceed on `designs/completion.md`, which lifts the hold of 2026-11-25, as the explicit request the `orkestrel-tla` skill requires for the `tla` development dependency, and as the bar "settled, not perfect": every non-blocking finding defers. Confirm that reading with the user in the report that carries this re-baseline, and stop S23 if the user corrects it.
+  - The Orchestrator reads the fourth as the user's word to proceed on `designs/completion.md`, which lifts the hold of 2026-11-25, as the explicit request the `orkestrel-tla` skill requires for the `tla` development dependency, and as the bar "settled, not perfect": every non-blocking finding defers. The user confirmed the reading the same day: "Yes".
+  - "If you find a better and more efficient way and getting through everything then go with that. Make sure that you concentrate on implementation, forget about comments and prose, they'll always move, leave it for last and make sure it is simple and not something we have to go over a bunch of times. Proceed autonomously." Standing from then: the Orchestrator changes tactics inside the goal without asking and records each change here. Every unit before S26's document pass writes no guide sentence, no TSDoc, and no comment beyond what a gate requires to pass; S26 writes them one time, on the settled implementation, and no review round before it rules on wording.
 - **Reassessment of 2026-12-24 (the Orchestrator).** Each row is a premise read against that day's evidence:
   - § Goal named the Harborline pages as consumers. The user's rulings of 2026-11-25 stopped six of them, so S15's `mail`, `board`, `documents`, `dispatch`, `launch`, and `accounts` units are obsolete, and § Goal is realigned.
   - S14's capture and S16's capture read the same reference twice, and every `src/` change between them stales every frame (V3). § Sequence keeps one whole capture, at S26, and S22 runs S14's proofs that need no frame.
@@ -166,7 +167,6 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 
 ## Open decisions
 
-- The user's confirmation that the fourth ruling of 2026-12-24 (§ State) is the word to proceed on `.orkestrel/veneer/designs/completion.md`. S21 and S22 stand under either answer. Start S23 unless the user corrects the reading.
 - The `planner`'s ruling of this re-baseline at S22: the chunk order, the one capture, the claim rows of `designs/completion.md` § Claims that change, the gap closing rule it proposes, and the spend ceiling.
 
 ## Claims and release bar
@@ -344,7 +344,7 @@ Chunks S21 to S26 and S20 are the open sequence. Each maps to a step of scaffold
 | `shell` | The shell's adoptions | 5 |
 | rubric slices | The open rows of S22's matrix, file-disjoint | none |
 
-Each writer audits before editing, repairs with red-then-green proof, and climbs the ladder of § Review cadence only through its `light-390` journey; it runs no capture. Close each gap as the signed gap closing rule states.
+Each writer audits before editing, repairs with red-then-green proof, writes only the prose a gate requires (the document pass of S26 owns the rest), and climbs the ladder of § Review cadence only through its `light-390` journey; it runs no capture. Close each gap as the signed gap closing rule states.
 
 **Evidence.** One returned line per assigned row: compliant with evidence, repaired with its receipt, or escalated with the failing input.
 
@@ -362,6 +362,7 @@ Each writer audits before editing, repairs with red-then-green proof, and climbs
 - One capture on that tree: `capture registry`, then `capture frames` over the reference, the shell, and the kept examples with `light-390` inspected first (V2), then `capture stale` and the preflight. Read each S12 and S13 row's frame criterion on these frames. Record the measured walls.
 - One verdict over `designs/reverdict.md`, scoped to the reference, the shell, and the kept examples, under `orkestrel-polish`; name the stopped pages unjudged.
 - The Evidence `checker` pass of § S17 and one skill trial of § S19.
+- One document pass on the settled tree, before the falsification: the guide rows and sentences, the TSDoc, the comments, and the skill chapter that S23 to S25 owe, written one time under scaffold `.agents/skills/orkestrel-harden/references/document.md`, with `npm run test:guides` and `npm run parity` as its proof. Keep each sentence to what the implementation does; open no second wording round.
 - One deep `orkestrel-falsify` round on the green commit, its fix round, and one closure check. Run no second falsification.
 
 **Evidence.** The stamped manifest, the verdict's reconciliation, the gate receipts, and the closure check.
