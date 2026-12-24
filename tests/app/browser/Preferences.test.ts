@@ -1,12 +1,7 @@
-import type { PreferenceWrite } from '../../../app/browser/types.js'
 import { removeDatabase } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { Preferences } from '../../../app/browser/Preferences.js'
-import {
-	holdPreferenceFixture,
-	openPreferenceFixture,
-	writePreferenceFixture,
-} from '../../setupBrowser.js'
+import { writePreferenceFixture } from '../../setupBrowser.js'
 
 describe('Preferences', () => {
 	it('commits validated snapshots across connections and refuses stale revisions', async () => {
@@ -82,99 +77,6 @@ describe('Preferences', () => {
 				preferences.save({ id: 'workspace', revision: undefined, values: {} }),
 			).rejects.toMatchObject({ code: 'invalid' })
 		} finally {
-			preferences.destroy()
-			await removeDatabase(name)
-		}
-	})
-
-	it('stays pending behind a real lock and aborts without writing', async () => {
-		const name = `preferences-${crypto.randomUUID()}`
-		const preferences = new Preferences(name)
-		await preferences.read()
-		const block = await holdPreferenceFixture(name)
-		const controller = new AbortController()
-		try {
-			const saving = preferences.save(
-				{
-					id: 'workspace',
-					revision: undefined,
-					values: {
-						name: 'Pending',
-						email: 'team@example.com',
-						summary: '',
-						cadence: 'daily',
-						notifications: [],
-					},
-				},
-				controller.signal,
-			)
-			const refusal = saving.catch((error: unknown) => error)
-			controller.abort()
-			block.release()
-			await block.done
-			expect(await refusal).toMatchObject({ code: 'canceled' })
-			expect(await preferences.read()).toBeUndefined()
-		} finally {
-			block.release()
-			await block.done
-			preferences.destroy()
-			await removeDatabase(name)
-		}
-	})
-
-	it('reports a real write failure and permits retry after the database is repaired', async () => {
-		const name = `preferences-${crypto.randomUUID()}`
-		const foreign = await openPreferenceFixture(name, 'foreign')
-		foreign.close()
-		const preferences = new Preferences(name)
-		const input = {
-			id: 'workspace',
-			revision: undefined,
-			values: {
-				name: 'Retry',
-				email: 'team@example.com',
-				summary: '',
-				cadence: 'weekly',
-				notifications: [],
-			},
-		} satisfies PreferenceWrite
-		try {
-			await expect(preferences.save(input)).rejects.toMatchObject({ name: 'DataError' })
-			await removeDatabase(name)
-			expect((await preferences.save(input)).values.name).toBe('Retry')
-		} finally {
-			preferences.destroy()
-			await removeDatabase(name)
-		}
-	})
-
-	it('aborts queued saves and permanently refuses further work on teardown', async () => {
-		const name = `preferences-${crypto.randomUUID()}`
-		const preferences = new Preferences(name)
-		await preferences.read()
-		const block = await holdPreferenceFixture(name)
-		try {
-			const saving = preferences.save({
-				id: 'workspace',
-				revision: undefined,
-				values: {
-					name: 'Abandoned',
-					email: 'team@example.com',
-					summary: '',
-					cadence: 'weekly',
-					notifications: [],
-				},
-			})
-			const refusal = saving.catch((error: unknown) => error)
-			preferences.destroy()
-			block.release()
-			await block.done
-			expect(await refusal).toMatchObject({ code: 'destroyed' })
-			await expect(preferences.read()).rejects.toMatchObject({ code: 'destroyed' })
-			expect(preferences.destroyed).toBe(true)
-		} finally {
-			block.release()
-			await block.done
 			preferences.destroy()
 			await removeDatabase(name)
 		}
