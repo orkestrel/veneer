@@ -1,15 +1,18 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
+import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import partial from '../../../../src/styles/components/_avatar.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
-import { adoptSheet, readStyle, readToken, render } from '@orkestrel/test/browser'
+import { adoptSheet, matchesColor, readStyle, readToken, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
+import { CONTRAST_LOOKS } from '../../../setupBrowser.js'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-const AVATAR = CLASS_NAMES.veneer.components.avatar
+const NAMES = CLASS_NAMES.veneer.components.avatar
+const AVATAR = NAMES.base
 const SIZE = TOKEN_NAMES.veneer.avatar.size
 const SQUARE =
 	"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='80' height='80' fill='gray'/%3E%3C/svg%3E"
@@ -52,7 +55,12 @@ describe('avatar components', () => {
 				adopted.release()
 			}
 		})
-		const selectors = [`.${AVATAR}`]
+		const selectors = [
+			`.${AVATAR}`,
+			`.${NAMES.group}`,
+			`.${NAMES.group} > :not(:first-child)`,
+			`.${NAMES.ring}`,
+		]
 		expect(readings).toEqual([
 			{
 				blocks: [{ keyword: '@layer', name: 'components', layer: undefined }],
@@ -235,4 +243,55 @@ describe('avatar components', () => {
 		// Control: the twin's text pushes it below its own 40 px width.
 		expect(twin.getBoundingClientRect().width).toBeLessThan(40)
 	})
+
+	it.each(CONTRAST_LOOKS)(
+		'overlaps the avatars of a group by half their font size and paints each one over the one before it inside a 2 px ring in the surface color, beside a flex row without the class, in $name',
+		(look) => {
+			expect(NAMES).toStrictEqual({ base: 'avatar', group: 'avatar-group', ring: 'avatar-ring' })
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const people = ['MW', 'K', 'TB', '+3'].map(
+				(text) =>
+					`<span class="${AVATAR} ${NAMES.ring} bg-secondary-subtle text-secondary-emphasis fw-semibold">${text}</span>`,
+			)
+			const fixture = render(
+				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3">${['', 'fs-5']
+					.flatMap((size) => [NAMES.group, 'd-flex'].map((name) => `${name} ${size}`))
+					.map((classes) => `<div class="${classes}">${people.join('')}</div>`)
+					.join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const rows = [...requireValue(fixture.firstElementChild).children]
+			const readings = rows.map((row) => {
+				const boxes = [...row.children].map((avatar) => avatar.getBoundingClientRect())
+				return {
+					widths: boxes.map(({ width }) => width),
+					steps: boxes.slice(1).map((box, index) => box.left - requireValue(boxes[index]).right),
+				}
+			})
+			expect(readings).toEqual([
+				{ widths: [40, 40, 40, 40], steps: [-8, -8, -8] },
+				// Control: a flex row without the class sets the same avatars edge to edge.
+				{ widths: [40, 40, 40, 40], steps: [0, 0, 0] },
+				{ widths: [50, 50, 50, 50], steps: [-10, -10, -10] },
+				{ widths: [50, 50, 50, 50], steps: [0, 0, 0] },
+			])
+			const [group] = rows
+			const avatars = [...requireValue(group).children]
+			for (const avatar of avatars) {
+				const shadow = readStyle(avatar, 'box-shadow')
+				expect(shadow.replace(/^.*\) /u, '')).toBe('0px 0px 0px 2px')
+				expect(
+					matchesColor(shadow.replace(/ 0px.*$/u, ''), readToken(avatar, '--bs-body-bg')),
+				).toBe(true)
+			}
+			for (const next of avatars.slice(1)) {
+				const box = next.getBoundingClientRect()
+				expect(document.elementFromPoint(box.left + 2, box.top + box.height / 2)).toBe(next)
+			}
+		},
+	)
 })

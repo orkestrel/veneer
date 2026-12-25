@@ -4371,7 +4371,22 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 	veneer: /* @__PURE__ */ Object.freeze({
 		components: /* @__PURE__ */ Object.freeze({
 			disabled: 'disabled' as const,
-			avatar: 'avatar' as const,
+			avatar: /* @__PURE__ */ Object.freeze({
+				base: 'avatar' as const,
+				group: 'avatar-group' as const,
+				ring: 'avatar-ring' as const,
+			}),
+			callout: /* @__PURE__ */ Object.freeze({
+				base: 'callout' as const,
+				primary: 'callout-primary' as const,
+				secondary: 'callout-secondary' as const,
+				success: 'callout-success' as const,
+				info: 'callout-info' as const,
+				warning: 'callout-warning' as const,
+				danger: 'callout-danger' as const,
+				light: 'callout-light' as const,
+				dark: 'callout-dark' as const,
+			}),
 			range: /* @__PURE__ */ Object.freeze({
 				vertical: 'range-vertical' as const,
 			}),

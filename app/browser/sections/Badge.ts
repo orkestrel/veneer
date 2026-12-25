@@ -1,6 +1,7 @@
 import type { ComponentInterface } from '@src/browser'
+import { writeState } from '../helpers.js'
 
-/** Runs the count beside a button from its own controls; nothing starts on load. */
+/** Runs the counts on buttons from their own controls; nothing starts on load. */
 export class Badge implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
@@ -11,6 +12,7 @@ export class Badge implements ComponentInterface {
 	constructor(element: HTMLElement) {
 		this.#element = element
 		this.#count()
+		this.#filter()
 	}
 
 	/** Returns the element that holds the badge specimens. */
@@ -49,6 +51,35 @@ export class Badge implements ComponentInterface {
 					},
 					{ signal: this.#lifetime.signal },
 				)
+		}
+	}
+
+	// The button shows an icon alone, so its name and its title carry the count the badge shows.
+	#filter(): void {
+		for (const panel of this.#element.querySelectorAll<HTMLElement>('[data-badge-filters]')) {
+			const figure = panel.closest('figure')
+			const button = figure?.querySelector<HTMLElement>('[data-bs-toggle="collapse"]')
+			const badge = button?.querySelector('.badge')
+			const line = figure?.querySelector<HTMLElement>('[data-tone]')
+			if (!button || !badge || !line) continue
+			panel.addEventListener(
+				'change',
+				() => {
+					const count = panel.querySelectorAll('input:checked').length
+					const phrase = `${count} ${count === 1 ? 'filter' : 'filters'}`
+					const name = count === 0 ? 'Filters' : phrase
+					badge.textContent = String(count)
+					badge.classList.toggle('invisible', count === 0)
+					button.setAttribute('aria-label', name)
+					button.title = name
+					writeState(
+						line,
+						count === 0 ? 'No filter is on.' : `${phrase} ${count === 1 ? 'is' : 'are'} on.`,
+						'secondary',
+					)
+				},
+				{ signal: this.#lifetime.signal },
+			)
 		}
 	}
 }

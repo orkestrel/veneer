@@ -13,6 +13,7 @@ describe('app browser entry', () => {
 			'ARTICLE_SECTIONS',
 			'Access',
 			'Accounts',
+			'Alerts',
 			'Article',
 			'BEHAVIORS',
 			'BERTH_SCHEMA',

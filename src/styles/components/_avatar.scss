@@ -13,4 +13,18 @@
 		border-radius: 50%;
 		object-fit: cover;
 	}
+
+	// Each avatar covers half its font size of the one before it, so the overlap follows its square.
+	.avatar-group {
+		display: flex;
+	}
+
+	.avatar-group > :not(:first-child) {
+		margin-inline-start: -0.5em;
+	}
+
+	// The ring stands outside the box, so the avatar keeps its size.
+	.avatar-ring {
+		box-shadow: 0 0 0 0.125rem var(--bs-body-bg);
+	}
 }

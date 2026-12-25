@@ -152,7 +152,7 @@ describe('styles entry', () => {
 			for (const name of Object.values(TOKEN_NAMES.veneer.avatar))
 				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
 					{
-						selector: `.${CLASS_NAMES.veneer.components.avatar}`,
+						selector: `.${CLASS_NAMES.veneer.components.avatar.base}`,
 						context: '',
 						layer: 'components',
 					},

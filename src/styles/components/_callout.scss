@@ -1,0 +1,18 @@
+@use '../../bootstrap/maps';
+
+// A note inside running text: one start edge on the tertiary surface, so the note reads as part of the
+// text and never as an alert. The edge takes the emphasis color of its role, as a status mark does,
+// because the solid colors of the light and the warning role do not stand out from the surface.
+@layer components {
+	.callout {
+		padding: 0.75rem 1rem;
+		background-color: var(--bs-tertiary-bg);
+		border-inline-start: 0.25rem solid var(--bs-border-color);
+	}
+
+	@each $key, $value in maps.$theme-colors {
+		.callout-#{$key} {
+			border-inline-start-color: var(--bs-#{$key}-text-emphasis);
+		}
+	}
+}

@@ -429,9 +429,20 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(145)
+		expect(leaves).toHaveLength(156)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
-			[['avatar'], 'avatar'],
+			[['avatar', 'base'], 'avatar'],
+			[['avatar', 'group'], 'avatar-group'],
+			[['avatar', 'ring'], 'avatar-ring'],
+			[['callout', 'base'], 'callout'],
+			[['callout', 'primary'], 'callout-primary'],
+			[['callout', 'secondary'], 'callout-secondary'],
+			[['callout', 'success'], 'callout-success'],
+			[['callout', 'info'], 'callout-info'],
+			[['callout', 'warning'], 'callout-warning'],
+			[['callout', 'danger'], 'callout-danger'],
+			[['callout', 'light'], 'callout-light'],
+			[['callout', 'dark'], 'callout-dark'],
 			[['range', 'vertical'], 'range-vertical'],
 			[['card', 'subgrid'], 'card-subgrid'],
 			[['row', 'cols', 'fit'], 'row-cols-fit'],

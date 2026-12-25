@@ -1,4 +1,5 @@
 import type { SpecimenTone, WakeReading } from './types.js'
+import { Alerts } from './sections/Alerts.js'
 import { Badge } from './sections/Badge.js'
 import { ButtonStates } from './sections/ButtonStates.js'
 import { Buttons } from './sections/Buttons.js'
@@ -843,6 +844,10 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-button-states]')) {
 			const states = new ButtonStates(host)
 			lifetime.signal.addEventListener('abort', () => states.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-alerts]')) {
+			const alerts = new Alerts(host)
+			lifetime.signal.addEventListener('abort', () => alerts.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-badge]')) {
 			const counts = new Badge(host)
