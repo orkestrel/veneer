@@ -646,12 +646,14 @@ function listStems(directory: string, pattern: RegExp): readonly string[] {
  * ```
  */
 export function readPlatformUse(key: string, sheets: string, scripts: string): boolean {
-	const [domain, kind, name, value] = key.split('.')
+	const [domain, kind, name, value, detail] = key.split('.')
+	// A deeper key names one behavior of a value or a selector, which no token shows.
+	if (detail !== undefined || (kind === 'selectors' && value !== undefined)) return false
 	if (domain === 'css' && kind === 'properties')
 		return new RegExp(
 			value === undefined
 				? String.raw`(?:^|[\s;{(])${quotePattern(name)}\s*:`
-				: String.raw`(?:^|[\s;{(])${quotePattern(name)}\s*:[^;]*\b${quotePattern(value.replaceAll('_', '-'))}\b`,
+				: String.raw`(?:^|[\s;{(])${quotePattern(name)}\s*:[^;{}]*(?<![\w-])${quotePattern(value.replaceAll('_', '-'))}(?![\w-])`,
 			'mu',
 		).test(sheets)
 	if (domain === 'css' && kind === 'at-rules')
