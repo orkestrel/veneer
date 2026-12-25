@@ -2569,14 +2569,14 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'tables',
 				title: 'Tables',
 				group: 'content',
-				lead: 'Table variants, borders, hover and striped rows, captions, and responsive tables.',
+				lead: 'Table variants, borders, captions, totals, groups, comparisons, rich cells, and a header row and a first column that stay.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
 				id: 'data-tables',
 				title: 'Data tables',
 				group: 'content',
-				lead: 'Tables that sort, filter, select, and page their rows while a status line reports the state.',
+				lead: 'Tables that sort, filter, select, page, fold, nest, load, and save their rows while a status line reports the state.',
 				kind: 'native',
 			}),
 			Object.freeze({

@@ -115,6 +115,7 @@ describe('app browser entry', () => {
 			'THEME_STORAGE',
 			'TITLE',
 			'TREE_FOLDERS',
+			'Tables',
 			'ToastQueue',
 			'Toasts',
 			'Tooltips',

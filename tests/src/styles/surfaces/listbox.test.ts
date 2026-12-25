@@ -476,7 +476,7 @@ describe('listbox surfaces', () => {
 		])
 	})
 
-	it('gives the button of an open page a 44 px touch target over its label, and leaves the field half of the row and its own target', async () => {
+	it('gives the button of an open page a 44 px touch target over its label, keeps the label on one line, and leaves the field a third of the row and its own target', async () => {
 		const width = innerWidth
 		const height = innerHeight
 		teardown.add(() => page.viewport(width, height))
@@ -486,17 +486,29 @@ describe('listbox surfaces', () => {
 			teardown.add(() => adopted.release())
 		}
 		const headers = [
+			'Status',
 			'Choose a status',
 			'A parcel with a reference too long for one line of this header',
 		].map(
 			(label) =>
-				`<div class="modal-header gap-2"><span class="chip"><span>${label}</span><button type="button" class="btn-close chip-remove" aria-label="Go back"></button></span><input class="form-control" aria-label="Status"></div>`,
+				`<div class="modal-header gap-2"><svg class="flex-shrink-0" width="16" height="16" aria-hidden="true"></svg><span class="chip"><span>${label}</span><button type="button" class="btn-close chip-remove" aria-label="Go back"></button></span><input class="form-control form-control-lg border-0 px-2" placeholder="Find a command" aria-label="Status"><button type="button" class="btn-close flex-shrink-0 p-3" aria-label="Close"></button></div>`,
 		)
 		const fixture = render(`<div data-vn-palette>${headers.join('')}</div>`)
 		teardown.add(() => fixture.remove())
 		for (const header of fixture.querySelectorAll('.modal-header')) {
 			const button = requireValue(header.querySelector('.chip-remove'))
 			const input = requireValue(header.querySelector('input'))
+			const chip = requireValue(header.querySelector('.chip'))
+			const label = requireValue(chip.firstElementChild)
+			const row = requireValue(header).getBoundingClientRect()
+			// One line of the chip's 14 px text, and a short label whole.
+			expect(label.getBoundingClientRect().height).toBeLessThan(28)
+			if ((label.textContent ?? '').length < 16)
+				expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth)
+			expect(chip.getBoundingClientRect().width).toBeLessThanOrEqual(row.width * 0.4)
+			expect(
+				requireValue(header.lastElementChild).getBoundingClientRect().right,
+			).toBeLessThanOrEqual(row.right)
 			const box = button.getBoundingClientRect()
 			const end = box.right + 4
 			const middle = box.top + box.height / 2

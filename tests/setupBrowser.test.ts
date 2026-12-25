@@ -213,6 +213,7 @@ import {
 	readMiddle,
 	readModeBackgrounds,
 	readMoveEdges,
+	readOffsetBoxes,
 	readOwnedInks,
 	readOwnedState,
 	readPaintStates,
@@ -221,6 +222,7 @@ import {
 	readResizerRollback,
 	readSelectorText,
 	readShadowDarkening,
+	readShownRows,
 	readSideRoom,
 	readTabRings,
 	readTableCells,
@@ -6048,6 +6050,20 @@ describe('browser setup', () => {
 			expect(readSideRoom(inner, region)).toEqual([10, 40])
 			expect(readMiddle(inner)).toBeCloseTo(inner.getBoundingClientRect().top + 15, 5)
 			expect(readCardReach(requireValue(fixture.querySelector('#card')))).toBeCloseTo(40, 0)
+		})
+
+		it('reads the boxes of elements from one origin, and the first cells of the rows the layout shows', () => {
+			const fixture = render(
+				'<div id="origin" style="width:200px;margin:0"><div style="height:17px"></div><div id="inner" style="width:150px;height:30px;margin:0 0 0 10px"></div></div><table><thead><tr><th>Load</th></tr></thead><tbody><tr><td> LF-1 </td><td>A</td></tr><tr style="display:none"><td>LF-2</td></tr></tbody><tbody><tr><th>LF-3</th></tr></tbody></table>',
+			)
+			proofs.add(() => fixture.remove())
+			const origin = requireValue(fixture.querySelector('#origin'))
+			const inner = requireValue(fixture.querySelector('#inner'))
+			expect(readOffsetBoxes([origin, inner], origin)).toEqual([
+				'0.0 0.0 200.0 47.0',
+				'10.0 17.0 150.0 30.0',
+			])
+			expect(readShownRows(requireValue(fixture.querySelector('table')))).toEqual(['LF-1', 'LF-3'])
 		})
 
 		it('reads the element painted inside the corner of a bordered frame', () => {

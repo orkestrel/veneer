@@ -18,6 +18,7 @@ import { Questionnaire } from './sections/Questionnaire.js'
 import { Options } from './sections/Options.js'
 import { Search } from './sections/Search.js'
 import { Spinners } from './sections/Spinners.js'
+import { Tables } from './sections/Tables.js'
 import { ToastQueue } from './sections/ToastQueue.js'
 import { Toasts } from './sections/Toasts.js'
 import { Tooltips } from './sections/Tooltips.js'
@@ -861,6 +862,10 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-choices]')) {
 			const choices = new Choices(host)
 			lifetime.signal.addEventListener('abort', () => choices.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-tables]')) {
+			const tables = new Tables(host)
+			lifetime.signal.addEventListener('abort', () => tables.destroy(), { once: true })
 		}
 		lifetime.signal.addEventListener('abort', () => createVeneer(root).destroy(), {
 			once: true,

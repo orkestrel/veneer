@@ -4067,6 +4067,47 @@ export function readTopOffset(element: Element, region: Element): number {
 }
 
 /**
+ * Reads where each element stands inside an origin, and its size, so two readings compare in one step.
+ *
+ * @param elements - The elements to measure.
+ * @param origin - The element whose top left corner is the origin.
+ * @returns The left offset, the top offset, the width, and the height of each element, in tenths of a pixel.
+ *
+ * @example
+ * ```ts
+ * readOffsetBoxes(row.cells, table) // ['0.0 40.5 81.0 40.5', ...]
+ * ```
+ */
+export function readOffsetBoxes(elements: Iterable<Element>, origin: Element): readonly string[] {
+	const { left, top } = origin.getBoundingClientRect()
+	return [...elements]
+		.map((element) => element.getBoundingClientRect())
+		.map((box) =>
+			[box.left - left, box.top - top, box.width, box.height]
+				.map((length) => length.toFixed(1))
+				.join(' '),
+		)
+}
+
+/**
+ * Reads the first cell of every body row that the layout shows.
+ *
+ * @param table - The table whose bodies to read.
+ * @returns The trimmed text of each first cell, in row order; a row out of the layout adds none.
+ *
+ * @example
+ * ```ts
+ * readShownRows(table) // ['Baltic', 'LF-2101']
+ * ```
+ */
+export function readShownRows(table: HTMLTableElement): readonly string[] {
+	return [...table.tBodies]
+		.flatMap((body) => [...body.rows])
+		.filter((row) => row.getClientRects().length > 0)
+		.map((row) => row.cells[0]?.textContent.trim() ?? '')
+}
+
+/**
  * Reads the room an element leaves to its region's left and right edges.
  *
  * @param element - The element inside the region.

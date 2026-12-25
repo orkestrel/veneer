@@ -99,10 +99,22 @@ $short: 36rem;
 
 		block-size: var(--vn-palette-height);
 
-		// The label of an open page leaves the field at least half of its row.
+		// The label of an open page keeps one line, and leaves the field more than a third of a phone row.
 		.chip {
-			flex: 0 1 auto;
-			max-inline-size: 50%;
+			flex: 0 0 auto;
+			max-inline-size: 40%;
+			white-space: nowrap;
+
+			> :first-child {
+				min-inline-size: 0;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+		}
+
+		// An input keeps a width floor of its own, which would push the row past the dialog.
+		.chip + input {
+			min-inline-size: 0;
 		}
 
 		// The button that goes back takes a whole touch target, which reaches over the label.

@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-tables>
 	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0 min-w-0" aria-labelledby="data-tables-columns-title">
 			<div class="card-body">
@@ -179,7 +179,15 @@
 						</caption>
 						<thead>
 							<tr>
-								<th scope="col"><span class="visually-hidden">Selection</span></th>
+								<th scope="col">
+									<input
+										class="form-check-input"
+										type="checkbox"
+										autocomplete="off"
+										data-table-page
+										aria-label="Select this page"
+									/>
+								</th>
 								<th
 									scope="col"
 									data-table-column="reference"
@@ -298,7 +306,8 @@
 				>
 				<span class="d-block text-body-secondary"
 					>Selected rows take the active row paint and keep their selection across filters and
-					pages. The pager controls disable at their bounds.</span
+					pages. The box in the header selects every row of the page, and it shows a dash while some
+					of them are selected. The pager controls disable at their bounds.</span
 				>
 			</figcaption>
 		</figure>
@@ -395,6 +404,1039 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure
+			id="data-tables-groups"
+			class="card flex-fill mb-0"
+			aria-labelledby="data-tables-groups-title"
+		>
+			<div class="card-body vstack gap-2">
+				<p
+					id="data-tables-groups-label"
+					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+				>
+					Loads by lane
+				</p>
+				<table class="table table-sm align-middle mb-0" aria-labelledby="data-tables-groups-label">
+					<thead>
+						<tr>
+							<th scope="col" class="w-25">Load</th>
+							<th scope="col" class="w-25">Carrier</th>
+							<th scope="col" class="w-25 text-end">Pallets</th>
+							<th scope="col" class="w-25 text-end">Euros</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="rowgroup" colspan="2">
+								<button
+									type="button"
+									class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none d-inline-flex align-items-center gap-2"
+									aria-expanded="true"
+									aria-controls="data-tables-groups-2101 data-tables-groups-2102"
+									data-tables-fold
+								>
+									<span class="tab-content level" aria-hidden="true"
+										><span class="tab-pane"
+											><svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="1em"
+												height="1em"
+												focusable="false"
+												fill="currentColor"
+												class="bi bi-chevron-right"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+												/></svg></span
+										><span class="tab-pane active"
+											><svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="1em"
+												height="1em"
+												focusable="false"
+												fill="currentColor"
+												class="bi bi-chevron-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708"
+												/></svg></span></span
+									>Baltic
+								</button>
+							</th>
+							<td class="font-monospace fw-semibold text-end">22</td>
+							<td class="font-monospace fw-semibold text-end">1,980.00</td>
+						</tr>
+						<tr id="data-tables-groups-2101">
+							<th scope="row" class="font-monospace fw-normal">LF-2101</th>
+							<td>Tern Haulage</td>
+							<td class="font-monospace text-end">14</td>
+							<td class="font-monospace text-end">1,260.00</td>
+						</tr>
+						<tr id="data-tables-groups-2102">
+							<th scope="row" class="font-monospace fw-normal">LF-2102</th>
+							<td>Skagen Cargo</td>
+							<td class="font-monospace text-end">8</td>
+							<td class="font-monospace text-end">720.00</td>
+						</tr>
+					</tbody>
+					<tbody>
+						<tr>
+							<th scope="rowgroup" colspan="2">
+								<button
+									type="button"
+									class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none d-inline-flex align-items-center gap-2"
+									aria-expanded="true"
+									aria-controls="data-tables-groups-2107 data-tables-groups-2108"
+									data-tables-fold
+								>
+									<span class="tab-content level" aria-hidden="true"
+										><span class="tab-pane"
+											><svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="1em"
+												height="1em"
+												focusable="false"
+												fill="currentColor"
+												class="bi bi-chevron-right"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+												/></svg></span
+										><span class="tab-pane active"
+											><svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="1em"
+												height="1em"
+												focusable="false"
+												fill="currentColor"
+												class="bi bi-chevron-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708"
+												/></svg></span></span
+									>Iberia
+								</button>
+							</th>
+							<td class="font-monospace fw-semibold text-end">23</td>
+							<td class="font-monospace fw-semibold text-end">2,990.00</td>
+						</tr>
+						<tr id="data-tables-groups-2107">
+							<th scope="row" class="font-monospace fw-normal">LF-2107</th>
+							<td>Northline Freight</td>
+							<td class="font-monospace text-end">18</td>
+							<td class="font-monospace text-end">2,340.00</td>
+						</tr>
+						<tr id="data-tables-groups-2108">
+							<th scope="row" class="font-monospace fw-normal">LF-2108</th>
+							<td>Coastline Cargo</td>
+							<td class="font-monospace text-end">5</td>
+							<td class="font-monospace text-end">650.00</td>
+						</tr>
+					</tbody>
+					<tfoot class="table-group-divider">
+						<tr>
+							<th scope="row" colspan="2">Total</th>
+							<td class="font-monospace fw-semibold text-end">45</td>
+							<td class="font-monospace fw-semibold text-end">4,970.00</td>
+						</tr>
+					</tfoot>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="data-tables-groups-title" class="d-block fw-semibold">Groups that fold</span>
+				<code class="text-body-secondary">aria-expanded aria-controls btn-link</code>
+				<span class="d-block text-body-secondary"
+					>Each lane heading is a button that folds the loads under it. The heading row carries the
+					subtotal, so a folded lane keeps its sums.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="data-tables-tree"
+			class="card flex-fill mb-0"
+			aria-labelledby="data-tables-tree-title"
+		>
+			<div class="card-body vstack gap-2">
+				<p
+					id="data-tables-tree-label"
+					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+				>
+					Parcels by load
+				</p>
+				<table class="table table-sm align-middle mb-0" aria-labelledby="data-tables-tree-label">
+					<thead>
+						<tr>
+							<th scope="col" class="w-50">Lane or load</th>
+							<th scope="col" class="w-25">Port</th>
+							<th scope="col" class="w-25 text-end">Kilos</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">
+								<button
+									type="button"
+									class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none d-inline-flex align-items-center gap-2"
+									aria-expanded="true"
+									aria-controls="data-tables-tree-3301 data-tables-tree-3302"
+									data-tables-fold
+								>
+									<span class="tab-content level" aria-hidden="true"
+										><span class="tab-pane"
+											><svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="1em"
+												height="1em"
+												focusable="false"
+												fill="currentColor"
+												class="bi bi-chevron-right"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+												/></svg></span
+										><span class="tab-pane active"
+											><svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="1em"
+												height="1em"
+												focusable="false"
+												fill="currentColor"
+												class="bi bi-chevron-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708"
+												/></svg></span></span
+									>Baltic
+								</button>
+							</th>
+							<td>Gdansk</td>
+							<td class="font-monospace text-end">9,400</td>
+						</tr>
+						<tr id="data-tables-tree-3301">
+							<th scope="row" class="ps-4">
+								<button
+									type="button"
+									class="btn btn-link p-0 font-monospace link-body-emphasis text-decoration-none d-inline-flex align-items-center gap-2"
+									aria-expanded="false"
+									aria-controls="data-tables-tree-3301-1 data-tables-tree-3301-2"
+									data-tables-fold
+								>
+									<span class="tab-content level" aria-hidden="true"
+										><span class="tab-pane active"
+											><svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="1em"
+												height="1em"
+												focusable="false"
+												fill="currentColor"
+												class="bi bi-chevron-right"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+												/></svg></span
+										><span class="tab-pane"
+											><svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="1em"
+												height="1em"
+												focusable="false"
+												fill="currentColor"
+												class="bi bi-chevron-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708"
+												/></svg></span></span
+									>LF-3301
+								</button>
+							</th>
+							<td>Riga</td>
+							<td class="font-monospace text-end">5,200</td>
+						</tr>
+						<tr id="data-tables-tree-3301-1" class="d-none">
+							<th scope="row" class="ps-5 font-monospace fw-normal">P-118</th>
+							<td>Riga</td>
+							<td class="font-monospace text-end">3,100</td>
+						</tr>
+						<tr id="data-tables-tree-3301-2" class="d-none">
+							<th scope="row" class="ps-5 font-monospace fw-normal">P-119</th>
+							<td>Tallinn</td>
+							<td class="font-monospace text-end">2,100</td>
+						</tr>
+						<tr id="data-tables-tree-3302">
+							<th scope="row" class="ps-4">
+								<button
+									type="button"
+									class="btn btn-link p-0 font-monospace link-body-emphasis text-decoration-none d-inline-flex align-items-center gap-2"
+									aria-expanded="false"
+									aria-controls="data-tables-tree-3302-1"
+									data-tables-fold
+								>
+									<span class="tab-content level" aria-hidden="true"
+										><span class="tab-pane active"
+											><svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="1em"
+												height="1em"
+												focusable="false"
+												fill="currentColor"
+												class="bi bi-chevron-right"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+												/></svg></span
+										><span class="tab-pane"
+											><svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="1em"
+												height="1em"
+												focusable="false"
+												fill="currentColor"
+												class="bi bi-chevron-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708"
+												/></svg></span></span
+									>LF-3302
+								</button>
+							</th>
+							<td>Klaipeda</td>
+							<td class="font-monospace text-end">4,200</td>
+						</tr>
+						<tr id="data-tables-tree-3302-1" class="d-none">
+							<th scope="row" class="ps-5 font-monospace fw-normal">P-124</th>
+							<td>Klaipeda</td>
+							<td class="font-monospace text-end">4,200</td>
+						</tr>
+						<tr>
+							<th scope="row">
+								<button
+									type="button"
+									class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none d-inline-flex align-items-center gap-2"
+									aria-expanded="false"
+									aria-controls="data-tables-tree-3307"
+									data-tables-fold
+								>
+									<span class="tab-content level" aria-hidden="true"
+										><span class="tab-pane active"
+											><svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="1em"
+												height="1em"
+												focusable="false"
+												fill="currentColor"
+												class="bi bi-chevron-right"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+												/></svg></span
+										><span class="tab-pane"
+											><svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="1em"
+												height="1em"
+												focusable="false"
+												fill="currentColor"
+												class="bi bi-chevron-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708"
+												/></svg></span></span
+									>Iberia
+								</button>
+							</th>
+							<td>Bilbao</td>
+							<td class="font-monospace text-end">6,300</td>
+						</tr>
+						<tr id="data-tables-tree-3307" class="d-none">
+							<th scope="row" class="ps-5 font-monospace fw-normal">LF-3307</th>
+							<td>Lisbon</td>
+							<td class="font-monospace text-end">6,300</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="data-tables-tree-title" class="d-block fw-semibold">Rows inside rows</span>
+				<code class="text-body-secondary">aria-expanded aria-controls ps-4 ps-5 d-none</code>
+				<span class="d-block text-body-secondary"
+					>A lane opens to its loads and a load to its parcels, and every row fills the same
+					columns. A load keeps its own fold while its lane is closed.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="data-tables-view"
+			class="card flex-fill mb-0 min-w-0"
+			aria-labelledby="data-tables-view-title"
+		>
+			<div class="card-body vstack gap-3" data-tables-view>
+				<div class="d-flex flex-wrap align-items-end gap-2">
+					<div>
+						<label class="form-label" for="data-tables-view-saved">View</label>
+						<select id="data-tables-view-saved" class="form-select" autocomplete="off">
+							<option value="carrier lane amount" selected>Standard</option>
+							<option value="unsaved" disabled>Unsaved</option>
+						</select>
+					</div>
+					<div class="dropdown">
+						<button
+							type="button"
+							class="btn btn-body dropdown-toggle"
+							data-bs-toggle="dropdown"
+							data-bs-auto-close="outside"
+							aria-expanded="false"
+						>
+							Columns
+						</button>
+						<div class="dropdown-menu px-3" role="group" aria-label="Shown columns">
+							<div class="form-check">
+								<input
+									id="data-tables-view-carrier"
+									class="form-check-input"
+									type="checkbox"
+									value="carrier"
+									autocomplete="off"
+									checked
+								/>
+								<label class="form-check-label" for="data-tables-view-carrier">Carrier</label>
+							</div>
+							<div class="form-check">
+								<input
+									id="data-tables-view-lane"
+									class="form-check-input"
+									type="checkbox"
+									value="lane"
+									autocomplete="off"
+									checked
+								/>
+								<label class="form-check-label" for="data-tables-view-lane">Lane</label>
+							</div>
+							<div class="form-check mb-0">
+								<input
+									id="data-tables-view-amount"
+									class="form-check-input"
+									type="checkbox"
+									value="amount"
+									autocomplete="off"
+									checked
+								/>
+								<label class="form-check-label" for="data-tables-view-amount">Euros</label>
+							</div>
+						</div>
+					</div>
+					<button type="button" class="btn btn-body" aria-pressed="false" data-tables-compact>
+						Compact
+					</button>
+					<button
+						type="button"
+						class="btn btn-body d-inline-flex align-items-center gap-2"
+						data-tables-export
+					>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-copy"
+							viewBox="0 0 16 16"
+						>
+							<path
+								fill-rule="evenodd"
+								d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"
+							/></svg
+						>Export
+					</button>
+					<form class="d-flex align-items-end gap-2 ms-lg-auto">
+						<div>
+							<label class="form-label" for="data-tables-view-name">View name</label>
+							<input
+								id="data-tables-view-name"
+								class="form-control"
+								type="text"
+								maxlength="24"
+								autocomplete="off"
+								data-1p-ignore
+								data-lpignore="true"
+								data-bwignore
+								data-form-type="other"
+								aria-describedby="data-tables-view-status"
+							/>
+						</div>
+						<button type="submit" class="btn btn-body">Save</button>
+					</form>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						id="data-tables-view-status"
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Table view"
+						>The view Standard is open.</span
+					>
+				</div>
+				<p class="d-sm-none d-flex align-items-center gap-2 small text-body-secondary mt-3 mb-2">
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+						class="bi bi-arrow-left-right"
+						viewBox="0 0 16 16"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+						/></svg
+					>Scroll sideways
+				</p>
+				<div
+					class="table-responsive"
+					role="region"
+					aria-label="Quote table scroll area"
+					tabindex="0"
+				>
+					<table class="table table-hover text-nowrap mb-0" data-table-key="load">
+						<caption class="visually-hidden">
+							Quotes
+						</caption>
+						<thead>
+							<tr>
+								<th
+									scope="col"
+									data-table-column="load"
+									data-table-cell="text"
+									data-table-label="Load"
+								>
+									<button
+										type="button"
+										class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-start"
+										data-table-sort="load"
+									>
+										Load
+									</button>
+								</th>
+								<th
+									scope="col"
+									data-table-column="carrier"
+									data-table-cell="text"
+									data-table-label="Carrier"
+								>
+									<button
+										type="button"
+										class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-start"
+										data-table-sort="carrier"
+									>
+										Carrier
+									</button>
+								</th>
+								<th
+									scope="col"
+									data-table-column="lane"
+									data-table-cell="text"
+									data-table-label="Lane"
+								>
+									<button
+										type="button"
+										class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-start"
+										data-table-sort="lane"
+									>
+										Lane
+									</button>
+								</th>
+								<th
+									scope="col"
+									class="text-end"
+									data-table-column="amount"
+									data-table-cell="number"
+									data-table-label="Euros"
+								>
+									<button
+										type="button"
+										class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-end"
+										data-table-sort="amount"
+									>
+										Euros
+									</button>
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr data-table-key="LF-4410">
+								<td class="font-monospace" data-table-column="load">LF-4410</td>
+								<td data-table-column="carrier">Tern Haulage</td>
+								<td data-table-column="lane">Gdansk, Riga</td>
+								<td class="font-monospace text-end" data-table-column="amount">940.00</td>
+							</tr>
+							<tr data-table-key="LF-4411">
+								<td class="font-monospace" data-table-column="load">LF-4411</td>
+								<td data-table-column="carrier">Skagen Cargo</td>
+								<td data-table-column="lane">Aarhus, Oslo</td>
+								<td class="font-monospace text-end" data-table-column="amount">615.50</td>
+							</tr>
+							<tr data-table-key="LF-4412">
+								<td class="font-monospace" data-table-column="load">LF-4412</td>
+								<td data-table-column="carrier">Fenwick Transport</td>
+								<td data-table-column="lane">Bilbao, Lisbon</td>
+								<td class="font-monospace text-end" data-table-column="amount">780.00</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<pre class="d-none" data-tables-sheet></pre>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="data-tables-view-title" class="d-block fw-semibold">Table toolbar</span>
+				<span class="d-block text-body-secondary"
+					>Columns hides a column, Compact tightens the rows, and Export copies the shown rows and
+					columns as CSV. Save keeps the shown columns and the density under a name until the page
+					closes.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="data-tables-load"
+			class="card flex-fill mb-0"
+			aria-labelledby="data-tables-load-title"
+		>
+			<div class="card-body vstack gap-2" data-tables-load>
+				<div class="d-flex align-items-center justify-content-between gap-3">
+					<p
+						id="data-tables-load-label"
+						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+					>
+						Rates per pallet
+					</p>
+					<button
+						type="button"
+						class="btn btn-body btn-sm d-inline-flex align-items-center gap-2"
+						data-tables-reload
+					>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							viewBox="0 0 16 16"
+						>
+							<path
+								fill-rule="evenodd"
+								d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z"
+							/>
+							<path
+								d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"
+							/></svg
+						>Reload
+					</button>
+				</div>
+				<div class="tab-content level">
+					<div class="tab-pane active">
+						<table class="table mb-0" aria-labelledby="data-tables-load-label" aria-busy="false">
+							<thead>
+								<tr>
+									<th scope="col" class="w-50">Lane</th>
+									<th scope="col" class="w-25">Days</th>
+									<th scope="col" class="w-25 text-end">Euros</th>
+								</tr>
+							</thead>
+							<tbody data-tables-rows="loaded">
+								<tr>
+									<th scope="row" class="fw-normal">Baltic</th>
+									<td class="font-monospace">3</td>
+									<td class="font-monospace text-end">90.00</td>
+								</tr>
+								<tr>
+									<th scope="row" class="fw-normal">Iberia</th>
+									<td class="font-monospace">5</td>
+									<td class="font-monospace text-end">130.00</td>
+								</tr>
+								<tr>
+									<th scope="row" class="fw-normal">North Sea</th>
+									<td class="font-monospace">2</td>
+									<td class="font-monospace text-end">75.50</td>
+								</tr>
+							</tbody>
+							<tbody class="placeholder-glow d-none" aria-hidden="true" data-tables-rows="waiting">
+								<tr>
+									<td><span class="placeholder col-6"></span></td>
+									<td><span class="placeholder col-3"></span></td>
+									<td class="text-end"><span class="placeholder col-9"></span></td>
+								</tr>
+								<tr>
+									<td><span class="placeholder col-5"></span></td>
+									<td><span class="placeholder col-3"></span></td>
+									<td class="text-end"><span class="placeholder col-10"></span></td>
+								</tr>
+								<tr>
+									<td><span class="placeholder col-8"></span></td>
+									<td><span class="placeholder col-3"></span></td>
+									<td class="text-end"><span class="placeholder col-9"></span></td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="tab-pane">
+						<div
+							class="vstack h-100 align-items-center justify-content-center gap-3 text-center rounded bg-danger-subtle text-danger-emphasis p-3"
+						>
+							<p class="mb-0">
+								<span class="status-dot status-dot-danger me-1" aria-hidden="true"></span>The rate
+								source gave no answer.
+							</p>
+							<button type="button" class="btn btn-body" data-tables-retry>Retry</button>
+						</div>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Rate loading"
+						>The rates are from 2025-12-01.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="data-tables-load-title" class="d-block fw-semibold">Loading and failure</span>
+				<code class="text-body-secondary">placeholder placeholder-glow level aria-busy</code>
+				<span class="d-block text-body-secondary"
+					>Placeholder rows stand in while the rates load. This sample source fails each Reload and
+					answers Retry, and the table keeps its height throughout.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="data-tables-price"
+			class="card flex-fill mb-0 min-w-0"
+			aria-labelledby="data-tables-price-title"
+		>
+			<div class="card-body vstack gap-2">
+				<div class="d-flex flex-wrap align-items-center justify-content-between column-gap-3">
+					<p
+						id="data-tables-price-label"
+						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+					>
+						Loads to price
+					</p>
+					<p class="d-sm-none d-flex align-items-center gap-2 small text-body-secondary mb-0">
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-arrow-left-right"
+							viewBox="0 0 16 16"
+						>
+							<path
+								fill-rule="evenodd"
+								d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+							/></svg
+						>Scroll sideways
+					</p>
+				</div>
+				<div
+					class="table-responsive"
+					role="region"
+					aria-label="Price table scroll area"
+					tabindex="0"
+				>
+					<table
+						class="table table-sm align-middle text-nowrap mb-0"
+						aria-labelledby="data-tables-price-label"
+						data-tables-price
+					>
+						<thead>
+							<tr>
+								<th scope="col">Load</th>
+								<th scope="col">Condition</th>
+								<th scope="col">Pallets</th>
+								<th scope="col">Kilos</th>
+								<th scope="col" class="text-end">Euros</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr aria-busy="false" data-tables-name="LF-701">
+								<th scope="row" class="font-monospace fw-normal">LF-701</th>
+								<td>
+									<div class="tab-content level align-items-center">
+										<span class="tab-pane active"
+											><span class="status-dot status-dot-success me-1" aria-hidden="true"></span
+											>Saved</span
+										>
+										<span class="tab-pane"
+											><span
+												class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle"
+												data-tables-errors
+												>1 error</span
+											></span
+										>
+										<span class="tab-pane"
+											><span
+												class="spinner-border spinner-border-sm align-middle me-1"
+												aria-hidden="true"
+											></span
+											>Pricing</span
+										>
+										<span class="tab-pane"
+											><button
+												type="button"
+												class="btn btn-body btn-sm"
+												aria-label="Retry LF-701"
+												data-tables-again
+											>
+												Retry
+											</button></span
+										>
+									</div>
+								</td>
+								<td>
+									<input
+										class="form-control form-control-sm w-auto pe-2 font-monospace"
+										type="text"
+										inputmode="numeric"
+										size="6"
+										maxlength="3"
+										pattern="[1-9][0-9]*"
+										required
+										autocomplete="off"
+										value="14"
+										aria-invalid="false"
+										aria-label="Pallets of LF-701"
+										data-tables-rate="45"
+									/>
+								</td>
+								<td>
+									<input
+										class="form-control form-control-sm w-auto pe-2 font-monospace"
+										type="text"
+										inputmode="numeric"
+										size="6"
+										maxlength="5"
+										pattern="[1-9][0-9]*"
+										required
+										autocomplete="off"
+										value="8200"
+										aria-invalid="false"
+										aria-label="Kilos of LF-701"
+										data-tables-rate="0.05"
+									/>
+								</td>
+								<td class="font-monospace text-end" data-tables-cost>1,040.00</td>
+							</tr>
+							<tr aria-busy="false" data-tables-name="LF-702">
+								<th scope="row" class="font-monospace fw-normal">LF-702</th>
+								<td>
+									<div class="tab-content level align-items-center">
+										<span class="tab-pane"
+											><span class="status-dot status-dot-success me-1" aria-hidden="true"></span
+											>Saved</span
+										>
+										<span class="tab-pane active"
+											><span
+												class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle"
+												data-tables-errors
+												>1 error</span
+											></span
+										>
+										<span class="tab-pane"
+											><span
+												class="spinner-border spinner-border-sm align-middle me-1"
+												aria-hidden="true"
+											></span
+											>Pricing</span
+										>
+										<span class="tab-pane"
+											><button
+												type="button"
+												class="btn btn-body btn-sm"
+												aria-label="Retry LF-702"
+												data-tables-again
+											>
+												Retry
+											</button></span
+										>
+									</div>
+								</td>
+								<td>
+									<input
+										class="form-control form-control-sm w-auto pe-2 font-monospace is-invalid"
+										type="text"
+										inputmode="numeric"
+										size="6"
+										maxlength="3"
+										pattern="[1-9][0-9]*"
+										required
+										autocomplete="off"
+										aria-invalid="true"
+										aria-label="Pallets of LF-702"
+										data-tables-rate="45"
+									/>
+								</td>
+								<td>
+									<input
+										class="form-control form-control-sm w-auto pe-2 font-monospace"
+										type="text"
+										inputmode="numeric"
+										size="6"
+										maxlength="5"
+										pattern="[1-9][0-9]*"
+										required
+										autocomplete="off"
+										value="3600"
+										aria-invalid="false"
+										aria-label="Kilos of LF-702"
+										data-tables-rate="0.05"
+									/>
+								</td>
+								<td class="font-monospace text-end" data-tables-cost>No price</td>
+							</tr>
+							<tr aria-busy="false" data-tables-name="LF-703">
+								<th scope="row" class="font-monospace fw-normal">LF-703</th>
+								<td>
+									<div class="tab-content level align-items-center">
+										<span class="tab-pane"
+											><span class="status-dot status-dot-success me-1" aria-hidden="true"></span
+											>Saved</span
+										>
+										<span class="tab-pane"
+											><span
+												class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle"
+												data-tables-errors
+												>1 error</span
+											></span
+										>
+										<span class="tab-pane"
+											><span
+												class="spinner-border spinner-border-sm align-middle me-1"
+												aria-hidden="true"
+											></span
+											>Pricing</span
+										>
+										<span class="tab-pane active"
+											><button
+												type="button"
+												class="btn btn-body btn-sm"
+												aria-label="Retry LF-703"
+												data-tables-again
+											>
+												Retry
+											</button></span
+										>
+									</div>
+								</td>
+								<td>
+									<input
+										class="form-control form-control-sm w-auto pe-2 font-monospace"
+										type="text"
+										inputmode="numeric"
+										size="6"
+										maxlength="3"
+										pattern="[1-9][0-9]*"
+										required
+										autocomplete="off"
+										value="6"
+										aria-invalid="false"
+										aria-label="Pallets of LF-703"
+										data-tables-rate="45"
+									/>
+								</td>
+								<td>
+									<input
+										class="form-control form-control-sm w-auto pe-2 font-monospace"
+										type="text"
+										inputmode="numeric"
+										size="6"
+										maxlength="5"
+										pattern="[1-9][0-9]*"
+										required
+										autocomplete="off"
+										value="4100"
+										aria-invalid="false"
+										aria-label="Kilos of LF-703"
+										data-tables-rate="0.05"
+									/>
+								</td>
+								<td class="font-monospace text-end" data-tables-cost>No price</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Price saving"
+						>This table saves itself.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="data-tables-price-title" class="d-block fw-semibold"
+					>Rows that save themselves</span
+				>
+				<code class="text-body-secondary">form-control is-invalid spinner-border level badge</code>
+				<span class="d-block text-body-secondary"
+					>A changed row saves itself and shows a spinner while its price is worked out. A row that
+					is not saved counts its errors, or offers Retry.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="data-tables-options-title">
 			<div class="card-body">
@@ -410,6 +1452,11 @@
 					<dt class="col-12 col-md-4 font-monospace text-break">data-table-select</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						A row checkbox. Selected visible rows take table-active.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-table-page</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A header checkbox that selects every row of the page. It shows a dash while some of them
+						are selected.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">data-table-limit</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">

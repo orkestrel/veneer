@@ -1,0 +1,38 @@
+// A stuck part covers the cells that pass under it, because Bootstrap paints every cell on an opaque
+// `--bs-table-bg` with the state of its row over that. The browser leaves a collapsed border in its
+// place when the cell it belongs to sticks, so each stuck part draws the line that parts it from the
+// passing cells. Both classes go on the `table`, and the nearest scrolling ancestor is the region.
+@layer components {
+	.table-sticky {
+		> thead {
+			position: sticky;
+			top: 0;
+			z-index: 2;
+			box-shadow: 0 var(--bs-border-width) 0 var(--bs-table-border-color);
+
+			// The drawn line stands in for this border at rest too, so the header never doubles it.
+			> tr:last-child > * {
+				border-bottom-color: transparent;
+			}
+		}
+
+		// The header continues the heavy rule of a divided group under it.
+		&:has(> .table-group-divider) > thead {
+			box-shadow: 0 var(--bs-border-width) 0 currentcolor;
+		}
+	}
+
+	.table-sticky-start > :not(caption) > tr > :first-child {
+		position: sticky;
+		inset-inline-start: 0;
+		z-index: 1;
+
+		&::after {
+			position: absolute;
+			inset-block: 0;
+			inset-inline-start: 100%;
+			border-inline-start: var(--bs-border-width) solid var(--bs-table-border-color);
+			content: '';
+		}
+	}
+}

@@ -4575,10 +4575,17 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			table: /* @__PURE__ */ Object.freeze({
 				danger: 'table-danger' as const,
 				dark: 'table-dark' as const,
+				group: /* @__PURE__ */ Object.freeze({
+					divider: 'table-group-divider' as const,
+				}),
 				info: 'table-info' as const,
 				light: 'table-light' as const,
 				primary: 'table-primary' as const,
 				secondary: 'table-secondary' as const,
+				sticky: /* @__PURE__ */ Object.freeze({
+					base: 'table-sticky' as const,
+					start: 'table-sticky-start' as const,
+				}),
 				success: 'table-success' as const,
 				warning: 'table-warning' as const,
 			}),
