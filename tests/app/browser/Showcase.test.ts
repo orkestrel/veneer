@@ -1653,14 +1653,18 @@ describe('shell', () => {
 			try {
 				await page.viewport(width, 844)
 				await buildShowcase()
-				const facts = Array.from(document.querySelectorAll<HTMLElement>('footer li'))
+				const facts = Array.from(
+					document.querySelectorAll<HTMLElement>('footer:not(section footer) li'),
+				)
 				expect(facts.map((fact) => fact.innerText.trim())).toStrictEqual([
 					expect.stringMatching(/^Bootstrap \d/u),
 					expect.stringMatching(/^Bootstrap Icons \d/u),
 					'Build abcdef012345',
 				])
 				const list = requireValue(facts[0]?.parentElement).getBoundingClientRect()
-				const rules = Array.from(document.querySelectorAll('footer .vr')).filter(isRendered)
+				const rules = Array.from(
+					document.querySelectorAll('footer:not(section footer) .vr'),
+				).filter(isRendered)
 				expect(
 					rules.filter((rule) => rule.getBoundingClientRect().left <= list.left + 1),
 				).toHaveLength(0)
@@ -1670,7 +1674,10 @@ describe('shell', () => {
 				// The facts share one line exactly where the column holds them.
 				expect([width, lines.size]).toStrictEqual([
 					width,
-					needed <= requireValue(document.querySelector('footer > div')).clientWidth - 32 ? 1 : 2,
+					needed <=
+					requireValue(document.querySelector('footer:not(section footer) > div')).clientWidth - 32
+						? 1
+						: 2,
 				])
 				expect(document.documentElement.scrollWidth).toBe(width)
 			} finally {

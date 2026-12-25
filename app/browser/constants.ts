@@ -843,14 +843,14 @@ export const ACCOUNT_OWNERS: readonly string[] = Object.freeze([
 export const ACCOUNT_ROWS: readonly AccountRow[] = Object.freeze([
 	Object.freeze({
 		id: 'AC-1001',
-		name: 'Northwind Freight',
+		name: 'Northline Freight',
 		region: 'Baltic',
 		stage: 'Lead',
 		owner: 'Dana Ortiz',
 		value: 24000,
 		contacted: '2026-10-12',
 		notes:
-			'Sample account for Northwind Freight. Coordinate receiving slots with its logistics team.',
+			'Sample account for Northline Freight. Coordinate receiving slots with its logistics team.',
 		contacts: Object.freeze([
 			Object.freeze({
 				name: 'Leah Chen',
@@ -1426,7 +1426,7 @@ export const LAUNCH_QUOTES: readonly LaunchQuote[] = Object.freeze([
 		id: 'handover',
 		text: 'Our next shift can read the whole shipment story in one place.',
 		name: 'Leah Chen',
-		company: 'Northwind Freight',
+		company: 'Northline Freight',
 	}),
 	Object.freeze({
 		id: 'arrival',

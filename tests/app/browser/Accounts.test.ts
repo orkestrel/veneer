@@ -52,28 +52,28 @@ describe('Accounts', () => {
 		await expect
 			.element(page.getByRole('searchbox', { name: 'Find account', exact: true }))
 			.toHaveFocus()
-		await page.getByRole('checkbox', { name: 'Select Northwind Freight', exact: true }).click()
-		await page.getByRole('button', { name: 'Open Northwind Freight', exact: true }).click()
+		await page.getByRole('checkbox', { name: 'Select Northline Freight', exact: true }).click()
+		await page.getByRole('button', { name: 'Open Northline Freight', exact: true }).click()
 		await expect
-			.element(page.getByRole('dialog', { name: 'Northwind Freight', exact: true }))
+			.element(page.getByRole('dialog', { name: 'Northline Freight', exact: true }))
 			.toBeVisible()
-		await page.getByRole('button', { name: 'Edit Northwind Freight', exact: true }).click()
+		await page.getByRole('button', { name: 'Edit Northline Freight', exact: true }).click()
 		await page
 			.getByRole('textbox', { name: 'Name (required)', exact: true })
-			.fill('Northwind Freight Group')
+			.fill('Northline Freight Group')
 		await page.getByRole('button', { name: 'Save', exact: true }).click()
 		await expect
-			.element(page.getByRole('checkbox', { name: 'Select Northwind Freight Group', exact: true }))
+			.element(page.getByRole('checkbox', { name: 'Select Northline Freight Group', exact: true }))
 			.toHaveFocus()
 		await expect
-			.element(page.getByRole('checkbox', { name: 'Select Northwind Freight Group', exact: true }))
+			.element(page.getByRole('checkbox', { name: 'Select Northline Freight Group', exact: true }))
 			.toBeChecked()
 		await page.viewport(1280, 844)
 		await expect
-			.element(page.getByRole('button', { name: 'Open Northwind Freight Group', exact: true }))
+			.element(page.getByRole('button', { name: 'Open Northline Freight Group', exact: true }))
 			.toBeVisible()
 		await expect
-			.element(page.getByRole('checkbox', { name: 'Select Northwind Freight Group', exact: true }))
+			.element(page.getByRole('checkbox', { name: 'Select Northline Freight Group', exact: true }))
 			.toBeChecked()
 	})
 

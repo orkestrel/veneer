@@ -1629,7 +1629,7 @@ export function createOverview(document: Document): HTMLElement {
 				head.append(labels)
 				const rows = buildElement(document, 'tbody')
 				for (const [name, status] of [
-					['Northwind Freight', 'Active'],
+					['Northline Freight', 'Active'],
 					['Baltic Reefer', 'Review'],
 				]) {
 					const entry = buildElement(document, 'tr')
