@@ -1,0 +1,19 @@
+// Bootstrap ships three button sizes. The two outer sizes continue its steps through the button's own
+// properties: an eighth of a rem in the vertical padding, a quarter in the horizontal padding, an
+// eighth down and a quarter up in the text, and the root radius scale, whose smallest step both small
+// sizes share.
+@layer components {
+	.btn-xs {
+		--bs-btn-padding-y: 0.125rem;
+		--bs-btn-padding-x: 0.25rem;
+		--bs-btn-font-size: 0.75rem;
+		--bs-btn-border-radius: var(--bs-border-radius-sm);
+	}
+
+	.btn-xl {
+		--bs-btn-padding-y: 0.625rem;
+		--bs-btn-padding-x: 1.25rem;
+		--bs-btn-font-size: 1.5rem;
+		--bs-btn-border-radius: var(--bs-border-radius-xl);
+	}
+}

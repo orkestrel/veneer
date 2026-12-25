@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-buttons>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="button-group-basic-title">
 			<div
@@ -98,6 +98,253 @@
 				<code class="text-body-secondary">btn-group-vertical</code>
 				<span class="d-block text-body-secondary"
 					>The buttons stack in one column, each as wide as the widest.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="button-group-roving-title">
+			<div class="card-body vstack gap-3">
+				<div
+					class="btn-toolbar gap-2"
+					role="toolbar"
+					aria-label="Label text"
+					aria-controls="button-group-roving-text"
+					data-buttons-roving
+				>
+					<div class="btn-group" role="group" aria-label="Style">
+						<button
+							type="button"
+							class="btn btn-body"
+							aria-pressed="false"
+							data-buttons-mark
+							data-buttons-style="fw-bold"
+							data-buttons-on="Bold is on."
+							data-buttons-off="Bold is off."
+						>
+							Bold
+						</button>
+						<button
+							type="button"
+							class="btn btn-body"
+							tabindex="-1"
+							aria-pressed="false"
+							data-buttons-mark
+							data-buttons-style="fst-italic"
+							data-buttons-on="Italic is on."
+							data-buttons-off="Italic is off."
+						>
+							Italic
+						</button>
+						<button
+							type="button"
+							class="btn btn-body"
+							tabindex="-1"
+							aria-pressed="false"
+							data-buttons-mark
+							data-buttons-style="text-decoration-underline"
+							data-buttons-on="Underline is on."
+							data-buttons-off="Underline is off."
+						>
+							Underline
+						</button>
+					</div>
+					<div class="btn-group" role="group" aria-label="Alignment" data-buttons-one>
+						<button
+							type="button"
+							class="btn btn-body active"
+							tabindex="-1"
+							aria-pressed="true"
+							data-buttons-mark="on"
+							data-buttons-style="text-start"
+							data-buttons-on="Start is on."
+						>
+							Start
+						</button>
+						<button
+							type="button"
+							class="btn btn-body"
+							tabindex="-1"
+							aria-pressed="false"
+							data-buttons-mark
+							data-buttons-style="text-center"
+							data-buttons-on="Center is on."
+						>
+							Center
+						</button>
+						<button
+							type="button"
+							class="btn btn-body"
+							tabindex="-1"
+							aria-pressed="false"
+							data-buttons-mark
+							data-buttons-style="text-end"
+							data-buttons-on="End is on."
+						>
+							End
+						</button>
+					</div>
+				</div>
+				<p
+					id="button-group-roving-text"
+					class="border rounded p-2 mb-0 text-start"
+					data-buttons-text
+				>
+					Keep this side up.
+				</p>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Label text state"
+						>Start is on.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="button-group-roving-title" class="d-block fw-semibold"
+					>Toolbar with arrow keys</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">btn-toolbar btn-group btn-body active</code>
+				<span class="d-block text-body-secondary"
+					>The toolbar takes one Tab stop. The arrow keys, Home, and End move between its buttons,
+					and each pressed button stays pressed.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="button-group-native-title">
+			<div class="card-body vstack gap-3">
+				<div
+					class="btn-toolbar gap-2"
+					role="toolbar"
+					aria-label="Note text"
+					aria-controls="button-group-native-text"
+					focusgroup="toolbar wrap"
+				>
+					<div class="btn-group" role="group" aria-label="Weight">
+						<button
+							type="button"
+							class="btn btn-body"
+							aria-pressed="false"
+							data-buttons-mark
+							data-buttons-style="fw-bold"
+							data-buttons-on="Bold is on."
+							data-buttons-off="Bold is off."
+						>
+							Bold
+						</button>
+						<button
+							type="button"
+							class="btn btn-body"
+							aria-pressed="false"
+							data-buttons-mark
+							data-buttons-style="fst-italic"
+							data-buttons-on="Italic is on."
+							data-buttons-off="Italic is off."
+						>
+							Italic
+						</button>
+					</div>
+					<div class="btn-group" role="group" aria-label="Decoration">
+						<button
+							type="button"
+							class="btn btn-body"
+							aria-pressed="false"
+							data-buttons-mark
+							data-buttons-style="text-decoration-underline"
+							data-buttons-on="Underline is on."
+							data-buttons-off="Underline is off."
+						>
+							Underline
+						</button>
+					</div>
+				</div>
+				<menu
+					class="btn-toolbar gap-2 list-unstyled my-0"
+					role="toolbar"
+					aria-label="Note look"
+					aria-controls="button-group-native-text"
+					focusgroup="toolbar wrap"
+				>
+					<li role="none">
+						<button
+							type="button"
+							class="btn btn-body"
+							aria-pressed="false"
+							data-buttons-mark
+							data-buttons-style="text-body-secondary"
+							data-buttons-on="Muted is on."
+							data-buttons-off="Muted is off."
+						>
+							Muted
+						</button>
+					</li>
+					<li role="none">
+						<button
+							type="button"
+							class="btn btn-body"
+							aria-pressed="false"
+							data-buttons-mark
+							data-buttons-style="font-monospace"
+							data-buttons-on="Mono is on."
+							data-buttons-off="Mono is off."
+						>
+							Mono
+						</button>
+					</li>
+					<li role="none">
+						<button
+							type="button"
+							class="btn btn-body"
+							aria-pressed="false"
+							data-buttons-mark
+							data-buttons-style="text-uppercase"
+							data-buttons-on="Capitals is on."
+							data-buttons-off="Capitals is off."
+						>
+							Capitals
+						</button>
+					</li>
+				</menu>
+				<p id="button-group-native-text" class="border rounded p-2 mb-0" data-buttons-text>
+					Ring the bell at the gate.
+				</p>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Note text state"
+						>The note is plain.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="button-group-native-title" class="d-block fw-semibold"
+					>Native arrow keys and a menu</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">btn-toolbar btn-group focusgroup list-unstyled</code>
+				<span class="d-block text-body-secondary"
+					>The browser moves the focus through <code class="text-body-secondary">focusgroup</code>,
+					with no script. The second toolbar is a
+					<code class="text-body-secondary">menu</code> element, which lists its buttons.</span
 				>
 			</figcaption>
 		</figure>

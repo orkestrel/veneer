@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-buttons>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="close-button-states-title">
 			<div
@@ -50,6 +50,141 @@
 					>Bootstrap 5.3 deprecates <code class="text-body-secondary">btn-close-white</code>, so the
 					second pair takes <code class="text-body-secondary">data-bs-theme="dark"</code> on its
 					surface instead.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="flex-fill mb-0" aria-labelledby="close-button-forms-title">
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<div class="row row-cols-1 row-cols-md-3 g-3 mb-3">
+					<div class="col">
+						<div class="card shadow-sm h-100">
+							<div class="card-body">
+								<div class="tab-content level">
+									<div class="tab-pane active">
+										<p
+											class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+										>
+											Notice
+										</p>
+										<p>Dock <span class="font-monospace">4</span> closes at noon.</p>
+										<button
+											type="button"
+											class="btn btn-body d-inline-flex align-items-center gap-2"
+											data-buttons-close="notice"
+										>
+											<svg
+												xmlns="http://www.w3.org/2000/svg"
+												width="1em"
+												height="1em"
+												aria-hidden="true"
+												focusable="false"
+												fill="currentColor"
+												class="bi bi-x-lg"
+												viewBox="0 0 16 16"
+											>
+												<path
+													d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"
+												/></svg
+											><span>Close<span class="visually-hidden"> notice</span></span>
+										</button>
+									</div>
+									<div class="tab-pane">
+										<button type="button" class="btn btn-body" data-buttons-open>
+											Open<span class="visually-hidden"> notice</span>
+										</button>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="card shadow-sm h-100">
+							<div class="card-body">
+								<div class="tab-content level">
+									<div class="tab-pane active">
+										<p
+											class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+										>
+											Note
+										</p>
+										<p>The driver waits at the gate.</p>
+										<button
+											type="button"
+											class="btn btn-body d-inline-flex align-items-center gap-2"
+											aria-keyshortcuts="Escape"
+											data-buttons-close="note"
+										>
+											<span>Close<span class="visually-hidden"> note</span></span
+											><kbd class="keycap py-0" aria-hidden="true">Esc</kbd>
+										</button>
+									</div>
+									<div class="tab-pane">
+										<button type="button" class="btn btn-body" data-buttons-open>
+											Open<span class="visually-hidden"> note</span>
+										</button>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="card shadow-sm h-100">
+							<div class="card-body">
+								<div class="tab-content level">
+									<div class="tab-pane active">
+										<div class="position-relative bg-body-secondary rounded">
+											<img
+												src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23495057'/%3E%3Cpath d='M0 300 200 180 360 280 520 150 800 320V400H0Z' fill='%23343a40'/%3E%3Ccircle cx='160' cy='110' r='44' fill='%23ced4da'/%3E%3C/svg%3E"
+												class="img-fluid d-block rounded"
+												alt="Hills behind the yard"
+											/>
+											<span
+												class="position-absolute top-0 end-0 d-flex bg-dark rounded-circle p-1 m-2"
+												><button
+													type="button"
+													class="btn-close btn-close-white"
+													aria-label="Close photo"
+													data-buttons-close="photo"
+												></button
+											></span>
+										</div>
+									</div>
+									<div class="tab-pane">
+										<button type="button" class="btn btn-body" data-buttons-open>
+											Open<span class="visually-hidden"> photo</span>
+										</button>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Panel state"
+						>Every panel is open.</span
+					>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="close-button-forms-title" class="d-block fw-semibold"
+					>Word, key, and dark disc</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>btn-body keycap btn-close-white bg-dark rounded-circle</code
+				>
+				<span class="d-block text-body-secondary"
+					>The first button shows its word, and the second shows the key that does the same. The
+					dark disc keeps the third readable over any picture.</span
 				>
 			</figcaption>
 		</figure>

@@ -203,6 +203,71 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="buttons-inputs-title">
+			<div class="card-body">
+				<form class="vstack gap-3" novalidate data-buttons-count>
+					<div>
+						<label class="form-label" for="buttons-inputs-count">Pallet count</label>
+						<input
+							id="buttons-inputs-count"
+							class="form-control font-monospace"
+							type="number"
+							min="1"
+							max="24"
+							required
+							value="12"
+							aria-invalid="false"
+							aria-describedby="buttons-inputs-help"
+						/>
+						<div id="buttons-inputs-help" class="form-text">
+							A trailer holds <span class="font-monospace">24</span> pallets.
+						</div>
+					</div>
+					<div class="d-flex flex-wrap gap-2">
+						<input type="submit" class="btn btn-primary" value="Save" />
+						<input type="reset" class="btn btn-body" value="Reset" />
+						<input type="button" class="btn btn-body" value="Fill" />
+						<input
+							type="image"
+							class="btn btn-body"
+							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='-4 -4 24 24' fill='%236c757d'%3E%3Cpath d='M2.5 8a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1'/%3E%3Cpath d='M5 1a2 2 0 0 0-2 2v2H2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1h1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1V3a2 2 0 0 0-2-2zM4 3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2H4zm1 5a2 2 0 0 0-2 2v1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v-1a2 2 0 0 0-2-2zm7 2v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1'/%3E%3C/svg%3E"
+							alt="Print"
+							title="Print"
+						/>
+					</div>
+					<div
+						class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+						data-tone="secondary"
+					>
+						<span
+							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<span
+							class="d-block flex-grow-1 min-w-0 min-lh-1"
+							role="status"
+							aria-label="Pallet count state"
+							>12 pallets are booked.</span
+						>
+					</div>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="buttons-inputs-title" class="d-block fw-semibold">Input elements as buttons</span>
+				<code class="text-body-secondary">btn btn-primary btn-body</code>
+				<span class="d-block text-body-secondary"
+					>The first three actions are <code class="text-body-secondary">input</code> elements of
+					type <code class="text-body-secondary">submit</code>,
+					<code class="text-body-secondary">reset</code>, and
+					<code class="text-body-secondary">button</code>. The printer is an
+					<code class="text-body-secondary">input</code> of type
+					<code class="text-body-secondary">image</code>, which submits the form and takes its name
+					from <code class="text-body-secondary">alt</code>.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="buttons-neutral-title">
 			<div class="card-body vstack row-gap-3">
 				<div class="d-flex flex-wrap align-items-center gap-2">
@@ -242,6 +307,71 @@
 					disabled. In the second row, one
 					<code class="text-body-secondary">btn-primary</code> marks the main action, and every
 					other action is neutral.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="buttons-scale-title">
+			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-2">
+				<button type="button" class="btn btn-body btn-xs">Edit</button>
+				<button type="button" class="btn btn-body btn-sm">Edit</button>
+				<button type="button" class="btn btn-body">Edit</button>
+				<button type="button" class="btn btn-body btn-lg">Edit</button>
+				<button type="button" class="btn btn-body btn-xl">Edit</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="buttons-scale-title" class="d-block fw-semibold">Size scale</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">btn-xs btn-sm btn-lg btn-xl</code>
+				<span class="d-block text-body-secondary"
+					>The first and the last button continue the steps of the two sizes Bootstrap ships.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="buttons-forms-title">
+			<div class="card-body vstack gap-3">
+				<div class="d-flex flex-wrap align-items-center gap-2">
+					<button type="button" class="btn btn-body rounded-pill">Track</button>
+					<button type="button" class="btn btn-body p-2" aria-label="Add" title="Add">
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1.25em"
+							height="1.25em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-plus-lg d-block"
+							viewBox="0 0 16 16"
+						>
+							<path
+								fill-rule="evenodd"
+								d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"
+							/>
+						</svg>
+					</button>
+					<button type="button" class="btn btn-body">
+						Insure <span class="badge text-bg-success font-monospace">10% off</span>
+					</button>
+				</div>
+				<div>
+					<button type="button" class="btn btn-primary" aria-describedby="buttons-forms-reason">
+						Book
+					</button>
+					<p id="buttons-forms-reason" class="small text-body-secondary mt-2 mb-0">
+						You can cancel until <span class="font-monospace">18:00</span>.
+					</p>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="buttons-forms-title" class="d-block fw-semibold">Pill, square, and offer</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">btn-body rounded-pill p-2 badge</code>
+				<span class="d-block text-body-secondary"
+					>A line under the primary button answers a doubt before the press, and the button points
+					at it with <code class="text-body-secondary">aria-describedby</code>.</span
 				>
 			</figcaption>
 		</figure>
@@ -305,6 +435,405 @@
 				<span class="d-block text-body-secondary"
 					>The actions stack at full width on a phone with the primary first, and stand in one row
 					on a wider page. Each press writes the state of the parcel in the line over them.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="buttons-progress-title">
+			<div class="card-body vstack gap-3">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Manifest <span>GDN-0114</span>
+				</p>
+				<div class="d-flex flex-wrap gap-2">
+					<button
+						type="button"
+						class="btn btn-body position-relative overflow-hidden opacity-100"
+						aria-busy="false"
+						data-buttons-upload
+					>
+						<span
+							class="progress position-absolute top-0 start-0 w-100 h-100 rounded-0 bg-transparent"
+							aria-hidden="true"
+							><span class="progress-bar bg-primary-subtle"></span></span
+						><span class="tab-content level position-relative"
+							><span class="tab-pane active">Upload</span
+							><span class="tab-pane text-body-emphasis">Stop</span></span
+						>
+					</button>
+					<button type="button" class="btn btn-body" data-buttons-save>
+						<span class="tab-content level"
+							><span class="tab-pane active">Save</span
+							><span class="tab-pane"
+								><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span
+								>Saving</span
+							></span
+						>
+					</button>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Manifest state"
+						>The manifest is ready.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="buttons-progress-title" class="d-block fw-semibold">Button that fills</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">btn progress progress-bar spinner-border level</code>
+				<span class="d-block text-body-secondary"
+					>The first button fills as its task runs, and a second press stops it. The second button
+					turns a spinner, for a task that reports no share.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="buttons-state-title">
+			<div class="card-body vstack gap-3">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Lane <span>GDN-HAM</span>
+				</p>
+				<div class="d-flex flex-wrap gap-2">
+					<button
+						type="button"
+						class="btn btn-body d-inline-flex align-items-center gap-2"
+						aria-pressed="false"
+						data-buttons-mark
+						data-buttons-tone="success"
+						data-buttons-on="You follow this lane."
+						data-buttons-off="You do not follow this lane."
+					>
+						<span class="tab-content level"
+							><span class="tab-pane active"
+								><svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+									class="bi bi-plus-lg"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"
+									/></svg></span
+							><span class="tab-pane"
+								><svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+									class="bi bi-check-lg"
+									viewBox="0 0 16 16"
+								>
+									<path
+										d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
+									/></svg></span></span
+						>Follow
+					</button>
+					<button
+						type="button"
+						class="btn btn-body d-inline-flex align-items-center gap-2"
+						aria-pressed="false"
+						data-buttons-mark
+						data-buttons-tone="success"
+						data-buttons-on="129 people like this lane."
+						data-buttons-off="128 people like this lane."
+					>
+						<span class="tab-content level"
+							><span class="tab-pane active"
+								><svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+									viewBox="0 0 16 16"
+								>
+									<path
+										d="m8 2.748-.717-.737C5.6.281 2.514.878 1.4 3.053c-.523 1.023-.641 2.5.314 4.385.92 1.815 2.834 3.989 6.286 6.357 3.452-2.368 5.365-4.542 6.286-6.357.955-1.886.838-3.362.314-4.385C13.486.878 10.4.28 8.717 2.01zM8 15C-7.333 4.868 3.279-3.04 7.824 1.143q.09.083.176.171a3 3 0 0 1 .176-.17C12.72-3.042 23.333 4.867 8 15"
+									/></svg></span
+							><span class="tab-pane"
+								><svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"
+									/></svg></span></span
+						>Like
+						<span class="badge text-bg-secondary font-monospace"
+							><span class="tab-content level"
+								><span class="tab-pane active">128</span><span class="tab-pane">129</span></span
+							></span
+						>
+					</button>
+					<button
+						type="button"
+						class="btn btn-body"
+						data-buttons-mark
+						data-buttons-tone="success"
+						data-buttons-on="The lane is on your list."
+						data-buttons-off="The lane is off your list."
+					>
+						<span class="tab-content level"
+							><span class="tab-pane active">Save</span><span class="tab-pane">Saved</span></span
+						>
+					</button>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Lane state"
+						>Gdańsk to Hamburg, daily.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="buttons-state-title" class="d-block fw-semibold">Follow, like, and save</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">btn aria-pressed badge level</code>
+				<span class="d-block text-body-secondary"
+					>Follow and Like keep their words and stay pressed, so the pressed state says what
+					changed. Save changes its word instead.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="buttons-social-title">
+			<div class="card-body vstack gap-3">
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Northline Freight
+					</p>
+					<p class="small font-monospace text-break mb-0" data-buttons-link>
+						https://northline.example/lanes/GDN-HAM
+					</p>
+				</div>
+				<div class="d-flex flex-wrap gap-2">
+					<button
+						type="button"
+						class="btn btn-body d-inline-flex align-items-center gap-2"
+						data-buttons-say="This sample opens no provider page."
+					>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-box-arrow-in-right"
+							viewBox="0 0 16 16"
+						>
+							<path
+								fill-rule="evenodd"
+								d="M6 3.5a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-2a.5.5 0 0 0-1 0v2A1.5 1.5 0 0 0 6.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2h-8A1.5 1.5 0 0 0 5 3.5v2a.5.5 0 0 0 1 0z"
+							/>
+							<path
+								fill-rule="evenodd"
+								d="M11.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 1 0-.708.708L10.293 7.5H1.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"
+							/></svg
+						>Sign in
+					</button>
+					<button
+						type="button"
+						class="btn btn-body d-inline-flex align-items-center gap-2"
+						aria-pressed="false"
+						data-buttons-mark
+						data-buttons-tone="success"
+						data-buttons-on="You follow Northline Freight."
+						data-buttons-off="You do not follow Northline Freight."
+					>
+						<span class="tab-content level"
+							><span class="tab-pane active"
+								><svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+									class="bi bi-plus-lg"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"
+									/></svg></span
+							><span class="tab-pane"
+								><svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+									class="bi bi-check-lg"
+									viewBox="0 0 16 16"
+								>
+									<path
+										d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
+									/></svg></span></span
+						>Follow
+					</button>
+					<button
+						type="button"
+						class="btn btn-body d-inline-flex align-items-center gap-2"
+						data-buttons-share
+					>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							viewBox="0 0 16 16"
+						>
+							<path
+								d="M13.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M11 2.5a2.5 2.5 0 1 1 .603 1.628l-6.718 3.12a2.5 2.5 0 0 1 0 1.504l6.718 3.12a2.5 2.5 0 1 1-.488.876l-6.718-3.12a2.5 2.5 0 1 1 0-3.256l6.718-3.12A2.5 2.5 0 0 1 11 2.5m-8.5 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m11 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3"
+							/></svg
+						>Share
+					</button>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Company page state"
+						>You are signed out.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="buttons-social-title" class="d-block fw-semibold"
+					>Sign in, follow, and share</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">btn d-inline-flex align-items-center gap-2 bi</code>
+				<span class="d-block text-body-secondary"
+					>The glyph of the first button stands where an application places the mark of its sign-in
+					provider. Share opens the share sheet of the browser, and copies the link where the
+					browser has none.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="buttons-hold-title">
+			<div class="card-body vstack gap-3">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Dock <span>4</span>
+				</p>
+				<div class="tab-content level" data-buttons-record>
+					<dl class="tab-pane active mb-0">
+						<dt class="fw-normal small text-body-secondary">Parcel</dt>
+						<dd class="font-monospace mb-0">HB-2071</dd>
+					</dl>
+					<p class="tab-pane text-body-secondary mb-0">No parcel waits here.</p>
+				</div>
+				<div class="d-flex align-items-center gap-2">
+					<div
+						class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 text-secondary-emphasis"
+						data-tone="secondary"
+					>
+						<span
+							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<span
+							id="buttons-hold-state"
+							class="d-block flex-grow-1 min-w-0 min-lh-1"
+							role="status"
+							aria-label="Dock state"
+							>Hold Delete to remove it.</span
+						>
+					</div>
+					<button
+						type="button"
+						class="btn btn-body btn-sm flex-shrink-0 invisible"
+						data-buttons-undo
+					>
+						Undo
+					</button>
+				</div>
+				<div>
+					<button
+						type="button"
+						class="btn btn-body position-relative overflow-hidden user-select-none"
+						aria-describedby="buttons-hold-state"
+						data-buttons-remove="HB-2071"
+					>
+						<span
+							class="progress position-absolute top-0 start-0 w-100 h-100 rounded-0 bg-transparent"
+							aria-hidden="true"
+							><span class="progress-bar bg-danger-subtle"></span></span
+						><span class="position-relative d-inline-flex align-items-center gap-2"
+							><svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+								class="bi bi-trash"
+								viewBox="0 0 16 16"
+							>
+								<path
+									d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"
+								/>
+								<path
+									d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"
+								/></svg
+							>Delete</span
+						>
+					</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="buttons-hold-title" class="d-block fw-semibold">Hold to delete</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">btn progress progress-bar user-select-none level</code>
+				<span class="d-block text-body-secondary"
+					>Delete acts after a pointer, Space, or Enter holds it for
+					<span class="font-monospace">1.2</span> seconds, and an earlier release deletes nothing.
+					Undo returns the parcel.</span
 				>
 			</figcaption>
 		</figure>

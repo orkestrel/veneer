@@ -2817,7 +2817,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'buttons',
 				title: 'Buttons',
 				group: 'components',
-				lead: 'Solid, outline, and link buttons at each size, with disabled and active states and actions that stack on a phone.',
+				lead: 'Solid, outline, link, and neutral buttons at each size, and buttons that stay pressed, fill, share, or act after a hold.',
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
@@ -2831,7 +2831,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'button-group',
 				title: 'Button group',
 				group: 'components',
-				lead: 'Joined buttons in horizontal, vertical, and toolbar groups.',
+				lead: 'Joined buttons in horizontal and vertical groups, and toolbars that answer the arrow keys.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
@@ -2852,7 +2852,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'close-button',
 				title: 'Close button',
 				group: 'components',
-				lead: 'The dismiss control of alerts, toasts, and dialogs.',
+				lead: 'The dismiss control of alerts, toasts, and dialogs, alone, with a word or a key, and over a picture.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({

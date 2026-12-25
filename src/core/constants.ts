@@ -4443,6 +4443,8 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				secondary: 'btn-secondary' as const,
 				success: 'btn-success' as const,
 				warning: 'btn-warning' as const,
+				xl: 'btn-xl' as const,
+				xs: 'btn-xs' as const,
 			}),
 			carousel: /* @__PURE__ */ Object.freeze({
 				caption: 'carousel-caption' as const,

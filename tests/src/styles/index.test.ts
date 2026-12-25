@@ -612,9 +612,10 @@ describe('styles entry', () => {
 				}
 			})
 			// The paint partial points only the focus paint at the root focus-ring tokens, and the native
-			// meter carries the progress radius; neither reads a factor.
+			// meter carries the progress radius, and the outer button sizes their own; none reads a factor.
 			const owned = [
 				'--bs-accordion-btn-focus-box-shadow',
+				'--bs-btn-border-radius',
 				'--bs-btn-close-focus-shadow',
 				'--bs-btn-focus-box-shadow',
 				'--bs-btn-focus-shadow-rgb',
