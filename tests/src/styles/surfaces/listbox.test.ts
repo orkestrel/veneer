@@ -491,9 +491,12 @@ describe('listbox surfaces', () => {
 			'A parcel with a reference too long for one line of this header',
 		].map(
 			(label) =>
-				`<div class="modal-header gap-2"><svg class="flex-shrink-0" width="16" height="16" aria-hidden="true"></svg><span class="chip"><span>${label}</span><button type="button" class="btn-close chip-remove" aria-label="Go back"></button></span><input class="form-control form-control-lg border-0 px-2" placeholder="Find a command" aria-label="Status"><button type="button" class="btn-close flex-shrink-0 p-3" aria-label="Close"></button></div>`,
+				`<div class="modal-header gap-2"><svg class="flex-shrink-0" width="16" height="16" aria-hidden="true"></svg><span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true"></span><span class="chip"><span>${label}</span><button type="button" class="btn-close chip-remove" aria-label="Go back"></button></span><input class="form-control form-control-lg border-0 ps-1 pe-0" placeholder="Find a command" aria-label="Status"><button type="button" class="btn-close flex-shrink-0 p-3" aria-label="Close"></button></div>`,
 		)
-		const fixture = render(`<div data-vn-palette>${headers.join('')}</div>`)
+		// The modal class gives the header Bootstrap's padding, and the close button its margin.
+		const fixture = render(
+			`<div class="modal d-block position-static" data-vn-palette>${headers.join('')}</div>`,
+		)
 		teardown.add(() => fixture.remove())
 		for (const header of fixture.querySelectorAll('.modal-header')) {
 			const button = requireValue(header.querySelector('.chip-remove'))
@@ -501,13 +504,13 @@ describe('listbox surfaces', () => {
 			const chip = requireValue(header.querySelector('.chip'))
 			const label = requireValue(chip.firstElementChild)
 			const row = requireValue(header).getBoundingClientRect()
-			// One line of the chip's 14 px text, and a short label whole.
+			// One line of the chip's 16 px text, and a short label whole.
 			expect(label.getBoundingClientRect().height).toBeLessThan(28)
 			// A label of under 16 characters is never cut.
 			expect((label.textContent ?? '').length < 16 && label.scrollWidth > label.clientWidth).toBe(
 				false,
 			)
-			expect(chip.getBoundingClientRect().width).toBeLessThanOrEqual(row.width * 0.4)
+			expect(chip.getBoundingClientRect().width).toBeLessThanOrEqual(row.width * 0.47)
 			expect(
 				requireValue(header.lastElementChild).getBoundingClientRect().right,
 			).toBeLessThanOrEqual(row.right)
@@ -527,6 +530,58 @@ describe('listbox surfaces', () => {
 			expect(document.elementFromPoint(field.left + 1, middle)).toBe(input)
 			expect(field.width).toBeGreaterThan(requireValue(header).getBoundingClientRect().width / 3)
 		}
+	})
+
+	it('sizes the label of an open page to its field, its button to the capitals of the label, gives the label the place of the search glyph, and shows the placeholder whole at 360 px', async () => {
+		const width = innerWidth
+		const height = innerHeight
+		teardown.add(() => page.viewport(width, height))
+		await page.viewport(360, 740)
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const glyph =
+			'<svg class="flex-shrink-0" width="16" height="16" aria-hidden="true"></svg><span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true"></span>'
+		const field =
+			'<input class="form-control form-control-lg border-0 bg-transparent shadow-none ps-1 pe-0" placeholder="Find a command" aria-label="Find a command"><button type="button" class="btn-close flex-shrink-0 p-3" aria-label="Close"></button>'
+		// The dialog of a palette keeps Bootstrap's 8 px margin on each side of a phone, and the modal
+		// class gives the header its padding.
+		const fixture = render(
+			`<div class="modal d-block position-static" data-vn-palette><div class="modal-dialog"><div class="modal-content"><div class="modal-header gap-2">${glyph}<span class="chip"><span>Status</span><button type="button" class="btn-close chip-remove" aria-label="Go back"></button></span>${field}</div></div><div class="modal-content"><div class="modal-header gap-2">${glyph}${field}</div></div></div></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const [paged, plain] = fixture.querySelectorAll('.modal-header')
+		const header = requireValue(paged)
+		const chip = requireValue(header.querySelector('.chip'))
+		const button = requireValue(header.querySelector('.chip-remove'))
+		const input = requireValue(header.querySelector('input'))
+		expect(readStyle(chip, 'font-size')).toBe('16px')
+		expect(readStyle(input, 'font-size')).toBe('20px')
+		expect(chip.getBoundingClientRect().height).toBe(32)
+		// The glyph of the button spans 11 px beside capitals of about 11.6 px.
+		expect([readStyle(button, 'width'), readStyle(button, 'height')]).toEqual(['11px', '11px'])
+		expect(readStyle(requireValue(header.querySelector('svg')), 'display')).toBe('none')
+		expect(readStyle(requireValue(requireValue(plain).querySelector('svg')), 'display')).not.toBe(
+			'none',
+		)
+		const context = requireValue(document.createElement('canvas').getContext('2d'))
+		context.font = `${readStyle(input, 'font-size')} ${readStyle(input, 'font-family')}`
+		const room =
+			input.getBoundingClientRect().width -
+			Number.parseFloat(readStyle(input, 'padding-left')) -
+			Number.parseFloat(readStyle(input, 'padding-right'))
+		// Four pixels to spare keep the placeholder whole where a font draws it wider.
+		expect(room).toBeGreaterThanOrEqual(context.measureText('Find a command').width + 4)
+		expect(readStyle(input, 'text-overflow')).toBe('ellipsis')
+		const row = header.getBoundingClientRect()
+		const close = requireValue(header.lastElementChild).getBoundingClientRect()
+		expect(close.right).toBeLessThanOrEqual(row.right)
+		expect([close.width, close.height]).toEqual([48, 48])
+		// The close button keeps its place as a page opens.
+		expect(requireValue(requireValue(plain).lastElementChild).getBoundingClientRect().left).toBe(
+			close.left,
+		)
 	})
 
 	it('shows the spinner of a palette header in the place of the glyph before it while its host carries data-vn-loading', () => {

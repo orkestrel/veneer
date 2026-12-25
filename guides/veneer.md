@@ -4994,7 +4994,7 @@ page's sections and commands, where `GLYPH` stands for the path of a search icon
 				<svg class="flex-shrink-0 text-body-secondary" width="16" height="16"
 					fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">GLYPH</svg>
 				<span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true"></span>
-				<input class="form-control form-control-lg border-0 bg-transparent shadow-none px-2"
+				<input class="form-control form-control-lg border-0 bg-transparent shadow-none ps-1 pe-0"
 					type="text" placeholder="Find a command" aria-label="Find a command"
 					autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" />
 				<button type="button" class="btn-close flex-shrink-0 p-3" data-bs-dismiss="modal"

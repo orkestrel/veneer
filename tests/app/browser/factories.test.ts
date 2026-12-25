@@ -1802,7 +1802,7 @@ describe('createGoTo', () => {
 			'visually-hidden',
 			'bi bi-search flex-shrink-0 text-body-secondary',
 			'spinner-border spinner-border-sm flex-shrink-0',
-			'form-control form-control-lg border-0 bg-transparent shadow-none px-2',
+			'form-control form-control-lg border-0 bg-transparent shadow-none ps-1 pe-0',
 			'btn-close flex-shrink-0 p-3',
 		])
 		expect(readName(requireValue(palette.querySelector('.btn-close')))).toBe('Close')

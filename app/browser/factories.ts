@@ -1280,7 +1280,7 @@ export function createGoTo(
 	const input = buildElement(
 		document,
 		'input',
-		'form-control form-control-lg border-0 bg-transparent shadow-none px-2',
+		'form-control form-control-lg border-0 bg-transparent shadow-none ps-1 pe-0',
 	)
 	input.id = 'go-to-input'
 	input.type = 'text'

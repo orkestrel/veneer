@@ -14,11 +14,12 @@
 	}
 
 	// The glyph, opacity, ring, and disabled paint are Bootstrap's `btn-close`; this rule holds the
-	// geometry and a 24px hit area that reaches past the small glyph.
+	// geometry and a 24px hit area that reaches past the small glyph. The glyph spans the height of
+	// the label's capitals at every size of the chip.
 	.chip-remove {
 		position: relative;
 		flex: 0 0 auto;
-		font-size: 0.75rem;
+		font-size: 0.6875em;
 		margin-inline: 0.125rem;
 
 		&::before {

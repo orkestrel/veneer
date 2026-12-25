@@ -21,6 +21,8 @@ describe('chip', () => {
 		const [button, disabled] = Array.from(chip.querySelectorAll('button'))
 		const target = requireValue(button)
 		expect(readStyle(chip, 'font-size')).toBe('14px')
+		// The glyph spans 0.6875 of the label's size, near the height of its capitals.
+		expect(readStyle(target, 'width')).toBe('9.625px')
 		expect(target.textContent).toBe('')
 		expect(readStyle(target, 'position')).toBe('relative')
 		const hit = getComputedStyle(target, '::before')
