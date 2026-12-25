@@ -59,6 +59,7 @@ export class Recipes implements ComponentInterface {
 	}
 
 	// Swaps the tint of a surface and the glyph that stands in it; no tone leaves both unpainted.
+	// The neutral tone keeps its glyph and takes no fill, so a reserved line reads as space.
 	#paint(surface: HTMLElement, glyph: Element, tone?: RecipeTone, busy = false): void {
 		const held = surface.dataset.recipesState
 		surface.classList.remove(`bg-${held}-subtle`, `text-${held}-emphasis`)
@@ -69,7 +70,8 @@ export class Recipes implements ComponentInterface {
 		glyph.classList.toggle('invisible', tone === undefined)
 		surface.dataset.recipesState = tone ?? ''
 		if (tone === undefined) return
-		surface.classList.add(`bg-${tone}-subtle`, `text-${tone}-emphasis`)
+		surface.classList.toggle(`bg-${tone}-subtle`, tone !== 'secondary')
+		surface.classList.add(`text-${tone}-emphasis`)
 		if (!busy) glyph.classList.add(`status-dot-${tone}`)
 	}
 

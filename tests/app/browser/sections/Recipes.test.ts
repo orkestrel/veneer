@@ -254,6 +254,7 @@ describe('Recipes', () => {
 				const line = requireValue(host.querySelector<HTMLElement>('[data-recipes-state]'))
 				const rest = readStyle(host, 'background-color')
 				expect(readStyle(host, 'outline-style')).toBe('none')
+				expect(readStyle(line, 'background-color')).toBe('rgba(0, 0, 0, 0)')
 				await sendFileDrag('dragEnter', 'heading', 'Papers for HB-2041', ['over.txt'])
 				try {
 					await sendFileDrag('dragOver', 'heading', 'Papers for HB-2041', ['over.txt'])
