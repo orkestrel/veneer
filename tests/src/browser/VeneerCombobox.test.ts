@@ -37,6 +37,12 @@ import {
 } from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
+const DOORS = [
+	{ door: 'a press', open: ({ input }: VeneerComboboxInterface) => userEvent.click(input) },
+	{ door: 'ArrowDown', open: () => userEvent.keyboard('{ArrowDown}') },
+	{ door: 'ArrowUp', open: () => userEvent.keyboard('{ArrowUp}') },
+	{ door: 'show', open: (combobox: VeneerComboboxInterface) => combobox.show() },
+]
 
 describe('Combobox', () => {
 	beforeAll(() => {
@@ -1852,6 +1858,73 @@ describe('Combobox', () => {
 			fixture.root.remove()
 		}
 	})
+
+	it.each(
+		DOORS.flatMap((entry) => [
+			{ ...entry, value: '', state: 'no port chosen', loading: true },
+			{ ...entry, value: 'kiel', state: 'a port chosen', loading: false },
+		]),
+	)(
+		'asks for the blank text on $door with $state after the text before it was cleared, and makes no row of the answer active',
+		async ({ open, value, loading }) => {
+			const fixture = renderComboboxFixture({ value })
+			const { control, host, input, listbox } = fixture
+			host.setAttribute('data-vn-filter', 'none')
+			for (const row of loading ? ['Searching ports'] : []) {
+				const line = document.createElement('p')
+				line.setAttribute('data-vn-loading', '')
+				line.hidden = true
+				line.textContent = row
+				fixture.frame.append(line)
+			}
+			const options = [...control.options]
+			const queries = createRecorder<readonly [string]>()
+			const combobox = createVeneerCombobox(host, {
+				on: { query: ({ detail }) => queries.handler(detail.query) },
+			})
+			try {
+				input.focus()
+				input.select()
+				await userEvent.keyboard('gd')
+				await waitForCondition('the typed text is asked', () => queries.calls.at(-1)?.[0] === 'gd')
+				for (const option of options)
+					option.hidden = !['', 'gdansk', 'gdynia', value].includes(option.value)
+				host.setAttribute('aria-busy', 'false')
+				await waitForCondition(
+					'the rows of the typed text show',
+					() => readListboxOptions(listbox).length < 5,
+				)
+
+				const asked = queries.count
+				host.setAttribute('data-vn-debounce', '60000')
+				await userEvent.keyboard('{Backspace}{Backspace}')
+				combobox.hide()
+				expect([input.value, queries.count, combobox.visible]).toEqual(['', asked, false])
+
+				host.setAttribute('data-vn-debounce', '0')
+				await open(combobox)
+				expect([combobox.visible, readListboxOptions(listbox)]).toEqual([loading, []])
+				await waitForCondition('the opening asks', () => queries.count === asked + 1)
+				expect(queries.calls.at(-1)).toEqual([''])
+				for (const option of options) option.hidden = false
+				host.setAttribute('aria-busy', 'false')
+				await Promise.resolve()
+				expect([combobox.visible, combobox.active]).toEqual([true, undefined])
+				expect(readListboxOptions(listbox)).toHaveLength(options.length)
+
+				// The rows answer the blank text again, so the next opening asks nothing.
+				combobox.hide()
+				await open(combobox)
+				expect(readListboxOptions(listbox)).toHaveLength(options.length)
+				// Absence window: a query with no delay leaves in the task after its opening.
+				await waitForDelay(30)
+				expect(queries.count).toBe(asked + 1)
+			} finally {
+				combobox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
 
 	it.each(['pageshow', 'change'] as const)(
 		'reflects a value written into the select on %s and keeps typed text over an unchanged one',

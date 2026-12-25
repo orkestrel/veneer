@@ -37,7 +37,9 @@ import {
 	VeneerRegistry,
 	createBootstrapButtonPlugin,
 	createVeneerDragPlugin,
+	createBootstrapPopover,
 	createBootstrapToast,
+	createBootstrapTooltip,
 	createVeneer,
 } from '@src/browser'
 import {
@@ -149,10 +151,18 @@ import {
 	walkFocus,
 } from '@orkestrel/test/browser'
 import { commands, page, userEvent } from 'vitest/browser'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { CAPTURE_GROUPS, resolveCapturePart } from './setupBrowser.js'
 import * as capture from './setupBrowser.js'
 import type { Section } from '../app/browser/types.js'
+import {
+	collectOpenTips,
+	collectShownClasses,
+	collectTipDepartures,
+	readTipFit,
+	waitForNoTip,
+	waitForTip,
+} from './setupBrowser.js'
 import {
 	collectDepartures,
 	readSectionMarkup,
@@ -7066,5 +7076,109 @@ describe('section standard readers', () => {
 				'planted: figure parts-title: a badge stands in a section of the native kind, a section of a Veneer kind carries none',
 			],
 		])
+	})
+})
+
+describe('tip readers', () => {
+	const stage = document.createElement('main')
+
+	beforeEach(() => {
+		document.body.append(stage)
+	})
+
+	afterEach(() => {
+		stage.replaceChildren()
+		stage.remove()
+	})
+
+	it('collects each panel with an id, an arriving one among them, and leaves out a panel shown at rest', () => {
+		stage.innerHTML = '<div class="popover show" role="tooltip">A panel at rest</div>'
+		expect(collectOpenTips()).toStrictEqual([])
+		stage.innerHTML =
+			'<div class="tooltip" id="tip-first">Arriving</div><div class="popover show" id="tip-second">Open</div>'
+		expect(collectOpenTips()).toStrictEqual([...stage.children])
+	})
+
+	it('returns the panel that holds the words after it shows, and throws while a second panel stands', async () => {
+		stage.innerHTML =
+			'<div class="tooltip show" id="tip-berth">Berth 4 is free</div><div class="popover" id="tip-second">Leaving</div>'
+		const [panel, second] = stage.children
+		await expect(waitForTip('Berth 4')).rejects.toThrow('one tip shows Berth 4')
+		second?.remove()
+		panel?.classList.remove('show')
+		setTimeout(() => panel?.classList.add('show'), 50)
+		expect(await waitForTip('Berth 4')).toBe(panel)
+		expect(panel?.classList.contains('show')).toBe(true)
+	}, 30_000)
+
+	it('resolves after the last panel leaves, and throws while one stands', async () => {
+		stage.innerHTML = '<div class="tooltip" id="tip-standing">Standing</div>'
+		await expect(waitForNoTip()).rejects.toThrow('no tip stands')
+		setTimeout(() => stage.replaceChildren(), 50)
+		await waitForNoTip()
+		expect(stage.childElementCount).toBe(0)
+	}, 30_000)
+
+	it('passes a panel in the view and off its trigger, and reports an edge at the view, a covered trigger, and a page that scrolls sideways', () => {
+		stage.innerHTML =
+			'<button style="position: fixed; left: 100px; top: 100px; width: 80px; height: 40px">Berth</button><div style="position: fixed; left: 100px; top: 148px; width: 80px; height: 40px">Panel</div>'
+		const trigger = requireValue(stage.querySelector('button'))
+		const panel = requireValue(stage.querySelector('div'))
+		expect(readTipFit(trigger, panel)).toStrictEqual({ inside: true, clear: true, still: true })
+		panel.style.top = '120px'
+		expect(readTipFit(trigger, panel)).toStrictEqual({ inside: true, clear: false, still: true })
+		panel.style.top = '148px'
+		panel.style.left = '4px'
+		expect(readTipFit(trigger, panel)).toStrictEqual({ inside: false, clear: true, still: true })
+		panel.style.left = '100px'
+		stage.append(build('p', { text: 'Wide', attributes: { style: 'width: 300vw' } }))
+		expect(readTipFit(trigger, panel)).toStrictEqual({ inside: true, clear: true, still: false })
+	})
+
+	it('opens a hovered and a pressed trigger, passes the panels that stand clear, and names the one that covers its trigger', async () => {
+		const base = adoptSheet(bootstrap)
+		stage.innerHTML = [
+			['Hovered', 'tooltip'],
+			['Pressed', 'popover'],
+			['Covered', 'tooltip'],
+		]
+			.map(
+				([name, toggle]) =>
+					`<figure class="text-center py-5 m-5"><button type="button" class="btn btn-secondary" data-bs-toggle="${toggle}" data-bs-title="Berth 4 is free">${name}</button></figure>`,
+			)
+			.join('')
+		const [hovered, pressed, covered] = stage.querySelectorAll('button')
+		const tips = [
+			createBootstrapTooltip(requireValue(hovered)),
+			createBootstrapPopover(requireValue(pressed)),
+			createBootstrapTooltip(requireValue(covered), {
+				position: { offset: { skid: 0, distance: -20 } },
+			}),
+		]
+		try {
+			expect(
+				await collectTipDepartures([requireValue(hovered), requireValue(pressed)]),
+			).toStrictEqual([])
+			expect(await collectTipDepartures([requireValue(covered)])).toStrictEqual([
+				'Covered: {"inside":true,"clear":false,"still":true}',
+			])
+		} finally {
+			for (const tip of tips) tip.destroy()
+			base.release()
+		}
+	})
+
+	it('collects the classes of the elements, of a template, and of data-bs-custom-class, and names no class that markup only mentions', () => {
+		stage.innerHTML =
+			'<button class="btn" data-bs-custom-class="popover-lg  text-center" data-bs-content="alert">Open</button><template><i class="chip"></i></template><code>badge</code>'
+		expect([...collectShownClasses(stage)]).toStrictEqual([
+			'btn',
+			'popover-lg',
+			'text-center',
+			'chip',
+		])
+		// Control: a class one element drops leaves the reading.
+		stage.querySelector('button')?.removeAttribute('data-bs-custom-class')
+		expect([...collectShownClasses(stage)]).toStrictEqual(['btn', 'chip'])
 	})
 })

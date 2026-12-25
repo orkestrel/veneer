@@ -103,12 +103,12 @@ $hues: (
 );
 $neutral: ('light', 'dark');
 
-// The pack draws one opaque ring of this width on every control but a validated field, which keeps
-// Bootstrap's halo in its state color, and the field's focus border in the ring's color. The ring
-// color reads no opacity: the opacity reaches Bootstrap's `focus-ring-KEY`
-// utilities alone, where Bootstrap's own button ring takes 0.5, and a button's ring reads the button
-// opacity. The ring is the primary fill in light and the scheme's blue in dark, where the primary
-// reads under 3:1 on the tertiary surface.
+// The pack draws one opaque ring of this width on every control, in the ring's color, or in the state
+// color on a field under validation, and the focus border of any other field in the ring's color. The
+// ring color reads no opacity: the opacity reaches Bootstrap's `focus-ring-KEY` utilities alone,
+// where Bootstrap's own button ring takes 0.5, and a button's ring reads the button opacity. The ring
+// is the primary fill in light and the scheme's blue in dark, where the primary reads under 3:1 on
+// the tertiary surface.
 $focus-ring-width: 0.125rem;
 $focus-ring-opacity: 0.5;
 $btn-focus-opacity: 1;

@@ -57,8 +57,8 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 | status    | outcome   | the kind of sentence the engine announces: count, failure, least, or nothing                                                                                |
 | sentence  | outcome   | the counting sentence: count, unavailable, or empty                                                                                                         |
 | pressed   | outcome   | what a press on a plain row commits: pointer or nothing                                                                                                     |
-| asked     | outcome   | what a press on the closed field of a remote host asks its source for: the field's text or nothing                                                          |
-| opens     | outcome   | what that press shows at once: the plain rows, or the loading row alone                                                                                     |
+| asked     | outcome   | what a press or another opening of the closed field of a remote host asks its source for: the field's text or nothing                                       |
+| opens     | outcome   | what that opening shows at once: the plain rows, or the loading row alone                                                                                   |
 
 ## Lifecycle transitions
 
@@ -212,12 +212,21 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 
 ## Field presses
 
-| id          | field | past               | asked   | opens   | why                                                                                           | state | today |
-| ----------- | ----- | ------------------ | ------- | ------- | --------------------------------------------------------------------------------------------- | ----- | ----- |
-| listbox-128 | blank | nothing            | nothing | rows    | Rows that no source wrote answer a blank field.                                               | holds |       |
-| listbox-129 | typed | nothing            | text    | loading | Rows that no source wrote answer no typed text, so the press asks for it.                     | holds |       |
-| listbox-130 |       | same               | nothing | rows    | Rows that answer the text in the field show at once.                                          | holds |       |
-| listbox-131 |       | other \| dismissed | text    | loading | Rows that answer another text never show, over a blank field too, and the press asks instead. | holds |       |
+| id          | event | field | past               | asked   | opens   | why                                                                                           | state | today |
+| ----------- | ----- | ----- | ------------------ | ------- | ------- | --------------------------------------------------------------------------------------------- | ----- | ----- |
+| listbox-128 | press | blank | nothing            | nothing | rows    | Rows that no source wrote answer a blank field.                                               | holds |       |
+| listbox-129 | press | typed | nothing            | text    | loading | Rows that no source wrote answer no typed text, so the press asks for it.                     | holds |       |
+| listbox-130 | press |       | same               | nothing | rows    | Rows that answer the text in the field show at once.                                          | holds |       |
+| listbox-131 | press |       | other \| dismissed | text    | loading | Rows that answer another text never show, over a blank field too, and the press asks instead. | holds |       |
+
+## Blank openings
+
+| id          | event                         | popup | past               | asked   | opens   | why                                                                                         | state | today |
+| ----------- | ----------------------------- | ----- | ------------------ | ------- | ------- | ------------------------------------------------------------------------------------------- | ----- | ----- |
+| listbox-132 | expand \| down \| up \| lower |       | nothing            | nothing | rows    | Rows that no source wrote answer a blank field.                                             | holds |       |
+| listbox-133 | expand \| down \| up \| lower |       | same               | nothing | rows    | Rows that answer the blank field show at once.                                              | holds |       |
+| listbox-134 | expand \| down \| up \| lower | true  | other \| dismissed | text    | loading | An opening of a blank field asks as a press does, and never shows the rows of another text. | holds |       |
+| listbox-135 | expand \| down \| up \| lower | false | other \| dismissed | nothing | rows    | The container of an in-flow list decides what its source is asked.                          | holds |       |
 
 ## Status
 

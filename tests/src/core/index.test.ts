@@ -93,8 +93,8 @@ describe('src core entry', () => {
 			focus: { border: '--vn-form-focus-border' },
 			floating: { label: { opacity: '--vn-form-floating-label-opacity' } },
 			range: { active: { bg: '--vn-form-range-active-bg' } },
-			valid: { icon: '--vn-form-valid-icon' },
-			invalid: { icon: '--vn-form-invalid-icon' },
+			valid: { icon: '--vn-form-valid-icon', focus: { ring: '--vn-form-valid-focus-ring' } },
+			invalid: { icon: '--vn-form-invalid-icon', focus: { ring: '--vn-form-invalid-focus-ring' } },
 		})
 		expect(TOKEN_NAMES.veneer.navbar).toStrictEqual({
 			opacity: '--vn-navbar-opacity',
@@ -189,8 +189,10 @@ describe('src core entry', () => {
 			'--vn-drag-tint',
 			'--vn-form-floating-label-opacity',
 			'--vn-form-focus-border',
+			'--vn-form-invalid-focus-ring',
 			'--vn-form-invalid-icon',
 			'--vn-form-range-active-bg',
+			'--vn-form-valid-focus-ring',
 			'--vn-form-valid-icon',
 			'--vn-listbox-height',
 			'--vn-navbar-opacity',

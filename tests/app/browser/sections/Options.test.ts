@@ -654,6 +654,26 @@ describe('Options', () => {
 			])
 		})
 
+		it('shows the whole placeholder of the recipients field beside its first chip', async () => {
+			await enterShowcaseRegion('Tags input')
+			await page.viewport(390, 844)
+			await waitForPaint()
+			const field = requireValue(
+				resolveSpecimen('Several recipients').querySelector<HTMLInputElement>('.tags-input'),
+			)
+			const pen = requireValue(document.createElement('canvas').getContext('2d'))
+			pen.font = readStyle(field, 'font')
+			const width =
+				field.clientWidth -
+				Number.parseFloat(readStyle(field, 'padding-left')) -
+				Number.parseFloat(readStyle(field, 'padding-right'))
+			expect(
+				requireValue(field.parentElement).querySelectorAll('[data-vn-tokens] > *'),
+			).toHaveLength(1)
+			expect(field.placeholder).not.toBe('')
+			expect(pen.measureText(field.placeholder).width).toBeLessThanOrEqual(width)
+		})
+
 		it('writes a picked port into the free text field and leaves any other text as typed', async () => {
 			await enterShowcaseRegion('Autocomplete')
 			await page.viewport(390, 844)
@@ -796,6 +816,56 @@ describe('Options', () => {
 			await pressKeys('{Escape}')
 			expect([field.value, refusal.checkVisibility()]).toStrictEqual(['Gdynia', false])
 		})
+
+		it.each([
+			{ door: 'a press', open: (field: Element) => page.elementLocator(field).click() },
+			{ door: 'ArrowDown', open: () => pressKeys('{ArrowDown}') },
+		])(
+			'asks a source for the blank field on $door after its text was cleared, and never shows the ports of that text',
+			async ({ open }) => {
+				await enterShowcaseRegion('Combobox')
+				await page.viewport(390, 844)
+				const figure = resolveSpecimen('Searchable select')
+				const host = requireValue(figure.querySelector('[data-vn-combobox]'))
+				const field = requireValue(host.querySelector<HTMLInputElement>(':scope > input'))
+				const options = [...requireValue(host.querySelector('select')).options]
+				// The case stands in for the source of the field: it answers with the ports that hold the text.
+				host.setAttribute('data-vn-filter', 'none')
+				const asked: string[] = []
+				host.addEventListener(VENEER_COMBOBOX_EVENTS.query, () => {
+					asked.push(field.value)
+					for (const option of options)
+						option.hidden = !option.label.toLowerCase().includes(field.value)
+					host.setAttribute('aria-busy', 'false')
+				})
+				await page.elementLocator(field).click()
+				await pressKeys('gdy')
+				await waitForCondition(
+					'the source answers the typed text',
+					() => readSuggestionList(field).options.join() === 'Gdynia',
+					COMPONENT_WAIT,
+				)
+				host.setAttribute('data-vn-debounce', '60000')
+				await pressKeys('{Backspace}{Backspace}{Backspace}{Escape}')
+				expect([field.value, asked.at(-1), readSuggestionList(field).open]).toStrictEqual([
+					'',
+					'gdy',
+					false,
+				])
+				host.setAttribute('data-vn-debounce', '200')
+				await open(field)
+				expect(readSuggestionList(field).options).toStrictEqual([])
+				await waitForCondition(
+					'the source answers the blank field',
+					() => readSuggestionList(field).options.length === options.length,
+					COMPONENT_WAIT,
+				)
+				expect([asked.at(-1), field.hasAttribute('aria-activedescendant')]).toStrictEqual([
+					'',
+					false,
+				])
+			},
+		)
 
 		it('hides a group that holds no match and commits an option of the other group', async () => {
 			await enterShowcaseRegion('Combobox')

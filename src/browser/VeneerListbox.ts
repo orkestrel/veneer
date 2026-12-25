@@ -70,7 +70,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#asked: string | undefined
 	// Reports that a query left, so the rows can answer a text other than a blank one.
 	#sent = false
-	// Holds the request a press waits for; its answer opens the list past the `show` option.
+	// Holds the request an opening waits for; its answer opens the list past the `show` option.
 	#pressed: AbortController | undefined
 	// Holds the text whose query failed, so the failure stands for that text alone.
 	#failed: string | undefined
@@ -260,12 +260,16 @@ export class VeneerListbox implements VeneerListboxInterface {
 	 * Filters by the input's text, or by the marked word at the caret of a text area, and shows the list.
 	 * @returns True if the list became shown; false when it already shows, the input is unavailable, the caret stands in no marked word, or nothing would show.
 	 * @remarks
-	 * Opens on request, independently of the typed-text show gate.
+	 * Opens on request, independently of the typed-text show gate. A popup of a remote host asks for a blank text its rows do not answer.
 	 */
 	expand(): boolean {
 		if (this.destroyed || this.#expanded || !this.#available()) return false
 		const query = this.#query()
 		if (query === undefined) return false
+		// The container of an in-flow list decides what its source is asked.
+		if (query.trim() === '' && this.#popup()) this.#ask(query)
+		// An abort listener of the replaced request can destroy the engine or open the list.
+		if (this.destroyed || this.#expanded) return false
 		const count = this.#filter(query)
 		if (!this.#show()) return false
 		this.#announce(count, query)
@@ -1051,13 +1055,17 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#type()
 	}
 
-	// Rows that answer another text would be a false answer to this one, so a remote host asks first.
-	// Rows that stand before the first query answer a blank text.
 	#press(): void {
 		if (this.#expanded || !this.#available()) return
 		const query = this.#query()
+		if (query !== undefined) this.#ask(query)
+		this.expand()
+	}
+
+	// Rows that answer another text would be a false answer to this one, so a remote host asks first.
+	// Rows that stand before the first query answer a blank text.
+	#ask(query: string): void {
 		if (
-			query !== undefined &&
 			query !== this.#asked &&
 			(this.#sent || query.trim() !== '') &&
 			!this.#short(query) &&
@@ -1066,7 +1074,6 @@ export class VeneerListbox implements VeneerListboxInterface {
 		)
 			this.#schedule(query)
 		this.#pressed = this.#request
-		this.expand()
 	}
 
 	#dismiss(): void {

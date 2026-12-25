@@ -377,9 +377,11 @@
 						<div class="tooltip-arrow position-absolute top-0 bottom-0 my-auto"></div>
 						<div class="tooltip-inner">Danger</div>
 					</div>
-					<div class="tooltip tooltip-light bs-tooltip-bottom show position-relative">
-						<div class="tooltip-arrow position-absolute start-0 end-0 mx-auto"></div>
-						<div class="tooltip-inner">Light</div>
+					<div class="bg-dark border rounded p-2" data-bs-theme="light">
+						<div class="tooltip tooltip-light bs-tooltip-bottom show position-relative">
+							<div class="tooltip-arrow position-absolute start-0 end-0 mx-auto"></div>
+							<div class="tooltip-inner">Light</div>
+						</div>
 					</div>
 					<div class="tooltip tooltip-dark bs-tooltip-bottom show position-relative">
 						<div class="tooltip-arrow position-absolute start-0 end-0 mx-auto"></div>
@@ -428,7 +430,8 @@
 				<code class="text-body-secondary">tooltip-{role} data-bs-custom-class</code>
 				<span class="d-block text-body-secondary"
 					>The tooltips at rest show the eight role classes, with an arrow on each side in turn.
-					Paid, Due, and Late open a tooltip that takes its class from
+					Light stands in a dark frame that keeps the light color mode. Paid, Due, and Late open a
+					tooltip that takes its class from
 					<code class="text-body-secondary">data-bs-custom-class</code>.</span
 				>
 			</figcaption>

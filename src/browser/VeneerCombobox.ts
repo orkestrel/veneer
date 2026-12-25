@@ -54,6 +54,8 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#unbind: (() => void) | undefined
 	#listbox: VeneerListboxInterface | undefined
 	#observer: MutationObserver | undefined
+	// Watches the host's busy state, so the answer over a blank text makes no row active.
+	#answers: MutationObserver | undefined
 	#projections: readonly EngineProjection[] = []
 	#sources = new WeakMap<HTMLElement, HTMLOptionElement>()
 	#nodes: readonly HTMLElement[] = []
@@ -184,6 +186,12 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				},
 				settings,
 			)
+			// Created after the listbox's own observers, so it runs after the answer's first row leads.
+			this.#answers = new realm.MutationObserver(() => {
+				// A pinned row stays active, because a person can move to it before the answer.
+				if (!this.active?.hasAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned)) this.#blank()
+			})
+			this.#answers.observe(element, { attributes: true, attributeFilter: ['aria-busy'] })
 			this.#set(input, 'hidden', null)
 			// Chromium puts a scrollable element without a tabindex in the Tab order, so an open frame
 			// that overflows would take Tab's focus from the input and keep it inside the host.
@@ -310,8 +318,10 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		executeCleanup([
 			() => this.#lifetime.abort(),
 			() => this.#observer?.disconnect(),
+			() => this.#answers?.disconnect(),
 			() => {
 				this.#observer = undefined
+				this.#answers = undefined
 			},
 			() => {
 				for (const timer of this.#rereads) clearTimeout(timer)

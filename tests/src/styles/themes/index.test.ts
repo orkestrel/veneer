@@ -90,9 +90,16 @@ describe('theme packs', () => {
 			...collectLeaves(TOKEN_NAMES.bootstrap).map(([, name]) => name),
 			...collectLeaves(TOKEN_NAMES.veneer).map(([, name]) => name),
 		])
-		// The Default pack's light page color reads its tertiary token, and its toast background reads the
-		// body channels of each mode, as Bootstrap's own toast does.
-		const references = [`${LIGHT} --vn-page-bg`, `${LIGHT} --vn-toast-bg`, `${DARK} --vn-toast-bg`]
+		// The Default pack's light page color reads its tertiary token. Its toast background and its two
+		// validation rings read the body and the state channels, as Bootstrap's own rules do.
+		const rings = ['--vn-form-valid-focus-ring', '--vn-form-invalid-focus-ring']
+		const references = [
+			...rings.map((name) => `${LIGHT} ${name}`),
+			`${LIGHT} --vn-page-bg`,
+			`${LIGHT} --vn-toast-bg`,
+			...rings.map((name) => `${DARK} ${name}`),
+			`${DARK} --vn-toast-bg`,
+		]
 		expect(collectLiteralTokens(flattenRules(adopted.sheet), [LIGHT, DARK], tokens)).toEqual(
 			references,
 		)
@@ -490,6 +497,52 @@ describe('theme packs', () => {
 			)
 		}
 	})
+
+	it.each(['light', 'dark'] as const)(
+		"draws the ring of a focused field under validation at One Half's ring width, opaque, in its state color, and at 3:1 or more on the body in %s, beside Bootstrap's translucent halo",
+		async (mode) => {
+			teardown.add(() => releaseMedia())
+			await stageMedia({ motion: false })
+			const fields =
+				'<input class="form-control is-valid"><select class="form-select is-valid"><option>Pier</option></select><input type="checkbox" class="form-check-input is-valid"><form class="was-validated"><input class="form-control" value="x" required></form><input class="form-control is-invalid"><select class="form-select is-invalid"><option>Pier</option></select><input type="checkbox" class="form-check-input is-invalid"><form class="was-validated"><input class="form-control" required></form>'
+			const fixture = render(
+				`<div data-vn-theme="one-half" data-bs-theme="${mode}" class="bg-body">${fields}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const root = requireValue(fixture.firstElementChild)
+			const [halos, rings] = [[stock], [stock, styles, sheet]].map((texts) => {
+				const adopted = texts.map((text) => adoptSheet(text))
+				try {
+					return Array.from(
+						root.querySelectorAll<HTMLElement>('.form-control, .form-select, .form-check-input'),
+						(field) => {
+							field.focus()
+							const parts = /^(.+) 0px 0px 0px ([0-9]+)px$/u.exec(readStyle(field, 'box-shadow'))
+							const color = requireValue(parseCSSColor(requireValue(parts?.[1])))
+							return {
+								width: requireValue(parts?.[2]),
+								alpha: color[3],
+								states: (['valid', 'invalid'] as const).filter((state) =>
+									matchesColor(color, requireValue(FIXTURE[mode][`--bs-form-${state}-color`])),
+								),
+								reads: readColorContrast(root, requireValue(parts?.[1])) >= 3,
+							}
+						},
+					)
+				} finally {
+					for (const entry of adopted) entry.release()
+				}
+			})
+			expect(rings).toEqual(
+				['valid', 'invalid'].flatMap((state) =>
+					Array.from({ length: 4 }, () => ({ width: '2', alpha: 1, states: [state], reads: true })),
+				),
+			)
+			expect(halos?.map(({ width, alpha, reads }) => ({ width, alpha, reads }))).toEqual(
+				Array.from({ length: 8 }, () => ({ width: '4', alpha: 0.25, reads: false })),
+			)
+		},
+	)
 
 	it("keeps One Half's focus-ring-dark helper from drawing a near-black ring", () => {
 		for (const text of [stock, styles, sheet]) {

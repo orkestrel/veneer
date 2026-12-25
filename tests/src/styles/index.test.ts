@@ -161,7 +161,7 @@ describe('styles entry', () => {
 				.filter(([path]) => ['btn', 'carousel', 'form', 'navbar', 'table'].includes(path[0] ?? ''))
 				.map(([, name]) => name)
 				.sort()
-			expect(paint).toHaveLength(113)
+			expect(paint).toHaveLength(115)
 			// The purple, page, and toast background tokens differ by color mode, so each mode's rule
 			// declares them all.
 			const modes = collectLeaves(TOKEN_NAMES.veneer)

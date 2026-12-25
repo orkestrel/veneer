@@ -831,16 +831,14 @@ export function describeConsignments(range: GridRange): string {
 }
 
 /**
- * Writes a status sentence into the output of the figure that holds a tree row, and paints its state.
+ * Writes a status sentence into the state line of the figure that holds a tree row, as `writeState` does.
  *
  * @param node - A row, or any element, inside the figure.
- * @param text - The sentence the output reads.
+ * @param text - The sentence the line reads.
  * @param tone - The theme color of the state, as `paintState` takes it.
  *
  * @remarks
- * The output is authored as plain text in the `secondary` tone, and each write stands a dot before the
- * sentence. A repeated sentence is written again, so the live region speaks a second failure too. A
- * node outside any figure, or a figure without an output, changes nothing.
+ * A node outside any figure, or a figure without a state line, changes nothing.
  *
  * @example
  * ```ts
@@ -848,13 +846,8 @@ export function describeConsignments(range: GridRange): string {
  * ```
  */
 export function writeTreeStatus(node: HTMLElement, text: string, tone: SpecimenTone): void {
-	const output = node.closest('figure')?.querySelector('output')
-	if (output === null || output === undefined) return
-	const dot = buildElement(output.ownerDocument, 'span', 'status-dot me-2')
-	dot.setAttribute('aria-hidden', 'true')
-	output.dataset.tone ??= 'secondary'
-	output.replaceChildren(dot, buildElement(output.ownerDocument, 'span'))
-	writeState(output, text, tone)
+	const line = node.closest('figure')?.querySelector<HTMLElement>('[data-tone]')
+	if (line) writeState(line, text, tone)
 }
 
 /**

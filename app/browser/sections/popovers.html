@@ -90,6 +90,34 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-unavailable-title">
+			<div class="card-body">
+				<button
+					type="button"
+					class="btn btn-body"
+					aria-disabled="true"
+					data-bs-toggle="popover"
+					data-bs-placement="bottom"
+					data-bs-auto-close="outside"
+					data-bs-title="Held at customs"
+					data-bs-content="The parcel stays until its commercial invoice is uploaded."
+				>
+					Release
+				</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-unavailable-title" class="d-block fw-semibold">Unavailable control</span>
+				<code class="text-body-secondary">aria-disabled="true"</code>
+				<span class="d-block text-body-secondary"
+					>A <code class="text-body-secondary">disabled</code> button takes neither the focus nor a
+					press, so it cannot give a reason. Release carries
+					<code class="text-body-secondary">aria-disabled</code> in its place, and a press shows why
+					it refuses.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="popovers-colors-title">
 			<div class="card-body vstack gap-4 z-0">
@@ -811,34 +839,6 @@
 					>Tour opens a popover on Scan, and Next opens the one on Seal. Your script calls
 					<code class="text-body-secondary">show()</code>, because Veneer holds no tour engine. Done
 					or Escape leaves the focus on the control that the step names.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="popovers-unavailable-title">
-			<div class="card-body">
-				<button
-					type="button"
-					class="btn btn-body"
-					aria-disabled="true"
-					data-bs-toggle="popover"
-					data-bs-placement="bottom"
-					data-bs-auto-close="outside"
-					data-bs-title="Held at customs"
-					data-bs-content="The parcel stays until its commercial invoice is uploaded."
-				>
-					Release
-				</button>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="popovers-unavailable-title" class="d-block fw-semibold">Unavailable control</span>
-				<code class="text-body-secondary">aria-disabled="true"</code>
-				<span class="d-block text-body-secondary"
-					>A <code class="text-body-secondary">disabled</code> button takes neither the focus nor a
-					press, so it cannot give a reason. Release carries
-					<code class="text-body-secondary">aria-disabled</code> in its place, and a press shows why
-					it refuses.</span
 				>
 			</figcaption>
 		</figure>

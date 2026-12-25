@@ -5,6 +5,7 @@ import {
 	parkPointer,
 	pressKeys,
 	readActiveElement,
+	readColorContrast,
 	readStyle,
 } from '@orkestrel/test/browser'
 import { BOOTSTRAP_TIP_EVENTS, createVeneer } from '@src/browser'
@@ -244,6 +245,29 @@ describe('Tooltips', () => {
 			])
 				expect(names[2]).toContain(name)
 		})
+
+		it.each([
+			{ theme: 'light', pack: false },
+			{ theme: 'dark', pack: false },
+			{ theme: 'light', pack: true },
+			{ theme: 'dark', pack: true },
+		])(
+			'fills the resting Light tooltip at 3:1 or more against the surface behind it in the $theme mode with One Half $pack',
+			{ timeout: 60_000 },
+			async ({ theme, pack }) => {
+				await applyPack(pack)
+				await applyTheme(theme)
+				const tip = requireValue(
+					resolveSpecimen('Colors').querySelector<HTMLElement>('.tooltip-light.show'),
+				)
+				const fill = readStyle(
+					requireValue(tip.querySelector('.tooltip-inner')),
+					'background-color',
+				)
+				expect(readStyle(tip, 'opacity')).toBe('1')
+				expect(readColorContrast(requireValue(tip.parentElement), fill)).toBeGreaterThanOrEqual(3)
+			},
+		)
 
 		it.each([844, 420])(
 			'stands every tooltip inside a 390 px view of height %i, clear of its trigger',

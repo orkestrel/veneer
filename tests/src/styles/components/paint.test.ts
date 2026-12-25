@@ -160,6 +160,8 @@ describe('paint components', () => {
 			'.form-floating > label',
 			'.blockquote-footer, .form-floating > :disabled ~ label, .form-floating > .form-control:disabled ~ label',
 			`.form-control:focus${GUARD}, .form-select:focus${GUARD}, .form-check-input:focus${GUARD}`,
+			'.was-validated .form-control:valid:focus, .form-control.is-valid:focus, .was-validated .form-select:valid:focus, .form-select.is-valid:focus, .was-validated .form-check-input:valid:focus, .form-check-input.is-valid:focus',
+			'.was-validated .form-control:invalid:focus, .form-control.is-invalid:focus, .was-validated .form-select:invalid:focus, .form-select.is-invalid:focus, .was-validated .form-check-input:invalid:focus, .form-check-input.is-invalid:focus',
 			`.form-check-input:checked${GUARD}, .form-check-input[type="checkbox"]:indeterminate${GUARD}`,
 			'.form-range::-webkit-slider-thumb',
 			'.form-range::-webkit-slider-thumb:active',
@@ -339,6 +341,54 @@ describe('paint components', () => {
 		)
 		expect(changed).toEqual([0, 2, 3, 5, 0, 2, 3, 5])
 		expect(requireValue(retuned).filter((image) => image.includes('%23123456'))).toHaveLength(8)
+	})
+
+	it("draws the ring of a focused field under validation from its state's ring token, equal to Bootstrap's with no pack and in the Default pack in light and dark, beside a page that retunes the valid token and the ring width", async () => {
+		teardown.add(() => releaseMedia())
+		await stageMedia({ motion: false })
+		const fields =
+			'<input class="form-control is-valid"><select class="form-select is-valid"><option>Pier</option></select><input type="checkbox" class="form-check-input is-valid"><input class="form-control is-invalid"><select class="form-select is-invalid"><option>Pier</option></select><input type="checkbox" class="form-check-input is-invalid"><form class="was-validated"><input class="form-control" value="x" required><select class="form-select" required><option>Pier</option></select><input type="checkbox" class="form-check-input" checked required><input class="form-control" required><select class="form-select" required><option value="">Pick</option></select><input type="checkbox" class="form-check-input" required></form>'
+		const fixture = render(
+			['', 'data-vn-theme="default"']
+				.flatMap((scope) =>
+					['light', 'dark'].map((mode) => `<div ${scope} data-bs-theme="${mode}">${fields}</div>`),
+				)
+				.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		const planted =
+			'@layer theme { :root { --vn-form-valid-focus-ring: rgb(1, 2, 3); } [data-bs-theme] { --bs-focus-ring-width: 3px; } }'
+		const readings = [[bootstrap], [bootstrap, styles, themes], [bootstrap, styles, planted]].map(
+			(texts) => {
+				const sheets = texts.map((text) => adoptSheet(text))
+				try {
+					return Array.from(
+						fixture.querySelectorAll<HTMLElement>('.form-control, .form-select, .form-check-input'),
+						(element) => {
+							element.focus()
+							return readStyle(element, 'box-shadow')
+						},
+					)
+				} finally {
+					for (const sheet of sheets) sheet.release()
+				}
+			},
+		)
+		// Each scope and mode holds three valid and three invalid fields by class, then three of each by
+		// pseudo-class.
+		const [alone, added, retuned] = readings.map((shadows) =>
+			[0, 12, 24, 36].map((start) =>
+				[0, 3, 6, 9].map((offset) => shadows.slice(start + offset, start + offset + 3)),
+			),
+		)
+		const valid = Array.from({ length: 3 }, () => 'rgba(25, 135, 84, 0.25) 0px 0px 0px 4px')
+		const invalid = Array.from({ length: 3 }, () => 'rgba(220, 53, 69, 0.25) 0px 0px 0px 4px')
+		expect(readings[0]).toHaveLength(48)
+		expect(alone).toEqual(Array.from({ length: 4 }, () => [valid, invalid, valid, invalid]))
+		expect(added).toEqual(alone)
+		const moved = valid.map(() => 'rgb(1, 2, 3) 0px 0px 0px 3px')
+		const narrow = invalid.map(() => 'rgba(220, 53, 69, 0.25) 0px 0px 0px 3px')
+		expect(retuned).toEqual(Array.from({ length: 4 }, () => [moved, narrow, moved, narrow]))
 	})
 
 	it("keeps hover, keyboard focus, press, and disabled paint equal to Bootstrap's through a real pointer and Tab", async () => {

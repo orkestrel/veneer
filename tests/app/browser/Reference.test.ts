@@ -835,10 +835,12 @@ describe('Phone specimens', () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Tree')
 		const figure = resolveSpecimen('Lazy children')
-		const status = requireValue(figure.querySelector('output'))
+		const line = requireValue(figure.querySelector<HTMLElement>('div[data-tone]'))
+		const status = requireValue(line.querySelector<HTMLOutputElement>(':scope > output'))
+		const dot = requireValue(line.querySelector(':scope > .status-dot'))
 		expect(status.value).toBe('No folder opened')
-		expect(status.className).not.toMatch(/\bbg-/u)
-		const height = status.getBoundingClientRect().height
+		expect(line.className).not.toMatch(/\bbg-/u)
+		const height = line.getBoundingClientRect().height
 		for (const [name, text, tone, classes] of [
 			[
 				'Offline archive',
@@ -852,15 +854,14 @@ describe('Phone specimens', () => {
 			await waitForCondition(`the ${name} answers`, () => status.value === text, COMPONENT_WAIT)
 			await waitForPaint()
 			expect(
-				[...status.classList]
+				[...line.classList]
 					.filter((entry) => /^(?:bg|text)-\w+-(?:subtle|emphasis)$/u.test(entry))
 					.toSorted(),
 			).toStrictEqual([...classes])
-			const dot = requireValue(status.querySelector('.status-dot'))
 			expect(dot.classList.contains(`status-dot-${tone}`)).toBe(true)
 			expect(dot.checkVisibility({ visibilityProperty: true })).toBe(true)
 			expect(readContrast(status)).toBeGreaterThan(4.5)
-			expect(status.getBoundingClientRect().height).toBe(height)
+			expect(line.getBoundingClientRect().height).toBe(height)
 		}
 		expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
 	}, 60_000)

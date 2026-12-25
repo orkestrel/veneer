@@ -136,12 +136,20 @@
 						Offline archive
 					</div>
 				</div>
-				<output
-					class="d-block rounded-2 small px-2 py-1 mt-2 text-secondary-emphasis"
-					aria-live="polite"
-					aria-label="Archive status"
-					>No folder opened</output
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small text-secondary-emphasis px-2 py-1 mt-3"
+					data-tone="secondary"
 				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<output
+						class="d-block flex-grow-1 min-w-0 min-lh-1 text-break"
+						aria-label="Archive status"
+						>No folder opened</output
+					>
+				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="tree-lazy-title" class="d-block fw-semibold">Lazy children</span>

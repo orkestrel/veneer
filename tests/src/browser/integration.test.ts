@@ -2093,6 +2093,7 @@ describe('decision matrix parity', () => {
 		)
 		const cases = await Promise.all(
 			buildMatrixSubjects({
+				event: ['press'],
 				field: ['blank', 'typed'],
 				past: ['nothing', 'same', 'other', 'dismissed'],
 			}).map(async (subject): Promise<MatrixCase> => {
@@ -2149,6 +2150,71 @@ describe('decision matrix parity', () => {
 				}
 			}),
 		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('asks a source on an opening over the blank listbox field as listbox.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('listbox', listboxMatrix),
+			(row) => row.section === 'Blank openings',
+		)
+		const typed: Readonly<Record<string, readonly string[]>> = {
+			nothing: [],
+			same: [''],
+			other: ['gdy'],
+			dismissed: ['gdy', ''],
+		}
+		const cases: MatrixCase[] = []
+		// One field at a time stands in view, because a field out of view closes its list.
+		for (const subject of buildMatrixSubjects({
+			event: ['expand', 'down', 'up', 'lower'],
+			popup: [true, false],
+			past: Object.keys(typed),
+		})) {
+			const fixture = renderListboxFixture({ rows: ['loading'], popup: subject.popup === true })
+			const queries = createRecorder<readonly [string]>()
+			const option = requireValue(fixture.options[0])
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				query: ({ query }) => queries.handler(query),
+				select: () => undefined,
+			})
+			try {
+				for (const [index, value] of requireValue(typed[String(subject.past)]).entries()) {
+					// The second text of a dismissed query waits for a debounce that the collapse ends.
+					fixture.host.setAttribute('data-vn-debounce', index === 0 ? '0' : '60000')
+					fixture.input.value = value
+					fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+					// Absence window: a query with no delay leaves in the task after its text.
+					await waitForDelay(10)
+					expect(queries.count).toBe(1)
+					fixture.host.setAttribute('aria-busy', index === 0 ? 'false' : 'true')
+					await Promise.resolve()
+				}
+				listbox.collapse()
+				fixture.host.setAttribute('data-vn-debounce', '0')
+				fixture.input.value = ''
+				const count = queries.count
+				await requireValue(LISTBOX_EVENTS[String(subject.event)])(listbox, option, fixture.root)
+				const opens = option.hidden ? 'loading' : 'rows'
+				expect(listbox.expanded).toBe(true)
+				expect(fixture.frame.querySelector('[data-vn-loading]:not([hidden])') !== null).toBe(
+					option.hidden,
+				)
+				await waitForDelay(10)
+				const asked = queries.calls.slice(count).map(([query]) => query)
+				cases.push({
+					subject,
+					observed: {
+						asked: asked.length === 0 ? 'nothing' : asked.join('|') === '' ? 'text' : 'another',
+						opens,
+					},
+				})
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		}
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
@@ -2420,6 +2486,68 @@ describe('decision matrix parity', () => {
 				fixture.root.remove()
 			}
 		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('asks a source on an opening over the blank autocomplete field as autocomplete.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('autocomplete', autocompleteMatrix),
+			(row) => row.section === 'Blank openings',
+		)
+		const typed: Readonly<Record<string, readonly string[]>> = {
+			nothing: [],
+			same: [''],
+			dismissed: ['gdy', ''],
+		}
+		const cases: MatrixCase[] = []
+		// One field at a time stands in view, because a field out of view closes its list.
+		for (const subject of buildMatrixSubjects({
+			door: ['show', 'down', 'up', 'lower', 'press'],
+			past: Object.keys(typed),
+		})) {
+			const fixture = renderListboxFixture({ rows: ['loading'] })
+			const queries = createRecorder<readonly [string]>()
+			const option = requireValue(fixture.options[0])
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			fixture.host.toggleAttribute('data-vn-press', subject.door === 'press')
+			const field = createVeneerAutocomplete(fixture.host, {
+				on: { query: ({ detail }) => queries.handler(detail.query) },
+			})
+			try {
+				for (const [index, value] of requireValue(typed[String(subject.past)]).entries()) {
+					// The second text of a dismissed query waits for a debounce that `hide` ends.
+					fixture.host.setAttribute('data-vn-debounce', index === 0 ? '0' : '60000')
+					fixture.input.value = value
+					requireValue(FIELD_DOORS.type)(field)
+					// Absence window: a query with no delay leaves in the task after its text.
+					await waitForDelay(10)
+					expect(queries.count).toBe(1)
+					fixture.host.setAttribute('aria-busy', index === 0 ? 'false' : 'true')
+					await Promise.resolve()
+				}
+				field.hide()
+				fixture.host.setAttribute('data-vn-debounce', '0')
+				const count = queries.count
+				requireValue(FIELD_DOORS[String(subject.door)])(field)
+				const opens = option.hidden ? 'loading' : 'options'
+				expect(field.visible).toBe(true)
+				expect(fixture.frame.querySelector('[data-vn-loading]:not([hidden])') !== null).toBe(
+					option.hidden,
+				)
+				await waitForDelay(10)
+				const asked = queries.calls.slice(count).map(([query]) => query)
+				cases.push({
+					subject,
+					observed: {
+						asked: asked.length === 0 ? 'nothing' : asked.join('|') === '' ? 'text' : 'another',
+						opens,
+					},
+				})
+			} finally {
+				field.destroy()
+				fixture.root.remove()
+			}
+		}
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
@@ -2715,6 +2843,114 @@ describe('decision matrix parity', () => {
 					fixture.root.remove()
 				}
 			})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('asks a source on an opening over the blank combobox field as combobox.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('combobox', comboboxMatrix),
+			(row) => row.section === 'Blank openings',
+		)
+		const typed: Readonly<Record<string, readonly string[]>> = {
+			nothing: [],
+			same: [''],
+			dismissed: ['gdy', ''],
+		}
+		const cases: MatrixCase[] = []
+		// One field at a time stands in view, because a field out of view closes its list.
+		for (const subject of buildMatrixSubjects({
+			door: ['press', 'show', 'down', 'up', 'lower'],
+			chosen: [true, false],
+			past: Object.keys(typed),
+		})) {
+			const fixture = renderComboboxFixture({ value: subject.chosen === true ? 'kiel' : '' })
+			const loading = build('p', {
+				text: 'Searching',
+				attributes: { 'data-vn-loading': '', hidden: '' },
+			})
+			fixture.frame.append(loading)
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			const queries = createRecorder<readonly [string]>()
+			const field = createVeneerCombobox(fixture.host, {
+				on: { query: ({ detail }) => queries.handler(detail.query) },
+			})
+			try {
+				for (const [index, value] of requireValue(typed[String(subject.past)]).entries()) {
+					// The second text of a dismissed query waits for a debounce that `hide` ends.
+					fixture.host.setAttribute('data-vn-debounce', index === 0 ? '0' : '60000')
+					fixture.input.value = value
+					requireValue(FIELD_DOORS.type)(field)
+					// Absence window: a query with no delay leaves in the task after its text.
+					await waitForDelay(10)
+					expect(queries.count).toBe(1)
+					fixture.host.setAttribute('aria-busy', index === 0 ? 'false' : 'true')
+					await Promise.resolve()
+				}
+				field.hide()
+				fixture.host.setAttribute('data-vn-debounce', '0')
+				fixture.input.value = ''
+				const count = queries.count
+				requireValue(FIELD_DOORS[String(subject.door)])(field)
+				const rows = readListboxOptions(fixture.listbox).length
+				expect([field.visible, rows > 0]).toStrictEqual([true, loading.hidden])
+				await waitForDelay(10)
+				const asked = queries.calls.slice(count).map(([query]) => query)
+				cases.push({
+					subject,
+					observed: {
+						asked: asked.length === 0 ? 'nothing' : asked.join('|') === '' ? 'text' : 'another',
+						opens: rows > 0 ? 'rows' : 'loading',
+					},
+				})
+			} finally {
+				field.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('leaves the active option of an answer to a blank combobox field as combobox.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('combobox', comboboxMatrix),
+			(row) => row.section === 'Blank answers',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({ moved: [true, false] })) {
+			const fixture = renderComboboxFixture({ value: 'kiel' })
+			const pinned = new Option('Add a port', 'create')
+			pinned.setAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned, '')
+			fixture.control.append(pinned)
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			const queries = createRecorder<readonly [string]>()
+			const field = createVeneerCombobox(fixture.host, {
+				on: { query: ({ detail }) => queries.handler(detail.query) },
+			})
+			try {
+				fixture.input.value = ''
+				requireValue(FIELD_DOORS.type)(field)
+				await waitForCondition('the blank is asked', () => queries.count === 1)
+				for (const door of subject.moved === true ? [FIELD_DOORS.down] : [])
+					requireValue(door)(field)
+				expect(field.active?.textContent).toBe(subject.moved === true ? 'Add a port' : undefined)
+				fixture.host.setAttribute('aria-busy', 'false')
+				await Promise.resolve()
+				expect(readListboxOptions(fixture.listbox).length).toBeGreaterThan(1)
+				cases.push({
+					subject,
+					observed: {
+						lead:
+							[
+								{ name: 'nothing', text: undefined },
+								{ name: 'pinned', text: 'Add a port' },
+							].find(({ text }) => text === field.active?.textContent)?.name ?? 'another',
+					},
+				})
+			} finally {
+				field.destroy()
+				fixture.root.remove()
+			}
+		}
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 

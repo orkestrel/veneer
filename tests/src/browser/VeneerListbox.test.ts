@@ -2043,6 +2043,84 @@ describe('Listbox', () => {
 		},
 	)
 
+	it.each([
+		{ door: 'ArrowDown', open: () => userEvent.keyboard('{ArrowDown}') },
+		{ door: 'ArrowUp', open: () => userEvent.keyboard('{ArrowUp}') },
+		{ door: 'expand', open: (listbox: VeneerListbox) => listbox.expand() },
+	])(
+		'asks for the blank text on $door after the text before it was cleared, and never shows the rows of that text',
+		async ({ open }) => {
+			const fixture = renderListboxFixture({ rows: ['loading'] })
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			const queries = createRecorder<readonly [string]>()
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				query: ({ query }) => queries.handler(query),
+				select: () => undefined,
+			})
+			try {
+				// Control: rows that no source wrote answer the blank text, so the opening asks nothing.
+				fixture.input.focus()
+				await open(listbox)
+				expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
+				await userEvent.keyboard('gd')
+				await waitForCondition('the typed text is asked', () => queries.calls.at(-1)?.[0] === 'gd')
+				fixture.listbox.replaceChildren(...fixture.options.slice(0, 2))
+				fixture.host.setAttribute('aria-busy', 'false')
+				await Promise.resolve()
+
+				const asked = queries.count
+				fixture.host.setAttribute('data-vn-debounce', '60000')
+				await userEvent.keyboard('{Backspace}{Backspace}{Escape}')
+				expect([queries.count, listbox.expanded]).toEqual([asked, false])
+
+				fixture.host.setAttribute('data-vn-debounce', '0')
+				await open(listbox)
+				expect([listbox.expanded, readListboxOptions(fixture.listbox)]).toEqual([true, []])
+				await waitForCondition('the opening asks', () => queries.count === asked + 1)
+				expect(queries.calls.at(-1)).toEqual([''])
+				fixture.listbox.replaceChildren(...fixture.options)
+				fixture.host.setAttribute('aria-busy', 'false')
+				await Promise.resolve()
+				expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
+
+				await userEvent.keyboard('{Escape}')
+				await open(listbox)
+				expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
+				// Absence window: a query with no delay leaves in the task after its opening.
+				await waitForDelay(30)
+				expect(queries.count).toBe(asked + 1)
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it('leaves the source to the container of an in-flow list that expands over a blank text', async () => {
+		const fixture = renderListboxFixture({ popup: false })
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		const queries = createRecorder<readonly [string]>()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			query: ({ query }) => queries.handler(query),
+			select: () => undefined,
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('g')
+			await waitForCondition('the typed text is asked', () => queries.count === 1)
+			fixture.host.setAttribute('aria-busy', 'false')
+			listbox.collapse()
+			fixture.input.value = ''
+			expect(listbox.expand()).toBe(true)
+			// Absence window: a query with no delay leaves in the task after its opening.
+			await waitForDelay(30)
+			expect(queries.count).toBe(1)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('scrolls the label of a group into view with the first option that shows in it', async () => {
 		const fixture = renderListboxFixture({ groups: true })
 		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })

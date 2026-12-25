@@ -170,6 +170,25 @@
 		box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
 	}
 
+	// A focused field under validation keeps its state's border and draws the ring in the state's token.
+	.was-validated .form-control:valid:focus,
+	.form-control.is-valid:focus,
+	.was-validated .form-select:valid:focus,
+	.form-select.is-valid:focus,
+	.was-validated .form-check-input:valid:focus,
+	.form-check-input.is-valid:focus {
+		box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--vn-form-valid-focus-ring);
+	}
+
+	.was-validated .form-control:invalid:focus,
+	.form-control.is-invalid:focus,
+	.was-validated .form-select:invalid:focus,
+	.form-select.is-invalid:focus,
+	.was-validated .form-check-input:invalid:focus,
+	.form-check-input.is-invalid:focus {
+		box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--vn-form-invalid-focus-ring);
+	}
+
 	.form-check-input:checked#{$unvalidated},
 	.form-check-input[type='checkbox']:indeterminate#{$unvalidated} {
 		background-color: var(--bs-primary);

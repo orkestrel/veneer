@@ -26,6 +26,11 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | written   | condition | whether the select's value differs from the one the field last reflected                                                |
 | during    | condition | idle, or the event a listener calls from: select, input, change, or settled                                             |
 | call      | condition | `select`, `clear`, `refresh`, `show`, or `hide`                                                                         |
+| past      | condition | what the last query of a remote host asked: nothing, the same blank, or dismissed where the blank waited and never left |
+| moved     | condition | whether the person moved to a pinned row while the query for a blank field ran                                          |
+| asked     | outcome   | what the opening of a blank field asks a remote source for: the field's text or nothing                                 |
+| opens     | outcome   | what that opening shows at once: the plain rows, or the loading row alone                                               |
+| lead      | outcome   | the active option after the answer to a blank field: pinned or nothing                                                  |
 | value     | outcome   | the select's value: kept, matched, or emptied                                                                           |
 | field     | outcome   | the input's text: label, blank, or typed                                                                                |
 | validity  | outcome   | valid, or refused: custom validity on the input and the select, and `aria-invalid="true"` and `is-invalid` on the input |
@@ -79,6 +84,20 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | combobox-27 | show                |                | false  | every   | nothing |         | `show` lists every option and makes none active where none is chosen.       | holds |       |
 | combobox-43 |                     |                | true   |         |         | chosen  | The mark follows the select's value, whatever the text or the active one.   | holds |       |
 | combobox-44 |                     |                | false  |         |         | nothing | A select with no chosen option marks none.                                  | holds |       |
+
+## Blank openings
+
+| id          | door                                 | chosen        | past            | asked   | opens   | why                                                                                      | state | today |
+| ----------- | ------------------------------------ | ------------- | --------------- | ------- | ------- | ---------------------------------------------------------------------------------------- | ----- | ----- |
+| combobox-51 |                                      |               | nothing \| same | nothing | rows    | Rows that answer a blank field show at once.                                             | holds |       |
+| combobox-52 | press \| show \| down \| up \| lower | true \| false | dismissed       | text    | loading | Rows that answer the text before a blank field never show, and the opening asks instead. | holds |       |
+
+## Blank answers
+
+| id          | moved | lead    | why                                                                    | state | today |
+| ----------- | ----- | ------- | ---------------------------------------------------------------------- | ----- | ----- |
+| combobox-53 | false | nothing | Every option matches a blank field, so its answer makes none a choice. | holds |       |
+| combobox-54 | true  | pinned  | A pinned row the person moved to before the answer stays the choice.   | holds |       |
 
 ## Press
 

@@ -419,6 +419,20 @@ describe('Popovers', () => {
 		)
 	})
 
+	it('stands the stock specimens first, the ones with a Veneer badge after them, and the reference tables last', () => {
+		const authored = new DOMParser().parseFromString(markup, 'text/html')
+		const ranks = [...authored.querySelectorAll('[data-popovers] > div > figure')].map((figure) =>
+			figure.querySelector('.card-body > dl')
+				? 'table'
+				: figure.querySelector(':scope > figcaption > .badge')
+					? 'veneer'
+					: 'stock',
+		)
+		expect(new Set(ranks)).toStrictEqual(new Set(['stock', 'veneer', 'table']))
+		expect(ranks.lastIndexOf('stock')).toBeLessThan(ranks.indexOf('veneer'))
+		expect(ranks.lastIndexOf('veneer')).toBeLessThan(ranks.indexOf('table'))
+	})
+
 	it('starts nothing until a press, and returns the authored specimens on destroy', async () => {
 		const host = document.createElement('div')
 		host.innerHTML = markup

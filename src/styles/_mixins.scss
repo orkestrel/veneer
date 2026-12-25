@@ -272,6 +272,14 @@ $icons: (
 			$tokens: map.set($tokens, '--vn-table-#{$key}-#{$state}', $value);
 		}
 	}
+	// Bootstrap draws the ring of a validated field at 0.25 of the state color. A pack that sets its
+	// own ring draws the opaque state color.
+	$valid-ring: rgba(var(--bs-success-rgb), 0.25);
+	$invalid-ring: rgba(var(--bs-danger-rgb), 0.25);
+	@if $ring != null {
+		$valid-ring: $valid;
+		$invalid-ring: $invalid;
+	}
 	@return map.merge(
 		$tokens,
 		(
@@ -284,6 +292,8 @@ $icons: (
 			'--vn-carousel-opacity': $carousel-opacity,
 			'--vn-form-valid-icon': valid-icon($valid),
 			'--vn-form-invalid-icon': invalid-icon($invalid),
+			'--vn-form-valid-focus-ring': $valid-ring,
+			'--vn-form-invalid-focus-ring': $invalid-ring,
 		)
 	);
 }

@@ -29,6 +29,11 @@ import {
 } from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
+const DOORS = [
+	{ door: 'ArrowDown', open: () => userEvent.keyboard('{ArrowDown}') },
+	{ door: 'ArrowUp', open: () => userEvent.keyboard('{ArrowUp}') },
+	{ door: 'show', open: (field: VeneerAutocompleteInterface) => field.show() },
+]
 const AREA =
 	'<div class="position-relative p-3"><label for="caret-note">Note</label><div data-vn-autocomplete data-vn-caret="@"><textarea class="form-control" id="caret-note" rows="8" autocomplete="off" spellcheck="false"></textarea><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Carriers"><div role="option" class="dropdown-item">Harborline</div><div role="option" class="dropdown-item">Northline Freight</div><div role="option" class="dropdown-item">Tern Haulage</div></div></div></div></div>'
 
@@ -883,6 +888,53 @@ describe('Autocomplete', () => {
 			fixture.root.remove()
 		}
 	})
+
+	it.each(
+		DOORS.flatMap((entry) => [
+			{ ...entry, rows: ['loading'] as const },
+			{ ...entry, rows: [] as const },
+		]),
+	)(
+		'asks for the blank text on $door after the text before it was cleared, and opens on the answer, with the state rows $rows',
+		async ({ open, rows }) => {
+			const fixture = renderListboxFixture({ rows })
+			const { host, input, listbox } = fixture
+			host.setAttribute('data-vn-filter', 'none')
+			const queries = createRecorder<readonly [string]>()
+			const field = createVeneerAutocomplete(host, {
+				on: { query: ({ detail }) => queries.handler(detail.query) },
+			})
+			try {
+				input.focus()
+				await userEvent.keyboard('gd')
+				await waitForCondition('the typed text is asked', () => queries.calls.at(-1)?.[0] === 'gd')
+				listbox.replaceChildren(...fixture.options.slice(0, 2))
+				host.setAttribute('aria-busy', 'false')
+				await Promise.resolve()
+
+				const asked = queries.count
+				host.setAttribute('data-vn-debounce', '60000')
+				await userEvent.keyboard('{Backspace}{Backspace}')
+				input.blur()
+				input.focus()
+				expect([queries.count, field.visible]).toEqual([asked, false])
+
+				host.setAttribute('data-vn-debounce', '0')
+				await open(field)
+				expect([field.visible, readListboxOptions(listbox)]).toEqual([rows.length > 0, []])
+				await waitForCondition('the opening asks', () => queries.count === asked + 1)
+				expect(queries.calls.at(-1)).toEqual([''])
+				listbox.replaceChildren(...fixture.options)
+				host.setAttribute('aria-busy', 'false')
+				await Promise.resolve()
+				expect([field.visible, field.active]).toEqual([true, undefined])
+				expect(readListboxOptions(listbox)).toHaveLength(16)
+			} finally {
+				field.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
 
 	it.each([
 		{ name: 'the default', plugin: undefined, markup: false, factory: undefined, set: false },

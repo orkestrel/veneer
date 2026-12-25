@@ -569,9 +569,9 @@ describe('createTreeRows', () => {
 })
 
 describe('writeTreeStatus', () => {
-	it('writes the sentence into the output of the figure that holds the row, and elsewhere changes nothing', () => {
+	it('writes the sentence into the state line of the figure that holds the row, and elsewhere changes nothing', () => {
 		const figure = render(
-			'<figure><div id="held" role="treeitem">Archive</div><output>No folder opened</output></figure>',
+			'<figure><div id="held" role="treeitem">Archive</div><div data-tone="secondary"><span class="status-dot"></span><output>No folder opened</output></div></figure>',
 		)
 		const held = requireValue(figure.querySelector<HTMLElement>('#held'))
 		writeTreeStatus(held, '2 folders opened', 'secondary')
@@ -584,10 +584,12 @@ describe('writeTreeStatus', () => {
 
 	it('paints the tint and the glyph of the tone, and drops both when the next sentence is at rest', () => {
 		const figure = render(
-			'<figure><div id="held" role="treeitem">Archive</div><output class="text-secondary-emphasis">No folder opened</output></figure>',
+			'<figure><div id="held" role="treeitem">Archive</div><div class="text-secondary-emphasis" data-tone="secondary"><span class="status-dot status-dot-secondary"></span><output>No folder opened</output></div></figure>',
 		)
 		const held = requireValue(figure.querySelector<HTMLElement>('#held'))
-		const output = requireValue(figure.querySelector('output'))
+		const line = requireValue(figure.querySelector('[data-tone]'))
+		const output = requireValue(line.querySelector('output'))
+		const dot = requireValue(line.querySelector('.status-dot'))
 		for (const [text, tone, classes] of [
 			['The archive is offline', 'danger', ['bg-danger-subtle', 'text-danger-emphasis']],
 			// The same failure two times keeps its words and its tint.
@@ -596,10 +598,9 @@ describe('writeTreeStatus', () => {
 		] as const) {
 			writeTreeStatus(held, text, tone)
 			expect(output.value).toBe(text)
-			expect([...output.classList].sort()).toStrictEqual([...classes])
-			const dots = [...output.querySelectorAll('.status-dot')]
-			expect(dots.map((dot) => dot.classList.contains(`status-dot-${tone}`))).toStrictEqual([true])
-			expect(dots[0]?.getAttribute('aria-hidden')).toBe('true')
+			expect([...line.classList].sort()).toStrictEqual([...classes])
+			expect([...dot.classList]).toStrictEqual(['status-dot', `status-dot-${tone}`])
+			expect([...line.children]).toStrictEqual([dot, output])
 		}
 	})
 })
