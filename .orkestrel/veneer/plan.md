@@ -219,7 +219,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - Build, as one correction round to `look`: `--vn-page-bg` is the tertiary surface in light and the body blended 15% toward black in dark, in every pack; a neutral button class `btn-body` (body ink on the body surface, the control edge, hover and press on the secondary surface), recorded as gap 89 with garage and brokerage as its evidence; the purple role keeps `text-purple-emphasis`, `bg-purple-subtle`, and `border-purple-subtle`, which brokerage uses, and loses the 7 classes and the button tokens no application uses.
   - Served by a unit in flight or written: the color mode (`mode`), printing (`look`), the search-and-ask bar and the compound field ring (`field`), the wide table, the page-wide drop, and the working line (`recipes`).
   - Recipes the `recipes` unit gains, each held by all three applications: the icon tile, the card with a footer band on the page color, the loading block, the failed block with Retry, the save state in words, and phone actions.
-  - Declined, each with one application behind it; each takes an `ideas.md` row at S26: a shadow edge and a heading scale in a pack, quiet ink for `nav-underline`, body ink for an action row, scroll room for a fixed toast, and one token that retints every primary button state.
+  - Declined, each with one or two applications behind it; each takes an `ideas.md` row at S26: a shadow edge and a heading scale in a pack, quiet ink for `nav-underline`, body ink for an action row, scroll room for a fixed toast, and one token that retints every primary button state.
   - Recorded with no build: a text height cap (garage and brokerage; no kept page needs one) and gap 2's two added consumers.
   - Owed to S26's document pass: a guide section on constructing and destroying an engine inside a framework component.
   - Every kept page and the shell wear the reference look: the page color under body-surface cards, the guide's structural label string, monospace figures, one primary per bar, `btn-body` for the rest, and stacked full-width actions under `sm`.
@@ -242,8 +242,8 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - `prices`: the Price cell is a number field (gap 65), and the armed Discard reads "Confirm discard".
   - `files`: Remove at rest wears `btn-body`; the count wears the reference pill.
   - `recipes`: a pattern's behavior cases run in one look, and one paint case runs in each other look.
-- Accepted and committed on 2026-12-24: `prices`, `files`, `recipes`, `print`, `access`, `shell`, the caption rhythm, the three label units, and `armed`. S25 is closed: `app:browser` 706 of 706 and the journey 330 of 330. Running: the S26 capture on `b69bd1e` and `confirm`.
-- Next: read the S26 sheets and write the verdict; accept `confirm`; one fix unit for what the verdict lists; then the document pass, the falsify round, and S20.
+- Accepted and committed through 2026-12-25: `prices`, `files`, `recipes`, `print`, `access`, `shell`, the caption rhythm, the three label units, `armed`, `confirm`, and `document`. S25 is closed: `app:browser` 706 of 706 and the journey 330 of 330. Running: the S26 frame stage in both variants.
+- Next: read the S26 frames in light and dark and write the verdict; one fix unit for what the verdict lists, with a scoped capture of the owners it touches; then the falsify round and S20.
 
 ## Open decisions
 
@@ -480,7 +480,7 @@ At each owning sitting of an adopted candidate, read the candidate in `.orkestre
 
 **Probe round.** Before each of S11, S12, and S13 opens its first candidate sitting, run every deciding probe that the chunk's rows name, breadth first and in the order of § State's uiCookies review of 2026-11-11, each as a thin throwaway prototype. Promote the code that a probe proves under every convention, as the ledger's rulings of 2026-11-11 state. When a candidate's own consumer condition fails at its probe, close its gap under D4 and record the candidate in `.orkestrel/veneer/ideas.md` with the failed probe.
 
-**Checkpoint.** Show the stock specimens at `light-390`, `dark-390`, `light-1280`, and `dark-1280`, with the result of the fidelity proof: `npm run test:conformance` (the byte links of the `fidelity` rule) plus the comparison of the section's stock specimens with Bootstrap's own specimens for the family. S8 audits engine families only, so a CSS-only section's family audit is this proof. Obtain the user's thumbs up before moving on. When the user flags a refinement, turn the checkpoint into a sitting.
+**Checkpoint.** Show the stock specimens at `light-390` and `dark-390`, with the result of the fidelity proof: `npm run test:conformance` (the byte links of the `fidelity` rule) plus the comparison of the section's stock specimens with Bootstrap's own specimens for the family. S8 audits engine families only, so a CSS-only section's family audit is this proof. Obtain the user's thumbs up before moving on. When the user flags a refinement, turn the checkpoint into a sitting.
 
 **Ladder.** Write types and core names before the styles or engine that use them. Run these rungs, narrowest first:
 
@@ -499,7 +499,7 @@ journey reference:<group>:<section> --variant light-390
 # section captures, narrow
 capture reference:<group>:<section> --variant light-390
 # section captures, the rest
-capture reference:<group>:<section> --variant dark-390 --variant light-1280 --variant dark-1280
+capture reference:<group>:<section> --variant dark-390
 # group
 journey reference:<group>
 capture reference:<group>

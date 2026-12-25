@@ -717,7 +717,7 @@ export const MAIL_MESSAGES: readonly MailMessage[] = Object.freeze([
 		subject: 'Customs documents for Hamburg',
 		body: Object.freeze([
 			'The signed packing list is ready.',
-			'Please confirm the customs reference before the afternoon handover.',
+			'Confirm the customs reference before the afternoon handover.',
 		]),
 		tracking: 'HL-24071',
 	}),
@@ -733,7 +733,7 @@ export const MAIL_MESSAGES: readonly MailMessage[] = Object.freeze([
 		subject: 'Revised Rotterdam arrival',
 		body: Object.freeze([
 			'The carrier expects a later berth this afternoon.',
-			'Please reserve the next available unloading slot.',
+			'Reserve the next available unloading slot.',
 		]),
 		tracking: 'HL-24072',
 	}),

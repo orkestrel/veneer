@@ -194,7 +194,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 			if (!this.#element.ownerDocument.hidden && isVisible(this.#element)) this.next()
 		}, this.#interval)
 	}
-	/** Suspends cycling and lets a slide in flight finish its transition. */
+	/** Suspends cycling, lets a slide in flight finish its transition, and voids a `resume` that waits for that slide. */
 	pause(): void {
 		if (this.destroyed) return
 		if (this.sliding) this.#epoch += 1

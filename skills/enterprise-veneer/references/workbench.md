@@ -429,7 +429,7 @@ Take these answers from the Harborline pages:
 
 ## Run the variants and the portfolio
 
-- Select behavior through `journey <selector>` with capture off, including refusal, statechart,
+- Select behavior through `journey <selector>` with capture off, including refusal,
   keyboard, and cleanup cases. Select the same owners' cases that declare captures through
   `capture <selector>` with capture on. Name `reference`, `reference:<group>`,
   `reference:<group>:<section>`, `examples`, `examples:<id>`, `pages`, `pages:<id>`, `shell`,
@@ -437,35 +437,30 @@ Take these answers from the Harborline pages:
   Refuse unknown or obsolete owner paths, unknown variants, and empty selected workloads.
 - Require owner-bearing registrations to reject every foreign state. Keep the defensive parking
   check for malformed collected declarations, with its named case, owner, and foreign states.
-  Select `reference:forms:select`, `reference:forms`, `pages:mail`, and `shell:contents`
-  independently. Keep J3 section states with their section owners and page arrivals with their
+  Select `reference:forms:select`, `reference:forms`, `pages:sign-in`, and `shell:contents`
+  independently. Keep each browse case's section state with its section owner and page arrivals with their
   destination owners; add no dependency owner to a case. Run capture-free actions through
   `journey` and intersect owner selection with declared states for `capture`.
   Leave capture-manifest and state-resolution acceptance to S5 and runner promotion to S7.
-- Keep `J1 Overview reads its arrival and construction facts`, `J1 Header reads its choices and narrow geometry`,
-  `J1 Footer names the Bootstrap version`, and `J1 Contents opens its collapsed group index`
-  under their shell owners. Use `Contents filters Form controls and focuses its first result`
-  for Contents frames and `Files discovers and operates its adjustable panes through Contents`
-  for the Files workflow. Repeat its actual Form controls query for each hint; claim no synonym matching.
-- Keep `One Half $id keeps its destination and contrast` destination-owned, and retain the complete
-  `One Half 'dispatch' keeps its destination and contrast` workflow with its sole packed frame.
+- Keep `reads the Overview arrival and construction facts`, `reads the Header choices and reaches its uncovered controls`,
+  `names the Bootstrap version in the Footer`, and `opens the collapsed Contents group index`
+  under their shell owners.
+- Keep `keeps the '$id' destination and contrast under One Half` destination-owned.
   Compare declared PACKED registrations and passed contributors independently; label partial coverage.
-- Assert the local journals in `Board moves its session card through both stages`,
-  `Settings rejects invalid preferences and restores its saved device values` under showcase transport,
-  and `Records preserves selection, reviews, undoes, and clears an empty filter`. Assemble passed
-  subsequences in canonical Board, Settings, Records order; keep partial output partial.
+- Assert the local journal in `rejects invalid Settings preferences and restores its saved device values`
+  under showcase transport.
 - To run a case alone, pass `--case <full name>` with its collected, space-separated name,
   describe titles included. Keep the quotes Vitest adds to `$title` string rows, as in
-  `showcase transport retains 'Mail' through navigation and resets its session while remembering both theme choices`.
+  `showcase matrix keeps the 'themes' destination and contrast under One Half`.
   Use
-  `journey pages:mail --case "showcase journeys reads, archives, undoes, filters, and composes Mail through its visible controls"`
-  or the matching `capture pages:mail --case <full name>` form. Keep the closing proof selected
+  `journey examples:prices --case "showcase journeys edits Prices by keyboard and pointer and keeps its edits across sort, pages, and search until Save"`
+  or the matching `capture examples:prices --case <full name>` form. Keep the closing proof selected
   and the owner and capture filters applied; treat the result as `case-scoped`.
 - Restrict variants with repeated `--variant <name>` flags. Run one Vitest process at a time.
   Run selected `light-390` alone with `--bail=1`, then the remaining selected variants together
   after a passed or inapplicable narrow stage. Stop on a failed stage without widening the
   selector. For captures, request `light-390` first and inspect it before requesting
-  `dark-390`, `light-1280`, and `dark-1280` together. Until S7, use scoped frames for iteration
+  `dark-390`. Until S7, use scoped frames for iteration
   and preflight only; judge a verdict on one whole-matrix run (V4).
 - Require complete coverage only when every eligible owner-bearing case collected in the
   project has passed; exempt the harness cases. Require full placement and family equality
@@ -477,18 +472,14 @@ Take these answers from the Harborline pages:
   that ran; keep the complete artifact unchanged after a scoped run. Judge a stamped frame by
   the per-invocation artifact its run record names, under `tmp/journey/runs/`, never by the
   per-variant copy a later run replaces.
-- Check the Files `files-reading` state in its auxiliary `files-focused` portfolio under
-  `tmp/captures/files-focused`, apart from the primary registry and the File drop reference's
-  `file-drop-*` states. Read its output variant as `<theme>-320`: `light-390` writes
-  `light-320`, and `dark-1280` writes `dark-320`; collect no Files 320 case in the other projects.
-- The showcase declares `light-1280` and `dark-1280` at 1280 × 800 px and `light-390` and
-  `dark-390` at 390 × 844 px, and declares no pack as a variant. Declare your own variants
+- The showcase declares `light-390` and `dark-390` at 390 × 844 px, and declares no pack and no
+  desktop width as a variant. Declare your own variants
   from the widths and modes your surface supports.
 - In each pack case, read Bootstrap's look first, press One Half, read the pack under the
   variant's color mode, and remove the pack key after the case.
 - Place each capture as the `orkestrel-journey` capture reference fixes. The showcase
   writes `STATE--VARIANT.png` files under `tmp/captures/states`, places the area states
-  `one-half-arrival`, `one-half-board`, `one-half-dispatch`, and `one-half-settings` and the reference
+  `one-half-arrival` and `one-half-settings` and the reference
   states `themes-one-half`, `splitter-one-half`, `keycaps-one-half`, `flush-controls-one-half`, and
   `details-one-half` on their One Half matrix destinations, and never captures a revealed password.
 - From 992 px, take a reference-area capture as a section capture, because the
@@ -538,11 +529,7 @@ Frame each state as a person sees it:
 
 - A Contents state frames the rail's scroller from `lg` and the drawer panel under it, so no
   banner slice enters a rail capture.
-- An open drawer frames the drawer, and a Go to state, the Contact sales thanks, the
-  Accounts editor, and the Workspace rename dialog frame their dialogs.
-- The reference anchor capture follows the Outline variants link by its name, asserts the
-  figure lands at the 72 px rest clearance, parks the pointer, and frames the landed
-  figure.
+- An open drawer frames the drawer, and a Go to state frames its dialog.
 - A state that a scroll position drives frames the viewport a person has, through
   `placeViewportCapture`, which calls the portfolio's `view`: it shoots the declared viewport at
   the scroll the journey reached, so the capture stages no taller pane and the page keeps its

@@ -2471,11 +2471,13 @@ describe('showcase journeys', () => {
 			const disk = (await commands.readCaptureFrames()).filter(
 				(name) => name.startsWith('examples/files-') && name.endsWith(`--${VARIANT}.png`),
 			)
+			// The destination case places `files-empty`; this case emits the other six.
 			const emitted = CAPTURE
 				? files.filter(
 						(name) =>
-							SELECTION?.state === undefined ||
-							name === `examples/${SELECTION.state}--${VARIANT}.png`,
+							name !== `examples/files-empty--${VARIANT}.png` &&
+							(SELECTION?.state === undefined ||
+								name === `examples/${SELECTION.state}--${VARIANT}.png`),
 					)
 				: []
 			// The disk holds every emitted frame, no unlisted frame, and each frame once in sorted order.

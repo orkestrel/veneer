@@ -7600,7 +7600,8 @@ export const TWO_WORD_LABELS: readonly string[] = Object.freeze([
  * @returns One finding for each `button`, `a.btn`, button-type `input`, and `dropdown-item` that shows more than two words, each button that shows two words absent from `TWO_WORD_LABELS`, and each control that shows no word and carries no accessible name. A finding reads as the id of the nearest `section` or `article`, a colon, and the label. A label counts the words a person sees: text in `visually-hidden`, `d-none`, `kbd`, `badge`, and spinner elements is left out. A control that names content has no finding: a tab, an option, an accordion header, a list row, a navigation or page link, the brand, and the close button.
  * @example
  * ```ts
- * readLabelFindings(document) // ['buttons: Save berth']
+ * const root = render('<div><section id="buttons"><button type="button">Save this draft</button></section></div>')
+ * readLabelFindings(root) // ['buttons: Save this draft']
  * ```
  */
 export function readLabelFindings(root: ParentNode): readonly string[] {

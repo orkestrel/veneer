@@ -128,7 +128,7 @@ export class BootstrapTab implements BootstrapTabInterface {
 		this.#activate(this.#element, active ?? null)
 	}
 
-	/** Aborts pending completion, releases listeners and registration, and restores its held slots; leaves the dropdown toggle's active class, menu's show class, and outer element's aria-expanded coupling writes. */
+	/** Aborts pending completion, releases listeners and registration, and restores its held slots. While another tab of the list has a component, sets `show` on each pane whose fade it abandons to match the pane's `active` class. Leaves the dropdown toggle's active class, menu's show class, and outer element's aria-expanded coupling writes. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#controller.abort()

@@ -820,7 +820,7 @@ export interface BootstrapCarouselInterface extends ComponentInterface {
 	select(index: number): void
 	/** Begins or restarts cycling at the incoming or active item's interval; a zero interval still starts a timer. */
 	start(): void
-	/** Suspends cycling and lets a slide in flight finish its transition. */
+	/** Suspends cycling, lets a slide in flight finish its transition, and voids a `resume` that waits for that slide. */
 	pause(): void
 	/** Continues cycling after a pause when the ride mode is not `false`, after any slide in flight completes. */
 	resume(): void
@@ -1150,9 +1150,9 @@ export interface BootstrapToastInterface extends ComponentInterface {
 	readonly visible: boolean
 	/** Reports the toast's transition phase. */
 	readonly phase: VisibilityPhase
-	/** Shows the toast and, when `dismiss.automatic` allows, schedules its hide after it shows. */
+	/** Shows the toast after a cancelable event, ends a pending hide without its completion event, and, when `dismiss.automatic` allows, schedules its hide after it shows. */
 	show(): void
-	/** Hides the toast. */
+	/** Hides a shown toast after a cancelable event and ends a pending show without its completion event. */
 	hide(): void
 }
 

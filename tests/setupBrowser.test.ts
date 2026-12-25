@@ -6415,13 +6415,10 @@ describe('browser setup', () => {
 			)
 		})
 		measured.focus()
-		const current = await sendProtocol('Target.getTargetInfo')
-		const browserContextId = readCDPField(current, ['targetInfo', 'browserContextId'])
-		if (typeof browserContextId !== 'string') throw new Error('Missing browser context')
+		// A page session cannot name a browser context, so the background target opens in the default one.
 		const other = await sendProtocol('Target.createTarget', {
 			url: 'about:blank',
 			newWindow: false,
-			browserContextId,
 		})
 		const targetId = readCDPField(other, ['targetId'])
 		if (typeof targetId !== 'string') throw new Error('Missing background target')

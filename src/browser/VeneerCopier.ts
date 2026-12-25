@@ -82,7 +82,8 @@ export class VeneerCopier implements VeneerCopierInterface {
 	 * Copies the current host text after a cancelable notification and reports the settled write.
 	 * @remarks
 	 * Requires user activation or clipboard-write permission. An insecure context, an absent clipboard
-	 * API, or a rejected write tries selection copying while activation remains. A failed attempt
+	 * API, or a rejected write tries selection copying while transient activation remains and no
+	 * later copy on the page has started. A failed attempt
 	 * reports a DOMException through the result event and does not reject this promise: a
 	 * `NotAllowedError` in an insecure context, a `NotSupportedError` when a secure context has no
 	 * clipboard API, the platform rejection, or an `UnknownError` that wraps any other rejection

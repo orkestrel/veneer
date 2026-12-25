@@ -84,7 +84,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 		)
 	}
 
-	/** Writes Bootstrap's show sequence and schedules dismissal after completion. */
+	/** Writes Bootstrap's show sequence after its vetoable event and schedules dismissal after completion. Supersedes a pending hide, which emits no completion event. */
 	show(): void {
 		if (this.destroyed) return
 		if (emitEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.show).defaultPrevented || this.destroyed)
@@ -105,7 +105,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 		} else this.#open()
 	}
 
-	/** Writes Bootstrap's hide sequence after its vetoable event. */
+	/** Writes Bootstrap's hide sequence after its vetoable event. Supersedes a pending show, which emits no completion event. */
 	hide(): void {
 		if (this.destroyed || !this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show))
 			return
