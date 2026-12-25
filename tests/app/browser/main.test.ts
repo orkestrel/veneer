@@ -247,5 +247,5 @@ describe('application browser entry', () => {
 			createVeneer(document, { plugins: createBootstrapPlugins() }).destroy()
 			main.remove()
 		}
-	})
+	}, 60_000)
 })

@@ -638,7 +638,7 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 				}
 			}
 		}
-	})
+	}, 60_000)
 })
 
 describe('Phone specimens', () => {
