@@ -7711,7 +7711,8 @@ export function readLabelDeparture(control: HTMLElement, width: number): string 
 	const admitted =
 		glyph === null ||
 		// A link is draggable by default, so the attribute is read, never the property.
-		(control.getAttribute('draggable') === 'true' && glyph.classList.contains('bi-grip-vertical')) ||
+		(control.getAttribute('draggable') === 'true' &&
+			glyph.classList.contains('bi-grip-vertical')) ||
 		LABEL_GLYPHS.some((icon) => glyph.classList.contains(`bi-${icon}`))
 	return titled && own.length <= 2 && admitted ? undefined : name
 }
@@ -8473,12 +8474,13 @@ export function renderComboboxFixture(options: ComboboxFixtureOptions = {}): Com
 }
 
 /**
- * Selects every frame whose height a capture's viewport change moves: Bootstrap's `vh-100` and each
- * Veneer `svh-KEY` height.
+ * Selects every frame whose height a capture's viewport change moves: Bootstrap's `vh-100`, each
+ * Veneer `svh-KEY` height, and each Veneer `max-svh-KEY` cap.
  */
 export const VIEWPORT_FRAMES: string = [
 	CLASS_NAMES.bootstrap.utilities.vh['100'],
 	...collectLeaves(CLASS_NAMES.veneer.utilities.svh).map(([, name]) => name),
+	...collectLeaves(CLASS_NAMES.veneer.utilities.max.svh).map(([, name]) => name),
 ]
 	.map((name) => `.${name}`)
 	.join(', ')
@@ -8549,7 +8551,8 @@ export function describePage(): string {
  * `VIEWPORT_FRAMES` element holds its measured height through the shot, because the capture
  * restages the tester to the framed height and a viewport-relative height follows it. A breakpoint
  * height, such as `svh-lg-75`, holds only where the viewport is as wide as its breakpoint; under
- * that width the element keeps its natural height, as the page draws it. A whole page
+ * that width the element keeps its natural height, as the page draws it. A `max-svh-KEY` region
+ * holds its measured height the same way and has its cap lifted for the shot. A whole page
  * frames a transparent box laid over the document from its top at the page's height: the capture
  * re-aligns an element frame immediately before the shot, so the page top lands under the frame
  * whatever scroll the staging left, and the box's fixed height settles where the root element's
@@ -8568,11 +8571,12 @@ export async function placeShowcaseCapture(
 ): Promise<string | undefined> {
 	if (!capture) return portfolio.place(state, element)
 	const applied = VIEWPORT_FRAMES.split(', ').filter((selector) => {
-		const breakpoint = /^\.svh-([a-z]+)-/u.exec(selector)?.[1]
+		const breakpoint = /^\.(?:max-)?svh-([a-z]+)-/u.exec(selector)?.[1]
 		if (breakpoint === undefined) return true
 		const minimum = readToken(document.documentElement, `--bs-breakpoint-${breakpoint}`)
 		return matchMedia(`(min-width: ${minimum})`).matches
 	})
+	const caps = collectLeaves(CLASS_NAMES.veneer.utilities.max.svh).map(([, name]) => name)
 	const frames = Array.from(document.querySelectorAll<HTMLElement>(applied.join(', ')))
 		.filter((frame) => frame.getClientRects().length > 0)
 		.map((frame) => ({ frame, height: frame.getBoundingClientRect().height }))
@@ -8599,8 +8603,12 @@ export async function placeShowcaseCapture(
 			: []
 	const release = await settleCapture({ ...COMPONENT_WAIT, pointer })
 	try {
-		for (const entry of frames)
+		for (const entry of frames) {
 			entry.frame.style.setProperty('height', `${entry.height}px`, 'important')
+			// A cap follows the restaged viewport and wins over a height, so the shot lifts it.
+			if (caps.some((name) => entry.frame.classList.contains(name)))
+				entry.frame.style.setProperty('max-height', 'none', 'important')
+		}
 		for (const clip of clips) clip.style.setProperty('overflow', 'visible', 'important')
 		for (const { region } of offsets) region.scrollTo({ left: 0, top: 0, behavior: 'instant' })
 		if (section !== undefined && surface !== undefined) {

@@ -44,10 +44,16 @@ describe('sizing utilities', () => {
 			}
 		})
 		const heights = ['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((infix) =>
-			HEIGHTS.map(({ selector, value }) => ({
-				selector: selector.replace('svh-', `svh-${infix}`),
-				value,
-			})),
+			[
+				['svh-', 'height'],
+				['max-svh-', 'max-height'],
+			].flatMap(([prefix, property]) =>
+				HEIGHTS.map(({ selector, value }) => ({
+					selector: selector.replace('svh-', `${prefix}${infix}`),
+					property,
+					value,
+				})),
+			),
 		)
 		const selectors = [
 			...heights.map(({ selector }) => selector),
@@ -57,9 +63,9 @@ describe('sizing utilities', () => {
 			'.mw-measure',
 		]
 		const declarations = [
-			...heights.map(({ selector, value }) => ({
+			...heights.map(({ selector, property, value }) => ({
 				selector,
-				declarations: [{ property: 'height', value, important: false }],
+				declarations: [{ property, value, important: false }],
 			})),
 			...[
 				['.min-w-0', 'min-width'],
@@ -121,6 +127,95 @@ describe('sizing utilities', () => {
 					)
 					for (const offset of offsets) expect(Math.abs(offset)).toBeLessThan(ROUNDING)
 					expect(heights.at(-1)).toBe(0)
+				} finally {
+					fixture.remove()
+				}
+			}
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('caps a tall child at each max-svh fraction of the viewport height and keeps a short child at its natural height at 390 × 844 and 1280 × 800, beside an unclassed control', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const entries = Object.entries(CLASS_NAMES.veneer.utilities.max.svh).flatMap(([key, name]) =>
+			typeof name === 'string' ? [[key, name] as const] : [],
+		)
+		expect(entries.map(([key]) => key)).toEqual(['25', '50', '75', '100'])
+		const names = [...entries.map(([, name]) => name), '']
+		try {
+			for (const viewport of [
+				{ width: 390, height: 844 },
+				{ width: 1280, height: 800 },
+			]) {
+				await page.viewport(viewport.width, viewport.height)
+				expect(innerHeight).toBe(viewport.height)
+				const [tall, short] = [2000, 40].map((height) => {
+					const fixture = render(
+						names
+							.map(
+								(name) =>
+									`<div class="${name} overflow-auto"><div style="block-size: ${height}px"></div></div>`,
+							)
+							.join(''),
+					)
+					try {
+						return Array.from(fixture.children, (box) => box.getBoundingClientRect().height)
+					} finally {
+						fixture.remove()
+					}
+				})
+				for (const [index, [key]] of entries.entries())
+					expect(
+						Math.abs(requireValue(tall?.[index]) - (innerHeight * Number(key)) / 100),
+						`${key} at ${viewport.width}`,
+					).toBeLessThan(ROUNDING)
+				// The controls: no class caps no child, and no cap stretches a short one.
+				expect(tall?.at(-1)).toBe(2000)
+				expect(short).toEqual(names.map(() => 40))
+			}
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('caps a tall child under a responsive max-svh class only from its breakpoint', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const groups = CLASS_NAMES.veneer.utilities.max.svh
+		try {
+			for (const [breakpoint, width] of [
+				['sm', 576],
+				['md', 768],
+				['lg', 992],
+				['xl', 1200],
+				['xxl', 1400],
+			] as const) {
+				const entries = Object.entries(groups[breakpoint])
+				expect(entries.map(([key]) => key)).toEqual(['25', '50', '75', '100'])
+				const fixture = render(
+					entries
+						.map(
+							([, name]) =>
+								`<div class="${name} overflow-auto"><div style="block-size: 2000px"></div></div>`,
+						)
+						.join(''),
+				)
+				try {
+					for (const viewport of [width - 1, width, width + 1]) {
+						await page.viewport(viewport, 800)
+						expect(
+							Array.from(fixture.children, (box) => box.getBoundingClientRect().height),
+							`${breakpoint} at ${viewport}`,
+						).toEqual(entries.map(([key]) => (viewport < width ? 2000 : Number(key) * 8)))
+					}
 				} finally {
 					fixture.remove()
 				}

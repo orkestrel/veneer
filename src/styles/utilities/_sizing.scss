@@ -17,12 +17,25 @@ $viewport-heights: (
 		}
 	}
 
+	// A region whose content can be shorter than its share keeps its own height up to the cap.
+	@each $key, $value in $viewport-heights {
+		.max-svh-#{$key} {
+			max-height: $value;
+		}
+	}
+
 	@each $breakpoint, $width in maps.$grid-breakpoints {
 		@if $width != 0 {
 			@media (min-width: $width) {
 				@each $key, $value in $viewport-heights {
 					.svh-#{$breakpoint}-#{$key} {
 						height: $value;
+					}
+				}
+
+				@each $key, $value in $viewport-heights {
+					.max-svh-#{$breakpoint}-#{$key} {
+						max-height: $value;
 					}
 				}
 			}

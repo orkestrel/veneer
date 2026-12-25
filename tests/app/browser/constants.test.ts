@@ -371,7 +371,14 @@ describe('OWNERSHIP', () => {
 			'min-lh-1',
 			'min-lh-2',
 			'min-lh-3',
+			'max-lh-2',
+			'max-lh-3',
+			'max-lh-6',
+			...['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((breakpoint) =>
+				[25, 50, 75, 100].map((height) => `max-svh-${breakpoint}${height}`),
+			),
 			'mw-measure',
+			'field-sizing-content',
 			'resize-none',
 			'resize-y',
 			...['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((breakpoint) =>
@@ -409,6 +416,30 @@ describe('OWNERSHIP', () => {
 				),
 			),
 		).toStrictEqual([undefined, undefined, undefined])
+	})
+
+	it('shows the line caps as a Text matrix and the viewport caps as a Sizing matrix, and leaves the growing text area to the Resize fragment', () => {
+		const owners = ['max-lh', 'max-svh', 'field-sizing'].map((prefix) =>
+			requireValue(OWNERSHIP.find((owner) => owner.prefix === prefix)),
+		)
+		expect(owners.map((owner) => [owner.section, owner.title])).toStrictEqual([
+			['text', 'Line cap'],
+			['sizing', 'Maximum small viewport height'],
+			['resize', undefined],
+		])
+		const families = collectFamilies(ROUTED, OWNERSHIP)
+		expect(
+			owners.map((owner) =>
+				UTILITIES.filter((name) => matchOwner(name, [owner]) !== undefined).filter(
+					(name) => !requireValue(families.get(owner)).includes(name),
+				),
+			),
+		).toStrictEqual([[], [], []])
+		// Control: without the rows, no owner takes a cap or the growing text area.
+		const without = OWNERSHIP.filter((owner) => !owners.includes(owner))
+		expect(UTILITIES.filter((name) => matchOwner(name, without) === undefined)).toStrictEqual(
+			UTILITIES.filter((name) => /^(?:max-|field-)/u.test(name)),
+		)
 	})
 
 	it('gives every row at least one leaf it wins', () => {
@@ -503,6 +534,7 @@ describe('OWNERSHIP', () => {
 			'Font styles',
 			'Line heights',
 			'Line reservation',
+			'Line cap',
 			'Font sizes',
 			'Font weights',
 			'Reset color',

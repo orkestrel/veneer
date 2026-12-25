@@ -3070,7 +3070,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'text-truncation',
 				title: 'Text truncation',
 				group: 'helpers',
-				lead: 'Single-line text truncated with an ellipsis.',
+				lead: 'Text truncated to one line with an ellipsis or capped at a count of lines.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
@@ -3183,7 +3183,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'resize',
 				title: 'Resize',
 				group: 'utilities',
-				lead: 'Resize handles on a textarea and on a block that sets its own overflow.',
+				lead: 'Resize handles, a textarea that grows with its text, and a region that stops at a cap.',
 				kind: 'veneer-class',
 			}),
 			Object.freeze({
@@ -3664,6 +3664,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'pe-none', section: 'interactions' }),
 	Object.freeze({ prefix: 'pe-auto', section: 'interactions' }),
 	Object.freeze({ prefix: 'resize', section: 'resize' }),
+	Object.freeze({ prefix: 'field-sizing', section: 'resize' }),
 	Object.freeze({
 		prefix: 'object-fit',
 		section: 'object-fit',
@@ -3764,6 +3765,12 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 		section: 'sizing',
 		template: 'size',
 		title: 'Minimum size',
+	}),
+	Object.freeze({
+		prefix: 'max-svh',
+		section: 'sizing',
+		template: 'viewport',
+		title: 'Maximum small viewport height',
 	}),
 	Object.freeze({
 		prefix: 'm',
@@ -3928,6 +3935,12 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 		section: 'text',
 		template: 'text',
 		title: 'Line reservation',
+	}),
+	Object.freeze({
+		prefix: 'max-lh',
+		section: 'text',
+		template: 'text',
+		title: 'Line cap',
 	}),
 	Object.freeze({
 		prefix: 'fs',

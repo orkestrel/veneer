@@ -5,7 +5,7 @@
 // names from the installed manifest, except the Bootstrap Sass Vite cases that prove
 // the guide fence for /bootstrap/scss.
 import type { PlaywrightProviderOptions } from '@vitest/browser-playwright'
-import type { Browser } from 'playwright'
+import type { Browser, Page } from 'playwright'
 import type { SpawnSyncReturns } from 'node:child_process'
 import type { TestContext } from 'vitest'
 import { spawnSync } from 'node:child_process'
@@ -763,10 +763,13 @@ async function bundleEntry(stage: Stage, entry: Entry): Promise<string> {
 	return join(page, 'bundle')
 }
 
-// The key set the bundled module publishes in a real browser, read off the page
-// once it has loaded over a loopback server. A module that never evaluated
-// publishes nothing, and a page error is raised rather than compared away.
-async function readBrowserExports(browser: Browser, bundle: string): Promise<readonly string[]> {
+// One reading of a bundle loaded in a real browser over a loopback server. The page
+// can use the clipboard, and a page error is raised rather than compared away.
+async function drivePage<T>(
+	browser: Browser,
+	bundle: string,
+	read: (page: Page) => Promise<T>,
+): Promise<T> {
 	const server = createServer((request, response) => {
 		const asked = request.url === undefined || request.url === '/' ? '/index.html' : request.url
 		const path = join(bundle, decodeURIComponent(asked))
@@ -786,17 +789,32 @@ async function readBrowserExports(browser: Browser, bundle: string): Promise<rea
 		if (address === null || typeof address === 'string') {
 			throw new Error('The bundle server bound no port')
 		}
-		const page = await browser.newPage()
+		const page = await browser.newPage({
+			colorScheme: 'light',
+			permissions: ['clipboard-read', 'clipboard-write'],
+		})
 		const failures: string[] = []
 		page.on('pageerror', (error) => failures.push(String(error)))
 		await page.goto(`http://127.0.0.1:${String(address.port)}/`, { waitUntil: 'load' })
-		const published: unknown = await page.evaluate('globalThis.subject')
+		// A module that threw while loading names its own error here, ahead of a reading
+		// that would time out on the page it left unbuilt.
 		if (failures.length > 0) throw new Error(`The bundle raised ${failures.join(' | ')}`)
-		if (!isNames(published)) throw new Error('The bundled module published no name list')
-		return published
+		const reading = await read(page)
+		if (failures.length > 0) throw new Error(`The bundle raised ${failures.join(' | ')}`)
+		return reading
 	} finally {
 		server.close()
 	}
+}
+
+// The key set the bundled module publishes in a real browser. A module that never
+// evaluated publishes nothing.
+async function readBrowserExports(browser: Browser, bundle: string): Promise<readonly string[]> {
+	const published = await drivePage<unknown>(browser, bundle, (page) =>
+		page.evaluate('globalThis.subject'),
+	)
+	if (!isNames(published)) throw new Error('The bundled module published no name list')
+	return published
 }
 
 // Pack this workspace, install the archive into an isolated consumer, and read the
@@ -1355,6 +1373,129 @@ describe('distribution', () => {
 				expect(await readBrowserExports(browser, join(page, 'bundle'))).toEqual(
 					browserConsumer.supports,
 				)
+			} finally {
+				await browser.close()
+			}
+		})
+
+		it('builds the documented common page from the packed browser entry and answers a press of each part [requires a browser]', async (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const guide = readFileSync(join(ROOT, 'guides/veneer.md'), 'utf8')
+			const fences =
+				/### Build a common page\r?\n[\s\S]*?```text\r?\n([\s\S]*?)\r?\n```[\s\S]*?```ts\r?\n([\s\S]*?)\r?\n```/u.exec(
+					guide,
+				)
+			const markup = fences?.[1]
+			const source = fences?.[2]
+			if (markup === undefined || source === undefined)
+				throw new Error('Expected the common page markup and module fences')
+			const entry = join(stage.consumer, 'common.ts')
+			const project = writeProject(stage, 'common', BROWSER_DRIVER, ['./common.ts'])
+			writeFile(entry, `${source}\ncreateVeneerConfirm(renew, { describe: 'Renew' })\n`)
+			const refused = checkProject(stage, project)
+			expect(refused).toHaveLength(1)
+			expect(refused[0]).toContain("TS2322: Type 'string' is not assignable to type '(button")
+			writeFile(entry, source)
+			expect(checkProject(stage, project)).toEqual([])
+			const root = join(stage.consumer, 'common-page')
+			writeFile(
+				join(root, 'index.html'),
+				`<!doctype html>\n<html lang="en">\n<head><title>Berth 7</title></head>\n<body>\n${markup}\n<script type="module" src="../common.ts"></script>\n</body>\n</html>\n`,
+			)
+			await build({
+				configFile: false,
+				root,
+				logLevel: 'silent',
+				build: { outDir: 'bundle', minify: false },
+			})
+			const browser = await launchBrowser(
+				resolveBrowser(resolvePinnedBrowser(), process.platform, process.env),
+				context,
+			)
+			try {
+				const reading = await drivePage(browser, join(root, 'bundle'), async (page) => {
+					page.setDefaultTimeout(5000)
+					const vessel = page.locator('#vessel')
+					const renew = page.locator('#renew')
+					const code = page.locator('#code')
+					const theme = page.locator('html')
+					const rest = {
+						invalid: await page.locator('#vessel.is-invalid').count(),
+						armed: await renew.getAttribute('data-vn-armed'),
+						code: await code.textContent(),
+						theme: await theme.getAttribute('data-bs-theme'),
+						rows: await page.locator('tbody td:first-child').allTextContents(),
+					}
+					await page.locator('#save').click()
+					const refusal = {
+						invalid: await page.locator('#vessel.is-invalid').count(),
+						feedback: await page.locator('#vessel-feedback').textContent(),
+						saved: await page.locator('#saved').textContent(),
+					}
+					await vessel.fill('Marigold')
+					await page.locator('#save').click()
+					const accepted = {
+						invalid: await page.locator('#vessel.is-invalid').count(),
+						saved: await page.locator('#saved').textContent(),
+						stored: await page.evaluate<unknown>("localStorage.getItem('vessel')"),
+					}
+					await page.locator('#copy').click()
+					await page.locator('output[for="copy"]:text-is("Copied")').waitFor({ state: 'attached' })
+					const copied = await page.evaluate<unknown>('navigator.clipboard.readText()')
+					await renew.click()
+					const armed = {
+						armed: await renew.getAttribute('data-vn-armed'),
+						label: (await renew.textContent())?.trim(),
+						status: await page.locator('#renewed').textContent(),
+						code: await code.textContent(),
+					}
+					await renew.click()
+					const renewed = {
+						armed: await renew.getAttribute('data-vn-armed'),
+						status: await page.locator('#renewed').textContent(),
+						code: await code.textContent(),
+					}
+					await page.locator('[data-table-sort="depth"]').click()
+					await page.locator('th[aria-sort="ascending"]').waitFor()
+					const rows = await page.locator('tbody td:first-child').allTextContents()
+					await page.locator('#dark').click()
+					return {
+						rest,
+						refusal,
+						accepted,
+						copied,
+						armed,
+						renewed,
+						rows,
+						theme: await theme.getAttribute('data-bs-theme'),
+					}
+				})
+				expect(reading).toEqual({
+					rest: {
+						invalid: 0,
+						armed: null,
+						code: '7f3a21c9',
+						theme: 'light',
+						rows: ['Morning high', 'Midday low'],
+					},
+					refusal: { invalid: 1, feedback: expect.stringMatching(/\S/u), saved: '' },
+					accepted: { invalid: 0, saved: 'Booking saved.', stored: 'Marigold' },
+					copied: '7f3a21c9',
+					armed: {
+						armed: '',
+						label: 'Renew',
+						status: 'Press Renew again to replace the gate code.',
+						code: '7f3a21c9',
+					},
+					renewed: {
+						armed: null,
+						status: 'Gate code renewed.',
+						code: expect.stringMatching(/^[0-9a-f]{8}$/u),
+					},
+					rows: ['Midday low', 'Morning high'],
+					theme: 'dark',
+				})
+				expect(reading.renewed.code).not.toBe(reading.rest.code)
 			} finally {
 				await browser.close()
 			}

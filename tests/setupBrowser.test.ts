@@ -2611,6 +2611,30 @@ describe('browser setup', () => {
 					'.svh-xxl-50',
 					'.svh-xxl-75',
 					'.svh-xxl-100',
+					'.max-svh-25',
+					'.max-svh-50',
+					'.max-svh-75',
+					'.max-svh-100',
+					'.max-svh-sm-25',
+					'.max-svh-sm-50',
+					'.max-svh-sm-75',
+					'.max-svh-sm-100',
+					'.max-svh-md-25',
+					'.max-svh-md-50',
+					'.max-svh-md-75',
+					'.max-svh-md-100',
+					'.max-svh-lg-25',
+					'.max-svh-lg-50',
+					'.max-svh-lg-75',
+					'.max-svh-lg-100',
+					'.max-svh-xl-25',
+					'.max-svh-xl-50',
+					'.max-svh-xl-75',
+					'.max-svh-xl-100',
+					'.max-svh-xxl-25',
+					'.max-svh-xxl-50',
+					'.max-svh-xxl-75',
+					'.max-svh-xxl-100',
 				])
 			} finally {
 				await page.viewport(original.width, original.height)
@@ -2657,6 +2681,45 @@ describe('browser setup', () => {
 				}
 			},
 		)
+
+		it('holds a capped region at its measured height through the shot and lifts its cap, only where the width applies its class, beside a short region', async () => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(390, 800)
+				const base = adoptSheet(bootstrap)
+				teardown.add(() => base.release())
+				const veneer = adoptSheet(styles)
+				teardown.add(() => veneer.release())
+				const root = render(
+					[
+						'<div class="max-svh-50 overflow-auto"><div style="height: 2000px"></div></div>',
+						'<div class="max-svh-50"><div style="height: 100px"></div></div>',
+						'<div class="max-svh-lg-50 overflow-auto"><div style="height: 2000px"></div></div>',
+					].join(''),
+				)
+				teardown.add(() => root.remove())
+				const boxes = Array.from(root.querySelectorAll<HTMLElement>(VIEWPORT_FRAMES))
+				expect(boxes).toHaveLength(3)
+				const inside = createRecorder<[styles: ReadonlyArray<string | null>]>()
+				const portfolio = createCapturePortfolio(async () => {
+					inside.handler(boxes.map((box) => box.getAttribute('style')))
+					return undefined
+				})
+				await placeShowcaseCapture(portfolio, 'any-state', true)
+				expect(inside.calls).toStrictEqual([
+					[
+						[
+							'height: 400px !important; max-height: none !important;',
+							'height: 100px !important; max-height: none !important;',
+							null,
+						],
+					],
+				])
+				expect(boxes.map((box) => box.getAttribute('style'))).toStrictEqual([null, null, null])
+			} finally {
+				await page.viewport(original.width, original.height)
+			}
+		})
 
 		it('frames a whole page from its top at the document height and leaves no frame behind, beside an uncaptured control', async () => {
 			const tolerance = 0.5

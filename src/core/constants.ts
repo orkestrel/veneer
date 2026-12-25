@@ -4757,8 +4757,56 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					'3': 'min-lh-3' as const,
 				}),
 			}),
+			max: /* @__PURE__ */ Object.freeze({
+				lh: /* @__PURE__ */ Object.freeze({
+					'2': 'max-lh-2' as const,
+					'3': 'max-lh-3' as const,
+					'6': 'max-lh-6' as const,
+				}),
+				svh: /* @__PURE__ */ Object.freeze({
+					'25': 'max-svh-25' as const,
+					'50': 'max-svh-50' as const,
+					'75': 'max-svh-75' as const,
+					'100': 'max-svh-100' as const,
+					sm: /* @__PURE__ */ Object.freeze({
+						'25': 'max-svh-sm-25' as const,
+						'50': 'max-svh-sm-50' as const,
+						'75': 'max-svh-sm-75' as const,
+						'100': 'max-svh-sm-100' as const,
+					}),
+					md: /* @__PURE__ */ Object.freeze({
+						'25': 'max-svh-md-25' as const,
+						'50': 'max-svh-md-50' as const,
+						'75': 'max-svh-md-75' as const,
+						'100': 'max-svh-md-100' as const,
+					}),
+					lg: /* @__PURE__ */ Object.freeze({
+						'25': 'max-svh-lg-25' as const,
+						'50': 'max-svh-lg-50' as const,
+						'75': 'max-svh-lg-75' as const,
+						'100': 'max-svh-lg-100' as const,
+					}),
+					xl: /* @__PURE__ */ Object.freeze({
+						'25': 'max-svh-xl-25' as const,
+						'50': 'max-svh-xl-50' as const,
+						'75': 'max-svh-xl-75' as const,
+						'100': 'max-svh-xl-100' as const,
+					}),
+					xxl: /* @__PURE__ */ Object.freeze({
+						'25': 'max-svh-xxl-25' as const,
+						'50': 'max-svh-xxl-50' as const,
+						'75': 'max-svh-xxl-75' as const,
+						'100': 'max-svh-xxl-100' as const,
+					}),
+				}),
+			}),
 			mw: /* @__PURE__ */ Object.freeze({
 				measure: 'mw-measure' as const,
+			}),
+			field: /* @__PURE__ */ Object.freeze({
+				sizing: /* @__PURE__ */ Object.freeze({
+					content: 'field-sizing-content' as const,
+				}),
 			}),
 			resize: /* @__PURE__ */ Object.freeze({
 				none: 'resize-none' as const,

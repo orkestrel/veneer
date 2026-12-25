@@ -52,4 +52,76 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure id="resize-growth" class="card flex-fill mb-0" aria-labelledby="resize-growth-title">
+			<div class="card-body">
+				<label for="resize-handover" class="form-label">Handover note</label>
+				<div class="form-control">
+					<textarea
+						id="resize-handover"
+						class="d-block w-100 min-lh-2 max-lh-6 p-0 border-0 bg-transparent resize-none field-sizing-content"
+						rows="2"
+						autocomplete="off"
+					></textarea>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="resize-growth-title" class="d-block fw-semibold">Growing textarea</span>
+				<code class="text-body-secondary">field-sizing-content min-lh-2 max-lh-6</code>
+				<span class="d-block text-body-secondary"
+					>The field grows with its text from two lines to six and then scrolls, with no
+					script.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="resize-cap" class="card flex-fill mb-0" aria-labelledby="resize-cap-title">
+			<div class="card-body vstack row-gap-3">
+				<div>
+					<p class="small text-body-secondary mb-1">Two pallets on hold</p>
+					<div class="max-svh-25 overflow-auto border rounded">
+						<ul class="list-group list-group-flush">
+							<li class="list-group-item">LF-2041, customs papers missing</li>
+							<li class="list-group-item">LF-2044, seal broken</li>
+						</ul>
+					</div>
+				</div>
+				<div>
+					<p id="resize-cap-long" class="small text-body-secondary mb-1">
+						Twelve pallets to load, scroll for the rest
+					</p>
+					<div
+						class="max-svh-25 overflow-auto border rounded"
+						tabindex="0"
+						role="region"
+						aria-labelledby="resize-cap-long"
+					>
+						<ul class="list-group list-group-flush">
+							<li class="list-group-item">LF-2050, bay 1</li>
+							<li class="list-group-item">LF-2051, bay 1</li>
+							<li class="list-group-item">LF-2052, bay 1</li>
+							<li class="list-group-item">LF-2053, bay 2</li>
+							<li class="list-group-item">LF-2054, bay 2</li>
+							<li class="list-group-item">LF-2055, bay 2</li>
+							<li class="list-group-item">LF-2056, bay 3</li>
+							<li class="list-group-item">LF-2057, bay 3</li>
+							<li class="list-group-item">LF-2058, bay 3</li>
+							<li class="list-group-item">LF-2059, bay 4</li>
+							<li class="list-group-item">LF-2060, bay 4</li>
+							<li class="list-group-item">LF-2061, bay 4</li>
+						</ul>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="resize-cap-title" class="d-block fw-semibold">Capped region</span>
+				<code class="text-body-secondary">max-svh-25 overflow-auto</code>
+				<span class="d-block text-body-secondary"
+					>The short list keeps its own height, and the long list stops at a quarter of the small
+					viewport height and scrolls.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

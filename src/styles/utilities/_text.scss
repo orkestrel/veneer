@@ -2,10 +2,20 @@
 // the content after it keeps its place. A longer text grows past the reservation.
 $line-reservations: (1, 2, 3);
 
+// A text of any length stops at the lines its place allows: two for a row's second line, three for a
+// card's teaser, and six for a paragraph preview. The page adds the overflow that clips or scrolls it.
+$line-caps: (2, 3, 6);
+
 @layer utilities {
 	@each $lines in $line-reservations {
 		.min-lh-#{$lines} {
 			min-height: #{$lines}lh;
+		}
+	}
+
+	@each $lines in $line-caps {
+		.max-lh-#{$lines} {
+			max-height: #{$lines}lh;
 		}
 	}
 }

@@ -9,4 +9,10 @@
 	.resize-y {
 		resize: vertical;
 	}
+
+	// A text area grows with its text and needs no handle or script. The declaration sets the `rows`
+	// attribute aside, so `min-lh-KEY` holds the empty field's lines and `max-lh-KEY` ends the growth.
+	.field-sizing-content {
+		field-sizing: content;
+	}
 }

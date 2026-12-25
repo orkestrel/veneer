@@ -315,6 +315,24 @@ describe('src core entry', () => {
 				h: { '0': 'min-h-0' },
 				lh: { '1': 'min-lh-1', '2': 'min-lh-2', '3': 'min-lh-3' },
 			},
+			max: {
+				lh: { '2': 'max-lh-2', '3': 'max-lh-3', '6': 'max-lh-6' },
+				svh: {
+					'25': 'max-svh-25',
+					'50': 'max-svh-50',
+					'75': 'max-svh-75',
+					'100': 'max-svh-100',
+					...Object.fromEntries(
+						['sm', 'md', 'lg', 'xl', 'xxl'].map((breakpoint) => [
+							breakpoint,
+							Object.fromEntries(
+								['25', '50', '75', '100'].map((key) => [key, `max-svh-${breakpoint}-${key}`]),
+							),
+						]),
+					),
+				},
+			},
+			field: { sizing: { content: 'field-sizing-content' } },
 			svh: {
 				'25': 'svh-25',
 				'50': 'svh-50',

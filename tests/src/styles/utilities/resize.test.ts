@@ -26,11 +26,12 @@ describe('resize utilities', () => {
 			}
 		})
 		const declarations = [
-			['.resize-none', 'none'],
-			['.resize-y', 'vertical'],
-		].map(([selector, value]) => ({
+			['.resize-none', 'resize', 'none'],
+			['.resize-y', 'resize', 'vertical'],
+			['.field-sizing-content', 'field-sizing', 'content'],
+		].map(([selector, property, value]) => ({
 			selector,
-			declarations: [{ property: 'resize', value, important: false }],
+			declarations: [{ property, value, important: false }],
 		}))
 		expect(readings).toEqual([
 			{
@@ -86,5 +87,59 @@ describe('resize utilities', () => {
 			['div resize-y', 'vertical'],
 			['div resize-none', 'none'],
 		])
+	})
+
+	it('grows a text area with its text from two lines to a cap of six and then scrolls it with field-sizing-content, where a text area without the class keeps the height of its rows', () => {
+		expect(CLASS_NAMES.veneer.utilities.field.sizing).toEqual({ content: 'field-sizing-content' })
+		const sheets = [bootstrap, styles].map((text) => adoptSheet(text))
+		const field = 'd-block w-100 p-0 border-0'
+		// A fixed line height keeps every reading a whole multiple of it.
+		const fixture = render(
+			`<div style="inline-size: 300px; line-height: 24px">${[
+				`${field} min-lh-2 max-lh-6 field-sizing-content`,
+				`${field} min-lh-2 max-lh-6`,
+				`${field} min-h-0 max-lh-6 field-sizing-content`,
+				'form-control max-lh-6 field-sizing-content',
+			]
+				.map((name) => `<textarea aria-label="Note" rows="2" class="${name}"></textarea>`)
+				.join('')}</div>`,
+		)
+		try {
+			const areas = Array.from(fixture.querySelectorAll('textarea'))
+			// A form-control sets its own line height and adds its padding and border to its text.
+			const control = areas.at(-1)
+			if (control === undefined) throw new Error('The fixture holds no form-control text area')
+			control.style.lineHeight = '24px'
+			const chrome = control.offsetHeight - 24
+			expect(chrome).toBeGreaterThan(0)
+			const readings = [0, 6, 12].map((count) =>
+				areas.map((area) => {
+					area.value = Array.from({ length: count }, (_, index) => `Line ${index + 1}`).join('\n')
+					return [area.getBoundingClientRect().height, area.scrollHeight > area.clientHeight]
+				}),
+			)
+			expect(readings.map((row) => row[0])).toEqual([
+				[48, false],
+				[144, false],
+				[144, true],
+			])
+			// The control: without the class, the field keeps its two rows and scrolls from the third line.
+			expect(readings.map((row) => row[1])).toEqual([
+				[48, false],
+				[48, true],
+				[48, true],
+			])
+			// The class sets the `rows` attribute aside, so an empty field with no reservation holds one line.
+			expect(readings.map((row) => row[2]?.[0])).toEqual([24, 144, 144])
+			// The cap counts the padding and the border of a form-control, so its sixth line scrolls.
+			expect(readings.map((row) => row[3])).toEqual([
+				[24 + chrome, false],
+				[144, true],
+				[144, true],
+			])
+		} finally {
+			fixture.remove()
+			for (const adopted of sheets) adopted.release()
+		}
 	})
 })

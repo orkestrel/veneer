@@ -26,7 +26,7 @@ The following parts stand in two or more sources and in no class or recipe of Ve
 | A text capped at a count of lines | garage (`focus.css:220`, the toast), brokerage (`RecordText.vue:28`, the long record text) | `add`: `max-lh-N`, the pair of `min-lh-N` |
 | A region capped at a share of the window | garage (`focus.css:225`), brokerage (`palette.scss:189`, its own `max-height` utilities) | `add`: `max-svh-KEY` and its breakpoint forms, the pair of `svh-KEY` |
 | A text area that grows with its text | brokerage (`TurnField.vue:28`, by script), uiCookies Text inputs (the Textareas set), Chromium (`field-sizing: content`) | `add`: `field-sizing-content`, with no script |
-| A toolbar with one tab stop and arrow keys | Chromium (`focusgroup`), research N2 | `later`: the user's ruling is owed; see § Decisions owed |
+| A toolbar with one tab stop and arrow keys | Chromium (`focusgroup`), research N2 | `later`: ruled on 2026-12-25; see § Decisions owed |
 | A choice drawn as a tile over a hidden radio | brokerage (Choice tiles), uiCookies (Sign-up ticket cards, Product swatches, Pricing billing toggle) | `later`: `btn-check` composes it; a recipe waits for a kept page that needs one |
 | A one-time code field | uiCookies (Text inputs, Login forms, and two Bootstrap 6 packs) | `later`: one field with `autocomplete="one-time-code"` and `inputmode="numeric"` is the form a password manager and a screen reader both read; a recipe waits for a kept page |
 | Printing with no chrome, tint, or shadow | garage (its print rule), uiCookies (Invoices and receipts, the papertrail kit) | `later`: Bootstrap's `d-print-none` leaves chrome out; a paper sheet in a pack waits for a second application |
@@ -131,10 +131,10 @@ The following table rules on the other 42 rows, by group:
 
 One unit, `caps`, adds three utilities to `src/styles/utilities`, each with its constant, its sheet case, its specimen, and its guide sentence:
 
-- `max-lh-N` sets `max-height` to N lines, for each N that `min-lh-N` takes. A page pairs it with `overflow-hidden` or `overflow-auto`.
+- `max-lh-N` sets `max-height` to N lines, for N of 2, 3, and 6. A page pairs it with `overflow-hidden` or `overflow-auto`.
 - `max-svh-KEY` and `max-svh-BREAKPOINT-KEY` set `max-height` to a share of the small viewport height, for each key and breakpoint that `svh-KEY` takes. Tenet P7 holds: a page caps a scroller under `lg` only where the page itself does not scroll.
-- `field-sizing-content` sets `field-sizing: content` on a text area, which then grows from its `rows` to a `max-lh-N` cap.
+- `field-sizing-content` sets `field-sizing: content` on a text area, which then grows from one line, or from a `min-lh-N` floor, to a `max-lh-N` cap; `rows` has no effect on it (Chromium 161.0.8219.4, read by the unit `caps` on 2026-12-25). The cap counts padding and border, so a framed field puts `form-control` on a parent.
 
 ## Decisions owed
 
-One ruling is the user's: research N2, a toolbar's arrow keys through the native `focusgroup` attribute. The attribute gives one tab stop, arrow movement, `Home` and `End`, and memory, with no engine, and `recommendation.md` § Facts checked holds its reading at the floor. Bootstrap's own toolbar keeps a tab stop on each button. The Orchestrator recommends the attribute on the showcase's toolbars with one guide sentence, after 0.0.1.
+One ruling was owed: research N2, a toolbar's arrow keys through the native `focusgroup` attribute. The user handed the open decisions to the Orchestrator on 2026-12-25 ("you may plan, design, and decide"), and the Orchestrator ruled it `later`: the attribute joins the showcase's toolbars after 0.0.1, as idea 192 holds it. The attribute gives one tab stop, arrow movement, `Home` and `End`, and memory, with no engine, and `recommendation.md` § Facts checked holds its reading at the floor. Bootstrap's own toolbar keeps a tab stop on each button. The Orchestrator recommends the attribute on the showcase's toolbars with one guide sentence, after 0.0.1.

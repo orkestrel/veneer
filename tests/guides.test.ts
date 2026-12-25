@@ -610,6 +610,65 @@ await new GuideCommand({
 			for (const control of controls) expect(control).not.toEqual(expected)
 		})
 
+		it('resolves every heading and factory the skill routes a task to, beside a planted heading and factory', () => {
+			const guide = requireValue(files['guides/veneer.md'])
+			const path = 'skills/enterprise-veneer/SKILL.md'
+			const skill = requireValue(
+				readInventory(new URL('../', import.meta.url), ['skills'], { extensions: ['.md'] })[path],
+			)
+			const surface = requireValue(/\n## Surface\r?\n([\s\S]*?)\r?\n## /u.exec(guide)?.[1])
+			const exported = [...surface.matchAll(/^\| `(\w+)`/gmu)].map((match) => match[1])
+			const headings = [
+				['Veneer', 'guides/veneer.md'] as const,
+				['Form', 'guides/form.md'] as const,
+				['Table', 'guides/table.md'] as const,
+			].flatMap(([name, file]) =>
+				[...requireValue(files[file]).matchAll(/^#{2,6} (.+?)\r?$/gmu)].map(
+					(match) => `${name} § ${match[1]}`,
+				),
+			)
+			const plants = [
+				skill.replace('§ Copy button', '§ Copy knob'),
+				skill.replace('`createVeneerMode`: read', '`createVeneerMood`: read'),
+			]
+			for (const plant of plants) expect(plant).not.toBe(skill)
+			const [routes, ...controls] = [skill, ...plants].map((text) => {
+				const section = requireValue(
+					/\n## Read the installed contracts\r?\n([\s\S]*?)\r?\n## /u.exec(text)?.[1],
+				)
+				const tasks = [...section.matchAll(/^- [\s\S]*?(?=\r?\n(?:- |\r?\n))/gmu)].map((match) =>
+					match[0].replace(/\s+/gu, ' '),
+				)
+				const named = [
+					...section.replace(/\s+/gu, ' ').matchAll(/the (\w+) guide's § ([^,.]+)[,.]/gu),
+				].map((match) => `${match[1]} § ${match[2]}`)
+				const factories = [...section.matchAll(/`(create\w+)`/gu)].map((match) => match[1])
+				return {
+					tasks,
+					named,
+					missing: [
+						...named.filter((heading) => !headings.includes(heading)),
+						...factories.filter((factory) => !exported.includes(factory)),
+					],
+				}
+			})
+			const { tasks, named, missing } = requireValue(routes)
+			expect(tasks.length).toBeGreaterThan(0)
+			for (const task of tasks) expect(task).toMatch(/`create\w+`: read the Veneer guide's § /u)
+			expect(named).toEqual(
+				expect.arrayContaining([
+					'Veneer § Build a common page',
+					'Form § Native binding',
+					'Table § Identity',
+				]),
+			)
+			expect(missing).toEqual([])
+			expect(controls.map((control) => control.missing)).toEqual([
+				['Veneer § Copy knob'],
+				['createVeneerMood'],
+			])
+		})
+
 		it('calls no blocking dialog: no alert, confirm, or prompt in the script or markup the showcase runs', () => {
 			const sources = Object.keys(
 				readInventory(WORKSPACE_ROOT, ['app', 'src'], { extensions: ['.ts'] }),

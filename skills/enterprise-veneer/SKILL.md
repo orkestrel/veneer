@@ -26,11 +26,22 @@ in an installed package. Follow its craft workflow and the references relevant t
 surface; keep Bootstrap craft there.
 
 Read the Veneer, Form, and Table guides supplied with the project or its installed
-Scaffold authority. Compare the sections needed by the task with each installed
-package's manifest exports and public declarations before choosing a call. In a
-package checkout, also read its authoritative source types. Select direct public
-entrypoints from those readings. When a required entry or behavior is absent, report
+Scaffold authority. First read the Veneer guide's § Build a common page, then each heading
+the following list names for the task. On a Bootstrap page, call `createVeneerForm` and
+`createVeneerTable`, never the peer packages' bare bindings. Search an installed
+`index.d.ts` by name, never by reading it whole, and only for an option type the guide does
+not state. In a package checkout, also read its authoritative source types. Select direct
+public entrypoints from those readings. When a required entry or behavior is absent, report
 the owning package gap before building a substitute in the application.
+
+- Bind a form with `createVeneerForm`: read the Veneer guide's § Form presentation, and the
+  Form guide's § Native binding, for the events the binding hears.
+- Bind a table with `createVeneerTable`: read the Veneer guide's § Table presentation, and the
+  Table guide's § Identity, for the rule that a schema key names a declared column, declared
+  even when the page does not show it.
+- Add a copy button with `createVeneerCopierPlugin`: read the Veneer guide's § Copy button.
+- Gate a press with `createVeneerConfirm`: read the Veneer guide's § Two-press confirmation.
+- Set the color mode with `createVeneerMode`: read the Veneer guide's § Color mode.
 
 When the task composes an application shell, a surface with several destinations, a window
 of panes that scroll inside it, or a showcase, read
@@ -76,7 +87,7 @@ the installed Form contract for this lifecycle; keep terminal submission distinc
 from repeated editing.
 
 Where validation feedback can move a footer action during a pointer press, set
-`binding: { defer: true }` on the Veneer form, or `defer: true` on a direct Form binding.
+`binding: { defer: true }` on the Veneer form.
 Associate each footer button with that form, using its `form` attribute when it sits outside
 the form. Keep native button focus and keyboard blur feedback; add no `mousedown` guard.
 
@@ -228,6 +239,8 @@ height section for each use:
   flagging the open message.
 - Take `svh-KEY` for an in-flow region and keep `vh-100` on a sticky rail or drawer panel;
   record the dynamic viewport need as a library gap.
+- Cap a region whose content can be short with `max-svh-KEY overflow-auto`; under `lg`, only
+  where the page itself does not scroll.
 
 Where a page holds sticky content under its banner, pin the banner with `fixed-top`
 rather than `sticky-top`, so a sticky rail or a sticky part of the page passes under the
@@ -293,8 +306,8 @@ that overlays a surface only a sibling paints against that surface.
 
 Capture the reached states in the declared themes, viewports, and theme packs, including
 narrow layouts and offcanvas breakpoint transitions. Place each section and whole-page
-capture through one helper that holds every viewport-height frame, `vh-100` and each
-`svh-KEY`, at its measured height for the shot alone, opens a clipping scroller around a
+capture through one helper that holds every viewport-height frame, `vh-100`, each `svh-KEY`,
+and each `max-svh-KEY`, at its measured height for the shot alone, opens a clipping scroller around a
 framed element and paints the element with the surface behind it, and frames a whole page
 from its top. Frame a state that a scroll position drives as the viewport a person has, at
 the scroll the page keeps, because a whole-page frame restages the viewport at the page's
