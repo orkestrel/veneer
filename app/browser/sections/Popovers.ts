@@ -1,0 +1,172 @@
+import type { BootstrapPopoverInterface, ComponentInterface } from '@src/browser'
+import { BOOTSTRAP_TIP_EVENTS, createBootstrapPopover } from '@src/browser'
+import type { SpecimenTone } from '../types.js'
+import { delayAnswer, showPane, writeState } from '../helpers.js'
+
+/** Runs the popover specimens from their own controls: the confirmation, the form, the late quote, and the tour. Nothing opens on load. */
+export class Popovers implements ComponentInterface {
+	readonly #element: HTMLElement
+	readonly #lifetime = new AbortController()
+	// The popovers a specimen drives by script; the shared scope owns every other one.
+	readonly #popovers = new Map<HTMLElement, BootstrapPopoverInterface>()
+	// Holds the steps that return each specimen to its authored state.
+	readonly #resets: Array<() => void> = []
+	// The quote in progress, which closing its popover stops.
+	#work: AbortController | undefined
+	// The name the last save gave the berth.
+	#name: string | undefined
+
+	/** Binds every popover specimen inside the host.
+	 * @param element - The element that holds the triggers, their templates, and their state lines.
+	 */
+	constructor(element: HTMLElement) {
+		this.#element = element
+		this.#lines()
+		this.#delete()
+		this.#rename()
+		this.#quote()
+		this.#tour()
+	}
+
+	/** Returns the element that holds the popover specimens. */
+	get element(): HTMLElement {
+		return this.#element
+	}
+
+	/** Reports whether the specimens have released their listeners and their popovers. */
+	get destroyed(): boolean {
+		return this.#lifetime.signal.aborted
+	}
+
+	/** Closes and releases every popover the specimens drive, drops the quote in progress, and returns each specimen to its authored state. */
+	destroy(): void {
+		if (this.destroyed) return
+		this.#lifetime.abort()
+		for (const popover of this.#popovers.values()) popover.destroy()
+		for (const reset of this.#resets) reset()
+		this.#popovers.clear()
+	}
+
+	#listen(target: EventTarget, name: string, execute: (event: Event) => void): void {
+		target.addEventListener(name, execute, { signal: this.#lifetime.signal })
+	}
+
+	#trigger(name: string): HTMLElement | null {
+		return this.#element.querySelector<HTMLElement>(`[data-popovers-trigger="${name}"]`)
+	}
+
+	// Returns the live popover of a trigger, which the shared scope creates before this class runs.
+	#popover(trigger: HTMLElement): BootstrapPopoverInterface {
+		const popover = createBootstrapPopover(trigger)
+		this.#popovers.set(trigger, popover)
+		return popover
+	}
+
+	// Writes the state line of the specimen that holds the element.
+	#say(within: Element, text: string, tone: SpecimenTone = 'secondary'): void {
+		const line = within.closest('figure')?.querySelector<HTMLElement>('[data-popovers-line]')
+		if (line) writeState(line, text, tone)
+	}
+
+	#lines(): void {
+		for (const line of this.#element.querySelectorAll<HTMLElement>('[data-popovers-line]')) {
+			const text = line.children[1]?.textContent ?? ''
+			this.#resets.push(() => writeState(line, text, 'secondary'))
+		}
+	}
+
+	// The popover's own Delete is the second press. A deleted draft leaves its trigger as Restore, whose
+	// popover is disabled, so that the next press brings the draft back and asks nothing.
+	#delete(): void {
+		const trigger = this.#trigger('delete')
+		if (!trigger) return
+		this.#listen(this.#element, 'click', (event) => {
+			if (!(event.target instanceof Element) || !event.target.closest('[data-popovers-delete]'))
+				return
+			this.#popover(trigger).disable()
+			trigger.setAttribute('aria-haspopup', 'false')
+			showPane(trigger.firstElementChild, 1)
+			this.#say(trigger, 'INV-2048 is deleted.')
+		})
+		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.close, () => {
+			if (this.#popover(trigger).enabled) this.#say(trigger, 'INV-2048 is kept as a draft.')
+		})
+		this.#listen(trigger, 'click', () => {
+			const popover = this.#popovers.get(trigger)
+			if (!popover || popover.enabled) return
+			popover.enable()
+			trigger.setAttribute('aria-haspopup', 'dialog')
+			showPane(trigger.firstElementChild, 0)
+			this.#say(trigger, 'INV-2048 is a draft.')
+		})
+		this.#resets.push(() => showPane(trigger.firstElementChild, 0))
+	}
+
+	#rename(): void {
+		const trigger = this.#trigger('rename')
+		if (!trigger) return
+		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.insert, () => {
+			const field = this.#popover(trigger).panel?.querySelector('input')
+			if (field && this.#name !== undefined) field.value = this.#name
+		})
+		this.#listen(this.#element, 'submit', (event) => {
+			const form = event.target
+			if (!(form instanceof HTMLFormElement) || !form.matches('[data-popovers-form]')) return
+			event.preventDefault()
+			const field = form.querySelector('input')
+			const name = field?.value.trim() ?? ''
+			field?.classList.toggle('is-invalid', name === '')
+			field?.setAttribute('aria-invalid', String(name === ''))
+			const popover = this.#popover(trigger)
+			if (name === '') {
+				popover.update()
+				field?.focus()
+				return
+			}
+			this.#name = name
+			popover.hide()
+			this.#say(trigger, `The berth is named ${name}.`, 'success')
+		})
+	}
+
+	// The panel opens on its template, which says that the work runs, and the answer fills it in place.
+	#quote(): void {
+		const trigger = this.#trigger('quote')
+		const name = trigger?.getAttribute('data-vn-popover')
+		const waiting = this.#element
+			.querySelector<HTMLTemplateElement>(`template[data-vn-popover="${name}"]`)
+			?.content.querySelector('.popover-body')?.innerHTML
+		if (!trigger || waiting === undefined) return
+		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.insert, () => {
+			this.#work = new AbortController()
+			delayAnswer(AbortSignal.any([this.#lifetime.signal, this.#work.signal]), () =>
+				this.#popover(trigger).write({ body: trigger.dataset.popoversAnswer ?? '' }),
+			)
+		})
+		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.hide, () => this.#work?.abort())
+		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.close, () =>
+			this.#popover(trigger).write({ body: waiting }),
+		)
+	}
+
+	// Each step lives from its opening to its close, so a control outside the tour opens no dialog.
+	#tour(): void {
+		const steps = [...this.#element.querySelectorAll<HTMLElement>('[data-popovers-step]')]
+		const start = this.#element.querySelector('[data-popovers-tour]')
+		const [first] = steps
+		if (!start || !first) return
+		this.#listen(start, 'click', () => this.#popover(first).show())
+		for (const [index, step] of steps.entries()) {
+			this.#listen(step, 'click', () => this.#say(step, step.dataset.popoversSay ?? ''))
+			this.#listen(step, BOOTSTRAP_TIP_EVENTS.popover.insert, () => {
+				const next = steps[index + 1]
+				const button = this.#popover(step).panel?.querySelector('[data-popovers-next]')
+				if (next && button) this.#listen(button, 'click', () => this.#popover(next).show())
+			})
+			this.#listen(step, BOOTSTRAP_TIP_EVENTS.popover.close, () => {
+				this.#popovers.get(step)?.destroy()
+				this.#popovers.delete(step)
+			})
+		}
+	}
+}

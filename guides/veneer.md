@@ -11447,18 +11447,25 @@ transition classes, and the positioned tooltips and popovers, `bs-tooltip-auto` 
 caption calls it a static preview and names the live example beside it, because the page never
 shows its reader the word frozen.
 
-A popover or tooltip preview draws its trigger beside the panel to show the placement. That trigger
-carries `tabindex="-1"` and `aria-hidden="true"`, the attributes Bootstrap's documentation writes for
-a control that does nothing and for a mark that is decorative, so a preview adds no tab stop and no
-repeated name, such as a row of buttons that all read Status. The panel stays in the accessibility tree, and the
-live triggers in the section's first figure keep their names and their place in the tab order.
+The Tooltips and Popovers sections each hold one panel at rest in their Anatomy figure, whose text
+names its parts, and eight in their Colors figure, one for each role class, with an arrow on each side
+in turn. A panel at rest has no trigger beside it, so it adds no tab stop. Every other panel opens from
+a live trigger. The `Popovers` class in `app/browser/sections/Popovers.ts` runs the confirmation, the
+form, the late quote, and the tour, and the `Tooltips` class in `app/browser/sections/Tooltips.ts` runs
+the toolbar and the cut-off file name; neither opens anything until a person acts. The
+[popover proofs](../tests/app/browser/sections/Popovers.test.ts) and the
+[tooltip proofs](../tests/app/browser/sections/Tooltips.test.ts) drive each specimen, and their
+`stands every panel inside a 390 px view of height %i, clear of its trigger` and
+`stands every tooltip inside a 390 px view of height %i, clear of its trigger` cases open each trigger
+at 390x844 and 390x420.
 
-In the Tooltips and Popovers sections, a Disabled trigger figure in Bootstrap's own markup follows
-the live triggers. A disabled button takes neither focus nor the pointer, so the tip sits on a
-`d-inline-block` wrapper with `tabindex="0"` around the `disabled` button, and the popover's wrapper
-carries `data-bs-trigger="hover focus"`. The tooltip's wrapper carries `data-bs-placement="right"`, so its
-tip opens beside the trigger and reads whole instead of being cut at the figure's left edge. The wrapper carries no role or name of its own, and the
-button inside it keeps its name and its disabled state in the accessibility tree.
+In the Tooltips section, the Disabled trigger figure is Bootstrap's own markup. A disabled button takes
+neither focus nor the pointer, so the tip sits on a `d-inline-block` wrapper with `tabindex="0"` around
+the `disabled` button. The wrapper carries `data-bs-placement="right"`, so its
+tip opens beside the trigger. The wrapper carries no role or name of its own, and the
+button inside it keeps its name and its disabled state in the accessibility tree. The Popovers
+section's Unavailable control figure keeps the button in the tab order with `aria-disabled="true"`
+instead, and a press shows the reason.
 
 The State classes links and buttons and the Static dismissible alert's close preview carry
 the same two attributes and retain their Bootstrap classes. Control-only lists, groups, and accordion

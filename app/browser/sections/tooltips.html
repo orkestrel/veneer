@@ -1,10 +1,46 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-tooltips>
 	<div class="col-xl-12 d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="tooltips-live-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
+		<figure class="card flex-fill mb-0" aria-labelledby="tooltips-anatomy-title">
+			<div class="card-body d-flex justify-content-center align-items-center z-0">
+				<div
+					class="tooltip fade show bs-tooltip-auto position-relative"
+					role="tooltip"
+					data-popper-placement="bottom"
+				>
+					<div class="tooltip-arrow position-absolute start-0 end-0 mx-auto"></div>
+					<div class="tooltip-inner">
+						tooltip-inner holds the text, and tooltip-arrow is its point
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tooltips-anatomy-title" class="d-block fw-semibold">Anatomy</span>
+				<code class="text-body-secondary"
+					>tooltip tooltip-arrow tooltip-inner bs-tooltip-auto data-popper-placement</code
+				>
+				<span class="d-block text-body-secondary"
+					>A tooltip at rest names its parts. The engine writes
+					<code class="text-body-secondary">bs-tooltip-auto</code> and the side in
+					<code class="text-body-secondary">data-popper-placement</code> when a tooltip opens.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tooltips-sides-title">
+			<div class="card-body d-flex justify-content-center align-items-start gap-2">
 				<button
 					type="button"
-					class="btn btn-primary"
+					class="btn btn-body"
+					data-bs-toggle="tooltip"
+					data-bs-placement="left"
+					data-bs-title="To the left"
+				>
+					Left
+				</button>
+				<button
+					type="button"
+					class="btn btn-body"
 					data-bs-toggle="tooltip"
 					data-bs-placement="top"
 					data-bs-title="Tooltip on top"
@@ -13,16 +49,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="tooltip"
-					data-bs-placement="right"
-					data-bs-title="Tooltip on the right"
-				>
-					Right
-				</button>
-				<button
-					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="tooltip"
 					data-bs-placement="bottom"
 					data-bs-title="Tooltip below"
@@ -31,24 +58,128 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="tooltip"
-					data-bs-placement="left"
-					data-bs-title="Tooltip on the left"
+					data-bs-placement="right"
+					data-bs-title="To the right"
 				>
-					Left
+					Right
 				</button>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="tooltips-live-title" class="d-block fw-semibold">Live tooltips</span>
-				<code class="text-body-secondary">tooltip tooltip-inner tooltip-arrow</code>
+				<span id="tooltips-sides-title" class="d-block fw-semibold">Sides</span>
+				<code class="text-body-secondary"
+					>data-bs-toggle="tooltip" data-bs-placement data-bs-title</code
+				>
 				<span class="d-block text-body-secondary"
-					>Hover or focus a button and the engine places its tooltip on the side it names.</span
+					>Hover or focus a button, and its tooltip opens on the side it names, or on another side
+					where that one has no room.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col-xl-12 d-flex">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tooltips-markup-title">
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
+				<button
+					type="button"
+					class="btn btn-body"
+					data-bs-toggle="tooltip"
+					data-bs-fallback-placements='["bottom"]'
+					data-bs-html="true"
+					data-bs-title="Ships <strong>first</strong>, arrives <em>early</em>"
+				>
+					HTML
+				</button>
+				<button
+					type="button"
+					class="btn btn-body"
+					data-bs-toggle="tooltip"
+					data-bs-fallback-placements='["bottom"]'
+					data-bs-html="true"
+					data-bs-title="Kept <em>text</em><button>Removed control</button>"
+				>
+					Sanitized
+				</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tooltips-markup-title" class="d-block fw-semibold">Markup in a tooltip</span>
+				<code class="text-body-secondary">data-bs-html="true"</code>
+				<span class="d-block text-body-secondary"
+					>HTML reads its title as markup. Sanitized drops the button of its title, because a
+					tooltip holds no control, and markup cannot turn the sanitizer off.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tooltips-triggers-title">
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
+				<button
+					type="button"
+					class="btn btn-body"
+					data-bs-toggle="tooltip"
+					data-bs-fallback-placements='["bottom"]'
+					data-bs-delay='{"show":600,"hide":300}'
+					data-bs-title="Waited 600 milliseconds to appear"
+				>
+					Delay
+				</button>
+				<button
+					type="button"
+					class="btn btn-body"
+					data-bs-toggle="tooltip"
+					data-bs-fallback-placements='["bottom"]'
+					data-bs-trigger="click"
+					data-bs-auto-close="outside"
+					data-bs-title="Opened by a press"
+				>
+					Click
+				</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tooltips-triggers-title" class="d-block fw-semibold">Delay and click</span>
+				<code class="text-body-secondary"
+					>data-bs-delay data-bs-trigger="click" data-bs-auto-close="outside"</code
+				>
+				<span class="d-block text-body-secondary"
+					>Delay waits before it shows and before it hides. Click opens on a press alone, and a
+					second press or a press outside closes it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tooltips-delegate-title">
+			<div id="tooltips-delegate-body" class="card-body">
+				<div
+					class="btn-group"
+					role="group"
+					aria-label="Sailings"
+					data-bs-toggle="tooltip"
+					data-bs-fallback-placements='["bottom"]'
+					data-bs-selector="[data-tip]"
+					data-bs-container="#tooltips-delegate-body"
+				>
+					<button type="button" class="btn btn-body" data-tip data-bs-title="Leaves on 2027-01-08">
+						Oslo
+					</button>
+					<button type="button" class="btn btn-body" data-tip data-bs-title="Leaves on 2027-01-11">
+						Gdańsk
+					</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tooltips-delegate-title" class="d-block fw-semibold">Delegated group</span>
+				<code class="text-body-secondary">data-bs-selector data-bs-container</code>
+				<span class="d-block text-body-secondary"
+					>The group listens for each child that its selector matches, so a child that arrives later
+					has a tooltip too. The container keeps each tooltip inside this figure.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="tooltips-disabled-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
 				<span
@@ -58,136 +189,247 @@
 					data-bs-placement="right"
 					data-bs-title="Berth booking opens at 06:00"
 				>
-					<button class="btn btn-primary" type="button" disabled>Book</button>
+					<button class="btn btn-body" type="button" disabled>Book</button>
 				</span>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="tooltips-disabled-title" class="d-block fw-semibold">Disabled trigger</span>
 				<code class="text-body-secondary">d-inline-block tabindex="0" disabled</code>
 				<span class="d-block text-body-secondary"
-					>A disabled button takes neither focus nor the pointer, so its tooltip sits on a
-					<code>d-inline-block</code> wrapper with <code>tabindex="0"</code>, as Bootstrap's
-					documentation writes it. Tab to the wrapper or hover it to read why Book is
-					unavailable.</span
+					>A disabled button takes neither the focus nor the pointer, so its tooltip stands on a
+					wrapper that takes both, as Bootstrap's documentation writes it. Hover Book, or reach it
+					with Tab, to read why it is unavailable.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="tooltips-placements-title">
-			<div class="card-body vstack row-gap-3 z-0">
-				<div class="row row-cols-2 g-3">
-					<div class="col">
-						<div class="d-flex flex-column align-items-center gap-2">
-							<div class="tooltip bs-tooltip-top fade show position-relative" role="tooltip">
-								<div class="tooltip-arrow position-absolute start-0 end-0 mx-auto"></div>
-								<div class="tooltip-inner">Copy link</div>
-							</div>
-							<button
-								type="button"
-								class="btn btn-sm btn-outline-secondary"
-								tabindex="-1"
-								aria-hidden="true"
-							>
-								Copy
-							</button>
-						</div>
-					</div>
-					<div class="col">
-						<div class="d-flex flex-column align-items-center gap-2">
-							<button
-								type="button"
-								class="btn btn-sm btn-outline-secondary"
-								tabindex="-1"
-								aria-hidden="true"
-							>
-								Share
-							</button>
-							<div class="tooltip bs-tooltip-bottom fade show position-relative" role="tooltip">
-								<div class="tooltip-arrow position-absolute start-0 end-0 mx-auto"></div>
-								<div class="tooltip-inner">Share by email</div>
-							</div>
-						</div>
-					</div>
-					<div class="col">
-						<div class="d-flex align-items-center justify-content-center gap-2">
-							<button
-								type="button"
-								class="btn btn-sm btn-outline-secondary"
-								tabindex="-1"
-								aria-hidden="true"
-							>
-								Pin
-							</button>
-							<div class="tooltip bs-tooltip-end fade show position-relative" role="tooltip">
-								<div class="tooltip-arrow position-absolute top-0 bottom-0 my-auto"></div>
-								<div class="tooltip-inner">Pin to top</div>
-							</div>
-						</div>
-					</div>
-					<div class="col">
-						<div class="d-flex align-items-center justify-content-center gap-2">
-							<div class="tooltip bs-tooltip-start fade show position-relative" role="tooltip">
-								<div class="tooltip-arrow position-absolute top-0 bottom-0 my-auto"></div>
-								<div class="tooltip-inner">Remove</div>
-							</div>
-							<button
-								type="button"
-								class="btn btn-sm btn-outline-secondary"
-								tabindex="-1"
-								aria-hidden="true"
-							>
-								Delete
-							</button>
-						</div>
-					</div>
+		<figure class="card flex-fill mb-0" aria-labelledby="tooltips-toolbar-title">
+			<div class="card-body d-flex align-items-center gap-2">
+				<div class="btn-group flex-shrink-0" role="group" aria-label="Manifest pages">
+					<button
+						type="button"
+						class="btn btn-body d-inline-flex align-items-center"
+						aria-label="Previous"
+						title="Previous"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-tooltips-page="-1"
+					>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1.5em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-chevron-left"
+							viewBox="0 0 16 16"
+						>
+							<path
+								fill-rule="evenodd"
+								d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"
+							/>
+						</svg>
+					</button>
+					<button
+						type="button"
+						class="btn btn-body d-inline-flex align-items-center"
+						aria-label="Next"
+						title="Next"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-tooltips-page="1"
+					>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1.5em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-chevron-right"
+							viewBox="0 0 16 16"
+						>
+							<path
+								fill-rule="evenodd"
+								d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+							/>
+						</svg>
+					</button>
+					<button
+						type="button"
+						class="btn btn-body d-inline-flex align-items-center"
+						aria-label="Add page"
+						title="Add page"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-tooltips-add
+					>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1.5em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-plus-lg"
+							viewBox="0 0 16 16"
+						>
+							<path
+								fill-rule="evenodd"
+								d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"
+							/>
+						</svg>
+					</button>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+					data-tooltips-line
+				>
+					<span
+						class="status-dot flex-shrink-0 mt-1 status-dot-secondary"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Manifest page"
+						>Page 2 of 4</span
+					>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="tooltips-placements-title" class="d-block fw-semibold"
-					>Top, bottom, end, and start</span
-				>
-				<code class="text-body-secondary"
-					>tooltip fade show bs-tooltip-top bs-tooltip-bottom bs-tooltip-end bs-tooltip-start
-					tooltip-arrow tooltip-inner</code
-				>
+				<span id="tooltips-toolbar-title" class="d-block fw-semibold">Toolbar of icons</span>
+				<code class="text-body-secondary">btn-group title aria-label</code>
 				<span class="d-block text-body-secondary"
-					>Static placement preview. Use the Above button for the live example.</span
+					>Each button shows one icon, and its tooltip gives the word on hover and on focus. The
+					tooltip takes its text from the <code class="text-body-secondary">title</code>, which a
+					screen reader hears as the name of the button.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="tooltips-auto-title">
-			<div class="card-body vstack row-gap-3 z-0">
-				<div class="d-flex flex-column align-items-center gap-2">
-					<div
-						class="tooltip bs-tooltip-auto fade show position-relative"
-						role="tooltip"
-						data-popper-placement="top"
-					>
+		<figure class="card flex-fill mb-0" aria-labelledby="tooltips-cut-title">
+			<div class="card-body">
+				<ul class="list-unstyled vstack gap-2 mb-0">
+					<li class="d-flex align-items-center gap-3">
+						<span
+							class="text-truncate"
+							data-bs-toggle="tooltip"
+							data-bs-title="manifest.pdf"
+							data-tooltips-name
+							>manifest.pdf</span
+						>
+						<span class="ms-auto flex-shrink-0 small text-body-secondary">82 kB</span>
+					</li>
+					<li class="d-flex align-items-center gap-3">
+						<span
+							class="text-truncate"
+							data-bs-toggle="tooltip"
+							data-bs-title="NWF-20418-commercial-invoice-packing-list-certificate-of-origin.pdf"
+							data-tooltips-name
+							>NWF-20418-commercial-invoice-packing-list-certificate-of-origin.pdf</span
+						>
+						<span class="ms-auto flex-shrink-0 small text-body-secondary">1.4 MB</span>
+					</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tooltips-cut-title" class="d-block fw-semibold">Cut-off name</span>
+				<code class="text-body-secondary">text-truncate data-bs-title</code>
+				<span class="d-block text-body-secondary"
+					>A name shows its tooltip, and takes the focus, only while its column cuts it. A
+					<code class="text-body-secondary">ResizeObserver</code> of this page calls
+					<code class="text-body-secondary">enable()</code> and
+					<code class="text-body-secondary">disable()</code> as the width changes.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tooltips-colors-title">
+			<div class="card-body vstack gap-4 z-0">
+				<div class="d-flex flex-wrap gap-3">
+					<div class="tooltip tooltip-primary bs-tooltip-top show position-relative">
 						<div class="tooltip-arrow position-absolute start-0 end-0 mx-auto"></div>
-						<div class="tooltip-inner">Saved 2 minutes ago</div>
+						<div class="tooltip-inner">Primary</div>
 					</div>
+					<div class="tooltip tooltip-secondary bs-tooltip-top show position-relative">
+						<div class="tooltip-arrow position-absolute start-0 end-0 mx-auto"></div>
+						<div class="tooltip-inner">Secondary</div>
+					</div>
+					<div class="tooltip tooltip-success bs-tooltip-end show position-relative">
+						<div class="tooltip-arrow position-absolute top-0 bottom-0 my-auto"></div>
+						<div class="tooltip-inner">Success</div>
+					</div>
+					<div class="tooltip tooltip-info bs-tooltip-end show position-relative">
+						<div class="tooltip-arrow position-absolute top-0 bottom-0 my-auto"></div>
+						<div class="tooltip-inner">Info</div>
+					</div>
+					<div class="tooltip tooltip-warning bs-tooltip-start show position-relative">
+						<div class="tooltip-arrow position-absolute top-0 bottom-0 my-auto"></div>
+						<div class="tooltip-inner">Warning</div>
+					</div>
+					<div class="tooltip tooltip-danger bs-tooltip-start show position-relative">
+						<div class="tooltip-arrow position-absolute top-0 bottom-0 my-auto"></div>
+						<div class="tooltip-inner">Danger</div>
+					</div>
+					<div class="tooltip tooltip-light bs-tooltip-bottom show position-relative">
+						<div class="tooltip-arrow position-absolute start-0 end-0 mx-auto"></div>
+						<div class="tooltip-inner">Light</div>
+					</div>
+					<div class="tooltip tooltip-dark bs-tooltip-bottom show position-relative">
+						<div class="tooltip-arrow position-absolute start-0 end-0 mx-auto"></div>
+						<div class="tooltip-inner">Dark</div>
+					</div>
+				</div>
+				<div class="d-flex flex-wrap gap-2">
 					<button
 						type="button"
-						class="btn btn-sm btn-outline-secondary"
-						tabindex="-1"
-						aria-hidden="true"
+						class="btn btn-body"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-fallback-placements='["top"]'
+						data-bs-custom-class="tooltip-success"
+						data-bs-title="INV-2048 cleared on 2026-09-30"
 					>
-						Draft
+						Paid
+					</button>
+					<button
+						type="button"
+						class="btn btn-body"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-fallback-placements='["top"]'
+						data-bs-custom-class="tooltip-warning"
+						data-bs-title="INV-2051 is due on 2026-10-14"
+					>
+						Due
+					</button>
+					<button
+						type="button"
+						class="btn btn-body"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-fallback-placements='["top"]'
+						data-bs-custom-class="tooltip-danger"
+						data-bs-title="INV-2039 was due on 2026-09-16"
+					>
+						Late
 					</button>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="tooltips-auto-title" class="d-block fw-semibold"
-					>Automatic placement, resolved above</span
-				>
-				<code class="text-body-secondary">tooltip bs-tooltip-auto data-popper-placement</code>
+				<span id="tooltips-colors-title" class="d-block fw-semibold">Colors</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">tooltip-{role} data-bs-custom-class</code>
 				<span class="d-block text-body-secondary"
-					>A static state: the engine resolves auto to the side with room and writes
-					<code>data-popper-placement</code>. The preceding Live tooltips specimen opens real
-					tooltips.</span
+					>The tooltips at rest show the eight role classes, with an arrow on each side in turn.
+					Paid, Due, and Late open a tooltip that takes its class from
+					<code class="text-body-secondary">data-bs-custom-class</code>.</span
 				>
 			</figcaption>
 		</figure>
@@ -198,106 +440,218 @@
 			class="card flex-fill mb-0"
 			aria-labelledby="tooltips-options-title"
 		>
-			<div
-				id="tooltips-options-body"
-				class="card-body d-flex flex-wrap align-content-start align-items-start gap-2"
-			>
-				<button
-					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="tooltip"
-					data-bs-html="true"
-					data-bs-title="Ships <strong>first</strong>, arrives <em>early</em>"
-				>
-					HTML
-				</button>
-				<button
-					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="tooltip"
-					data-bs-html="true"
-					data-bs-title="Kept <em>text</em><button>Removed control</button>"
-				>
-					Sanitized
-				</button>
-				<button
-					id="tooltips-options-container"
-					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="tooltip"
-					data-bs-container="#tooltips-options-body"
-					data-bs-title="Inserted inside this figure"
-				>
-					Container
-				</button>
-				<button
-					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="tooltip"
-					data-bs-delay='{"show":600,"hide":300}'
-					data-bs-title="Waited 600 milliseconds to appear"
-				>
-					Delay
-				</button>
-				<button
-					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="tooltip"
-					data-bs-trigger="click"
-					data-bs-title="Opened by a click"
-				>
-					Click
-				</button>
-				<button
-					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="tooltip"
-					data-bs-custom-class="fw-bold"
-					data-bs-title="Bold through a custom class"
-				>
-					Class
-				</button>
-				<div
-					id="tooltips-options-delegate"
-					class="btn-group"
-					role="group"
-					aria-label="Delegated tooltips"
-					data-bs-toggle="tooltip"
-					data-bs-selector="[data-tip]"
-				>
-					<button
-						type="button"
-						class="btn btn-outline-secondary"
-						data-tip
-						data-bs-title="Opened for the first child"
-					>
-						First
-					</button>
-					<button
-						type="button"
-						class="btn btn-outline-secondary"
-						data-tip
-						data-bs-title="Opened for the second child"
-					>
-						Second
-					</button>
-				</div>
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-toggle="tooltip"</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks the trigger. Your page starts the tooltips, as in Bootstrap.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-title, content.title</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The text. A <code class="text-body-secondary">title</code> attribute gives it too, and a
+						trigger with no text of its own takes it as its name.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-html, content.html</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Reads the text as sanitized markup.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">sanitize</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The sanitizer, by <code class="text-body-secondary">enabled</code>,
+						<code class="text-body-secondary">allowlist</code>, and
+						<code class="text-body-secondary">transform</code>. A script alone sets it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-custom-class, content.class
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Classes for the tooltip, such as a color.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-template, content.template
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">The tooltip's markup in one string.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-placement, position.side
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The side to try first: top, right, bottom, left, or auto. An aligned side, such as
+						bottom-start, is an addition of Veneer. Default: top.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-fallback-placements, position.fallback
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The sides to try next, in order. Default: top, right, bottom, left.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-offset, position.offset</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The slide along the trigger and the gap to it, in pixels. Default: 0,6.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-boundary, position.boundary
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">The element that bounds the tooltip.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-padding, position.padding
+						<span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The least distance to the edge of the boundary, in pixels. Default: 8.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-popper-config, position.config
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Popper settings in JSON, read for the parts that Veneer covers.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-trigger, trigger</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						What opens and closes it: click, hover, focus, or manual. Default: hover focus.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-delay, delay</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The wait before it shows and hides, in milliseconds. Default: 0.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-animation, animation</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fades the tooltip in and out. Default: true.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-container, container</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The element that receives the tooltip. Default: body.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-selector, selector</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On a parent, opens a tooltip for each child that matches.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-auto-close="outside", dismiss.outside
+						<span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Closes it on a press outside and when another tooltip opens.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-persistent, persistent <span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Closes it on Escape, and holds it while the pointer is inside it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">on</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Hooks for the events: show, insert, open, hide, and close.
+					</dd>
+				</dl>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="tooltips-options-title" class="d-block fw-semibold">Options</span>
-				<code class="text-body-secondary"
-					>data-bs-html data-bs-container data-bs-delay data-bs-trigger data-bs-custom-class
-					data-bs-selector</code
-				>
+				<span id="tooltips-options-title" class="d-block fw-semibold">Attributes and options</span>
 				<span class="d-block text-body-secondary"
-					>HTML reads the title as markup. Sanitized drops the button because the sanitizer admits
-					no control; markup cannot turn the sanitizer off, because the engine ignores
-					<code>data-bs-sanitize</code>, so only a script option replaces it. Container inserts the
-					tooltip inside the figure. Delay waits before showing and hiding. Click opens on a click
-					alone. Class adds its custom classes to the tooltip. The delegated group, First and
-					Second, opens a tooltip for each child its selector matches.</span
+					>An option goes to <code class="text-body-secondary">createBootstrapTooltip</code> and
+					wins over the attribute beside it. A function as a side, a class, or a title is refused
+					with an error.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tooltips-classes-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">tooltip</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The tooltip. Its <code class="text-body-secondary">--bs-tooltip-max-width</code> and
+						<code class="text-body-secondary">--bs-tooltip-font-size</code> tokens set the size.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">tooltip-arrow</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">The point toward the trigger.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">tooltip-inner</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">The text and its fill.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">bs-tooltip-auto</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The engine writes it, with the side in
+						<code class="text-body-secondary">data-popper-placement</code>.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						bs-tooltip-top, bs-tooltip-end, bs-tooltip-bottom, bs-tooltip-start
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The side of a tooltip that no engine places.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						tooltip-ROLE <span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						The opaque fill and the text of a theme color. ROLE is primary, secondary, success,
+						info, warning, danger, light, or dark.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tooltips-classes-title" class="d-block fw-semibold">Classes</span>
+				<span class="d-block text-body-secondary"
+					>Name a class of your own in
+					<code class="text-body-secondary">data-bs-custom-class</code>, and set the tokens
+					there.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tooltips-methods-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">show()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Opens the tooltip.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">hide()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Closes it.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">toggle()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Opens or closes it after the delay.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">enable(), disable()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Lets it open, or keeps it from opening. An open tooltip stays.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">update()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Places the open tooltip again.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">write(content)</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fills the title, in place while the tooltip is open, and keeps it for the next opening.
+						It fires no event.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">destroy()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Removes the tooltip and releases the trigger.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">show.bs.tooltip</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Runs before the tooltip opens. Cancelable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">inserted.bs.tooltip</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Follows the tooltip's arrival in the page, before it is placed.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">shown.bs.tooltip</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Follows the end of the fade in.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">hide.bs.tooltip</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Runs before the tooltip closes. Cancelable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">hidden.bs.tooltip</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Follows the tooltip's removal from the page.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tooltips-methods-title" class="d-block fw-semibold">Methods and events</span>
+				<span class="d-block text-body-secondary"
+					>The factory returns the methods. Each event bubbles from the trigger and carries no
+					detail.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#popovers">Popovers</a>, <a href="#button-group">Button group</a>,
+	<a href="#text-truncation">Text truncation</a>, <a href="#focus-management">Focus management</a>,
+	and <a href="#dispatch">Dispatch</a>.
+</p>

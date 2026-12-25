@@ -1,204 +1,844 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-popovers>
 	<div class="col-xl-12 d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="popovers-live-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-anatomy-title">
+			<div class="card-body d-flex justify-content-center align-items-center z-0">
+				<div
+					class="popover fade show bs-popover-auto position-relative"
+					role="tooltip"
+					data-popper-placement="bottom"
+				>
+					<div class="popover-arrow position-absolute start-0 end-0 mx-auto"></div>
+					<h3 class="popover-header">popover-header</h3>
+					<div class="popover-body">
+						This text is the popover-body. The point on the edge is the popover-arrow, and popover
+						is the panel that holds all of them.
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-anatomy-title" class="d-block fw-semibold">Anatomy</span>
+				<code class="text-body-secondary"
+					>popover popover-arrow popover-header popover-body bs-popover-auto
+					data-popper-placement</code
+				>
+				<span class="d-block text-body-secondary"
+					>A panel at rest names its parts. The engine writes
+					<code class="text-body-secondary">bs-popover-auto</code> and the side in
+					<code class="text-body-secondary">data-popper-placement</code> when a popover opens.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-sides-title">
+			<div class="card-body d-flex justify-content-center gap-2">
 				<button
 					type="button"
-					class="btn btn-primary"
+					class="btn btn-body"
 					data-bs-toggle="popover"
-					data-bs-placement="top"
+					data-bs-placement="left"
+					data-bs-auto-close="outside"
 					data-bs-title="Held at customs"
 					data-bs-content="Upload a commercial invoice before 2026-10-09 to release the parcel."
 				>
-					Customs
+					Left
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="popover"
-					data-bs-placement="right"
+					data-bs-placement="top"
+					data-bs-auto-close="outside"
 					data-bs-title="Out for delivery"
 					data-bs-content="The courier expects to arrive between 14:00 and 16:00."
 				>
-					Delivery
+					Top
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="popover"
 					data-bs-placement="bottom"
+					data-bs-auto-close="outside"
 					data-bs-title="Invoice paid"
 					data-bs-content="Payment for invoice INV-2048 cleared on 2026-09-30."
 				>
-					Billing
+					Bottom
+				</button>
+				<button
+					type="button"
+					class="btn btn-body"
+					data-bs-toggle="popover"
+					data-bs-placement="right"
+					data-bs-auto-close="outside"
+					data-bs-title="At the depot"
+					data-bs-content="The parcel leaves Rotterdam at 06:00."
+				>
+					Right
 				</button>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="popovers-live-title" class="d-block fw-semibold">Live popovers</span>
-				<code class="text-body-secondary">popover popover-header popover-body popover-arrow</code>
+				<span id="popovers-sides-title" class="d-block fw-semibold">Sides</span>
+				<code class="text-body-secondary"
+					>data-bs-toggle="popover" data-bs-placement data-bs-title data-bs-content
+					data-bs-auto-close="outside"</code
+				>
 				<span class="d-block text-body-secondary"
-					>A click on a button opens its popover on the side it names; a second click closes
-					it.</span
+					>A press opens its popover on the side it names, or on another side where that one has no
+					room. A second press, a press outside, or another popover closes it.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col-xl-12 d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="popovers-disabled-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
-				<span
-					class="d-inline-block"
-					tabindex="0"
-					data-bs-toggle="popover"
-					data-bs-trigger="hover focus"
-					data-bs-content="The parcel stays at customs until its commercial invoice is uploaded."
-				>
-					<button class="btn btn-primary" type="button" disabled>Release</button>
-				</span>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="popovers-disabled-title" class="d-block fw-semibold">Disabled trigger</span>
-				<code class="text-body-secondary"
-					>d-inline-block tabindex="0" data-bs-trigger="hover focus" disabled</code
-				>
-				<span class="d-block text-body-secondary"
-					>A disabled button takes neither focus nor the pointer, so its popover sits on a
-					<code>d-inline-block</code> wrapper with <code>tabindex="0"</code> that opens on hover and
-					focus, as Bootstrap's documentation writes it. Tab to the wrapper or hover it to read why
-					Release is unavailable.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="popovers-top-title">
-			<div class="card-body vstack row-gap-3 z-0">
-				<div class="d-flex flex-column align-items-center gap-2">
-					<div class="popover fade show bs-popover-top position-relative" role="tooltip">
-						<div class="popover-arrow position-absolute start-0 end-0 mx-auto"></div>
-						<h4 class="popover-header h6">Held at customs</h4>
-						<div class="popover-body">
-							Upload a commercial invoice before 2026-10-09 to release the parcel.
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-colors-title">
+			<div class="card-body vstack gap-4 z-0">
+				<div class="row row-cols-2 row-cols-md-4 g-4">
+					<div class="col">
+						<div class="popover popover-primary bs-popover-top position-relative">
+							<div class="popover-arrow position-absolute start-0 end-0 mx-auto"></div>
+							<p class="popover-header">Primary</p>
+							<div class="popover-body">Berth 4 is booked.</div>
 						</div>
 					</div>
-					<button type="button" class="btn btn-outline-secondary" tabindex="-1" aria-hidden="true">
-						Status
-					</button>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="popovers-top-title" class="d-block fw-semibold">Above its trigger</span>
-				<code class="text-body-secondary"
-					>popover fade show bs-popover-top popover-arrow popover-header popover-body</code
-				>
-				<span class="d-block text-body-secondary"
-					>Static placement preview. Use the live popover triggers in this section.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="popovers-bottom-title">
-			<div class="card-body vstack row-gap-3 z-0">
-				<div class="d-flex flex-column align-items-center gap-2">
-					<button type="button" class="btn btn-outline-secondary" tabindex="-1" aria-hidden="true">
-						Status
-					</button>
-					<div class="popover fade show bs-popover-bottom position-relative" role="tooltip">
-						<div class="popover-arrow position-absolute start-0 end-0 mx-auto"></div>
-						<h4 class="popover-header h6">Held at customs</h4>
-						<div class="popover-body">
-							Upload a commercial invoice before 2026-10-09 to release the parcel.
+					<div class="col">
+						<div class="popover popover-secondary bs-popover-top position-relative">
+							<div class="popover-arrow position-absolute start-0 end-0 mx-auto"></div>
+							<p class="popover-header">Secondary</p>
+							<div class="popover-body">Berth 5 is free.</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="popover popover-success bs-popover-end position-relative">
+							<div class="popover-arrow position-absolute top-0 bottom-0 my-auto"></div>
+							<p class="popover-header">Success</p>
+							<div class="popover-body">INV-2048 is paid.</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="popover popover-info bs-popover-end position-relative">
+							<div class="popover-arrow position-absolute top-0 bottom-0 my-auto"></div>
+							<p class="popover-header">Info</p>
+							<div class="popover-body">Gate 7 opens at 06:00.</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="popover popover-warning bs-popover-start position-relative">
+							<div class="popover-arrow position-absolute top-0 bottom-0 my-auto"></div>
+							<p class="popover-header">Warning</p>
+							<div class="popover-body">INV-2051 is due.</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="popover popover-danger bs-popover-start position-relative">
+							<div class="popover-arrow position-absolute top-0 bottom-0 my-auto"></div>
+							<p class="popover-header">Danger</p>
+							<div class="popover-body">INV-2039 is late.</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="popover popover-light bs-popover-bottom position-relative">
+							<div class="popover-arrow position-absolute start-0 end-0 mx-auto"></div>
+							<p class="popover-header">Light</p>
+							<div class="popover-body">Berth 6 is dry.</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="popover popover-dark bs-popover-bottom position-relative">
+							<div class="popover-arrow position-absolute start-0 end-0 mx-auto"></div>
+							<p class="popover-header">Dark</p>
+							<div class="popover-body">Berth 7 is closed.</div>
 						</div>
 					</div>
 				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="popovers-bottom-title" class="d-block fw-semibold">Below its trigger</span>
-				<code class="text-body-secondary">popover bs-popover-bottom</code>
-				<span class="d-block text-body-secondary"
-					>Static placement preview. Use the live popover triggers in this section.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="popovers-end-title">
-			<div class="card-body vstack row-gap-3 z-0">
-				<div class="d-flex align-items-center justify-content-center gap-2">
-					<button type="button" class="btn btn-outline-secondary" tabindex="-1" aria-hidden="true">
-						Status
-					</button>
-					<div class="popover fade show bs-popover-end position-relative" role="tooltip">
-						<div class="popover-arrow position-absolute top-0 bottom-0 my-auto"></div>
-						<h4 class="popover-header h6">Held at customs</h4>
-						<div class="popover-body">
-							Upload a commercial invoice before 2026-10-09 to release the parcel.
-						</div>
-					</div>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="popovers-end-title" class="d-block fw-semibold">After its trigger</span>
-				<code class="text-body-secondary">popover bs-popover-end</code>
-				<span class="d-block text-body-secondary"
-					>Static placement preview. Use the live popover triggers in this section.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="popovers-start-title">
-			<div class="card-body vstack row-gap-3 z-0">
-				<div class="d-flex align-items-center justify-content-center gap-2">
-					<div class="popover fade show bs-popover-start position-relative" role="tooltip">
-						<div class="popover-arrow position-absolute top-0 bottom-0 my-auto"></div>
-						<h4 class="popover-header h6">Held at customs</h4>
-						<div class="popover-body">
-							Upload a commercial invoice before 2026-10-09 to release the parcel.
-						</div>
-					</div>
-					<button type="button" class="btn btn-outline-secondary" tabindex="-1" aria-hidden="true">
-						Status
-					</button>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="popovers-start-title" class="d-block fw-semibold">Before its trigger</span>
-				<code class="text-body-secondary">popover bs-popover-start</code>
-				<span class="d-block text-body-secondary"
-					>Static placement preview. Use the live popover triggers in this section.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="popovers-auto-title">
-			<div class="card-body vstack row-gap-3 z-0">
-				<div class="d-flex flex-column align-items-center gap-2">
-					<button type="button" class="btn btn-outline-secondary" tabindex="-1" aria-hidden="true">
-						Status
-					</button>
-					<div
-						class="popover fade show bs-popover-auto position-relative"
-						role="tooltip"
-						data-popper-placement="bottom"
+				<div class="d-flex flex-wrap gap-2">
+					<button
+						type="button"
+						class="btn btn-body"
+						data-bs-toggle="popover"
+						data-bs-placement="bottom"
+						data-bs-auto-close="outside"
+						data-bs-fallback-placements='["top"]'
+						data-bs-custom-class="popover-success"
+						data-bs-title="Paid"
+						data-bs-content="INV-2048 cleared on 2026-09-30."
 					>
-						<div class="popover-arrow position-absolute start-0 end-0 mx-auto"></div>
-						<h4 class="popover-header h6">Held at customs</h4>
+						Paid
+					</button>
+					<button
+						type="button"
+						class="btn btn-body"
+						data-bs-toggle="popover"
+						data-bs-placement="bottom"
+						data-bs-auto-close="outside"
+						data-bs-fallback-placements='["top"]'
+						data-bs-custom-class="popover-warning"
+						data-bs-title="Due"
+						data-bs-content="INV-2051 is due on 2026-10-14."
+					>
+						Due
+					</button>
+					<button
+						type="button"
+						class="btn btn-body"
+						data-bs-toggle="popover"
+						data-bs-placement="bottom"
+						data-bs-auto-close="outside"
+						data-bs-fallback-placements='["top"]'
+						data-bs-custom-class="popover-danger"
+						data-bs-title="Late"
+						data-bs-content="INV-2039 was due on 2026-09-16."
+					>
+						Late
+					</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-colors-title" class="d-block fw-semibold">Colors</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">popover-{role} data-bs-custom-class</code>
+				<span class="d-block text-body-secondary"
+					>The panels at rest show the eight role classes, with an arrow on each side in turn. Paid,
+					Due, and Late open a popover that takes its class from
+					<code class="text-body-secondary">data-bs-custom-class</code>.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-sizes-title">
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
+				<button
+					type="button"
+					class="btn btn-body"
+					data-bs-toggle="popover"
+					data-bs-placement="bottom"
+					data-bs-auto-close="outside"
+					data-bs-custom-class="popover-sm"
+					data-bs-fallback-placements='["top"]'
+					data-bs-title="Loading window"
+					data-bs-content="Gate 7 loads from 06:00 to 09:40, and late parcels wait for the next sailing."
+				>
+					Small
+				</button>
+				<button
+					type="button"
+					class="btn btn-body"
+					data-bs-toggle="popover"
+					data-bs-placement="bottom"
+					data-bs-auto-close="outside"
+					data-bs-fallback-placements='["top"]'
+					data-bs-title="Loading window"
+					data-bs-content="Gate 7 loads from 06:00 to 09:40, and late parcels wait for the next sailing."
+				>
+					Default
+				</button>
+				<button
+					type="button"
+					class="btn btn-body"
+					data-bs-toggle="popover"
+					data-bs-placement="bottom"
+					data-bs-auto-close="outside"
+					data-bs-custom-class="popover-lg"
+					data-bs-fallback-placements='["top"]'
+					data-bs-title="Loading window"
+					data-bs-content="Gate 7 loads from 06:00 to 09:40, and late parcels wait for the next sailing."
+				>
+					Large
+				</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-sizes-title" class="d-block fw-semibold">Sizes</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>data-bs-custom-class="popover-sm" data-bs-custom-class="popover-lg"
+					data-bs-fallback-placements</code
+				>
+				<span class="d-block text-body-secondary"
+					>One text stands at three widths, and the large panel ends inside a phone's view. The
+					fallback list names the top alone, so a panel at the edge of the view slides along its row
+					and leaves the next button free.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-rich-title">
+			<div class="card-body">
+				<button
+					type="button"
+					class="btn btn-body"
+					data-bs-toggle="popover"
+					data-bs-placement="bottom"
+					data-bs-auto-close="outside"
+					data-vn-popover="popovers-rates"
+				>
+					Rates
+				</button>
+				<template data-vn-popover="popovers-rates">
+					<div class="popover">
+						<div class="popover-arrow"></div>
+						<h3 class="popover-header">Rotterdam to Oslo</h3>
 						<div class="popover-body">
-							Upload a commercial invoice before 2026-10-09 to release the parcel.
+							<dl class="row gx-3 gy-1 mb-0">
+								<dt class="col-6">Pallet</dt>
+								<dd class="col-6 mb-0 text-end font-monospace">148.00</dd>
+								<dt class="col-6">Half pallet</dt>
+								<dd class="col-6 mb-0 text-end font-monospace">82.50</dd>
+								<dt class="col-6">Container</dt>
+								<dd class="col-6 mb-0 text-end font-monospace">1240.00</dd>
+							</dl>
 						</div>
+					</div>
+				</template>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-rich-title" class="d-block fw-semibold">Rich content</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">data-vn-popover</code>
+				<span class="d-block text-body-secondary"
+					>The trigger and a <code class="text-body-secondary">template</code> carry the same name,
+					and the popover shows a copy of the template. The template holds the whole panel, so its
+					content, size, and color are yours.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-actions-title">
+			<div
+				id="popovers-actions-body"
+				class="card-body d-flex align-content-start align-items-start gap-2"
+			>
+				<button
+					type="button"
+					class="btn btn-body flex-shrink-0"
+					data-bs-toggle="popover"
+					data-bs-placement="bottom"
+					data-bs-container="#popovers-actions-body"
+					data-bs-auto-close="outside"
+					data-bs-role="dialog"
+					data-bs-return-focus="true"
+					data-bs-persistent="true"
+					data-vn-popover="popovers-delete"
+					data-popovers-trigger="delete"
+				>
+					<span class="tab-content level"
+						><span class="tab-pane active">Delete</span><span class="tab-pane">Restore</span></span
+					>
+				</button>
+				<div
+					class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 mt-1 text-secondary-emphasis"
+					data-tone="secondary"
+					data-popovers-line
+				>
+					<span
+						class="status-dot flex-shrink-0 mt-1 status-dot-secondary"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Draft state"
+						>INV-2048 is a draft.</span
+					>
+				</div>
+				<template data-vn-popover="popovers-delete">
+					<div class="popover">
+						<div class="popover-arrow"></div>
+						<h3 class="popover-header">Delete the draft?</h3>
+						<div class="popover-body">
+							<p class="mb-3">INV-2048 leaves the outbox, and its client never sees it.</p>
+							<div class="d-flex justify-content-end gap-2">
+								<button type="button" class="btn btn-body btn-sm" data-bs-dismiss="popover">
+									Cancel
+								</button>
+								<button
+									type="button"
+									class="btn btn-danger btn-sm"
+									data-bs-dismiss="popover"
+									data-popovers-delete
+								>
+									Delete
+								</button>
+							</div>
+						</div>
+					</div>
+				</template>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-actions-title" class="d-block fw-semibold">Actions</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>data-bs-dismiss="popover" data-bs-role="dialog" data-bs-return-focus="true"
+					data-bs-persistent="true"</code
+				>
+				<span class="d-block text-body-secondary"
+					>The first press asks, and Delete inside the panel is the second press. Cancel, Escape,
+					and a press outside keep the draft. The focus returns to the trigger.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-form-title">
+			<div
+				id="popovers-form-body"
+				class="card-body d-flex align-content-start align-items-start gap-2"
+			>
+				<button
+					type="button"
+					class="btn btn-body flex-shrink-0"
+					data-bs-toggle="popover"
+					data-bs-placement="bottom"
+					data-bs-container="#popovers-form-body"
+					data-bs-auto-close="outside"
+					data-bs-role="dialog"
+					data-bs-return-focus="true"
+					data-bs-persistent="true"
+					data-vn-popover="popovers-rename"
+					data-popovers-trigger="rename"
+				>
+					Rename
+				</button>
+				<div
+					class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 mt-1 text-secondary-emphasis"
+					data-tone="secondary"
+					data-popovers-line
+				>
+					<span
+						class="status-dot flex-shrink-0 mt-1 status-dot-secondary"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1 text-break"
+						role="status"
+						aria-label="Berth name"
+						>The berth is named Quay 4.</span
+					>
+				</div>
+				<template data-vn-popover="popovers-rename">
+					<div class="popover">
+						<div class="popover-arrow"></div>
+						<h3 class="popover-header">Rename the berth</h3>
+						<form class="popover-body" novalidate data-popovers-form>
+							<label class="form-label" for="popovers-form-name">Name</label>
+							<input
+								id="popovers-form-name"
+								class="form-control"
+								type="text"
+								name="name"
+								value="Quay 4"
+								maxlength="40"
+								autocomplete="off"
+								autofocus
+								aria-describedby="popovers-form-feedback"
+							/>
+							<div id="popovers-form-feedback" class="invalid-feedback">Type a name.</div>
+							<div class="d-flex justify-content-end gap-2 mt-3">
+								<button type="button" class="btn btn-body btn-sm" data-bs-dismiss="popover">
+									Cancel
+								</button>
+								<button type="submit" class="btn btn-primary btn-sm">Save</button>
+							</div>
+						</form>
+					</div>
+				</template>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-form-title" class="d-block fw-semibold">Form</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>data-bs-role="dialog" data-bs-return-focus="true" data-bs-container autofocus</code
+				>
+				<span class="d-block text-body-secondary"
+					>The focus opens in the field and returns to the trigger. A form of more than one field
+					belongs in an <a href="#offcanvas">offcanvas panel</a> or a <a href="#modal">modal</a>,
+					because a phone's keyboard covers a low popover.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-card-title">
+			<div id="popovers-card-body" class="card-body d-flex align-items-center gap-2">
+				<span>Booked by</span>
+				<button
+					type="button"
+					class="btn btn-body"
+					data-bs-toggle="popover"
+					data-bs-placement="bottom"
+					data-bs-container="#popovers-card-body"
+					data-bs-trigger="hover focus"
+					data-bs-delay='{"show":300,"hide":200}'
+					data-bs-persistent="true"
+					data-bs-auto-close="outside"
+					data-vn-popover="popovers-person"
+				>
+					Lena
+				</button>
+				<template data-vn-popover="popovers-person">
+					<div class="popover" aria-label="Lena Moss">
+						<div class="popover-arrow"></div>
+						<div class="popover-body">
+							<div class="d-flex align-items-center gap-2 mb-3">
+								<span
+									class="avatar bg-secondary-subtle text-secondary-emphasis fw-semibold"
+									aria-hidden="true"
+									>LM</span
+								>
+								<div class="min-w-0">
+									<strong class="d-block">Lena Moss</strong>
+									<span class="d-block text-body-secondary">Customs desk, Rotterdam</span>
+								</div>
+							</div>
+							<a class="btn btn-body btn-sm" href="#mail">Mail</a>
+						</div>
+					</div>
+				</template>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-card-title" class="d-block fw-semibold">Person card</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>data-bs-trigger data-bs-persistent="true" data-bs-delay</code
+				>
+				<span class="d-block text-body-secondary"
+					>The card opens 300 milliseconds after the pointer or the focus reaches the name, and it
+					stays while either is inside it. The trigger is a button, because one tap on a link opens
+					the card and follows the link.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-long-title">
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
+				<button
+					type="button"
+					class="btn btn-body"
+					data-bs-toggle="popover"
+					data-bs-placement="bottom"
+					data-bs-auto-close="outside"
+					data-bs-role="dialog"
+					data-bs-return-focus="true"
+					data-bs-persistent="true"
+					data-vn-popover="popovers-notes"
+				>
+					Popover
+				</button>
+				<button
+					type="button"
+					class="btn btn-body"
+					data-bs-toggle="offcanvas"
+					data-bs-target="#popovers-notes-sheet"
+					aria-controls="popovers-notes-sheet"
+				>
+					Sheet
+				</button>
+				<template data-vn-popover="popovers-notes">
+					<div class="popover popover-scrollable" aria-label="Loading notes">
+						<div class="popover-arrow"></div>
+						<div class="popover-header d-flex align-items-center gap-2">
+							<h3 class="h6 mb-0 me-auto">Loading notes</h3>
+							<button
+								type="button"
+								class="btn-close"
+								data-bs-dismiss="popover"
+								aria-label="Close the loading notes"
+							></button>
+						</div>
+						<div class="popover-body">
+							<p>Shipment NWF-20418 needs three papers before it leaves Rotterdam.</p>
+							<p>
+								The commercial invoice names the goods, the buyer, and the value. The customs desk
+								holds the parcel until the invoice matches the packing list.
+							</p>
+							<p>
+								The packing list gives the count and the weight of each pallet. Weigh each pallet
+								again when the count changes.
+							</p>
+							<p>
+								The certificate of origin carries the stamp of the chamber of commerce. A copy
+								without the stamp is refused at the gate.
+							</p>
+							<p>
+								Send the papers to the customs desk by 16:00. The next sailing leaves on 2027-01-08,
+								and a late shipment waits for it.
+							</p>
+							<p>
+								Load the heavy pallets first and keep the door clear. The driver signs the manifest
+								after the last pallet is aboard.
+							</p>
+							<p class="mb-0">Ask the desk in Oslo to confirm the arrival.</p>
+						</div>
+					</div>
+				</template>
+				<div
+					id="popovers-notes-sheet"
+					class="offcanvas offcanvas-bottom h-auto mh-100"
+					tabindex="-1"
+					aria-labelledby="popovers-notes-heading"
+				>
+					<div class="offcanvas-header">
+						<h3 id="popovers-notes-heading" class="offcanvas-title h5">Loading notes</h3>
+						<button
+							type="button"
+							class="btn-close"
+							data-bs-dismiss="offcanvas"
+							aria-label="Close the sheet"
+						></button>
+					</div>
+					<div class="offcanvas-body">
+						<p>Shipment NWF-20418 needs three papers before it leaves Rotterdam.</p>
+						<p>
+							The commercial invoice names the goods, the buyer, and the value. The customs desk
+							holds the parcel until the invoice matches the packing list.
+						</p>
+						<p>
+							The packing list gives the count and the weight of each pallet. Weigh each pallet
+							again when the count changes.
+						</p>
+						<p>
+							The certificate of origin carries the stamp of the chamber of commerce. A copy without
+							the stamp is refused at the gate.
+						</p>
+						<p>
+							Send the papers to the customs desk by 16:00. The next sailing leaves on 2027-01-08,
+							and a late shipment waits for it.
+						</p>
+						<p>
+							Load the heavy pallets first and keep the door clear. The driver signs the manifest
+							after the last pallet is aboard.
+						</p>
+						<p class="mb-0">Ask the desk in Oslo to confirm the arrival.</p>
 					</div>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="popovers-auto-title" class="d-block fw-semibold"
-					>Automatic placement, resolved below</span
+				<span id="popovers-long-title" class="d-block fw-semibold">Long text</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>popover-scrollable offcanvas offcanvas-bottom h-auto mh-100</code
 				>
-				<code class="text-body-secondary">popover bs-popover-auto data-popper-placement</code>
 				<span class="d-block text-body-secondary"
-					>Static placement preview. Use the live popover triggers in this section.</span
+					>Both hold the same notes. The body of the popover scrolls in the room beside its trigger,
+					and the header stays in view. The sheet takes the width of the window and up to its whole
+					height, which gives a phone more room.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-late-title">
+			<div class="card-body">
+				<button
+					type="button"
+					class="btn btn-body"
+					data-bs-toggle="popover"
+					data-bs-placement="bottom"
+					data-bs-auto-close="outside"
+					data-bs-html="true"
+					data-vn-popover="popovers-quote"
+					data-popovers-trigger="quote"
+					data-popovers-answer="&lt;strong&gt;1240.00&lt;/strong&gt; for each container, valid until 2027-01-31."
+				>
+					Quote
+				</button>
+				<template data-vn-popover="popovers-quote">
+					<div class="popover">
+						<div class="popover-arrow"></div>
+						<h3 class="popover-header">Rotterdam to Oslo</h3>
+						<div class="popover-body" role="status">
+							<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Reading
+							the rate…
+						</div>
+					</div>
+				</template>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-late-title" class="d-block fw-semibold">Late content</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<span class="d-block text-body-secondary"
+					>The popover opens at once and waits on sample work of 600 milliseconds.
+					<code class="text-body-secondary">write()</code> then fills the open panel in place, so it
+					keeps its side and fires no second event.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-help-title">
+			<div class="card-body">
+				<div class="d-flex align-items-center gap-2 mb-2">
+					<label for="popovers-help-code">Tariff code</label>
+					<button
+						type="button"
+						class="btn btn-body btn-sm d-inline-flex align-items-center"
+						aria-label="Tariff help"
+						title="Tariff help"
+						data-bs-toggle="popover"
+						data-bs-placement="top-start"
+						data-bs-auto-close="outside"
+						data-bs-content="The code has eight digits and stands on line 33 of the customs form."
+					>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1.5em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-info-circle"
+							viewBox="0 0 16 16"
+						>
+							<path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16" />
+							<path
+								d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+							/>
+						</svg>
+					</button>
+				</div>
+				<input
+					id="popovers-help-code"
+					class="form-control font-monospace"
+					type="text"
+					inputmode="numeric"
+					autocomplete="off"
+					placeholder="For example, 84713000"
+				/>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-help-title" class="d-block fw-semibold">Help beside a label</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">data-bs-placement="top-start" title</code>
+				<span class="d-block text-body-secondary"
+					>An icon button beside the label explains the field. The panel starts at the edge of the
+					button and stands over the label, so the field stays in view. The header comes from the
+					<code class="text-body-secondary">title</code> of the button.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-tour-title">
+			<div id="popovers-tour-body" class="card-body vstack gap-2">
+				<div class="d-flex gap-2">
+					<button
+						type="button"
+						class="btn btn-body"
+						data-bs-placement="bottom"
+						data-bs-fallback-placements='["top"]'
+						data-bs-container="#popovers-tour-body"
+						data-bs-trigger="manual"
+						data-bs-role="dialog"
+						data-bs-return-focus="true"
+						data-bs-persistent="true"
+						data-bs-auto-close="outside"
+						data-vn-popover="popovers-tour-scan"
+						data-popovers-step
+						data-popovers-say="NWF-20418 is scanned."
+					>
+						Scan
+					</button>
+					<button
+						type="button"
+						class="btn btn-body"
+						data-bs-placement="bottom"
+						data-bs-fallback-placements='["top"]'
+						data-bs-container="#popovers-tour-body"
+						data-bs-trigger="manual"
+						data-bs-role="dialog"
+						data-bs-return-focus="true"
+						data-bs-persistent="true"
+						data-bs-auto-close="outside"
+						data-vn-popover="popovers-tour-seal"
+						data-popovers-step
+						data-popovers-say="NWF-20418 is sealed."
+					>
+						Seal
+					</button>
+					<button type="button" class="btn btn-body ms-auto" data-popovers-tour>Tour</button>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 min-w-0 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+					data-popovers-line
+				>
+					<span
+						class="status-dot flex-shrink-0 mt-1 status-dot-secondary"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Parcel state"
+						>NWF-20418 waits at the gate.</span
+					>
+				</div>
+				<template data-vn-popover="popovers-tour-scan">
+					<div class="popover">
+						<div class="popover-arrow"></div>
+						<h3 class="popover-header">Scan the parcel</h3>
+						<div class="popover-body">
+							<p class="mb-3">Scan reads the label and checks the weight.</p>
+							<div class="d-flex align-items-center justify-content-between gap-2">
+								<span class="text-body-secondary">1 of 2</span>
+								<button type="button" class="btn btn-primary btn-sm" data-popovers-next>
+									Next
+								</button>
+							</div>
+						</div>
+					</div>
+				</template>
+				<template data-vn-popover="popovers-tour-seal">
+					<div class="popover">
+						<div class="popover-arrow"></div>
+						<h3 class="popover-header">Seal the parcel</h3>
+						<div class="popover-body">
+							<p class="mb-3">Seal closes the parcel for the sailing.</p>
+							<div class="d-flex align-items-center justify-content-between gap-2">
+								<span class="text-body-secondary">2 of 2</span>
+								<button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="popover">
+									Done
+								</button>
+							</div>
+						</div>
+					</div>
+				</template>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-tour-title" class="d-block fw-semibold">Tour</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>data-bs-trigger="manual" data-bs-role="dialog" data-vn-popover</code
+				>
+				<span class="d-block text-body-secondary"
+					>Tour opens a popover on Scan, and Next opens the one on Seal. Your script calls
+					<code class="text-body-secondary">show()</code>, because Veneer holds no tour engine. Done
+					or Escape leaves the focus on the control that the step names.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-unavailable-title">
+			<div class="card-body">
+				<button
+					type="button"
+					class="btn btn-body"
+					aria-disabled="true"
+					data-bs-toggle="popover"
+					data-bs-placement="bottom"
+					data-bs-auto-close="outside"
+					data-bs-title="Held at customs"
+					data-bs-content="The parcel stays until its commercial invoice is uploaded."
+				>
+					Release
+				</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-unavailable-title" class="d-block fw-semibold">Unavailable control</span>
+				<code class="text-body-secondary">aria-disabled="true"</code>
+				<span class="d-block text-body-secondary"
+					>A <code class="text-body-secondary">disabled</code> button takes neither the focus nor a
+					press, so it cannot give a reason. Release carries
+					<code class="text-body-secondary">aria-disabled</code> in its place, and a press shows why
+					it refuses.</span
 				>
 			</figcaption>
 		</figure>
@@ -209,110 +849,273 @@
 			class="card flex-fill mb-0"
 			aria-labelledby="popovers-options-title"
 		>
-			<div
-				id="popovers-options-body"
-				class="card-body d-flex flex-wrap align-content-start align-items-start gap-2"
-			>
-				<button
-					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="popover"
-					data-bs-placement="top"
-					data-bs-html="true"
-					data-bs-title="Priority <em>freight</em>"
-					data-bs-content="Ships <strong>first</strong> and arrives <em>early</em>."
-				>
-					HTML
-				</button>
-				<button
-					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="popover"
-					data-bs-placement="top"
-					data-bs-html="true"
-					data-bs-title="Sanitized"
-					data-bs-content="Kept <em>text</em><button>Removed control</button>"
-				>
-					Sanitized
-				</button>
-				<button
-					id="popovers-options-container"
-					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="popover"
-					data-bs-placement="top"
-					data-bs-container="#popovers-options-body"
-					data-bs-title="Container"
-					data-bs-content="Inserted inside this figure."
-				>
-					Container
-				</button>
-				<button
-					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="popover"
-					data-bs-placement="top"
-					data-bs-trigger="hover focus"
-					data-bs-delay='{"show":600,"hide":300}'
-					data-bs-title="Delay"
-					data-bs-content="Opens on hover or focus after 600 milliseconds."
-				>
-					Delay
-				</button>
-				<button
-					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="popover"
-					data-bs-placement="top"
-					data-bs-custom-class="fw-bold"
-					data-bs-title="Custom class"
-					data-bs-content="Bold through a custom class."
-				>
-					Class
-				</button>
-				<div
-					id="popovers-options-delegate"
-					class="btn-group"
-					role="group"
-					aria-label="Delegated popovers"
-					data-bs-toggle="popover"
-					data-bs-placement="top"
-					data-bs-selector="[data-tip]"
-				>
-					<button
-						type="button"
-						class="btn btn-outline-secondary"
-						data-tip
-						data-bs-title="First child"
-						data-bs-content="Opened for the first child."
-					>
-						First
-					</button>
-					<button
-						type="button"
-						class="btn btn-outline-secondary"
-						data-tip
-						data-bs-title="Second child"
-						data-bs-content="Opened for the second child."
-					>
-						Second
-					</button>
-				</div>
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-toggle="popover"</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks the trigger. Your page starts the popovers, as in Bootstrap.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-title, content.title</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The header. A <code class="text-body-secondary">title</code> attribute gives it too.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-content, content.body</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The body, as text. A script can give an element.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-vn-popover <span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The name of the template that holds the whole panel. No sanitizer reads it, because it
+						is your own markup.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-html, content.html</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reads the header and the body as sanitized markup.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">sanitize</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The sanitizer, by <code class="text-body-secondary">enabled</code>,
+						<code class="text-body-secondary">allowlist</code>, and
+						<code class="text-body-secondary">transform</code>. A script alone sets it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-custom-class, content.class
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Classes for the panel, such as a color or a size.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-template, content.template
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The panel's markup in one string. A panel without
+						<code class="text-body-secondary">popover-arrow</code> has no arrow.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-placement, position.side
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The side to try first: top, right, bottom, left, or auto. An aligned side, such as
+						bottom-start, is an addition of Veneer. Default: right.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-fallback-placements, position.fallback
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The sides to try next, in order. Default: top, right, bottom, left.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-offset, position.offset</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The slide along the trigger and the gap to it, in pixels. Default: 0,8.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-boundary, position.boundary
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">The element that bounds the panel.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-padding, position.padding
+						<span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The least distance to the edge of the boundary, in pixels. Default: 8.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-popper-config, position.config
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Popper settings in JSON, read for the parts that Veneer covers.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-trigger, trigger</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						What opens and closes it: click, hover, focus, or manual. Default: click.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-delay, delay</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The wait before it shows and hides, in milliseconds. Default: 0.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-animation, animation</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fades the panel in and out. Default: true.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-container, container</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The element that receives the panel. One beside the trigger puts the panel next in the
+						Tab order. Default: body.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-selector, selector</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On a parent, opens a popover for each child that matches.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-auto-close="outside", dismiss.outside
+						<span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Closes it on a press outside and when another popover opens.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-persistent, persistent <span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Closes it on Escape, and holds it while the pointer or the focus is inside it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-role="dialog", role <span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Makes the panel a dialog that its header labels, and moves the focus into it. The focus
+						can leave it with Tab.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-return-focus, returnFocus
+						<span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Puts the focus back on the trigger when a popover that holds it closes.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-dismiss="popover" <span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On a control inside the panel, closes the popover. It stands in a named template or in
+						an element, because the sanitizer drops it from text.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">on</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Hooks for the events: show, insert, open, hide, and close.
+					</dd>
+				</dl>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="popovers-options-title" class="d-block fw-semibold">Options</span>
-				<code class="text-body-secondary"
-					>data-bs-html data-bs-container data-bs-delay data-bs-trigger data-bs-custom-class
-					data-bs-selector</code
-				>
+				<span id="popovers-options-title" class="d-block fw-semibold">Attributes and options</span>
 				<span class="d-block text-body-secondary"
-					>HTML reads the title and body as markup. Sanitized drops the button, and markup cannot
-					turn the sanitizer off. Container inserts the popover inside the figure. Delay replaces
-					the click trigger with hover or focus and waits before showing. Class adds its custom
-					classes to the popover. The delegated group, First and Second, opens a popover for each
-					child its selector matches.</span
+					>An option goes to <code class="text-body-secondary">createBootstrapPopover</code> and
+					wins over the attribute beside it. A function as a side, a class, a header, or a body is
+					refused with an error.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-classes-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">popover</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The panel. Its <code class="text-body-secondary">--bs-popover-*</code> tokens set the
+						fill, the border, the width, and the space inside.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">popover-arrow</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">The point toward the trigger.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">popover-header</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The title, which a script writes and a dialog takes its name from.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">popover-body</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">The content.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">bs-popover-auto</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The engine writes it, with the side in
+						<code class="text-body-secondary">data-popper-placement</code>.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						bs-popover-top, bs-popover-end, bs-popover-bottom, bs-popover-start
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The side of a panel that no engine places.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						popover-ROLE <span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The fill, the border, and the text of a theme color. ROLE is primary, secondary,
+						success, info, warning, danger, light, or dark.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						popover-sm, popover-lg <span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A width of up to 12rem or 25rem. The default is 276px.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						popover-scrollable <span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Bounds the height by the room on the side, and scrolls the body.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-classes-title" class="d-block fw-semibold">Classes</span>
+				<span class="d-block text-body-secondary"
+					>Name a class of your own in
+					<code class="text-body-secondary">data-bs-custom-class</code> or on the root of a
+					template, and set the tokens there.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="popovers-methods-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">show()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Opens the popover. It throws an error where no template has the name the trigger gives.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">hide()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Closes it.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">toggle()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Opens or closes it after the delay.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">enable(), disable()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Lets it open, or keeps it from opening. An open popover stays.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">update()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Places the open panel again.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">write(content)</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fills the title and the body, in place while the panel is open, and keeps them for the
+						next opening. It fires no event.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">destroy()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Removes the panel and releases the trigger.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">show.bs.popover</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Runs before the popover opens. Cancelable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">inserted.bs.popover</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Follows the panel's arrival in the page, before it is placed.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">shown.bs.popover</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Follows the end of the fade in.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">hide.bs.popover</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Runs before the popover closes. Cancelable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">hidden.bs.popover</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Follows the panel's removal from the page.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-methods-title" class="d-block fw-semibold">Methods and events</span>
+				<span class="d-block text-body-secondary"
+					>The factory returns the methods. Each event bubbles from the trigger and carries no
+					detail.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#tooltips">Tooltips</a>, <a href="#toasts">Toasts</a>,
+	<a href="#offcanvas">Offcanvas</a>, <a href="#modal">Modal</a>, and
+	<a href="#article">Article</a>.
+</p>

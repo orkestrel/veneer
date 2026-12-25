@@ -2834,6 +2834,173 @@ export function collectShownToasts(stack: Element): readonly HTMLElement[] {
 }
 
 /**
+ * Collects the popovers and tooltips the engine holds in the page, in document order.
+ *
+ * @returns Each panel with the id the engine gives it, an arriving and a leaving one among them; a
+ * panel that a page shows at rest carries no id and is left out.
+ *
+ * @example
+ * ```ts
+ * collectOpenTips().length // 0
+ * ```
+ */
+export function collectOpenTips(): readonly HTMLElement[] {
+	return [...document.querySelectorAll<HTMLElement>('.popover[id], .tooltip[id]')]
+}
+
+/**
+ * Waits until the page holds one popover or tooltip, that panel shows the text, and its fade ends.
+ *
+ * @param text - The text the panel's words include.
+ * @returns A promise resolving to the panel.
+ * @throws Thrown when the budget passes first.
+ *
+ * @example
+ * ```ts
+ * const panel = await waitForTip('Out for delivery')
+ * ```
+ */
+export async function waitForTip(text: string): Promise<HTMLElement> {
+	await waitForCondition(
+		`one tip shows ${text}`,
+		() => {
+			const [panel, ...rest] = collectOpenTips()
+			return rest.length === 0 && panel?.matches('.show') === true && panel.innerText.includes(text)
+		},
+		COMPONENT_WAIT,
+	)
+	await waitForPaint()
+	return requireValue(collectOpenTips()[0])
+}
+
+/**
+ * Waits until the page holds no popover and no tooltip.
+ *
+ * @returns A promise resolving after the last panel leaves.
+ * @throws Thrown when the budget passes first.
+ *
+ * @example
+ * ```ts
+ * await pressKeys('{Escape}')
+ * await waitForNoTip()
+ * ```
+ */
+export async function waitForNoTip(): Promise<void> {
+	await waitForCondition('no tip stands', () => collectOpenTips().length === 0, COMPONENT_WAIT)
+}
+
+/**
+ * Reads whether an open popover or tooltip stands inside the view and off its trigger.
+ *
+ * @param trigger - The element that opened the panel.
+ * @param panel - The open panel.
+ * @returns Whether every edge of the panel keeps the engine's 8 pixels to the view, whether the panel
+ * covers no part of the trigger, and whether the page itself gained no sideways scroll.
+ *
+ * @example
+ * ```ts
+ * readTipFit(trigger, panel) // { inside: true, clear: true, still: true }
+ * ```
+ */
+export function readTipFit(
+	trigger: Element,
+	panel: Element,
+): { readonly inside: boolean; readonly clear: boolean; readonly still: boolean } {
+	const box = panel.getBoundingClientRect()
+	const host = trigger.getBoundingClientRect()
+	const root = document.documentElement
+	return Object.freeze({
+		inside:
+			box.left >= 7.5 &&
+			box.top >= 7.5 &&
+			box.right <= root.clientWidth - 7.5 &&
+			box.bottom <= root.clientHeight - 7.5,
+		clear:
+			box.right <= host.left + 0.5 ||
+			box.left >= host.right - 0.5 ||
+			box.bottom <= host.top + 0.5 ||
+			box.top >= host.bottom - 0.5,
+		still: root.scrollWidth === root.clientWidth,
+	})
+}
+
+/**
+ * Opens each trigger in turn as a person does, and collects the panels that miss the view or cover
+ * their trigger.
+ *
+ * @param triggers - The triggers in document order; a popover's trigger and a `click` one are pressed,
+ * and every other one is hovered.
+ * @returns One line for each panel that departs, with its trigger's words and the reading.
+ * @throws Thrown when a trigger opens no panel, or when the panel its neighbor in the same figure left
+ * open covers it.
+ * @remarks A panel stays open until the next trigger of its figure opens, so a row whose panels cover
+ * its own triggers fails. The last panel of a figure closes before the next figure's trigger.
+ *
+ * @example
+ * ```ts
+ * expect(await collectTipDepartures(triggers)).toStrictEqual([])
+ * ```
+ */
+export async function collectTipDepartures(
+	triggers: readonly HTMLElement[],
+): Promise<readonly string[]> {
+	const departures: string[] = []
+	for (const [index, trigger] of triggers.entries()) {
+		const popover = trigger.dataset.bsToggle === 'popover'
+		const presses = (trigger.dataset.bsTrigger ?? (popover ? 'click' : 'hover')) === 'click'
+		// The runner waits on an aria-disabled button until it is enabled, unless forced.
+		const force = trigger.ariaDisabled === 'true'
+		trigger.scrollIntoView({ block: 'center', behavior: 'instant' })
+		await (presses ? userEvent.click(trigger, { force }) : userEvent.hover(trigger))
+		await waitForCondition(
+			`one panel shows for ${trigger.innerText.trim()}`,
+			() => collectOpenTips().length === 1 && collectOpenTips()[0]?.matches('.show') === true,
+			COMPONENT_WAIT,
+		)
+		await waitForPaint()
+		const fit = readTipFit(trigger, requireValue(collectOpenTips()[0]))
+		if (!fit.inside || !fit.clear || !fit.still)
+			departures.push(`${trigger.innerText.trim()}: ${JSON.stringify(fit)}`)
+		if (triggers[index + 1]?.closest('figure') === trigger.closest('figure')) continue
+		if (presses) await userEvent.click(trigger, { force })
+		trigger.blur()
+		await parkPointer()
+		await waitForNoTip()
+	}
+	return departures
+}
+
+/** Collects every element under a root in document order, with the content of each `template` element after it. */
+export function collectMarkup(root: ParentNode): readonly Element[] {
+	return [...root.querySelectorAll('*')].flatMap((element) =>
+		element instanceof HTMLTemplateElement
+			? [element, ...collectMarkup(element.content)]
+			: [element],
+	)
+}
+
+/**
+ * Collects the classes a section shows: those of its elements, of its templates' content, and those a
+ * trigger names in `data-bs-custom-class`.
+ *
+ * @param root - The section element.
+ * @returns The class tokens, each one time.
+ *
+ * @example
+ * ```ts
+ * collectShownClasses(section).has('popover-lg') // true where a trigger names it
+ * ```
+ */
+export function collectShownClasses(root: ParentNode): ReadonlySet<string> {
+	return new Set(
+		collectMarkup(root).flatMap((element) => [
+			...element.classList,
+			...(element.getAttribute('data-bs-custom-class') ?? '').split(/\s+/u).filter(Boolean),
+		]),
+	)
+}
+
+/**
  * Reads how a toast holds its text: the box of its close button, the lines of text in view, and
  * whether the rest scrolls.
  *

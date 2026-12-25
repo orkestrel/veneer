@@ -3406,11 +3406,11 @@ describe('showcase journeys', () => {
 				await waitForState('button', 'Below', 'described')
 
 				await clickContents('Popovers')
-				await page.getByRole('button', { name: 'Delivery', exact: true }).click()
-				await waitForState('button', 'Delivery', 'described')
+				await page.getByRole('button', { name: 'Top', exact: true }).click()
+				await waitForState('button', 'Top', 'described')
 				expect(page.getByRole('tooltip', { name: /^Out for delivery/ }).elements()).toHaveLength(1)
-				await page.getByRole('button', { name: 'Delivery', exact: true }).click()
-				await waitForState('button', 'Delivery', 'described', { absent: true })
+				await page.getByRole('button', { name: 'Top', exact: true }).click()
+				await waitForState('button', 'Top', 'described', { absent: true })
 
 				await clickContents('Offcanvas')
 				await page.getByRole('button', { name: 'End', exact: true }).click()

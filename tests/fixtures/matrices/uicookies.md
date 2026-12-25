@@ -611,13 +611,13 @@ Which of the 914 snippets of the uiCookies catalog does Veneer hold, owe, or ref
 
 ## Tooltips
 
-| id            | family   | part                                                                                              | ruling  | home     | why                                                                                                                  | state              | today |
-| ------------- | -------- | ------------------------------------------------------------------------------------------------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------- | ------------------ | ----- |
-| uicookies-351 | tooltips | basic-tooltips-with-arrows                                                                        | held    | tooltips | Tips with an arrow on four sides, and one on a disabled button, are the specimens of the section.                    | holds              |       |
-| uicookies-352 | tooltips | rich-tooltips-and-popovers                                                                        | held    |          | A card about a person or a thing that opens under the pointer is missing.                                            | owed hover-cards   |       |
-| uicookies-353 | tooltips | icon-button-and-help-tooltips \| themed-tooltip-variants \| animated-tooltips \| dark-ui-tooltips | held    |          | Tips on a toolbar of icons, on a cut-off file name, in status colors, in sizes, or with other entrances are missing. | owed tooltip-forms |       |
-| uicookies-354 | tooltips | shortcut-tooltips-and-coach-marks                                                                 | held    |          | A tour that points at one control after another is missing.                                                          | owed coach-marks   |       |
-| uicookies-355 | tooltips | modern-css-tooltips                                                                               | refused |          | Tips built on the `popover` attribute and anchor positions replace Bootstrap's Tooltip, which tenet B1 forbids.      | holds              |       |
+| id            | family   | part                                                                                              | ruling  | home     | why                                                                                                             | state | today |
+| ------------- | -------- | ------------------------------------------------------------------------------------------------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| uicookies-351 | tooltips | basic-tooltips-with-arrows                                                                        | held    | tooltips | Tips with an arrow on four sides, and one on a disabled button, are the specimens of the section.               | holds |       |
+| uicookies-352 | tooltips | rich-tooltips-and-popovers                                                                        | held    | popovers | A card about a person that opens under the pointer or on the focus, and stays while either is inside it.        | holds |       |
+| uicookies-353 | tooltips | icon-button-and-help-tooltips \| themed-tooltip-variants \| animated-tooltips \| dark-ui-tooltips | held    | tooltips | Tips on a toolbar of icons, on a cut-off file name, and in the role colors; tokens size them, and they fade in. | holds |       |
+| uicookies-354 | tooltips | shortcut-tooltips-and-coach-marks                                                                 | held    | popovers | A tour of two steps that points at one control after another, with a count and Next.                            | holds |       |
+| uicookies-355 | tooltips | modern-css-tooltips                                                                               | refused |          | Tips built on the `popover` attribute and anchor positions replace Bootstrap's Tooltip, which tenet B1 forbids. | holds |       |
 
 ## Tree views
 

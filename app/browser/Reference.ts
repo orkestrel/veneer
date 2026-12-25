@@ -12,12 +12,14 @@ import { InputGroup } from './sections/InputGroup.js'
 import { ListGroup } from './sections/ListGroup.js'
 import { Navbar } from './sections/Navbar.js'
 import { Placeholders } from './sections/Placeholders.js'
+import { Popovers } from './sections/Popovers.js'
 import { Questionnaire } from './sections/Questionnaire.js'
 import { Options } from './sections/Options.js'
 import { Search } from './sections/Search.js'
 import { Spinners } from './sections/Spinners.js'
 import { ToastQueue } from './sections/ToastQueue.js'
 import { Toasts } from './sections/Toasts.js'
+import { Tooltips } from './sections/Tooltips.js'
 import { Typography } from './sections/Typography.js'
 import { createRemotePlugin } from './sections/plugins.js'
 import type {
@@ -821,6 +823,14 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-toast-queue]')) {
 			const receipts = new ToastQueue(host)
 			lifetime.signal.addEventListener('abort', () => receipts.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-popovers]')) {
+			const popovers = new Popovers(host)
+			lifetime.signal.addEventListener('abort', () => popovers.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-tooltips]')) {
+			const tooltips = new Tooltips(host)
+			lifetime.signal.addEventListener('abort', () => tooltips.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-button-states]')) {
 			const states = new ButtonStates(host)

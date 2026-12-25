@@ -28,6 +28,7 @@ import {
 	applyPack,
 	applyTheme,
 	buildShowcase,
+	collectShownClasses,
 	enterShowcaseRegion,
 	readRingWidth,
 	renderCatalogSection,
@@ -88,7 +89,7 @@ describe('section census', () => {
 				`app/browser/sections/${section.id}.html is absent`,
 			).toBe(true)
 			const element = createSection(document, section, FAMILIES)
-			const tokens = readClasses(element)
+			const tokens = collectShownClasses(element)
 			expect(owned.filter((name) => !tokens.has(name))).toStrictEqual([])
 			expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
 			expect(element.querySelectorAll('[style]')).toHaveLength(0)

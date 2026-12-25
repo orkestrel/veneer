@@ -2943,7 +2943,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'popovers',
 				title: 'Popovers',
 				group: 'components',
-				lead: 'Anchored panels that open from a trigger at each placement.',
+				lead: 'Panels that a press opens beside a button, for details, a question, one field, a person, or a tour.',
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
@@ -2992,7 +2992,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'tooltips',
 				title: 'Tooltips',
 				group: 'components',
-				lead: 'Short labels that appear on hover and focus at each placement.',
+				lead: 'Short labels that open on hover and focus, for a control, an icon, or a name that its column cuts.',
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
