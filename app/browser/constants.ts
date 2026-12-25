@@ -2810,7 +2810,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'breadcrumb',
 				title: 'Breadcrumb',
 				group: 'components',
-				lead: 'The location of the current page within a hierarchy.',
+				lead: 'The location of the current page within a hierarchy, with chevrons, glyphs, folded levels, and a page heading.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
@@ -2915,7 +2915,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'navs-tabs',
 				title: 'Navs and tabs',
 				group: 'components',
-				lead: 'Tab, pill, underline, and fill navigation with live panes and current-page marks.',
+				lead: 'Tab, pill, underline, and fill navigation with live panes, a sliding mark, counts, scrolling rows, and tabs that close.',
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
@@ -2929,7 +2929,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'pagination',
 				title: 'Pagination',
 				group: 'components',
-				lead: 'Page links at each size with active, disabled, and current states.',
+				lead: 'Page links at each size with active, disabled, and current states, pages left out, a page counter, and rows on demand.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({

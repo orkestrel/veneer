@@ -1,0 +1,12 @@
+@layer components {
+	// The order of the list says the hierarchy, so the divider is seen and never spoken.
+	.breadcrumb-item + .breadcrumb-item::before {
+		content: var(--bs-breadcrumb-divider, '/') / '';
+	}
+
+	// Interpolation keeps the escape as written. A decoded mark would open the sheet with a `@charset`
+	// rule, before the layer statement.
+	.breadcrumb-chevron > .breadcrumb-item + .breadcrumb-item::before {
+		content: var(--bs-breadcrumb-divider, #{'"\\203A"'}) / '';
+	}
+}

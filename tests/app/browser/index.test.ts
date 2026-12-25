@@ -72,6 +72,7 @@ describe('app browser entry', () => {
 			'Mail',
 			'NAMED_TEMPLATES',
 			'Navbar',
+			'Navs',
 			'OWNERSHIP',
 			'Options',
 			'PACKS',

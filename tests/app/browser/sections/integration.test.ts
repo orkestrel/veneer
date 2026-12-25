@@ -110,13 +110,13 @@ describe('section census', () => {
 			expect(owned.filter((name) => !tokens.has(name))).toStrictEqual([])
 			expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
 			expect(element.querySelectorAll('[style]')).toHaveLength(0)
-			// A figure that scrolls a table sideways or truncates one line can add min-w-0, which keeps
-			// it to its column.
+			// A figure that scrolls a table or a row sideways or truncates one line can add min-w-0, which
+			// keeps it to its column.
 			expect(
 				[...element.querySelectorAll('figure.card')].filter(
 					(figure) =>
 						figure.className.replace(
-							figure.querySelector('.table-responsive, .text-truncate') === null
+							figure.querySelector('.overflow-auto, .table-responsive, .text-truncate') === null
 								? ''
 								: / min-w-0$/u,
 							'',

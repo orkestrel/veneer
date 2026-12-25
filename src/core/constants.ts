@@ -4417,6 +4417,10 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			blockquote: /* @__PURE__ */ Object.freeze({
 				footer: 'blockquote-footer' as const,
 			}),
+			breadcrumb: /* @__PURE__ */ Object.freeze({
+				chevron: 'breadcrumb-chevron' as const,
+				item: 'breadcrumb-item' as const,
+			}),
 			btn: /* @__PURE__ */ Object.freeze({
 				base: 'btn' as const,
 				body: 'btn-body' as const,
@@ -4525,6 +4529,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				header: 'modal-header' as const,
 			}),
 			nav: /* @__PURE__ */ Object.freeze({
+				indicator: 'nav-indicator' as const,
 				link: 'nav-link' as const,
 				pills: 'nav-pills' as const,
 				tabs: 'nav-tabs' as const,

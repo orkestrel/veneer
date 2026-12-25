@@ -1,0 +1,30 @@
+@use '../mixins' as *;
+
+// One mark stands on the box of the current link through CSS anchor positioning, so it slides to the
+// next current link with no script and no measuring. The scope keeps each mark in its own nav.
+@layer components {
+	.nav-indicator {
+		position: relative;
+		anchor-scope: --vn-nav-link;
+
+		// A border draws the mark, because forced colors drop a fill.
+		&::after {
+			position: absolute;
+			inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+			position-anchor: --vn-nav-link;
+			pointer-events: none;
+			content: '';
+			border: 0 solid var(--bs-emphasis-color);
+			border-block-end-width: 0.125rem;
+			@include transition(inset 0.15s ease-in-out);
+		}
+
+		.nav-link:is(
+			.active,
+			[aria-current]:not([aria-current='false'], [aria-current=''], .disabled)
+		) {
+			color: var(--bs-emphasis-color);
+			anchor-name: --vn-nav-link;
+		}
+	}
+}

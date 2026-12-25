@@ -1,0 +1,176 @@
+import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
+import styles from '../../../../dist/src/styles/index.css?raw'
+import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import partial from '../../../../src/styles/components/_nav.scss?inline'
+import { createTeardown, requireValue } from '@orkestrel/test'
+import {
+	adoptSheet,
+	measureContrast,
+	parseCSSColor,
+	readPixels,
+	readStyle,
+	releaseMedia,
+	render,
+	stageMedia,
+} from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
+import { afterEach, describe, expect, it } from 'vitest'
+import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
+
+const teardown = createTeardown()
+const LOOKS = [
+	{ name: 'the default pack in light', pack: 'default', mode: 'light' },
+	{ name: 'the default pack in dark', pack: 'default', mode: 'dark' },
+	{ name: 'One Half in light', pack: 'one-half', mode: 'light' },
+	{ name: 'One Half in dark', pack: 'one-half', mode: 'dark' },
+] as const
+// The mark's box from the edges of its nav, then the widths of its top, right, bottom, and left borders.
+const MARK = [
+	'left',
+	'top',
+	'width',
+	'height',
+	'border-top-width',
+	'border-right-width',
+	'border-bottom-width',
+	'border-left-width',
+] as const
+
+describe('nav components', () => {
+	afterEach(async () => {
+		await releaseMedia()
+		teardown.destroy()
+	})
+
+	it('names the indicator and writes the nav component partial in one components block, beside a planted bootstrap control', () => {
+		expect(CLASS_NAMES.veneer.components.nav.indicator).toBe('nav-indicator')
+		const control = partial.replace('@layer components', '@layer bootstrap')
+		expect(control).not.toBe(partial)
+		const readings = [partial, control].map((text) => {
+			const adopted = adoptSheet(text)
+			try {
+				return {
+					blocks: readAtPlacement(adopted.sheet).filter(({ keyword }) => keyword === '@layer'),
+					layers: [...new Set(readPlacement(adopted.sheet).map(({ layer }) => layer))],
+				}
+			} finally {
+				adopted.release()
+			}
+		})
+		expect(readings).toEqual(
+			['components', 'bootstrap'].map((name) => ({
+				blocks: [{ keyword: '@layer', name, layer: undefined }],
+				layers: [name],
+			})),
+		)
+	})
+
+	it.each(LOOKS)(
+		'stands one mark on the box of the current link and under it, each in its own nav, in $name',
+		async ({ pack, mode }) => {
+			await stageMedia({ motion: false })
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const links = [
+				'<a class="nav-link active" aria-current="page" href="#lanes">Lanes</a><a class="nav-link" href="#carriers">Carriers</a>',
+				'<a class="nav-link" href="#lanes">Lanes</a><a class="nav-link" aria-current="page" href="#carriers">Carriers</a>',
+			]
+			const fixture = render(
+				`<div class="bg-body" data-vn-theme="${pack}" data-bs-theme="${mode}">${links
+					.map((markup) => `<nav class="nav nav-indicator">${markup}</nav>`)
+					.join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const surface = requireValue(
+				parseCSSColor(readStyle(requireValue(fixture.firstElementChild), 'background-color')),
+			)
+			for (const nav of fixture.querySelectorAll('nav')) {
+				const link = requireValue(nav.querySelector('[aria-current]'))
+				const [origin, box] = [nav.getBoundingClientRect(), link.getBoundingClientRect()]
+				const [left, top, width, height, ...borders] = MARK.map((property) =>
+					readPixels(nav, property, '::after'),
+				)
+				expect(left).toBeCloseTo(box.left - origin.left, 1)
+				expect(top).toBeCloseTo(box.top - origin.top, 1)
+				expect(width).toBeCloseTo(box.width, 1)
+				expect(height).toBeCloseTo(box.height, 1)
+				expect(borders).toStrictEqual([0, 0, 2, 0])
+				const color = readStyle(nav, 'border-bottom-color', '::after')
+				expect(measureContrast(requireValue(parseCSSColor(color)), surface)).toBeGreaterThan(4.5)
+				expect(readStyle(nav, 'pointer-events', '::after')).toBe('none')
+				expect(readStyle(link, 'color')).toBe(color)
+			}
+		},
+	)
+
+	it('slides the mark to the next current link, jumps there under reduced motion, and draws nothing in a nav with no current link', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<nav class="nav nav-indicator"><a class="nav-link active" href="#lanes">Lanes</a><a class="nav-link" href="#carriers">Carriers</a></nav>',
+		)
+		teardown.add(() => fixture.remove())
+		const nav = requireValue(fixture.querySelector('nav'))
+		const [first, second] = [...nav.querySelectorAll('a')]
+		if (!first || !second) throw new Error('Missing link')
+		for (const motion of [true, false]) {
+			await stageMedia({ motion })
+			first.classList.add('active')
+			second.classList.remove('active')
+			for (const slide of nav.getAnimations({ subtree: true })) slide.finish()
+			expect(readPixels(nav, 'left', '::after')).toBe(0)
+			first.classList.remove('active')
+			second.classList.add('active')
+			const target = second.getBoundingClientRect().left - nav.getBoundingClientRect().left
+			const left = readPixels(nav, 'left', '::after')
+			const slides = nav
+				.getAnimations({ subtree: true })
+				.filter(
+					({ effect }) => effect instanceof KeyframeEffect && effect.pseudoElement === '::after',
+				)
+			expect(slides.length > 0).toBe(motion)
+			// A finished slide lands within the fraction of a pixel that the browser snaps a box by.
+			expect(target - left > 1).toBe(motion)
+			for (const slide of slides) slide.finish()
+			expect(readPixels(nav, 'left', '::after')).toBeCloseTo(target, 1)
+		}
+		second.classList.remove('active')
+		expect(readPixels(nav, 'width', '::after')).toBe(0)
+	})
+
+	it('keeps the mark under forced colors, and draws none beside a current link in the emphasis color where the browser drops the anchor declarations', async () => {
+		// A browser without anchor positioning drops each of these declarations.
+		const dropped = styles.replaceAll(
+			/(?:anchor-name|anchor-scope|position-anchor):[^;}]+;?|inset:\s*anchor\([^;}]+;?/gu,
+			'',
+		)
+		expect(dropped).not.toBe(styles)
+		for (const [text, forced, drawn] of [
+			[styles, true, true],
+			[dropped, false, false],
+		] as const) {
+			await stageMedia({ forced })
+			const sheets = [bootstrap, text].map((sheet) => adoptSheet(sheet))
+			const fixture = render(
+				'<nav class="nav nav-indicator"><a class="nav-link active" href="#lanes">Lanes</a></nav>',
+			)
+			try {
+				const nav = requireValue(fixture.querySelector('nav'))
+				const color = readStyle(nav, 'border-bottom-color', '::after')
+				expect(color).not.toBe('rgba(0, 0, 0, 0)')
+				// Forced colors give a link the link color of the system.
+				expect({
+					drawn: readPixels(nav, 'width', '::after') > 0,
+					emphasis: readStyle(requireValue(nav.firstElementChild), 'color') === color,
+				}).toStrictEqual({ drawn, emphasis: !forced })
+			} finally {
+				fixture.remove()
+				for (const sheet of sheets) sheet.release()
+			}
+		}
+	})
+})

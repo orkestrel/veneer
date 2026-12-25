@@ -12,6 +12,7 @@ import { FormState } from './sections/FormState.js'
 import { InputGroup } from './sections/InputGroup.js'
 import { ListGroup } from './sections/ListGroup.js'
 import { Navbar } from './sections/Navbar.js'
+import { Navs } from './sections/Navs.js'
 import { Placeholders } from './sections/Placeholders.js'
 import { Popovers } from './sections/Popovers.js'
 import { Questionnaire } from './sections/Questionnaire.js'
@@ -858,6 +859,10 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-buttons]')) {
 			const actions = new Buttons(host)
 			lifetime.signal.addEventListener('abort', () => actions.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-navs]')) {
+			const navs = new Navs(host)
+			lifetime.signal.addEventListener('abort', () => navs.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-choices]')) {
 			const choices = new Choices(host)

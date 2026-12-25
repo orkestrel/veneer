@@ -503,8 +503,10 @@ describe('listbox surfaces', () => {
 			const row = requireValue(header).getBoundingClientRect()
 			// One line of the chip's 14 px text, and a short label whole.
 			expect(label.getBoundingClientRect().height).toBeLessThan(28)
-			if ((label.textContent ?? '').length < 16)
-				expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth)
+			// A label of under 16 characters is never cut.
+			expect((label.textContent ?? '').length < 16 && label.scrollWidth > label.clientWidth).toBe(
+				false,
+			)
 			expect(chip.getBoundingClientRect().width).toBeLessThanOrEqual(row.width * 0.4)
 			expect(
 				requireValue(header.lastElementChild).getBoundingClientRect().right,

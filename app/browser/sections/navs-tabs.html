@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-navs>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="navs-tabs-icons-title">
 			<div
@@ -558,6 +558,1137 @@
 					>Each Overview link carries the attribute and no
 					<code class="text-body-secondary">active</code> class, and the sheet paints it as the
 					current link in the tabs, the pills, and the underlined links.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="navs-tabs-counts-title">
+			<div class="card-body">
+				<div class="nav nav-tabs" role="tablist" aria-labelledby="navs-tabs-counts-title">
+					<button
+						class="nav-link active"
+						id="navs-tabs-counts-parcels-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-counts-parcels"
+						aria-controls="navs-tabs-counts-parcels"
+						aria-selected="true"
+					>
+						Parcels <span class="badge text-bg-secondary font-monospace">12</span>
+					</button>
+					<button
+						class="nav-link"
+						id="navs-tabs-counts-claims-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-counts-claims"
+						aria-controls="navs-tabs-counts-claims"
+						aria-selected="false"
+					>
+						Claims <span class="badge text-bg-secondary font-monospace">3</span>
+					</button>
+				</div>
+				<div class="tab-content level border border-top-0 rounded-bottom p-3">
+					<div
+						class="tab-pane active"
+						id="navs-tabs-counts-parcels"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-counts-parcels-tab"
+						tabindex="0"
+					>
+						Twelve parcels stand on load
+						<span class="font-monospace text-nowrap">NL-4108</span> to Lisbon.
+					</div>
+					<div
+						class="tab-pane"
+						id="navs-tabs-counts-claims"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-counts-claims-tab"
+						tabindex="0"
+					>
+						Three claims wait for a photo of the seal.
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-counts-title" class="d-block fw-semibold">Tabs with counts</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">nav-tabs badge tab-content level</code>
+				<span class="d-block text-body-secondary"
+					>A <code class="text-body-secondary">badge</code> after the word counts the records of the
+					pane, and a screen reader says it as part of the name of the tab.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="navs-tabs-side-title">
+			<div class="card-body">
+				<div class="row g-3">
+					<div class="col-md-4">
+						<div
+							class="nav nav-pills flex-column"
+							role="tablist"
+							aria-orientation="vertical"
+							aria-labelledby="navs-tabs-side-title"
+						>
+							<button
+								class="nav-link text-start active"
+								id="navs-tabs-side-company-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="pill"
+								data-bs-target="#navs-tabs-side-company"
+								aria-controls="navs-tabs-side-company"
+								aria-selected="true"
+							>
+								Company
+							</button>
+							<button
+								class="nav-link text-start"
+								id="navs-tabs-side-billing-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="pill"
+								data-bs-target="#navs-tabs-side-billing"
+								aria-controls="navs-tabs-side-billing"
+								aria-selected="false"
+							>
+								Billing
+							</button>
+							<button
+								class="nav-link text-start"
+								id="navs-tabs-side-alerts-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="pill"
+								data-bs-target="#navs-tabs-side-alerts"
+								aria-controls="navs-tabs-side-alerts"
+								aria-selected="false"
+							>
+								Alerts
+							</button>
+						</div>
+					</div>
+					<div class="col-md-8">
+						<div class="tab-content level">
+							<div
+								class="tab-pane active"
+								id="navs-tabs-side-company"
+								role="tabpanel"
+								aria-labelledby="navs-tabs-side-company-tab"
+								tabindex="0"
+							>
+								Northline Freight books road and sea lanes from its Rotterdam office.
+							</div>
+							<div
+								class="tab-pane"
+								id="navs-tabs-side-billing"
+								role="tabpanel"
+								aria-labelledby="navs-tabs-side-billing-tab"
+								tabindex="0"
+							>
+								Invoices go out on the first working day of the month and fall due after
+								<span class="font-monospace">30</span> days.
+							</div>
+							<div
+								class="tab-pane"
+								id="navs-tabs-side-alerts"
+								role="tabpanel"
+								aria-labelledby="navs-tabs-side-alerts-tab"
+								tabindex="0"
+							>
+								A late truck sends one message to the dispatcher on duty.
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-side-title" class="d-block fw-semibold">Tabs down the side</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">nav-pills flex-column col-md-4 col-md-8 level</code>
+				<span class="d-block text-body-secondary"
+					>The pills stand beside their panes from <code class="text-body-secondary">md</code> and
+					over them on a phone. The up and down arrow keys move between them.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0 min-w-0" aria-labelledby="navs-tabs-scroll-title">
+			<div class="card-body">
+				<p class="d-sm-none d-flex align-items-center gap-2 small text-body-secondary mb-2">
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+						class="bi bi-arrow-left-right"
+						viewBox="0 0 16 16"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+						/></svg
+					>Scroll sideways
+				</p>
+				<div
+					class="nav nav-underline flex-nowrap overflow-auto p-1"
+					role="tablist"
+					aria-labelledby="navs-tabs-scroll-title"
+					data-navs-scroll
+				>
+					<button
+						class="nav-link text-nowrap active"
+						id="navs-tabs-scroll-rotterdam-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-scroll-rotterdam"
+						aria-controls="navs-tabs-scroll-rotterdam"
+						aria-selected="true"
+					>
+						Rotterdam
+					</button>
+					<button
+						class="nav-link text-nowrap"
+						id="navs-tabs-scroll-gdansk-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-scroll-gdansk"
+						aria-controls="navs-tabs-scroll-gdansk"
+						aria-selected="false"
+					>
+						Gdańsk
+					</button>
+					<button
+						class="nav-link text-nowrap"
+						id="navs-tabs-scroll-lisbon-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-scroll-lisbon"
+						aria-controls="navs-tabs-scroll-lisbon"
+						aria-selected="false"
+					>
+						Lisbon
+					</button>
+					<button
+						class="nav-link text-nowrap"
+						id="navs-tabs-scroll-marseille-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-scroll-marseille"
+						aria-controls="navs-tabs-scroll-marseille"
+						aria-selected="false"
+					>
+						Marseille
+					</button>
+					<button
+						class="nav-link text-nowrap"
+						id="navs-tabs-scroll-valencia-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-scroll-valencia"
+						aria-controls="navs-tabs-scroll-valencia"
+						aria-selected="false"
+					>
+						Valencia
+					</button>
+					<button
+						class="nav-link text-nowrap"
+						id="navs-tabs-scroll-gothenburg-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-scroll-gothenburg"
+						aria-controls="navs-tabs-scroll-gothenburg"
+						aria-selected="false"
+					>
+						Gothenburg
+					</button>
+					<button
+						class="nav-link text-nowrap"
+						id="navs-tabs-scroll-thessaloniki-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-scroll-thessaloniki"
+						aria-controls="navs-tabs-scroll-thessaloniki"
+						aria-selected="false"
+					>
+						Thessaloniki
+					</button>
+				</div>
+				<div class="tab-content level mt-3">
+					<div
+						class="tab-pane active"
+						id="navs-tabs-scroll-rotterdam"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-scroll-rotterdam-tab"
+						tabindex="0"
+					>
+						Nine trucks load at Rotterdam today.
+					</div>
+					<div
+						class="tab-pane"
+						id="navs-tabs-scroll-gdansk"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-scroll-gdansk-tab"
+						tabindex="0"
+					>
+						Four trucks load at Gdańsk today.
+					</div>
+					<div
+						class="tab-pane"
+						id="navs-tabs-scroll-lisbon"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-scroll-lisbon-tab"
+						tabindex="0"
+					>
+						Two trucks load at Lisbon today.
+					</div>
+					<div
+						class="tab-pane"
+						id="navs-tabs-scroll-marseille"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-scroll-marseille-tab"
+						tabindex="0"
+					>
+						Six trucks load at Marseille today.
+					</div>
+					<div
+						class="tab-pane"
+						id="navs-tabs-scroll-valencia"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-scroll-valencia-tab"
+						tabindex="0"
+					>
+						One truck loads at Valencia today.
+					</div>
+					<div
+						class="tab-pane"
+						id="navs-tabs-scroll-gothenburg"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-scroll-gothenburg-tab"
+						tabindex="0"
+					>
+						Three trucks load at Gothenburg today.
+					</div>
+					<div
+						class="tab-pane"
+						id="navs-tabs-scroll-thessaloniki"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-scroll-thessaloniki-tab"
+						tabindex="0"
+					>
+						No truck loads at Thessaloniki today.
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-scroll-title" class="d-block fw-semibold">Tabs in a scrolling row</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>nav-underline flex-nowrap overflow-auto text-nowrap level</code
+				>
+				<span class="d-block text-body-secondary"
+					>The tabs keep one row and scroll sideways inside it, and the page does not. The chosen
+					tab scrolls into view.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="navs-tabs-nested-title">
+			<div class="card-body">
+				<div class="nav nav-tabs" role="tablist" aria-labelledby="navs-tabs-nested-title">
+					<button
+						class="nav-link active"
+						id="navs-tabs-nested-inbound-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-nested-inbound"
+						aria-controls="navs-tabs-nested-inbound"
+						aria-selected="true"
+					>
+						Inbound
+					</button>
+					<button
+						class="nav-link"
+						id="navs-tabs-nested-outbound-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-nested-outbound"
+						aria-controls="navs-tabs-nested-outbound"
+						aria-selected="false"
+					>
+						Outbound
+					</button>
+				</div>
+				<div class="tab-content level border border-top-0 rounded-bottom p-3">
+					<div
+						class="tab-pane active"
+						id="navs-tabs-nested-inbound"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-nested-inbound-tab"
+					>
+						<div class="nav nav-pills mb-3" role="tablist" aria-label="Inbound loads">
+							<button
+								class="nav-link active"
+								id="navs-tabs-nested-inbound-road-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="pill"
+								data-bs-target="#navs-tabs-nested-inbound-road"
+								aria-controls="navs-tabs-nested-inbound-road"
+								aria-selected="true"
+							>
+								Road
+							</button>
+							<button
+								class="nav-link"
+								id="navs-tabs-nested-inbound-sea-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="pill"
+								data-bs-target="#navs-tabs-nested-inbound-sea"
+								aria-controls="navs-tabs-nested-inbound-sea"
+								aria-selected="false"
+							>
+								Sea
+							</button>
+						</div>
+						<div class="tab-content level">
+							<div
+								class="tab-pane active"
+								id="navs-tabs-nested-inbound-road"
+								role="tabpanel"
+								aria-labelledby="navs-tabs-nested-inbound-road-tab"
+								tabindex="0"
+							>
+								Five trucks arrive before noon.
+							</div>
+							<div
+								class="tab-pane"
+								id="navs-tabs-nested-inbound-sea"
+								role="tabpanel"
+								aria-labelledby="navs-tabs-nested-inbound-sea-tab"
+								tabindex="0"
+							>
+								One vessel berths at <span class="font-monospace">18:40</span>.
+							</div>
+						</div>
+					</div>
+					<div
+						class="tab-pane"
+						id="navs-tabs-nested-outbound"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-nested-outbound-tab"
+					>
+						<div class="nav nav-pills mb-3" role="tablist" aria-label="Outbound loads">
+							<button
+								class="nav-link active"
+								id="navs-tabs-nested-outbound-road-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="pill"
+								data-bs-target="#navs-tabs-nested-outbound-road"
+								aria-controls="navs-tabs-nested-outbound-road"
+								aria-selected="true"
+							>
+								Road
+							</button>
+							<button
+								class="nav-link"
+								id="navs-tabs-nested-outbound-sea-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="pill"
+								data-bs-target="#navs-tabs-nested-outbound-sea"
+								aria-controls="navs-tabs-nested-outbound-sea"
+								aria-selected="false"
+							>
+								Sea
+							</button>
+						</div>
+						<div class="tab-content level">
+							<div
+								class="tab-pane active"
+								id="navs-tabs-nested-outbound-road"
+								role="tabpanel"
+								aria-labelledby="navs-tabs-nested-outbound-road-tab"
+								tabindex="0"
+							>
+								Eight trucks leave for Lyon.
+							</div>
+							<div
+								class="tab-pane"
+								id="navs-tabs-nested-outbound-sea"
+								role="tabpanel"
+								aria-labelledby="navs-tabs-nested-outbound-sea-tab"
+								tabindex="0"
+							>
+								No vessel sails today.
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-nested-title" class="d-block fw-semibold">Tabs in two levels</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">nav-tabs nav-pills tab-content level</code>
+				<span class="d-block text-body-secondary"
+					>Tabs choose the direction, and the pills inside each pane choose the mode. Each level
+					keeps its own choice.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="navs-tabs-stack-title">
+			<div class="card-body">
+				<div
+					role="tablist"
+					aria-labelledby="navs-tabs-stack-title"
+					aria-owns="navs-tabs-stack-pickup-tab navs-tabs-stack-customs-tab navs-tabs-stack-delivery-tab"
+				></div>
+				<div class="nav nav-pills tab-content row-gap-2" role="presentation">
+					<button
+						class="nav-link border col-12 col-md-4 text-start text-md-center active"
+						id="navs-tabs-stack-pickup-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="pill"
+						data-bs-target="#navs-tabs-stack-pickup"
+						aria-controls="navs-tabs-stack-pickup"
+						aria-selected="true"
+					>
+						Pickup
+					</button>
+					<div
+						class="tab-pane col-12 order-md-last p-3 active"
+						id="navs-tabs-stack-pickup"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-stack-pickup-tab"
+						tabindex="0"
+					>
+						<div class="min-lh-2">The carrier collects at the north dock before noon.</div>
+					</div>
+					<button
+						class="nav-link border col-12 col-md-4 text-start text-md-center"
+						id="navs-tabs-stack-customs-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="pill"
+						data-bs-target="#navs-tabs-stack-customs"
+						aria-controls="navs-tabs-stack-customs"
+						aria-selected="false"
+					>
+						Customs
+					</button>
+					<div
+						class="tab-pane col-12 order-md-last p-3"
+						id="navs-tabs-stack-customs"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-stack-customs-tab"
+						tabindex="0"
+					>
+						<div class="min-lh-2">The declaration clears at the port before loading.</div>
+					</div>
+					<button
+						class="nav-link border col-12 col-md-4 text-start text-md-center"
+						id="navs-tabs-stack-delivery-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="pill"
+						data-bs-target="#navs-tabs-stack-delivery"
+						aria-controls="navs-tabs-stack-delivery"
+						aria-selected="false"
+					>
+						Delivery
+					</button>
+					<div
+						class="tab-pane col-12 order-md-last p-3"
+						id="navs-tabs-stack-delivery"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-stack-delivery-tab"
+						tabindex="0"
+					>
+						<div class="min-lh-2">The consignee signs for two crates.</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-stack-title" class="d-block fw-semibold"
+					>Tabs that stack like an accordion</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>nav-pills tab-content col-12 col-md-4 order-md-last min-lh-2</code
+				>
+				<span class="d-block text-body-secondary"
+					>On a phone each tab takes a full row and its pane opens right under it. From
+					<code class="text-body-secondary">md</code> the same tabs stand in one row over the same
+					panes.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="navs-tabs-address-title">
+			<div class="card-body">
+				<div
+					class="nav nav-pills nav-justified"
+					role="tablist"
+					aria-labelledby="navs-tabs-address-title"
+					data-navs-address
+				>
+					<button
+						class="nav-link px-2 active"
+						id="navs-tabs-address-loads-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="pill"
+						data-bs-target="#navs-tabs-address-loads"
+						aria-controls="navs-tabs-address-loads"
+						aria-selected="true"
+						data-navs-tab="loads"
+					>
+						<span class="d-block small">Loads</span>
+						<span class="d-block font-monospace fw-semibold">128</span>
+					</button>
+					<button
+						class="nav-link px-2"
+						id="navs-tabs-address-punctual-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="pill"
+						data-bs-target="#navs-tabs-address-punctual"
+						aria-controls="navs-tabs-address-punctual"
+						aria-selected="false"
+						data-navs-tab="punctual"
+					>
+						<span class="d-block small">Punctual</span>
+						<span class="d-block font-monospace fw-semibold">94%</span>
+					</button>
+					<button
+						class="nav-link px-2"
+						id="navs-tabs-address-claims-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="pill"
+						data-bs-target="#navs-tabs-address-claims"
+						aria-controls="navs-tabs-address-claims"
+						aria-selected="false"
+						data-navs-tab="claims"
+					>
+						<span class="d-block small">Claims</span>
+						<span class="d-block font-monospace fw-semibold">3</span>
+					</button>
+				</div>
+				<div class="tab-content level mt-3">
+					<div
+						class="tab-pane active"
+						id="navs-tabs-address-loads"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-address-loads-tab"
+						tabindex="0"
+					>
+						The desk moved nine more loads in November than in October.
+					</div>
+					<div
+						class="tab-pane"
+						id="navs-tabs-address-punctual"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-address-punctual-tab"
+						tabindex="0"
+					>
+						Eight loads arrived after their window, six of them by sea.
+					</div>
+					<div
+						class="tab-pane"
+						id="navs-tabs-address-claims"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-address-claims-tab"
+						tabindex="0"
+					>
+						Three claims are open, and none is older than a week.
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-address-title" class="d-block fw-semibold"
+					>Tab kept in the address</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">nav-pills nav-justified level</code>
+				<span class="d-block text-body-secondary"
+					>Each tab carries a figure. A chosen tab writes its name to the
+					<code class="text-body-secondary">tab</code> parameter of the address, so a reload or a
+					shared link opens the same pane.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="navs-tabs-mark-title">
+			<div class="card-body">
+				<div class="nav nav-indicator" role="tablist" aria-labelledby="navs-tabs-mark-title">
+					<button
+						class="nav-link active"
+						id="navs-tabs-mark-lanes-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-mark-lanes"
+						aria-controls="navs-tabs-mark-lanes"
+						aria-selected="true"
+					>
+						Lanes
+					</button>
+					<button
+						class="nav-link"
+						id="navs-tabs-mark-carriers-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-mark-carriers"
+						aria-controls="navs-tabs-mark-carriers"
+						aria-selected="false"
+					>
+						Carriers
+					</button>
+					<button
+						class="nav-link"
+						id="navs-tabs-mark-rates-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-mark-rates"
+						aria-controls="navs-tabs-mark-rates"
+						aria-selected="false"
+					>
+						Rates
+					</button>
+				</div>
+				<div class="tab-content level mt-3">
+					<div
+						class="tab-pane active"
+						id="navs-tabs-mark-lanes"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-mark-lanes-tab"
+						tabindex="0"
+					>
+						Fourteen lanes run this week.
+					</div>
+					<div
+						class="tab-pane"
+						id="navs-tabs-mark-carriers"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-mark-carriers-tab"
+						tabindex="0"
+					>
+						Six carriers hold a contract.
+					</div>
+					<div
+						class="tab-pane"
+						id="navs-tabs-mark-rates"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-mark-rates-tab"
+						tabindex="0"
+					>
+						Rates renew on <span class="font-monospace">2027-01-01</span>.
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-mark-title" class="d-block fw-semibold">Mark that slides</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">nav nav-indicator nav-link active level</code>
+				<span class="d-block text-body-secondary"
+					>One line stands under the chosen tab and slides to the next one. It jumps there when the
+					reader asks for reduced motion.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0 min-w-0" aria-labelledby="navs-tabs-close-title">
+			<div class="card-body vstack gap-3" data-navs-quotes>
+				<div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2">
+					<ul
+						class="nav nav-underline flex-nowrap flex-grow-1 min-w-0 overflow-auto p-1"
+						role="tablist"
+						aria-labelledby="navs-tabs-close-title"
+						data-navs-scroll
+					>
+						<li class="nav-item position-relative" role="presentation">
+							<button
+								class="nav-link text-nowrap font-monospace pe-4 active"
+								id="navs-tabs-close-2041-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="tab"
+								data-bs-target="#navs-tabs-close-2041"
+								aria-controls="navs-tabs-close-2041"
+								aria-selected="true"
+								aria-keyshortcuts="Delete"
+							>
+								Q-2041
+							</button>
+							<button
+								type="button"
+								class="btn-close position-absolute top-50 end-0 translate-middle-y"
+								tabindex="-1"
+								aria-label="Close Q-2041"
+							></button>
+						</li>
+						<li class="nav-item position-relative" role="presentation">
+							<button
+								class="nav-link text-nowrap font-monospace pe-4"
+								id="navs-tabs-close-2042-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="tab"
+								data-bs-target="#navs-tabs-close-2042"
+								aria-controls="navs-tabs-close-2042"
+								aria-selected="false"
+								aria-keyshortcuts="Delete"
+							>
+								Q-2042
+							</button>
+							<button
+								type="button"
+								class="btn-close position-absolute top-50 end-0 translate-middle-y"
+								tabindex="-1"
+								aria-label="Close Q-2042"
+							></button>
+						</li>
+						<li class="nav-item position-relative" role="presentation">
+							<button
+								class="nav-link text-nowrap font-monospace pe-4"
+								id="navs-tabs-close-2043-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="tab"
+								data-bs-target="#navs-tabs-close-2043"
+								aria-controls="navs-tabs-close-2043"
+								aria-selected="false"
+								aria-keyshortcuts="Delete"
+							>
+								Q-2043
+							</button>
+							<button
+								type="button"
+								class="btn-close position-absolute top-50 end-0 translate-middle-y"
+								tabindex="-1"
+								aria-label="Close Q-2043"
+							></button>
+						</li>
+					</ul>
+					<button
+						type="button"
+						class="btn btn-body btn-sm flex-shrink-0 align-self-start align-self-sm-center"
+						data-navs-add
+					>
+						Add<span class="visually-hidden"> a quote</span>
+					</button>
+				</div>
+				<div class="tab-content level">
+					<div
+						class="tab-pane active"
+						id="navs-tabs-close-2041"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-close-2041-tab"
+						tabindex="0"
+					>
+						Rotterdam to Lisbon, two pallets, <span class="font-monospace">€1,480</span>.
+					</div>
+					<div
+						class="tab-pane"
+						id="navs-tabs-close-2042"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-close-2042-tab"
+						tabindex="0"
+					>
+						Gdańsk to Lyon, one crate, <span class="font-monospace">€920</span>.
+					</div>
+					<div
+						class="tab-pane"
+						id="navs-tabs-close-2043"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-close-2043-tab"
+						tabindex="0"
+					>
+						Valencia to Turin, six pallets, <span class="font-monospace">€2,310</span>.
+					</div>
+				</div>
+				<div class="d-flex align-items-center gap-2">
+					<div
+						class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 text-secondary-emphasis"
+						data-tone="secondary"
+					>
+						<span
+							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<span
+							class="d-block flex-grow-1 min-w-0 min-lh-1"
+							role="status"
+							aria-label="Quote state"
+							>Three quotes are open.</span
+						>
+					</div>
+					<button type="button" class="btn btn-body btn-sm flex-shrink-0 invisible" data-navs-undo>
+						Undo
+					</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-close-title" class="d-block fw-semibold">Tabs that close</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>nav-underline btn-close level aria-keyshortcuts="Delete"</code
+				>
+				<span class="d-block text-body-secondary"
+					>The close button of a tab and the Delete key close it, and the focus moves to its
+					neighbor. The line under the pane reports each change, and Undo brings the closed tab
+					back. The last tab stays open.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="navs-tabs-fold-title">
+			<div class="card-body vstack gap-3" data-navs-links>
+				<div>
+					<div class="dropdown d-md-none">
+						<button
+							type="button"
+							class="btn btn-body dropdown-toggle"
+							data-bs-toggle="dropdown"
+							aria-expanded="false"
+							data-navs-toggle
+						>
+							<span data-navs-word>Parcels</span>
+							<span class="badge text-bg-secondary font-monospace" data-navs-count>12</span>
+						</button>
+						<ul class="dropdown-menu">
+							<li>
+								<button
+									type="button"
+									class="dropdown-item hstack gap-3 active"
+									aria-current="true"
+									data-navs-link="parcels"
+								>
+									<span class="flex-grow-1">Parcels</span> <span class="font-monospace">12</span>
+								</button>
+							</li>
+							<li>
+								<button type="button" class="dropdown-item hstack gap-3" data-navs-link="invoices">
+									<span class="flex-grow-1">Invoices</span> <span class="font-monospace">4</span>
+								</button>
+							</li>
+							<li>
+								<button type="button" class="dropdown-item hstack gap-3" data-navs-link="drivers">
+									<span class="flex-grow-1">Drivers</span> <span class="font-monospace">2</span>
+								</button>
+							</li>
+						</ul>
+					</div>
+					<nav class="nav nav-pills d-none d-md-flex gap-1" aria-label="Records of load NL-4108">
+						<a class="nav-link active" aria-current="page" href="#" data-navs-link="parcels"
+							><span>Parcels</span>
+							<span class="badge text-bg-secondary font-monospace">12</span></a
+						>
+						<a class="nav-link" href="#" data-navs-link="invoices"
+							><span>Invoices</span>
+							<span class="badge text-bg-secondary font-monospace">4</span></a
+						>
+						<a class="nav-link" href="#" data-navs-link="drivers"
+							><span>Drivers</span> <span class="badge text-bg-secondary font-monospace">2</span></a
+						>
+					</nav>
+				</div>
+				<div class="tab-content level" data-navs-panes>
+					<p class="tab-pane active mb-0">
+						Twelve parcels stand on load
+						<span class="font-monospace text-nowrap">NL-4108</span>.
+					</p>
+					<p class="tab-pane mb-0">Four invoices bill the load, and one is unpaid.</p>
+					<p class="tab-pane mb-0">Two drivers share the run to Lisbon.</p>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Record state"
+						>12 parcels shown.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-fold-title" class="d-block fw-semibold">Counted pills in one menu</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>dropdown d-md-none nav-pills d-none d-md-flex badge level</code
+				>
+				<span class="d-block text-body-secondary"
+					>On a phone one button names the current pill and its count, and its menu holds the rest.
+					From <code class="text-body-secondary">md</code> the pills stand in one row.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0 min-w-0" aria-labelledby="navs-tabs-column-title">
+			<div class="card-body">
+				<div class="row g-3">
+					<div class="col-12 col-md-4">
+						<p class="d-md-none d-flex align-items-center gap-2 small text-body-secondary mb-2">
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+								class="bi bi-arrow-left-right"
+								viewBox="0 0 16 16"
+							>
+								<path
+									fill-rule="evenodd"
+									d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+								/></svg
+							>Scroll sideways
+						</p>
+						<div
+							class="nav nav-pills flex-nowrap flex-md-column overflow-auto gap-1 p-1"
+							role="tablist"
+							aria-labelledby="navs-tabs-column-title"
+							data-navs-scroll
+						>
+							<button
+								class="nav-link text-nowrap text-start active"
+								id="navs-tabs-column-packing-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="pill"
+								data-bs-target="#navs-tabs-column-packing"
+								aria-controls="navs-tabs-column-packing"
+								aria-selected="true"
+							>
+								Packing <span class="badge text-bg-secondary font-monospace">6</span>
+							</button>
+							<button
+								class="nav-link text-nowrap text-start"
+								id="navs-tabs-column-sealing-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="pill"
+								data-bs-target="#navs-tabs-column-sealing"
+								aria-controls="navs-tabs-column-sealing"
+								aria-selected="false"
+							>
+								Sealing <span class="badge text-bg-secondary font-monospace">3</span>
+							</button>
+							<button
+								class="nav-link text-nowrap text-start"
+								id="navs-tabs-column-papers-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="pill"
+								data-bs-target="#navs-tabs-column-papers"
+								aria-controls="navs-tabs-column-papers"
+								aria-selected="false"
+							>
+								Papers <span class="badge text-bg-secondary font-monospace">8</span>
+							</button>
+							<button
+								class="nav-link text-nowrap text-start"
+								id="navs-tabs-column-claims-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="pill"
+								data-bs-target="#navs-tabs-column-claims"
+								aria-controls="navs-tabs-column-claims"
+								aria-selected="false"
+							>
+								Claims <span class="badge text-bg-secondary font-monospace">2</span>
+							</button>
+						</div>
+					</div>
+					<div class="col-12 col-md-8">
+						<div class="tab-content level">
+							<div
+								class="tab-pane active"
+								id="navs-tabs-column-packing"
+								role="tabpanel"
+								aria-labelledby="navs-tabs-column-packing-tab"
+								tabindex="0"
+							>
+								Six steps wrap a pallet for a sea lane.
+							</div>
+							<div
+								class="tab-pane"
+								id="navs-tabs-column-sealing"
+								role="tabpanel"
+								aria-labelledby="navs-tabs-column-sealing-tab"
+								tabindex="0"
+							>
+								Three steps seal the doors and record the number.
+							</div>
+							<div
+								class="tab-pane"
+								id="navs-tabs-column-papers"
+								role="tabpanel"
+								aria-labelledby="navs-tabs-column-papers-tab"
+								tabindex="0"
+							>
+								Eight papers travel with a load outside the union.
+							</div>
+							<div
+								class="tab-pane"
+								id="navs-tabs-column-claims"
+								role="tabpanel"
+								aria-labelledby="navs-tabs-column-claims-tab"
+								tabindex="0"
+							>
+								Two photos open a claim for a broken seal.
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-column-title" class="d-block fw-semibold"
+					>Counted pills in a scrolling row</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>nav-pills flex-nowrap flex-md-column overflow-auto badge level</code
+				>
+				<span class="d-block text-body-secondary"
+					>On a phone the pills scroll sideways in one row. From
+					<code class="text-body-secondary">md</code> the same pills stand in a column beside their
+					pane.</span
 				>
 			</figcaption>
 		</figure>
