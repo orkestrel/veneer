@@ -1232,6 +1232,47 @@ describe('VeneerForm', () => {
 		}
 	})
 
+	it.each(['form-first', 'combobox-first'] as const)(
+		'counts a required combobox one time in the summary, the feedback, the touches, and the receipt, %s',
+		(order) => {
+			const fixture = renderComboboxFixture({ form: true, required: true })
+			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+			const summary = document.createElement('aside')
+			fixture.root.after(summary)
+			const model = createPortFormDocument({ required: true })
+			const touches = createRecorder<readonly [string]>()
+			model.emitter.on('touch', touches.handler)
+			const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
+			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
+			const adapter = createVeneerForm(form, model, {
+				binding: { summary, on: { submit: receipts.handler } },
+				guard: false,
+			})
+			const combobox = early ?? createVeneerCombobox(fixture.host)
+			try {
+				expect([fixture.input.required, fixture.input.validity.valueMissing]).toEqual([true, true])
+				form.requestSubmit()
+				expect(document.activeElement).toBe(fixture.input)
+				expect(
+					Array.from(summary.querySelectorAll('li'), ({ textContent }) => textContent),
+				).toEqual(['Destination port: This field is required'])
+				expect(form.querySelectorAll('[data-form-feedback="port"]')).toHaveLength(1)
+				expect(touches.calls).toEqual([['port'], ['note']])
+				const [option] = fixture.listbox.querySelectorAll<HTMLElement>('[data-vn-value="riga"]')
+				expect(combobox.select(requireValue(option))).toBe(true)
+				form.requestSubmit()
+				expect(summary.querySelectorAll('li')).toHaveLength(0)
+				expect(receipts.calls.map(([receipt]) => receipt.values)).toEqual([{ port: 'riga' }])
+			} finally {
+				combobox.destroy()
+				adapter.destroy()
+				model.destroy()
+				fixture.root.remove()
+				summary.remove()
+			}
+		},
+	)
+
 	it("refreshes a live combobox before the caller's write hook, routes the hook's throw to the binding error, and keeps an authored presentation", () => {
 		const fixture = renderComboboxFixture({ form: true })
 		const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)

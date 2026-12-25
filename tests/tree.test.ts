@@ -434,17 +434,52 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixUnlisted(opening, 'door', doors)).toStrictEqual([])
 		expect(scanMatrixUnlisted(calls, 'during', during)).toStrictEqual([])
 		expect(scanMatrixUnlisted(calls, 'call', call)).toStrictEqual([])
-		for (const key of ['value', 'field', 'validity'])
+		for (const key of ['value', 'field', 'validity', 'event'])
 			expect(scanMatrixSilent(settlement, settlements, key)).toStrictEqual([])
-		for (const key of ['listed', 'active'])
+		for (const key of ['listed', 'active', 'mark'])
 			expect(scanMatrixSilent(opening, openings, key)).toStrictEqual([])
+		for (const [section, subjects, outcomes] of [
+			[
+				'Press',
+				buildMatrixSubjects({ popup: ['open', 'closed'], text: ['kept', 'typed', 'blank'] }),
+				['result', 'selection'],
+			],
+			[
+				'Escape',
+				buildMatrixSubjects({
+					popup: ['open', 'closed'],
+					text: ['kept', 'typed'],
+					prior: [true, false],
+				}).filter(({ text: field, prior }) => field === 'typed' || prior === false),
+				['reply', 'after', 'refusal'],
+			],
+			[
+				'Empty-value option',
+				buildMatrixSubjects({ text: ['kept', 'typed', 'blank'], source: ['local', 'remote'] }),
+				['aside'],
+			],
+			[
+				'Reflection',
+				buildMatrixSubjects({
+					cause: ['refresh', 'reset', 'change', 'pageshow'],
+					written: [true, false],
+				}),
+				['reflected', 'standing'],
+			],
+		] as const) {
+			const rows = filterMatrixRows(matrix, (row) => row.section === section)
+			expect(rows.rows.length).toBeGreaterThan(0)
+			expect(scanMatrixIdle(rows, subjects)).toStrictEqual([])
+			for (const outcome of outcomes)
+				expect(scanMatrixSilent(rows, subjects, outcome)).toStrictEqual([])
+		}
 		expect(scanMatrixSilent(calls, nested, 'answer')).toStrictEqual([])
 		expect(scanMatrixIdle(settlement, settlements)).toStrictEqual([])
 		expect(scanMatrixIdle(opening, openings)).toStrictEqual([])
 		expect(scanMatrixIdle(calls, nested)).toStrictEqual([])
 		const keys = filterMatrixRows(matrix, (row) => row.section === 'Key guards')
-		const names = ['Enter', 'ArrowDown', 'ArrowUp']
-		const guards = ['nothing', 'prevented']
+		const names = ['Enter', 'Escape', 'ArrowDown', 'ArrowUp']
+		const guards = ['nothing', 'prevented', 'composing', 'held']
 		const presses = buildMatrixSubjects({ key: names, guard: guards })
 		expect(scanMatrixUnlisted(keys, 'key', names)).toStrictEqual([])
 		expect(scanMatrixUnlisted(keys, 'guard', guards)).toStrictEqual([])

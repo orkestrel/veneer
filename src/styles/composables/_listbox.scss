@@ -1,3 +1,5 @@
+@use '../mixins' as *;
+
 // The active option reads the active-item tokens of the Bootstrap component that frames it: a
 // dropdown menu declares the dropdown tokens and a list group declares the list-group tokens, so
 // the first defined name wins. The paint partial ties both fills to the primary, so a pack that
@@ -17,6 +19,26 @@
 		[role='option']:is([aria-disabled='true'], :disabled) {
 		color: var(--bs-dropdown-link-disabled-color, var(--bs-list-group-disabled-color));
 		background-color: var(--bs-list-group-disabled-bg, transparent);
+	}
+
+	// The option of the select's value ends in a check, as a native picker marks it; the fill stays
+	// with the active option. The mark takes the option's own ink, so it reads on either fill, and the
+	// end padding keeps a wrapped label clear of it.
+	[data-vn-combobox] [role='option'][data-vn-chosen] {
+		position: relative;
+		padding-inline-end: calc(var(--bs-dropdown-item-padding-x) + 1.5em);
+
+		&::after {
+			position: absolute;
+			inset-block: 0;
+			inset-inline-end: var(--bs-dropdown-item-padding-x);
+			inline-size: 1em;
+			block-size: 1em;
+			margin-block: auto;
+			content: '';
+			background-color: currentcolor;
+			mask: #{icon('check2')} center / contain no-repeat;
+		}
 	}
 
 	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tagger])
@@ -45,6 +67,18 @@
 		:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tagger])
 			[role='option']:is([aria-disabled='true'], :disabled) {
 			color: GrayText;
+		}
+
+		// An active or a disabled option names its system color itself; the ink a resting option
+		// inherits is the one forced colors replace.
+		[data-vn-combobox] [role='option'][data-vn-chosen] {
+			&::after {
+				forced-color-adjust: none;
+			}
+
+			&:not([aria-selected='true'], [aria-disabled='true'])::after {
+				background-color: CanvasText;
+			}
 		}
 	}
 }

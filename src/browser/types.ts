@@ -4371,9 +4371,9 @@ export interface VeneerMenuOptions {
  * Describes a searchable select: a text field over a borrowed native select whose options show in a popup listbox.
  *
  * @remarks
- * The select stays the form control: a commit writes an option's value into it and dispatches its `input` and `change` events. Text that matches no option is kept as typed and refused through custom validity on Enter with no active option and when the field loses focus.
+ * The select stays the form control: a commit writes an option's value into it and dispatches its `input` and `change` events. Text that matches no option is kept as typed and refused on Enter with no active option and when the field loses focus: the field and the select take custom validity, and the field takes `aria-invalid="true"` and `is-invalid`. Escape on a closed list writes the chosen option's label back and ends the refusal.
  *
- * An `option` that holds elements renders a copy of them and matches by their text outside every `data-vn-aside` element. The field shows the option's `label` attribute, or that text without one.
+ * An `option` that holds elements renders a copy of them and matches by their text outside every `data-vn-aside` element. The field shows the option's `label` attribute, or that text without one. An option with an empty value renders its content as an aside, so it matches a blank query alone. The rendered option of the select's chosen option carries `data-vn-chosen`.
  *
  * @example
  * ```ts
@@ -4445,6 +4445,23 @@ export interface VeneerComboboxChange {
 }
 
 /**
+ * Carries one text the combobox refused.
+ *
+ * @example
+ * ```ts
+ * function describeRefusal(refusal: VeneerComboboxRefusal): string {
+ * 	return `No port is named ${refusal.text}`
+ * }
+ * ```
+ */
+export interface VeneerComboboxRefusal {
+	/** Carries the text as typed, which stays in the field. */
+	readonly text: string
+	/** Names the input path that settled the text. */
+	readonly by: VeneerListboxSelection['by']
+}
+
+/**
  * Maps combobox hooks to the events their wire names dispatch.
  *
  * @example
@@ -4459,6 +4476,8 @@ export interface VeneerComboboxEventMap {
 	readonly select: ComponentEvent<VeneerListboxSelection>
 	/** Reports a changed value after the select's input and change events and the popup's closing. */
 	readonly change: ComponentEvent<VeneerComboboxChange>
+	/** Reports text the field refused, after its custom validity and its invalid mark; the text and the select's value stay. */
+	readonly refuse: ComponentEvent<VeneerComboboxRefusal>
 	/** Reports the listbox's state after its expansion, active option, or match count changes. */
 	readonly state: ComponentEvent<VeneerListboxState>
 }

@@ -4328,6 +4328,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 			query: 'query, signal',
 			select: 'option, value, label, by',
 			change: 'from, to, by',
+			refuse: 'text, by',
 			state: 'expanded, active, count',
 		}),
 		cancelable: Object.freeze(['select']),

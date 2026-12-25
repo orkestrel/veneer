@@ -215,6 +215,56 @@ describe('listbox composables', () => {
 		expect(parseColor(readStyle(plain, 'color'))).not.toEqual(parseCSSColor('GrayText'))
 	})
 
+	it("paints a check at the end of the chosen option of a combobox alone, in the option's own ink, at rest, active, right to left, and under forced colors", async () => {
+		teardown.add(() => releaseMedia())
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div style="inline-size: 12rem"><div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item text-wrap" data-vn-chosen>A port whose name is too long for one line of its menu</div><div role="option" class="dropdown-item" data-vn-chosen aria-selected="true">Gdynia</div><div role="option" class="dropdown-item">Kiel</div></div></div><div data-vn-combobox dir="rtl"><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-chosen>Haifa</div></div></div><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-chosen>Oslo</div></div></div></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const [wrapped, active, plain, rtl, outside] = Array.from(
+			fixture.querySelectorAll<HTMLElement>('[role="option"]'),
+		).map((option) => requireValue(option))
+		for (const option of [plain, outside])
+			expect(getComputedStyle(requireValue(option), '::after').content).toBe('none')
+		for (const option of [wrapped, active, rtl]) {
+			const check = getComputedStyle(requireValue(option), '::after')
+			expect([
+				check.content,
+				check.position,
+				check.maskImage.startsWith('url("data:image/svg'),
+			]).toEqual(['""', 'absolute', true])
+			expect(check.backgroundColor).toBe(readStyle(requireValue(option), 'color'))
+			expect(Number.parseFloat(check.inlineSize)).toBeGreaterThan(0)
+			// The end padding holds the check, so no line of a wrapped label runs under it.
+			expect(
+				Number.parseFloat(readStyle(requireValue(option), 'padding-inline-end')),
+			).toBeGreaterThan(
+				Number.parseFloat(check.insetInlineEnd) + Number.parseFloat(check.inlineSize),
+			)
+		}
+		expect(getComputedStyle(requireValue(rtl), '::after').left).toBe(
+			getComputedStyle(requireValue(active), '::after').right,
+		)
+		await stageMedia({ forced: true })
+		requireValue(rtl).setAttribute('aria-disabled', 'true')
+		for (const [option, ink] of [
+			[active, 'HighlightText'],
+			[wrapped, 'CanvasText'],
+			[rtl, 'GrayText'],
+		] as const) {
+			const check = getComputedStyle(requireValue(option), '::after')
+			expect([ink, check.forcedColorAdjust, parseColor(check.backgroundColor)]).toEqual([
+				ink,
+				'none',
+				parseCSSColor(ink),
+			])
+		}
+	})
+
 	it('paints the active option in Highlight under forced colors while a background-only control loses its mark', async () => {
 		teardown.add(() => releaseMedia())
 		const dependency = adoptSheet(bootstrap)

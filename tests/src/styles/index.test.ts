@@ -395,6 +395,7 @@ describe('styles entry', () => {
 		})
 		const written = [
 			'data-vn-changed',
+			'data-vn-chosen',
 			'data-vn-copied',
 			'data-vn-dragging',
 			'data-vn-failed',

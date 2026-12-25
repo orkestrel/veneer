@@ -665,6 +665,7 @@ export const VENEER_COMBOBOX_EVENTS: Readonly<Record<keyof VeneerComboboxEventMa
 		query: 'query.vn.combobox',
 		select: 'select.vn.combobox',
 		change: 'change.vn.combobox',
+		refuse: 'refuse.vn.combobox',
 		state: 'state.vn.combobox',
 	})
 

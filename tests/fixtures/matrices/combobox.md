@@ -1,6 +1,6 @@
 # Combobox
 
-What a `VeneerCombobox` settles typed text into, what each door lists and makes active, and which calls the engine answers inside its own commit.
+What a `VeneerCombobox` settles typed text into, what each door lists, makes active, and marks, how a press, Escape, and a written select answer, and which calls the engine answers inside its own commit.
 
 ## Reading
 
@@ -11,54 +11,107 @@ What a `VeneerCombobox` settles typed text into, what each door lists and makes 
 
 ## Axes
 
-| column   | part      | from                                                                                          |
-| -------- | --------- | --------------------------------------------------------------------------------------------- |
-| text     | condition | kept, blank after the person empties a label, typed, label, ambiguous, disabled, or unmatched |
-| empty    | condition | whether the select's empty-value option is offered, disabled, or absent                       |
-| prior    | condition | whether an earlier settlement refused text                                                    |
-| vetoed   | condition | whether a listener prevents `select.vn.combobox`                                              |
-| by       | condition | leave or enter                                                                                |
-| door     | condition | a press, `show`, ArrowDown, ArrowUp, Alt and ArrowDown, or typing                             |
-| chosen   | condition | whether the select holds a chosen option                                                      |
-| during   | condition | idle, or the event a listener calls from: select, input, change, or settled                   |
-| call     | condition | `select`, `clear`, `refresh`, `show`, or `hide`                                               |
-| value    | outcome   | the select's value: kept, matched, or emptied                                                 |
-| field    | outcome   | the input's text: label, blank, or typed                                                      |
-| validity | outcome   | valid or refused                                                                              |
-| listed   | outcome   | every or matches                                                                              |
-| active   | outcome   | chosen, first, last, or nothing                                                               |
-| answer   | outcome   | accepted or refused                                                                           |
-| key      | condition | Enter, ArrowDown, or ArrowUp, pressed over typed text in a closed field                       |
-| guard    | condition | nothing or prevented, read from the event                                                     |
-| response | outcome   | whether the key settles the text or opens the popup: acts or nothing                          |
+| column    | part      | from                                                                                                                    |
+| --------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| text      | condition | kept, blank after the person empties a label, typed, label, ambiguous, disabled, or unmatched                           |
+| empty     | condition | whether the select's empty-value option is offered, disabled, or absent                                                 |
+| prior     | condition | whether an earlier settlement refused text                                                                              |
+| vetoed    | condition | whether a listener prevents `select.vn.combobox`                                                                        |
+| by        | condition | leave or enter                                                                                                          |
+| door      | condition | a press, `show`, ArrowDown, ArrowUp, Alt and ArrowDown, or typing                                                       |
+| cause     | condition | a `refresh` call, a form reset, the select's `change` event, or the window's `pageshow` event                           |
+| chosen    | condition | whether the select holds a chosen option                                                                                |
+| popup     | condition | open or closed, before the press or the key                                                                             |
+| source    | condition | local, or remote under `data-vn-filter="none"`                                                                          |
+| written   | condition | whether the select's value differs from the one the field last reflected                                                |
+| during    | condition | idle, or the event a listener calls from: select, input, change, or settled                                             |
+| call      | condition | `select`, `clear`, `refresh`, `show`, or `hide`                                                                         |
+| value     | outcome   | the select's value: kept, matched, or emptied                                                                           |
+| field     | outcome   | the input's text: label, blank, or typed                                                                                |
+| validity  | outcome   | valid, or refused: custom validity on the input and the select, and `aria-invalid="true"` and `is-invalid` on the input |
+| event     | outcome   | whether the settlement dispatches `refuse.vn.combobox`: refuse or nothing                                               |
+| listed    | outcome   | every or matches                                                                                                        |
+| active    | outcome   | chosen, first, last, or nothing                                                                                         |
+| mark      | outcome   | the option that carries `data-vn-chosen`: chosen or nothing                                                             |
+| result    | outcome   | the popup after the press: open or closed                                                                               |
+| selection | outcome   | the input's selected text: all or nothing                                                                               |
+| aside     | outcome   | the rendered empty-value option: listed or hidden                                                                       |
+| reply     | outcome   | what Escape does: closes the popup, undoes the text, or passes to its next listener                                     |
+| after     | outcome   | the input's text after Escape: label or typed                                                                           |
+| refusal   | outcome   | the custom validity after Escape: valid or refused                                                                      |
+| reflected | outcome   | the input's text after the cause: label or typed                                                                        |
+| standing  | outcome   | the custom validity after the cause: valid or refused                                                                   |
+| answer    | outcome   | accepted or refused                                                                                                     |
+| key       | condition | Enter, Escape, ArrowDown, or ArrowUp, pressed over typed text in a closed field                                         |
+| guard     | condition | nothing, prevented, composing, or held, read from the event                                                             |
+| response  | outcome   | whether the key settles or undoes the text or opens the popup: acts or nothing                                          |
 
 ## Settlement
 
-| id         | text                               | empty              | vetoed | value   | field | validity | why                                                                    | state | today |
-| ---------- | ---------------------------------- | ------------------ | ------ | ------- | ----- | -------- | ---------------------------------------------------------------------- | ----- | ----- |
-| combobox-1 | kept                               |                    |        | kept    | label | valid    | Kept text names the chosen option, so an earlier refusal ends.         | holds |       |
-| combobox-2 | blank                              | offered            | false  | emptied | blank | valid    | Blank text commits the offered empty option.                           | holds |       |
-| combobox-3 | blank                              | offered            | true   | kept    | blank | refused  | A vetoed commit of the offered empty option leaves blank text refused. | holds |       |
-| combobox-4 | blank                              | disabled \| absent |        | emptied | blank | valid    | Blank text with no empty option to commit clears the select directly.  | holds |       |
-| combobox-5 | label                              |                    | false  | matched | label | valid    | Text that names one enabled option commits it.                         | holds |       |
-| combobox-6 | label                              |                    | true   | kept    | typed | refused  | A vetoed commit keeps the typed text and refuses it.                   | holds |       |
-| combobox-7 | ambiguous \| disabled \| unmatched |                    |        | kept    | typed | refused  | Text that names no single enabled option stays as typed.               | holds |       |
+| id         | text                               | empty              | vetoed | value   | field | validity | event   | why                                                                    | state | today |
+| ---------- | ---------------------------------- | ------------------ | ------ | ------- | ----- | -------- | ------- | ---------------------------------------------------------------------- | ----- | ----- |
+| combobox-1 | kept                               |                    |        | kept    | label | valid    | nothing | Kept text names the chosen option, so an earlier refusal ends.         | holds |       |
+| combobox-2 | blank                              | offered            | false  | emptied | blank | valid    | nothing | Blank text commits the offered empty option.                           | holds |       |
+| combobox-3 | blank                              | offered            | true   | kept    | blank | refused  | refuse  | A vetoed commit of the offered empty option leaves blank text refused. | holds |       |
+| combobox-4 | blank                              | disabled \| absent |        | emptied | blank | valid    | nothing | Blank text with no empty option to commit clears the select directly.  | holds |       |
+| combobox-5 | label                              |                    | false  | matched | label | valid    | nothing | Text that names one enabled option commits it.                         | holds |       |
+| combobox-6 | label                              |                    | true   | kept    | typed | refused  | refuse  | A vetoed commit keeps the typed text and refuses it.                   | holds |       |
+| combobox-7 | ambiguous \| disabled \| unmatched |                    |        | kept    | typed | refused  | refuse  | Text that names no single enabled option stays as typed.               | holds |       |
 
 ## Opening
 
-| id          | door                        | text           | chosen | listed  | active  | why                                                                         | state | today |
-| ----------- | --------------------------- | -------------- | ------ | ------- | ------- | --------------------------------------------------------------------------- | ----- | ----- |
-| combobox-8  | press \| show               |                | true   | every   | chosen  | A press lists every option on the chosen one, whatever the text.            | holds |       |
-| combobox-9  | press \| show               |                | false  | every   | nothing | A press lists every option and makes none active where none is chosen.      | holds |       |
-| combobox-10 | down \| up \| lower         | kept           | true   | every   | chosen  | An arrow over kept text opens the list a press opens.                       | holds |       |
-| combobox-11 | down \| up \| lower         | kept           | false  | every   | nothing | An arrow over kept text opens the list a press opens.                       | holds |       |
-| combobox-12 | none press \| show          | typed          |        | matches |         | Every door but a request for the whole list opens typed text's matches.     | holds |       |
-| combobox-13 | down                        | typed \| blank |        |         | first   | ArrowDown over text the engine did not write opens on the first match.      | holds |       |
-| combobox-14 | up                          | typed \| blank |        |         | last    | ArrowUp over text the engine did not write opens on the last match.         | holds |       |
-| combobox-15 | lower                       | typed \| blank |        |         | nothing | Alt and ArrowDown over text the engine did not write open with none active. | holds |       |
-| combobox-16 | type                        | typed          |        |         | first   | Typing makes the first match active.                                        | holds |       |
-| combobox-17 | type                        | blank          |        |         | nothing | Blank text matches every option, so none is a choice.                       | holds |       |
-| combobox-23 | down \| up \| lower \| type | blank          |        | every   |         | Blank text matches every option.                                            | holds |       |
+| id          | door                | text           | chosen | listed  | active  | mark    | why                                                                         | state | today |
+| ----------- | ------------------- | -------------- | ------ | ------- | ------- | ------- | --------------------------------------------------------------------------- | ----- | ----- |
+| combobox-8  | press               | kept           | true   | every   | chosen  |         | A press over kept text lists every option on the chosen one.                | holds |       |
+| combobox-9  | press               | kept           | false  | every   | nothing |         | A press over kept text makes none active where none is chosen.              | holds |       |
+| combobox-10 | down \| up \| lower | kept           | true   | every   | chosen  |         | An arrow over kept text opens the list a press opens.                       | holds |       |
+| combobox-11 | down \| up \| lower | kept           | false  | every   | nothing |         | An arrow over kept text opens the list a press opens.                       | holds |       |
+| combobox-12 | not show            | typed          |        | matches |         |         | Every door but `show` opens typed text's matches.                           | holds |       |
+| combobox-13 | down                | typed \| blank |        |         | first   |         | ArrowDown over text the engine did not write opens on the first match.      | holds |       |
+| combobox-14 | up                  | typed \| blank |        |         | last    |         | ArrowUp over text the engine did not write opens on the last match.         | holds |       |
+| combobox-15 | lower               | typed \| blank |        |         | nothing |         | Alt and ArrowDown over text the engine did not write open with none active. | holds |       |
+| combobox-16 | type \| press       | typed          |        |         | first   |         | Typing, and a press over typed text, make the first match active.           | holds |       |
+| combobox-17 | type \| press       | blank          |        |         | nothing |         | Blank text matches every option, so none is a choice.                       | holds |       |
+| combobox-23 | not show            | blank          |        | every   |         |         | Blank text matches every option.                                            | holds |       |
+| combobox-26 | show                |                | true   | every   | chosen  |         | `show` lists every option on the chosen one, whatever the text.             | holds |       |
+| combobox-27 | show                |                | false  | every   | nothing |         | `show` lists every option and makes none active where none is chosen.       | holds |       |
+| combobox-43 |                     |                | true   |         |         | chosen  | The mark follows the select's value, whatever the text or the active one.   | holds |       |
+| combobox-44 |                     |                | false  |         |         | nothing | A select with no chosen option marks none.                                  | holds |       |
+
+## Press
+
+| id          | popup  | text           | result | selection | why                                                                         | state | today |
+| ----------- | ------ | -------------- | ------ | --------- | --------------------------------------------------------------------------- | ----- | ----- |
+| combobox-28 | closed | kept           | open   | all       | The press selects the chosen label it opens over, so typing replaces it.    | holds |       |
+| combobox-29 | closed | typed \| blank | open   | nothing   | The person's own text keeps its caret, so typing goes on from it.           | holds |       |
+| combobox-30 | open   | kept           | closed | nothing   | A press over kept text closes the whole list, as it does a native select's. | holds |       |
+| combobox-31 | open   | typed \| blank | open   | nothing   | A press that places the caret in typed text keeps its matches.              | holds |       |
+
+## Escape
+
+| id          | popup  | text  | prior | reply  | after | refusal | why                                                                          | state | today |
+| ----------- | ------ | ----- | ----- | ------ | ----- | ------- | ---------------------------------------------------------------------------- | ----- | ----- |
+| combobox-32 | open   | kept  |       | closes | label | valid   | Escape closes an open list and stops there.                                  | holds |       |
+| combobox-33 | open   | typed | false | closes | typed | valid   | Escape on an open list keeps typed text.                                     | holds |       |
+| combobox-34 | open   | typed | true  | closes | typed | refused | Closing the list settles nothing, so an earlier refusal stands.              | holds |       |
+| combobox-35 | closed | typed |       | undoes | label | valid   | Escape on a closed list writes the chosen label back and ends the refusal.   | holds |       |
+| combobox-36 | closed | kept  |       | passes | label | valid   | Escape with nothing to close or undo reaches the dialog that holds the host. | holds |       |
+
+## Empty-value option
+
+| id          | text          | source | aside  | why                                                                     | state | today |
+| ----------- | ------------- | ------ | ------ | ----------------------------------------------------------------------- | ----- | ----- |
+| combobox-37 | kept \| blank |        | listed | The whole list shows the option that chooses nothing.                   | holds |       |
+| combobox-38 | typed         | local  | hidden | An option that chooses nothing is no search result.                     | holds |       |
+| combobox-39 | typed         | remote | listed | The source of a remote list decides its rows, so the filter hides none. | holds |       |
+
+## Reflection
+
+| id          | cause              | written | reflected | standing | why                                                                 | state | today |
+| ----------- | ------------------ | ------- | --------- | -------- | ------------------------------------------------------------------- | ----- | ----- |
+| combobox-40 | refresh \| reset   |         | label     | valid    | A requested reread writes the chosen label over typed text.         | holds |       |
+| combobox-41 | change \| pageshow | true    | label     | valid    | A value the page or the browser wrote replaces typed text.          | holds |       |
+| combobox-42 | change \| pageshow | false   | typed     | refused  | An unchanged value leaves typed text and its refusal as they stand. | holds |       |
 
 ## Reentrant calls
 
@@ -72,7 +125,10 @@ What a `VeneerCombobox` settles typed text into, what each door lists and makes 
 
 ## Key guards
 
-| id          | key                           | guard     | response | why                                                         | state | today |
-| ----------- | ----------------------------- | --------- | -------- | ----------------------------------------------------------- | ----- | ----- |
-| combobox-24 | Enter \| ArrowDown \| ArrowUp | nothing   | acts     | Enter settles typed text, and an arrow opens its matches.   | holds |       |
-| combobox-25 | Enter \| ArrowDown \| ArrowUp | prevented | nothing  | A key another listener prevented settles and opens nothing. | holds |       |
+| id          | key                                     | guard     | response | why                                                                                       | state | today |
+| ----------- | --------------------------------------- | --------- | -------- | ----------------------------------------------------------------------------------------- | ----- | ----- |
+| combobox-24 | Enter \| Escape \| ArrowDown \| ArrowUp | nothing   | acts     | Enter settles typed text, Escape undoes it, and an arrow opens its matches.               | holds |       |
+| combobox-25 | Enter \| Escape \| ArrowDown \| ArrowUp | prevented | nothing  | A key another listener prevented settles, undoes, and opens nothing.                      | holds |       |
+| combobox-45 | Enter \| Escape \| ArrowDown \| ArrowUp | composing | nothing  | Key code 229 belongs to a composition, even where the event reports none.                 | holds |       |
+| combobox-46 | Enter \| Escape                         | held      | nothing  | A repeat of the key that settled text or closed the list neither settles nor undoes text. | holds |       |
+| combobox-47 | ArrowDown \| ArrowUp                    | held      | acts     | A held arrow opens the matches and moves through them.                                    | holds |       |

@@ -104,7 +104,7 @@ import {
 	createBootstrapToast,
 	createBootstrapTooltip,
 } from '@src/browser'
-import { isVeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, isVeneerError } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import {
@@ -120,6 +120,7 @@ import {
 	dispatchIntakeSelection,
 	dragMouse,
 	pressMouse,
+	readListboxOptions,
 	readTouchListeners,
 	recordWindowErrors,
 	releaseMouse,
@@ -366,6 +367,17 @@ const COMBOBOX_SETTLERS: Readonly<
 	leave: (_field, next) => next.focus(),
 	enter: ({ input }) => {
 		input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter' }))
+	},
+}
+
+const COMBOBOX_CAUSES: Readonly<Record<string, (field: VeneerComboboxInterface) => void>> = {
+	refresh: (field) => field.refresh(),
+	reset: ({ control }) => control.form?.reset(),
+	change: ({ control }) => {
+		control.dispatchEvent(new Event('change', { bubbles: true }))
+	},
+	pageshow: () => {
+		window.dispatchEvent(new PageTransitionEvent('pageshow'))
 	},
 }
 
@@ -2315,10 +2327,17 @@ describe('decision matrix parity', () => {
 				}
 				for (const name of subject.vetoed === true ? [VENEER_COMBOBOX_EVENTS.select] : [])
 					fixture.host.addEventListener(name, (event) => event.preventDefault())
+				const refusals = createRecorder<readonly [Event]>()
+				fixture.host.addEventListener(VENEER_COMBOBOX_EVENTS.refuse, refusals.handler)
 				fixture.input.focus()
 				fixture.input.value = requireValue(COMBOBOX_TEXT[String(subject.text)])
 				settle(field, fixture.next)
-				expect(fixture.control.validity.customError).toBe(fixture.input.validity.customError)
+				const refused = fixture.input.validity.customError
+				expect([
+					fixture.control.validity.customError,
+					fixture.input.getAttribute('aria-invalid'),
+					fixture.input.classList.contains(CLASS_NAMES.bootstrap.components.is.invalid),
+				]).toEqual([refused, refused ? 'true' : null, refused])
 				return {
 					subject,
 					observed: {
@@ -2331,7 +2350,8 @@ describe('decision matrix parity', () => {
 								{ name: 'blank', text: '' },
 								{ name: 'label', text: field.control.selectedOptions[0]?.label },
 							].find(({ text }) => text === fixture.input.value)?.name ?? 'typed',
-						validity: fixture.input.validity.customError ? 'refused' : 'valid',
+						validity: refused ? 'refused' : 'valid',
+						event: requireValue(['nothing', 'refuse'][refusals.count]),
 					},
 				}
 			} finally {
@@ -2380,6 +2400,18 @@ describe('decision matrix parity', () => {
 									{ name: 'first', option: listed[0] },
 									{ name: 'last', option: listed.at(-1) },
 								].find(({ option }) => option === field.active)?.name ?? 'another',
+							mark:
+								[
+									{ name: 'nothing', marked: [] },
+									{ name: 'chosen', marked: ['Kiel'] },
+								].find(
+									({ marked }) =>
+										marked.join() ===
+										readListboxOptions(
+											fixture.listbox,
+											`[${ATTRIBUTE_NAMES.veneer.combobox.chosen}]`,
+										).join(),
+								)?.name ?? 'another',
 						},
 					}
 				} finally {
@@ -2387,6 +2419,174 @@ describe('decision matrix parity', () => {
 					fixture.root.remove()
 				}
 			})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers a press on the combobox as combobox.md rules for every popup state and text', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('combobox', comboboxMatrix),
+			(row) => row.section === 'Press',
+		)
+		const cases = buildMatrixSubjects({
+			popup: ['open', 'closed'],
+			text: ['kept', 'typed', 'blank'],
+		}).map((subject): MatrixCase => {
+			const fixture = renderComboboxFixture({ value: 'gdansk' })
+			const field = createVeneerCombobox(fixture.host)
+			const { input } = fixture
+			try {
+				input.focus()
+				input.value = requireValue(COMBOBOX_TEXT[String(subject.text)])
+				for (const opened of subject.popup === 'open' ? [field] : []) opened.show()
+				input.setSelectionRange(input.value.length, input.value.length)
+				input.click()
+				const span = [input.selectionStart, input.selectionEnd].join()
+				return {
+					subject,
+					observed: {
+						result: field.visible ? 'open' : 'closed',
+						selection:
+							[
+								{ name: 'nothing', span: [input.value.length, input.value.length].join() },
+								{ name: 'all', span: [0, input.value.length].join() },
+							].find((entry) => entry.span === span)?.name ?? 'another',
+					},
+				}
+			} finally {
+				field.destroy()
+				fixture.root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers Escape on the combobox as combobox.md rules for every popup state, text, and earlier refusal', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('combobox', comboboxMatrix),
+			(row) => row.section === 'Escape',
+		)
+		const cases = buildMatrixSubjects({
+			popup: ['open', 'closed'],
+			text: ['kept', 'typed'],
+			prior: [true, false],
+		})
+			.filter(({ text, prior }) => text === 'typed' || prior === false)
+			.map((subject): MatrixCase => {
+				const fixture = renderComboboxFixture({ value: 'gdansk' })
+				const field = createVeneerCombobox(fixture.host)
+				const passed = createRecorder<readonly [Event]>()
+				fixture.root.addEventListener('keydown', passed.handler)
+				const { input } = fixture
+				try {
+					input.focus()
+					input.value = requireValue(COMBOBOX_TEXT[String(subject.text)])
+					for (const settle of subject.prior === true
+						? [requireValue(COMBOBOX_SETTLERS.enter)]
+						: [])
+						settle(field, fixture.next)
+					expect(input.validity.customError).toBe(subject.prior)
+					for (const opened of subject.popup === 'open' ? [field] : []) opened.show()
+					const before = passed.count
+					const event = createKeyboardEvent('keydown', { key: 'Escape' })
+					input.dispatchEvent(event)
+					expect(field.visible).toBe(false)
+					expect(event.defaultPrevented).toBe(passed.count === before)
+					return {
+						subject,
+						observed: {
+							reply:
+								passed.count > before ? 'passes' : subject.popup === 'open' ? 'closes' : 'undoes',
+							after: input.value === COMBOBOX_TEXT.kept ? 'label' : 'typed',
+							refusal: input.validity.customError ? 'refused' : 'valid',
+						},
+					}
+				} finally {
+					field.destroy()
+					fixture.root.remove()
+				}
+			})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('lists the empty-value option of the combobox as combobox.md rules for every text and source', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('combobox', comboboxMatrix),
+			(row) => row.section === 'Empty-value option',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			text: ['kept', 'typed', 'blank'],
+			source: ['local', 'remote'],
+		})) {
+			const fixture = renderComboboxFixture({ value: 'gdansk' })
+			fixture.host.setAttribute(
+				ATTRIBUTE_NAMES.veneer.listbox.filter,
+				subject.source === 'remote' ? 'none' : 'contains',
+			)
+			const field = createVeneerCombobox(fixture.host, {
+				on: {
+					query: () => {
+						fixture.control.append(new Option('Port of Oslo', 'oslo'))
+						fixture.host.setAttribute('aria-busy', 'false')
+					},
+				},
+			})
+			try {
+				fixture.input.focus()
+				fixture.input.value =
+					subject.text === 'typed' ? 'port' : requireValue(COMBOBOX_TEXT[String(subject.text)])
+				fixture.input.click()
+				await waitForCondition(
+					'the list shows its rows or its empty row',
+					() => field.visible && fixture.host.getAttribute('aria-busy') !== 'true',
+				)
+				const option = requireValue(
+					fixture.listbox.querySelector<HTMLElement>(
+						`[${ATTRIBUTE_NAMES.veneer.listbox.value}=""]`,
+					),
+				)
+				cases.push({ subject, observed: { aside: option.hidden ? 'hidden' : 'listed' } })
+			} finally {
+				field.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('reflects the select into the combobox as combobox.md rules for every cause and written value', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('combobox', comboboxMatrix),
+			(row) => row.section === 'Reflection',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			cause: Object.keys(COMBOBOX_CAUSES),
+			written: [true, false],
+		})) {
+			const fixture = renderComboboxFixture({ form: true, value: 'gdansk' })
+			const field = createVeneerCombobox(fixture.host)
+			try {
+				for (const value of subject.written === true ? ['kiel'] : []) field.control.value = value
+				fixture.input.focus()
+				fixture.input.value = requireValue(COMBOBOX_TEXT.unmatched)
+				requireValue(COMBOBOX_SETTLERS.enter)(field, fixture.next)
+				expect(fixture.input.validity.customError).toBe(true)
+				requireValue(COMBOBOX_CAUSES[String(subject.cause)])(field)
+				await waitForDelay()
+				cases.push({
+					subject,
+					observed: {
+						reflected:
+							fixture.input.value === fixture.control.selectedOptions[0]?.label ? 'label' : 'typed',
+						standing: fixture.input.validity.customError ? 'refused' : 'valid',
+					},
+				})
+			} finally {
+				field.destroy()
+				fixture.root.remove()
+			}
+		}
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
@@ -2440,8 +2640,8 @@ describe('decision matrix parity', () => {
 			(row) => row.section === 'Key guards',
 		)
 		const cases = buildMatrixSubjects({
-			key: ['Enter', 'ArrowDown', 'ArrowUp'],
-			guard: ['nothing', 'prevented'],
+			key: ['Enter', 'Escape', 'ArrowDown', 'ArrowUp'],
+			guard: ['nothing', 'prevented', 'composing', 'held'],
 		}).map((subject): MatrixCase => {
 			const fixture = renderComboboxFixture({ value: 'gdansk' })
 			const field = createVeneerCombobox(fixture.host)
@@ -2454,7 +2654,13 @@ describe('decision matrix parity', () => {
 					})
 				fixture.input.focus()
 				fixture.input.value = requireValue(COMBOBOX_TEXT.label)
-				fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: String(subject.key) }))
+				fixture.input.dispatchEvent(
+					createKeyboardEvent('keydown', {
+						key: String(subject.key),
+						...(subject.guard === 'composing' ? { keyCode: 229 } : {}),
+						...(subject.guard === 'held' ? { repeat: true } : {}),
+					}),
+				)
 				return {
 					subject,
 					observed: {

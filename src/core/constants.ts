@@ -5086,6 +5086,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		combobox: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-combobox' as const,
+			chosen: 'data-vn-chosen' as const,
 		}),
 		palette: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-palette' as const,

@@ -579,6 +579,10 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.tree.reorder).toBe('data-vn-reorder')
 		expect(ATTRIBUTE_NAMES.veneer.tree.container).toBe('data-vn-container')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
+		expect(ATTRIBUTE_NAMES.veneer.combobox).toStrictEqual({
+			host: 'data-vn-combobox',
+			chosen: 'data-vn-chosen',
+		})
 		expect(ATTRIBUTE_NAMES.veneer.listbox.caret).toBe('data-vn-caret')
 		expect(ATTRIBUTE_NAMES.veneer.listbox.keywords).toBe('data-vn-keywords')
 		expect(ATTRIBUTE_NAMES.veneer.listbox.failed).toBe('data-vn-failed')
@@ -588,7 +592,7 @@ describe('src core entry', () => {
 			press: 'data-vn-press',
 			min: 'data-vn-min',
 		})
-		expect(leaves).toHaveLength(96)
+		expect(leaves).toHaveLength(97)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			copied: 'data-vn-copied',
 			failed: 'data-vn-failed',
