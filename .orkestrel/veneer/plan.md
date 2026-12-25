@@ -250,7 +250,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - The release falsify round ran on `dc19b9c`, its fix round is `bde3ac2`, the whole capture passes on `bde3ac2` in both variants, and the fresh-clone reading holds at `c262622`.
 - The gate chain of `orkestrel-publish` exits 0 on `caedb9d`.
 - The user refused the publish on 2026-12-25 and directed S27, the parts reconciliation: every part of the uiCookies catalog, of the `web-features` catalog at the Chromium floor, and of the three reference applications takes one ruling in a matrix under `tests/fixtures/matrices/`, the tree project proves that no part lacks one, and every owed part is built, each with its section, proof, and guide entry (H4, H5). The Orchestrator sends the user the rebuilt `showcase/browser.html` each time a part lands and pushes each accepted commit to `main`.
-- Next: accept the three inventory lanes (`parts-uicookies`, `parts-chromium`, `parts-applications`); rule on every owed unit and every refusal; then build the owed units three lanes at a time; then the gates, one falsify round, and S20.
+- Next: accept each build lane of S27 as it returns (scoped cases, a look at 390 px in both modes, the matrix rows of its units set to `holds` with their homes, the showcase rebuilt and sent to the user, both refs pushed), and dispatch the following batch of the 29 so that three lanes run; after the last batch, assert that no owed row remains, run the journeys and the capture, one falsify round, the gates, and S20.
 
 ## Open decisions
 
