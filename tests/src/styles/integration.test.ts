@@ -339,7 +339,7 @@ describe('design library integration', () => {
 		expect(readSortMark(button).content).toBe('none')
 	})
 
-	it('presents every listbox kind by its anatomy: a popup under its field at its width that takes the larger side below 36rem, and the palette list in flow', async () => {
+	it('presents every listbox kind by its anatomy: a popup under its field at its width that stays there below 36rem while three rows fit, and the palette list in flow', async () => {
 		// The presenting kinds are the engines whose code, outside comments, constructs the listbox.
 		const sources = import.meta.glob<string>('../../../src/browser/Veneer*.ts', {
 			query: '?raw',
@@ -360,9 +360,9 @@ describe('design library integration', () => {
 		teardown.add(() => page.viewport(width, height))
 		const readings: string[] = []
 		// At 844 the field sits 380 px down, with the list's room below it. At 580 and at 574 the
-		// field sits 2 px below the middle, so the room below holds every list at 390 px, whose touch
-		// rows are 44 px, and the room above is larger. Only the short-viewport rule, under 36rem
-		// (576 px), takes the larger side over a side that holds the list; 580 is its control.
+		// field leaves 150 px beneath it, which holds three touch rows and no whole list. Only the
+		// short-viewport rule, under 36rem (576 px), keeps the popup there and shrinks it; at 580, its
+		// control, a list taller than that room flips above its field, and the tagger's shorter list stays.
 		for (const room of [844, 580, 574]) {
 			await page.viewport(390, room)
 			// Control: a planted host the sheet does not name holds an anatomy the contract accepts.
@@ -388,7 +388,7 @@ describe('design library integration', () => {
 									: undefined
 				try {
 					const offset = fixture.host.getBoundingClientRect()
-					fixture.root.style.top = `${room === 844 ? 380 : Math.ceil((room - offset.height) / 2) + 2 - offset.top}px`
+					fixture.root.style.top = `${room === 844 ? 380 : room - 152 - Math.ceil(offset.bottom)}px`
 					const anatomy = readListboxAnatomy(fixture.host)
 					const unhosted = engine === undefined ? fixture.frame : undefined
 					unhosted?.showPopover()
@@ -422,15 +422,15 @@ describe('design library integration', () => {
 			'844 palette list true static closed',
 			'844 tagger popover true fixed below',
 			'844 planted popover true absolute detached',
-			'580 autocomplete popover true fixed below',
-			'580 combobox popover true fixed below',
+			'580 autocomplete popover true fixed above',
+			'580 combobox popover true fixed above',
 			'580 palette list true static closed',
 			'580 tagger popover true fixed below',
 			'580 planted popover true absolute detached',
-			'574 autocomplete popover true fixed above',
-			'574 combobox popover true fixed above',
+			'574 autocomplete popover true fixed below',
+			'574 combobox popover true fixed below',
 			'574 palette list true static closed',
-			'574 tagger popover true fixed above',
+			'574 tagger popover true fixed below',
 			'574 planted popover true absolute detached',
 		])
 	})

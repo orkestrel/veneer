@@ -37,6 +37,17 @@ $short: 36rem;
 		max-block-size: calc(100% - var(--bs-dropdown-spacer, 0.125rem));
 	}
 
+	// The last resorts on a short viewport: a frame of one row under the field, then one above it.
+	@position-try --vn-listbox-under {
+		min-block-size: calc-size(max-content, min(size, 3rem));
+	}
+
+	@position-try --vn-listbox-over {
+		position-area: block-start span-inline-end;
+		margin-block: 0 var(--bs-dropdown-spacer, 0.125rem);
+		min-block-size: calc-size(max-content, min(size, 3rem));
+	}
+
 	// Bootstrap's `.dropdown-menu` hides the frame and places it absolutely, so the open frame
 	// restates both. The frame keeps its natural side under the field while that side holds its
 	// height, flips above when only the room above does, and shrinks into the room above when neither
@@ -60,14 +71,19 @@ $short: 36rem;
 		overscroll-behavior: contain;
 	}
 
-	// On a short viewport the room decides: the frame takes the larger side and shrinks to it, so a
-	// popup lifted above a virtual keyboard keeps its height. The least size makes a side with less
-	// room than three rows overflow, which is the one condition under which the browser chooses a side
-	// again while the frame is open; a shorter list keeps its own height.
+	// On a short viewport, such as a phone with its keyboard open, the frame stays under its field
+	// and shrinks to the room there. The least size makes a side with less room than three rows
+	// overflow, so the frame goes above its field only when three rows fit there and not under it, and
+	// one row on either side is the last resort; a shorter list keeps its own height. The field's
+	// scroll margin is the room of those three rows and 1rem, which the engine scrolls into view
+	// before it shows the frame; the 1rem holds the fraction of a pixel a scroll position rounds by.
 	@media (height < #{$short}) {
+		:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-tagger]) input[autocomplete='off' i] {
+			scroll-margin-block-end: calc(10rem + var(--bs-dropdown-spacer, 0.125rem));
+		}
+
 		:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-tagger]) :popover-open {
-			position-try-fallbacks: flip-block;
-			position-try-order: most-block-size;
+			position-try-fallbacks: flip-block, --vn-listbox-under, --vn-listbox-over;
 			min-block-size: calc-size(max-content, min(size, 9rem));
 			max-block-size: min(
 				var(--vn-listbox-height, #{$height}),

@@ -167,7 +167,7 @@ describe('listbox surfaces', () => {
 		expect(readStyle(stock, 'background-clip')).toBe('padding-box')
 	})
 
-	it('bounds the popup above a 300 px keyboard inset at 390 by the resized layout viewport', async () => {
+	it('keeps the popup under its field over a 300 px keyboard inset at 390, shrunk to the room there, and moves it above a field with under three rows beneath it', async () => {
 		const width = innerWidth
 		const height = innerHeight
 		teardown.add(() => page.viewport(width, height))
@@ -187,23 +187,29 @@ describe('listbox surfaces', () => {
 		const tall = frame.getBoundingClientRect()
 		expect([tall.top, tall.height, tall.width]).toEqual([field.bottom + 2, 256, 358])
 		await page.viewport(390, 544)
-		await waitForCondition('the popup moves above the inset', () => {
-			const box = frame.getBoundingClientRect()
-			return box.bottom <= field.top
-		})
-		const above = frame.getBoundingClientRect()
-		expect([above.bottom, above.height]).toEqual([field.top - 2, 256])
+		await waitForCondition(
+			'the popup shrinks to the room over the inset',
+			() => frame.getBoundingClientRect().bottom <= 544,
+		)
+		const under = frame.getBoundingClientRect()
+		expect([under.top, under.bottom, under.height]).toEqual([
+			field.bottom + 2,
+			544,
+			544 - field.bottom - 2,
+		])
 		host.style.setProperty('--vn-listbox-height', '30rem')
 		await waitForFrame()
-		const clamped = frame.getBoundingClientRect()
-		expect([clamped.top, clamped.bottom, clamped.height]).toEqual([0, field.top - 2, field.top - 2])
+		expect(frame.getBoundingClientRect().height).toBe(under.height)
 		expect(frame.scrollHeight).toBeGreaterThan(frame.clientHeight)
-		// Let rendering record the clamped fallback before moving its anchor.
+		// Let rendering record the side before moving its anchor to where under three rows fit beneath it.
 		await waitForFrame()
-		host.style.top = '200px'
+		host.style.top = '440px'
 		await waitForFrame()
-		expect(frame.getBoundingClientRect().bottom).toBe(198)
+		await waitForFrame()
+		const over = frame.getBoundingClientRect()
+		expect([over.top, over.bottom]).toEqual([0, host.getBoundingClientRect().top - 2])
 		frame.hidePopover()
+		host.style.top = '200px'
 		await waitForFrame()
 		frame.showPopover()
 		await waitForFrame()
@@ -212,7 +218,7 @@ describe('listbox surfaces', () => {
 		expect([room.top, room.bottom]).toEqual([moved.bottom + 2, 544])
 	})
 
-	it('moves an open popup to the side with room when its field scrolls up on a short viewport, beside a list of one option that keeps its height', async () => {
+	it('keeps a popup above a field with under three rows of room beneath it on a short viewport and moves it under the field that scrolls up, beside a list of one option that opens under its field', async () => {
 		const width = innerWidth
 		const height = innerHeight
 		teardown.add(() => page.viewport(width, height))
@@ -251,7 +257,55 @@ describe('listbox surfaces', () => {
 		}
 		expect(readings).toEqual([
 			{ first: true, below: true, whole: 5, natural: false },
-			{ first: true, below: true, whole: 1, natural: true },
+			{ first: false, below: true, whole: 1, natural: true },
+		])
+	})
+
+	it('opens the popup under a field wherever three rows fit there on a short viewport, shrinks it to that room, and takes one row on either side as the last resort', async () => {
+		const width = innerWidth
+		const height = innerHeight
+		teardown.add(() => page.viewport(width, height))
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const readings: unknown[] = []
+		for (const [view, top] of [
+			[420, 200],
+			[420, 236],
+			[420, 382],
+			[300, 130],
+			[300, 20],
+		] as const) {
+			await page.viewport(390, view)
+			const fixture = render(
+				`<div data-vn-autocomplete style="position:absolute;top:${top}px;left:16px;right:16px"><input class="form-control" autocomplete="off" aria-label="To"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Contacts">${renderListboxOptions(LISTBOX_PORTS.concat(LISTBOX_PORTS))}</div></div></div>`,
+			)
+			try {
+				const host = requireValue(fixture.querySelector<HTMLElement>('[data-vn-autocomplete]'))
+				const frame = requireValue(fixture.querySelector<HTMLElement>('[popover]'))
+				frame.showPopover()
+				await waitForFrame()
+				await waitForFrame()
+				const field = host.getBoundingClientRect()
+				const box = frame.getBoundingClientRect()
+				readings.push([
+					view,
+					top,
+					box.top >= field.bottom ? 'under' : 'over',
+					box.top >= 0 && box.bottom <= view,
+					Math.round(box.height),
+				])
+			} finally {
+				fixture.remove()
+			}
+		}
+		expect(readings).toEqual([
+			[420, 200, 'under', true, 180],
+			[420, 236, 'under', true, 144],
+			[420, 382, 'over', true, 256],
+			[300, 130, 'under', true, 130],
+			[300, 20, 'under', true, 240],
 		])
 	})
 

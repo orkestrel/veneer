@@ -162,6 +162,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 			frame.addEventListener('click', (event) => this.#click(event), settings)
 			input.form?.addEventListener('reset', () => this.#dismiss(), settings)
 			realm.addEventListener('blur', () => this.#dismiss(), settings)
+			// A virtual keyboard resizes the view after the press that opened the list.
+			realm.addEventListener(
+				'resize',
+				() => {
+					if (this.#expanded && this.#popup() && input.matches(':focus')) this.#reveal()
+				},
+				settings,
+			)
 			this.#mutations = new realm.MutationObserver(() => this.#refresh())
 			this.#mutations.observe(listbox, {
 				childList: true,
@@ -448,6 +456,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 		if (!isBrowserTextArea(input)) return input.value
 		const word = this.#word()
 		return word && input.value.slice(word.start + this.#mark().length, word.end)
+	}
+
+	// Scrolls the field's scroll margin into view. The sheet makes it the room of three rows on a short
+	// viewport, so the frame opens under a field that stood at the foot of the view.
+	#reveal(): void {
+		const { input } = this.#anatomy
+		if (input.localName === 'input')
+			input.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
 	}
 
 	// Stands the anchor over the word's first character, no further right than the list's width allows
@@ -779,6 +795,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#locate()
 		if (this.#expanded) return true
 		if (this.#popup() && !frame.matches(':popover-open')) {
+			this.#reveal()
 			if (!attempt(() => frame.showPopover()).success) return false
 			// A `beforetoggle` listener can destroy the engine before the browser shows the frame.
 			if (this.destroyed) {

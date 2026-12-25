@@ -1983,4 +1983,69 @@ describe('Listbox', () => {
 			fixture.root.remove()
 		}
 	})
+
+	it('scrolls the room of three rows under a field at the foot of a short viewport into view and opens the frame there, again when the view shrinks under an open list, and leaves a field that has the room where it stands', async () => {
+		const viewport = { width: innerWidth, height: innerHeight }
+		await page.viewport(390, 420)
+		const fixture = renderListboxFixture()
+		fixture.root.style.paddingBlock = '600px 900px'
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			// Bootstrap's reboot scrolls the root smoothly, so each scroll of this case names its behavior.
+			scrollTo({
+				top: scrollY + fixture.input.getBoundingClientRect().bottom - innerHeight,
+				behavior: 'instant',
+			})
+			expect(Math.round(fixture.input.getBoundingClientRect().bottom)).toBe(innerHeight)
+			const foot = scrollY
+			expect(listbox.expand()).toBe(true)
+			const field = fixture.input.getBoundingClientRect()
+			const frame = fixture.frame.getBoundingClientRect()
+			// Ten rem and the spacer of 2 px stand under the field after the scroll.
+			expect(Math.round(scrollY - foot)).toBe(162)
+			expect([Math.round(frame.top - field.bottom), Math.round(frame.bottom)]).toEqual([
+				2,
+				innerHeight,
+			])
+			listbox.collapse()
+			scrollTo({
+				top: scrollY + fixture.input.getBoundingClientRect().top - 100,
+				behavior: 'instant',
+			})
+			const held = scrollY
+			expect(listbox.expand()).toBe(true)
+			expect(scrollY).toBe(held)
+			expect(fixture.frame.getBoundingClientRect().top).toBeGreaterThan(
+				fixture.input.getBoundingClientRect().bottom,
+			)
+			// A virtual keyboard shrinks the view after the press that opened the list.
+			listbox.collapse()
+			await page.viewport(390, 844)
+			scrollTo({
+				top: scrollY + fixture.input.getBoundingClientRect().bottom - 420,
+				behavior: 'instant',
+			})
+			fixture.input.focus()
+			expect(listbox.expand()).toBe(true)
+			const tall = scrollY
+			await page.viewport(390, 420)
+			await waitForCondition(
+				'the resize scrolls the room into view',
+				() => Math.round(scrollY - tall) === 162,
+			)
+			await waitForCondition(
+				'the frame stands under its field',
+				() =>
+					Math.round(
+						fixture.frame.getBoundingClientRect().top -
+							fixture.input.getBoundingClientRect().bottom,
+					) === 2,
+			)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+			scrollTo({ top: 0, behavior: 'instant' })
+			await page.viewport(viewport.width, viewport.height)
+		}
+	})
 })

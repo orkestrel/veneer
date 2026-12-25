@@ -4465,11 +4465,18 @@ host set it to 10rem and 24rem, as the
 `sets the open popup to 10rem with listbox-sm and 24rem with listbox-lg on each suggestion host, over the 16rem default`
 case reads. It flips above the field when only the room above
 holds that height, and it shrinks into the room above when neither does. On a viewport shorter than
-36rem the frame takes the side with more room and shrinks to it, so a popup lifted above a virtual
-keyboard keeps its height. There it stays at least 9rem tall, or as tall as a list shorter than that,
-and changes its side when the field scrolls and the room on that side falls short, as the
-`moves an open popup to the side with room when its field scrolls up on a short viewport, beside a list of one option that keeps its height`
-case reads. The frame hides while the field is scrolled out of its scroller, keeps
+36rem, such as a phone with its keyboard open, the frame stays under its field and shrinks to the
+room there while three rows (9rem) fit under the field. It opens above only when three rows fit
+above and not under, and one row on either side is the last resort; a list shorter than three rows
+keeps its own height. Before the engine shows the list of an `input`, and when the view resizes under
+an open list of a focused field, it scrolls the room of those three rows into view, so a field at the
+foot of the view moves up and its list opens under it. The
+`opens the popup under a field wherever three rows fit there on a short viewport, shrinks it to that room, and takes one row on either side as the last resort`
+and
+`keeps a popup above a field with under three rows of room beneath it on a short viewport and moves it under the field that scrolls up, beside a list of one option that opens under its field`
+cases read the side, and the
+`scrolls the room of three rows under a field at the foot of a short viewport into view and opens the frame there, again when the view shrinks under an open list, and leaves a field that has the room where it stands`
+case reads the scroll. The frame hides while the field is scrolled out of its scroller, keeps
 the side it chose while it stays open, and paints its translucent border over its own surface, so a
 control under its edge shows through no part of it. Declare `interactive-widget=resizes-content` in
 your page's viewport meta: Android Chrome then shrinks the layout viewport to the area above the
@@ -4478,19 +4485,19 @@ virtual keyboard, and the popup stays above the keyboard. The
 case reads the side at 1280 × 800, the
 `paints the open popup border over its own surface, so a control under its edge shows through no part of it, beside a stock dropdown menu`
 case reads the border, and the
-`bounds the popup above a 300 px keyboard inset at 390 by the resized layout viewport` case reads
-the short viewport. See the [listbox proofs](../tests/src/browser/VeneerListbox.test.ts), the
+`keeps the popup under its field over a 300 px keyboard inset at 390, shrunk to the room there, and moves it above a field with under three rows beneath it`
+case reads the short viewport. See the [listbox proofs](../tests/src/browser/VeneerListbox.test.ts), the
 [engine leaf proofs](../tests/src/browser/helpers.test.ts), and the
 [listbox sheet proofs](../tests/src/styles/surfaces/listbox.test.ts).
 
 Every kind that constructs `VeneerListbox` presents by this anatomy: the Autocomplete field, the
 Combobox field, and the Tags input open a popup, and the command palette keeps its list in flow.
 The
-`presents every listbox kind by its anatomy: a popup under its field at its width that takes the larger side below 36rem, and the palette list in flow`
+`presents every listbox kind by its anatomy: a popup under its field at its width that stays there below 36rem while three rows fit, and the palette list in flow`
 case reads each kind at 390 px wide. At 844 px tall, each popup opens under its field at the
-field's width. With the field 2 px below the middle of a 574 px viewport, shorter than 36rem, each
-popup takes the larger room above although the room below holds its list, and at 580 px the same
-field opens its popup below. See the
+field's width. With 150 px of room under the field of a 574 px viewport, shorter than 36rem, each
+popup stays under its field and shrinks to that room, and at 580 px a list taller than that room
+flips above the same field. See the
 [style integration proofs](../tests/src/styles/integration.test.ts).
 
 The Suggestion lists reference shows the shared list from markup attributes alone. Its
