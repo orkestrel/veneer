@@ -3838,6 +3838,10 @@ position the list no longer holds; a re-append of the same nodes in the same ord
 case reads the append, the reorder, and the control.
 Use a `ul` or `ol` host with `li` items, or a `div` host with `role="list"` and children with
 `role="listitem"`. The owned output stays outside the item indexes and list ownership.
+A `thead`, `tbody`, or `tfoot` host makes the rows of a table its items. A table admits no output
+between its sections, so the controller places the output immediately after the `table` instead. The
+`moves a table row by a %s drag and by Alt+ArrowUp, and keeps its output after the table` case reads
+the rows and the output by mouse, touch, and pen.
 Hosts whose `data-vn-drag` values are equal and non-empty form a group, and an item can move
 between the hosts of its group. An empty value forms no group, so that host accepts only its own
 items. The group order is the hosts' document order. No payload and no shared record carry
@@ -4914,14 +4918,16 @@ detail containing the unmodified `query` and an abort `signal`. The events bubbl
 Another edit, composition start, dismissal, reset, or destruction aborts the preceding request.
 Composition text emits no query until committed, and picking a suggestion emits no query.
 
-Rows that answer another text never show over an empty field. An arrow key and `show()` on the closed
-field of an Autocomplete or a Combobox, and a press that opens the list, ask the source for the empty
-text. They ask nothing where the rows answer it already, as the rows that stand before the first query
-do. The answer over an empty Combobox field makes no option active. The
-`asks a source on an opening over the blank autocomplete field as autocomplete.md rules`,
-`asks a source on an opening over the blank combobox field as combobox.md rules`, and
-`leaves the active option of an answer to a blank combobox field as combobox.md rules` cases pin the
-openings.
+Rows that answer another text never show. An arrow key and `show()` on the closed field of an
+Autocomplete or a Combobox, and a press that opens the list, ask the source for the text of the field,
+an empty one included, and the list holds no row until the answer arrives. They ask nothing where the
+rows answer that text already. The rows that stand before the first query answer an empty field, and on
+a Combobox the chosen label too. After a query, an opening over the chosen label asks for the label. Its
+answer makes the chosen option active, and the answer over an empty Combobox field makes none active. The
+`asks a source on an opening of the autocomplete field as autocomplete.md rules`,
+`asks a source on an opening of the combobox field as combobox.md rules`, and
+`leaves the active option of an answer to a blank combobox field or a chosen label as combobox.md rules`
+cases pin the openings.
 
 Pass the signal to the source and check `signal.aborted` before changing the DOM. Replace the
 Autocomplete listbox's option nodes, or write Combobox results into its borrowed native select
@@ -6437,8 +6443,7 @@ The sheet holds the following partials:
 | `components/_breadcrumb.scss`  | `components`  | The unspoken breadcrumb divider and the `breadcrumb-chevron` mark                                                                                                                                                                                                           |
 | `components/_steps.scss`       | `components`  | The `steps` horizontal numbered sequence and its completed, later, and invalid steps                                                                                                                                                                                        |
 | `components/_status.scss`      | `components`  | The `status-dot` glyph mask and its forced-colors paint                                                                                                                                                                                                                     |
-| `components/_timeline.scss`    | `components`  | The `timeline` list group's connecting line and markers                                                                                                                                                                                                                     |
-| `components/_axis.scss`        | `components`  | The `timeline-alternate` entries on both sides of the axis from `md`, and the `timeline-horizontal` entries in one row under it                                                                                                                                             |
+| `components/_timeline.scss`    | `components`  | The `timeline` list group's connecting line and markers, the `timeline-alternate` entries on both sides of the axis from `md`, and the `timeline-horizontal` entries in one row under it                                                                                    |
 | `components/_accordion.scss`   | `components`  | The `accordion-plus` plus and minus in place of the header chevron                                                                                                                                                                                                          |
 | `components/_keycap.scss`      | `components`  | The `kbd.keycap` key surface and its nested key combinations                                                                                                                                                                                                                |
 | `components/_placeholder.scss` | `components`  | Placeholder glow and wave stopped under reduced motion                                                                                                                                                                                                                      |
@@ -6594,7 +6599,7 @@ for their responsive classes, the `modifiers/_status.scss` partial reads its `$t
 keys for the status classes, and the `modifiers/_sticky.scss` partial reads its `$grid-breakpoints`
 for the responsive below classes and its `$spacers` for the target margin. The
 `components/_titled.scss` partial reads its `$grid-breakpoints` for the titled header at each
-responsive breakpoint, the `components/_axis.scss` partial reads its `md` breakpoint for the entries on
+responsive breakpoint, the `components/_timeline.scss` partial reads its `md` breakpoint for the entries on
 both sides, and the `components/_current.scss` partial reads them for the current item's
 sibling seam in each horizontal list group. Every other partial loads
 nothing from `src/bootstrap`. A partial reads the
@@ -8135,16 +8140,16 @@ From `md` the axis of `timeline-alternate` runs down the middle, and the odd ent
 Below `md` the class changes nothing, so every entry stands on one side. The entries of
 `timeline-horizontal` share one row, each at least 12rem wide, and the line runs through their markers
 from the first to the last. Give that list a region that scrolls, as the markup does. The
-`components/_axis.scss` partial moves the marker and the line that `timeline` draws and keeps their
-paint. The `CLASS_NAMES.veneer.components.timeline.alternate` and
+`components/_timeline.scss` partial moves the marker and the line that `timeline` draws and keeps
+their paint. The `CLASS_NAMES.veneer.components.timeline.alternate` and
 `CLASS_NAMES.veneer.components.timeline.horizontal` leaves name the classes. The
-`names the two axes and writes the axis component partial in one components block, beside a planted bootstrap control`
+`names the timeline and its two axes and writes the timeline component partial in one components block, beside a planted bootstrap control`
 case reads the sheet, and the
 `stands the entries of timeline-alternate on both sides of one axis at 1280 px and in the boxes of a plain timeline at 390 px, in $name`
 and
 `lays the entries of timeline-horizontal in one row on one unbroken axis that a narrow region scrolls and a wide region fills, in $name`
 cases read the default pack and One Half, light and dark; see the
-[axis proofs](../tests/src/styles/components/axis.test.ts).
+[timeline proofs](../tests/src/styles/components/timeline.test.ts).
 
 ### Plus markers
 

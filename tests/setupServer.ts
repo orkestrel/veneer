@@ -575,7 +575,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'rereadsEveryReset',
 			'releasesOnDestroy',
 		]),
-		states: 824,
+		states: 996,
 		controls: Object.freeze([
 			Object.freeze({
 				target: 'asksForFieldText',

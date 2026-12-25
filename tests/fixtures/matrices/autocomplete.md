@@ -11,29 +11,29 @@ Which door opens a `VeneerAutocomplete` popup over which text, what a remote res
 
 ## Axes
 
-| column   | part      | from                                                                                                                    |
-| -------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
-| door     | condition | typing, `show`, ArrowDown, ArrowUp, Alt and ArrowDown, a press under `data-vn-press`, or a plain press without it       |
-| text     | condition | blank, match, or miss, against the listed options, or short for a text under `data-vn-min`                              |
-| interim  | condition | what happens between the query and its response: nothing, `hide`, a focus move, Escape, `fail`, or `retry`              |
-| source   | condition | whether the input names a `datalist`                                                                                    |
-| authored | condition | whether the listbox holds authored options                                                                              |
-| after    | condition | what follows the completed word of a text area: space, newline, or end                                                  |
-| options  | outcome   | the options the listbox offers: rendered, authored, or refused                                                          |
-| list     | outcome   | the input's `list` attribute while the engine lives: taken or kept                                                      |
-| gap      | outcome   | whether the commit writes a space after the word: written or kept                                                       |
-| loading  | condition | whether the frame holds a `data-vn-loading` row                                                                         |
-| results  | condition | whether the response lists an option                                                                                    |
-| during   | condition | idle, or the event a listener calls from: select, input, change, or settled                                             |
-| call     | condition | `select`, `show`, or `hide`                                                                                             |
-| past     | condition | what the last query of a remote host asked: nothing, the same blank, or dismissed where the blank waited and never left |
-| popup    | outcome   | open or closed                                                                                                          |
-| active   | outcome   | first, last, or nothing                                                                                                 |
-| late     | outcome   | the popup after the response: open or closed                                                                            |
-| request  | outcome   | live or aborted                                                                                                         |
-| answer   | outcome   | accepted or refused                                                                                                     |
-| asked    | outcome   | what the opening of a blank field asks a remote source for: the field's text or nothing                                 |
-| opens    | outcome   | what that opening shows at once: the options, or the loading row alone                                                  |
+| column   | part      | from                                                                                                                                              |
+| -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| door     | condition | typing, `show`, ArrowDown, ArrowUp, Alt and ArrowDown, a press under `data-vn-press`, or a plain press without it                                 |
+| text     | condition | blank, match, or miss, against the listed options, or short for a text under `data-vn-min`                                                        |
+| interim  | condition | what happens between the query and its response: nothing, `hide`, a focus move, Escape, `fail`, or `retry`                                        |
+| source   | condition | whether the input names a `datalist`                                                                                                              |
+| authored | condition | whether the listbox holds authored options                                                                                                        |
+| after    | condition | what follows the completed word of a text area: space, newline, or end                                                                            |
+| options  | outcome   | the options the listbox offers: rendered, authored, or refused                                                                                    |
+| list     | outcome   | the input's `list` attribute while the engine lives: taken or kept                                                                                |
+| gap      | outcome   | whether the commit writes a space after the word: written or kept                                                                                 |
+| loading  | condition | whether the frame holds a `data-vn-loading` row                                                                                                   |
+| results  | condition | whether the response lists an option                                                                                                              |
+| during   | condition | idle, or the event a listener calls from: select, input, change, or settled                                                                       |
+| call     | condition | `select`, `show`, or `hide`                                                                                                                       |
+| past     | condition | what the last query of a remote host asked: nothing, the same text, or other text, or dismissed where the field's own query waited and never left |
+| popup    | outcome   | open or closed                                                                                                                                    |
+| active   | outcome   | first, last, or nothing                                                                                                                           |
+| late     | outcome   | the popup after the response: open or closed                                                                                                      |
+| request  | outcome   | live or aborted                                                                                                                                   |
+| answer   | outcome   | accepted or refused                                                                                                                               |
+| asked    | outcome   | what the opening of a closed field asks a remote source for: the field's text or nothing                                                          |
+| opens    | outcome   | what that opening shows at once: the options, or the loading row alone                                                                            |
 
 ## Opening
 
@@ -49,12 +49,14 @@ Which door opens a `VeneerAutocomplete` popup over which text, what a remote res
 | autocomplete-18 | press               | blank \| match \| short | open   | nothing | A press opens the matches, or every option over blank text, under `data-vn-press`. | holds |       |
 | autocomplete-19 | none plain \| press | short                   | open   | nothing | A text under the least shows the short row alone.                                  | holds |       |
 
-## Blank openings
+## Remote openings
 
-| id              | door                                 | past            | asked   | opens   | why                                                                                         | state | today |
-| --------------- | ------------------------------------ | --------------- | ------- | ------- | ------------------------------------------------------------------------------------------- | ----- | ----- |
-| autocomplete-28 |                                      | nothing \| same | nothing | options | Options that answer a blank field show at once.                                             | holds |       |
-| autocomplete-29 | show \| down \| up \| lower \| press | dismissed       | text    | loading | Options that answer the text before a blank field never show, and the opening asks instead. | holds |       |
+| id              | door                                 | text  | past               | asked   | opens   | why                                                                        | state | today |
+| --------------- | ------------------------------------ | ----- | ------------------ | ------- | ------- | -------------------------------------------------------------------------- | ----- | ----- |
+| autocomplete-28 |                                      | blank | nothing            | nothing | options | Options that no source wrote answer a blank field.                         | holds |       |
+| autocomplete-29 | show \| down \| up \| lower \| press |       | other \| dismissed | text    | loading | Options that answer another text never show, and the opening asks instead. | holds |       |
+| autocomplete-30 |                                      |       | same               | nothing | options | Options that answer the text in the field show at once.                    | holds |       |
+| autocomplete-31 |                                      | match | nothing            | text    | loading | Options that no source wrote answer no typed text, so the opening asks.    | holds |       |
 
 ## Remote responses
 

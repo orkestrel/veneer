@@ -2236,13 +2236,19 @@ describe('decision matrix parity', () => {
 						select: presses.handler,
 					})
 					try {
-						fixture.input.value = 'gd'
-						for (const shown of subject.listed === true ? [listbox] : []) shown.expand()
+						for (const text of subject.listed === true ? ['gd'] : []) {
+							fixture.input.value = text
+							fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+							await waitForDelay(10)
+							fixture.host.setAttribute('aria-busy', 'false')
+							await Promise.resolve()
+						}
+						const count = queries.count
 						fixture.input.value = subject.answer === 'short' ? 'g' : 'gda'
 						fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
 						// Absence window: a query with no delay leaves in the task after its text.
 						await waitForDelay(10)
-						expect(queries.count).toBe(subject.answer === 'short' ? 0 : 1)
+						expect(queries.count - count).toBe(subject.answer === 'short' ? 0 : 1)
 						requireValue(LISTBOX_ANSWERS[String(subject.answer)])(listbox)
 						await Promise.resolve()
 						const rows = option.hidden ? 'hidden' : 'shown'
@@ -2335,24 +2341,26 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
-	it('asks a source on an opening over the blank listbox field as listbox.md rules', async () => {
+	it('asks a source on an opening of the listbox field as listbox.md rules', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('listbox', listboxMatrix),
-			(row) => row.section === 'Blank openings',
+			(row) => row.section === 'Remote openings',
 		)
-		const typed: Readonly<Record<string, readonly string[]>> = {
-			nothing: [],
-			same: [''],
-			other: ['gdy'],
-			dismissed: ['gdy', ''],
-		}
 		const cases: MatrixCase[] = []
 		// One field at a time stands in view, because a field out of view closes its list.
 		for (const subject of buildMatrixSubjects({
 			event: ['expand', 'down', 'up', 'lower'],
+			field: ['blank', 'typed'],
 			popup: [true, false],
-			past: Object.keys(typed),
+			past: ['nothing', 'same', 'other', 'dismissed'],
 		})) {
+			const text = subject.field === 'blank' ? '' : 'gd'
+			const typed: Readonly<Record<string, readonly string[]>> = {
+				nothing: [],
+				same: [text],
+				other: ['gdy'],
+				dismissed: ['gdy', text],
+			}
 			const fixture = renderListboxFixture({ rows: ['loading'], popup: subject.popup === true })
 			const queries = createRecorder<readonly [string]>()
 			const option = requireValue(fixture.options[0])
@@ -2375,7 +2383,7 @@ describe('decision matrix parity', () => {
 				}
 				listbox.collapse()
 				fixture.host.setAttribute('data-vn-debounce', '0')
-				fixture.input.value = ''
+				fixture.input.value = text
 				const count = queries.count
 				await requireValue(LISTBOX_EVENTS[String(subject.event)])(listbox, option, fixture.root)
 				const opens = option.hidden ? 'loading' : 'rows'
@@ -2388,7 +2396,7 @@ describe('decision matrix parity', () => {
 				cases.push({
 					subject,
 					observed: {
-						asked: asked.length === 0 ? 'nothing' : asked.join('|') === '' ? 'text' : 'another',
+						asked: asked.length === 0 ? 'nothing' : asked.join('|') === text ? 'text' : 'another',
 						opens,
 					},
 				})
@@ -2671,22 +2679,25 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
-	it('asks a source on an opening over the blank autocomplete field as autocomplete.md rules', async () => {
+	it('asks a source on an opening of the autocomplete field as autocomplete.md rules', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('autocomplete', autocompleteMatrix),
-			(row) => row.section === 'Blank openings',
+			(row) => row.section === 'Remote openings',
 		)
-		const typed: Readonly<Record<string, readonly string[]>> = {
-			nothing: [],
-			same: [''],
-			dismissed: ['gdy', ''],
-		}
 		const cases: MatrixCase[] = []
 		// One field at a time stands in view, because a field out of view closes its list.
 		for (const subject of buildMatrixSubjects({
 			door: ['show', 'down', 'up', 'lower', 'press'],
-			past: Object.keys(typed),
+			text: ['blank', 'match'],
+			past: ['nothing', 'same', 'other', 'dismissed'],
 		})) {
+			const text = subject.text === 'blank' ? '' : 'g'
+			const typed: Readonly<Record<string, readonly string[]>> = {
+				nothing: [],
+				same: [text],
+				other: ['gdy'],
+				dismissed: ['gdy', text],
+			}
 			const fixture = renderListboxFixture({ rows: ['loading'] })
 			const queries = createRecorder<readonly [string]>()
 			const option = requireValue(fixture.options[0])
@@ -2709,6 +2720,7 @@ describe('decision matrix parity', () => {
 				}
 				field.hide()
 				fixture.host.setAttribute('data-vn-debounce', '0')
+				fixture.input.value = text
 				const count = queries.count
 				requireValue(FIELD_DOORS[String(subject.door)])(field)
 				const opens = option.hidden ? 'loading' : 'options'
@@ -2721,7 +2733,7 @@ describe('decision matrix parity', () => {
 				cases.push({
 					subject,
 					observed: {
-						asked: asked.length === 0 ? 'nothing' : asked.join('|') === '' ? 'text' : 'another',
+						asked: asked.length === 0 ? 'nothing' : asked.join('|') === text ? 'text' : 'another',
 						opens,
 					},
 				})
@@ -3028,23 +3040,27 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
-	it('asks a source on an opening over the blank combobox field as combobox.md rules', async () => {
+	it('asks a source on an opening of the combobox field as combobox.md rules', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('combobox', comboboxMatrix),
-			(row) => row.section === 'Blank openings',
+			(row) => row.section === 'Remote openings',
 		)
-		const typed: Readonly<Record<string, readonly string[]>> = {
-			nothing: [],
-			same: [''],
-			dismissed: ['gdy', ''],
-		}
+		const texts: Readonly<Record<string, string>> = { kept: 'Kiel', typed: 'g', blank: '' }
 		const cases: MatrixCase[] = []
 		// One field at a time stands in view, because a field out of view closes its list.
 		for (const subject of buildMatrixSubjects({
 			door: ['press', 'show', 'down', 'up', 'lower'],
+			text: Object.keys(texts),
 			chosen: [true, false],
-			past: Object.keys(typed),
-		})) {
+			past: ['nothing', 'same', 'other', 'dismissed'],
+		}).filter(({ text, chosen }) => text !== 'kept' || chosen === true)) {
+			const text = requireValue(texts[String(subject.text)])
+			const typed: Readonly<Record<string, readonly string[]>> = {
+				nothing: [],
+				same: [text],
+				other: ['gdy'],
+				dismissed: ['gdy', text],
+			}
 			const fixture = renderComboboxFixture({ value: subject.chosen === true ? 'kiel' : '' })
 			const loading = build('p', {
 				text: 'Searching',
@@ -3070,7 +3086,7 @@ describe('decision matrix parity', () => {
 				}
 				field.hide()
 				fixture.host.setAttribute('data-vn-debounce', '0')
-				fixture.input.value = ''
+				fixture.input.value = text
 				const count = queries.count
 				requireValue(FIELD_DOORS[String(subject.door)])(field)
 				const rows = readListboxOptions(fixture.listbox).length
@@ -3080,7 +3096,7 @@ describe('decision matrix parity', () => {
 				cases.push({
 					subject,
 					observed: {
-						asked: asked.length === 0 ? 'nothing' : asked.join('|') === '' ? 'text' : 'another',
+						asked: asked.length === 0 ? 'nothing' : asked.join('|') === text ? 'text' : 'another',
 						opens: rows > 0 ? 'rows' : 'loading',
 					},
 				})
@@ -3092,14 +3108,19 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
-	it('leaves the active option of an answer to a blank combobox field as combobox.md rules', async () => {
+	it('leaves the active option of an answer to a blank combobox field or a chosen label as combobox.md rules', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('combobox', comboboxMatrix),
-			(row) => row.section === 'Blank answers',
+			(row) => row.section === 'Remote answers',
 		)
 		const cases: MatrixCase[] = []
-		for (const subject of buildMatrixSubjects({ moved: [true, false] })) {
+		for (const subject of buildMatrixSubjects({
+			text: ['kept', 'blank'],
+			moved: [true, false],
+			offered: [true, false],
+		})) {
 			const fixture = renderComboboxFixture({ value: 'kiel' })
+			const chosen = requireValue(fixture.control.selectedOptions[0])
 			const pinned = new Option('Add a port', 'create')
 			pinned.setAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned, '')
 			fixture.control.append(pinned)
@@ -3109,14 +3130,16 @@ describe('decision matrix parity', () => {
 				on: { query: ({ detail }) => queries.handler(detail.query) },
 			})
 			try {
-				fixture.input.value = ''
+				fixture.input.value = subject.text === 'kept' ? 'Kiel' : ''
 				requireValue(FIELD_DOORS.type)(field)
-				await waitForCondition('the blank is asked', () => queries.count === 1)
+				await waitForCondition('the text is asked', () => queries.count === 1)
 				for (const door of subject.moved === true ? [FIELD_DOORS.down] : [])
 					requireValue(door)(field)
 				expect(field.active?.textContent).toBe(subject.moved === true ? 'Add a port' : undefined)
+				chosen.hidden = subject.offered === false
 				fixture.host.setAttribute('aria-busy', 'false')
-				await Promise.resolve()
+				// The select's own rows render in a later microtask than the answer.
+				await waitForDelay()
 				expect(readListboxOptions(fixture.listbox).length).toBeGreaterThan(1)
 				cases.push({
 					subject,
@@ -3125,6 +3148,7 @@ describe('decision matrix parity', () => {
 							[
 								{ name: 'nothing', text: undefined },
 								{ name: 'pinned', text: 'Add a port' },
+								{ name: 'chosen', text: 'Kiel' },
 							].find(({ text }) => text === field.active?.textContent)?.name ?? 'another',
 					},
 				})

@@ -2,7 +2,7 @@ import type { WakeReading } from '../../../app/browser/types.js'
 import { auditSchema, evaluateField, Form } from '@orkestrel/form'
 import { createGrid } from '@orkestrel/table'
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { render } from '@orkestrel/test/browser'
+import { render, waitForFrame } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import {
@@ -592,8 +592,6 @@ describe('writeTreeStatus', () => {
 		const dot = requireValue(line.querySelector('.status-dot'))
 		for (const [text, tone, classes] of [
 			['The archive is offline', 'danger', ['bg-danger-subtle', 'text-danger-emphasis']],
-			// The same failure two times keeps its words and its tint.
-			['The archive is offline', 'danger', ['bg-danger-subtle', 'text-danger-emphasis']],
 			['2 folders opened', 'secondary', ['text-secondary-emphasis']],
 		] as const) {
 			writeTreeStatus(held, text, tone)
@@ -602,6 +600,34 @@ describe('writeTreeStatus', () => {
 			expect([...dot.classList]).toStrictEqual(['status-dot', `status-dot-${tone}`])
 			expect([...line.children]).toStrictEqual([dot, output])
 		}
+	})
+
+	it('empties the output and writes equal words again in the next frame, keeps the tint, and leaves a sentence that arrives before that frame', async () => {
+		const figure = render(
+			'<figure><div id="held" role="treeitem">Archive</div><div class="text-secondary-emphasis" data-tone="secondary"><span class="status-dot status-dot-secondary"></span><output>No folder opened</output></div></figure>',
+		)
+		const held = requireValue(figure.querySelector<HTMLElement>('#held'))
+		const line = requireValue(figure.querySelector('[data-tone]'))
+		const output = requireValue(line.querySelector('output'))
+		writeTreeStatus(held, 'The archive is offline', 'danger')
+		writeTreeStatus(held, 'The archive is offline', 'danger')
+		expect([output.value, line.className]).toStrictEqual([
+			'',
+			'bg-danger-subtle text-danger-emphasis',
+		])
+		await waitForFrame()
+		expect([output.value, line.className]).toStrictEqual([
+			'The archive is offline',
+			'bg-danger-subtle text-danger-emphasis',
+		])
+		writeTreeStatus(held, 'The archive is offline', 'danger')
+		writeTreeStatus(held, '2 folders opened', 'secondary')
+		await waitForFrame()
+		expect([output.value, line.className]).toStrictEqual([
+			'2 folders opened',
+			'text-secondary-emphasis',
+		])
+		figure.remove()
 	})
 })
 

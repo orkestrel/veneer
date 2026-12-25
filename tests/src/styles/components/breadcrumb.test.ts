@@ -122,6 +122,7 @@ describe('breadcrumb components', () => {
 			'.breadcrumb-chevron > .breadcrumb-item + .breadcrumb-item::before | var(--bs-breadcrumb-divider, "\\203A")/""',
 			'[data-vn-drag][data-vn-hint]:not(:has(> *))::before | attr(data-vn-hint)',
 			'.list-multilevel > li::marker, .list-multilevel ol > li::marker | counters(list-item, ".") " "',
+			'.link-external[target="_blank"]::after, .link-external [target="_blank"]::after | "\\00a0\\2197\\fe0e"/var(--vn-link-external-text)',
 		])
 		const fixture = render(
 			'<button type="button" data-vn-drag data-vn-hint="Drop a parcel here"></button>',

@@ -1,9 +1,12 @@
-// Traces: src/browser/VeneerCombobox.ts:300-306, src/browser/VeneerCombobox.ts:313-352, src/browser/VeneerCombobox.ts:539-561, src/browser/VeneerListbox.ts:265-304, src/browser/VeneerListbox.ts:386-420, src/browser/VeneerListbox.ts:1028-1194
+// Traces: src/browser/VeneerCombobox.ts:302-308, src/browser/VeneerCombobox.ts:315-354, src/browser/VeneerCombobox.ts:541-563, src/browser/VeneerCombobox.ts:604-626, src/browser/VeneerListbox.ts:265-304, src/browser/VeneerListbox.ts:386-420, src/browser/VeneerListbox.ts:1028-1202
 interface SuggestionsState {
-	text: 'committed' | 'one' | 'two'
-	slot: 'none' | 'one' | 'two'
-	debounce: 'none' | 'one' | 'two'
-	request: Record<'one' | 'two', 'none' | 'waiting' | 'asked' | 'answered' | 'aborted'>
+	text: 'committed' | 'typed'
+	slot: 'none' | 'committed' | 'typed'
+	debounce: 'none' | 'committed' | 'typed'
+	request: Record<'committed' | 'typed', 'none' | 'waiting' | 'asked' | 'aborted'>
+	asked: 'none' | 'committed' | 'typed'
+	sent: boolean
+	rows: 'committed' | 'typed'
 	busy: boolean
 	expanded: boolean
 	reset: Record<'first' | 'second', 'none' | 'native' | 'prevented'>
@@ -11,11 +14,15 @@ interface SuggestionsState {
 	destroyed: boolean
 }
 
+// The rows the select wrote answer the committed text until a source answers another.
 const state: SuggestionsState = {
 	text: 'committed',
 	slot: 'none',
 	debounce: 'none',
-	request: { one: 'none', two: 'none' },
+	request: { committed: 'none', typed: 'none' },
+	asked: 'none',
+	sent: false,
+	rows: 'committed',
 	busy: false,
 	expanded: false,
 	reset: { first: 'none', second: 'none' },
@@ -23,7 +30,7 @@ const state: SuggestionsState = {
 	destroyed: false,
 }
 
-function live(query: 'one' | 'two'): boolean {
+function live(query: 'committed' | 'typed'): boolean {
 	const request = state.request[query]
 	return request === 'waiting' || request === 'asked'
 }
@@ -33,8 +40,22 @@ function abort(): void {
 	state.debounce = 'none'
 	state.slot = 'none'
 	if (query === 'none') return
+	if (live(query)) state.asked = 'none'
 	state.busy = false
 	if (live(query)) state.request[query] = 'aborted'
+}
+
+function begin(query: 'committed' | 'typed'): void {
+	abort()
+	state.slot = query
+	state.debounce = query
+	state.request[query] = 'waiting'
+	state.asked = query
+	state.busy = true
+}
+
+function answered(): boolean {
+	return state.asked === state.text || (!state.sent && state.text === 'committed')
 }
 
 function collapse(): void {
@@ -47,14 +68,17 @@ function reread(): void {
 	state.text = 'committed'
 }
 
-export function type(query: 'one' | 'two'): void {
-	if (state.destroyed || state.request[query] !== 'none') return
-	abort()
+// A person can type the committed text again, so each text supersedes a request for the other.
+export function type(query: 'committed' | 'typed'): void {
+	if (state.destroyed || state.text === query) return
+	begin(query)
 	state.text = query
-	state.slot = query
-	state.debounce = query
-	state.request[query] = 'waiting'
-	state.busy = true
+	state.expanded = true
+}
+
+export function open(): void {
+	if (state.destroyed || state.expanded) return
+	if (!answered()) begin(state.text)
 	state.expanded = true
 }
 
@@ -63,11 +87,13 @@ export function ask(): void {
 	if (query === 'none') return
 	state.debounce = 'none'
 	state.request[query] = 'asked'
+	state.sent = true
 }
 
-export function reply(query: 'one' | 'two'): void {
+export function reply(query: 'committed' | 'typed'): void {
 	if (state.request[query] !== 'asked') return
-	state.request[query] = 'answered'
+	state.request[query] = 'none'
+	state.rows = query
 	state.busy = false
 	state.expanded = true
 }
@@ -111,15 +137,17 @@ export function asksForFieldText(): boolean {
 }
 
 export function abortsSuperseded(): boolean {
-	return (!live('one') || state.slot === 'one') && (!live('two') || state.slot === 'two')
+	return (
+		(!live('committed') || state.slot === 'committed') && (!live('typed') || state.slot === 'typed')
+	)
 }
 
 export function marksBusyWhilePending(): boolean {
-	return state.busy === (live('one') || live('two'))
+	return state.busy === (live('committed') || live('typed'))
 }
 
 export function opensForTypedText(): boolean {
-	return !state.expanded || state.slot !== 'none'
+	return !state.expanded || state.busy || state.rows === state.text
 }
 
 export function rereadsEveryReset(): boolean {

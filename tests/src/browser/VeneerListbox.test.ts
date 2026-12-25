@@ -33,6 +33,12 @@ import {
 } from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
+const DOORS = [
+	{ door: 'ArrowDown', open: () => userEvent.keyboard('{ArrowDown}') },
+	{ door: 'ArrowUp', open: () => userEvent.keyboard('{ArrowUp}') },
+	{ door: 'Alt+ArrowDown', open: () => userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}') },
+	{ door: 'expand', open: (listbox: VeneerListbox) => listbox.expand() },
+]
 
 // Each row writes hidden on an option as an author does.
 const HIDDEN_WRITES: ReadonlyArray<{
@@ -1355,8 +1361,13 @@ describe('Listbox', () => {
 				fixture.input.dispatchEvent(press)
 				expect([press.defaultPrevented, selections.count]).toEqual([false, 0])
 				expect(listbox.expanded).toBe(key === 'Tab')
-				fixture.host.setAttribute('aria-busy', 'false')
+				// Enter closed the list and ended the query, so the opening asks for the same text again.
 				listbox.expand()
+				await waitForCondition(
+					'the query stands',
+					() => queries.count === (key === 'Enter' ? 2 : 1),
+				)
+				fixture.host.setAttribute('aria-busy', 'false')
 				listbox.activate(pinned)
 				fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key }))
 				expect(selections.calls).toEqual([[pinned, 'keyboard']])
@@ -2086,6 +2097,68 @@ describe('Listbox', () => {
 				await userEvent.keyboard('{Escape}')
 				await open(listbox)
 				expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
+				// Absence window: a query with no delay leaves in the task after its opening.
+				await waitForDelay(30)
+				expect(queries.count).toBe(asked + 1)
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it.each(
+		DOORS.flatMap((entry) => [
+			{ ...entry, rows: ['loading'] as const },
+			{ ...entry, rows: [] as const },
+		]),
+	)(
+		'asks for typed text on $door after its query was dismissed, holds the caret, and never shows the rows of the text before it, with the state rows $rows',
+		async ({ open, rows }) => {
+			const fixture = renderListboxFixture({ rows })
+			const { host, input } = fixture
+			host.setAttribute('data-vn-filter', 'none')
+			const queries = createRecorder<readonly [string]>()
+			const listbox = new VeneerListbox(readListboxAnatomy(host), {
+				query: ({ query }) => queries.handler(query),
+				select: () => undefined,
+			})
+			try {
+				input.focus()
+				await userEvent.keyboard('gd')
+				await waitForCondition('the first text is asked', () => queries.calls.at(-1)?.[0] === 'gd')
+				fixture.listbox.replaceChildren(...fixture.options.slice(0, 2))
+				host.setAttribute('aria-busy', 'false')
+				await Promise.resolve()
+				expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
+
+				const asked = queries.count
+				host.setAttribute('data-vn-debounce', '60000')
+				input.select()
+				await userEvent.keyboard('ro')
+				listbox.collapse()
+				expect([input.value, queries.count, listbox.expanded]).toEqual(['ro', asked, false])
+
+				host.setAttribute('data-vn-debounce', '0')
+				input.setSelectionRange(1, 1)
+				await open(listbox)
+				expect([listbox.expanded, readListboxOptions(fixture.listbox)]).toEqual([
+					rows.length > 0,
+					[],
+				])
+				expect([input.selectionStart, input.selectionEnd]).toEqual([1, 1])
+				await waitForCondition('the opening asks', () => queries.count === asked + 1)
+				expect(queries.calls.at(-1)).toEqual(['ro'])
+				fixture.listbox.replaceChildren(...fixture.options.slice(5, 8))
+				host.setAttribute('aria-busy', 'false')
+				await Promise.resolve()
+				expect([listbox.expanded, listbox.active]).toEqual([true, undefined])
+				expect(readListboxOptions(fixture.listbox)).toHaveLength(3)
+
+				// The rows answer the typed text again, so the next opening asks nothing.
+				listbox.collapse()
+				await open(listbox)
+				expect(readListboxOptions(fixture.listbox)).toHaveLength(3)
 				// Absence window: a query with no delay leaves in the task after its opening.
 				await waitForDelay(30)
 				expect(queries.count).toBe(asked + 1)

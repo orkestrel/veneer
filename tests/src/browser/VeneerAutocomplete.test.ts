@@ -936,6 +936,47 @@ describe('Autocomplete', () => {
 		},
 	)
 
+	it.each(DOORS)(
+		'asks for typed text on $door after its query was dismissed, and never lists the rows of the text before it',
+		async ({ open }) => {
+			const fixture = renderListboxFixture({ rows: ['loading'] })
+			const { host, input, listbox } = fixture
+			host.setAttribute('data-vn-filter', 'none')
+			const queries = createRecorder<readonly [string]>()
+			const field = createVeneerAutocomplete(host, {
+				on: { query: ({ detail }) => queries.handler(detail.query) },
+			})
+			try {
+				input.focus()
+				await userEvent.keyboard('gd')
+				await waitForCondition('the first text is asked', () => queries.calls.at(-1)?.[0] === 'gd')
+				listbox.replaceChildren(...fixture.options.slice(0, 2))
+				host.setAttribute('aria-busy', 'false')
+				await Promise.resolve()
+
+				const asked = queries.count
+				host.setAttribute('data-vn-debounce', '60000')
+				input.select()
+				await userEvent.keyboard('ro{Escape}')
+				expect([input.value, queries.count, field.visible]).toEqual(['ro', asked, false])
+
+				host.setAttribute('data-vn-debounce', '0')
+				await open(field)
+				expect([field.visible, readListboxOptions(listbox)]).toEqual([true, []])
+				await waitForCondition('the opening asks', () => queries.count === asked + 1)
+				expect(queries.calls.at(-1)).toEqual(['ro'])
+				listbox.replaceChildren(...fixture.options.slice(5, 8))
+				host.setAttribute('aria-busy', 'false')
+				await Promise.resolve()
+				expect([field.visible, field.active]).toEqual([true, undefined])
+				expect(readListboxOptions(listbox)).toHaveLength(3)
+			} finally {
+				field.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
 	it.each([
 		{ name: 'the default', plugin: undefined, markup: false, factory: undefined, set: false },
 		{

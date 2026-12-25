@@ -1836,7 +1836,102 @@ describe('Combobox', () => {
 		}
 	})
 
-	it('asks the source again on a press over typed text whose query Escape ended, and asks nothing over the chosen label', async () => {
+	it.each(DOORS)(
+		'asks for the chosen label on $door after another text was asked, never shows the rows of that text, and opens the answer on the chosen option',
+		async ({ open }) => {
+			const fixture = renderComboboxFixture({ value: 'gdynia' })
+			const { control, host, input, listbox } = fixture
+			host.setAttribute('data-vn-filter', 'none')
+			const options = [...control.options]
+			const queries = createRecorder<readonly [string]>()
+			const combobox = createVeneerCombobox(host, {
+				on: { query: ({ detail }) => queries.handler(detail.query) },
+			})
+			try {
+				input.focus()
+				await open(combobox)
+				// Absence window: the select wrote the chosen label and its rows, so nothing asks.
+				await waitForDelay(30)
+				expect([combobox.visible, combobox.active?.textContent]).toEqual([true, 'Gdynia'])
+				expect(readListboxOptions(listbox)).toHaveLength(options.length)
+				expect(queries.count).toBe(0)
+
+				input.select()
+				await userEvent.keyboard('gd')
+				await waitForCondition('the typed text is asked', () => queries.calls.at(-1)?.[0] === 'gd')
+				for (const option of options) option.hidden = !['gdansk', 'gdynia'].includes(option.value)
+				host.setAttribute('aria-busy', 'false')
+				await waitForCondition(
+					'the rows of the typed text show',
+					() => readListboxOptions(listbox).length === 2,
+				)
+				const asked = queries.count
+				await userEvent.keyboard('{Escape}{Escape}')
+				expect([input.value, combobox.visible]).toEqual(['Gdynia', false])
+
+				await open(combobox)
+				expect(readListboxOptions(listbox)).toEqual([])
+				await waitForCondition('the opening asks', () => queries.count === asked + 1)
+				expect(queries.calls.at(-1)).toEqual(['Gdynia'])
+				for (const option of options) option.hidden = false
+				host.setAttribute('aria-busy', 'false')
+				await waitForCondition('the answer shows', () => combobox.visible)
+				expect(readListboxOptions(listbox)).toHaveLength(options.length)
+				expect(combobox.active?.textContent).toBe('Gdynia')
+
+				// The rows answer the chosen label, so the next opening asks nothing.
+				combobox.hide()
+				await open(combobox)
+				expect(readListboxOptions(listbox)).toHaveLength(options.length)
+				await waitForDelay(30)
+				expect(queries.count).toBe(asked + 1)
+			} finally {
+				combobox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it('makes no option active when the answer for the chosen label leaves the chosen option out, and shows no row of another text while a failure stands', async () => {
+		const fixture = renderComboboxFixture({ value: 'gdynia' })
+		const { control, host, input, listbox } = fixture
+		host.setAttribute('data-vn-filter', 'none')
+		const queries = createRecorder<readonly [string]>()
+		const combobox = createVeneerCombobox(host, {
+			on: { query: ({ detail }) => queries.handler(detail.query) },
+		})
+		try {
+			input.focus()
+			input.select()
+			await userEvent.keyboard('ro')
+			await waitForCondition('the typed text is asked', () => queries.calls.at(-1)?.[0] === 'ro')
+			for (const option of control.options) option.hidden = option.value !== 'rotterdam'
+			host.setAttribute('aria-busy', 'false')
+			await waitForCondition(
+				'the rows of the typed text show',
+				() => readListboxOptions(listbox).length === 1,
+			)
+			await userEvent.keyboard('{Escape}{Escape}')
+			const asked = queries.count
+			combobox.show()
+			await waitForCondition('the opening asks', () => queries.count === asked + 1)
+			host.setAttribute('aria-busy', 'false')
+			await waitForCondition('the answer shows', () => combobox.visible)
+			expect([readListboxOptions(listbox), combobox.active]).toEqual([['Rotterdam'], undefined])
+
+			expect(combobox.choices?.retry()).toBe(true)
+			expect(combobox.choices?.fail()).toBe(true)
+			await Promise.resolve()
+			combobox.hide()
+			combobox.show()
+			expect([queries.count, readListboxOptions(listbox)]).toEqual([asked + 2, []])
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('asks the source again on a press over typed text whose query Escape ended, asks nothing over the chosen label before the first query, and asks for the label after it', async () => {
 		const fixture = renderComboboxFixture({ value: 'gdansk' })
 		fixture.host.setAttribute('data-vn-filter', 'none')
 		const queries = createRecorder<readonly [VeneerComboboxEventMap['query']]>()
@@ -1853,6 +1948,12 @@ describe('Combobox', () => {
 			await waitForCondition('the second query', () => queries.count === 2)
 			expect(queries.calls.map(([{ detail }]) => detail.query)).toEqual(['r', 'r'])
 			expect([fixture.host.getAttribute('aria-busy'), fixture.input.value]).toEqual(['true', 'r'])
+			combobox.refresh()
+			expect([fixture.input.value, combobox.visible]).toEqual(['Gdańsk', false])
+			await userEvent.click(fixture.input)
+			expect(readListboxOptions(fixture.listbox)).toEqual([])
+			await waitForCondition('the third query', () => queries.count === 3)
+			expect(queries.calls.at(-1)?.[0].detail.query).toBe('Gdańsk')
 		} finally {
 			combobox.destroy()
 			fixture.root.remove()

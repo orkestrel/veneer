@@ -260,14 +260,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 	 * Filters by the input's text, or by the marked word at the caret of a text area, and shows the list.
 	 * @returns True if the list became shown; false when it already shows, the input is unavailable, the caret stands in no marked word, or nothing would show.
 	 * @remarks
-	 * Opens on request, independently of the typed-text show gate. A popup of a remote host asks for a blank text its rows do not answer.
+	 * Opens on request, independently of the typed-text show gate. A popup of a remote host asks for a text its rows do not answer.
 	 */
 	expand(): boolean {
 		if (this.destroyed || this.#expanded || !this.#available()) return false
 		const query = this.#query()
 		if (query === undefined) return false
 		// The container of an in-flow list decides what its source is asked.
-		if (query.trim() === '' && this.#popup()) this.#ask(query)
+		if (this.#popup()) this.#ask(query)
 		// An abort listener of the replaced request can destroy the engine or open the list.
 		if (this.destroyed || this.#expanded) return false
 		const count = this.#filter(query)
@@ -1063,17 +1063,25 @@ export class VeneerListbox implements VeneerListboxInterface {
 	}
 
 	// Rows that answer another text would be a false answer to this one, so a remote host asks first.
-	// Rows that stand before the first query answer a blank text.
 	#ask(query: string): void {
-		if (
-			query !== this.#asked &&
-			(this.#sent || query.trim() !== '') &&
-			!this.#short(query) &&
-			this.#remote() &&
-			this.#options.query
-		)
+		if (!this.#answered(query) && !this.#short(query) && this.#remote() && this.#options.query)
 			this.#schedule(query)
 		this.#pressed = this.#request
+	}
+
+	// Rows that stand before the first query answer a blank text, and the label of the option a
+	// Combobox marks as chosen, because its select wrote the label and the rows together.
+	#answered(query: string): boolean {
+		if (query === this.#asked) return true
+		if (this.#sent) return false
+		return (
+			query.trim() === '' ||
+			this.#collect().some(
+				(option) =>
+					option.hasAttribute(ATTRIBUTE_NAMES.veneer.combobox.chosen) &&
+					readListboxOption(option).label === query,
+			)
+		)
 	}
 
 	#dismiss(): void {
@@ -1214,8 +1222,11 @@ export class VeneerListbox implements VeneerListboxInterface {
 			const down = event.key === 'ArrowDown'
 			if (!this.#expanded) {
 				// An arrow alone moves the caret of a text area between its lines.
-				if ((event.altKey ? !down : area) || !this.expand()) return
-				event.preventDefault()
+				if (event.altKey ? !down : area) return
+				const shown = this.expand()
+				// An opening that waits for its answer keeps the caret, though no row shows yet.
+				if (shown || (this.#request && this.#request === this.#pressed)) event.preventDefault()
+				if (!shown) return
 				const candidates = this.#candidates()
 				// Under automatic activation the opening made the best match active.
 				const first = this.#options.automatic === true ? this.#active : candidates[0]

@@ -11,47 +11,48 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 
 ## Axes
 
-| column    | part      | from                                                                                                                    |
-| --------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
-| text      | condition | kept, blank after the person empties a label, typed, label, ambiguous, disabled, or unmatched                           |
-| empty     | condition | whether the select's empty-value option is offered, disabled, or absent                                                 |
-| prior     | condition | whether an earlier settlement refused text                                                                              |
-| vetoed    | condition | whether a listener prevents `select.vn.combobox`                                                                        |
-| by        | condition | leave or enter                                                                                                          |
-| door      | condition | a press, `show`, ArrowDown, ArrowUp, Alt and ArrowDown, or typing                                                       |
-| cause     | condition | a `refresh` call, a form reset, the select's `change` event, or the window's `pageshow` event                           |
-| chosen    | condition | whether the select holds a chosen option                                                                                |
-| popup     | condition | open or closed, before the press or the key                                                                             |
-| source    | condition | local, or remote under `data-vn-filter="none"`                                                                          |
-| written   | condition | whether the select's value differs from the one the field last reflected                                                |
-| during    | condition | idle, or the event a listener calls from: select, input, change, or settled                                             |
-| call      | condition | `select`, `clear`, `refresh`, `show`, or `hide`                                                                         |
-| past      | condition | what the last query of a remote host asked: nothing, the same blank, or dismissed where the blank waited and never left |
-| moved     | condition | whether the person moved to a pinned row while the query for a blank field ran                                          |
-| asked     | outcome   | what the opening of a blank field asks a remote source for: the field's text or nothing                                 |
-| opens     | outcome   | what that opening shows at once: the plain rows, or the loading row alone                                               |
-| lead      | outcome   | the active option after the answer to a blank field: pinned or nothing                                                  |
-| value     | outcome   | the select's value: kept, matched, or emptied                                                                           |
-| field     | outcome   | the input's text: label, blank, or typed                                                                                |
-| validity  | outcome   | valid, or refused: custom validity on the input and the select, and `aria-invalid="true"` and `is-invalid` on the input |
-| event     | outcome   | whether the settlement dispatches `refuse.vn.combobox`: refuse or nothing                                               |
-| listed    | outcome   | every or matches                                                                                                        |
-| active    | outcome   | chosen, first, last, or nothing                                                                                         |
-| mark      | outcome   | the option that carries `data-vn-chosen`: chosen or nothing                                                             |
-| result    | outcome   | the popup after the press: open or closed                                                                               |
-| selection | outcome   | the input's selected text: all or nothing                                                                               |
-| aside     | outcome   | the rendered empty-value option: listed or hidden                                                                       |
-| reply     | outcome   | what Escape does: closes the popup, undoes the text, or passes to its next listener                                     |
-| after     | outcome   | the input's text after Escape: label or typed                                                                           |
-| refusal   | outcome   | the custom validity after Escape: valid or refused                                                                      |
-| reflected | outcome   | the input's text after the cause: label or typed                                                                        |
-| standing  | outcome   | the custom validity after the cause: valid or refused                                                                   |
-| answer    | outcome   | accepted or refused                                                                                                     |
-| key       | condition | Enter, Escape, ArrowDown, or ArrowUp, pressed over typed text in a closed field                                         |
-| guard     | condition | nothing, prevented, composing, or held, read from the event                                                             |
-| response  | outcome   | whether the key settles or undoes the text or opens the popup: acts or nothing                                          |
-| element   | condition | what the engine renders: label of an `optgroup`, member of one, or single outside any                                   |
-| form      | outcome   | the classes it adds: capitals for the label form of every list, indent for `ps-4`, or nothing                           |
+| column    | part      | from                                                                                                                                              |
+| --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| text      | condition | kept, blank after the person empties a label, typed, label, ambiguous, disabled, or unmatched                                                     |
+| empty     | condition | whether the select's empty-value option is offered, disabled, or absent                                                                           |
+| prior     | condition | whether an earlier settlement refused text                                                                                                        |
+| vetoed    | condition | whether a listener prevents `select.vn.combobox`                                                                                                  |
+| by        | condition | leave or enter                                                                                                                                    |
+| door      | condition | a press, `show`, ArrowDown, ArrowUp, Alt and ArrowDown, or typing                                                                                 |
+| cause     | condition | a `refresh` call, a form reset, the select's `change` event, or the window's `pageshow` event                                                     |
+| chosen    | condition | whether the select holds a chosen option                                                                                                          |
+| popup     | condition | open or closed, before the press or the key                                                                                                       |
+| source    | condition | local, or remote under `data-vn-filter="none"`                                                                                                    |
+| written   | condition | whether the select's value differs from the one the field last reflected                                                                          |
+| during    | condition | idle, or the event a listener calls from: select, input, change, or settled                                                                       |
+| call      | condition | `select`, `clear`, `refresh`, `show`, or `hide`                                                                                                   |
+| past      | condition | what the last query of a remote host asked: nothing, the same text, or other text, or dismissed where the field's own query waited and never left |
+| moved     | condition | whether the person moved to a pinned row while the query for the field ran                                                                        |
+| offered   | condition | whether the answer holds the chosen option                                                                                                        |
+| asked     | outcome   | what the opening of a closed field asks a remote source for: the field's text or nothing                                                          |
+| opens     | outcome   | what that opening shows at once: the plain rows, or the loading row alone                                                                         |
+| lead      | outcome   | the active option after the answer to a blank field or a chosen label: pinned, chosen, or nothing                                                 |
+| value     | outcome   | the select's value: kept, matched, or emptied                                                                                                     |
+| field     | outcome   | the input's text: label, blank, or typed                                                                                                          |
+| validity  | outcome   | valid, or refused: custom validity on the input and the select, and `aria-invalid="true"` and `is-invalid` on the input                           |
+| event     | outcome   | whether the settlement dispatches `refuse.vn.combobox`: refuse or nothing                                                                         |
+| listed    | outcome   | every or matches                                                                                                                                  |
+| active    | outcome   | chosen, first, last, or nothing                                                                                                                   |
+| mark      | outcome   | the option that carries `data-vn-chosen`: chosen or nothing                                                                                       |
+| result    | outcome   | the popup after the press: open or closed                                                                                                         |
+| selection | outcome   | the input's selected text: all or nothing                                                                                                         |
+| aside     | outcome   | the rendered empty-value option: listed or hidden                                                                                                 |
+| reply     | outcome   | what Escape does: closes the popup, undoes the text, or passes to its next listener                                                               |
+| after     | outcome   | the input's text after Escape: label or typed                                                                                                     |
+| refusal   | outcome   | the custom validity after Escape: valid or refused                                                                                                |
+| reflected | outcome   | the input's text after the cause: label or typed                                                                                                  |
+| standing  | outcome   | the custom validity after the cause: valid or refused                                                                                             |
+| answer    | outcome   | accepted or refused                                                                                                                               |
+| key       | condition | Enter, Escape, ArrowDown, or ArrowUp, pressed over typed text in a closed field                                                                   |
+| guard     | condition | nothing, prevented, composing, or held, read from the event                                                                                       |
+| response  | outcome   | whether the key settles or undoes the text or opens the popup: acts or nothing                                                                    |
+| element   | condition | what the engine renders: label of an `optgroup`, member of one, or single outside any                                                             |
+| form      | outcome   | the classes it adds: capitals for the label form of every list, indent for `ps-4`, or nothing                                                     |
 
 ## Settlement
 
@@ -85,19 +86,23 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | combobox-43 |                     |                | true   |         |         | chosen  | The mark follows the select's value, whatever the text or the active one.   | holds |       |
 | combobox-44 |                     |                | false  |         |         | nothing | A select with no chosen option marks none.                                  | holds |       |
 
-## Blank openings
+## Remote openings
 
-| id          | door                                 | chosen        | past            | asked   | opens   | why                                                                                      | state | today |
-| ----------- | ------------------------------------ | ------------- | --------------- | ------- | ------- | ---------------------------------------------------------------------------------------- | ----- | ----- |
-| combobox-51 |                                      |               | nothing \| same | nothing | rows    | Rows that answer a blank field show at once.                                             | holds |       |
-| combobox-52 | press \| show \| down \| up \| lower | true \| false | dismissed       | text    | loading | Rows that answer the text before a blank field never show, and the opening asks instead. | holds |       |
+| id          | door                                 | text          | chosen        | past               | asked   | opens   | why                                                                                        | state | today |
+| ----------- | ------------------------------------ | ------------- | ------------- | ------------------ | ------- | ------- | ------------------------------------------------------------------------------------------ | ----- | ----- |
+| combobox-51 |                                      | kept \| blank |               | nothing            | nothing | rows    | Rows the select wrote before the first query answer a blank field and the chosen label.    | holds |       |
+| combobox-52 | press \| show \| down \| up \| lower |               | true \| false | other \| dismissed | text    | loading | Rows that answer another text never show, over the chosen label too, and the opening asks. | holds |       |
+| combobox-55 |                                      |               |               | same               | nothing | rows    | Rows that answer the text in the field show at once.                                       | holds |       |
+| combobox-56 |                                      | typed         |               | nothing            | text    | loading | Rows the select wrote answer no typed text, so the opening asks.                           | holds |       |
 
-## Blank answers
+## Remote answers
 
-| id          | moved | lead    | why                                                                    | state | today |
-| ----------- | ----- | ------- | ---------------------------------------------------------------------- | ----- | ----- |
-| combobox-53 | false | nothing | Every option matches a blank field, so its answer makes none a choice. | holds |       |
-| combobox-54 | true  | pinned  | A pinned row the person moved to before the answer stays the choice.   | holds |       |
+| id          | text  | moved | offered | lead    | why                                                                              | state | today |
+| ----------- | ----- | ----- | ------- | ------- | -------------------------------------------------------------------------------- | ----- | ----- |
+| combobox-53 | blank | false |         | nothing | Every option matches a blank field, so its answer makes none a choice.           | holds |       |
+| combobox-54 |       | true  |         | pinned  | A pinned row the person moved to before the answer stays the choice.             | holds |       |
+| combobox-57 | kept  | false | true    | chosen  | An answer for the chosen label opens on the chosen option, as a local list does. | holds |       |
+| combobox-58 | kept  | false | false   | nothing | No other row of an answer for the chosen label is a choice the person made.      | holds |       |
 
 ## Press
 

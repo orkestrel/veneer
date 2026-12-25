@@ -866,6 +866,34 @@ describe('Phone specimens', () => {
 		expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
 	}, 60_000)
 
+	it('empties the Archive status and writes the same words again when the archive fails a second time', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Tree')
+		const figure = resolveSpecimen('Lazy children')
+		const status = requireValue(figure.querySelector<HTMLOutputElement>('div[data-tone] > output'))
+		const folder = page
+			.elementLocator(figure)
+			.getByRole('treeitem', { name: 'Offline archive', exact: true })
+		const text = 'The archive is offline. Open it to retry.'
+		await folder.click()
+		await waitForCondition('the archive fails', () => status.value === text, COMPONENT_WAIT)
+		const written: string[] = []
+		const observer = new MutationObserver(() => written.push(status.value))
+		observer.observe(status, { childList: true, characterData: true, subtree: true })
+		try {
+			await folder.click()
+			await waitForCondition(
+				'the archive fails again',
+				() => written.length > 1 || status.value !== text,
+				COMPONENT_WAIT,
+			)
+			await waitForPaint()
+			expect(written).toStrictEqual(['', text])
+		} finally {
+			observer.disconnect()
+		}
+	}, 60_000)
+
 	it('keeps the refused screen lock to one sentence, with its facts in a closed Reading disclosure under it', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Wake lock')

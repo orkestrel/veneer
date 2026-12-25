@@ -252,20 +252,27 @@ describe('Tooltips', () => {
 			{ theme: 'light', pack: true },
 			{ theme: 'dark', pack: true },
 		])(
-			'fills the resting Light tooltip at 3:1 or more against the surface behind it in the $theme mode with One Half $pack',
+			'fills the resting Light and Dark tooltips at 3:1 or more against the surface behind each in the $theme mode with One Half $pack',
 			{ timeout: 60_000 },
 			async ({ theme, pack }) => {
 				await applyPack(pack)
 				await applyTheme(theme)
-				const tip = requireValue(
-					resolveSpecimen('Colors').querySelector<HTMLElement>('.tooltip-light.show'),
-				)
-				const fill = readStyle(
-					requireValue(tip.querySelector('.tooltip-inner')),
-					'background-color',
-				)
-				expect(readStyle(tip, 'opacity')).toBe('1')
-				expect(readColorContrast(requireValue(tip.parentElement), fill)).toBeGreaterThanOrEqual(3)
+				const readings = ['light', 'dark'].map((role) => {
+					const tip = requireValue(
+						resolveSpecimen('Colors').querySelector<HTMLElement>(`.tooltip-${role}.show`),
+					)
+					const fill = readStyle(
+						requireValue(tip.querySelector('.tooltip-inner')),
+						'background-color',
+					)
+					const contrast = readColorContrast(requireValue(tip.parentElement), fill)
+					return { role, opacity: readStyle(tip, 'opacity'), contrast }
+				})
+				expect(readings.map(({ role, opacity }) => [role, opacity])).toStrictEqual([
+					['light', '1'],
+					['dark', '1'],
+				])
+				expect(readings.filter(({ contrast }) => contrast < 3)).toStrictEqual([])
 			},
 		)
 

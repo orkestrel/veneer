@@ -39,7 +39,7 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 | phase     | condition | compose for a changed composing text, or commit for the end of the composition on the same text                                                             |
 | query     | condition | whether the host sends queries for its text: sent or unsent                                                                                                 |
 | change    | condition | expansion, active, count, reverted, or destroyed: what one task changes                                                                                     |
-| field     | condition | whether the pressed field is blank or holds typed text                                                                                                      |
+| field     | condition | whether the closed field is blank or holds typed text                                                                                                       |
 | past      | condition | what the last query asked: nothing, the same text, or other text, or dismissed where the field's own query waited and never left                            |
 | display   | outcome   | shown or hidden                                                                                                                                             |
 | paint     | outcome   | painted or plain                                                                                                                                            |
@@ -219,14 +219,16 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 | listbox-130 | press |       | same               | nothing | rows    | Rows that answer the text in the field show at once.                                          | holds |       |
 | listbox-131 | press |       | other \| dismissed | text    | loading | Rows that answer another text never show, over a blank field too, and the press asks instead. | holds |       |
 
-## Blank openings
+## Remote openings
 
-| id          | event                         | popup | past               | asked   | opens   | why                                                                                         | state | today |
-| ----------- | ----------------------------- | ----- | ------------------ | ------- | ------- | ------------------------------------------------------------------------------------------- | ----- | ----- |
-| listbox-132 | expand \| down \| up \| lower |       | nothing            | nothing | rows    | Rows that no source wrote answer a blank field.                                             | holds |       |
-| listbox-133 | expand \| down \| up \| lower |       | same               | nothing | rows    | Rows that answer the blank field show at once.                                              | holds |       |
-| listbox-134 | expand \| down \| up \| lower | true  | other \| dismissed | text    | loading | An opening of a blank field asks as a press does, and never shows the rows of another text. | holds |       |
-| listbox-135 | expand \| down \| up \| lower | false | other \| dismissed | nothing | rows    | The container of an in-flow list decides what its source is asked.                          | holds |       |
+| id          | event                         | field | popup | past               | asked   | opens   | why                                                                        | state | today |
+| ----------- | ----------------------------- | ----- | ----- | ------------------ | ------- | ------- | -------------------------------------------------------------------------- | ----- | ----- |
+| listbox-132 | expand \| down \| up \| lower | blank |       | nothing            | nothing | rows    | Rows that no source wrote answer a blank field.                            | holds |       |
+| listbox-133 | expand \| down \| up \| lower |       |       | same               | nothing | rows    | Rows that answer the text in the field show at once.                       | holds |       |
+| listbox-134 | expand \| down \| up \| lower |       | true  | other \| dismissed | text    | loading | An opening asks as a press does, and never shows the rows of another text. | holds |       |
+| listbox-135 | expand \| down \| up \| lower |       | false | other \| dismissed | nothing | rows    | The container of an in-flow list decides what its source is asked.         | holds |       |
+| listbox-136 | expand \| down \| up \| lower | typed | true  | nothing            | text    | loading | Rows that no source wrote answer no typed text, so the opening asks.       | holds |       |
+| listbox-137 | expand \| down \| up \| lower | typed | false | nothing            | nothing | rows    | The container of an in-flow list asks for typed text too.                  | holds |       |
 
 ## Status
 

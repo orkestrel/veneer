@@ -270,9 +270,10 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			silenced: 'asked',
 		},
 		{
-			section: 'Blank openings',
+			section: 'Remote openings',
 			axes: {
 				event: ['expand', 'down', 'up', 'lower'],
+				field: ['blank', 'typed'],
 				popup: [true, false],
 				past: ['nothing', 'same', 'other', 'dismissed'],
 			},
@@ -370,17 +371,17 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			results: [true, false],
 		})
 		const nested = buildMatrixSubjects({ during, call: ['select', 'show', 'hide'] })
-		const asking = filterMatrixRows(matrix, (row) => row.section === 'Blank openings')
+		const asking = filterMatrixRows(matrix, (row) => row.section === 'Remote openings')
 		const presses = doors.filter((door) => door !== 'type' && door !== 'plain')
-		const past = ['nothing', 'same', 'dismissed']
-		const blanks = buildMatrixSubjects({ door: presses, past })
+		const past = ['nothing', 'same', 'other', 'dismissed']
+		const fields = buildMatrixSubjects({ door: presses, text: ['blank', 'match'], past })
 		expect(scanMatrixUnlisted(asking, 'door', presses)).toStrictEqual([])
 		expect(scanMatrixUnlisted(asking, 'past', past)).toStrictEqual([])
 		for (const key of ['asked', 'opens'])
-			expect(scanMatrixSilent(asking, blanks, key)).toStrictEqual([])
-		expect(scanMatrixIdle(asking, blanks)).toStrictEqual([])
+			expect(scanMatrixSilent(asking, fields, key)).toStrictEqual([])
+		expect(scanMatrixIdle(asking, fields)).toStrictEqual([])
 		expect(
-			scanMatrixSilent(dropMatrixRow(asking, 'autocomplete-29'), blanks, 'asked'),
+			scanMatrixSilent(dropMatrixRow(asking, 'autocomplete-31'), fields, 'asked'),
 		).toHaveLength(presses.length)
 		expect(scanMatrixUnlisted(opening, 'door', doors)).toStrictEqual([])
 		expect(scanMatrixUnlisted(opening, 'text', text)).toStrictEqual([])
@@ -507,15 +508,24 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 				['reflected', 'standing'],
 			],
 			[
-				'Blank openings',
+				'Remote openings',
 				buildMatrixSubjects({
 					door: ['press', 'show', 'down', 'up', 'lower'],
+					text: ['kept', 'typed', 'blank'],
 					chosen: [true, false],
-					past: ['nothing', 'same', 'dismissed'],
-				}),
+					past: ['nothing', 'same', 'other', 'dismissed'],
+				}).filter(({ text: field, chosen }) => field !== 'kept' || chosen === true),
 				['asked', 'opens'],
 			],
-			['Blank answers', buildMatrixSubjects({ moved: [true, false] }), ['lead']],
+			[
+				'Remote answers',
+				buildMatrixSubjects({
+					text: ['kept', 'blank'],
+					moved: [true, false],
+					offered: [true, false],
+				}),
+				['lead'],
+			],
 		] as const) {
 			const rows = filterMatrixRows(matrix, (row) => row.section === section)
 			expect(rows.rows.length).toBeGreaterThan(0)

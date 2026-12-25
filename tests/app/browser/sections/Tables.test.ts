@@ -21,6 +21,7 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterShowcaseRegion,
+	readLineBoxes,
 	readOffsetBoxes,
 	readShownRows,
 	resetShowcase,
@@ -176,6 +177,18 @@ describe('Tables', () => {
 			)
 		})
 
+		it('stands the pallets and the euros of each row of the grouped table 16 px apart or more', () => {
+			const table = requireValue(resolveSpecimen('Groups with subtotals').querySelector('table'))
+			const gaps = [...table.rows]
+				.filter((row) => row.cells.length > 1)
+				.map((row) => {
+					const [pallets, euros] = [...row.cells].slice(-2).map((cell) => readLineBoxes(cell)[0])
+					return requireValue(euros).left - requireValue(pallets).right
+				})
+			expect(gaps).toHaveLength(8)
+			expect(gaps.filter((gap) => gap < 16)).toStrictEqual([])
+		})
+
 		it('marks one plan with a tint in every row and a badge, and gives each glyph a word', () => {
 			const table = requireValue(resolveSpecimen('Plan comparison').querySelector('table'))
 			for (const row of table.rows) {
@@ -275,6 +288,21 @@ describe('Tables', () => {
 		afterAll(async () => {
 			localStorage.removeItem(PACK_STORAGE)
 			await resetShowcase(VIEWPORT)
+		})
+
+		it('stands the pallets and the euros of each row of the folding table 16 px apart or more, and keeps each load code on one line', () => {
+			const table = requireValue(resolveSpecimen('Groups that fold').querySelector('table'))
+			expect(
+				[...table.querySelectorAll('tbody th[scope="row"]')].map(
+					(cell) => readLineBoxes(cell).length,
+				),
+			).toStrictEqual([1, 1, 1, 1])
+			const gaps = [...table.rows].map((row) => {
+				const [pallets, euros] = [...row.cells].slice(-2).map((cell) => readLineBoxes(cell)[0])
+				return requireValue(euros).left - requireValue(pallets).right
+			})
+			expect(gaps).toHaveLength(8)
+			expect(gaps.filter((gap) => gap < 16)).toStrictEqual([])
 		})
 
 		it('folds a lane to its heading and its sums, and opens it again, while the button and the columns hold', async () => {

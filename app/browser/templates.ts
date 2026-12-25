@@ -52,12 +52,14 @@ import journalText from 'bootstrap-icons/icons/journal-text.svg?raw'
 import kanban from 'bootstrap-icons/icons/kanban.svg?raw'
 import layersHalf from 'bootstrap-icons/icons/layers-half.svg?raw'
 import layoutSplit from 'bootstrap-icons/icons/layout-split.svg?raw'
+import lightbulb from 'bootstrap-icons/icons/lightbulb.svg?raw'
 import lightningCharge from 'bootstrap-icons/icons/lightning-charge.svg?raw'
 import list from 'bootstrap-icons/icons/list.svg?raw'
 import listUl from 'bootstrap-icons/icons/list-ul.svg?raw'
 import moonStars from 'bootstrap-icons/icons/moon-stars.svg?raw'
 import newspaper from 'bootstrap-icons/icons/newspaper.svg?raw'
 import palette from 'bootstrap-icons/icons/palette.svg?raw'
+import patchCheckFill from 'bootstrap-icons/icons/patch-check-fill.svg?raw'
 import pauseFill from 'bootstrap-icons/icons/pause-fill.svg?raw'
 import people from 'bootstrap-icons/icons/people.svg?raw'
 import personCircle from 'bootstrap-icons/icons/person-circle.svg?raw'
@@ -153,12 +155,14 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			kanban,
 			'layers-half': layersHalf,
 			'layout-split': layoutSplit,
+			lightbulb,
 			'lightning-charge': lightningCharge,
 			list,
 			'list-ul': listUl,
 			'moon-stars': moonStars,
 			newspaper,
 			palette,
+			'patch-check-fill': patchCheckFill,
 			'pause-fill': pauseFill,
 			people,
 			'person-circle': personCircle,

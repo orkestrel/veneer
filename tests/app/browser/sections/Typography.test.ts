@@ -94,6 +94,16 @@ describe('Typography', () => {
 						const body = requireValue(figure.querySelector('.card-body'))
 						const edge = body.getBoundingClientRect().right
 						const blocks = [...body.children].map((child) => child.getBoundingClientRect())
+						// The shared text sweep leaves the body of a specimen card out, so the case reads every
+						// painted element there that holds a text of its own.
+						const painted = [...body.querySelectorAll('*')].filter(
+							(element) =>
+								element.checkVisibility() &&
+								element.closest('.visually-hidden') === null &&
+								[...element.childNodes].some(
+									(node) => node instanceof Text && node.data.trim() !== '',
+								),
+						)
 						return {
 							title,
 							wide: Math.max(0, body.scrollWidth - body.clientWidth),
@@ -102,7 +112,7 @@ describe('Typography', () => {
 								(block, index) => block.bottom >= (blocks[index + 1]?.top ?? Infinity),
 							).length,
 							// WCAG 1.4.3 exempts a disabled control.
-							faint: collectTextSubjects(figure)
+							faint: [...collectTextSubjects(figure), ...painted]
 								.filter((element) => !element.matches(':disabled, :disabled *'))
 								.filter((element) => readContrast(element) < 4.5)
 								.map((element) => element.outerHTML),

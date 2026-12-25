@@ -231,6 +231,7 @@ describe('Badge', () => {
 					'Tomas Berg Driver',
 				])
 				const seal = requireValue(names.querySelector('svg'))
+				expect(seal.classList).toContain('bi-patch-check-fill')
 				const name = requireValue(seal.closest('li')?.querySelector('.fw-semibold'))
 				const [glyph, text] = [seal.getBoundingClientRect(), requireValue(readLineBoxes(name)[0])]
 				expect(glyph.left).toBeGreaterThanOrEqual(text.right)

@@ -228,8 +228,17 @@ describe('Buttons', () => {
 					expect(blocks.filter((space) => space < 4)).toStrictEqual([])
 				}
 				expect(figure.querySelectorAll('.btn-primary').length).toBeLessThan(2)
+				// The shared text sweep leaves the body of a specimen card out, so the case reads every
+				// painted element there that holds a text of its own. WCAG 1.4.3 exempts a disabled control.
+				const painted = [...figure.querySelectorAll('.card-body *')].filter(
+					(element) =>
+						element.checkVisibility() &&
+						element.closest('.visually-hidden, :disabled') === null &&
+						[...element.childNodes].some((node) => node instanceof Text && node.data.trim() !== ''),
+				)
+				expect(painted.length).toBeGreaterThan(0)
 				expect(
-					collectTextSubjects(figure)
+					[...collectTextSubjects(figure), ...painted]
 						.filter((element) => readContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])

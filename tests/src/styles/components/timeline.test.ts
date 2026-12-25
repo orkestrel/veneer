@@ -1,7 +1,7 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
-import partial from '../../../../src/styles/components/_axis.scss?inline'
+import partial from '../../../../src/styles/components/_timeline.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import { adoptSheet, readPixels, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
@@ -19,10 +19,10 @@ const ENTRIES = ['Booked', 'Loaded', 'At sea', 'Berthed']
 	)
 	.join('')
 
-describe('axis components', () => {
+describe('timeline components', () => {
 	afterEach(() => teardown.destroy())
 
-	it('names the two axes and writes the axis component partial in one components block, beside a planted bootstrap control', () => {
+	it('names the timeline and its two axes and writes the timeline component partial in one components block, beside a planted bootstrap control', () => {
 		expect(CLASS_NAMES.veneer.components.timeline).toStrictEqual({
 			base: 'timeline',
 			alternate: 'timeline-alternate',
@@ -36,6 +36,9 @@ describe('axis components', () => {
 				return {
 					blocks: readAtPlacement(adopted.sheet).filter(({ keyword }) => keyword === '@layer'),
 					layers: [...new Set(readPlacement(adopted.sheet).map(({ layer }) => layer))],
+					foreign: readPlacement(adopted.sheet)
+						.map(({ selector }) => selector)
+						.filter((selector) => !selector.startsWith('.list-group.timeline')),
 				}
 			} finally {
 				adopted.release()
@@ -45,6 +48,7 @@ describe('axis components', () => {
 			['components', 'bootstrap'].map((name) => ({
 				blocks: [{ keyword: '@layer', name, layer: undefined }],
 				layers: [name],
+				foreign: [],
 			})),
 		)
 	})

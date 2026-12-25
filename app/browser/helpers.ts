@@ -838,7 +838,9 @@ export function describeConsignments(range: GridRange): string {
  * @param tone - The theme color of the state, as `paintState` takes it.
  *
  * @remarks
- * A node outside any figure, or a figure without a state line, changes nothing.
+ * A node outside any figure, or a figure without a state line, changes nothing. Words that the line
+ * already holds leave it empty until the next frame writes them again, so a screen reader speaks an
+ * outcome that repeats. A sentence that arrives before that frame stays.
  *
  * @example
  * ```ts
@@ -847,7 +849,15 @@ export function describeConsignments(range: GridRange): string {
  */
 export function writeTreeStatus(node: HTMLElement, text: string, tone: SpecimenTone): void {
 	const line = node.closest('figure')?.querySelector<HTMLElement>('[data-tone]')
-	if (line) writeState(line, text, tone)
+	const words = line?.children[1]
+	if (!line || words?.textContent !== text) {
+		if (line) writeState(line, text, tone)
+		return
+	}
+	words.textContent = ''
+	requestAnimationFrame(() => {
+		if (words.textContent === '') writeState(line, text, tone)
+	})
 }
 
 /**

@@ -279,12 +279,14 @@ describe('Alerts', () => {
 				callouts.map((callout) => [
 					callout.getAttribute('role'),
 					document.getElementById(callout.getAttribute('aria-labelledby') ?? '')?.innerText.trim(),
-					callout.querySelectorAll('svg[aria-hidden="true"]').length,
+					[...callout.querySelectorAll('svg[aria-hidden="true"]')].map(
+						(glyph) => glyph.classList[1],
+					),
 				]),
 			).toStrictEqual([
-				['note', 'Note', 1],
-				['note', 'Tip', 1],
-				['note', 'Warning', 1],
+				['note', 'Note', ['bi-info-circle-fill']],
+				['note', 'Tip', ['bi-lightbulb']],
+				['note', 'Warning', ['bi-exclamation-triangle-fill']],
 			])
 			const colors = [
 				...resolveSpecimen('Callout colors').querySelectorAll<HTMLElement>('.callout'),
