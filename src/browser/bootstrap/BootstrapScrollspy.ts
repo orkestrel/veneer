@@ -236,9 +236,12 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 		const section = this.#sections.get(event.target.hash)
 		if (!section) return
 		event.preventDefault()
-		;(this.#root ?? realm).scrollTo({
-			top: section.offsetTop - this.#element.offsetTop,
-			behavior: 'smooth',
-		})
+		const behavior = realm.matchMedia('(prefers-reduced-motion: reduce)').matches
+			? 'instant'
+			: 'smooth'
+		// Bootstrap hands the window this distance inside the region, which is no position on the page.
+		if (this.#root)
+			this.#root.scrollTo({ top: section.offsetTop - this.#element.offsetTop, behavior })
+		else section.scrollIntoView({ behavior, block: 'start' })
 	}
 }

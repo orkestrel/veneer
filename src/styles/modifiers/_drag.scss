@@ -16,6 +16,7 @@
 		[data-vn-drag].drag-#{$key},
 		[data-vn-drag].drag-#{$key} > [data-bs-theme] {
 			--vn-drag-color: #{$value};
+			--vn-drag-tint: var(--bs-#{$key}-bg-subtle);
 		}
 	}
 }

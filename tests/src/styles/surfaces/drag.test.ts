@@ -70,6 +70,29 @@ describe('sortable surfaces', () => {
 		)
 	})
 
+	it('sets the touch action and selection of a handle on every element inside it, so an inline handle that wraps a glyph takes a finger', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const glyph = '<svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg>'
+		const fixture = render(
+			`<ul class="list-group" data-vn-drag><li class="list-group-item"><span draggable="true">${glyph}</span><i>Pack parcels</i></li><li class="list-group-item" draggable="true"><b>Review orders</b></li></ul>`,
+		)
+		teardown.add(() => fixture.remove())
+		const readings = ['li span svg', 'li span path', 'li b', 'li i'].map((selector) => {
+			const node = requireValue(fixture.querySelector(selector))
+			return ['touch-action', 'user-select'].map((property) => readStyle(node, property))
+		})
+		expect(readStyle(requireValue(fixture.querySelector('li span')), 'display')).toBe('inline')
+		expect(readings).toEqual([
+			['none', 'none'],
+			['none', 'none'],
+			['none', 'none'],
+			['auto', 'auto'],
+		])
+	})
+
 	it('leaves a draggable control outside every sortable host to Bootstrap, and loses to it from reset', () => {
 		const sheets = [bootstrap, styles].map((text) => adoptSheet(text))
 		for (const adopted of sheets) teardown.add(() => adopted.release())

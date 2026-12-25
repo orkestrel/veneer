@@ -244,7 +244,10 @@ describe('styles entry', () => {
 					.map(({ name }) => name)
 					.filter((name) => name.startsWith('--vn-'))
 				expect(remaining).not.toEqual(names)
-				expect(names.filter((name) => !remaining.includes(name))).toEqual(['--vn-drag-color'])
+				expect(names.filter((name) => !remaining.includes(name))).toEqual([
+					'--vn-drag-color',
+					'--vn-drag-tint',
+				])
 			} finally {
 				missing.release()
 			}

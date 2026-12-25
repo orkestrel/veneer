@@ -75,6 +75,7 @@ describe('src core entry', () => {
 		expect(TOKEN_NAMES.bootstrap.carousel.caption.color).toBe('--bs-carousel-caption-color')
 		expect(Object.keys(TOKEN_NAMES)).toStrictEqual(['bootstrap', 'veneer'])
 		expect(TOKEN_NAMES.veneer.drag.color).toBe('--vn-drag-color')
+		expect(TOKEN_NAMES.veneer.drag.tint).toBe('--vn-drag-tint')
 		expect(TOKEN_NAMES.veneer.splitter).toStrictEqual({
 			size: '--vn-splitter-size',
 			handle: '--vn-splitter-handle',
@@ -177,6 +178,7 @@ describe('src core entry', () => {
 			'--vn-drag-empty',
 			'--vn-drag-opacity',
 			'--vn-drag-size',
+			'--vn-drag-tint',
 			'--vn-form-floating-label-opacity',
 			'--vn-form-focus-border',
 			'--vn-form-invalid-icon',

@@ -62,9 +62,10 @@
 			<span class="badge text-bg-secondary">Veneer</span>
 			<span class="d-block text-body-secondary"
 				>The region carries <code>data-bs-spy="scroll"</code> and names the list group as its
-				target, so the link of the stage in view takes <code>active</code>. A link scrolls the
-				region smoothly, and the region keeps the last stage marked at its end. The line under the
-				region reports each activate event.</span
+				target, so the link of the stage in view takes <code>active</code>. Under <code>lg</code>, a
+				link scrolls the page smoothly to its stage. From <code>lg</code>, a link scrolls the
+				region, and the region keeps the last stage marked at its end. The line under the region
+				reports each activate event.</span
 			>
 		</figcaption>
 	</figure>
@@ -126,7 +127,8 @@
 				<dd class="col-sm-8">The navigation whose links the spy marks. Default: the body.</dd>
 				<dt class="col-sm-4"><code>data-bs-smooth-scroll</code></dt>
 				<dd class="col-sm-8">
-					A link click scrolls the region smoothly to its section. Default: false.
+					A link click scrolls smoothly to its section, in the region or, where the region has no
+					scroll of its own, on the page. Default: false.
 				</dd>
 				<dt class="col-sm-4"><code>data-bs-root-margin</code></dt>
 				<dd class="col-sm-8">

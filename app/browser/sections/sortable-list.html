@@ -1546,8 +1546,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="native-returns-title" class="d-block fw-semibold">Returns queue</span>
 				<span class="d-block text-body-secondary"
-					>The drag-success class draws the insertion line and the drop tint in Bootstrap's success
-					emphasis color, over the warning row too.</span
+					>The drag-success class draws the insertion line in Bootstrap's success emphasis color,
+					over the warning row too, and tints the plain rows with Bootstrap's success fill during a
+					drag. The warning row keeps its own fill.</span
 				>
 			</figcaption>
 		</figure>
@@ -1558,50 +1559,82 @@
 				<div class="row row-cols-1 row-cols-sm-2 g-3">
 					<div class="col">
 						<ul class="list-group drag-primary" data-vn-drag aria-label="Primary lane">
-							<li class="list-group-item" draggable="true" tabindex="0">Primary parcel A</li>
-							<li class="list-group-item" draggable="true" tabindex="-1">Primary parcel B</li>
+							<li class="list-group-item list-group-item-primary" draggable="true" tabindex="0">
+								Primary parcel A
+							</li>
+							<li class="list-group-item list-group-item-primary" draggable="true" tabindex="-1">
+								Primary parcel B
+							</li>
 						</ul>
 					</div>
 					<div class="col">
 						<ul class="list-group drag-secondary" data-vn-drag aria-label="Secondary lane">
-							<li class="list-group-item" draggable="true" tabindex="0">Secondary parcel A</li>
-							<li class="list-group-item" draggable="true" tabindex="-1">Secondary parcel B</li>
+							<li class="list-group-item list-group-item-secondary" draggable="true" tabindex="0">
+								Secondary parcel A
+							</li>
+							<li class="list-group-item list-group-item-secondary" draggable="true" tabindex="-1">
+								Secondary parcel B
+							</li>
 						</ul>
 					</div>
 					<div class="col">
 						<ul class="list-group drag-success" data-vn-drag aria-label="Success lane">
-							<li class="list-group-item" draggable="true" tabindex="0">Success parcel A</li>
-							<li class="list-group-item" draggable="true" tabindex="-1">Success parcel B</li>
+							<li class="list-group-item list-group-item-success" draggable="true" tabindex="0">
+								Success parcel A
+							</li>
+							<li class="list-group-item list-group-item-success" draggable="true" tabindex="-1">
+								Success parcel B
+							</li>
 						</ul>
 					</div>
 					<div class="col">
 						<ul class="list-group drag-danger" data-vn-drag aria-label="Danger lane">
-							<li class="list-group-item" draggable="true" tabindex="0">Danger parcel A</li>
-							<li class="list-group-item" draggable="true" tabindex="-1">Danger parcel B</li>
+							<li class="list-group-item list-group-item-danger" draggable="true" tabindex="0">
+								Danger parcel A
+							</li>
+							<li class="list-group-item list-group-item-danger" draggable="true" tabindex="-1">
+								Danger parcel B
+							</li>
 						</ul>
 					</div>
 					<div class="col">
 						<ul class="list-group drag-warning" data-vn-drag aria-label="Warning lane">
-							<li class="list-group-item" draggable="true" tabindex="0">Warning parcel A</li>
-							<li class="list-group-item" draggable="true" tabindex="-1">Warning parcel B</li>
+							<li class="list-group-item list-group-item-warning" draggable="true" tabindex="0">
+								Warning parcel A
+							</li>
+							<li class="list-group-item list-group-item-warning" draggable="true" tabindex="-1">
+								Warning parcel B
+							</li>
 						</ul>
 					</div>
 					<div class="col">
 						<ul class="list-group drag-info" data-vn-drag aria-label="Info lane">
-							<li class="list-group-item" draggable="true" tabindex="0">Info parcel A</li>
-							<li class="list-group-item" draggable="true" tabindex="-1">Info parcel B</li>
+							<li class="list-group-item list-group-item-info" draggable="true" tabindex="0">
+								Info parcel A
+							</li>
+							<li class="list-group-item list-group-item-info" draggable="true" tabindex="-1">
+								Info parcel B
+							</li>
 						</ul>
 					</div>
 					<div class="col">
 						<ul class="list-group drag-light" data-vn-drag aria-label="Light lane">
-							<li class="list-group-item" draggable="true" tabindex="0">Light parcel A</li>
-							<li class="list-group-item" draggable="true" tabindex="-1">Light parcel B</li>
+							<li class="list-group-item list-group-item-light" draggable="true" tabindex="0">
+								Light parcel A
+							</li>
+							<li class="list-group-item list-group-item-light" draggable="true" tabindex="-1">
+								Light parcel B
+							</li>
 						</ul>
 					</div>
 					<div class="col">
 						<ul class="list-group drag-dark" data-vn-drag aria-label="Dark lane">
-							<li class="list-group-item" draggable="true" tabindex="0">Dark parcel A</li>
-							<li class="list-group-item" draggable="true" tabindex="-1">Dark parcel B</li>
+							<li class="list-group-item list-group-item-dark" draggable="true" tabindex="0">
+								Dark parcel A
+							</li>
+							<li class="list-group-item list-group-item-dark" draggable="true" tabindex="-1">
+								Dark parcel B
+							</li>
 						</ul>
 					</div>
 				</div>
@@ -1609,9 +1642,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="sortable-roles-title" class="d-block fw-semibold">Theme colors</span>
 				<span class="d-block text-body-secondary"
-					>Each lane takes one drag class from primary to dark. Drag a parcel, or focus it and press
-					Alt with an arrow key, to see the insertion line in that color. Forced colors draw every
-					line in the system highlight.</span
+					>Each lane takes one drag class from primary to dark, and its parcels take the list group
+					class of the same role, so a lane shows its color at rest. Drag a parcel to see the
+					insertion line in the role's emphasis color, or focus one and press Alt with an arrow key
+					to move it. Forced colors draw every line in the system highlight.</span
 				>
 			</figcaption>
 		</figure>

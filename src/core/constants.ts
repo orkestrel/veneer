@@ -1234,6 +1234,7 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 		} as const),
 		drag: /* @__PURE__ */ Object.freeze({
 			color: '--vn-drag-color' as const,
+			tint: '--vn-drag-tint' as const,
 			size: '--vn-drag-size' as const,
 			opacity: '--vn-drag-opacity' as const,
 			empty: '--vn-drag-empty' as const,

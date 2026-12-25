@@ -10,6 +10,14 @@
 	[data-vn-drag] > [draggable='true'],
 	[data-vn-drag] > * [draggable='true'] {
 		cursor: grab;
+	}
+
+	// `touch-action` applies to no inline box that is not replaced, so an inline handle passes it to
+	// the glyph a finger lands on.
+	[data-vn-drag] > [draggable='true'],
+	[data-vn-drag] > [draggable='true'] *,
+	[data-vn-drag] > * [draggable='true'],
+	[data-vn-drag] > * [draggable='true'] * {
 		touch-action: none;
 		user-select: none;
 	}

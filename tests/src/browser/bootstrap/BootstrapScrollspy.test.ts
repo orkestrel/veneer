@@ -15,7 +15,13 @@ import {
 	waitForCondition,
 	waitForEvent,
 } from '@orkestrel/test'
-import { build, createPointerEvent, render } from '@orkestrel/test/browser'
+import {
+	build,
+	createPointerEvent,
+	releaseMedia,
+	render,
+	stageMedia,
+} from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
 	DepartureLedger,
@@ -317,6 +323,73 @@ describe('Scrollspy edges', () => {
 			near.element.remove()
 		}
 	})
+})
+
+describe('Scrollspy smooth scroll', () => {
+	afterEach(async () => {
+		createVeneer(document, { plugins: createBootstrapPlugins() }).destroy()
+		document.documentElement.style.removeProperty('scroll-padding-top')
+		window.scrollTo({ top: 0, behavior: 'instant' })
+		await releaseMedia()
+	})
+
+	// The region starts 1500 px down the page, so a distance inside it names no position on the page.
+	const MARKUP =
+		'<div id="smooth-line" style="position:fixed;top:80px"></div><nav id="smooth-nav" style="position:fixed;top:0;left:0"><a href="#smooth-first">First</a><a id="smooth-link" href="#smooth-last">Last</a></nav><div style="height:1500px"></div><div id="smooth-spy" data-bs-target="#smooth-nav" data-bs-smooth-scroll="true"><section id="smooth-first" style="height:900px">First section</section><section id="smooth-last" style="height:300px">Last section</section></div><div style="height:2000px"></div>'
+
+	it('lands a section at the scroll padding of the page where the region has no scroll of its own', async () => {
+		document.documentElement.style.scrollPaddingTop = '80px'
+		const root = render(MARKUP)
+		const spy = requireValue(root.querySelector<HTMLElement>('#smooth-spy'))
+		const section = requireValue(root.querySelector('#smooth-last'))
+		const component = createBootstrapScrollspy(spy)
+		try {
+			expect(section.getBoundingClientRect().top).toBeGreaterThan(innerHeight)
+			const ended = waitForEvent<readonly [Event]>((listener) => {
+				document.addEventListener('scrollend', listener)
+				return () => document.removeEventListener('scrollend', listener)
+			}, 'smooth scroll completion')
+			requireValue(root.querySelector<HTMLElement>('#smooth-link')).click()
+			await ended
+			expect(section.getBoundingClientRect().top).toBeCloseTo(80, 0)
+		} finally {
+			component.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		['a region with no scroll of its own', '', '#smooth-line'],
+		['a region that scrolls itself', 'height:200px;overflow:auto', '#smooth-spy'],
+	])(
+		'moves to a section of %s with no animation under reduced motion, beside an animated control',
+		async (_region, style, origin) => {
+			document.documentElement.style.scrollPaddingTop = '80px'
+			const root = render(MARKUP)
+			const spy = requireValue(root.querySelector<HTMLElement>('#smooth-spy'))
+			spy.style.cssText = style
+			const section = requireValue(root.querySelector('#smooth-last'))
+			const start = requireValue(root.querySelector(origin))
+			const link = requireValue(root.querySelector<HTMLElement>('#smooth-link'))
+			const component = createBootstrapScrollspy(spy)
+			const readings: number[] = []
+			try {
+				for (const motion of [true, false]) {
+					await stageMedia({ motion })
+					window.scrollTo({ top: 0, behavior: 'instant' })
+					spy.scrollTo({ top: 0, behavior: 'instant' })
+					link.click()
+					// The reading follows the press in the same task, before a frame can animate.
+					readings.push(section.getBoundingClientRect().top - start.getBoundingClientRect().top)
+				}
+				expect(readings[0]).toBeGreaterThan(800)
+				expect(readings[1]).toBeCloseTo(0, 0)
+			} finally {
+				component.destroy()
+				root.remove()
+			}
+		},
+	)
 })
 
 describe('Scrollspy oracle', () => {
@@ -838,7 +911,19 @@ describe('Scrollspy oracle', () => {
 				)
 			},
 		},
-		{ scenario: 'viewport' },
+		{
+			scenario: 'viewport',
+			// The engine calls `scrollIntoView` where Bootstrap calls `scrollTo`, and `scrollIntoView` also
+			// scrolls the runner page that frames this document, which changes the part of the view an
+			// observer reads. Each root aligns that page before the click, so both read one view.
+			async approach(root: HTMLElement, spy: HTMLElement) {
+				requireValue(root.querySelector('#first')).scrollIntoView({
+					behavior: 'instant',
+					block: 'start',
+				})
+				await settleScrollspy(spy)
+			},
+		},
 		{ scenario: 'area' },
 		{
 			scenario: 'nested',

@@ -1,5 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
+import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import partial from '../../../../src/styles/modifiers/_drag.scss?inline'
 import maps from '../../../fixtures/bootstrap/maps.json'
 import { CLASS_NAMES } from '@src/core'
@@ -18,6 +19,7 @@ import {
 	stageMedia,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
+import { CONTRAST_LOOKS } from '../../../setupBrowser.js'
 import {
 	DRAG_EDGES,
 	buildDragCells,
@@ -72,7 +74,7 @@ describe('sortable modifiers', () => {
 				expect(
 					matchesColor(
 						readStyle(host, 'background-color'),
-						'color-mix(in oklab, ' + color + ' 15%, transparent)',
+						readToken(host, '--bs-' + key + '-bg-subtle'),
 					),
 				).toBe(true)
 				host.replaceChildren()
@@ -146,6 +148,59 @@ describe('sortable modifiers', () => {
 			}
 		})
 	})
+
+	it.each(CONTRAST_LOOKS)(
+		'tints a colored lane under a drag with the subtle fill of its role, and holds 3:1 between its line and the fill beside it, in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const keys = maps['theme-colors'].keys
+			const active = CLASS_NAMES.bootstrap.composables.active
+			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const fixture = render(
+				`<div data-bs-theme="${look.mode}"${pack}><ul class="list-group" data-vn-drag aria-label="Returns queue"><li class="list-group-item">Inspect kettle</li>${keys
+					.map((key) => `<li class="list-group-item list-group-item-${key}">Refund order</li>`)
+					.join('')}<li class="list-group-item ${active}">Restock shelf</li></ul></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const host = requireValue(fixture.querySelector('ul'))
+			const plain = requireValue(host.firstElementChild)
+			const kept = Array.from(host.children).slice(1)
+			const fills = kept.map((row) => readStyle(row, 'background-color'))
+			const ratios: number[] = []
+			for (const key of keys) {
+				host.classList.add('drag-' + key)
+				const rest = [host, plain].map((node) => readStyle(node, 'background-color'))
+				host.setAttribute('data-vn-over', '')
+				const fill = readToken(host, '--bs-' + key + '-bg-subtle')
+				for (const node of [host, plain])
+					expect(
+						matchesColor(readStyle(node, 'background-color'), fill),
+						`${look.name} ${key}`,
+					).toBe(true)
+				expect(
+					kept.map((row) => readStyle(row, 'background-color')),
+					`${look.name} ${key}`,
+				).toEqual(fills)
+				// The line on an active row takes that row's own active ink, which no role class sets.
+				for (const row of host.querySelectorAll(`:scope > :not(.${active})`)) {
+					row.setAttribute('data-vn-insert', 'top')
+					const line = requireValue(parseCSSColor(readStyle(row, 'border-top-color', '::after')))
+					const beside = requireValue(parseCSSColor(readStyle(row, 'background-color')))
+					row.removeAttribute('data-vn-insert')
+					ratios.push(measureContrast(line, beside))
+				}
+				host.removeAttribute('data-vn-over')
+				expect([host, plain].map((node) => readStyle(node, 'background-color'))).toEqual(rest)
+				host.classList.remove('drag-' + key)
+			}
+			console.info(`lane line ${look.name}: ${Math.min(...ratios).toFixed(2)}`)
+			expect(ratios).toHaveLength(keys.length * (keys.length + 1))
+			expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3)
+		},
+	)
 
 	it("resolves a colored host's line in the color mode of an item that carries its own", async () => {
 		const sheets = [bootstrap, styles].map((text) => adoptSheet(text))
@@ -353,8 +408,11 @@ describe('sortable modifiers', () => {
 		expect(readings.every(({ line, outline }) => line && outline)).toBe(true)
 		for (const cell of cells)
 			expect(
-				new Set(readings.filter((reading) => reading.cell === cell.name).map(({ tint }) => tint))
-					.size,
+				new Set(
+					readings
+						.filter((reading) => reading.cell === cell.name && reading.key !== '')
+						.map(({ tint }) => tint),
+				).size,
 			).toBe(1)
 	})
 

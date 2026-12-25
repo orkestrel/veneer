@@ -301,6 +301,33 @@ describe('sortable composables', () => {
 		).toBe(true)
 	})
 
+	it('paints a tint token on the host and on each row with no fill of its own, and leaves the rows of a host with no token and of a host that is no list group', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const rows = `<li class="list-group-item">Inspect kettle</li><li class="list-group-item ${CLASS_NAMES.bootstrap.components.disabled}">Restock shelf</li><li class="list-group-item list-group-item-warning">Refund order</li><li class="list-group-item ${ACTIVE}">Print label</li>`
+		const fixture = render(
+			`<ul class="list-group" data-vn-drag aria-label="Tinted" style="--vn-drag-tint: rgb(1, 2, 3)">${rows}</ul><ul class="list-group" data-vn-drag aria-label="Plain">${rows}</ul><ul class="list-unstyled" data-vn-drag aria-label="Cards" style="--vn-drag-tint: rgb(1, 2, 3)"><li>Release notes</li></ul>`,
+		)
+		teardown.add(() => fixture.remove())
+		const [tinted, plain, cards] = Array.from(fixture.children)
+		if (!tinted || !plain || !cards) throw new Error('Missing hosts')
+		const rest = [tinted, plain, cards].map((host) =>
+			Array.from(host.children, (row) => readStyle(row, 'background-color')),
+		)
+		for (const host of [tinted, plain, cards]) host.setAttribute('data-vn-over', '')
+		const over = [tinted, plain, cards].map((host) =>
+			Array.from(host.children, (row) => readStyle(row, 'background-color')),
+		)
+		expect([tinted, cards].map((host) => readStyle(host, 'background-color'))).toEqual([
+			'rgb(1, 2, 3)',
+			'rgb(1, 2, 3)',
+		])
+		expect(over[0]).toEqual(['rgb(1, 2, 3)', 'rgb(1, 2, 3)', ...(rest[0]?.slice(2) ?? [])])
+		expect(over.slice(1)).toEqual(rest.slice(1))
+	})
+
 	it.each(CONTRAST_LOOKS)(
 		'shows an empty host its authored hint at 4.5:1 inside a dashed outline at 3:1, on the page and in a card, in $name',
 		(look) => {
