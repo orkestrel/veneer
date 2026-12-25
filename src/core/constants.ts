@@ -1274,6 +1274,9 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 		listbox: /* @__PURE__ */ Object.freeze({
 			height: '--vn-listbox-height' as const,
 		} as const),
+		palette: /* @__PURE__ */ Object.freeze({
+			height: '--vn-palette-height' as const,
+		} as const),
 		tree: /* @__PURE__ */ Object.freeze({
 			indent: '--vn-tree-indent' as const,
 		} as const),
@@ -4508,9 +4511,14 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 						xxl: 'list-group-horizontal-xxl' as const,
 					}),
 					item: /* @__PURE__ */ Object.freeze({
+						action: 'list-group-item-action' as const,
 						base: 'list-group-item' as const,
 					}),
 				}),
+			}),
+			modal: /* @__PURE__ */ Object.freeze({
+				footer: 'modal-footer' as const,
+				header: 'modal-header' as const,
 			}),
 			nav: /* @__PURE__ */ Object.freeze({
 				link: 'nav-link' as const,
@@ -4549,6 +4557,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				stacked: 'progress-stacked' as const,
 			}),
 			spinner: /* @__PURE__ */ Object.freeze({
+				border: /* @__PURE__ */ Object.freeze({
+					base: 'spinner-border' as const,
+				}),
 				grow: /* @__PURE__ */ Object.freeze({
 					base: 'spinner-grow' as const,
 				}),
@@ -5095,6 +5106,13 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		palette: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-palette' as const,
 			recent: 'data-vn-recent' as const,
+			key: 'data-vn-key' as const,
+			limit: 'data-vn-limit' as const,
+			page: 'data-vn-page' as const,
+			opens: 'data-vn-opens' as const,
+			stay: 'data-vn-stay' as const,
+			query: 'data-vn-query' as const,
+			more: 'data-vn-more' as const,
 		}),
 		menu: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-menu' as const,

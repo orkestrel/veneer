@@ -179,6 +179,7 @@ describe('src browser entry', () => {
 				'describeAttachFile',
 				'readAttachMarkup',
 				'readAutocompleteMarkup',
+				'readPaletteMarkup',
 				'VENEER_SPLITTER_DEFAULTS',
 				'VENEER_SPLITTER_EVENTS',
 				'VeneerSplitter',

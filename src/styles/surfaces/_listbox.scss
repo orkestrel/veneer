@@ -92,6 +92,48 @@ $short: 36rem;
 		}
 	}
 
+	// The palette ends where the visual viewport does, so a virtual keyboard covers no row. The engine
+	// writes the height while the palette shows; the default is the whole of Bootstrap's fixed modal.
+	[data-vn-palette] {
+		--vn-palette-height: 100%;
+
+		block-size: var(--vn-palette-height);
+
+		// The label of an open page leaves the field at least half of its row.
+		.chip {
+			flex: 0 1 auto;
+			max-inline-size: 50%;
+		}
+
+		// The button that goes back takes a whole touch target, which reaches over the label.
+		.chip-remove::before {
+			inset: 50% auto auto;
+			inset-inline-end: -0.25rem;
+			inline-size: 2.75rem;
+			block-size: 2.75rem;
+			translate: 0 -50%;
+		}
+
+		// The spinner takes the place of the glyph before it while a late source works.
+		&:not([data-vn-loading]) .modal-header .spinner-border,
+		&[data-vn-loading] .modal-header :has(+ .spinner-border) {
+			display: none;
+		}
+	}
+
+	// A short viewport gives a palette's footer to its rows, as the composable gives them the dialog's
+	// margin. The footer collapses rather than taking no display, because a display utility on it is
+	// important.
+	@media (height < #{$short}) {
+		[data-vn-palette] .modal-footer {
+			visibility: hidden;
+			max-block-size: 0;
+			padding-block: 0;
+			border-block-width: 0;
+			overflow: clip;
+		}
+	}
+
 	// The palette's options share the pointer guard and the touch target; its list is in flow.
 	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tagger])
 		[role='option'] {

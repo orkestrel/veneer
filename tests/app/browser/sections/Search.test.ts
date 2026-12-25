@@ -427,13 +427,13 @@ describe('Search', () => {
 			const screen = content.getBoundingClientRect()
 			expect([screen.left, screen.top, screen.width, screen.height]).toStrictEqual([0, 0, 390, 844])
 			expect(document.documentElement.scrollWidth).toBe(390)
-			await pressKeys('tern')
+			await pressKeys('2057')
 			await waitForCondition(
 				'the list narrows',
 				() =>
 					[...modal.querySelectorAll('[role="option"]')].filter((option) =>
 						option.checkVisibility(),
-					).length === 2,
+					).length === 1,
 			)
 			await pressKeys('{Enter}')
 			await waitForCondition(

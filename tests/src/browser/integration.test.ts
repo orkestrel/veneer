@@ -53,6 +53,7 @@ import {
 import {
 	VENEER_AUTOCOMPLETE_EVENTS,
 	VENEER_COMBOBOX_EVENTS,
+	VENEER_CONFIRM_DURATION,
 	VENEER_CONFIRM_EVENTS,
 	VENEER_FORM_EVENTS,
 	VENEER_INTAKE_EVENTS,
@@ -78,6 +79,7 @@ import {
 	createVeneerIntake,
 	createVeneerMenuPlugin,
 	createVeneerPalette,
+	createVeneerPalettePlugin,
 	createVeneerResizer,
 	createVeneerSplitter,
 	createVeneerTable,
@@ -479,6 +481,73 @@ const PALETTE_WRITES: Readonly<Record<string, (option: HTMLElement) => void>> = 
 	kept: () => undefined,
 	hidden: (option) => option.setAttribute('hidden', ''),
 	disabled: (option) => option.setAttribute('aria-disabled', 'true'),
+	renamed: (option) => {
+		option.textContent = 'Mute the desk'
+	},
+	checked: (option) => option.setAttribute('aria-checked', 'true'),
+}
+
+const PALETTE_PAGE =
+	'<div role="group" aria-label="Choose a status" data-vn-page="status"><div role="option" class="dropdown-item" data-vn-confirm>Booked</div></div>'
+
+const PALETTE_STEPS: Readonly<
+	Record<string, (palette: VeneerPaletteInterface, options: KeyboardEventInit) => void>
+> = {
+	escape: ({ input }, options) => {
+		input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape', ...options }))
+	},
+	backspace: ({ input }, options) => {
+		input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Backspace', ...options }))
+	},
+	button: ({ element }) => {
+		element.querySelector<HTMLElement>('.chip button')?.click()
+	},
+}
+
+const PALETTE_ENDS: Readonly<Record<string, (palette: VeneerPaletteInterface) => unknown>> = {
+	move: (palette) => palette.choices?.next(),
+	type: ({ input }) => {
+		input.value = 'n'
+		return input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+	},
+	time: () => waitForDelay(VENEER_CONFIRM_DURATION),
+	turn: (palette) => palette.open({ page: 'status' }),
+	close: (palette) => palette.modal.hide(),
+	filter: (palette) => palette.choices?.filter('zebra'),
+}
+
+const PALETTE_CHANGES: Readonly<Record<string, (palette: VeneerPaletteInterface) => unknown>> = {
+	type: ({ input }) => {
+		input.value = 'zq'
+		return input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+	},
+	turn: (palette) => palette.open({ page: 'status' }),
+	close: (palette) => palette.modal.hide(),
+	return: ({ element }) => element.querySelector<HTMLElement>('.chip button')?.click(),
+}
+
+const PALETTE_KINDS: Readonly<Record<string, readonly [name: string, value: string] | undefined>> =
+	{
+		plain: undefined,
+		link: undefined,
+		confirm: ['data-vn-confirm', ''],
+		stay: ['data-vn-stay', ''],
+		opens: ['data-vn-opens', 'status'],
+	}
+
+// Each boots one host that asks for the key K, and returns what ends the boot.
+const PALETTE_BOOTS: Readonly<
+	Record<string, (root: HTMLElement, host: HTMLElement) => () => void>
+> = {
+	plugin: (root) => {
+		const scope = createVeneer(root, { plugins: [createVeneerPalettePlugin({ key: 'k' })] })
+		return () => scope.destroy()
+	},
+	factory: (_root, host) => {
+		captureError(() => createVeneerPalette(host, { key: 'k' }))
+		return () =>
+			new VeneerRegistry(document).component(createVeneerPalettePlugin(), host)?.destroy()
+	},
 }
 
 const SPLITTER_POINTER = 1
@@ -2682,63 +2751,588 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
-	it('opens and closes the palette on the shortcut palette.md rules under every guard', () => {
+	it.each(['absent', 'host', 'foreign'])(
+		'opens and closes the palette on the shortcut palette.md rules under every guard: full screen=%s',
+		async (screen) => {
+			const matrix = filterMatrixRows(
+				parseMatrix('palette', paletteMatrix),
+				(row) => row.section === 'Shortcut',
+			)
+			const stage = build('section')
+			const fill = build('button', { attributes: { type: 'button' }, text: 'Fill' })
+			stage.append(fill)
+			document.body.append(stage)
+			const filled: Readonly<Record<string, Element>> = {
+				host: document.documentElement,
+				foreign: stage,
+			}
+			fill.addEventListener('click', () => void filled[screen]?.requestFullscreen())
+			await userEvent.click(fill)
+			await parkPointer()
+			await waitForCondition(
+				'the element fills the screen',
+				() => document.fullscreenElement === (filled[screen] ?? null),
+			)
+			const cases = buildMatrixSubjects({
+				held: ['control', 'meta', 'nothing', 'alt', 'shift'],
+				key: Object.keys(PALETTE_KEYS),
+				fault: ['nothing', 'repeat', 'composing', 'prevented'],
+				other: [true, false],
+				screen: [screen],
+				phase: ['hidden', 'shown'],
+			}).map((subject): MatrixCase => {
+				const fixture = renderPaletteFixture()
+				const palette = createVeneerPalette(fixture.host, { key: 'k' })
+				const dialog = buildModal({ id: 'other-dialog' }).element
+				document.body.append(dialog)
+				const other = createBootstrapModal(dialog)
+				const stop = new AbortController()
+				try {
+					for (const modal of [
+						...(subject.phase === 'shown' ? [palette.modal] : []),
+						...(subject.other === true ? [other] : []),
+					])
+						modal.show()
+					const event = createKeyboardEvent('keydown', {
+						...PALETTE_KEYS[String(subject.key)],
+						ctrlKey: ['control', 'alt', 'shift'].includes(String(subject.held)),
+						...KEY_GUARDS[String(subject.held)],
+						...KEY_GUARDS[String(subject.fault)],
+					})
+					for (const target of subject.fault === 'prevented' ? [window] : [])
+						target.addEventListener('keydown', (key) => key.preventDefault(), {
+							capture: true,
+							signal: stop.signal,
+						})
+					document.body.dispatchEvent(event)
+					return {
+						subject,
+						observed: {
+							act:
+								palette.modal.phase === subject.phase
+									? 'nothing'
+									: palette.modal.visible
+										? 'opens'
+										: 'closes',
+							default: event.defaultPrevented ? 'prevented' : 'kept',
+						},
+					}
+				} finally {
+					stop.abort()
+					palette.destroy()
+					other.destroy()
+					dialog.remove()
+					fixture.root.remove()
+				}
+			})
+			// The first of the three runs entered no full screen, so there is none to leave.
+			await document.exitFullscreen().catch(() => undefined)
+			stage.remove()
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		},
+	)
+
+	it('starts Recent as palette.md rules for a kept value', () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('palette', paletteMatrix),
-			(row) => row.section === 'Shortcut',
+			(row) => row.section === 'Recent start',
+		)
+		const values: Readonly<Record<string, string>> = { known: 'notify', unknown: 'missing' }
+		const cases = buildMatrixSubjects({ origin: Object.keys(values) }).map(
+			(subject): MatrixCase => {
+				const fixture = renderPaletteFixture()
+				const palette = createVeneerPalette(fixture.host, {
+					recent: { values: [requireValue(values[String(subject.origin)])] },
+				})
+				try {
+					palette.modal.show()
+					return {
+						subject,
+						observed: {
+							starts: fixture.recent?.querySelector('[role="option"]') ? 'yes' : 'no',
+						},
+					}
+				} finally {
+					palette.destroy()
+					fixture.root.remove()
+				}
+			},
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('goes back as palette.md rules for each step', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('palette', paletteMatrix),
+			(row) => row.section === 'Steps back',
 		)
 		const cases = buildMatrixSubjects({
-			held: ['control', 'meta', 'nothing', 'alt', 'shift'],
-			key: Object.keys(PALETTE_KEYS),
-			fault: ['nothing', 'repeat', 'composing', 'prevented'],
-			other: [true, false],
-			phase: ['hidden', 'shown'],
-		}).map((subject): MatrixCase => {
+			step: Object.keys(PALETTE_STEPS),
+			fault: ['nothing', 'repeat', 'composing'],
+			armed: [true, false],
+			text: ['typed', 'blank'],
+			page: ['opened', 'first'],
+		})
+			.filter(
+				({ step, fault, page: open }) =>
+					step !== 'button' || (open === 'opened' && fault === 'nothing'),
+			)
+			.map((subject): MatrixCase => {
+				const fixture = renderPaletteFixture()
+				fixture.listbox.insertAdjacentHTML('beforeend', PALETTE_PAGE)
+				const option = requireValue(fixture.options[4])
+				option.setAttribute('data-vn-confirm', '')
+				const booked = requireValue(fixture.listbox.querySelector<HTMLElement>('[data-vn-page] *'))
+				const palette = createVeneerPalette(fixture.host)
+				const opened = subject.page === 'opened'
+				try {
+					palette.modal.show()
+					for (const name of opened ? ['status'] : []) palette.open({ page: name })
+					for (const text of subject.text === 'typed' ? [opened ? 'booked' : 'notify'] : []) {
+						fixture.input.value = text
+						fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+					}
+					const typed = fixture.input.value
+					for (const target of subject.armed === true ? [opened ? booked : option] : [])
+						palette.select(target)
+					expect(fixture.host.querySelector('[data-vn-armed]') !== null).toBe(subject.armed)
+					requireValue(PALETTE_STEPS[String(subject.step)])(
+						palette,
+						requireValue(KEY_GUARDS[String(subject.fault)]),
+					)
+					return {
+						subject,
+						observed: {
+							goes: requireValue(
+								[
+									{ name: 'closes', held: !palette.modal.visible },
+									{ name: 'back', held: opened && fixture.host.querySelector('.chip') === null },
+									{ name: 'clears', held: fixture.input.value !== typed },
+									{
+										name: 'disarms',
+										held:
+											subject.armed === true &&
+											fixture.host.querySelector('[data-vn-armed]') === null,
+									},
+									{ name: 'nothing', held: true },
+								].find(({ held }) => held),
+							).name,
+						},
+					}
+				} finally {
+					palette.destroy()
+					fixture.root.remove()
+				}
+			})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('keeps an option armed as palette.md rules for every event', { timeout: 20_000 }, async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('palette', paletteMatrix),
+			(row) => row.section === 'Gate',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({ event: Object.keys(PALETTE_ENDS) })) {
 			const fixture = renderPaletteFixture()
-			const palette = createVeneerPalette(fixture.host, { key: 'k' })
-			const dialog = buildModal({ id: 'other-dialog' }).element
-			document.body.append(dialog)
-			const other = createBootstrapModal(dialog)
-			const stop = new AbortController()
+			fixture.listbox.insertAdjacentHTML('beforeend', PALETTE_PAGE)
+			const option = requireValue(fixture.options[4])
+			option.setAttribute('data-vn-confirm', '')
+			const palette = createVeneerPalette(fixture.host)
 			try {
-				for (const modal of [
-					...(subject.phase === 'shown' ? [palette.modal] : []),
-					...(subject.other === true ? [other] : []),
-				])
-					modal.show()
-				const event = createKeyboardEvent('keydown', {
-					...PALETTE_KEYS[String(subject.key)],
-					ctrlKey: ['control', 'alt', 'shift'].includes(String(subject.held)),
-					...KEY_GUARDS[String(subject.held)],
-					...KEY_GUARDS[String(subject.fault)],
+				palette.modal.show()
+				palette.select(option)
+				expect(option.hasAttribute('data-vn-armed')).toBe(true)
+				await requireValue(PALETTE_ENDS[String(subject.event)])(palette)
+				// The listbox reports a change of its active option one task later.
+				await waitForDelay(30)
+				cases.push({
+					subject,
+					observed: { gate: option.hasAttribute('data-vn-armed') ? 'kept' : 'dropped' },
 				})
-				for (const target of subject.fault === 'prevented' ? [window] : [])
-					target.addEventListener('keydown', (key) => key.preventDefault(), {
-						capture: true,
-						signal: stop.signal,
-					})
-				document.body.dispatchEvent(event)
+			} finally {
+				palette.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('runs each kind of option and hands on its detail as palette.md rules', () => {
+		const matrix = parseMatrix('palette', paletteMatrix)
+		const kinds = filterMatrixRows(matrix, (row) => row.section === 'Option kinds')
+		const details = filterMatrixRows(matrix, (row) => row.section === 'Selection detail')
+		const seconds: MatrixCase[] = []
+		const cases = buildMatrixSubjects({
+			kind: Object.keys(PALETTE_KINDS),
+			armed: [true, false],
+			join: ['nothing', 'control', 'meta', 'shift'],
+			verdict: ['allowed', 'vetoed'],
+		})
+			.filter(({ kind, armed }) => kind === 'confirm' || armed === false)
+			.map((subject): MatrixCase => {
+				const fixture = renderPaletteFixture()
+				fixture.listbox.insertAdjacentHTML('beforeend', PALETTE_PAGE)
+				const option = requireValue(fixture.options[subject.kind === 'link' ? 1 : 4])
+				for (const [name, value] of [PALETTE_KINDS[String(subject.kind)] ?? []])
+					for (const attribute of name === undefined ? [] : [name])
+						option.setAttribute(attribute, value ?? '')
+				const clicks = createRecorder<readonly [Event]>()
+				// The root ends the click, so a link leaves no trace in the browser.
+				fixture.root.addEventListener('click', (event) => {
+					clicks.handler(event)
+					event.preventDefault()
+				})
+				const palette = createVeneerPalette(fixture.host, {
+					on: {
+						select: ({ detail }) => {
+							seconds.push({
+								subject: { join: requireValue(subject.join) },
+								observed: { second: detail.secondary ? 'yes' : 'no' },
+							})
+						},
+					},
+				})
+				try {
+					palette.modal.show()
+					for (const target of subject.armed === true ? [option] : []) palette.select(target)
+					for (const name of requireValue(PALETTE_VERDICTS[String(subject.verdict)]))
+						fixture.host.addEventListener(name, (event) => event.preventDefault())
+					option.dispatchEvent(
+						new MouseEvent('click', {
+							bubbles: true,
+							cancelable: true,
+							detail: 1,
+							...KEY_GUARDS[String(subject.join)],
+						}),
+					)
+					return {
+						subject,
+						observed: {
+							fires: ['never', 'once'][clicks.count] ?? 'again',
+							ends: palette.modal.phase,
+						},
+					}
+				} finally {
+					palette.destroy()
+					fixture.root.remove()
+				}
+			})
+		expect(scanMatrixCases(kinds, cases)).toStrictEqual([])
+		expect(new Set(seconds.map(({ subject }) => subject.join)).size).toBe(4)
+		expect(scanMatrixCases(details, seconds)).toStrictEqual([])
+	})
+
+	it('hands on the typed text and says that more match as palette.md rules', async () => {
+		const matrix = parseMatrix('palette', paletteMatrix)
+		const texts = buildMatrixSubjects({ words: [true, false] }).map((subject): MatrixCase => {
+			const fixture = renderPaletteFixture()
+			fixture.listbox.insertAdjacentHTML(
+				'beforeend',
+				'<div role="option" data-vn-pinned>Find <span data-vn-query></span></div>',
+			)
+			const finder = requireValue(fixture.listbox.querySelector<HTMLElement>('[data-vn-pinned]'))
+			const details = createRecorder<readonly [string | undefined]>()
+			const palette = createVeneerPalette(fixture.host, {
+				on: { select: ({ detail }) => details.handler(detail.query) },
+			})
+			try {
+				palette.modal.show()
+				fixture.input.value = 'notify'
+				fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+				palette.select(subject.words === true ? finder : requireValue(fixture.options[4]))
+				expect(details.count).toBe(1)
 				return {
 					subject,
-					observed: {
-						act:
-							palette.modal.phase === subject.phase
-								? 'nothing'
-								: palette.modal.visible
-									? 'opens'
-									: 'closes',
-						default: event.defaultPrevented ? 'prevented' : 'kept',
-					},
+					observed: { carries: details.calls[0]?.[0] === 'notify' ? 'yes' : 'no' },
 				}
 			} finally {
-				stop.abort()
 				palette.destroy()
-				other.destroy()
-				dialog.remove()
 				fixture.root.remove()
 			}
 		})
-		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		const queries: Readonly<Record<string, string>> = { within: 'board', beyond: 'the' }
+		const limits: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({ matches: Object.keys(queries) })) {
+			const fixture = renderPaletteFixture()
+			fixture.listbox.insertAdjacentHTML(
+				'beforeend',
+				'<div role="option" data-vn-pinned data-vn-more>All results</div>',
+			)
+			const more = requireValue(fixture.listbox.querySelector<HTMLElement>('[data-vn-more]'))
+			const palette = createVeneerPalette(fixture.host, { limit: 2 })
+			try {
+				palette.modal.show()
+				fixture.input.value = requireValue(queries[String(subject.matches)])
+				fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+				await waitForDelay(VENEER_LISTBOX_SETTLE + 50)
+				const status = requireValue(fixture.host.querySelector('output')).textContent
+				expect(status).toMatch(/result/u)
+				limits.push({
+					subject,
+					observed: {
+						more: more.hidden ? 'hides' : 'shows',
+						status: status.endsWith(', and more') ? 'more' : 'whole',
+					},
+				})
+			} finally {
+				palette.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(
+			scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Typed text'),
+				texts,
+			),
+		).toStrictEqual([])
+		expect(
+			scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Limit'),
+				limits,
+			),
+		).toStrictEqual([])
+	})
+
+	it('shows the work of a source and ends an overtaken query as palette.md rules', async () => {
+		const matrix = parseMatrix('palette', paletteMatrix)
+		const late = 80
+		const waits: Readonly<Record<string, number>> = { early: 0, late: late + 40, failed: 0 }
+		const works: MatrixCase[] = []
+		const changes: MatrixCase[] = []
+		for (const subject of [
+			...buildMatrixSubjects({ work: ['resting', 'early', 'late', 'failed'] }),
+			...buildMatrixSubjects({ change: Object.keys(PALETTE_CHANGES) }),
+		]) {
+			const fixture = renderPaletteFixture()
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			fixture.listbox.insertAdjacentHTML('beforeend', PALETTE_PAGE)
+			fixture.frame.insertAdjacentHTML(
+				'beforeend',
+				'<p data-vn-loading hidden>Searching</p><p data-vn-failed hidden>The search failed.</p>',
+			)
+			const queries = createRecorder<readonly [AbortSignal]>()
+			const palette = createVeneerPalette(fixture.host, {
+				late,
+				on: { query: ({ detail }) => queries.handler(detail.signal) },
+			})
+			try {
+				palette.modal.show()
+				for (const text of subject.work === 'resting' ? [] : ['z']) {
+					fixture.input.value = text
+					fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+					await waitForCondition('the source is asked', () => queries.count === 1)
+				}
+				await waitForDelay(waits[String(subject.work)] ?? 0)
+				for (const listbox of subject.work === 'failed' ? [palette.choices] : []) listbox?.fail()
+				for (const work of subject.work === undefined ? [] : [subject.work])
+					works.push({
+						subject: { work },
+						observed: {
+							loading:
+								['hides', 'half', 'shows'][
+									[
+										fixture.host.hasAttribute('data-vn-loading'),
+										fixture.frame.querySelector('p[data-vn-loading]:not([hidden])') !== null,
+									].filter((shown) => shown).length
+								] ?? 'half',
+							failure: fixture.frame.querySelector('[data-vn-failed]:not([hidden])')
+								? 'shows'
+								: 'hides',
+						},
+					})
+				for (const change of subject.change === undefined ? [] : [String(subject.change)]) {
+					for (const target of change === 'return' ? [palette] : []) target.open({ page: 'status' })
+					const running = queries.calls.map(([signal]) => signal).find((signal) => !signal.aborted)
+					queries.clear()
+					requireValue(PALETTE_CHANGES[change])(palette)
+					const aborted = running?.aborted === true
+					// Absence window: a query leaves after its debounce, one task here.
+					await waitForDelay(30)
+					changes.push({
+						subject,
+						observed: {
+							request: aborted ? 'aborted' : queries.count === 1 ? 'asked' : 'kept',
+						},
+					})
+				}
+			} finally {
+				palette.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(
+			scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Source'),
+				works,
+			),
+		).toStrictEqual([])
+		expect(
+			scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Overtaken query'),
+				changes,
+			),
+		).toStrictEqual([])
+	})
+
+	it('marks the option under a pointer and passes the options by Tab as palette.md rules', async () => {
+		const matrix = parseMatrix('palette', paletteMatrix)
+		const fixture = renderPaletteFixture()
+		const palette = createVeneerPalette(fixture.host)
+		const option = requireValue(fixture.options[4])
+		try {
+			palette.modal.show()
+			const pointers = buildMatrixSubjects({
+				pointer: ['mouse', 'touch', 'pen'],
+				moved: [true, false],
+			}).map((subject): MatrixCase => {
+				palette.choices?.activate(requireValue(fixture.options[0]))
+				option.dispatchEvent(
+					new PointerEvent('pointermove', {
+						bubbles: true,
+						pointerType: String(subject.pointer),
+						movementY: subject.moved === true ? 4 : 0,
+					}),
+				)
+				return { subject, observed: { marks: palette.active === option ? 'yes' : 'no' } }
+			})
+			fixture.input.focus()
+			const stops: Array<Element | null> = [document.activeElement]
+			for (const keys of ['{Tab}', '{Shift>}{Tab}{/Shift}', '{Tab}', '{Tab}', '{Tab}']) {
+				await userEvent.keyboard(keys)
+				stops.push(document.activeElement)
+			}
+			const tabs = [
+				{ stop: 'option', reached: stops.some((stop) => stop?.role === 'option') },
+				{ stop: 'field', reached: stops.slice(1).includes(fixture.input) },
+				{ stop: 'close', reached: stops.some((stop) => stop?.matches('.btn-close') === true) },
+			].map(({ stop, reached }): MatrixCase => ({
+				subject: { stop },
+				observed: { tab: reached ? 'yes' : 'no' },
+			}))
+			expect(
+				scanMatrixCases(
+					filterMatrixRows(matrix, (row) => row.section === 'Pointer'),
+					pointers,
+				),
+			).toStrictEqual([])
+			expect(
+				scanMatrixCases(
+					filterMatrixRows(matrix, (row) => row.section === 'Tab stops'),
+					tabs,
+				),
+			).toStrictEqual([])
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('claims the shortcut and closes an open menu as palette.md rules', () => {
+		const matrix = parseMatrix('palette', paletteMatrix)
+		const errors = createRecorder<readonly [unknown]>()
+		const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+		const registry = new VeneerRegistry(document)
+		try {
+			const claims = buildMatrixSubjects({
+				door: Object.keys(PALETTE_BOOTS),
+				claim: ['free', 'taken'],
+			}).map((subject): MatrixCase => {
+				const holder = renderPaletteFixture()
+				const fixture = renderPaletteFixture()
+				const first = createVeneerPalette(
+					holder.host,
+					subject.claim === 'taken' ? { key: 'k' } : {},
+				)
+				const release = requireValue(PALETTE_BOOTS[String(subject.door)])(
+					fixture.root,
+					fixture.host,
+				)
+				try {
+					const palette = registry.component(createVeneerPalettePlugin(), fixture.host)
+					document.body.dispatchEvent(
+						createKeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true }),
+					)
+					return {
+						subject,
+						observed: {
+							boots: palette ? 'yes' : 'no',
+							chord: palette?.modal.visible === true ? 'yes' : 'no',
+						},
+					}
+				} finally {
+					release()
+					first.destroy()
+					holder.root.remove()
+					fixture.root.remove()
+				}
+			})
+			expect(
+				scanMatrixCases(
+					filterMatrixRows(matrix, (row) => row.section === 'Claims'),
+					claims,
+				),
+			).toStrictEqual([])
+			expect(errors.calls).toEqual([[expect.objectContaining({ code: 'PALETTE_KEY' })]])
+		} finally {
+			stop()
+		}
+		const fixture = renderPaletteFixture()
+		const menu = render(
+			'<div class="dropdown"><button type="button" data-bs-toggle="dropdown">Ports</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Kiel</button></div></div>',
+		)
+		const dropdown = createBootstrapDropdown(requireValue(menu.querySelector('button')))
+		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		try {
+			dropdown.show()
+			expect(dropdown.visible).toBe(true)
+			document.body.dispatchEvent(
+				createKeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true }),
+			)
+			expect(
+				scanMatrixCases(
+					filterMatrixRows(matrix, (row) => row.section === 'Open menu'),
+					[
+						{
+							subject: { phase: 'hidden' },
+							observed: { menu: dropdown.visible ? 'stays' : 'closes' },
+						},
+					],
+				),
+			).toStrictEqual([])
+		} finally {
+			palette.destroy()
+			dropdown.destroy()
+			menu.remove()
+			fixture.root.remove()
+		}
+	})
+
+	it('writes the height of the view on the palette host as palette.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('palette', paletteMatrix),
+			(row) => row.section === 'Height',
+		)
+		const fixture = renderPaletteFixture()
+		const palette = createVeneerPalette(fixture.host)
+		try {
+			const cases = (['hide', 'show', 'hide'] as const).map((step): MatrixCase => {
+				palette.modal[step]()
+				return {
+					subject: { phase: palette.modal.phase },
+					observed: {
+						height: fixture.host.style.getPropertyValue('--vn-palette-height')
+							? 'written'
+							: 'absent',
+					},
+				}
+			})
+			expect(cases.map(({ subject }) => subject.phase)).toEqual(['hidden', 'shown', 'hidden'])
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
 	})
 
 	it('runs a palette option as often as palette.md rules in every phase', async () => {
@@ -2843,6 +3437,12 @@ describe('decision matrix parity', () => {
 							[
 								{ name: 'absent', held: !copy?.checkVisibility() },
 								{ name: 'disabled', held: copy?.getAttribute('aria-disabled') === 'true' },
+								{
+									name: 'renewed',
+									held:
+										copy?.textContent === 'Mute the desk' ||
+										copy?.getAttribute('aria-checked') === 'true',
+								},
 								{ name: 'enabled', held: true },
 							].find(({ held }) => held),
 						).name,

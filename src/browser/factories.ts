@@ -797,9 +797,10 @@ export function createVeneerAutocomplete(
 /**
  * Creates or returns the registered command palette for a modal host.
  * @param element - Marked `data-vn-palette` modal host.
- * @param options - Initial shortcut key, status wording, and hooks, applied when configuring the lifetime.
+ * @param options - Initial shortcut key, list length, source, recent rows, status wording, and hooks, applied when configuring the lifetime.
  * @returns The host's live palette.
  * @throws Thrown for a host that is not a `.modal`: VeneerError with code PALETTE_MODAL.
+ * @throws Thrown for a key that is not one letter or digit, or that another live palette of the document claims: VeneerError with code PALETTE_KEY.
  * @example
  * createVeneerPalette(host, { key: 'k' }).modal.show()
  */
@@ -813,7 +814,13 @@ export function createVeneerPalette(
 		element,
 		options,
 		(context) =>
-			new VeneerPalette(element, context, registry.context(createBootstrapModalPlugin()), options),
+			new VeneerPalette(
+				element,
+				context,
+				registry.context(createBootstrapModalPlugin()),
+				registry.context(createBootstrapDropdownPlugin()),
+				options,
+			),
 	)
 }
 

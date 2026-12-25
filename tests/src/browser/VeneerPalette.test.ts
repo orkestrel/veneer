@@ -17,12 +17,16 @@ import {
 	tapTouch,
 } from '@orkestrel/test/browser'
 import {
+	VENEER_CONFIRM_DURATION,
 	VENEER_COPIER_EVENTS,
 	VENEER_PALETTE_EVENTS,
 	VENEER_PALETTE_RECENT,
 	VeneerPalette,
 	VeneerRegistry,
+	createVeneerConfirmPlugin,
 	createVeneerCopierPlugin,
+	createBootstrapDropdown,
+	createBootstrapDropdownPlugin,
 	createBootstrapModal,
 	createBootstrapModalPlugin,
 	createBootstrapOffcanvas,
@@ -33,7 +37,7 @@ import {
 	describeListboxCount,
 } from '@src/browser'
 import { HIGHLIGHT_NAMES } from '@src/core'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
 	COMPONENT_WAIT,
@@ -44,6 +48,11 @@ import {
 } from '../../setupBrowser.js'
 
 const sheets: Array<{ release(): void }> = []
+// Two pages: three statuses, and a parcel whose one option repeats the typed text.
+const PAGES =
+	'<div role="group" aria-label="Choose a status" data-vn-page="status"><div role="option" class="dropdown-item">Booked</div><div role="option" class="dropdown-item">Loaded</div><div role="option" class="dropdown-item">Delivered</div></div><div data-vn-page="parcel"><div role="option" class="dropdown-item" data-vn-pinned>Find <span data-vn-query></span></div></div>'
+// Matches an option that shows, by its own `hidden` state and its page's.
+const SHOWN = ':not([hidden], [hidden] *)'
 
 describe('Palette', () => {
 	beforeAll(() => {
@@ -352,6 +361,7 @@ describe('Palette', () => {
 					throw failure
 				},
 			},
+			registry.context(createBootstrapDropdownPlugin()),
 			{ key: 'k' },
 		)
 		const choices = requireValue(palette.choices)
@@ -755,7 +765,7 @@ describe('Palette', () => {
 			expect(fixture.empty?.hidden).toBe(true)
 			await userEvent.keyboard('rec{ArrowDown}')
 			expect(palette.active).toBe(fixture.options[2])
-			await userEvent.keyboard('{Escape}')
+			await userEvent.keyboard('{Escape}{Escape}')
 			expect(palette.modal.phase).toBe('hidden')
 			expect(document.activeElement).toBe(fixture.opener)
 			expect(palette.active).toBeUndefined()
@@ -856,6 +866,7 @@ describe('Palette', () => {
 				value: 'Files',
 				label: 'Files',
 				by: 'keyboard',
+				secondary: false,
 			})
 			fixture.opener.focus()
 			await userEvent.keyboard('{Control>}k{/Control}')
@@ -1315,8 +1326,9 @@ describe('Palette', () => {
 			const registry = new VeneerRegistry(document)
 			const context = registry.context(createVeneerPalettePlugin())
 			const modals = registry.context(createBootstrapModalPlugin())
-			const first = new VeneerPalette(fixture.host, context, modals, { key: 'k' })
-			expect(() => new VeneerPalette(fixture.host, context, modals)).toThrow(
+			const dropdowns = registry.context(createBootstrapDropdownPlugin())
+			const first = new VeneerPalette(fixture.host, context, modals, dropdowns, { key: 'k' })
+			expect(() => new VeneerPalette(fixture.host, context, modals, dropdowns)).toThrow(
 				expect.objectContaining({ code: 'REGISTRY_CONFLICT' }),
 			)
 			expect(context.component(fixture.host)).toBe(first)
@@ -1364,6 +1376,800 @@ describe('Palette', () => {
 		}
 	})
 
+	it('arms an option with data-vn-confirm on its first commit, keeps it listed and says so, and runs it on the second', async () => {
+		const fixture = renderPaletteFixture()
+		const option = requireValue(fixture.options[4])
+		option.setAttribute('data-vn-confirm', '')
+		const clicks = createRecorder<readonly [Event]>()
+		option.addEventListener('click', clicks.handler)
+		const selects = createRecorder<readonly [VeneerPaletteEventMap['select']]>()
+		const palette = createVeneerPalette(fixture.host, { on: { select: selects.handler } })
+		try {
+			palette.modal.show()
+			await userEvent.keyboard('notify{Enter}')
+			expect([palette.modal.phase, option.hasAttribute('data-vn-armed')]).toEqual(['shown', true])
+			expect([clicks.count, selects.count]).toEqual([0, 0])
+			expect(option.querySelector('small')?.textContent).toBe('Press again to run')
+			await waitForCondition(
+				'the status asks for the second press',
+				() => fixture.host.querySelector('output')?.textContent === 'Press again to run',
+			)
+			palette.choices?.filter('zebra')
+			expect([option.hidden, palette.active, option.hasAttribute('data-vn-armed')]).toEqual([
+				false,
+				option,
+				true,
+			])
+			expect(readListboxOptions(fixture.listbox)).toHaveLength(1)
+			await userEvent.keyboard('{Enter}')
+			expect([palette.modal.phase, clicks.count, selects.count]).toEqual(['hidden', 1, 1])
+			expect(selects.calls[0]?.[0].detail.label).toBe('Notify the desk')
+			expect([option.hasAttribute('data-vn-armed'), option.textContent]).toEqual([
+				false,
+				'Notify the desk',
+			])
+			// A tap and the recent copy meet the same gate.
+			palette.modal.show()
+			const copy = requireValue(fixture.recent?.querySelector<HTMLElement>('[role="option"]'))
+			await userEvent.click(copy)
+			expect([palette.modal.phase, copy.hasAttribute('data-vn-armed'), clicks.count]).toEqual([
+				'shown',
+				true,
+				1,
+			])
+			await userEvent.click(copy)
+			expect([palette.modal.phase, clicks.count]).toEqual(['hidden', 2])
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('disarms an armed option on another active option, a typed key, Escape, a close, and the Confirm duration', async () => {
+		const fixture = renderPaletteFixture()
+		const option = requireValue(fixture.options[4])
+		option.setAttribute('data-vn-confirm', '')
+		const palette = createVeneerPalette(fixture.host)
+		try {
+			palette.modal.show()
+			for (const key of ['{ArrowDown}', 'n', '{Escape}']) {
+				palette.choices?.activate(option)
+				await userEvent.keyboard('{Enter}')
+				expect(option.hasAttribute('data-vn-armed')).toBe(true)
+				await userEvent.keyboard(key)
+				await waitForCondition(`${key} disarms`, () => !option.hasAttribute('data-vn-armed'))
+				expect(option.querySelector('small')).toBeNull()
+				expect(palette.modal.phase).toBe('shown')
+			}
+			await userEvent.keyboard('{Enter}')
+			expect(palette.active).toBe(option)
+			expect(option.hasAttribute('data-vn-armed')).toBe(true)
+			palette.modal.hide()
+			expect(option.hasAttribute('data-vn-armed')).toBe(false)
+			palette.modal.show()
+			expect(palette.select(option)).toBe(false)
+			const armed = performance.now()
+			await waitForCondition(
+				'the Confirm duration disarms',
+				() => !option.hasAttribute('data-vn-armed'),
+				{ budget: 10_000 },
+			)
+			expect(performance.now() - armed).toBeGreaterThan(VENEER_CONFIRM_DURATION - 100)
+			expect(palette.modal.phase).toBe('shown')
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('gates a confirm option itself while its scope boots Confirm buttons', async () => {
+		const fixture = renderPaletteFixture()
+		const option = requireValue(fixture.options[3])
+		option.setAttribute('data-vn-confirm', '')
+		const clicks = createRecorder<readonly [Event]>()
+		option.addEventListener('click', (event) => {
+			event.preventDefault()
+			clicks.handler(event)
+		})
+		const scope = createVeneer(fixture.root, {
+			plugins: [createVeneerConfirmPlugin(), createVeneerPalettePlugin()],
+		})
+		const registry = new VeneerRegistry(document)
+		try {
+			const palette = requireValue(registry.component(createVeneerPalettePlugin(), fixture.host))
+			expect(registry.component(createVeneerConfirmPlugin(), option)).toBeUndefined()
+			palette.modal.show()
+			await userEvent.keyboard('copy{Enter}')
+			expect([palette.modal.phase, clicks.count]).toEqual(['shown', 0])
+			await userEvent.keyboard('{Enter}')
+			expect([palette.modal.phase, clicks.count]).toEqual(['hidden', 1])
+		} finally {
+			scope.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('goes back one step for each Escape: the typed text, the page, the palette', async () => {
+		const fixture = renderPaletteFixture()
+		fixture.listbox.insertAdjacentHTML('beforeend', PAGES)
+		requireValue(fixture.options[5]).setAttribute('data-vn-opens', 'status')
+		const palette = createVeneerPalette(fixture.host)
+		try {
+			fixture.opener.focus()
+			palette.modal.show()
+			await userEvent.keyboard('print{Enter}load')
+			expect(readListboxOptions(fixture.listbox, SHOWN)).toEqual(['Loaded'])
+			await userEvent.keyboard('{Escape}')
+			expect([palette.modal.phase, fixture.input.value]).toEqual(['shown', ''])
+			expect(readListboxOptions(fixture.listbox, SHOWN)).toEqual(['Booked', 'Loaded', 'Delivered'])
+			await userEvent.keyboard('{Escape}')
+			expect([palette.modal.phase, fixture.input.value]).toEqual(['shown', 'print'])
+			expect(readListboxOptions(fixture.listbox, SHOWN)).toEqual(['Print the manifest'])
+			await userEvent.keyboard('{Escape}')
+			expect([palette.modal.phase, fixture.input.value]).toEqual(['shown', ''])
+			// Focus on Close takes the same steps, and the field takes the focus back.
+			await userEvent.keyboard('rec{Tab}')
+			expect(document.activeElement?.getAttribute('aria-label')).toBe('Close')
+			await userEvent.keyboard('{Escape}')
+			expect([palette.modal.phase, fixture.input.value, document.activeElement]).toEqual([
+				'shown',
+				'',
+				fixture.input,
+			])
+			await userEvent.keyboard('{Escape}')
+			expect([palette.modal.phase, document.activeElement]).toEqual(['hidden', fixture.opener])
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('takes no step back for a held Escape or Backspace and for a composition key', () => {
+		const fixture = renderPaletteFixture()
+		fixture.listbox.insertAdjacentHTML('beforeend', PAGES)
+		const palette = createVeneerPalette(fixture.host)
+		try {
+			palette.modal.show()
+			for (const guard of [{ repeat: true }, { isComposing: true }, { keyCode: 229 }]) {
+				fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape', ...guard }))
+				expect(palette.modal.phase).toBe('shown')
+			}
+			expect(palette.open({ page: 'status' })).toBe(true)
+			for (const key of ['Escape', 'Backspace'])
+				for (const guard of [{ repeat: true }, { isComposing: true }, { keyCode: 229 }]) {
+					fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key, ...guard }))
+					expect(palette.modal.phase).toBe('shown')
+					expect(fixture.host.querySelector('.chip')?.textContent).toBe('Choose a status')
+				}
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('opens a page alone with its label before the field, says it, and goes back by Backspace or the button with the text restored', async () => {
+		const fixture = renderPaletteFixture()
+		fixture.listbox.insertAdjacentHTML('beforeend', PAGES)
+		const door = requireValue(fixture.options[5])
+		door.setAttribute('data-vn-opens', 'status')
+		const status = requireValue(
+			fixture.listbox.querySelector<HTMLElement>('[data-vn-page="status"]'),
+		)
+		const clicks = createRecorder<readonly [Event]>()
+		door.addEventListener('click', clicks.handler)
+		const palette = createVeneerPalette(fixture.host)
+		try {
+			palette.modal.show()
+			expect(readListboxOptions(fixture.listbox, SHOWN)).toEqual(
+				fixture.options.map(({ textContent }) => textContent),
+			)
+			expect(status.checkVisibility()).toBe(false)
+			await userEvent.keyboard('print{Enter}')
+			expect([palette.modal.phase, fixture.input.value, clicks.count]).toEqual(['shown', '', 0])
+			expect(readListboxOptions(fixture.listbox, SHOWN)).toEqual(['Booked', 'Loaded', 'Delivered'])
+			expect(palette.active?.textContent).toBe('Booked')
+			const chip = requireValue(fixture.host.querySelector<HTMLElement>('.chip'))
+			expect([chip.textContent, chip.nextElementSibling]).toEqual([
+				'Choose a status',
+				fixture.input,
+			])
+			await waitForCondition(
+				'the status names the page',
+				() => fixture.host.querySelector('output')?.textContent === 'Choose a status',
+			)
+			await userEvent.keyboard('x{Backspace}')
+			expect(fixture.host.querySelector('.chip')).not.toBeNull()
+			await userEvent.keyboard('{Backspace}')
+			expect([fixture.host.querySelector('.chip'), fixture.input.value]).toEqual([null, 'print'])
+			expect(palette.active).toBe(door)
+			await userEvent.keyboard('{Enter}')
+			const back = requireValue(fixture.host.querySelector<HTMLElement>('.chip button'))
+			expect(back.getAttribute('aria-label')).toBe('Go back')
+			await userEvent.click(back)
+			expect([fixture.host.querySelector('.chip'), fixture.input.value]).toEqual([null, 'print'])
+			expect(document.activeElement).toBe(fixture.input)
+			palette.destroy()
+			expect(status.hidden).toBe(false)
+			expect(fixture.host.querySelector('.chip')).toBeNull()
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('opens on a page from script with the label of the caller, and starts at the first page on a later opening', async () => {
+		const fixture = renderPaletteFixture()
+		fixture.listbox.insertAdjacentHTML('beforeend', PAGES)
+		const palette = createVeneerPalette(fixture.host)
+		try {
+			expect(palette.open({ page: 'missing' })).toBe(false)
+			expect(palette.modal.phase).toBe('hidden')
+			const stop = new AbortController()
+			fixture.host.addEventListener('show.bs.modal', (event) => event.preventDefault(), {
+				signal: stop.signal,
+			})
+			expect(palette.open({ page: 'status' })).toBe(false)
+			stop.abort()
+			palette.modal.show()
+			expect(fixture.host.querySelector('.chip')).toBeNull()
+			palette.modal.hide()
+			expect(palette.open({ page: 'status', label: 'DSP-2051' })).toBe(true)
+			expect(palette.modal.phase).toBe('shown')
+			expect(fixture.host.querySelector('.chip')?.textContent).toBe('DSP-2051')
+			expect(readListboxOptions(fixture.listbox, SHOWN)).toEqual(['Booked', 'Loaded', 'Delivered'])
+			expect(palette.open({ page: 'parcel' })).toBe(true)
+			await userEvent.keyboard('{Backspace}')
+			expect(fixture.host.querySelector('.chip')?.textContent).toBe('DSP-2051')
+			await userEvent.keyboard('{Backspace}')
+			expect(fixture.host.querySelector('.chip')).toBeNull()
+			expect(palette.active).toBe(fixture.options[0])
+			expect(palette.open({ page: 'status' })).toBe(true)
+			palette.modal.hide()
+			palette.modal.show()
+			expect(fixture.host.querySelector('.chip')).toBeNull()
+			expect(readListboxOptions(fixture.listbox, SHOWN)).toHaveLength(fixture.options.length)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('keeps its options out of the Tab order and restores them on destroy', async () => {
+		const fixture = renderPaletteFixture()
+		requireValue(fixture.options[4]).setAttribute('tabindex', '0')
+		const palette = createVeneerPalette(fixture.host)
+		const close = requireValue(fixture.host.querySelector('.btn-close'))
+		try {
+			palette.modal.show()
+			await userEvent.keyboard('{Tab}')
+			expect(document.activeElement).toBe(close)
+			await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
+			expect(document.activeElement).toBe(fixture.input)
+			expect(fixture.options.filter((option) => option.tabIndex !== -1)).toEqual([])
+			const late = document.createElement('button')
+			late.setAttribute('role', 'option')
+			fixture.listbox.append(late)
+			await waitForCondition('a late option leaves the Tab order', () => late.tabIndex === -1)
+			palette.destroy()
+			expect(fixture.options.map((option) => option.getAttribute('tabindex'))).toEqual(
+				fixture.options.map((_option, index) => (index === 4 ? '0' : null)),
+			)
+			expect(late.hasAttribute('tabindex')).toBe(false)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('leaves a click with a modifier on a link to the browser and stays open', () => {
+		const fixture = renderPaletteFixture()
+		const selects = createRecorder<readonly [VeneerPaletteEventMap['select']]>()
+		const defaults = createRecorder<readonly [boolean]>()
+		const palette = createVeneerPalette(fixture.host, { on: { select: selects.handler } })
+		// The root ends the click, so the test opens no tab.
+		fixture.root.addEventListener('click', (event) => {
+			defaults.handler(!event.defaultPrevented)
+			event.preventDefault()
+		})
+		const link = requireValue(fixture.options[1])
+		try {
+			palette.modal.show()
+			for (const held of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }])
+				link.dispatchEvent(
+					new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, ...held }),
+				)
+			expect(defaults.calls).toEqual([[true], [true], [true]])
+			expect([palette.modal.phase, selects.count]).toEqual(['shown', 0])
+			link.setAttribute('aria-disabled', 'true')
+			link.dispatchEvent(
+				new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, ctrlKey: true }),
+			)
+			expect([defaults.count, palette.modal.phase]).toEqual([3, 'shown'])
+			// A modifier on an option without an address is a choice for its second act.
+			requireValue(fixture.options[4]).dispatchEvent(
+				new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, ctrlKey: true }),
+			)
+			expect(selects.calls.map(([event]) => event.detail.secondary)).toEqual([true])
+			expect(palette.modal.phase).toBe('hidden')
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('leaves the shortcut to the page while a full-screen element holds no palette', async () => {
+		const fixture = renderPaletteFixture()
+		const outside = document.createElement('section')
+		outside.innerHTML = '<button type="button">Fill</button>'
+		document.body.append(outside)
+		const fill = requireValue(outside.querySelector('button'))
+		fill.addEventListener('click', () => void outside.requestFullscreen())
+		fixture.opener.addEventListener('click', () => void fixture.root.requestFullscreen())
+		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		try {
+			await userEvent.click(fill)
+			await waitForCondition(
+				'the outside element fills the screen',
+				() => document.fullscreenElement === outside,
+			)
+			const event = createKeyboardEvent('keydown', { key: 'k', ctrlKey: true })
+			fill.dispatchEvent(event)
+			expect([event.defaultPrevented, palette.modal.phase]).toEqual([false, 'hidden'])
+			await document.exitFullscreen()
+			await userEvent.click(fixture.opener)
+			await waitForCondition(
+				'the palette page fills the screen',
+				() => document.fullscreenElement === fixture.root,
+			)
+			fixture.opener.dispatchEvent(createKeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
+			expect(palette.modal.phase).toBe('shown')
+		} finally {
+			palette.destroy()
+			await document.exitFullscreen().catch(() => undefined)
+			outside.remove()
+			fixture.root.remove()
+		}
+	})
+
+	it('hides an open Dropdown on the shortcut before the palette shows', async () => {
+		const fixture = renderPaletteFixture()
+		const menu = document.createElement('div')
+		menu.className = 'dropdown'
+		menu.innerHTML =
+			'<button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Ports</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Kiel</button></div>'
+		document.body.append(menu)
+		const toggle = requireValue(menu.querySelector<HTMLElement>('[data-bs-toggle]'))
+		const dropdown = createBootstrapDropdown(toggle)
+		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const order = createRecorder<readonly [string]>()
+		toggle.addEventListener('hidden.bs.dropdown', () => order.handler('menu'))
+		fixture.host.addEventListener('show.bs.modal', () => order.handler('palette'))
+		try {
+			dropdown.show()
+			requireValue(menu.querySelector<HTMLElement>('.dropdown-item')).focus()
+			await userEvent.keyboard('{Control>}k{/Control}')
+			expect(order.calls).toEqual([['menu'], ['palette']])
+			expect([dropdown.visible, toggle.getAttribute('aria-expanded')]).toEqual([false, 'false'])
+			expect(palette.modal.phase).toBe('shown')
+			await userEvent.keyboard('{Escape}')
+			expect([palette.modal.phase, document.activeElement]).toEqual(['hidden', toggle])
+		} finally {
+			palette.destroy()
+			dropdown.destroy()
+			menu.remove()
+			fixture.root.remove()
+		}
+	})
+
+	it('writes the visual viewport height on its host while it shows and follows it', async () => {
+		const width = innerWidth
+		const height = innerHeight
+		const fixture = renderPaletteFixture()
+		fixture.host.style.setProperty('--vn-palette-height', '80%')
+		const palette = createVeneerPalette(fixture.host)
+		const dialog = requireValue(fixture.host.querySelector('.modal-dialog'))
+		try {
+			expect(fixture.host.style.getPropertyValue('--vn-palette-height')).toBe('80%')
+			palette.modal.show()
+			expect(fixture.host.style.getPropertyValue('--vn-palette-height')).toBe(`${height}px`)
+			await page.viewport(390, 420)
+			await waitForCondition(
+				'the host follows the visual viewport',
+				() => fixture.host.style.getPropertyValue('--vn-palette-height') === '420px',
+			)
+			fixture.host.style.setProperty('--vn-palette-height', '300px')
+			expect(dialog.getBoundingClientRect().bottom).toBeLessThanOrEqual(300)
+			fixture.host.style.setProperty('--vn-palette-height', '420px')
+			palette.modal.hide()
+			expect(fixture.host.style.getPropertyValue('--vn-palette-height')).toBe('80%')
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+			await page.viewport(width, height)
+		}
+	})
+
+	it('caps the matches at its limit with the best ones kept, shows the data-vn-more option, and says that more match', async () => {
+		const fixture = renderPaletteFixture()
+		fixture.host.setAttribute('data-vn-limit', '2')
+		fixture.listbox.insertAdjacentHTML(
+			'beforeend',
+			'<div role="option" class="dropdown-item">Rest</div><div role="option" class="dropdown-item" data-vn-pinned data-vn-more>All results</div>',
+		)
+		const more = requireValue(fixture.listbox.querySelector<HTMLElement>('[data-vn-more]'))
+		const palette = createVeneerPalette(fixture.host)
+		try {
+			palette.modal.show()
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Board', 'Files', 'All results'])
+			await userEvent.keyboard('re')
+			// "Records", "Refresh the rates", and "Rest" start with the words; "Copy the reference" does not.
+			expect(readListboxOptions(fixture.listbox)).toEqual([
+				'Records',
+				'Refresh the rates',
+				'All results',
+			])
+			await waitForCondition(
+				'the status says that more match',
+				() => fixture.host.querySelector('output')?.textContent === '2 results, and more',
+			)
+			await userEvent.keyboard('c')
+			expect([more.hidden, readListboxOptions(fixture.listbox)]).toEqual([true, ['Records']])
+			await waitForCondition(
+				'the status is whole',
+				() => fixture.host.querySelector('output')?.textContent === '1 result',
+			)
+			// A recent copy stands outside the limit, and a source the limit hides keeps its copy.
+			await userEvent.keyboard('{Escape}notify{Enter}')
+			palette.modal.show()
+			expect(readListboxOptions(fixture.listbox)).toEqual([
+				'Notify the desk',
+				'Board',
+				'Files',
+				'All results',
+			])
+			palette.destroy()
+			const whole = createVeneerPalette(fixture.host, { limit: 100 })
+			whole.modal.show()
+			expect([more.hidden, readListboxOptions(fixture.listbox).length]).toEqual([true, 9])
+			whole.destroy()
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('asks a source through query.vn.palette, shows the wait only when it is late, and shows a failure with its retry', async () => {
+		const fixture = renderPaletteFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.frame.insertAdjacentHTML(
+			'beforeend',
+			'<p class="dropdown-item-text mb-0" data-vn-loading hidden>Searching</p><p class="dropdown-item-text mb-0" data-vn-failed hidden>The search failed. <button type="button" class="btn btn-link">Retry</button></p>',
+		)
+		const loading = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-loading]'))
+		const failed = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-failed]'))
+		const queries = createRecorder<readonly [VeneerPaletteEventMap['query']]>()
+		const events = createRecorder<readonly [Event]>()
+		fixture.root.addEventListener('query.vn.palette', events.handler)
+		const palette = createVeneerPalette(fixture.host, {
+			late: 80,
+			on: { query: queries.handler },
+		})
+		try {
+			palette.modal.show()
+			expect(queries.count).toBe(0)
+			await userEvent.keyboard('z')
+			await waitForCondition('the source is asked', () => queries.count === 1)
+			expect(queries.calls[0]?.[0].detail.query).toBe('z')
+			expect([events.count, events.calls[0]?.[0].cancelable]).toEqual([1, false])
+			expect([loading.hidden, fixture.host.hasAttribute('data-vn-loading')]).toEqual([true, false])
+			expect(fixture.input.getAttribute('aria-expanded')).toBe('true')
+			await waitForCondition('the wait shows', () => !loading.hidden)
+			expect(fixture.host.hasAttribute('data-vn-loading')).toBe(true)
+			fixture.host.setAttribute('aria-busy', 'false')
+			await waitForCondition('the answer ends the wait', () => loading.hidden === true)
+			expect(fixture.host.hasAttribute('data-vn-loading')).toBe(false)
+			await userEvent.keyboard('q')
+			await waitForCondition('the source is asked again', () => queries.count === 2)
+			expect(palette.choices?.fail()).toBe(true)
+			expect([failed.hidden, loading.hidden]).toEqual([false, true])
+			await waitForCondition(
+				'the status names the failure',
+				() => fixture.host.querySelector('output')?.textContent === 'The search failed.',
+			)
+			expect(palette.choices?.retry()).toBe(true)
+			expect([queries.calls[2]?.[0].detail.query, failed.hidden]).toEqual(['zq', true])
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('aborts a query on a page change and on a close, and asks again for the text that comes back', async () => {
+		const fixture = renderPaletteFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.listbox.insertAdjacentHTML('beforeend', PAGES)
+		const queries = createRecorder<readonly [VeneerPaletteEventMap['query']]>()
+		const palette = createVeneerPalette(fixture.host, { on: { query: queries.handler } })
+		try {
+			palette.modal.show()
+			await userEvent.keyboard('z')
+			await waitForCondition('the source is asked', () => queries.count === 1)
+			expect(palette.open({ page: 'status' })).toBe(true)
+			expect(queries.calls[0]?.[0].detail.signal.aborted).toBe(true)
+			expect(fixture.host.getAttribute('aria-busy')).toBe('false')
+			expect(readListboxOptions(fixture.listbox, SHOWN)).toEqual(['Booked', 'Loaded', 'Delivered'])
+			await userEvent.keyboard('{Backspace}')
+			expect(fixture.input.value).toBe('z')
+			await waitForCondition('the text that comes back asks again', () => queries.count === 2)
+			expect(queries.calls[1]?.[0].detail.query).toBe('z')
+			// Rows of the text before never stand under it as its answer.
+			expect(palette.active).toBeUndefined()
+			palette.modal.hide()
+			expect(queries.calls[1]?.[0].detail.signal.aborted).toBe(true)
+			palette.modal.show()
+			await waitForCondition('the next opening asks for its blank text', () => queries.count === 3)
+			expect(queries.calls[2]?.[0].detail.query).toBe('')
+			fixture.host.setAttribute('aria-busy', 'false')
+			await waitForCondition('the answer lists', () => palette.active === fixture.options[0])
+			// The rows answer the blank text, so a visit to a page asks nothing.
+			expect(palette.open({ page: 'status' })).toBe(true)
+			await userEvent.keyboard('{Escape}')
+			expect(palette.active).toBe(fixture.options[0])
+			// Absence window: a query leaves after its debounce, one task here.
+			await waitForDelay(30)
+			expect(queries.count).toBe(3)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('asks again for the text of a failed query after a page change and on the next opening, and leaves the failure to Retry on a return of focus', async () => {
+		const fixture = renderPaletteFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.listbox.insertAdjacentHTML('beforeend', PAGES)
+		fixture.frame.insertAdjacentHTML('beforeend', '<p data-vn-failed hidden>The search failed.</p>')
+		const failed = requireValue(fixture.frame.querySelector<HTMLElement>('p[data-vn-failed]'))
+		const queries = createRecorder<readonly [string]>()
+		const palette = createVeneerPalette(fixture.host, {
+			on: { query: ({ detail }) => queries.handler(detail.query) },
+		})
+		try {
+			palette.modal.show()
+			await userEvent.keyboard('z')
+			await waitForCondition('the source is asked', () => queries.count === 1)
+			expect(palette.choices?.fail()).toBe(true)
+			await userEvent.keyboard('{Tab}{Shift>}{Tab}{/Shift}')
+			// Absence window: a query leaves after its debounce, one task here.
+			await waitForDelay(30)
+			expect([document.activeElement, failed.hidden, queries.count]).toEqual([
+				fixture.input,
+				false,
+				1,
+			])
+			expect(palette.open({ page: 'status' })).toBe(true)
+			expect(failed.hidden).toBe(true)
+			await waitForCondition('the page asks for its own text', () => queries.count === 2)
+			fixture.host.setAttribute('aria-busy', 'false')
+			await waitForCondition('the page lists', () => palette.active?.textContent === 'Booked')
+			await userEvent.keyboard('{Backspace}')
+			await waitForCondition('the failed text asks again', () => queries.count === 3)
+			// The rows before the failure never stand under its text as an answer.
+			expect(palette.active).toBeUndefined()
+			await userEvent.keyboard('{Escape}')
+			await waitForCondition('the blank text is asked', () => queries.count === 4)
+			expect(palette.choices?.fail()).toBe(true)
+			palette.modal.hide()
+			palette.modal.show()
+			await waitForCondition('the next opening asks', () => queries.count === 5)
+			expect(queries.calls.map(([query]) => query)).toEqual(['z', '', 'z', '', ''])
+			expect(failed.hidden).toBe(true)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('shows the typed text in a data-vn-query element and hands it on with that option alone', async () => {
+		const fixture = renderPaletteFixture()
+		fixture.listbox.insertAdjacentHTML('beforeend', PAGES)
+		const selects = createRecorder<readonly [VeneerPaletteEventMap['select']]>()
+		const palette = createVeneerPalette(fixture.host, { on: { select: selects.handler } })
+		try {
+			palette.open({ page: 'parcel' })
+			await userEvent.keyboard('DSP-2051 ')
+			expect(readListboxOptions(fixture.listbox, SHOWN)).toEqual(['Find DSP-2051'])
+			expect(fixture.empty?.hidden).toBe(true)
+			expect(palette.active?.textContent).toBe('Find DSP-2051')
+			await userEvent.keyboard('{Enter}')
+			expect(selects.calls[0]?.[0].detail).toMatchObject({
+				label: 'Find DSP-2051',
+				query: 'DSP-2051',
+				secondary: false,
+			})
+			palette.modal.show()
+			await userEvent.keyboard('notify{Enter}')
+			expect(selects.calls[1]?.[0].detail.query).toBeUndefined()
+			// The option that repeats typed text is no choice to repeat, so Recent lists the other alone.
+			palette.modal.show()
+			expect(readListboxOptions(requireValue(fixture.recent))).toEqual(['Notify the desk'])
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('says in the select detail whether Control or Meta was held', async () => {
+		const fixture = renderPaletteFixture()
+		const selects = createRecorder<readonly [VeneerPaletteEventMap['select']]>()
+		const palette = createVeneerPalette(fixture.host, { on: { select: selects.handler } })
+		try {
+			for (const keys of ['{Enter}', '{Control>}{Enter}{/Control}', '{Meta>}{Enter}{/Meta}']) {
+				palette.modal.show()
+				await userEvent.keyboard(`notify${keys}`)
+				expect(palette.modal.phase).toBe('hidden')
+			}
+			palette.modal.show()
+			palette.select(requireValue(fixture.options[4]))
+			expect(selects.calls.map(([event]) => [event.detail.by, event.detail.secondary])).toEqual([
+				['keyboard', false],
+				['keyboard', true],
+				['keyboard', true],
+				['api', false],
+			])
+			palette.modal.show()
+			for (const guard of [{ repeat: true }, { isComposing: true }, { keyCode: 229 }])
+				fixture.input.dispatchEvent(
+					createKeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, ...guard }),
+				)
+			expect([selects.count, palette.modal.phase]).toEqual([4, 'shown'])
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('draws a recent copy again from the words and the checked state of its option', async () => {
+		const fixture = renderPaletteFixture()
+		const source = requireValue(fixture.options[4])
+		source.setAttribute('aria-checked', 'false')
+		const palette = createVeneerPalette(fixture.host)
+		try {
+			palette.modal.show()
+			expect(palette.select(source)).toBe(true)
+			source.textContent = 'Mute the desk'
+			source.setAttribute('aria-checked', 'true')
+			palette.modal.show()
+			const copy = requireValue(fixture.recent?.querySelector<HTMLElement>('[role="option"]'))
+			expect([copy.textContent, copy.getAttribute('aria-checked')]).toEqual([
+				'Mute the desk',
+				'true',
+			])
+			requireValue(source.firstChild).textContent = 'Unmute the desk'
+			source.setAttribute('aria-checked', 'false')
+			await waitForCondition(
+				'the copy follows its option',
+				() =>
+					copy.textContent === 'Unmute the desk' && copy.getAttribute('aria-checked') === 'false',
+			)
+			expect(palette.active).toBe(copy)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('starts Recent with the options its values name and keeps to its limit', () => {
+		const fixture = renderPaletteFixture()
+		const palette = createVeneerPalette(fixture.host, {
+			recent: { limit: 2, values: ['refresh', 'missing', 'notify', 'print'] },
+		})
+		try {
+			palette.modal.show()
+			expect(readListboxOptions(requireValue(fixture.recent))).toEqual([
+				'Refresh the rates',
+				'Notify the desk',
+			])
+			expect(palette.active?.textContent).toBe('Refresh the rates')
+			expect(palette.select(requireValue(fixture.options[5]))).toBe(true)
+			palette.modal.show()
+			expect(readListboxOptions(requireValue(fixture.recent))).toEqual([
+				'Print the manifest',
+				'Refresh the rates',
+			])
+			palette.destroy()
+			const none = createVeneerPalette(fixture.host, { recent: { limit: 0 } })
+			none.modal.show()
+			none.select(requireValue(fixture.options[5]))
+			none.modal.show()
+			expect(fixture.recent?.hidden).toBe(true)
+			none.destroy()
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('runs a data-vn-stay option in place, with the field focused and its text selected', async () => {
+		const fixture = renderPaletteFixture()
+		const option = requireValue(fixture.options[4])
+		option.setAttribute('data-vn-stay', '')
+		const clicks = createRecorder<readonly [Event]>()
+		option.addEventListener('click', clicks.handler)
+		const selects = createRecorder<readonly [VeneerPaletteEventMap['select']]>()
+		const palette = createVeneerPalette(fixture.host, { on: { select: selects.handler } })
+		try {
+			palette.modal.show()
+			await userEvent.keyboard('notify{Enter}')
+			expect([palette.modal.phase, clicks.count, selects.count]).toEqual(['shown', 1, 1])
+			expect(document.activeElement).toBe(fixture.input)
+			expect([fixture.input.selectionStart, fixture.input.selectionEnd]).toEqual([0, 6])
+			await userEvent.click(option)
+			expect([palette.modal.phase, clicks.count, selects.count]).toEqual(['shown', 2, 2])
+			fixture.host.addEventListener('select.vn.palette', (event) => event.preventDefault(), {
+				once: true,
+			})
+			expect(palette.select(option)).toBe(false)
+			expect(clicks.count).toBe(2)
+			await userEvent.keyboard('print')
+			expect(fixture.input.value).toBe('print')
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('reads its shortcut from data-vn-key between the plugin option and the instance option', () => {
+		const fixture = renderPaletteFixture()
+		fixture.host.setAttribute('data-vn-key', 'j')
+		const palette = createVeneerPalette(fixture.host)
+		try {
+			expect(fixture.input.getAttribute('aria-keyshortcuts')).toBe('Control+J Meta+J')
+			palette.destroy()
+			const own = createVeneerPalette(fixture.host, { key: 'i' })
+			expect(fixture.input.getAttribute('aria-keyshortcuts')).toBe('Control+I Meta+I')
+			own.destroy()
+			const none = createVeneerPalette(fixture.host, { key: undefined })
+			expect(fixture.input.hasAttribute('aria-keyshortcuts')).toBe(false)
+			none.destroy()
+			const scope = createVeneer(fixture.root, {
+				plugins: [createVeneerPalettePlugin({ key: 'k' })],
+			})
+			expect(fixture.input.getAttribute('aria-keyshortcuts')).toBe('Control+J Meta+J')
+			scope.destroy()
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('makes the option under a moving mouse active, and leaves the active option to a resting mouse and a finger', async () => {
+		const fixture = renderPaletteFixture()
+		const palette = createVeneerPalette(fixture.host)
+		try {
+			palette.modal.show()
+			await userEvent.hover(requireValue(fixture.options[2]))
+			await userEvent.hover(requireValue(fixture.options[4]))
+			expect(palette.active).toBe(fixture.options[4])
+			await userEvent.keyboard('{ArrowDown}')
+			expect(palette.active).toBe(fixture.options[5])
+			for (const init of [
+				{ pointerType: 'mouse' },
+				{ pointerType: 'touch', movementY: 4 },
+				{ pointerType: 'pen', movementY: 4 },
+			])
+				requireValue(fixture.options[4]).dispatchEvent(
+					new PointerEvent('pointermove', { bubbles: true, ...init }),
+				)
+			expect(palette.active).toBe(fixture.options[5])
+			await userEvent.hover(requireValue(fixture.options[7]))
+			expect(palette.active).toBe(fixture.options[5])
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
 		'rolls back palette hook getters and preserves the original error: cleanup=%s',
 		(throwing) => {
@@ -1372,15 +2178,15 @@ describe('Palette', () => {
 			// Bootstrap dispose retains a hidden modal's reached state.
 			host.style.display = 'none'
 			host.setAttribute('aria-hidden', 'true')
-			const modals = new engines.VeneerRegistry(document).context(
-				engines.createBootstrapModalPlugin(),
-			)
+			const registry = new engines.VeneerRegistry(document)
+			const modals = registry.context(engines.createBootstrapModalPlugin())
+			const dropdowns = registry.context(engines.createBootstrapDropdownPlugin())
 			try {
 				const result = lifecycle.exerciseConstructionRollback(
 					host,
 					engines.createVeneerPalettePlugin(),
 					(context, failure) =>
-						new engines.VeneerPalette(host, context, modals, {
+						new engines.VeneerPalette(host, context, modals, dropdowns, {
 							on: {
 								get select() {
 									if (failure) throw failure

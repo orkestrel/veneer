@@ -57,6 +57,7 @@ import type {
 	VeneerListboxRange,
 	VeneerListboxWords,
 	VeneerAutocompleteOptions,
+	VeneerPaletteOptions,
 	FocusReturnOptions,
 	VeneerTaggerNotice,
 	VeneerTaggerOptions,
@@ -2634,6 +2635,23 @@ export function readAutocompleteMarkup(element: HTMLElement): VeneerAutocomplete
 }
 
 /**
+ * Reads the palette leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Palette host.
+ * @returns Only the declared leaves: `key` from a nonblank `data-vn-key`, and `limit` when `data-vn-limit` holds a valid number.
+ * @example
+ * readPaletteMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.palette.host}]`)) // { key: 'k' }
+ */
+export function readPaletteMarkup(element: HTMLElement): VeneerPaletteOptions {
+	const names = ATTRIBUTE_NAMES.veneer.palette
+	const key = element.getAttribute(names.key)?.trim() ?? ''
+	const limit = parseMarkupNumber(element.getAttribute(names.limit))
+	return {
+		...(key === '' ? {} : { key }),
+		...(limit === undefined ? {} : { limit }),
+	}
+}
+
+/**
  * Validates a resizable table's last header row and the authored separators its cells hold.
  * @param element - Marked native table.
  * @returns The header row's cells and the column each separator resizes.
@@ -3039,15 +3057,21 @@ export function hasHiddenAncestor(element: Element, listbox: Element): boolean {
  * @param count - Number of visible enabled options that are not pinned.
  * @param query - Typed query.
  * @param disabled - Number of visible disabled options that are not pinned. Default: 0.
- * @returns An empty string for a blank query, `No results`, `1 result`, or `N results`, with `, not available` after the count of disabled options that match alone.
+ * @param more - Whether a limit keeps further matches out of the list. Default: false.
+ * @returns An empty string for a blank query, `No results`, `1 result`, or `N results`, with `, not available` after the count of disabled options that match alone and `, and more` while further matches stand behind a limit.
  * @example
  * describeListboxCount(3, 'gd') // '3 results'
  */
-export function describeListboxCount(count: number, query: string, disabled = 0): string {
+export function describeListboxCount(
+	count: number,
+	query: string,
+	disabled = 0,
+	more = false,
+): string {
 	if (query.trim() === '') return ''
 	const shown = count === 0 ? disabled : count
 	if (shown === 0) return 'No results'
-	return `${shown === 1 ? '1 result' : `${shown} results`}${count === 0 ? ', not available' : ''}`
+	return `${shown === 1 ? '1 result' : `${shown} results`}${count === 0 ? ', not available' : ''}${more ? ', and more' : ''}`
 }
 
 /** Describes a token operation, remove button, or suggestion count in English.

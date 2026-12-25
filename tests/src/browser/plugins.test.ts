@@ -3274,7 +3274,7 @@ describe('plugin factories', () => {
 		},
 	)
 
-	it('boots marked palette hosts over their modals and reports a second shortcut claim without stopping boot', () => {
+	it('boots marked palette hosts over their modals, and boots a second one without the shortcut it reports as claimed', () => {
 		const first = renderPaletteFixture()
 		const second = renderPaletteFixture()
 		const unmarked = renderPaletteFixture()
@@ -3293,11 +3293,19 @@ describe('plugin factories', () => {
 			expect(component?.input).toBe(first.input)
 			expect(component?.modal).toBe(registry.component(createBootstrapModalPlugin(), first.host))
 			expect(first.input.getAttribute('aria-keyshortcuts')).toBe('Control+K Meta+K')
-			for (const fixture of [second, unmarked]) {
-				expect(registry.component(createVeneerPalettePlugin(), fixture.host)).toBeUndefined()
-				expect(registry.component(createBootstrapModalPlugin(), fixture.host)).toBeUndefined()
-				expect(fixture.input.hasAttribute('role')).toBe(false)
-			}
+			const other = registry.component(createVeneerPalettePlugin(), second.host)
+			expect(second.input.hasAttribute('aria-keyshortcuts')).toBe(false)
+			other?.modal.show()
+			expect(other?.modal.phase).toBe('shown')
+			other?.modal.hide()
+			second.input.dispatchEvent(
+				createKeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true }),
+			)
+			expect([component?.modal.phase, other?.modal.phase]).toEqual(['shown', 'hidden'])
+			component?.modal.hide()
+			expect(registry.component(createVeneerPalettePlugin(), unmarked.host)).toBeUndefined()
+			expect(registry.component(createBootstrapModalPlugin(), unmarked.host)).toBeUndefined()
+			expect(unmarked.input.hasAttribute('role')).toBe(false)
 			const late = renderPaletteFixture()
 			root.append(late.root)
 			expect(registry.component(createVeneerPalettePlugin(), late.host)).toBeUndefined()

@@ -70,6 +70,13 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#asked: string | undefined
 	// Holds the text whose query failed, so the failure stands for that text alone.
 	#failed: string | undefined
+	// Reports a busy host that outlasted the `late` option, and holds the timer that says so.
+	#slow = false
+	#wait: ReturnType<typeof setTimeout> | undefined
+	// Reports that the limit keeps matches of the last filter out of the list.
+	#more = false
+	// Reports that the last filter ran while the host was busy, so no option leads yet.
+	#held = false
 	#writing = false
 	// Holds the text the composition in flight last filtered; a commit of that text filters nothing.
 	#composed: string | undefined
@@ -228,6 +235,10 @@ export class VeneerListbox implements VeneerListboxInterface {
 	get count(): number {
 		return this.#candidates().filter((option) => !this.#pinned(option)).length
 	}
+	/** Reports whether the last query failed and no later one was sent. */
+	get failed(): boolean {
+		return this.#failed !== undefined
+	}
 
 	/**
 	 * Filters options by folded tokens, paints the matches, schedules the status sentence, and returns the enabled match count.
@@ -293,6 +304,18 @@ export class VeneerListbox implements VeneerListboxInterface {
 		if (this.destroyed || (option !== undefined && !this.#candidates().includes(option)))
 			return false
 		return this.#activate(option)
+	}
+
+	/**
+	 * Reports whether the author, rather than a filter of this engine, keeps an option out of the list.
+	 * @param option - Option of this listbox.
+	 * @returns True if the option or an ancestor inside the listbox carries a `hidden` attribute the engine did not write; false otherwise.
+	 */
+	excluded(option: HTMLElement): boolean {
+		const records = this.#authors?.takeRecords() ?? []
+		// Records taken here reach no observer callback, so their review runs now.
+		if (records.length > 0) this.#review(records)
+		return this.#excluded(option)
 	}
 
 	/**
@@ -393,6 +416,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 		if (this.#notice !== undefined) clearTimeout(this.#notice)
 		this.#notice = undefined
 		this.#reported = undefined
+		if (this.#wait !== undefined) clearTimeout(this.#wait)
+		this.#wait = undefined
 		this.#cancel()
 		this.#mutations?.disconnect()
 		this.#mutations = undefined
@@ -522,6 +547,28 @@ export class VeneerListbox implements VeneerListboxInterface {
 		return option.hasAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned)
 	}
 
+	// Names the matches the limit keeps out: the best ones stay, and the rows keep the author's order.
+	#trim(matches: readonly HTMLElement[], query: string): ReadonlySet<HTMLElement> {
+		const limit = Math.max(0, this.#options.limit ?? matches.length)
+		if (matches.length <= limit) return new Set()
+		return new Set(
+			matches
+				.map((option) => ({ option, rank: computeListboxRank(this.#fold(option), query) }))
+				.toSorted((left, right) => left.rank - right.rank)
+				.slice(limit)
+				.map(({ option }) => option),
+		)
+	}
+
+	// Reports a row for further matches while none stands behind the limit.
+	#spare(option: HTMLElement): boolean {
+		return (
+			this.#options.limit !== undefined &&
+			!this.#more &&
+			option.hasAttribute(ATTRIBUTE_NAMES.veneer.palette.more)
+		)
+	}
+
 	// The best match leads, the first of several that rank the same; a pinned candidate leads only
 	// after an answer that holds no match.
 	#lead(candidates: readonly HTMLElement[], query: string): HTMLElement | undefined {
@@ -639,14 +686,30 @@ export class VeneerListbox implements VeneerListboxInterface {
 		// Rows on show stay while a later query runs. A query with no answer to show lists no row.
 		const kept = pending && this.#expanded && !short
 		const unlisted = failed || short || pending
-		const matches = this.#collect().map((option) => {
-			if (this.#excluded(option)) return undefined
-			const pinned = this.#pinned(option)
-			const matched =
-				pinned || (unlisted && !kept) ? undefined : computeListboxMatch(this.#fold(option), query)
-			const listed = kept ? !option.hidden : !unlisted && (remote || matched !== undefined)
-			this.#set(option, 'hidden', pinned || listed ? null : '')
-			if (pinned || !listed) return undefined
+		const found = this.#collect()
+			.filter((option) => !this.#excluded(option))
+			.map((option) => {
+				const pinned = this.#pinned(option)
+				const admitted = this.#options.admit?.(option)
+				const matched =
+					pinned || admitted === false || (unlisted && !kept)
+						? undefined
+						: computeListboxMatch(this.#fold(option), query)
+				const listed = pinned
+					? admitted !== false
+					: (admitted ?? (kept ? !option.hidden : !unlisted && (remote || matched !== undefined)))
+				return { option, pinned, matched, listed, counted: !pinned && admitted === undefined }
+			})
+		const dropped = this.#trim(
+			found.filter(({ listed, counted }) => listed && counted).map(({ option }) => option),
+			query,
+		)
+		// Rows kept through a later query stand within the limit already, so the last reading stands with them.
+		this.#more = dropped.size > 0 || (kept && this.#more)
+		const matches = found.map(({ option, pinned, matched, listed }) => {
+			const shown = listed && !dropped.has(option) && !(pinned && this.#spare(option))
+			this.#set(option, 'hidden', shown ? null : '')
+			if (pinned || !shown) return undefined
 			return matched === undefined ? [] : this.#paint(option, matched)
 		})
 		const ranges = matches.flatMap((matched) => matched ?? [])
@@ -661,10 +724,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 			this.#set(
 				empty,
 				'hidden',
-				matches.some((matched) => matched !== undefined) || unlisted ? '' : null,
+				matches.some((matched) => matched !== undefined) ||
+					unlisted ||
+					this.#options.admit?.(empty) === false
+					? ''
+					: null,
 			)
 		for (const [name, shown] of [
-			['loading', pending && !short],
+			['loading', pending && !short && (this.#slow || this.#options.late === undefined)],
 			['failed', failed],
 			['short', short && !failed],
 		] as const) {
@@ -681,6 +748,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		// The filter's own `hidden` writes are no author's; drain them before anyone else writes.
 		this.#authors?.takeRecords()
 		const candidates = this.#candidates()
+		this.#held = pending
 		if (automatic && this.#options.automatic === true) this.#activate(this.#lead(candidates, query))
 		else if (this.#active && !candidates.includes(this.#active))
 			this.#activate(this.#succeed(this.#active, candidates))
@@ -789,7 +857,9 @@ export class VeneerListbox implements VeneerListboxInterface {
 			this.#collect().every((option) => this.#concealed(option)) &&
 			(['empty', 'loading', 'failed', 'short'] as const).every(
 				(name) => this.#row(name)?.hidden !== false,
-			)
+			) &&
+			// A list that waits for a late loading row holds its place without one.
+			!(this.#pending() && this.#options.late !== undefined)
 		)
 			return false
 		this.#locate()
@@ -861,6 +931,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 					this.#collect().filter(
 						(option) => !this.#pinned(option) && !this.#concealed(option) && this.#barred(option),
 					).length,
+					this.#more,
 				)
 		}, VENEER_LISTBOX_SETTLE)
 	}
@@ -1002,6 +1073,30 @@ export class VeneerListbox implements VeneerListboxInterface {
 		return this.#anatomy.host.getAttribute('aria-busy') === 'true'
 	}
 
+	// Starts the wait after which a busy host shows that it works.
+	#linger(): void {
+		const { late } = this.#options
+		if (late === undefined || this.#slow || this.#wait !== undefined) return
+		this.#wait = setTimeout(
+			() => {
+				this.#wait = undefined
+				if (this.destroyed || !this.#pending()) return
+				this.#slow = true
+				this.#set(this.#anatomy.host, ATTRIBUTE_NAMES.veneer.listbox.loading, '')
+				this.#refresh()
+			},
+			Math.max(0, Math.min(late, 2147483647)),
+		)
+	}
+
+	#hasten(): void {
+		if (this.#wait !== undefined) clearTimeout(this.#wait)
+		this.#wait = undefined
+		if (!this.#slow) return
+		this.#slow = false
+		this.#set(this.#anatomy.host, ATTRIBUTE_NAMES.veneer.listbox.loading, null)
+	}
+
 	#cancel(): void {
 		if (this.#debounce !== undefined) clearTimeout(this.#debounce)
 		this.#debounce = undefined
@@ -1010,6 +1105,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		if (request && this.#pending()) {
 			this.#asked = undefined
 			this.#set(this.#anatomy.host, 'aria-busy', 'false')
+			this.#hasten()
 		}
 		request?.abort()
 	}
@@ -1026,12 +1122,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#asked = query
 		this.#failed = undefined
 		this.#set(this.#anatomy.host, 'aria-busy', 'true')
+		this.#hasten()
 		this.#silence()
 		return request
 	}
 
 	#send(query: string, request: AbortController): void {
 		if (this.destroyed || request.signal.aborted) return
+		this.#linger()
 		const answer: unknown = this.#options.query?.(Object.freeze({ query, signal: request.signal }))
 		if (isPromiseLike(answer))
 			void Promise.resolve(answer).catch(() => {
@@ -1059,9 +1157,12 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#report()
 		// An answer to an earlier text can clear the busy state the waiting query set.
 		if (this.#debounce !== undefined) this.#set(this.#anatomy.host, 'aria-busy', 'true')
+		else if (this.#pending()) this.#linger()
+		else this.#hasten()
 		if (!this.#expanded && !this.#request && !this.#active) return
 		const query = this.#query() ?? ''
-		const count = this.#filter(query, false)
+		// The answer a busy host held back leads as typed text does, unless a person chose a row meanwhile.
+		const count = this.#filter(query, this.#held && !this.#pending() && !this.#active)
 		if (
 			this.#expanded ||
 			(this.#request &&

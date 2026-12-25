@@ -13,6 +13,26 @@
 		border-color: var(--bs-list-group-active-border-color);
 	}
 
+	// The dialog of a palette reaches the edges of a viewport shorter than the surface partial's
+	// `$short`, so its rows take the margin. The unit keeps Bootstrap's `calc()` on it valid.
+	@media (height < 36rem) {
+		[data-vn-palette] {
+			--bs-modal-margin: 0rem;
+		}
+	}
+
+	// A mouse that moves makes the option under it active in a palette, so an option it rests on while
+	// the keys move on takes no second fill.
+	[data-vn-palette]
+		[role='option']:is(.dropdown-item, .list-group-item-action):hover:not(
+			[aria-selected='true'],
+			[aria-disabled='true'],
+			:disabled
+		) {
+		color: var(--bs-dropdown-link-color, var(--bs-list-group-action-color));
+		background-color: var(--bs-list-group-bg, transparent);
+	}
+
 	// A disabled option takes neither the pointer's fill nor the active one, and reads the disabled
 	// tokens of the same component.
 	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tagger])

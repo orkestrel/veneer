@@ -3993,7 +3993,7 @@ export type VeneerListboxSelectHandler = (
  * Returns the polite status sentence for a filter result; an empty string announces nothing.
  *
  * @remarks
- * `count` is the enabled matches that are not pinned, and `disabled` is the disabled options that show beside them, so a handler can say that a match is not available.
+ * `count` is the enabled matches that are not pinned, and `disabled` is the disabled options that show beside them, so a handler can say that a match is not available. `more` is `true` while a limit keeps further matches out of the list.
  *
  * @example
  * ```ts
@@ -4004,7 +4004,21 @@ export type VeneerListboxDescribeHandler = (
 	count: number,
 	query: string,
 	disabled: number,
+	more: boolean,
 ) => string
+
+/**
+ * Decides whether an option lists before its words are read.
+ *
+ * @remarks
+ * `true` lists the option whatever the query and the limit, `false` hides it, pinned or not, and `undefined` leaves the option to the query. The engine asks the handler about the `data-vn-empty` row too, and `false` hides that row.
+ *
+ * @example
+ * ```ts
+ * const admit: VeneerListboxAdmitHandler = (option) => (option.dataset.kind === 'port' ? undefined : false)
+ * ```
+ */
+export type VeneerListboxAdmitHandler = (option: HTMLElement) => boolean | undefined
 
 /**
  * Decides whether typed text shows the list, given the count of enabled matches that are not pinned and the query.
@@ -4071,6 +4085,12 @@ export interface VeneerListboxOptions {
 	readonly min?: number
 	/** If `true`, a press on the closed field opens the matches of its text, or every option over an empty field, and a remote host asks for a text its rows do not answer; if `false`, a press moves the caret alone. Default: false. */
 	readonly press?: boolean
+	/** Admits or hides an option before the query reads it. Default: the query decides for every option. */
+	readonly admit?: VeneerListboxAdmitHandler
+	/** Names the most matching options that show, the best matches first and in the author's order; a pinned option that carries `data-vn-more` shows only while more match. Default: every match shows, and `data-vn-more` has no effect. */
+	readonly limit?: number
+	/** Names the milliseconds the host stays busy before the `data-vn-loading` row shows and the host carries `data-vn-loading`. Default: the row shows at once, and the host carries nothing. */
+	readonly late?: number
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
 	readonly describe?: VeneerListboxDescribeHandler
 	/** Gates typed text and its remote response; explicit opening requests ignore this gate. Default: typed text always shows it. */
@@ -4122,6 +4142,8 @@ export interface VeneerListboxInterface extends ComponentInterface {
 	readonly active: HTMLElement | undefined
 	/** Returns the number of enabled visible options that are not pinned, from the live options' `hidden`, the `hidden` attribute of their ancestors inside the listbox, and their disabled state, or zero while the host reads `aria-busy="true"`. */
 	readonly count: number
+	/** Reports whether the last query failed and no later one was sent. */
+	readonly failed: boolean
 	/**
 	 * Filters options by folded tokens, paints the matches, schedules the status sentence, and returns the enabled match count.
 	 * @param query - Text whose whitespace-separated tokens every visible option that is not pinned contains outside its asides or in its `data-vn-keywords`.
@@ -4146,6 +4168,12 @@ export interface VeneerListboxInterface extends ComponentInterface {
 	 * @returns True if the active option changed; false otherwise.
 	 */
 	activate(option: HTMLElement | undefined): boolean
+	/**
+	 * Reports whether the author, rather than a filter of this engine, keeps an option out of the list.
+	 * @param option - Option of this listbox.
+	 * @returns True if the option or an ancestor inside the listbox carries a `hidden` attribute the engine did not write; false otherwise.
+	 */
+	excluded(option: HTMLElement): boolean
 	/**
 	 * Moves the active option to the next visible enabled option, wrapping.
 	 * @returns True if the active option moved; false when the list is collapsed or holds no candidate.
@@ -4276,7 +4304,9 @@ export interface VeneerAutocompleteOptions {
  * Describes a command palette: a filtered list of actions inside the engine's Bootstrap modal.
  *
  * @remarks
- * The palette borrows the host's live modal or constructs and owns one. Opening empties the query, lists every option with the first active, and focuses the input. An activation hides the modal, returns focus to the element focused before it opened, and then clicks the option, so a link navigates, a `button` with `command` and `commandfor` runs its invoker command, and any other option reaches its own click listener.
+ * The palette borrows the host's live modal or constructs and owns one. Opening empties the query, lists the options of the first page with the first active, and focuses the input. An activation hides the modal, returns focus to the element focused before it opened, and then clicks the option, so a link navigates, a `button` with `command` and `commandfor` runs its invoker command, and any other option reaches its own click listener.
+ *
+ * Three attributes change what a commit does. An option with `data-vn-confirm` runs on its second commit. An option with `data-vn-stay` takes its click while the palette stays open. An option with `data-vn-opens` opens the `data-vn-page` container it names, and Escape, Backspace in the empty field, and the button beside the page's label each go back one page.
  *
  * @example
  * ```ts
@@ -4297,11 +4327,49 @@ export interface VeneerPaletteInterface extends ComponentInterface {
 	/** Returns the active option, absent when none is active. */
 	readonly active: HTMLElement | undefined
 	/**
-	 * Activates an option through the cancelable select event, after the modal hides.
-	 * @param option - Enabled option of this palette's listbox, or a recent copy of one.
-	 * @returns True if the modal began hiding toward the activation; false when the palette is not shown, the option is refused, or the select event or the modal's hide is prevented.
+	 * Activates an option through the cancelable select event: after the modal hides, in place for an option that carries `data-vn-stay`, or by opening the page `data-vn-opens` names.
+	 * @param option - Enabled option of this palette's open page, or a recent copy of one.
+	 * @returns True if the modal began hiding toward the activation, the option ran in place, or its page opened; false when the palette is not shown, the option is refused or took the first of its two presses, or the select event or the modal's hide is prevented.
 	 */
 	select(option: HTMLElement): boolean
+	/**
+	 * Opens a named page, and shows the palette on it when the palette is hidden.
+	 * @param target - Page to open and the words its label shows.
+	 * @returns True if the page opened or the modal began showing toward it; false for a name no container declares, during a transition of the modal, or when the show is prevented.
+	 */
+	open(target: VeneerPaletteTarget): boolean
+}
+
+/**
+ * Names a palette page to open and the words of its label.
+ *
+ * @example
+ * ```ts
+ * const target: VeneerPaletteTarget = { page: 'status', label: 'DSP-2051' }
+ * ```
+ */
+export interface VeneerPaletteTarget {
+	/** Names the container by its `data-vn-page` value. */
+	readonly page: string
+	/** Supplies the words beside the field. Default: the container's accessible name, or the page's name when it has none. */
+	readonly label?: string
+}
+
+/**
+ * Carries one proposed palette choice.
+ *
+ * @example
+ * ```ts
+ * function readText(selection: VeneerPaletteSelection): string {
+ * 	return selection.query ?? selection.label
+ * }
+ * ```
+ */
+export interface VeneerPaletteSelection extends VeneerListboxSelection {
+	/** If `true`, Control or Meta was held for the choice; if `false`, neither was. */
+	readonly secondary: boolean
+	/** Carries the typed text without its outer spaces for an option that holds a `data-vn-query` element, absent for any other option. */
+	readonly query: string | undefined
 }
 
 /**
@@ -4313,14 +4381,19 @@ export interface VeneerPaletteInterface extends ComponentInterface {
  * ```
  */
 export interface VeneerPaletteEventMap {
-	/** Proposes an activation before the modal hides; prevention keeps the palette open. The detail names the source option, never a recent copy. */
-	readonly select: ComponentEvent<VeneerListboxSelection>
+	/** Requests options for the typed text of a host that carries `data-vn-filter="none"`, after the host's debounce; the next input, a page change, a close, or teardown aborts the signal. A hook that returns a promise fails the query when the promise rejects. */
+	readonly query: ComponentEvent<VeneerListboxQuery>
+	/** Proposes an activation before the modal hides, the option runs in place, or its page opens; prevention keeps the palette as it stands. The detail names the source option, never a recent copy. */
+	readonly select: ComponentEvent<VeneerPaletteSelection>
 	/** Reports the listbox's state after its expansion, active option, or match count changes. */
 	readonly state: ComponentEvent<VeneerListboxState>
 }
 
 /**
- * Configures the palette's shortcut, status sentence, and initial hooks.
+ * Configures the palette's shortcut, list length, source, recent rows, status sentence, and initial hooks.
+ *
+ * @remarks
+ * A host a plugin boots resolves `key` and `limit` as default, then the plugin option, then the host's `data-vn-key` and `data-vn-limit`. A factory call that passes options resolves them as default, then that markup, then its own options; the plugin's options do not carry over.
  *
  * @example
  * ```ts
@@ -4328,8 +4401,14 @@ export interface VeneerPaletteEventMap {
  * ```
  */
 export interface VeneerPaletteOptions {
-	/** Names the one letter or digit that, with Control or Meta, opens and closes the palette from anywhere in its document. Default: no shortcut. */
-	readonly key?: string
+	/** Names the one letter or digit that, with Control or Meta, opens and closes the palette from anywhere in its document; an explicit `undefined` turns off the one the markup names. Default: no shortcut, or the host's `data-vn-key`. */
+	readonly key?: string | undefined
+	/** Names the most matching options that show, recent copies left out of the count. Default: every match, or the host's `data-vn-limit` where it holds a valid number. */
+	readonly limit?: number
+	/** Names the milliseconds a source works before the `data-vn-loading` row shows and the host carries `data-vn-loading`. Default: 150. */
+	readonly late?: number
+	/** Groups what the `data-vn-recent` group lists: `limit`, the most rows, 5 by default, and `values`, the `data-vn-value` of each row it starts with, most recent first and none by default. The application stores the choices. */
+	readonly recent?: { readonly limit?: number; readonly values?: readonly string[] }
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
 	readonly describe?: VeneerListboxDescribeHandler
 	/** Supplies hooks for this component lifetime. Default: none. */

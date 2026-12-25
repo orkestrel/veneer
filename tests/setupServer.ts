@@ -524,6 +524,46 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		]),
 	}),
 	Object.freeze({
+		name: 'palette',
+		subjects: Object.freeze(['src/browser/VeneerPalette.ts', 'src/browser/VeneerListbox.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'answersShownText',
+			'failsOnItsPage',
+			'marksLateWhileAsking',
+			'asksWhileShown',
+			'releasesOnDestroy',
+		]),
+		states: 644,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'answersShownText',
+				from: "	if (failed) state.asked[state.page] = 'none'\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'failsOnItsPage',
+				from: 'if (failed || state.asked[page] !== text) send()',
+				to: 'if (state.asked[page] !== text) send()',
+			}),
+			Object.freeze({
+				target: 'marksLateWhileAsking',
+				from: "	state.request = 'none'\n	state.late = false\n",
+				to: "	state.request = 'none'\n",
+			}),
+			Object.freeze({
+				target: 'asksWhileShown',
+				from: '	state.focused = false\n	interrupt()\n	cancel()\n}\n\nexport function focus',
+				to: '	state.focused = false\n	interrupt()\n}\n\nexport function focus',
+			}),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: '	state.shown = false\n	state.focused = false\n	cancel()\n',
+				to: '	state.shown = false\n	state.focused = false\n',
+			}),
+		]),
+	}),
+	Object.freeze({
 		name: 'suggestions',
 		subjects: Object.freeze(['src/browser/VeneerCombobox.ts', 'src/browser/VeneerListbox.ts']),
 		deadlock: false,

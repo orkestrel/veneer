@@ -61,7 +61,7 @@ import type {
 	VeneerMenuInterface,
 	VeneerMenuOptions,
 } from './types.js'
-import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, isVeneerError, VeneerError } from '@src/core'
 import { BootstrapAlert } from './bootstrap/BootstrapAlert.js'
 import { BootstrapButton } from './bootstrap/BootstrapButton.js'
 import { BootstrapCarousel } from './bootstrap/BootstrapCarousel.js'
@@ -102,6 +102,7 @@ import {
 	readSplitterMarkup,
 	readToasterMarkup,
 	readAutocompleteMarkup,
+	readPaletteMarkup,
 	readTaggerMarkup,
 	readDragMarkup,
 } from './helpers.js'
@@ -618,7 +619,8 @@ export function createVeneerCopierPlugin(
 export function createVeneerConfirmPlugin(
 	options: VeneerConfirmOptions = {},
 ): PluginInterface<VeneerConfirmInterface> {
-	const selector = `button[${ATTRIBUTE_NAMES.veneer.confirm.host}]`
+	// A palette gates its own options.
+	const selector = `button[${ATTRIBUTE_NAMES.veneer.confirm.host}]:not([${ATTRIBUTE_NAMES.veneer.palette.host}] [role="option"])`
 	return buildPlugin<VeneerConfirmInterface>({
 		name: 'confirm',
 		is: (value): value is VeneerConfirm => isInstance(value, VeneerConfirm),
@@ -1183,9 +1185,11 @@ export function createVeneerAutocompletePlugin(
  * Creates the command palette plugin without registering components or listeners.
  * @remarks
  * Each booted palette borrows the live modal on its host through the originating registry, or
- * constructs one owned by both its creator scope and the palette's early cleanup. A `key` claims the
- * shortcut for the first booted palette only; a second host reports `PALETTE_KEY` and stays inert.
- * @param options - Shortcut key, status wording, and activation hooks.
+ * constructs one owned by both its creator scope and the palette's early cleanup. The host's
+ * `data-vn-key` and `data-vn-limit` override the plugin's `key` and `limit`. A host whose key another
+ * live palette claims, or whose key is not one letter or digit, reports `PALETTE_KEY` through the
+ * window's error event and comes to life without the shortcut.
+ * @param options - Shortcut key, list length, source, recent rows, status wording, and activation hooks.
  * @returns The frozen palette plugin.
  * @example
  * createVeneerPalettePlugin({ key: 'k' })
@@ -1194,11 +1198,22 @@ export function createVeneerPalettePlugin(
 	options: VeneerPaletteOptions = {},
 ): PluginInterface<VeneerPaletteInterface> {
 	const modals = createBootstrapModalPlugin()
+	const dropdowns = createBootstrapDropdownPlugin()
 	return buildPlugin<VeneerPaletteInterface>({
 		name: 'palette',
 		is: (value): value is VeneerPalette => isInstance(value, VeneerPalette),
-		create: (element, context, registry) =>
-			new VeneerPalette(element, context, registry.context(modals), options),
+		create: (element, context, registry) => {
+			const settings = { ...options, ...readPaletteMarkup(element) }
+			const peers = [registry.context(modals), registry.context(dropdowns)] as const
+			try {
+				return new VeneerPalette(element, context, ...peers, settings)
+			} catch (error) {
+				if (!isVeneerError(error) || error.code !== 'PALETTE_KEY') throw error
+				const realm = element.ownerDocument.defaultView ?? window
+				realm.reportError(error)
+				return new VeneerPalette(element, context, ...peers, { ...settings, key: undefined })
+			}
+		},
 		boot: { selector: `.modal[${ATTRIBUTE_NAMES.veneer.palette.host}]` },
 	})
 }

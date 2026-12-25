@@ -646,15 +646,22 @@ export const VENEER_LISTBOX_SETTLE = 500
 /** Maps palette hooks to their wire events. */
 export const VENEER_PALETTE_EVENTS: Readonly<Record<keyof VeneerPaletteEventMap, string>> =
 	Object.freeze({
+		query: 'query.vn.palette',
 		select: 'select.vn.palette',
 		state: 'state.vn.palette',
 	})
 
-/** Supplies palette options with no shortcut, the default status sentence, and no initial hooks. */
-export const VENEER_PALETTE_DEFAULTS: VeneerPaletteOptions = Object.freeze({})
-
-/** Sets how many chosen options a palette's recent group lists, most recent first. */
+/** Sets how many chosen options a palette's recent group lists by default, most recent first. */
 export const VENEER_PALETTE_RECENT = 5
+
+/** Supplies palette options with no shortcut, every match shown, a loading row after 150 ms, five recent rows and none to start with, the default status sentence, and no initial hooks. */
+export const VENEER_PALETTE_DEFAULTS: VeneerPaletteOptions &
+	Required<Pick<VeneerPaletteOptions, 'late'>> & {
+		readonly recent: Required<NonNullable<VeneerPaletteOptions['recent']>>
+	} = Object.freeze({
+	late: 150,
+	recent: Object.freeze({ limit: VENEER_PALETTE_RECENT, values: Object.freeze([]) }),
+})
 
 /** Sets the minimum pointer travel allowance between an opted-in trigger and its tip, in milliseconds. */
 export const BOOTSTRAP_TIP_HOVER_DELAY = 100

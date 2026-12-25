@@ -180,6 +180,76 @@ describe('listbox composables', () => {
 		)
 	})
 
+	it('marks one row of a palette: an option under a resting pointer keeps its rest paint, beside an autocomplete option that takes the hover fill', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const menu =
+			'<div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Board</div><div role="option" class="dropdown-item" aria-selected="false">Files</div></div>'
+		const fixture = render(
+			`<div><div data-vn-palette>${menu}<div class="list-group"><button type="button" role="option" class="list-group-item list-group-item-action" aria-selected="false">Records</button></div></div><div data-vn-autocomplete>${menu}</div></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const [active, row, listed, , other] = Array.from(
+			fixture.querySelectorAll<HTMLElement>('[role="option"]'),
+		)
+		for (const option of [requireValue(row), requireValue(listed)]) {
+			const rest = [readStyle(option, 'color'), readStyle(option, 'background-color')]
+			await userEvent.hover(option)
+			expect(option.matches(':hover')).toBe(true)
+			expect([readStyle(option, 'color'), readStyle(option, 'background-color')]).toEqual(rest)
+		}
+		const fill = readStyle(requireValue(active), 'background-color')
+		await userEvent.hover(requireValue(active))
+		expect(readStyle(requireValue(active), 'background-color')).toBe(fill)
+		await userEvent.hover(requireValue(other))
+		expect(readStyle(requireValue(other), 'background-color')).not.toBe('rgba(0, 0, 0, 0)')
+	})
+
+	it('reads a plain small hint in the ink of its palette row at 4.5:1 at rest and active, beside a muted hint that takes a color of its own', () => {
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const rows = [true, false].map(
+			(active) =>
+				`<div role="option" class="dropdown-item" aria-selected="${active}">Archive the run<small class="d-block" data-vn-aside>Press again to run</small><small class="text-body-secondary">Enter</small></div>`,
+		)
+		const fixture = render(
+			`<section><div data-vn-palette><div class="dropdown-menu d-block position-static">${rows.join('')}</div></div></section>`,
+		)
+		teardown.add(() => fixture.remove())
+		const surface = requireValue(fixture.firstElementChild)
+		const menu = requireValue(fixture.querySelector('.dropdown-menu'))
+		const active = requireValue(fixture.querySelector('[aria-selected="true"]'))
+		const muted: number[] = []
+		for (const pack of ['default', 'one-half'])
+			for (const mode of ['light', 'dark']) {
+				surface.setAttribute('data-vn-theme', pack)
+				surface.setAttribute('data-bs-theme', mode)
+				for (const [option, ground] of [
+					[active, active],
+					[requireValue(active.nextElementSibling), menu],
+				] as const) {
+					const hint = requireValue(option.querySelector('[data-vn-aside]'))
+					const ink = requireValue(parseColor(readStyle(hint, 'color')))
+					const fill = requireValue(parseColor(readStyle(ground, 'background-color')))
+					expect(readStyle(hint, 'color')).toBe(readStyle(option, 'color'))
+					expect(measureContrast(ink, fill)).toBeGreaterThanOrEqual(4.5)
+				}
+				const hint = requireValue(active.querySelector('.text-body-secondary'))
+				expect(readStyle(hint, 'color')).not.toBe(readStyle(active, 'color'))
+				muted.push(
+					measureContrast(
+						requireValue(parseColor(readStyle(hint, 'color'))),
+						requireValue(parseColor(readStyle(active, 'background-color'))),
+					),
+				)
+			}
+		expect(Math.min(...muted)).toBeLessThan(4.5)
+	})
+
 	it("paints a disabled option in Bootstrap's disabled link color, at rest and under the pointer, and in GrayText under forced colors", async () => {
 		teardown.add(() => releaseMedia())
 		for (const text of [bootstrap, styles]) {

@@ -1,7 +1,16 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/surfaces/_listbox.scss?inline'
-import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
+import paletteMatrix from '../../../fixtures/matrices/palette.md?raw'
+import type { MatrixCase } from '@orkestrel/test'
+import {
+	createTeardown,
+	filterMatrixRows,
+	parseMatrix,
+	requireValue,
+	scanMatrixCases,
+	waitForCondition,
+} from '@orkestrel/test'
 import { adoptSheet, parseCSSColor, readStyle, render, waitForFrame } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
@@ -386,6 +395,145 @@ describe('listbox surfaces', () => {
 		await waitForFrame()
 		await waitForFrame()
 		expect(document.elementFromPoint(shown.x + 10, shown.y + 10)).toBe(option)
+	})
+
+	it('gives the margin and the footer of a palette dialog to its rows on a short view as palette.md rules, beside a stock modal', async () => {
+		const width = innerWidth
+		const height = innerHeight
+		teardown.add(() => page.viewport(width, height))
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const markup = `<div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><input class="form-control" aria-label="Action"></div><div class="modal-body p-0"><div role="listbox" aria-label="Actions">${renderListboxOptions(LISTBOX_PORTS.concat(LISTBOX_PORTS))}</div></div><div class="modal-footer d-flex">Enter runs the action</div></div></div>`
+		const fixture = render(
+			`<div class="modal d-block" data-vn-palette>${markup}</div><div class="modal d-block">${markup}</div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const [palette, stock] = Array.from(fixture.children).map((host) => ({
+			dialog: requireValue(host.querySelector('.modal-dialog')),
+			body: requireValue(host.querySelector('.modal-body')),
+			footer: requireValue(host.querySelector('.modal-footer')),
+		}))
+		const views: Readonly<Record<string, number>> = { short: 420, tall: 800 }
+		const cases: MatrixCase[] = []
+		const stocks: unknown[] = []
+		const gains: number[] = []
+		for (const [view, size] of Object.entries(views)) {
+			await page.viewport(390, size)
+			const [own, other] = [requireValue(palette), requireValue(stock)]
+			cases.push({
+				subject: { view },
+				observed: {
+					margin: readStyle(own.dialog, 'margin-top') === '0px' ? 'zero' : 'kept',
+					footer: own.footer.checkVisibility({ visibilityProperty: true }) ? 'shows' : 'hides',
+				},
+			})
+			stocks.push([
+				readStyle(other.dialog, 'margin-top'),
+				other.footer.checkVisibility({ visibilityProperty: true }),
+			])
+			gains.push(
+				own.body.getBoundingClientRect().height - other.body.getBoundingClientRect().height,
+			)
+		}
+		const matrix = filterMatrixRows(
+			parseMatrix('palette', paletteMatrix),
+			(row) => row.section === 'Room',
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(stocks).toEqual([
+			['8px', true],
+			['8px', true],
+		])
+		// The rows take the two margins and the footer, more than one row of touch height.
+		expect(gains[0]).toBeGreaterThan(44)
+		expect(gains[1]).toBe(0)
+	})
+
+	it('ends a palette dialog at --vn-palette-height, and at the end of the view without one', async () => {
+		const width = innerWidth
+		const height = innerHeight
+		teardown.add(() => page.viewport(width, height))
+		await page.viewport(390, 800)
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			`<div class="modal d-block" data-vn-palette><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><input class="form-control" aria-label="Action"></div><div class="modal-body p-0"><div role="listbox" aria-label="Actions">${renderListboxOptions(LISTBOX_PORTS.concat(LISTBOX_PORTS))}</div></div></div></div></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const host = requireValue(fixture.querySelector<HTMLElement>('[data-vn-palette]'))
+		const content = requireValue(fixture.querySelector('.modal-content'))
+		expect([host.getBoundingClientRect().height, content.getBoundingClientRect().bottom]).toEqual([
+			800, 792,
+		])
+		// An 800 px view with a 360 px keyboard over its foot.
+		host.style.setProperty('--vn-palette-height', '440px')
+		expect([host.getBoundingClientRect().height, content.getBoundingClientRect().bottom]).toEqual([
+			440, 432,
+		])
+	})
+
+	it('gives the button of an open page a 44 px touch target over its label, and leaves the field half of the row and its own target', async () => {
+		const width = innerWidth
+		const height = innerHeight
+		teardown.add(() => page.viewport(width, height))
+		await page.viewport(390, 800)
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const headers = [
+			'Choose a status',
+			'A parcel with a reference too long for one line of this header',
+		].map(
+			(label) =>
+				`<div class="modal-header gap-2"><span class="chip"><span>${label}</span><button type="button" class="btn-close chip-remove" aria-label="Go back"></button></span><input class="form-control" aria-label="Status"></div>`,
+		)
+		const fixture = render(`<div data-vn-palette>${headers.join('')}</div>`)
+		teardown.add(() => fixture.remove())
+		for (const header of fixture.querySelectorAll('.modal-header')) {
+			const button = requireValue(header.querySelector('.chip-remove'))
+			const input = requireValue(header.querySelector('input'))
+			const box = button.getBoundingClientRect()
+			const end = box.right + 4
+			const middle = box.top + box.height / 2
+			const target = getComputedStyle(button, '::before')
+			expect([target.inlineSize, target.blockSize]).toEqual(['44px', '44px'])
+			for (const [left, top] of [
+				[end - 1, middle],
+				[end - 43, middle],
+				[end - 22, middle - 21],
+				[end - 22, middle + 21],
+			] as const)
+				expect(document.elementFromPoint(left, top)).toBe(button)
+			const field = input.getBoundingClientRect()
+			expect(document.elementFromPoint(field.left + 1, middle)).toBe(input)
+			expect(field.width).toBeGreaterThan(requireValue(header).getBoundingClientRect().width / 3)
+		}
+	})
+
+	it('shows the spinner of a palette header in the place of the glyph before it while its host carries data-vn-loading', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div data-vn-palette><div class="modal-header"><i class="bi bi-search" aria-hidden="true"></i><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><input class="form-control" aria-label="Action"></div></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const host = requireValue(fixture.firstElementChild)
+		const parts = Array.from(fixture.querySelectorAll('i, span'))
+		const readings = [false, true].map((loading) => {
+			host.toggleAttribute('data-vn-loading', loading)
+			return parts.map((part) => readStyle(part, 'display') !== 'none')
+		})
+		expect(readings).toEqual([
+			[true, false],
+			[false, true],
+		])
 	})
 
 	it("gives single-line options 44 px at touch widths and Bootstrap's 32 px with a fine pointer from md", async () => {
