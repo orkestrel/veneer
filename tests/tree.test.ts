@@ -23,8 +23,11 @@ import {
 } from '@orkestrel/test/server'
 import { describe, expect, it } from 'vitest'
 import {
+	collectPartHomes,
 	MATRIX_ROOT,
 	MATRIX_SCOPES,
+	PART_SCOPES,
+	readPartSubjects,
 	TLA_CASES,
 	TLA_DIRECTORY,
 	WORKSPACE_ROOT,
@@ -47,6 +50,59 @@ describe('TLA-ts concurrency models', () => {
 			const result = await scanTLA(tla, entry, source)
 			expect(renderTLAFindings(result.findings)).toBe('')
 			expect(result.distinct).toBeGreaterThan(0)
+		},
+	)
+})
+
+describe('part reconciliation matrices', () => {
+	it.for(PART_SCOPES)(
+		'rules on every %s catalog part and names a home the tree holds for each held part, beside a planted part',
+		{ timeout: 60_000 },
+		(scope) => {
+			const matrix = readMatrix(MATRIX_ROOT, scope)
+			const subjects = readPartSubjects(scope)
+			expect(subjects.length).toBeGreaterThan(0)
+			expect(scanMatrix(matrix)).toStrictEqual([])
+			expect(
+				scanMatrixSilent(matrix, subjects, 'ruling', 'ruled').map(({ detail }) => detail),
+			).toStrictEqual([])
+			expect(scanMatrixIdle(matrix, subjects).map(({ id }) => id)).toStrictEqual([])
+			const homes = new Set(collectPartHomes())
+			const cells = matrix.rows.map(({ id, state, outcomes }) => ({
+				id,
+				state,
+				ruling: outcomes.find(({ key }) => key === 'ruling')?.value,
+				home: outcomes.find(({ key }) => key === 'home')?.value,
+			}))
+			expect(
+				cells.filter(({ ruling }) => !['held', 'refused', 'foreign'].includes(String(ruling))),
+			).toStrictEqual([])
+			// A held row that holds names a home of the tree. The parser gives an owed row one outcome,
+			// so an owed row names no home until its unit lands and the row holds.
+			expect(
+				cells.filter(
+					({ state, ruling, home }) =>
+						ruling === 'held' && (state === 'owed' ? home !== undefined : !homes.has(String(home))),
+				),
+			).toStrictEqual([])
+			expect(
+				cells.filter(
+					({ state, ruling, home }) =>
+						ruling !== 'held' && (home !== undefined || state === 'owed'),
+				),
+			).toStrictEqual([])
+			const planted = {
+				family: 'planted',
+				source: 'planted',
+				kind: 'planted',
+				floor: 'at',
+				domain: 'css',
+				group: 'planted',
+				used: 'no',
+				part: 'planted-part',
+			}
+			expect(scanMatrixSilent(matrix, [planted], 'ruling', 'ruled')).toHaveLength(1)
+			expect(homes.has('planted-home')).toBe(false)
 		},
 	)
 })
