@@ -247,8 +247,8 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - The reconciliation of 2026-12-25 is written (`research/reconciliation.md`): three utilities join 0.0.1 in the unit `caps` (`max-lh-N`, `max-svh-KEY`, `field-sizing-content`), ideas 495 through 511 hold what waits or stays out, gap 92 holds Trusted Types, and the user owes one ruling, research N2. `gates-app` read `584a7a2`: 12 of 15 commands green, the config and setup cases repaired in `b7b8e07`, and the Showcase drawer case owes a tuning (it reads 13 s alone against a 15 s cap). The registry holds `@orkestrel/guide` 0.0.44, `@orkestrel/test` 0.0.68, and `@orkestrel/capture` 0.0.33, so the triggers of Q4, Q5, and Q12 fired.
 - The S26 fix round is accepted on 2026-12-25: the engines (`3f67dcf`), their matrix rows (`175a88f`), and the showcase, label reader, and guide half, on the five adopted development packages. The `planner` ruled S19: one executed fence in the guide and a route to it from the skill (unit `common-page`); S19 closes by ruling when that unit lands.
 - The units `caps` and `common-page` are accepted on 2026-12-25, S19 is closed by the planner's ruling, the closure check of the S26 fix round reads 15 of 15 closed after the label reader repair, and Files writes its Splitter marker only while it holds the engine. The user ruled on 2026-12-25 that the Orchestrator plans, designs, and decides; research N2 is ruled `later`.
-- The release falsify round ran on `dc19b9c` and its fix round is `bde3ac2`. One whole capture in both variants runs on `bde3ac2`.
-- Next: read the capture's result and the frames the round changed; run the fresh-clone reading (`npm ci`, `npm run build`, the pack listing); then S20, which waits for the user's approval to publish.
+- The release falsify round ran on `dc19b9c`, its fix round is `bde3ac2`, the whole capture passes on `bde3ac2` in both variants, and the fresh-clone reading holds at `c262622`.
+- Next: read the result of the gate chain that `orkestrel-publish` `scripts/steps.ts` derives from `prepublishOnly`; then S20, which waits for the user's approval to publish and for the user's npm session.
 
 ## Open decisions
 
