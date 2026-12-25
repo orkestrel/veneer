@@ -249,7 +249,8 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - The units `caps` and `common-page` are accepted on 2026-12-25, S19 is closed by the planner's ruling, the closure check of the S26 fix round reads 15 of 15 closed after the label reader repair, and Files writes its Splitter marker only while it holds the engine. The user ruled on 2026-12-25 that the Orchestrator plans, designs, and decides; research N2 is ruled `later`.
 - The release falsify round ran on `dc19b9c`, its fix round is `bde3ac2`, the whole capture passes on `bde3ac2` in both variants, and the fresh-clone reading holds at `c262622`.
 - The gate chain of `orkestrel-publish` exits 0 on `caedb9d`.
-- Next: S20 waits for the user's approval to publish `@orkestrel/veneer` 0.0.1 and for the user at the keyboard for the npm login; then `window.ts --login`, `--publish`, and `--confirm`, and the served-package reading.
+- The user refused the publish on 2026-12-25 and directed S27, the parts reconciliation: every part of the uiCookies catalog, of the `web-features` catalog at the Chromium floor, and of the three reference applications takes one ruling in a matrix under `tests/fixtures/matrices/`, the tree project proves that no part lacks one, and every owed part is built, each with its section, proof, and guide entry (H4, H5). The Orchestrator sends the user the rebuilt `showcase/browser.html` each time a part lands and pushes each accepted commit to `main`.
+- Next: accept the three inventory lanes (`parts-uicookies`, `parts-chromium`, `parts-applications`); rule on every owed unit and every refusal; then build the owed units three lanes at a time; then the gates, one falsify round, and S20.
 
 ## Open decisions
 
@@ -314,6 +315,7 @@ Scaffold `.agents/orchestration.md` § Depth, breadth, and machinery and § Size
 | The S16 re-verdict | § S16 holds it. | A bar fix whose narrow recapture fails its criterion opens one `planner` question, never a second verdict. |
 | S17, platform evidence | § S17 holds it. | The user supplies a reading. |
 | S19, the skill trials | § S19 holds it. | The `planner`'s ruling after a second failed trial. |
+| S27, the parts reconciliation | Prove with `orkestrel-matrix` that every catalog part carries one ruling, and build every owed part. | An owed row that remains, or a held row whose home does not show the part. |
 | S20, the release claims | Run one `orkestrel-falsify` round and its fix round. | A served-package or clean-consumer reading that differs from a release claim. |
 | Upstream packages: gap 48 in `@orkestrel/test`, gap 83 in `@orkestrel/capture`, gap 88 in `@orkestrel/form` | Build no local substitute, and hold no chunk for either (W10). | The owning package publishes the mechanism. |
 | Scope | Keep the scope reservation and candidates C13 to C18 out. | The user's authorization. The reopen trigger in `ideas.md` § uiCookies candidate parts. |

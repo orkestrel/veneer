@@ -1,0 +1,2020 @@
+{
+	"read": "2026-12-25",
+	"parts": [
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "App"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "AccountForm"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "BarBrowse"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "BarField"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "BarLine"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "EntryField"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "EntryForm"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "EntryLookup"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "EntryNotice"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "MemberInvite"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "MemberIssued"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "MemberPassword"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "PageRoot"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "PersonMenu"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "RecordActs"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "RecordFacts"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "RecordFold"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "RecordHistory"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "RecordMenu"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "RecordParts"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "RecordReceipt"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "RecordRow"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "RecordRows"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "RecordText"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "ShellPane"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "ShellServices"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnBadge"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnBlock"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnDated"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnEarlier"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnExchange"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnField"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnGone"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnLine"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnMenu"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnPast"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnProposal"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnReceipt"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnRows"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnSteps"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnThoughts"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "TurnTrail"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "AgencyView"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "CommandSheet"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "FoundView"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "HandSheet"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "ListSheet"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "MembersView"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "ProfileView"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "RecordSheet"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "RegisterView"
+		},
+		{
+			"source": "brokerage",
+			"kind": "component",
+			"part": "SignInView"
+		},
+		{
+			"source": "brokerage",
+			"kind": "rule",
+			"part": "where-focus-visible"
+		},
+		{
+			"source": "brokerage",
+			"kind": "rule",
+			"part": "where-tabindex-1-focus-visible"
+		},
+		{
+			"source": "brokerage",
+			"kind": "rule",
+			"part": "input-webkit-calendar-picker-indicator"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "white"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "blue"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "indigo"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "purple"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "pink"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "red"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "orange"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "yellow"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "green"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "teal"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "cyan"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "primary"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "primary-text-emphasis"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "primary-bg-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "primary-border-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "primary-text-emphasis-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "primary-bg-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "primary-border-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "secondary"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "secondary-text-emphasis"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "secondary-bg-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "secondary-border-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "secondary-text-emphasis-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "secondary-bg-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "secondary-border-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "success"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "success-text-emphasis"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "success-bg-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "success-border-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "success-text-emphasis-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "success-bg-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "success-border-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "info"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "info-text-emphasis"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "info-bg-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "info-border-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "info-text-emphasis-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "info-bg-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "info-border-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "warning"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "warning-text-emphasis"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "warning-bg-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "warning-border-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "warning-text-emphasis-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "warning-bg-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "warning-border-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "danger"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "danger-text-emphasis"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "danger-bg-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "danger-border-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "danger-text-emphasis-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "danger-bg-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "danger-border-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "light"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "light-text-emphasis"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "light-bg-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "light-border-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "light-text-emphasis-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "light-bg-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "light-border-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "dark-text-emphasis"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "dark-bg-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "dark-border-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "dark-text-emphasis-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "dark-bg-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "dark-border-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "purple-text-emphasis"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "purple-bg-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "purple-border-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "purple-text-emphasis-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "purple-bg-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "purple-border-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "body-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "body-bg"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "body-secondary-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "body-secondary-bg"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "body-tertiary-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "body-tertiary-bg"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "body-emphasis-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "border-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "border-color-translucent"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "link-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "link-hover-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "code-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "mark-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "mark-bg"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "body-color-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "body-bg-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "body-secondary-color-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "body-secondary-bg-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "body-tertiary-color-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "body-tertiary-bg-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "body-emphasis-color-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "border-color-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "border-color-translucent-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "link-color-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "link-hover-color-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "code-color-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "mark-color-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "mark-bg-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "form-valid-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "form-valid-border-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "form-invalid-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "form-invalid-border-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "form-valid-color-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "form-valid-border-color-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "form-invalid-color-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "form-invalid-border-color-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "focus-ring-width"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "focus-ring-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "input-border-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "input-focus-border-color"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "form-check-input-border"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "btn-hover-border-shade-amount"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "btn-active-border-shade-amount"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "form-validation-states"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "form-validation-states-2"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "theme-colors"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "theme-colors-text"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "theme-colors-bg-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "theme-colors-border-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "theme-colors-text-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "theme-colors-bg-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "theme-colors-border-subtle-dark"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "utilities-text-emphasis-colors"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "utilities-bg-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "utilities-border-subtle"
+		},
+		{
+			"source": "brokerage",
+			"kind": "setting",
+			"part": "utilities"
+		},
+		{
+			"source": "brokerage",
+			"kind": "utility",
+			"part": "shadow"
+		},
+		{
+			"source": "brokerage",
+			"kind": "utility",
+			"part": "max-height"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "App"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "AddressField"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "AnswerSections"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "AppHeader"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "ApplicantView"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "AuditReport"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "ChangeLine"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "ChecksForm"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "ChoiceInput"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "CopyLine"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "DialogFrame"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "ExampleList"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "FileDialog"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "FindingLine"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "GridField"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "HandOver"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "ListField"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "LocationsField"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "MarketForm"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "MarketNeeds"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "MarketPanel"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "MatrixTable"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "MissingNotice"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "OfferLine"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "OperationsField"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "PaperSection"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "PeopleField"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "PlaceholderRows"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "PlacesField"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "QuestionField"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "RationaleNote"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "ReceiptToast"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "RecordCard"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "RecordField"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "RestButton"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "RetryNotice"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "ReviewAnalysis"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "ReviewSummary"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "RoleMenu"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "RowsField"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "SoFarPanel"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "StageBand"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "StageRail"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "StatusTag"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "StepFooter"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "StepsDialog"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "StorageAlert"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "UnderwriterView"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "ValueInput"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "MarketsPage"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "PaperPage"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "ReferencePage"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "ReviewPage"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "StartPage"
+		},
+		{
+			"source": "garage",
+			"kind": "component",
+			"part": "StepPage"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "data-bs-theme-light"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-gray-100"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-gray-200"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-gray-300"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-gray-400"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-gray-600"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-gray-800"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-gray-900"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-body-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-body-color-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-emphasis-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-emphasis-color-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-heading-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-secondary-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-secondary-color-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-tertiary-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-tertiary-color-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-tertiary-bg"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-tertiary-bg-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-secondary-bg"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-secondary-bg-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-border-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-border-color-translucent"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-primary"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-primary-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-primary-text-emphasis"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-primary-bg-subtle"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-primary-border-subtle"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-link-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-link-color-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-link-hover-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-link-hover-color-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-secondary"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-secondary-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-secondary-text-emphasis"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-secondary-bg-subtle"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-secondary-border-subtle"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-success"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-success-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-success-text-emphasis"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-success-bg-subtle"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-success-border-subtle"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-info"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-info-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-info-text-emphasis"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-info-bg-subtle"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-info-border-subtle"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-warning"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-warning-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-warning-text-emphasis"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-warning-bg-subtle"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-warning-border-subtle"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-danger"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-danger-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-danger-text-emphasis"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-danger-bg-subtle"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-danger-border-subtle"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-form-invalid-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-form-invalid-border-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-dark"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-dark-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-border-radius-sm"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-border-radius"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-border-radius-lg"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-border-radius-xl"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-border-radius-xxl"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-box-shadow-sm"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-box-shadow"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-box-shadow-lg"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "data-bs-theme-dark"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-body-bg"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-body-bg-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "root"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "btn-primary"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-btn-bg"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-btn-border-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-btn-hover-bg"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-btn-hover-border-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-btn-focus-shadow-rgb"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-btn-active-bg"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-btn-active-border-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-btn-disabled-bg"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-btn-disabled-border-color"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "btn-border"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-btn-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-btn-hover-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-btn-active-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-btn-disabled-color"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "nav-underline"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-nav-link-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-nav-link-hover-color"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-nav-underline-link-active-color"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "data-bs-theme-dark-nav-underline"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "dropdown-menu"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-dropdown-link-active-bg"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "list-group"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-list-group-action-color"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "form-check-input-type-checkbox-indeterminate"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "input-group-text"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "stretched-link-focus-visible"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "btn"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-btn-focus-box-shadow"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "btn-close"
+		},
+		{
+			"source": "garage",
+			"kind": "token",
+			"part": "bs-btn-close-focus-shadow"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "nav-link-focus-visible"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "form-select-not-is-invalid-focus"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "form-select-is-invalid-focus"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "is-h1-h2-h3-h4-h5-h6-tabindex-1-focus-visible"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "toast-body"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "max-vh-100"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "has-toast-container-toast-show"
+		},
+		{
+			"source": "garage",
+			"kind": "rule",
+			"part": "root-has-toast-show"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "App"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "AuditPanel"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "BuildingTable"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "CSVDropZone"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "CarrierResults"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "DragOverlay"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "QuickReference"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "SchedulePanel"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "StatechartHarness"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "TipsTricks"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "TipsTricksModal"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "ToastHost"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "Toolbar"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "WorksheetPanel"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "CarrierGuide"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "CarrierGuidesModal"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "GuideCaps"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "GuideEligibility"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "GuideNotices"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "GuideOccupancies"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "GuideOverview"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "GuideRates"
+		},
+		{
+			"source": "terrain",
+			"kind": "component",
+			"part": "MarketReference"
+		},
+		{
+			"source": "terrain",
+			"kind": "rule",
+			"part": "html-data-bs-core-modern-data-bs-theme-dark"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-sky-hue"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-sky-saturation"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-sable-hue"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-sable-saturation"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-color-hue"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-color-saturation"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-focus-ring-color"
+		},
+		{
+			"source": "terrain",
+			"kind": "rule",
+			"part": "html-data-bs-core-modern-not-data-bs-theme-dark"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-navy-hue"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-navy-saturation"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-navy-hsl"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-navy-hover-bg"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-navy-active-bg"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-navy-text-emphasis-hsl"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-body-bg-hsl"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-content-bg-hsl"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-lightgray-hue"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-lightgray-saturation"
+		},
+		{
+			"source": "terrain",
+			"kind": "rule",
+			"part": "html-data-bs-core-modern"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-focus-ring-width"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-font-monospace"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-h1-font-size"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-h2-font-size"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-h3-font-size"
+		},
+		{
+			"source": "terrain",
+			"kind": "token",
+			"part": "bs-h4-font-size"
+		},
+		{
+			"source": "terrain",
+			"kind": "rule",
+			"part": "btn-check-focus-visible-btn"
+		}
+	]
+}

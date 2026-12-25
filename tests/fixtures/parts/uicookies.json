@@ -1,0 +1,3662 @@
+{
+	"source": "https://uicookies.com/snippets/",
+	"read": "2026-12-25",
+	"parts": [
+		{
+			"part": "3d-carousel-rings",
+			"family": "3d-effects"
+		},
+		{
+			"part": "3d-cubes-and-boxes",
+			"family": "3d-effects"
+		},
+		{
+			"part": "3d-flip-cards",
+			"family": "cards"
+		},
+		{
+			"part": "3d-keycap-buttons",
+			"family": "3d-effects"
+		},
+		{
+			"part": "3d-pressable-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "3d-text-effects",
+			"family": "3d-effects"
+		},
+		{
+			"part": "3d-tilt-cards",
+			"family": "3d-effects"
+		},
+		{
+			"part": "401-sign-in-required-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "402-payment-required-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "403-forbidden-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "404-page-with-search",
+			"family": "error-pages"
+		},
+		{
+			"part": "429-rate-limit-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "500-page-with-incident-id",
+			"family": "error-pages"
+		},
+		{
+			"part": "503-maintenance-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "accessible-colour-pairs",
+			"family": "colors"
+		},
+		{
+			"part": "accessible-file-explorer-tree",
+			"family": "tree-views"
+		},
+		{
+			"part": "accessible-loading-states",
+			"family": "loaders"
+		},
+		{
+			"part": "accordion-navigation-menu",
+			"family": "menus"
+		},
+		{
+			"part": "accordion-open-close-markers",
+			"family": "accordions"
+		},
+		{
+			"part": "account-dropdown-menus",
+			"family": "dropdowns"
+		},
+		{
+			"part": "account-navigation-dropdown",
+			"family": "menus"
+		},
+		{
+			"part": "account-suspended-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "action-buttons-with-icons",
+			"family": "buttons"
+		},
+		{
+			"part": "action-dropdown-menus",
+			"family": "dropdowns"
+		},
+		{
+			"part": "actionable-notifications",
+			"family": "notifications"
+		},
+		{
+			"part": "activity-feed-notification-widgets",
+			"family": "dashboard-widgets"
+		},
+		{
+			"part": "activity-feed-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "activity-heatmap-calendar",
+			"family": "calendars"
+		},
+		{
+			"part": "agenda-list-calendar",
+			"family": "calendars"
+		},
+		{
+			"part": "ai-assistant-chat-ui",
+			"family": "chat-ui"
+		},
+		{
+			"part": "album-card-music-players",
+			"family": "music-players"
+		},
+		{
+			"part": "alerts-with-actions",
+			"family": "alerts"
+		},
+		{
+			"part": "alternating-feature-rows",
+			"family": "feature-sections"
+		},
+		{
+			"part": "alternating-icon-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "analogue-clocks",
+			"family": "clocks"
+		},
+		{
+			"part": "animated-accordions",
+			"family": "accordions"
+		},
+		{
+			"part": "animated-border-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "animated-css-backgrounds",
+			"family": "background-patterns"
+		},
+		{
+			"part": "animated-dividers",
+			"family": "dividers"
+		},
+		{
+			"part": "animated-gradient-border-login",
+			"family": "login-forms"
+		},
+		{
+			"part": "animated-link-underlines",
+			"family": "links"
+		},
+		{
+			"part": "animated-music-players",
+			"family": "music-players"
+		},
+		{
+			"part": "animated-nav-link-indicators",
+			"family": "menus"
+		},
+		{
+			"part": "animated-progress-bars",
+			"family": "progress-bars"
+		},
+		{
+			"part": "animated-search-bars",
+			"family": "search-bars"
+		},
+		{
+			"part": "animated-speech-bubbles",
+			"family": "speech-bubbles"
+		},
+		{
+			"part": "animated-toggle-switches",
+			"family": "toggles"
+		},
+		{
+			"part": "animated-tooltips",
+			"family": "tooltips"
+		},
+		{
+			"part": "announcement-bar-header",
+			"family": "headers"
+		},
+		{
+			"part": "app-download-footer",
+			"family": "footers"
+		},
+		{
+			"part": "app-download-hero-sections",
+			"family": "hero-sections"
+		},
+		{
+			"part": "app-pre-launch-page",
+			"family": "coming-soon"
+		},
+		{
+			"part": "application-header-with-icon-controls",
+			"family": "headers"
+		},
+		{
+			"part": "appointment-time-slot-picker",
+			"family": "calendars"
+		},
+		{
+			"part": "arcade-404-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "arrow-buttons-and-links",
+			"family": "arrows"
+		},
+		{
+			"part": "arrow-step-breadcrumbs",
+			"family": "breadcrumbs"
+		},
+		{
+			"part": "attention-seeker-animations",
+			"family": "effects"
+		},
+		{
+			"part": "audit-log-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "aurora-404-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "auto-formatting-inputs",
+			"family": "text-inputs"
+		},
+		{
+			"part": "autocomplete-search-boxes",
+			"family": "search-bars"
+		},
+		{
+			"part": "autoplay-carousel-progress",
+			"family": "carousels"
+		},
+		{
+			"part": "avatar-groups-and-stacks",
+			"family": "badges-avatars"
+		},
+		{
+			"part": "avatar-upload-css",
+			"family": "file-uploads"
+		},
+		{
+			"part": "award-ribbons",
+			"family": "ribbons"
+		},
+		{
+			"part": "background-image-login-form",
+			"family": "login-forms"
+		},
+		{
+			"part": "background-video-heroes",
+			"family": "video-players"
+		},
+		{
+			"part": "banner-ribbons",
+			"family": "ribbons"
+		},
+		{
+			"part": "bar-loading-animations",
+			"family": "loaders"
+		},
+		{
+			"part": "basic-accordions",
+			"family": "accordions"
+		},
+		{
+			"part": "basic-checkboxes",
+			"family": "choices"
+		},
+		{
+			"part": "basic-modals",
+			"family": "modals"
+		},
+		{
+			"part": "basic-progress-bars",
+			"family": "progress-bars"
+		},
+		{
+			"part": "basic-radio-buttons",
+			"family": "choices"
+		},
+		{
+			"part": "basic-range-sliders",
+			"family": "range-sliders"
+		},
+		{
+			"part": "basic-tooltips-with-arrows",
+			"family": "tooltips"
+		},
+		{
+			"part": "bento-grid-cards",
+			"family": "cards"
+		},
+		{
+			"part": "bento-grid-feature-sections",
+			"family": "feature-sections"
+		},
+		{
+			"part": "big-type-portfolio-footer",
+			"family": "footers"
+		},
+		{
+			"part": "billing-toggle-pricing-tables",
+			"family": "pricing-tables"
+		},
+		{
+			"part": "blockquotes-with-attribution",
+			"family": "blockquotes"
+		},
+		{
+			"part": "blog-comment-section",
+			"family": "comments"
+		},
+		{
+			"part": "booking-range-calendar",
+			"family": "calendars"
+		},
+		{
+			"part": "bootstrap-6-article-cards",
+			"family": "bs6-cards"
+		},
+		{
+			"part": "bootstrap-6-booking-form",
+			"family": "bs6-forms"
+		},
+		{
+			"part": "bootstrap-6-bordered-compact-table",
+			"family": "bs6-tables"
+		},
+		{
+			"part": "bootstrap-6-bottom-sheet",
+			"family": "bs6-dialogs"
+		},
+		{
+			"part": "bootstrap-6-breadcrumbs-pagination",
+			"family": "bs6-navigation"
+		},
+		{
+			"part": "bootstrap-6-centered-navbar",
+			"family": "bs6-navigation"
+		},
+		{
+			"part": "bootstrap-6-clickable-card",
+			"family": "bs6-cards"
+		},
+		{
+			"part": "bootstrap-6-confirm-dialog",
+			"family": "bs6-dialogs"
+		},
+		{
+			"part": "bootstrap-6-contact-form",
+			"family": "bs6-forms"
+		},
+		{
+			"part": "bootstrap-6-content-card",
+			"family": "bs6-cards"
+		},
+		{
+			"part": "bootstrap-6-data-table-avatars-progress",
+			"family": "bs6-tables"
+		},
+		{
+			"part": "bootstrap-6-dialog",
+			"family": "bs6-dialogs"
+		},
+		{
+			"part": "bootstrap-6-dialog-animations",
+			"family": "bs6-dialogs"
+		},
+		{
+			"part": "bootstrap-6-dialog-sizes",
+			"family": "bs6-dialogs"
+		},
+		{
+			"part": "bootstrap-6-drawer",
+			"family": "bs6-dialogs"
+		},
+		{
+			"part": "bootstrap-6-dropdown-menu",
+			"family": "bs6-navigation"
+		},
+		{
+			"part": "bootstrap-6-filter-toolbar",
+			"family": "bs6-forms"
+		},
+		{
+			"part": "bootstrap-6-floating-label-form",
+			"family": "bs6-forms"
+		},
+		{
+			"part": "bootstrap-6-forgot-password-form",
+			"family": "bs6-auth"
+		},
+		{
+			"part": "bootstrap-6-form-dialog",
+			"family": "bs6-dialogs"
+		},
+		{
+			"part": "bootstrap-6-horizontal-card",
+			"family": "bs6-cards"
+		},
+		{
+			"part": "bootstrap-6-image-card",
+			"family": "bs6-cards"
+		},
+		{
+			"part": "bootstrap-6-lock-screen",
+			"family": "bs6-auth"
+		},
+		{
+			"part": "bootstrap-6-magic-link-sign-in",
+			"family": "bs6-auth"
+		},
+		{
+			"part": "bootstrap-6-metric-cards",
+			"family": "bs6-cards"
+		},
+		{
+			"part": "bootstrap-6-multi-step-form",
+			"family": "bs6-forms"
+		},
+		{
+			"part": "bootstrap-6-nav-overflow",
+			"family": "bs6-navigation"
+		},
+		{
+			"part": "bootstrap-6-navbar-drawer",
+			"family": "bs6-navigation"
+		},
+		{
+			"part": "bootstrap-6-new-password-form",
+			"family": "bs6-auth"
+		},
+		{
+			"part": "bootstrap-6-non-modal-dialog",
+			"family": "bs6-dialogs"
+		},
+		{
+			"part": "bootstrap-6-otp-verification-form",
+			"family": "bs6-forms"
+		},
+		{
+			"part": "bootstrap-6-pricing-cards",
+			"family": "bs6-cards"
+		},
+		{
+			"part": "bootstrap-6-pricing-comparison-table",
+			"family": "bs6-tables"
+		},
+		{
+			"part": "bootstrap-6-product-cards",
+			"family": "bs6-cards"
+		},
+		{
+			"part": "bootstrap-6-profile-card",
+			"family": "bs6-cards"
+		},
+		{
+			"part": "bootstrap-6-quote-calculator",
+			"family": "bs6-forms"
+		},
+		{
+			"part": "bootstrap-6-registration-form",
+			"family": "bs6-auth"
+		},
+		{
+			"part": "bootstrap-6-responsive-card-grid",
+			"family": "bs6-cards"
+		},
+		{
+			"part": "bootstrap-6-responsive-stacked-table",
+			"family": "bs6-tables"
+		},
+		{
+			"part": "bootstrap-6-scrollable-dialog",
+			"family": "bs6-dialogs"
+		},
+		{
+			"part": "bootstrap-6-scrollspy-table-of-contents",
+			"family": "bs6-navigation"
+		},
+		{
+			"part": "bootstrap-6-sidebar-navigation",
+			"family": "bs6-navigation"
+		},
+		{
+			"part": "bootstrap-6-sign-in-form",
+			"family": "bs6-auth"
+		},
+		{
+			"part": "bootstrap-6-sign-up-form-strength-meter",
+			"family": "bs6-forms"
+		},
+		{
+			"part": "bootstrap-6-sortable-table",
+			"family": "bs6-tables"
+		},
+		{
+			"part": "bootstrap-6-split-signup-form",
+			"family": "bs6-forms"
+		},
+		{
+			"part": "bootstrap-6-sso-social-sign-in",
+			"family": "bs6-auth"
+		},
+		{
+			"part": "bootstrap-6-sticky-header-table",
+			"family": "bs6-tables"
+		},
+		{
+			"part": "bootstrap-6-striped-table",
+			"family": "bs6-tables"
+		},
+		{
+			"part": "bootstrap-6-table-bulk-actions",
+			"family": "bs6-tables"
+		},
+		{
+			"part": "bootstrap-6-table-pagination",
+			"family": "bs6-tables"
+		},
+		{
+			"part": "bootstrap-6-table-search-filter",
+			"family": "bs6-tables"
+		},
+		{
+			"part": "bootstrap-6-tabs-pills",
+			"family": "bs6-navigation"
+		},
+		{
+			"part": "bootstrap-6-tag-input",
+			"family": "bs6-forms"
+		},
+		{
+			"part": "bootstrap-6-toasts",
+			"family": "bs6-dialogs"
+		},
+		{
+			"part": "bootstrap-6-two-factor-otp-form",
+			"family": "bs6-auth"
+		},
+		{
+			"part": "border-draw-hover-effects",
+			"family": "hover-effects"
+		},
+		{
+			"part": "bottom-sheet-action-menu",
+			"family": "menus"
+		},
+		{
+			"part": "bottom-side-sheets",
+			"family": "modals"
+		},
+		{
+			"part": "boxed-browser-style-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "brand-colour-palettes",
+			"family": "colors"
+		},
+		{
+			"part": "breadcrumb-trail-navigation",
+			"family": "menus"
+		},
+		{
+			"part": "breadcrumbs-with-icons",
+			"family": "breadcrumbs"
+		},
+		{
+			"part": "business-contact-cards",
+			"family": "profile-cards"
+		},
+		{
+			"part": "button-families",
+			"family": "buttons"
+		},
+		{
+			"part": "button-groups-and-toolbars",
+			"family": "buttons"
+		},
+		{
+			"part": "button-size-scale",
+			"family": "buttons"
+		},
+		{
+			"part": "button-states-reference",
+			"family": "buttons"
+		},
+		{
+			"part": "calendar-todo-dashboard-widgets",
+			"family": "dashboard-widgets"
+		},
+		{
+			"part": "calendar-with-day-detail-panel",
+			"family": "calendars"
+		},
+		{
+			"part": "calendar-with-events-sidebar",
+			"family": "calendars"
+		},
+		{
+			"part": "call-to-action-bands",
+			"family": "feature-sections"
+		},
+		{
+			"part": "call-to-action-footer",
+			"family": "footers"
+		},
+		{
+			"part": "call-to-action-links",
+			"family": "links"
+		},
+		{
+			"part": "callout-annotation-bubbles",
+			"family": "speech-bubbles"
+		},
+		{
+			"part": "caption-reveal-hover-overlays",
+			"family": "hover-effects"
+		},
+		{
+			"part": "card-lift-tilt-glow-hover-effects",
+			"family": "hover-effects"
+		},
+		{
+			"part": "card-link-hover-effects",
+			"family": "links"
+		},
+		{
+			"part": "cat-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "centered-logo-footer",
+			"family": "footers"
+		},
+		{
+			"part": "centered-logo-split-nav-header",
+			"family": "headers"
+		},
+		{
+			"part": "centered-saas-hero-sections",
+			"family": "hero-sections"
+		},
+		{
+			"part": "chat-bubbles-with-tails",
+			"family": "speech-bubbles"
+		},
+		{
+			"part": "chat-composer-inputs",
+			"family": "chat-ui"
+		},
+		{
+			"part": "chat-message-bubbles",
+			"family": "chat-ui"
+		},
+		{
+			"part": "checkbox-cards",
+			"family": "choices"
+		},
+		{
+			"part": "checkbox-lists",
+			"family": "choices"
+		},
+		{
+			"part": "checkbox-multiselect-dropdowns",
+			"family": "multiselects"
+		},
+		{
+			"part": "checkbox-states",
+			"family": "choices"
+		},
+		{
+			"part": "checkbox-toggles",
+			"family": "toggles"
+		},
+		{
+			"part": "checkout-progress-step-navigation",
+			"family": "menus"
+		},
+		{
+			"part": "checkout-wizards",
+			"family": "form-wizards"
+		},
+		{
+			"part": "choropleth-data-map",
+			"family": "maps"
+		},
+		{
+			"part": "circular-progress-bars",
+			"family": "progress-bars"
+		},
+		{
+			"part": "classic-app-sidebars",
+			"family": "sidebars"
+		},
+		{
+			"part": "classic-before-after-image-sliders",
+			"family": "image-compare"
+		},
+		{
+			"part": "classic-blockquotes",
+			"family": "blockquotes"
+		},
+		{
+			"part": "classic-breadcrumb-separators",
+			"family": "breadcrumbs"
+		},
+		{
+			"part": "classic-css-speech-bubbles",
+			"family": "speech-bubbles"
+		},
+		{
+			"part": "classic-divider-lines",
+			"family": "dividers"
+		},
+		{
+			"part": "classic-numbered-pagination",
+			"family": "pagination"
+		},
+		{
+			"part": "classic-printable-invoices",
+			"family": "invoices"
+		},
+		{
+			"part": "classic-profile-cards",
+			"family": "profile-cards"
+		},
+		{
+			"part": "classic-search-inputs",
+			"family": "search-bars"
+		},
+		{
+			"part": "classic-shop-product-cards",
+			"family": "product-cards"
+		},
+		{
+			"part": "classic-social-media-icons",
+			"family": "social-icons"
+		},
+		{
+			"part": "classic-todo-app",
+			"family": "todo-lists"
+		},
+		{
+			"part": "classic-toggle-switches",
+			"family": "toggles"
+		},
+		{
+			"part": "claymorphism-buttons-and-toggles",
+			"family": "claymorphism"
+		},
+		{
+			"part": "claymorphism-cards",
+			"family": "claymorphism"
+		},
+		{
+			"part": "claymorphism-form-controls-and-login-card",
+			"family": "claymorphism"
+		},
+		{
+			"part": "claymorphism-kids-learning-app",
+			"family": "claymorphism"
+		},
+		{
+			"part": "claymorphism-media-widgets",
+			"family": "claymorphism"
+		},
+		{
+			"part": "claymorphism-navigation",
+			"family": "claymorphism"
+		},
+		{
+			"part": "claymorphism-overlays-and-feedback",
+			"family": "claymorphism"
+		},
+		{
+			"part": "closable-browser-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "close-buttons",
+			"family": "hamburger-menus"
+		},
+		{
+			"part": "close-buttons-for-components",
+			"family": "hamburger-menus"
+		},
+		{
+			"part": "collapsible-admin-sidebar-menu",
+			"family": "menus"
+		},
+		{
+			"part": "collapsible-icon-rail-sidebars",
+			"family": "sidebars"
+		},
+		{
+			"part": "collapsing-responsive-breadcrumbs",
+			"family": "breadcrumbs"
+		},
+		{
+			"part": "colour-size-swatch-product-cards",
+			"family": "product-cards"
+		},
+		{
+			"part": "colour-swatch-components",
+			"family": "colors"
+		},
+		{
+			"part": "colour-swatch-pickers",
+			"family": "colors"
+		},
+		{
+			"part": "comic-and-thought-bubbles",
+			"family": "speech-bubbles"
+		},
+		{
+			"part": "command-palette-menu",
+			"family": "menus"
+		},
+		{
+			"part": "command-palette-search",
+			"family": "search-bars"
+		},
+		{
+			"part": "comment-box-forms",
+			"family": "comments"
+		},
+		{
+			"part": "comment-voting-reactions",
+			"family": "comments"
+		},
+		{
+			"part": "compact-audio-player-bars",
+			"family": "music-players"
+		},
+		{
+			"part": "compact-dashboard-calendar",
+			"family": "calendars"
+		},
+		{
+			"part": "compact-inline-timelines",
+			"family": "timelines"
+		},
+		{
+			"part": "compact-star-ratings",
+			"family": "star-ratings"
+		},
+		{
+			"part": "compliance-footer",
+			"family": "footers"
+		},
+		{
+			"part": "confirmation-dialogs",
+			"family": "modals"
+		},
+		{
+			"part": "contact-footer-with-opening-hours",
+			"family": "footers"
+		},
+		{
+			"part": "container-query-dashboard-widgets",
+			"family": "dashboard-widgets"
+		},
+		{
+			"part": "container-query-invoices",
+			"family": "invoices"
+		},
+		{
+			"part": "container-query-music-players",
+			"family": "music-players"
+		},
+		{
+			"part": "corner-ribbons",
+			"family": "ribbons"
+		},
+		{
+			"part": "count-up-number-counters",
+			"family": "stats-counters"
+		},
+		{
+			"part": "countdown-launch-page",
+			"family": "coming-soon"
+		},
+		{
+			"part": "countdown-timers",
+			"family": "clocks"
+		},
+		{
+			"part": "countdown-upcoming-expired-states",
+			"family": "countdowns"
+		},
+		{
+			"part": "course-progress-card",
+			"family": "cards"
+		},
+		{
+			"part": "creator-profile-cards",
+			"family": "profile-cards"
+		},
+		{
+			"part": "cross-fade-animated-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "css-arrow-shapes",
+			"family": "arrows"
+		},
+		{
+			"part": "css-only-animated-counters",
+			"family": "stats-counters"
+		},
+		{
+			"part": "css-only-carousels",
+			"family": "carousels"
+		},
+		{
+			"part": "css-only-checkout-has-selector",
+			"family": "cart-checkout"
+		},
+		{
+			"part": "css-only-file-upload",
+			"family": "file-uploads"
+		},
+		{
+			"part": "css-only-form-wizards",
+			"family": "form-wizards"
+		},
+		{
+			"part": "css-only-image-comparison-sliders",
+			"family": "image-compare"
+		},
+		{
+			"part": "css-only-multiselect",
+			"family": "multiselects"
+		},
+		{
+			"part": "css-only-radio-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "css-only-range-slider",
+			"family": "range-sliders"
+		},
+		{
+			"part": "css-only-todo-list-has",
+			"family": "todo-lists"
+		},
+		{
+			"part": "css-org-chart-tree",
+			"family": "tree-views"
+		},
+		{
+			"part": "css-star-rating-input",
+			"family": "star-ratings"
+		},
+		{
+			"part": "custom-radio-checkbox-marks",
+			"family": "choices"
+		},
+		{
+			"part": "custom-video-control-bars",
+			"family": "video-players"
+		},
+		{
+			"part": "customer-review-summary",
+			"family": "testimonials"
+		},
+		{
+			"part": "customizable-select-base-select",
+			"family": "multiselects"
+		},
+		{
+			"part": "dark-accordions",
+			"family": "accordions"
+		},
+		{
+			"part": "dark-alerts-and-toasts",
+			"family": "alerts"
+		},
+		{
+			"part": "dark-app-header-with-search",
+			"family": "headers"
+		},
+		{
+			"part": "dark-arrow-designs",
+			"family": "arrows"
+		},
+		{
+			"part": "dark-background-patterns",
+			"family": "background-patterns"
+		},
+		{
+			"part": "dark-badges-and-avatars",
+			"family": "badges-avatars"
+		},
+		{
+			"part": "dark-blockquotes",
+			"family": "blockquotes"
+		},
+		{
+			"part": "dark-blog-post-cards",
+			"family": "cards"
+		},
+		{
+			"part": "dark-breadcrumbs",
+			"family": "breadcrumbs"
+		},
+		{
+			"part": "dark-carousels",
+			"family": "carousels"
+		},
+		{
+			"part": "dark-cart-and-checkout",
+			"family": "cart-checkout"
+		},
+		{
+			"part": "dark-chat-ui",
+			"family": "chat-ui"
+		},
+		{
+			"part": "dark-checkboxes-and-radios",
+			"family": "choices"
+		},
+		{
+			"part": "dark-claymorphism-ui",
+			"family": "claymorphism"
+		},
+		{
+			"part": "dark-dashboard-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "dark-dashboard-widgets",
+			"family": "dashboard-widgets"
+		},
+		{
+			"part": "dark-developer-console-dashboard",
+			"family": "dark-ui"
+		},
+		{
+			"part": "dark-drag-and-drop-lists",
+			"family": "drag-drop"
+		},
+		{
+			"part": "dark-dropdown-menus",
+			"family": "dropdowns"
+		},
+		{
+			"part": "dark-event-calendar",
+			"family": "calendars"
+		},
+		{
+			"part": "dark-feature-sections",
+			"family": "feature-sections"
+		},
+		{
+			"part": "dark-file-upload",
+			"family": "file-uploads"
+		},
+		{
+			"part": "dark-form-inputs",
+			"family": "forms"
+		},
+		{
+			"part": "dark-form-wizards",
+			"family": "form-wizards"
+		},
+		{
+			"part": "dark-forum-comments",
+			"family": "comments"
+		},
+		{
+			"part": "dark-glassmorphism-components",
+			"family": "glassmorphism"
+		},
+		{
+			"part": "dark-gradient-hero-sections",
+			"family": "hero-sections"
+		},
+		{
+			"part": "dark-ide-file-tree",
+			"family": "tree-views"
+		},
+		{
+			"part": "dark-links",
+			"family": "links"
+		},
+		{
+			"part": "dark-map-styles",
+			"family": "maps"
+		},
+		{
+			"part": "dark-media-hover-effects",
+			"family": "hover-effects"
+		},
+		{
+			"part": "dark-modals",
+			"family": "modals"
+		},
+		{
+			"part": "dark-mode-invoices",
+			"family": "invoices"
+		},
+		{
+			"part": "dark-mode-loaders",
+			"family": "loaders"
+		},
+		{
+			"part": "dark-mode-toggle-switches",
+			"family": "toggles"
+		},
+		{
+			"part": "dark-multiselect-dropdowns",
+			"family": "multiselects"
+		},
+		{
+			"part": "dark-neobrutalism-ui",
+			"family": "neobrutalism"
+		},
+		{
+			"part": "dark-neon-coming-soon-page",
+			"family": "coming-soon"
+		},
+		{
+			"part": "dark-neumorphism-ui",
+			"family": "neumorphism"
+		},
+		{
+			"part": "dark-newsletter-signup-forms",
+			"family": "newsletter-forms"
+		},
+		{
+			"part": "dark-notification-panels",
+			"family": "notifications"
+		},
+		{
+			"part": "dark-now-playing-players",
+			"family": "music-players"
+		},
+		{
+			"part": "dark-pagination",
+			"family": "pagination"
+		},
+		{
+			"part": "dark-photo-editor-image-comparison",
+			"family": "image-compare"
+		},
+		{
+			"part": "dark-photo-portfolio-galleries",
+			"family": "galleries"
+		},
+		{
+			"part": "dark-pricing-tables",
+			"family": "pricing-tables"
+		},
+		{
+			"part": "dark-product-cards",
+			"family": "product-cards"
+		},
+		{
+			"part": "dark-product-roadmap-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "dark-profile-cards",
+			"family": "profile-cards"
+		},
+		{
+			"part": "dark-progress-bars",
+			"family": "progress-bars"
+		},
+		{
+			"part": "dark-range-slider",
+			"family": "range-sliders"
+		},
+		{
+			"part": "dark-registration-forms",
+			"family": "signup-forms"
+		},
+		{
+			"part": "dark-ribbons",
+			"family": "ribbons"
+		},
+		{
+			"part": "dark-saas-footer",
+			"family": "footers"
+		},
+		{
+			"part": "dark-scroll-animations",
+			"family": "scroll-effects"
+		},
+		{
+			"part": "dark-search-bars",
+			"family": "search-bars"
+		},
+		{
+			"part": "dark-service-status-table",
+			"family": "tables"
+		},
+		{
+			"part": "dark-sidebars",
+			"family": "sidebars"
+		},
+		{
+			"part": "dark-social-media-icons",
+			"family": "social-icons"
+		},
+		{
+			"part": "dark-speech-bubbles",
+			"family": "speech-bubbles"
+		},
+		{
+			"part": "dark-star-ratings",
+			"family": "star-ratings"
+		},
+		{
+			"part": "dark-stats-sections",
+			"family": "stats-counters"
+		},
+		{
+			"part": "dark-streaming-video-players",
+			"family": "video-players"
+		},
+		{
+			"part": "dark-testimonial-section",
+			"family": "testimonials"
+		},
+		{
+			"part": "dark-text-fields",
+			"family": "text-inputs"
+		},
+		{
+			"part": "dark-todo-lists",
+			"family": "todo-lists"
+		},
+		{
+			"part": "dark-ui-buttons-and-toggles",
+			"family": "dark-ui"
+		},
+		{
+			"part": "dark-ui-cards",
+			"family": "dark-ui"
+		},
+		{
+			"part": "dark-ui-colour-palettes",
+			"family": "colors"
+		},
+		{
+			"part": "dark-ui-forms-and-login-card",
+			"family": "dark-ui"
+		},
+		{
+			"part": "dark-ui-light-theme-variant",
+			"family": "dark-ui"
+		},
+		{
+			"part": "dark-ui-media-and-widgets",
+			"family": "dark-ui"
+		},
+		{
+			"part": "dark-ui-navigation",
+			"family": "dark-ui"
+		},
+		{
+			"part": "dark-ui-overlays-and-feedback",
+			"family": "dark-ui"
+		},
+		{
+			"part": "dark-ui-tooltips",
+			"family": "tooltips"
+		},
+		{
+			"part": "dashboard-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "dashboard-clock-widgets",
+			"family": "clocks"
+		},
+		{
+			"part": "dashboard-kpi-stat-widgets",
+			"family": "dashboard-widgets"
+		},
+		{
+			"part": "dashboard-metric-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "dashed-and-dotted-dividers",
+			"family": "dividers"
+		},
+		{
+			"part": "data-table-toolbar",
+			"family": "tables"
+		},
+		{
+			"part": "date-picker-input",
+			"family": "calendars"
+		},
+		{
+			"part": "day-night-toggle-switches",
+			"family": "toggles"
+		},
+		{
+			"part": "day-view-calendar-with-now-line",
+			"family": "calendars"
+		},
+		{
+			"part": "deadline-window-progress",
+			"family": "countdowns"
+		},
+		{
+			"part": "decade-axis-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "decorative-dividers",
+			"family": "dividers"
+		},
+		{
+			"part": "decorative-quote-marks",
+			"family": "blockquotes"
+		},
+		{
+			"part": "deep-linkable-url-hash-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "delete-confirmation-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "delivery-tracking-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "departure-board-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "details-element-tree-view",
+			"family": "tree-views"
+		},
+		{
+			"part": "determinate-progress-loaders",
+			"family": "loaders"
+		},
+		{
+			"part": "digital-clocks",
+			"family": "clocks"
+		},
+		{
+			"part": "digital-product-cards",
+			"family": "product-cards"
+		},
+		{
+			"part": "direction-aware-cursor-hover-effects",
+			"family": "hover-effects"
+		},
+		{
+			"part": "discussion-thread-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "dismissible-deadline-banner",
+			"family": "countdowns"
+		},
+		{
+			"part": "docs-callouts",
+			"family": "alerts"
+		},
+		{
+			"part": "docs-sidebar-navigation-tree",
+			"family": "tree-views"
+		},
+		{
+			"part": "docs-sidebars-scroll-spy",
+			"family": "sidebars"
+		},
+		{
+			"part": "documentation-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "documentation-quotes",
+			"family": "blockquotes"
+		},
+		{
+			"part": "dot-loading-animations",
+			"family": "loaders"
+		},
+		{
+			"part": "dot-menu-buttons",
+			"family": "hamburger-menus"
+		},
+		{
+			"part": "double-deck-service-header",
+			"family": "headers"
+		},
+		{
+			"part": "double-opt-in-signup-states",
+			"family": "newsletter-forms"
+		},
+		{
+			"part": "drag-and-drop-assign-to-targets",
+			"family": "drag-drop"
+		},
+		{
+			"part": "drag-and-drop-file-upload",
+			"family": "file-uploads"
+		},
+		{
+			"part": "drag-and-drop-grid-reorder",
+			"family": "drag-drop"
+		},
+		{
+			"part": "drag-and-drop-kanban-board",
+			"family": "drag-drop"
+		},
+		{
+			"part": "drag-handles-and-drop-zone-states",
+			"family": "drag-drop"
+		},
+		{
+			"part": "drawer-game-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "dual-cta-header",
+			"family": "headers"
+		},
+		{
+			"part": "due-date-task-lists",
+			"family": "todo-lists"
+		},
+		{
+			"part": "ecommerce-store-header",
+			"family": "headers"
+		},
+		{
+			"part": "editable-todo-list-with-undo",
+			"family": "todo-lists"
+		},
+		{
+			"part": "editorial-agency-hero-sections",
+			"family": "hero-sections"
+		},
+		{
+			"part": "editorial-blockquotes",
+			"family": "blockquotes"
+		},
+		{
+			"part": "editorial-masthead-header",
+			"family": "headers"
+		},
+		{
+			"part": "editorial-service-price-lists",
+			"family": "pricing-tables"
+		},
+		{
+			"part": "email-capture-hero-sections",
+			"family": "hero-sections"
+		},
+		{
+			"part": "enterprise-sso-login-form",
+			"family": "login-forms"
+		},
+		{
+			"part": "entrance-animations",
+			"family": "effects"
+		},
+		{
+			"part": "event-card-with-date-block",
+			"family": "cards"
+		},
+		{
+			"part": "event-countdown-card",
+			"family": "calendars"
+		},
+		{
+			"part": "event-registration-forms",
+			"family": "signup-forms"
+		},
+		{
+			"part": "exclusive-accordion",
+			"family": "accordions"
+		},
+		{
+			"part": "expandable-details-cards",
+			"family": "cards"
+		},
+		{
+			"part": "expandable-rows-table",
+			"family": "tables"
+		},
+		{
+			"part": "expanding-icon-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "expanding-icon-rail-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "expanding-search-bars",
+			"family": "search-bars"
+		},
+		{
+			"part": "faq-accordion-layouts",
+			"family": "accordions"
+		},
+		{
+			"part": "feature-labels-and-step-badges",
+			"family": "badges-avatars"
+		},
+		{
+			"part": "featured-testimonial-section",
+			"family": "testimonials"
+		},
+		{
+			"part": "file-attachment-ui",
+			"family": "file-uploads"
+		},
+		{
+			"part": "file-tree-navigation-menu",
+			"family": "menus"
+		},
+		{
+			"part": "file-upload-progress-bar",
+			"family": "file-uploads"
+		},
+		{
+			"part": "file-upload-status-cards",
+			"family": "cards"
+		},
+		{
+			"part": "filter-pill-navigation-removable-chips",
+			"family": "menus"
+		},
+		{
+			"part": "filter-tabs-with-counts",
+			"family": "tabs"
+		},
+		{
+			"part": "filterable-css-image-galleries",
+			"family": "galleries"
+		},
+		{
+			"part": "flip-clock",
+			"family": "clocks"
+		},
+		{
+			"part": "flip-profile-cards",
+			"family": "profile-cards"
+		},
+		{
+			"part": "floating-action-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "floating-dock-menu",
+			"family": "menus"
+		},
+		{
+			"part": "floating-label-animations",
+			"family": "text-inputs"
+		},
+		{
+			"part": "floating-label-inputs",
+			"family": "forms"
+		},
+		{
+			"part": "floating-label-login-card",
+			"family": "login-forms"
+		},
+		{
+			"part": "folded-map-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "footer-sitemap-navigation",
+			"family": "menus"
+		},
+		{
+			"part": "footer-social-media-links",
+			"family": "social-icons"
+		},
+		{
+			"part": "form-layouts",
+			"family": "forms"
+		},
+		{
+			"part": "form-modals",
+			"family": "modals"
+		},
+		{
+			"part": "form-validation-states",
+			"family": "forms"
+		},
+		{
+			"part": "four-column-website-footer",
+			"family": "footers"
+		},
+		{
+			"part": "framed-hamburger-buttons",
+			"family": "hamburger-menus"
+		},
+		{
+			"part": "friendly-500-error-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "frosted-glass-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "frozen-first-column-table",
+			"family": "tables"
+		},
+		{
+			"part": "full-screen-page-loaders",
+			"family": "loaders"
+		},
+		{
+			"part": "full-width-mega-menu",
+			"family": "menus"
+		},
+		{
+			"part": "full-width-quotes",
+			"family": "blockquotes"
+		},
+		{
+			"part": "fullscreen-overlay-navigation-menu",
+			"family": "menus"
+		},
+		{
+			"part": "game-menu-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "gantt-chart-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "geometric-css-background-patterns",
+			"family": "background-patterns"
+		},
+		{
+			"part": "geometric-shape-loaders",
+			"family": "loaders"
+		},
+		{
+			"part": "ghost-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "ghost-outline-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "glass-pill-sticky-header",
+			"family": "headers"
+		},
+		{
+			"part": "glass-widget-calendar",
+			"family": "calendars"
+		},
+		{
+			"part": "glassmorphism-buttons-and-toggles",
+			"family": "glassmorphism"
+		},
+		{
+			"part": "glassmorphism-cards",
+			"family": "glassmorphism"
+		},
+		{
+			"part": "glassmorphism-dashboard",
+			"family": "glassmorphism"
+		},
+		{
+			"part": "glassmorphism-form-controls",
+			"family": "glassmorphism"
+		},
+		{
+			"part": "glassmorphism-login-form",
+			"family": "login-forms"
+		},
+		{
+			"part": "glassmorphism-modals-and-toasts",
+			"family": "glassmorphism"
+		},
+		{
+			"part": "glassmorphism-navigation",
+			"family": "glassmorphism"
+		},
+		{
+			"part": "glassmorphism-usage-cards",
+			"family": "cards"
+		},
+		{
+			"part": "glassmorphism-widgets",
+			"family": "glassmorphism"
+		},
+		{
+			"part": "glitch-404-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "glossy-mobile-game-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "glow-effects",
+			"family": "effects"
+		},
+		{
+			"part": "glowing-toggle-switches",
+			"family": "toggles"
+		},
+		{
+			"part": "goal-progress-dashboard-widgets",
+			"family": "dashboard-widgets"
+		},
+		{
+			"part": "gradient-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "gradient-colour-palettes",
+			"family": "colors"
+		},
+		{
+			"part": "gradient-dividers",
+			"family": "dividers"
+		},
+		{
+			"part": "gradient-glow-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "gradient-studio-footer",
+			"family": "footers"
+		},
+		{
+			"part": "gradient-text",
+			"family": "effects"
+		},
+		{
+			"part": "grocery-product-cards",
+			"family": "product-cards"
+		},
+		{
+			"part": "group-chat-reactions",
+			"family": "chat-ui"
+		},
+		{
+			"part": "grouped-changelog-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "grouped-selects-with-avatars",
+			"family": "multiselects"
+		},
+		{
+			"part": "grouped-table-rows-subtotals",
+			"family": "tables"
+		},
+		{
+			"part": "habit-tracker-daily-planner",
+			"family": "todo-lists"
+		},
+		{
+			"part": "hamburger-drawer-header",
+			"family": "headers"
+		},
+		{
+			"part": "hamburger-navigation-menus",
+			"family": "hamburger-menus"
+		},
+		{
+			"part": "hamburger-to-arrow-buttons",
+			"family": "hamburger-menus"
+		},
+		{
+			"part": "hamburger-to-cross-buttons",
+			"family": "hamburger-menus"
+		},
+		{
+			"part": "hand-drawn-svg-arrows",
+			"family": "arrows"
+		},
+		{
+			"part": "header-search-bars",
+			"family": "search-bars"
+		},
+		{
+			"part": "header-with-breadcrumbs",
+			"family": "headers"
+		},
+		{
+			"part": "header-with-language-switcher",
+			"family": "headers"
+		},
+		{
+			"part": "header-with-reading-progress-bar",
+			"family": "headers"
+		},
+		{
+			"part": "heart-emoji-nps-rating-scales",
+			"family": "star-ratings"
+		},
+		{
+			"part": "hero-image-carousels",
+			"family": "carousels"
+		},
+		{
+			"part": "hero-search-sections",
+			"family": "search-bars"
+		},
+		{
+			"part": "highlighted-plan-pricing-cards",
+			"family": "pricing-tables"
+		},
+		{
+			"part": "highlighted-quotes",
+			"family": "blockquotes"
+		},
+		{
+			"part": "horizontal-media-cards",
+			"family": "cards"
+		},
+		{
+			"part": "horizontal-media-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "horizontal-scroll-sections",
+			"family": "scroll-effects"
+		},
+		{
+			"part": "horizontal-stepper-form-wizards",
+			"family": "form-wizards"
+		},
+		{
+			"part": "horizontal-steps-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "horizontal-to-vertical-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "hover-expanding-icon-rail-navigation",
+			"family": "menus"
+		},
+		{
+			"part": "hover-fill-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "hover-reveal-overlay-cards",
+			"family": "cards"
+		},
+		{
+			"part": "how-it-works-sections",
+			"family": "feature-sections"
+		},
+		{
+			"part": "icon-button-and-help-tooltips",
+			"family": "tooltips"
+		},
+		{
+			"part": "icon-buttons-fab-like-toggle",
+			"family": "buttons"
+		},
+		{
+			"part": "icon-dividers",
+			"family": "dividers"
+		},
+		{
+			"part": "icon-grid-feature-sections",
+			"family": "feature-sections"
+		},
+		{
+			"part": "icon-process-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "icon-tabs-with-badges",
+			"family": "tabs"
+		},
+		{
+			"part": "icon-toggle-switches",
+			"family": "toggles"
+		},
+		{
+			"part": "identifier-first-login-form",
+			"family": "login-forms"
+		},
+		{
+			"part": "illustrated-route-maps",
+			"family": "maps"
+		},
+		{
+			"part": "image-background-hero-sections",
+			"family": "hero-sections"
+		},
+		{
+			"part": "image-filter-mask-hover-effects",
+			"family": "hover-effects"
+		},
+		{
+			"part": "image-hover-effect-galleries",
+			"family": "galleries"
+		},
+		{
+			"part": "image-link-hover-effects",
+			"family": "links"
+		},
+		{
+			"part": "image-magnifier-lens-comparisons",
+			"family": "image-compare"
+		},
+		{
+			"part": "image-slideshows",
+			"family": "galleries"
+		},
+		{
+			"part": "image-upload-preview",
+			"family": "file-uploads"
+		},
+		{
+			"part": "image-zoom-pan-hover-effects",
+			"family": "hover-effects"
+		},
+		{
+			"part": "independent-kitchen-countdowns",
+			"family": "countdowns"
+		},
+		{
+			"part": "indeterminate-progress-bars",
+			"family": "loaders"
+		},
+		{
+			"part": "initials-and-icon-avatars",
+			"family": "badges-avatars"
+		},
+		{
+			"part": "inline-code-review-comments",
+			"family": "comments"
+		},
+		{
+			"part": "inline-editable-table-cells",
+			"family": "tables"
+		},
+		{
+			"part": "inline-loading-indicators",
+			"family": "loaders"
+		},
+		{
+			"part": "inline-newsletter-subscribe-bars",
+			"family": "newsletter-forms"
+		},
+		{
+			"part": "input-groups",
+			"family": "forms"
+		},
+		{
+			"part": "interactive-svg-world-map",
+			"family": "maps"
+		},
+		{
+			"part": "interactive-terminal-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "invoice-builder-forms",
+			"family": "invoices"
+		},
+		{
+			"part": "invoice-email-templates",
+			"family": "invoices"
+		},
+		{
+			"part": "invoice-line-items-table",
+			"family": "tables"
+		},
+		{
+			"part": "invoice-list-dashboards",
+			"family": "invoices"
+		},
+		{
+			"part": "invoice-receipt-card",
+			"family": "cards"
+		},
+		{
+			"part": "isometric-blocks-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "isometric-ui-components",
+			"family": "3d-effects"
+		},
+		{
+			"part": "job-listing-card",
+			"family": "cards"
+		},
+		{
+			"part": "kanban-task-cards",
+			"family": "cards"
+		},
+		{
+			"part": "kpi-stat-cards-with-sparklines",
+			"family": "cards"
+		},
+		{
+			"part": "labelled-menu-buttons",
+			"family": "hamburger-menus"
+		},
+		{
+			"part": "labelled-toggle-switches",
+			"family": "toggles"
+		},
+		{
+			"part": "landing-page-stats-strips",
+			"family": "stats-counters"
+		},
+		{
+			"part": "lead-magnet-signup-forms",
+			"family": "newsletter-forms"
+		},
+		{
+			"part": "leaderboard-table-widgets",
+			"family": "dashboard-widgets"
+		},
+		{
+			"part": "leaflet-openstreetmap-map",
+			"family": "maps"
+		},
+		{
+			"part": "lightbox-image-galleries",
+			"family": "galleries"
+		},
+		{
+			"part": "lighthouse-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "link-states",
+			"family": "links"
+		},
+		{
+			"part": "link-underline-styles",
+			"family": "links"
+		},
+		{
+			"part": "liquid-glass-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "liquid-loading-animations",
+			"family": "loaders"
+		},
+		{
+			"part": "list-view-product-cards",
+			"family": "product-cards"
+		},
+		{
+			"part": "live-ticking-counters",
+			"family": "stats-counters"
+		},
+		{
+			"part": "load-more-buttons",
+			"family": "pagination"
+		},
+		{
+			"part": "loading-empty-state-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "loading-spinner-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "local-directory-footer",
+			"family": "footers"
+		},
+		{
+			"part": "locale-switcher-footer",
+			"family": "footers"
+		},
+		{
+			"part": "location-map-cards",
+			"family": "maps"
+		},
+		{
+			"part": "login-and-signup-tabs",
+			"family": "login-forms"
+		},
+		{
+			"part": "login-form-error-states",
+			"family": "login-forms"
+		},
+		{
+			"part": "logo-cloud-social-proof-sections",
+			"family": "feature-sections"
+		},
+		{
+			"part": "logo-marquees",
+			"family": "carousels"
+		},
+		{
+			"part": "magazine-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "magic-link-login-form",
+			"family": "login-forms"
+		},
+		{
+			"part": "maintenance-page-with-status",
+			"family": "coming-soon"
+		},
+		{
+			"part": "map-pin-marker-styles",
+			"family": "maps"
+		},
+		{
+			"part": "marketing-cta-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "masonry-image-galleries",
+			"family": "galleries"
+		},
+		{
+			"part": "media-modals",
+			"family": "modals"
+		},
+		{
+			"part": "mega-menu-header",
+			"family": "headers"
+		},
+		{
+			"part": "mesh-gradient-backgrounds",
+			"family": "background-patterns"
+		},
+		{
+			"part": "messenger-chat-layout",
+			"family": "chat-ui"
+		},
+		{
+			"part": "milestone-cards-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "mini-cart-dropdowns-and-badges",
+			"family": "cart-checkout"
+		},
+		{
+			"part": "mini-floating-music-players",
+			"family": "music-players"
+		},
+		{
+			"part": "mini-picker-calendar",
+			"family": "calendars"
+		},
+		{
+			"part": "minimal-404-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "minimal-coming-soon-page",
+			"family": "coming-soon"
+		},
+		{
+			"part": "minimal-hairline-table",
+			"family": "tables"
+		},
+		{
+			"part": "minimal-one-line-footer",
+			"family": "footers"
+		},
+		{
+			"part": "minimal-overlay-video-players",
+			"family": "video-players"
+		},
+		{
+			"part": "minimal-pagination-counters",
+			"family": "pagination"
+		},
+		{
+			"part": "minimal-release-notes-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "minimal-text-header",
+			"family": "headers"
+		},
+		{
+			"part": "mobile-agenda-list",
+			"family": "calendars"
+		},
+		{
+			"part": "mobile-bottom-navigation-bar",
+			"family": "menus"
+		},
+		{
+			"part": "mobile-pagination",
+			"family": "pagination"
+		},
+		{
+			"part": "mobile-search-bars",
+			"family": "search-bars"
+		},
+		{
+			"part": "modern-css-3d-effects",
+			"family": "3d-effects"
+		},
+		{
+			"part": "modern-css-alerts-and-toasts",
+			"family": "alerts"
+		},
+		{
+			"part": "modern-css-arrows",
+			"family": "arrows"
+		},
+		{
+			"part": "modern-css-background-patterns",
+			"family": "background-patterns"
+		},
+		{
+			"part": "modern-css-badges-and-avatars",
+			"family": "badges-avatars"
+		},
+		{
+			"part": "modern-css-breadcrumbs",
+			"family": "breadcrumbs"
+		},
+		{
+			"part": "modern-css-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "modern-css-chat-ui",
+			"family": "chat-ui"
+		},
+		{
+			"part": "modern-css-comment-section",
+			"family": "comments"
+		},
+		{
+			"part": "modern-css-dropdown-menus",
+			"family": "dropdowns"
+		},
+		{
+			"part": "modern-css-feature-sections",
+			"family": "feature-sections"
+		},
+		{
+			"part": "modern-css-hero-sections",
+			"family": "hero-sections"
+		},
+		{
+			"part": "modern-css-hover-effects",
+			"family": "hover-effects"
+		},
+		{
+			"part": "modern-css-image-comparisons",
+			"family": "image-compare"
+		},
+		{
+			"part": "modern-css-modals",
+			"family": "modals"
+		},
+		{
+			"part": "modern-css-newsletter-forms",
+			"family": "newsletter-forms"
+		},
+		{
+			"part": "modern-css-notifications",
+			"family": "notifications"
+		},
+		{
+			"part": "modern-css-pricing-tables",
+			"family": "pricing-tables"
+		},
+		{
+			"part": "modern-css-product-cards",
+			"family": "product-cards"
+		},
+		{
+			"part": "modern-css-profile-cards",
+			"family": "profile-cards"
+		},
+		{
+			"part": "modern-css-progress-bars",
+			"family": "progress-bars"
+		},
+		{
+			"part": "modern-css-quotes",
+			"family": "blockquotes"
+		},
+		{
+			"part": "modern-css-scroll-driven-animations",
+			"family": "scroll-effects"
+		},
+		{
+			"part": "modern-css-sidebars",
+			"family": "sidebars"
+		},
+		{
+			"part": "modern-css-social-share-icons",
+			"family": "social-icons"
+		},
+		{
+			"part": "modern-css-speech-bubbles",
+			"family": "speech-bubbles"
+		},
+		{
+			"part": "modern-css-star-ratings",
+			"family": "star-ratings"
+		},
+		{
+			"part": "modern-css-testimonials",
+			"family": "testimonials"
+		},
+		{
+			"part": "modern-css-tooltips",
+			"family": "tooltips"
+		},
+		{
+			"part": "modern-css-tree-view",
+			"family": "tree-views"
+		},
+		{
+			"part": "modern-css-video-players",
+			"family": "video-players"
+		},
+		{
+			"part": "modern-minimal-invoices",
+			"family": "invoices"
+		},
+		{
+			"part": "mono-and-outline-social-icons",
+			"family": "social-icons"
+		},
+		{
+			"part": "month-grid-event-calendar",
+			"family": "calendars"
+		},
+		{
+			"part": "monthly-yearly-pricing-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "morphing-hamburger-drawer-menu",
+			"family": "menus"
+		},
+		{
+			"part": "mountain-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "moving-icon-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "multi-card-testimonial-slider",
+			"family": "testimonials"
+		},
+		{
+			"part": "multi-event-countdown-agenda",
+			"family": "countdowns"
+		},
+		{
+			"part": "multi-field-search-bars",
+			"family": "search-bars"
+		},
+		{
+			"part": "multi-step-checkout-forms",
+			"family": "cart-checkout"
+		},
+		{
+			"part": "multi-step-onboarding-modals",
+			"family": "modals"
+		},
+		{
+			"part": "music-player-card",
+			"family": "cards"
+		},
+		{
+			"part": "native-html5-drag-and-drop",
+			"family": "drag-drop"
+		},
+		{
+			"part": "navbar-dropdown-menus",
+			"family": "dropdowns"
+		},
+		{
+			"part": "navbar-with-hover-dropdowns",
+			"family": "menus"
+		},
+		{
+			"part": "navigation-link-styles",
+			"family": "links"
+		},
+		{
+			"part": "neobrutalism-buttons-and-toggles",
+			"family": "neobrutalism"
+		},
+		{
+			"part": "neobrutalism-cards",
+			"family": "neobrutalism"
+		},
+		{
+			"part": "neobrutalism-creator-dashboard",
+			"family": "neobrutalism"
+		},
+		{
+			"part": "neobrutalism-forms-and-login-card",
+			"family": "neobrutalism"
+		},
+		{
+			"part": "neobrutalism-media-widgets",
+			"family": "neobrutalism"
+		},
+		{
+			"part": "neobrutalism-navigation",
+			"family": "neobrutalism"
+		},
+		{
+			"part": "neobrutalism-overlays-and-alerts",
+			"family": "neobrutalism"
+		},
+		{
+			"part": "neobrutalist-404-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "neobrutalist-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "neobrutalist-card-header",
+			"family": "headers"
+		},
+		{
+			"part": "neobrutalist-footer",
+			"family": "footers"
+		},
+		{
+			"part": "neobrutalist-login-form",
+			"family": "login-forms"
+		},
+		{
+			"part": "neon-3d-effects",
+			"family": "3d-effects"
+		},
+		{
+			"part": "neon-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "neon-clocks",
+			"family": "clocks"
+		},
+		{
+			"part": "neon-glow-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "neon-signs",
+			"family": "effects"
+		},
+		{
+			"part": "nested-accordion-sidebar",
+			"family": "accordions"
+		},
+		{
+			"part": "nested-comment-threads",
+			"family": "comments"
+		},
+		{
+			"part": "nested-dropdown-submenus",
+			"family": "dropdowns"
+		},
+		{
+			"part": "nested-flyout-navigation-menu",
+			"family": "menus"
+		},
+		{
+			"part": "nested-sidebar-menus",
+			"family": "sidebars"
+		},
+		{
+			"part": "nested-sortable-list-and-priority-ranking",
+			"family": "drag-drop"
+		},
+		{
+			"part": "nested-subtask-checklists",
+			"family": "todo-lists"
+		},
+		{
+			"part": "neumorphic-buttons-and-switches",
+			"family": "neumorphism"
+		},
+		{
+			"part": "neumorphic-cards",
+			"family": "neumorphism"
+		},
+		{
+			"part": "neumorphic-forms-and-login-card",
+			"family": "neumorphism"
+		},
+		{
+			"part": "neumorphic-navigation",
+			"family": "neumorphism"
+		},
+		{
+			"part": "neumorphic-overlays-and-alerts",
+			"family": "neumorphism"
+		},
+		{
+			"part": "neumorphic-smart-home-dashboard",
+			"family": "neumorphism"
+		},
+		{
+			"part": "neumorphic-smart-home-widgets",
+			"family": "neumorphism"
+		},
+		{
+			"part": "neutral-grey-palettes",
+			"family": "colors"
+		},
+		{
+			"part": "newsletter-and-waitlist-forms",
+			"family": "signup-forms"
+		},
+		{
+			"part": "newsletter-cards-and-footer-signups",
+			"family": "newsletter-forms"
+		},
+		{
+			"part": "newsletter-popup-and-slide-in-forms",
+			"family": "newsletter-forms"
+		},
+		{
+			"part": "newsletter-preference-pickers",
+			"family": "newsletter-forms"
+		},
+		{
+			"part": "newsletter-signup-footer",
+			"family": "footers"
+		},
+		{
+			"part": "newspaper-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "no-javascript-hamburger-menus",
+			"family": "hamburger-menus"
+		},
+		{
+			"part": "no-js-thumbnail-image-viewers",
+			"family": "galleries"
+		},
+		{
+			"part": "no-js-validation-sign-up-forms",
+			"family": "signup-forms"
+		},
+		{
+			"part": "no-search-results-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "nonprofit-impact-stats-sections",
+			"family": "stats-counters"
+		},
+		{
+			"part": "notification-bell-dropdown",
+			"family": "notifications"
+		},
+		{
+			"part": "notification-cards",
+			"family": "cards"
+		},
+		{
+			"part": "notification-centre-page",
+			"family": "notifications"
+		},
+		{
+			"part": "notification-settings-matrix",
+			"family": "notifications"
+		},
+		{
+			"part": "notification-toast-stack",
+			"family": "notifications"
+		},
+		{
+			"part": "odometer-and-flip-counters",
+			"family": "stats-counters"
+		},
+		{
+			"part": "off-canvas-sidebars",
+			"family": "sidebars"
+		},
+		{
+			"part": "offline-fallback-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "onboarding-progress-bar-wizards",
+			"family": "form-wizards"
+		},
+		{
+			"part": "one-time-code-input",
+			"family": "login-forms"
+		},
+		{
+			"part": "order-summary-panels",
+			"family": "cart-checkout"
+		},
+		{
+			"part": "otp-pin-code-inputs",
+			"family": "text-inputs"
+		},
+		{
+			"part": "outline-and-shadow-text",
+			"family": "effects"
+		},
+		{
+			"part": "overflow-context-menus",
+			"family": "dropdowns"
+		},
+		{
+			"part": "overflow-tabs-more-menu",
+			"family": "tabs"
+		},
+		{
+			"part": "page-header-breadcrumbs",
+			"family": "breadcrumbs"
+		},
+		{
+			"part": "paper-plane-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "parallax-scrolling-layers",
+			"family": "scroll-effects"
+		},
+		{
+			"part": "passkey-sign-in-form",
+			"family": "login-forms"
+		},
+		{
+			"part": "password-input-fields",
+			"family": "text-inputs"
+		},
+		{
+			"part": "password-reset-request-form",
+			"family": "login-forms"
+		},
+		{
+			"part": "password-strength-sign-up-forms",
+			"family": "signup-forms"
+		},
+		{
+			"part": "patterned-section-backgrounds",
+			"family": "background-patterns"
+		},
+		{
+			"part": "pausable-focus-countdown",
+			"family": "countdowns"
+		},
+		{
+			"part": "payment-receipt-templates",
+			"family": "invoices"
+		},
+		{
+			"part": "phone-number-login-form",
+			"family": "login-forms"
+		},
+		{
+			"part": "pill-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "pill-pagination",
+			"family": "pagination"
+		},
+		{
+			"part": "pill-tag-breadcrumbs",
+			"family": "breadcrumbs"
+		},
+		{
+			"part": "pixel-art-game-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "plan-comparison-table",
+			"family": "tables"
+		},
+		{
+			"part": "playful-toggle-switches",
+			"family": "toggles"
+		},
+		{
+			"part": "playlist-music-players",
+			"family": "music-players"
+		},
+		{
+			"part": "podcast-audio-players",
+			"family": "music-players"
+		},
+		{
+			"part": "pointer-following-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "portfolio-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "portrait-quotes",
+			"family": "blockquotes"
+		},
+		{
+			"part": "price-and-sale-ribbons",
+			"family": "ribbons"
+		},
+		{
+			"part": "price-range-slider",
+			"family": "range-sliders"
+		},
+		{
+			"part": "pricing-comparison-tables",
+			"family": "pricing-tables"
+		},
+		{
+			"part": "printable-planner-calendar",
+			"family": "calendars"
+		},
+		{
+			"part": "process-flow-arrows",
+			"family": "arrows"
+		},
+		{
+			"part": "product-card-sliders",
+			"family": "carousels"
+		},
+		{
+			"part": "product-cards-with-wishlist",
+			"family": "cards"
+		},
+		{
+			"part": "product-launch-coming-soon-page",
+			"family": "coming-soon"
+		},
+		{
+			"part": "product-review-comments",
+			"family": "comments"
+		},
+		{
+			"part": "profile-cards-with-stats",
+			"family": "cards"
+		},
+		{
+			"part": "profile-search-sidebars",
+			"family": "sidebars"
+		},
+		{
+			"part": "progress-bars-with-percentage",
+			"family": "loaders"
+		},
+		{
+			"part": "progress-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "progress-checklists",
+			"family": "todo-lists"
+		},
+		{
+			"part": "pull-quotes",
+			"family": "blockquotes"
+		},
+		{
+			"part": "quarter-view-calendar",
+			"family": "calendars"
+		},
+		{
+			"part": "quarterly-roadmap-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "quick-view-product-cards",
+			"family": "product-cards"
+		},
+		{
+			"part": "quote-cards",
+			"family": "blockquotes"
+		},
+		{
+			"part": "radial-fab-quick-action-menu",
+			"family": "menus"
+		},
+		{
+			"part": "radio-button-cards",
+			"family": "choices"
+		},
+		{
+			"part": "range-slider-tick-marks",
+			"family": "range-sliders"
+		},
+		{
+			"part": "rating-distribution-summary",
+			"family": "star-ratings"
+		},
+		{
+			"part": "read-only-star-rating-display",
+			"family": "star-ratings"
+		},
+		{
+			"part": "receipt-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "recurring-event-preview",
+			"family": "calendars"
+		},
+		{
+			"part": "region-unavailable-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "registration-deadline-form",
+			"family": "countdowns"
+		},
+		{
+			"part": "renovation-product-before-after-showcases",
+			"family": "image-compare"
+		},
+		{
+			"part": "reorderable-table-rows",
+			"family": "tables"
+		},
+		{
+			"part": "resizable-table-columns",
+			"family": "tables"
+		},
+		{
+			"part": "resource-scheduling-calendar",
+			"family": "calendars"
+		},
+		{
+			"part": "responsive-accordion-footer",
+			"family": "footers"
+		},
+		{
+			"part": "responsive-image-grid-galleries",
+			"family": "galleries"
+		},
+		{
+			"part": "responsive-stacked-table",
+			"family": "tables"
+		},
+		{
+			"part": "responsive-tabs-to-accordion",
+			"family": "tabs"
+		},
+		{
+			"part": "restaurant-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "resume-experience-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "retro-desktop-with-draggable-windows",
+			"family": "retro-ui"
+		},
+		{
+			"part": "retro-toggle-switches",
+			"family": "toggles"
+		},
+		{
+			"part": "retro-ui-buttons-and-toggles",
+			"family": "retro-ui"
+		},
+		{
+			"part": "retro-ui-cards-and-windows",
+			"family": "retro-ui"
+		},
+		{
+			"part": "retro-ui-dialogs-alerts-and-toasts",
+			"family": "retro-ui"
+		},
+		{
+			"part": "retro-ui-forms-and-login-dialog",
+			"family": "retro-ui"
+		},
+		{
+			"part": "retro-ui-media-player-and-widgets",
+			"family": "retro-ui"
+		},
+		{
+			"part": "retro-ui-navigation",
+			"family": "retro-ui"
+		},
+		{
+			"part": "reveal-on-scroll-animations",
+			"family": "scroll-effects"
+		},
+		{
+			"part": "reward-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "ribbon-badges",
+			"family": "ribbons"
+		},
+		{
+			"part": "ribbon-headings",
+			"family": "ribbons"
+		},
+		{
+			"part": "rich-accordion-panels",
+			"family": "accordions"
+		},
+		{
+			"part": "rich-tooltips-and-popovers",
+			"family": "tooltips"
+		},
+		{
+			"part": "right-click-context-menu",
+			"family": "menus"
+		},
+		{
+			"part": "ring-loading-spinners",
+			"family": "loaders"
+		},
+		{
+			"part": "roadmap-release-planning-dependencies",
+			"family": "timelines"
+		},
+		{
+			"part": "robot-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "rotating-chevron-arrows",
+			"family": "arrows"
+		},
+		{
+			"part": "saas-header-with-dropdown-menu",
+			"family": "headers"
+		},
+		{
+			"part": "saas-login-page-with-sso",
+			"family": "login-forms"
+		},
+		{
+			"part": "saved-view-tables-bulk-actions",
+			"family": "tables"
+		},
+		{
+			"part": "scoped-search-bars",
+			"family": "search-bars"
+		},
+		{
+			"part": "scroll-down-arrow-indicators",
+			"family": "arrows"
+		},
+		{
+			"part": "scroll-filled-spine-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "scroll-linked-header-effects",
+			"family": "scroll-effects"
+		},
+		{
+			"part": "scroll-progress-indicators",
+			"family": "scroll-effects"
+		},
+		{
+			"part": "scrollable-tab-bar",
+			"family": "tabs"
+		},
+		{
+			"part": "scrolling-history-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "scrolling-marquee-footer",
+			"family": "footers"
+		},
+		{
+			"part": "search-bar-styles",
+			"family": "search-bars"
+		},
+		{
+			"part": "search-filter-bars",
+			"family": "search-bars"
+		},
+		{
+			"part": "search-first-header",
+			"family": "headers"
+		},
+		{
+			"part": "search-range-file-inputs",
+			"family": "forms"
+		},
+		{
+			"part": "searchable-filter-tree-view",
+			"family": "tree-views"
+		},
+		{
+			"part": "searchable-paginated-datatable",
+			"family": "tables"
+		},
+		{
+			"part": "searchable-select-combobox",
+			"family": "multiselects"
+		},
+		{
+			"part": "section-shape-dividers",
+			"family": "dividers"
+		},
+		{
+			"part": "segmented-button-controls",
+			"family": "buttons"
+		},
+		{
+			"part": "segmented-control-toggles",
+			"family": "toggles"
+		},
+		{
+			"part": "segmented-pagination-bar",
+			"family": "pagination"
+		},
+		{
+			"part": "segmented-pill-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "select-and-textarea-styles",
+			"family": "forms"
+		},
+		{
+			"part": "selectable-rows-table",
+			"family": "tables"
+		},
+		{
+			"part": "session-expired-login-modal",
+			"family": "login-forms"
+		},
+		{
+			"part": "session-lock-screen",
+			"family": "login-forms"
+		},
+		{
+			"part": "settings-toggle-switches",
+			"family": "toggles"
+		},
+		{
+			"part": "shape-morphing-loaders",
+			"family": "loaders"
+		},
+		{
+			"part": "shaped-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "shimmer-loading-placeholders",
+			"family": "loaders"
+		},
+		{
+			"part": "shine-sweep-hover-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "shop-footer-trust-row",
+			"family": "footers"
+		},
+		{
+			"part": "shopping-cart-pages",
+			"family": "cart-checkout"
+		},
+		{
+			"part": "shortcut-tooltips-and-coach-marks",
+			"family": "tooltips"
+		},
+		{
+			"part": "shrinking-sticky-header",
+			"family": "headers"
+		},
+		{
+			"part": "signup-wizards",
+			"family": "form-wizards"
+		},
+		{
+			"part": "simple-sign-up-forms",
+			"family": "signup-forms"
+		},
+		{
+			"part": "single-page-checkout-forms",
+			"family": "cart-checkout"
+		},
+		{
+			"part": "single-plan-pricing-cards",
+			"family": "pricing-tables"
+		},
+		{
+			"part": "site-wide-banners",
+			"family": "alerts"
+		},
+		{
+			"part": "sitemap-mega-footer",
+			"family": "footers"
+		},
+		{
+			"part": "skeleton-loading-card",
+			"family": "cards"
+		},
+		{
+			"part": "skeleton-loading-screens",
+			"family": "loaders"
+		},
+		{
+			"part": "skill-progress-bars",
+			"family": "progress-bars"
+		},
+		{
+			"part": "slide-out-cart-drawers",
+			"family": "cart-checkout"
+		},
+		{
+			"part": "sliding-underline-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "social-and-email-sign-up-forms",
+			"family": "signup-forms"
+		},
+		{
+			"part": "social-follow-buttons",
+			"family": "social-icons"
+		},
+		{
+			"part": "social-icon-hover-effects",
+			"family": "social-icons"
+		},
+		{
+			"part": "social-login-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "social-login-form",
+			"family": "login-forms"
+		},
+		{
+			"part": "social-share-bars",
+			"family": "social-icons"
+		},
+		{
+			"part": "soft-neumorphic-toggles",
+			"family": "toggles"
+		},
+		{
+			"part": "sortable-list-drag-and-drop",
+			"family": "drag-drop"
+		},
+		{
+			"part": "sortable-table-headers",
+			"family": "tables"
+		},
+		{
+			"part": "space-404-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "split-action-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "split-button-dropdowns",
+			"family": "dropdowns"
+		},
+		{
+			"part": "split-coming-soon-page",
+			"family": "coming-soon"
+		},
+		{
+			"part": "split-hero-sections",
+			"family": "hero-sections"
+		},
+		{
+			"part": "split-navigation-centered-logo-header",
+			"family": "headers"
+		},
+		{
+			"part": "split-screen-404-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "split-screen-login-form",
+			"family": "login-forms"
+		},
+		{
+			"part": "split-screen-registration-forms",
+			"family": "signup-forms"
+		},
+		{
+			"part": "spotlight-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "stacked-progress-bars",
+			"family": "progress-bars"
+		},
+		{
+			"part": "star-rating-review-form",
+			"family": "star-ratings"
+		},
+		{
+			"part": "state-change-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "stats-with-context-and-sources",
+			"family": "stats-counters"
+		},
+		{
+			"part": "status-alerts",
+			"family": "alerts"
+		},
+		{
+			"part": "status-and-count-badges",
+			"family": "badges-avatars"
+		},
+		{
+			"part": "status-changelog-footer",
+			"family": "footers"
+		},
+		{
+			"part": "step-range-slider",
+			"family": "range-sliders"
+		},
+		{
+			"part": "stepper-styles",
+			"family": "form-wizards"
+		},
+		{
+			"part": "sticky-cookie-bar-footer",
+			"family": "footers"
+		},
+		{
+			"part": "sticky-header-table",
+			"family": "tables"
+		},
+		{
+			"part": "sticky-scrollytelling",
+			"family": "scroll-effects"
+		},
+		{
+			"part": "sticky-table-of-contents-scroll-spy",
+			"family": "menus"
+		},
+		{
+			"part": "stopwatch-with-laps",
+			"family": "clocks"
+		},
+		{
+			"part": "store-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "store-locator-map",
+			"family": "maps"
+		},
+		{
+			"part": "striped-table-with-totals",
+			"family": "tables"
+		},
+		{
+			"part": "styled-file-input-css",
+			"family": "file-uploads"
+		},
+		{
+			"part": "styled-native-selects",
+			"family": "multiselects"
+		},
+		{
+			"part": "subtle-ui-background-textures",
+			"family": "background-patterns"
+		},
+		{
+			"part": "support-chat-widget",
+			"family": "chat-ui"
+		},
+		{
+			"part": "svg-dashboard-chart-widgets",
+			"family": "dashboard-widgets"
+		},
+		{
+			"part": "svg-pattern-backgrounds",
+			"family": "background-patterns"
+		},
+		{
+			"part": "swipeable-scroll-snap-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "switch-sizes-and-states",
+			"family": "toggles"
+		},
+		{
+			"part": "synthwave-80s-retro-ui-theme",
+			"family": "retro-ui"
+		},
+		{
+			"part": "system-style-toggle-switches",
+			"family": "toggles"
+		},
+		{
+			"part": "tabbed-toggle-image-comparisons",
+			"family": "image-compare"
+		},
+		{
+			"part": "table-inline-charts",
+			"family": "tables"
+		},
+		{
+			"part": "table-loading-empty-error-states",
+			"family": "tables"
+		},
+		{
+			"part": "table-pagination-footer",
+			"family": "pagination"
+		},
+		{
+			"part": "table-pagination-patterns",
+			"family": "tables"
+		},
+		{
+			"part": "table-row-actions-bulk-bar",
+			"family": "tables"
+		},
+		{
+			"part": "tag-multiselect-inputs",
+			"family": "multiselects"
+		},
+		{
+			"part": "tag-token-inputs",
+			"family": "text-inputs"
+		},
+		{
+			"part": "tags-and-filter-chips",
+			"family": "badges-avatars"
+		},
+		{
+			"part": "team-member-cards",
+			"family": "profile-cards"
+		},
+		{
+			"part": "terminal-500-error-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "terminal-style-login-form",
+			"family": "login-forms"
+		},
+		{
+			"part": "testimonial-cards-grid",
+			"family": "testimonials"
+		},
+		{
+			"part": "testimonial-cards-with-ratings",
+			"family": "cards"
+		},
+		{
+			"part": "testimonial-quote-bubbles",
+			"family": "speech-bubbles"
+		},
+		{
+			"part": "testimonial-quotes",
+			"family": "blockquotes"
+		},
+		{
+			"part": "testimonial-sliders",
+			"family": "carousels"
+		},
+		{
+			"part": "text-and-link-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "text-animations",
+			"family": "effects"
+		},
+		{
+			"part": "text-dividers",
+			"family": "dividers"
+		},
+		{
+			"part": "text-hover-effects",
+			"family": "effects"
+		},
+		{
+			"part": "text-input-focus-effects",
+			"family": "text-inputs"
+		},
+		{
+			"part": "text-input-shapes",
+			"family": "text-inputs"
+		},
+		{
+			"part": "text-input-styles",
+			"family": "forms"
+		},
+		{
+			"part": "text-inputs-with-icons",
+			"family": "text-inputs"
+		},
+		{
+			"part": "text-inputs-with-units",
+			"family": "text-inputs"
+		},
+		{
+			"part": "text-loading-animations",
+			"family": "loaders"
+		},
+		{
+			"part": "text-motion-buttons",
+			"family": "buttons"
+		},
+		{
+			"part": "textarea-designs",
+			"family": "text-inputs"
+		},
+		{
+			"part": "theme-aware-dark-mode-login-form",
+			"family": "login-forms"
+		},
+		{
+			"part": "themed-colour-palettes",
+			"family": "colors"
+		},
+		{
+			"part": "themed-tooltip-variants",
+			"family": "tooltips"
+		},
+		{
+			"part": "three-tier-pricing-cards",
+			"family": "cards"
+		},
+		{
+			"part": "three-way-toggle-switches",
+			"family": "toggles"
+		},
+		{
+			"part": "thumbnail-gallery-carousels",
+			"family": "carousels"
+		},
+		{
+			"part": "thumbnail-media-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "toast-notifications",
+			"family": "alerts"
+		},
+		{
+			"part": "toast-positions-and-variants",
+			"family": "alerts"
+		},
+		{
+			"part": "transparent-scroll-header",
+			"family": "headers"
+		},
+		{
+			"part": "tree-table-nested-rows",
+			"family": "tables"
+		},
+		{
+			"part": "tri-state-checkbox-tree",
+			"family": "tree-views"
+		},
+		{
+			"part": "two-factor-authentication-code-form",
+			"family": "login-forms"
+		},
+		{
+			"part": "two-level-nested-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "two-tone-split-footer",
+			"family": "footers"
+		},
+		{
+			"part": "under-construction-page-progress-bar",
+			"family": "coming-soon"
+		},
+		{
+			"part": "underwater-404-page",
+			"family": "404-pages"
+		},
+		{
+			"part": "unplugged-404-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "unsupported-browser-page",
+			"family": "error-pages"
+		},
+		{
+			"part": "unusual-hamburger-icons",
+			"family": "hamburger-menus"
+		},
+		{
+			"part": "upload-progress-bars",
+			"family": "progress-bars"
+		},
+		{
+			"part": "usage-based-pricing-calculators",
+			"family": "pricing-tables"
+		},
+		{
+			"part": "user-menu-hover-cards",
+			"family": "profile-cards"
+		},
+		{
+			"part": "utc-deadline-time-zone-preview",
+			"family": "countdowns"
+		},
+		{
+			"part": "verified-and-role-badges",
+			"family": "badges-avatars"
+		},
+		{
+			"part": "vertical-alternating-timeline",
+			"family": "timelines"
+		},
+		{
+			"part": "vertical-hover-image-comparison-sliders",
+			"family": "image-compare"
+		},
+		{
+			"part": "vertical-range-slider",
+			"family": "range-sliders"
+		},
+		{
+			"part": "vertical-ribbons",
+			"family": "ribbons"
+		},
+		{
+			"part": "vertical-settings-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "vertical-side-header",
+			"family": "headers"
+		},
+		{
+			"part": "vertical-stepper-form-wizards",
+			"family": "form-wizards"
+		},
+		{
+			"part": "video-cards-with-lightbox",
+			"family": "video-players"
+		},
+		{
+			"part": "video-case-study-testimonials",
+			"family": "testimonials"
+		},
+		{
+			"part": "video-chapters-and-transcript",
+			"family": "video-players"
+		},
+		{
+			"part": "video-playlists-and-courses",
+			"family": "video-players"
+		},
+		{
+			"part": "voice-and-ai-search-bars",
+			"family": "search-bars"
+		},
+		{
+			"part": "voice-prompt-input-fields",
+			"family": "text-inputs"
+		},
+		{
+			"part": "volume-brightness-sliders",
+			"family": "range-sliders"
+		},
+		{
+			"part": "wall-of-love-testimonials",
+			"family": "testimonials"
+		},
+		{
+			"part": "wave-divider-footer",
+			"family": "footers"
+		},
+		{
+			"part": "weather-forecast-card",
+			"family": "cards"
+		},
+		{
+			"part": "week-schedule-calendar",
+			"family": "calendars"
+		},
+		{
+			"part": "weekly-availability-picker",
+			"family": "calendars"
+		},
+		{
+			"part": "whats-new-changelog-popover",
+			"family": "notifications"
+		},
+		{
+			"part": "wizard-step-tabs",
+			"family": "tabs"
+		},
+		{
+			"part": "world-clocks",
+			"family": "clocks"
+		},
+		{
+			"part": "year-overview-calendar",
+			"family": "calendars"
+		}
+	]
+}

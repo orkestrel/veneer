@@ -39,6 +39,10 @@ import {
 	readPackageBins,
 	readPackageImports,
 	readScriptCommands,
+	collectPartHomes,
+	PART_SCOPES,
+	readPartSubjects,
+	readPlatformUse,
 } from './setupServer.js'
 
 describe('public Sass compilation', () => {
@@ -954,5 +958,134 @@ describe('Sass probe compilation', () => {
 		const path = resolve(WORKSPACE_ROOT, 'src/styles/_probe.scss')
 		expect(compileSassAs('.a { b: c }', path)).toContain('b: c')
 		expect(() => compileSassAs('@error "planted";', path)).toThrow('planted')
+	})
+})
+
+describe('part catalogs', () => {
+	it.for([
+		['css.properties.field-sizing', 'textarea { field-sizing: content; }', '', true],
+		['css.properties.field-sizing', 'textarea { sizing: content; }', '', false],
+		['css.properties.text-wrap.balance', 'h1 { text-wrap: balance; }', '', true],
+		['css.properties.text-wrap.balance', 'h1 { text-wrap: pretty; }', '', false],
+		['css.properties.break-inside.avoid_page', 'li { break-inside: avoid-page; }', '', true],
+		['css.at-rules.starting-style', '@starting-style { .a { opacity: 0; } }', '', true],
+		['css.at-rules.scope', '@scoped { }', '', false],
+		['css.selectors.has', '.a:has(.b) { }', '', true],
+		['css.selectors.has', '.a:has-slotted { }', '', false],
+		['css.selectors.details-content', 'details::details-content { }', '', true],
+		['css.types.color.light-dark', '.a { color: light-dark(#000, #fff); }', '', true],
+		['css.types.color.light-dark', '.a { color: not-light-dark(#000); }', '', false],
+		['api.CloseWatcher', '', 'const watcher = new CloseWatcher()', true],
+		['api.CloseWatcher', '', 'const watcher = new ResizeObserver(report)', false],
+		['api.Element.moveBefore', '', 'host.moveBefore(node, null)', false],
+		['html.global_attributes.inert', '', "element.toggleAttribute('inert', true)", true],
+		['html.global_attributes.inert', '.a[inert] { }', '', true],
+		['html.global_attributes.inert', '', 'const inertia = 1', false],
+		['javascript.builtins.Array.at', '.at { }', 'list.at(0)', false],
+	] as const)('reads %s in %j and %j as used %j', ([key, sheets, scripts, used]) => {
+		expect(readPlatformUse(key, sheets, scripts)).toBe(used)
+	})
+
+	it('reads one subject for each catalog part, with the cells its scope rules on', () => {
+		const counts = PART_SCOPES.map((scope) => readPartSubjects(scope).length)
+		expect(counts.every((count) => count > 0)).toBe(true)
+		expect(readPartSubjects('uicookies')).toContainEqual({
+			family: 'pagination',
+			part: 'classic-numbered-pagination',
+		})
+		expect(readPartSubjects('applications')).toContainEqual({
+			source: 'brokerage',
+			kind: 'utility',
+			part: 'max-height',
+		})
+	})
+
+	it('reads the floor and the use of a platform part from the catalog and the workspace source', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			scratch.write(
+				'parts/chromium.json',
+				JSON.stringify({
+					floor: 153,
+					parts: [
+						{
+							part: 'used-sheet',
+							chrome: 123,
+							domain: 'css',
+							group: 'css',
+							keys: ['css.properties.field-sizing'],
+						},
+						{ part: 'used-script', chrome: 153, domain: 'api', keys: ['api.CloseWatcher'] },
+						{
+							part: 'unused',
+							chrome: 100,
+							domain: 'css',
+							group: 'none',
+							keys: ['css.at-rules.scope'],
+						},
+						{ part: 'later', chrome: 154, domain: 'html', group: 'forms', keys: [] },
+						{ part: 'never', chrome: null, domain: 'api', group: 'sensors', keys: [] },
+					],
+				}),
+			)
+			scratch.write('src/styles/_field.scss', 'textarea { field-sizing: content; }')
+			scratch.write('src/browser/watch.ts', 'export const watcher = new CloseWatcher()')
+			scratch.write('src/browser/notes.md', '@scope')
+			expect(readPartSubjects('chromium', scratch.path, resolve(scratch.path, 'parts'))).toEqual([
+				{ floor: 'at', domain: 'css', group: 'css', used: 'yes', part: 'used-sheet' },
+				{ floor: 'at', domain: 'api', group: 'unset', used: 'yes', part: 'used-script' },
+				{ floor: 'at', domain: 'css', group: 'unset', used: 'no', part: 'unused' },
+				{ floor: 'after', domain: 'html', group: 'forms', used: 'no', part: 'later' },
+				{ floor: 'absent', domain: 'api', group: 'sensors', used: 'no', part: 'never' },
+			])
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it.for([
+		['[]', 'Expected the planted catalog to hold a parts list'],
+		['{"parts":{}}', 'Expected the planted catalog to hold a parts list'],
+		['{"parts":[{"part":7}]}', 'Expected every planted part to be a record with a string part'],
+		['{"parts":["pagination"]}', 'Expected every planted part to be a record with a string part'],
+	] as const)('refuses the catalog %s', ([text, message]) => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			scratch.write('parts/planted.json', text)
+			expect(() =>
+				readPartSubjects('planted', scratch.path, resolve(scratch.path, 'parts')),
+			).toThrow(message)
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('collects the sections, the page modules, and the engines of a workspace as homes', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			scratch.write('app/browser/sections/steps-timeline.html', '')
+			scratch.write('app/browser/sections/index.ts', '')
+			scratch.write('app/browser/Files.ts', '')
+			scratch.write('app/browser/helpers.ts', '')
+			scratch.write('src/browser/VeneerTable.ts', '')
+			scratch.write('src/browser/Veneer.ts', '')
+			scratch.write('src/browser/factories.ts', '')
+			scratch.write('src/browser/bootstrap/BootstrapModal.ts', '')
+			scratch.write('src/browser/bootstrap/index.ts', '')
+			expect(collectPartHomes(scratch.path).toSorted()).toEqual([
+				'BootstrapModal',
+				'Files',
+				'VeneerTable',
+				'src',
+				'steps-timeline',
+			])
+		} finally {
+			scratch.destroy()
+		}
+		const homes = collectPartHomes()
+		expect(homes).toEqual(
+			expect.arrayContaining(['src', 'pagination', 'Files', 'VeneerTable', 'BootstrapModal']),
+		)
+		expect(homes).not.toContain('planted-home')
 	})
 })

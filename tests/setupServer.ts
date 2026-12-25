@@ -6,10 +6,10 @@ import type {
 	PackageImport,
 	ScriptCommand,
 } from './setup.js'
-import type { TLACase } from '@orkestrel/test'
+import type { MatrixSubject, TLACase } from '@orkestrel/test'
 import { execFile, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -592,6 +592,134 @@ export const MATRIX_SCOPES = Object.freeze([
 	'toaster',
 	'tree',
 ] as const)
+
+/** Names the directory holding the part catalogs the reconciliation matrices rule on. */
+export const PARTS_ROOT = join(WORKSPACE_ROOT, 'tests', 'fixtures', 'parts')
+
+/** Lists every reconciliation scope: one catalog under {@link PARTS_ROOT} and one matrix under {@link MATRIX_ROOT}. */
+export const PART_SCOPES = Object.freeze(['uicookies', 'chromium', 'applications'] as const)
+
+// Reads every file under a directory whose name ends with the extension, joined into one text.
+function readTree(directory: string, extension: string): string {
+	return readdirSync(directory, { recursive: true, encoding: 'utf8' })
+		.filter((name) => name.endsWith(extension))
+		.toSorted((left, right) => left.localeCompare(right, 'en'))
+		.map((name) => readFileSync(join(directory, name), 'utf8'))
+		.join('\n')
+}
+
+// Quotes a text for use inside a regular expression.
+function quotePattern(text: string | undefined): string {
+	return (text ?? '').replaceAll(
+		/[.*+?^${}()|[\]\\]/gu,
+		String.raw`\/**
+ * Reads whether a text uses the web platform feature a compatibility key names.`,
+	)
+}
+
+// Reads a catalog cell as text, with `unset` for a cell that holds no string; `none` is a matrix operator.
+function readCell(value: unknown): string {
+	return isString(value) && value !== 'none' ? value : 'unset'
+}
+
+// Lists the first capture of a pattern over each file name of a directory.
+function listStems(directory: string, pattern: RegExp): readonly string[] {
+	return readdirSync(directory, 'utf8').flatMap((name) => pattern.exec(name)?.[1] ?? [])
+}
+
+/**
+ * Reads whether a text uses the web platform feature a compatibility key names.
+ * @param key - A compatibility key of a CSS property, property value, at-rule, selector, or function, of an interface, or of a global attribute.
+ * @param sheets - The stylesheet source to search for a CSS key.
+ * @param scripts - The script source to search for an interface or an attribute.
+ * @returns `true` when the text holds the token the key names; `false` for a key of any other form.
+ * @example
+ * ```ts
+ * readPlatformUse('css.properties.field-sizing', 'textarea { field-sizing: content; }', '') // true
+ * readPlatformUse('api.CloseWatcher', '', 'new ResizeObserver(report)') // false
+ * ```
+ */
+export function readPlatformUse(key: string, sheets: string, scripts: string): boolean {
+	const [domain, kind, name, value] = key.split('.')
+	if (domain === 'css' && kind === 'properties')
+		return new RegExp(
+			value === undefined
+				? String.raw`(?:^|[\s;{(])${quotePattern(name)}\s*:`
+				: String.raw`(?:^|[\s;{(])${quotePattern(name)}\s*:[^;]*\b${quotePattern(value.replaceAll('_', '-'))}\b`,
+			'mu',
+		).test(sheets)
+	if (domain === 'css' && kind === 'at-rules')
+		return new RegExp(`@${quotePattern(name)}\\b`, 'u').test(sheets)
+	if (domain === 'css' && kind === 'selectors')
+		return new RegExp(`::?${quotePattern(name)}(?![\\w-])`, 'u').test(sheets)
+	if (domain === 'css' && kind === 'types')
+		return new RegExp(`(?<![\\w-])${quotePattern(value ?? name)}\\(`, 'u').test(sheets)
+	if (domain === 'api' && name === undefined)
+		return new RegExp(`\\b${quotePattern(kind)}\\b`, 'u').test(scripts)
+	if (domain === 'html' && kind === 'global_attributes')
+		return new RegExp(`['"\`\\[]${quotePattern(name)}['"\`=\\]]`, 'u').test(`${scripts}\n${sheets}`)
+	return false
+}
+
+/**
+ * Reads the subjects of one reconciliation scope from its catalog under {@link PARTS_ROOT}.
+ * @param scope - A member of {@link PART_SCOPES}.
+ * @param root - The workspace whose `src/` decides the `used` cell of a `chromium` subject. Default: {@link WORKSPACE_ROOT}.
+ * @param directory - The directory holding the catalog. Default: {@link PARTS_ROOT}.
+ * @returns One subject for each catalog part: `family` and `part` for `uicookies`; `source`, `kind`, and `part` for `applications`; `floor`, `domain`, `group`, `used`, and `part` for `chromium`.
+ * @throws Thrown when the catalog is not an object holding a `parts` list of records with a string `part`.
+ * @example
+ * ```ts
+ * readPartSubjects('uicookies')[0] // { family: '3d-effects', part: '3d-button-press-effects' }
+ * ```
+ */
+export function readPartSubjects(
+	scope: string,
+	root = WORKSPACE_ROOT,
+	directory = PARTS_ROOT,
+): readonly MatrixSubject[] {
+	const catalog: unknown = JSON.parse(readFileSync(join(directory, `${scope}.json`), 'utf8'))
+	if (!isRecord(catalog) || !isArray(catalog.parts))
+		throw new Error(`Expected the ${scope} catalog to hold a parts list`)
+	const floor = typeof catalog.floor === 'number' ? catalog.floor : Number.POSITIVE_INFINITY
+	const sheets = scope === 'chromium' ? readTree(join(root, 'src'), '.scss') : ''
+	const scripts = scope === 'chromium' ? readTree(join(root, 'src'), '.ts') : ''
+	return catalog.parts.map((entry: unknown): MatrixSubject => {
+		if (!isRecord(entry) || !isString(entry.part))
+			throw new Error(`Expected every ${scope} part to be a record with a string part`)
+		if (scope === 'uicookies') return { family: readCell(entry.family), part: entry.part }
+		if (scope === 'applications')
+			return { source: readCell(entry.source), kind: readCell(entry.kind), part: entry.part }
+		const keys = isArray(entry.keys) ? entry.keys.filter(isString) : []
+		return {
+			floor: typeof entry.chrome !== 'number' ? 'absent' : entry.chrome <= floor ? 'at' : 'after',
+			domain: readCell(entry.domain),
+			group: readCell(entry.group),
+			used: keys.some((key) => readPlatformUse(key, sheets, scripts)) ? 'yes' : 'no',
+			part: entry.part,
+		}
+	})
+}
+
+/**
+ * Collects every home a `held` row of a reconciliation matrix can name.
+ * @param root - The workspace to read. Default: {@link WORKSPACE_ROOT}.
+ * @returns `src`, each section fragment's stem under `app/browser/sections`, each page module's stem under `app/browser`, and each engine module's stem under `src/browser` and `src/browser/bootstrap`.
+ * @example
+ * ```ts
+ * collectPartHomes().includes('pagination') // true
+ * collectPartHomes().includes('VeneerTable') // true
+ * ```
+ */
+export function collectPartHomes(root = WORKSPACE_ROOT): readonly string[] {
+	return [
+		'src',
+		...listStems(join(root, 'app/browser/sections'), /^([a-z0-9-]+)\.html$/u),
+		...listStems(join(root, 'app/browser'), /^([A-Z][A-Za-z]+)\.ts$/u),
+		...listStems(join(root, 'src/browser'), /^(Veneer[A-Z][A-Za-z]+)\.ts$/u),
+		...listStems(join(root, 'src/browser/bootstrap'), /^([A-Z][A-Za-z]+)\.ts$/u),
+	]
+}
 
 /**
  * Runs the parity entry with a scratch workspace as its working directory.
