@@ -248,7 +248,8 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - The S26 fix round is accepted on 2026-12-25: the engines (`3f67dcf`), their matrix rows (`175a88f`), and the showcase, label reader, and guide half, on the five adopted development packages. The `planner` ruled S19: one executed fence in the guide and a route to it from the skill (unit `common-page`); S19 closes by ruling when that unit lands.
 - The units `caps` and `common-page` are accepted on 2026-12-25, S19 is closed by the planner's ruling, the closure check of the S26 fix round reads 15 of 15 closed after the label reader repair, and Files writes its Splitter marker only while it holds the engine. The user ruled on 2026-12-25 that the Orchestrator plans, designs, and decides; research N2 is ruled `later`.
 - The release falsify round ran on `dc19b9c`, its fix round is `bde3ac2`, the whole capture passes on `bde3ac2` in both variants, and the fresh-clone reading holds at `c262622`.
-- Next: read the result of the gate chain that `orkestrel-publish` `scripts/steps.ts` derives from `prepublishOnly`; then S20, which waits for the user's approval to publish and for the user's npm session.
+- The gate chain of `orkestrel-publish` exits 0 on `caedb9d`.
+- Next: S20 waits for the user's approval to publish `@orkestrel/veneer` 0.0.1 and for the user at the keyboard for the npm login; then `window.ts --login`, `--publish`, and `--confirm`, and the served-package reading.
 
 ## Open decisions
 
