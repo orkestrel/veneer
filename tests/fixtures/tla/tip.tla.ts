@@ -1,4 +1,7 @@
-// Traces: src/browser/bootstrap/BootstrapTip.ts:185-300, src/browser/bootstrap/BootstrapTip.ts:325-340, src/browser/bootstrap/BootstrapTip.ts:348-360, src/browser/bootstrap/BootstrapTip.ts:370-433
+// Traces: src/browser/bootstrap/BootstrapTip.ts:239-365, src/browser/bootstrap/BootstrapTip.ts:397-414, src/browser/bootstrap/BootstrapTip.ts:475-520, src/browser/bootstrap/BootstrapTip.ts:581-597, src/browser/bootstrap/BootstrapTip.ts:607-670
+
+// The `panel` hold stands while the pointer or the focus is inside the panel, and `hide` is every
+// close a call, a press outside, another tip, a dismiss control, or a lost trigger box asks for.
 interface TipState {
 	panel: boolean
 	visible: boolean

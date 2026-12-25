@@ -1,0 +1,37 @@
+@use '../../bootstrap/maps';
+
+@layer components {
+	// The header takes the body's fill, so the arrow of a panel on any side meets one color.
+	@each $key, $value in maps.$theme-colors {
+		.popover-#{$key} {
+			--bs-popover-bg: var(--bs-#{$key}-bg-subtle);
+			--bs-popover-border-color: var(--bs-#{$key}-border-subtle);
+			--bs-popover-header-bg: var(--bs-#{$key}-bg-subtle);
+			--bs-popover-header-color: var(--bs-#{$key}-text-emphasis);
+			--bs-popover-body-color: var(--bs-#{$key}-text-emphasis);
+		}
+	}
+
+	.popover-sm {
+		--bs-popover-max-width: 12rem;
+	}
+
+	// The wide size is wider than a phone, so it ends where the view does.
+	.popover-lg {
+		--bs-popover-max-width: min(25rem, calc(100vw - 1rem));
+	}
+
+	// The panel's containing block is the room its side has, so the percentage bounds the panel by that
+	// room, and the body scrolls while the header and every other child stay in view.
+	.popover-scrollable {
+		display: flex;
+		flex-direction: column;
+		max-width: min(var(--bs-popover-max-width), calc(100vw - 1rem));
+		max-height: calc(100% - 1rem);
+	}
+
+	.popover-scrollable > .popover-body {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+}

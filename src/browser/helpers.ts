@@ -105,8 +105,8 @@ import {
 	isRealmKeyframeEffect,
 	isRealmDOMException,
 	isBrowserRecord,
+	isBrowserTemplate,
 	isFloatingPlacement,
-	isFloatingSide,
 	isInputAllowlist,
 } from './validators.js'
 import type { Result } from '@orkestrel/contract'
@@ -422,22 +422,91 @@ export function renderTip(
 	wrapper.innerHTML = sanitizeMarkup(options.template, options.sanitize)
 	for (const [selector, content] of Object.entries(options.content)) {
 		const slot = wrapper.querySelector(selector)
-		if (!slot) continue
-		if (!content) {
-			slot.remove()
-			continue
-		}
-		if (isBrowserElement(content)) {
-			if (options.html) slot.replaceChildren(content)
-			else slot.textContent = content.textContent
-		} else if (options.html) slot.innerHTML = sanitizeMarkup(content, options.sanitize)
-		else slot.textContent = content
+		if (slot) renderTipSlot(slot, content, options)
 	}
 	const root = wrapper.firstElementChild
 	if (!isBrowserElement(root)) return undefined
 	const classes = options.class ? options.class.split(' ') : []
 	if (classes.length) root.classList.add(...classes)
 	return root
+}
+
+/**
+ * Renders one value into a tip's slot, or removes the slot for an empty value.
+ * @param slot - Slot element inside the tip.
+ * @param content - Text, HTML, or element to insert.
+ * @param options - Insertion mode and sanitizer.
+ * @example
+ * renderTipSlot(document.createElement('div'), 'Saved')
+ */
+export function renderTipSlot(
+	slot: Element,
+	content: string | HTMLElement | undefined,
+	options: Pick<BootstrapTipRenderOptions, 'html' | 'sanitize'> = {},
+): void {
+	if (!content) {
+		slot.remove()
+		return
+	}
+	if (isBrowserElement(content)) {
+		if (options.html) slot.replaceChildren(content)
+		else slot.textContent = content.textContent
+	} else if (options.html) slot.innerHTML = sanitizeMarkup(content, options.sanitize)
+	else slot.textContent = content
+}
+
+/**
+ * Clones the root of a document's named popover template, unsanitized.
+ * @param document - Document that holds the template and owns the clone.
+ * @param name - Value of the template's `data-vn-popover` attribute.
+ * @returns A fresh detached root, or undefined when no template of the name holds one element.
+ * @example
+ * cloneTipTemplate(document, 'customs')
+ */
+export function cloneTipTemplate(document: Document, name: string): HTMLElement | undefined {
+	const template = Array.from(
+		document.querySelectorAll(`template[${ATTRIBUTE_NAMES.veneer.popover.template}]`),
+	)
+		.filter(isBrowserTemplate)
+		.find((entry) => entry.getAttribute(ATTRIBUTE_NAMES.veneer.popover.template) === name)
+	const root = template ? document.importNode(template.content, true).firstElementChild : undefined
+	return isBrowserElement(root) ? root : undefined
+}
+
+/**
+ * Resolves the name a tip gives a trigger that has none of its own.
+ * @param element - Tip trigger.
+ * @returns The trigger's trimmed `data-bs-title`, or undefined for a trigger with text, a label, or a labelled child, for a form field, and for a trigger with no such title.
+ * @remarks A form field takes its name from its label, which a written name would hide.
+ * @example
+ * resolveTipLabel(document.body)
+ */
+export function resolveTipLabel(element: HTMLElement): string | undefined {
+	if (
+		element.textContent?.trim() ||
+		element.getAttribute('aria-label') ||
+		element.getAttribute('aria-labelledby') ||
+		element.matches('input, select, textarea') ||
+		element.querySelector('[aria-label]:not([aria-label=""]), img[alt]:not([alt=""])')
+	)
+		return undefined
+	return element.getAttribute('data-bs-title')?.trim() || undefined
+}
+
+/**
+ * Mirrors a requested tip placement for a right-to-left document.
+ * @param placement - Requested side and alignment.
+ * @param rtl - If true, mirrors the placement; if false, returns it as given.
+ * @returns The physical placement: `left` and `right` trade places, and so do the edges a tip on the `top` or `bottom` aligns with.
+ * @example
+ * resolveTipPlacement('bottom-start', true) // 'bottom-end'
+ */
+export function resolveTipPlacement(placement: FloatingPlacement, rtl: boolean): FloatingPlacement {
+	if (!rtl) return placement
+	const mirrored = /^(?:left|right)/u.test(placement)
+		? placement.replace(/left|right/u, (side) => (side === 'left' ? 'right' : 'left'))
+		: placement.replace(/start|end/u, (edge) => (edge === 'start' ? 'end' : 'start'))
+	return isFloatingPlacement(mirrored) ? mirrored : placement
 }
 
 /**
@@ -828,6 +897,7 @@ export function resolveScrollspyOptions(
  * @param profile - Tip profile supplying defaults.
  * @param root - Document for container and boundary resolution. Default: document.
  * @returns Grouped options with each absent leaf resolved from the selected profile.
+ * @throws Thrown for a function as the placement, the custom class, the content, or the title: VeneerError with code TIP_OPTIONS.
  * @example
  * resolveTipOptions({ title: 'Saved' }, {}, 'tooltip')
  */
@@ -838,6 +908,18 @@ export function resolveTipOptions(
 	root: Document = document,
 ): BootstrapPopoverOptions {
 	const record = isBrowserRecord(input) ? input : {}
+	const typed: BootstrapPopoverOptions = options
+	for (const [option, values] of [
+		['placement', [record.placement, typed.position?.side]],
+		['customClass', [record.customClass, typed.content?.class]],
+		['content', [record.content, typed.content?.body]],
+		['title', [record.title, typed.content?.title]],
+	] as const)
+		if (values.some(isFunction))
+			throw new VeneerError(`A tip takes no function as its ${option}`, {
+				code: 'TIP_OPTIONS',
+				context: { option },
+			})
 	const defaults = BOOTSTRAP_TIP_DEFAULTS[profile]
 	const trigger = resolveScalar(record.trigger, defaults.trigger).split(' ')
 	const delay = isNumber(record.delay)
@@ -850,6 +932,9 @@ export function resolveTipOptions(
 	const selector = options.selector ?? (isString(record.selector) ? record.selector : undefined)
 	const title = isNumber(record.title) ? String(record.title) : resolveScalar(record.title, '')
 	const body = isNumber(record.content) ? String(record.content) : resolveScalar(record.content, '')
+	const padding = [options.position?.padding, record.padding]
+		.filter(isNumber)
+		.find((value) => Number.isFinite(value) && value >= 0)
 	const fallback =
 		isArray(record.fallbackPlacements) && record.fallbackPlacements.every(isFloatingPlacement)
 			? record.fallbackPlacements
@@ -858,13 +943,25 @@ export function resolveTipOptions(
 		...options,
 		animation: options.animation ?? resolveScalar(record.animation, defaults.animation),
 		persistent: options.persistent ?? resolveScalar(record.persistent, false),
+		dismiss: { outside: options.dismiss?.outside ?? record.autoClose === 'outside' },
+		...(profile === 'popover'
+			? {
+					returnFocus:
+						('returnFocus' in options ? options.returnFocus : undefined) ??
+						resolveFocusOptions(record.returnFocus, root),
+					role:
+						('role' in options ? options.role : undefined) ??
+						(record.role === 'dialog' ? 'dialog' : 'tooltip'),
+				}
+			: {}),
 		container: options.container ?? resolveElement(record.container, root) ?? root.body,
 		...(selector === undefined ? {} : { selector }),
 		position: {
 			side:
 				options.position?.side ??
-				(isFloatingSide(record.placement) ? record.placement : defaults.placement),
+				(isFloatingPlacement(record.placement) ? record.placement : defaults.placement),
 			fallback: options.position?.fallback ?? fallback,
+			padding: padding ?? defaults.padding,
 			offset: { ...resolveOffset(record.offset, defaults.distance), ...options.position?.offset },
 			...(boundary ? { boundary } : {}),
 			...(config ? { config } : {}),
@@ -914,6 +1011,9 @@ export function resolveTipDelegate(
 	return {
 		selector: '',
 		...(options.persistent === undefined ? {} : { persistent: options.persistent }),
+		...(options.dismiss?.outside ? { dismiss: options.dismiss } : {}),
+		...(options.returnFocus ? { returnFocus: options.returnFocus } : {}),
+		...(options.role === 'dialog' ? { role: options.role } : {}),
 		trigger: { click: false, focus: false, hover: false },
 		...(options.container ? { container: options.container } : {}),
 		...(options.delay ? { delay: options.delay } : {}),
@@ -926,6 +1026,9 @@ export function resolveTipDelegate(
 				: {}),
 			...(position?.fallback !== undefined && position?.fallback !== defaults.position?.fallback
 				? { fallback: position?.fallback }
+				: {}),
+			...(position?.padding !== undefined && position.padding !== defaults.position?.padding
+				? { padding: position.padding }
 				: {}),
 			...(supplied && position?.offset ? { offset: position.offset } : {}),
 			...(position?.boundary ? { boundary: position.boundary } : {}),
@@ -1495,6 +1598,7 @@ export function resolvePlacementInsets(value: unknown): BootstrapPlacementInsets
  * @param modifier - Popper modifier after same-name option merging.
  * @param alternate - If true, checks the alternate axis by default; if false, leaves it free.
  * @param boundary - Default overflow boundary from the owner.
+ * @param padding - Default inset from each boundary edge from the owner. Default: `0`.
  * @returns Normalized physical overflow settings.
  * @example
  * resolvePlacementOverflow(undefined, true)
@@ -1503,6 +1607,7 @@ export function resolvePlacementOverflow(
 	modifier: PopperModifierInput | undefined,
 	alternate: boolean,
 	boundary?: HTMLElement,
+	padding = 0,
 ): BootstrapPlacementOverflowOptions {
 	const options = modifier?.options ?? {}
 	const candidate = options.boundary
@@ -1519,7 +1624,7 @@ export function resolvePlacementOverflow(
 					: (boundary ?? 'clippingParents'),
 		root: options.rootBoundary === 'document' ? 'document' : 'viewport',
 		reference: options.altBoundary === true,
-		padding: resolvePlacementInsets(options.padding),
+		padding: resolvePlacementInsets(options.padding ?? padding),
 	}
 }
 
@@ -1543,6 +1648,7 @@ export function resolvePlacementOptions(
 		})
 	}
 	const replaced = options.config?.modifiers !== undefined
+	const padding = replaced ? 0 : options.padding
 	const placement = isFloatingPlacement(options.config?.placement)
 		? options.config.placement
 		: (options.placement ?? 'bottom')
@@ -1579,8 +1685,13 @@ export function resolvePlacementOptions(
 					: replaced
 						? { skid: 0, distance: 0 }
 						: (options.offset ?? { skid: 0, distance: 0 }),
-		flip: resolvePlacementOverflow(flip, true),
-		overflow: resolvePlacementOverflow(overflow, false, replaced ? undefined : options.boundary),
+		flip: resolvePlacementOverflow(flip, true, undefined, padding),
+		overflow: resolvePlacementOverflow(
+			overflow,
+			false,
+			replaced ? undefined : options.boundary,
+			padding,
+		),
 		variations: flip?.options?.flipVariations !== false,
 		allowed:
 			isArray(flip?.options?.allowedAutoPlacements) &&

@@ -337,6 +337,19 @@ export type FloatingPlacement =
 	| `${FloatingSide}-end`
 
 /**
+ * Selects what a popover's panel is to assistive technology.
+ *
+ * @remarks
+ * `tooltip` is the role Bootstrap's template carries: the panel describes its trigger. `dialog` is for a panel that holds controls.
+ *
+ * @example
+ * ```ts
+ * const role: BootstrapPopoverRole = 'dialog'
+ * ```
+ */
+export type BootstrapPopoverRole = 'tooltip' | 'dialog'
+
+/**
  * Selects how a dropdown positions its menu, as Bootstrap's `display` config value names it.
  *
  * @remarks
@@ -992,13 +1005,13 @@ export interface BootstrapTipInterface<
 	readonly visible: boolean
 	/** Reports the tip's transition phase. */
 	readonly phase: VisibilityPhase
-	/** If `true`, `show` and `toggle` are enabled; if `false`, their enabled gate refuses them. Before that gate, `show` still throws `TIP_HIDDEN` for inline `display: none`. The `hide` method and trigger leave handling remain active. */
+	/** If `true`, `show` and `toggle` are enabled; if `false`, their enabled gate refuses them. Before that gate, `show` still throws `TIP_HIDDEN` for inline `display: none` and `TIP_OPTIONS` for a template name with no element. The `hide` method and trigger leave handling remain active. */
 	readonly enabled: boolean
 	/** Names the generated tip element; `undefined` while no tip exists. */
 	readonly panel: HTMLElement | undefined
 	/** Reports the side the shown tip resolved to, read from `data-popper-placement`; `undefined` while no tip exists. */
 	readonly placement: FloatingPlacement | undefined
-	/** Shows the tip. Thrown when the trigger has inline `display: none`: `VeneerError` with code `TIP_HIDDEN`. */
+	/** Shows the tip. Thrown when the trigger has inline `display: none`: `VeneerError` with code `TIP_HIDDEN`. Thrown when no template of the document gives a popover's `data-vn-popover` name an element: `VeneerError` with code `TIP_OPTIONS`. */
 	show(): void
 	/** Hides the tip. */
 	hide(): void
@@ -1011,9 +1024,10 @@ export interface BootstrapTipInterface<
 	/** Recomputes the shown tip's placement. */
 	update(): void
 	/**
-	 * Stores the map used by subsequent renders and removes a shown panel before attempting to show it again.
+	 * Fills the written slots of a shown panel in place, and stores the map used by subsequent renders.
 	 *
 	 * @remarks
+	 * A write on a shown panel fires no event, keeps the focus outside the written slots, and corrects the placement. An empty value removes its slot, and a later value puts the slot back.
 	 * The first render takes that map whole; later renders merge it into the last rendered map.
 	 * Omitted slots keep the template's content on the first render and their last rendered content afterward.
 	 * Showing still requires configured content, regardless of the written map.
@@ -1061,9 +1075,10 @@ export interface BootstrapPopoverContent extends BootstrapTooltipContent {
  */
 export interface BootstrapTooltipInterface extends BootstrapTipInterface<'tooltip'> {
 	/**
-	 * Stores the map used by subsequent renders and removes a shown panel before attempting to show it again.
+	 * Fills the written slots of a shown panel in place, and stores the map used by subsequent renders.
 	 *
 	 * @remarks
+	 * A write on a shown panel fires no event, keeps the focus outside the written slots, and corrects the placement. An empty value removes its slot, and a later value puts the slot back.
 	 * The first render takes that map whole; later renders merge it into the last rendered map.
 	 * An omitted title keeps the template's content on the first render and its last rendered content afterward.
 	 * Showing still requires a configured title, regardless of the written map.
@@ -1085,9 +1100,10 @@ export interface BootstrapTooltipInterface extends BootstrapTipInterface<'toolti
  */
 export interface BootstrapPopoverInterface extends BootstrapTipInterface<'popover'> {
 	/**
-	 * Stores the map used by subsequent renders and removes a shown panel before attempting to show it again.
+	 * Fills the written slots of a shown panel in place, and stores the map used by subsequent renders.
 	 *
 	 * @remarks
+	 * A write on a shown panel fires no event, keeps the focus outside the written slots, and corrects the placement. An empty value removes its slot, and a later value puts the slot back.
 	 * The first render takes that map whole; later renders merge it into the last rendered map.
 	 * Omitted slots keep the template's content on the first render and their last rendered content afterward.
 	 * Showing still requires a configured title or body, regardless of the written map.
@@ -1206,6 +1222,23 @@ export interface BootstrapDropdownDismissOptions {
 }
 
 /**
+ * Configures what closes an open tooltip or popover beside its trigger.
+ *
+ * @example
+ * ```ts
+ * const dismiss: BootstrapTipDismissOptions = { outside: true }
+ * ```
+ */
+export interface BootstrapTipDismissOptions {
+	/**
+	 * If `true`, a press outside the panel and the trigger closes the tip, and so does another tip of the same kind and scope as it opens; if `false`, neither does. A tooltip that opens closes no popover, and a popover no tooltip. A press inside the panel, or inside a tip whose trigger stands in the panel, keeps the tip. Projects the value `'outside'` of the `autoClose` key.
+	 *
+	 * Default: `false`.
+	 */
+	readonly outside?: boolean
+}
+
+/**
  * Configures how a toast hides itself.
  *
  * @example
@@ -1281,17 +1314,17 @@ export interface BootstrapDropdownPositionOptions {
  */
 export interface BootstrapTipPositionOptions {
 	/**
-	 * Carries the serializable Popper configuration Bootstrap's `popperConfig` key supplies, which the placement mechanism reads for the placement (an aligned placement such as `bottom-end` arrives here, because Bootstrap's `placement` key names a side alone), offset, flip, and overflow options it covers; a function-valued configuration and a modifier callback are refused as JavaScript API. Projects Bootstrap's `popperConfig` key.
+	 * Carries the serializable Popper configuration Bootstrap's `popperConfig` key supplies, which the placement mechanism reads for the placement, offset, flip, and overflow options it covers; a function-valued configuration and a modifier callback are refused as JavaScript API. Projects Bootstrap's `popperConfig` key.
 	 *
 	 * Default: absent.
 	 */
 	readonly config?: PopperInput
 	/**
-	 * Requests the side of the trigger the tip sits on. Projects Bootstrap's `placement` key.
+	 * Requests the side of the trigger the tip sits on, with an optional alignment such as `bottom-start`. A right-to-left document mirrors `left` and `right`, and mirrors the alignment of a tip on the `top` or `bottom`. Projects Bootstrap's `placement` key.
 	 *
 	 * Default: `'top'` for a tooltip and `'right'` for a popover.
 	 */
-	readonly side?: 'auto' | FloatingSide
+	readonly side?: FloatingPlacement
 	/**
 	 * Lists the placements tried, in order, when the requested side has no room. Projects Bootstrap's `fallbackPlacements` key.
 	 *
@@ -1310,6 +1343,12 @@ export interface BootstrapTipPositionOptions {
 	 * Default: `{ skid: 0, distance: 6 }` for a tooltip and `{ skid: 0, distance: 8 }` for a popover.
 	 */
 	readonly offset?: FloatingOffset
+	/**
+	 * Sets the least distance in CSS pixels between the panel and the edge of its boundary, for the turn to another side and for the shift along the trigger. A `config` that lists modifiers replaces it, as it replaces every default of the tip. Projects the `padding` key.
+	 *
+	 * Default: `8`.
+	 */
+	readonly padding?: number
 }
 
 /**
@@ -1718,8 +1757,18 @@ export interface BootstrapOffcanvasOptions {
  * ```
  */
 export interface BootstrapPopoverOptions {
-	/** Hides on Escape and keeps the panel open under the pointer. Default: false. */
+	/** If `true`, Escape hides the tip, and the pointer or the focus inside the panel keeps it open; if `false`, none of them does. Default: `false`. */
 	readonly persistent?: boolean
+	/** Configures what closes the open tip beside its trigger. */
+	readonly dismiss?: BootstrapTipDismissOptions
+	/** Returns the focus to the trigger, then to an ordered fallback, when a popover that holds the focus closes. Default: `false`. */
+	readonly returnFocus?: boolean | FocusReturnOptions
+	/**
+	 * Selects the role of the panel. `dialog` labels the panel by its header, writes `aria-haspopup`, `aria-expanded`, and `aria-controls` on the trigger in place of the description, and moves the focus into the panel when it opens.
+	 *
+	 * Default: `'tooltip'`.
+	 */
+	readonly role?: BootstrapPopoverRole
 	/**
 	 * If `true`, the tip fades with class `fade`; if `false`, it shows and hides without a transition. Projects Bootstrap's `animation` key.
 	 *
@@ -1833,8 +1882,10 @@ export interface BootstrapToastOptions {
  * ```
  */
 export interface BootstrapTooltipOptions {
-	/** Hides on Escape and keeps the panel open under the pointer. Default: false. */
+	/** If `true`, Escape hides the tip, and the pointer or the focus inside the panel keeps it open; if `false`, none of them does. Default: `false`. */
 	readonly persistent?: boolean
+	/** Configures what closes the open tip beside its trigger. */
+	readonly dismiss?: BootstrapTipDismissOptions
 	/**
 	 * If `true`, the tip fades with class `fade`; if `false`, it shows and hides without a transition. Projects Bootstrap's `animation` key.
 	 *
@@ -2180,7 +2231,7 @@ export interface BootstrapToastInput {
  * Transliterates Bootstrap's tooltip config, the record the parser reads from `data-bs-*` attributes before projecting the tooltip options.
  *
  * @remarks
- * Each member keeps Bootstrap's key and the markup-expressible forms of its `DefaultType`. A value of a type Bootstrap's check refuses resolves to the default, where Bootstrap throws `TypeError`. Bootstrap reads no `data-bs-config` for a tooltip and strips `allowList`, `sanitize`, and `sanitizeFn` from its data attributes (`node_modules/bootstrap/js/src/tooltip.js:539-552`), so markup never sets those three; the record lists them to complete Bootstrap's key set. The function forms of `customClass`, `offset`, `placement`, `popperConfig`, `sanitizeFn`, and `title`, and the element forms of `boundary`, `container`, and `title`, are JavaScript API and never come from markup.
+ * Each member keeps Bootstrap's key and the markup-expressible forms of its `DefaultType`. A value of a type Bootstrap's check refuses resolves to the default, where Bootstrap throws `TypeError`. A function as `placement`, `customClass`, `content`, or `title`, which Bootstrap calls, throws `VeneerError` with code `TIP_OPTIONS`. Bootstrap reads no `data-bs-config` for a tooltip and strips `allowList`, `sanitize`, and `sanitizeFn` from its data attributes (`node_modules/bootstrap/js/src/tooltip.js:539-552`), so markup never sets those three; the record lists them to complete Bootstrap's key set. The function forms of `customClass`, `offset`, `placement`, `popperConfig`, `sanitizeFn`, and `title`, and the element forms of `boundary`, `container`, and `title`, are JavaScript API and never come from markup.
  *
  * @example
  * ```ts
@@ -2188,8 +2239,20 @@ export interface BootstrapToastInput {
  * ```
  */
 export interface BootstrapTooltipInput {
-	/** Enables Veneer's Escape dismissal and hoverable panel through data-bs-persistent. */
+	/** Enables Veneer's Escape dismissal and the hold of the pointer or the focus inside the panel through `data-bs-persistent`. */
 	readonly persistent?: boolean
+	/**
+	 * Selects what closes an open tip beside its trigger, read from `data-bs-auto-close`; a Veneer addition in the key a dropdown holds. `'outside'` closes on a press outside and on another tip of the same kind and scope opening, and any other value leaves the tip open.
+	 *
+	 * Default: absent.
+	 */
+	readonly autoClose?: boolean | string
+	/**
+	 * Sets the least distance in CSS pixels between the panel and the edge of its boundary, read from `data-bs-padding`; a Veneer addition. A value that is no finite nonnegative number reads as the default.
+	 *
+	 * Default: `8`.
+	 */
+	readonly padding?: number
 	/**
 	 * Mirrors Bootstrap's `allowList` key (`node_modules/bootstrap/js/src/tooltip.js:59`, type `object` at `:82`); stripped from markup.
 	 *
@@ -2245,7 +2308,7 @@ export interface BootstrapTooltipInput {
 	 */
 	readonly offset?: readonly number[] | string
 	/**
-	 * Mirrors Bootstrap's `placement` key (`node_modules/bootstrap/js/src/tooltip.js:68`, type `(string|function)` at `:91`), read from `data-bs-placement`; Bootstrap maps `'auto'`, `'top'`, `'right'`, `'bottom'`, and `'left'` (`node_modules/bootstrap/js/src/tooltip.js:50-56`).
+	 * Mirrors Bootstrap's `placement` key (`node_modules/bootstrap/js/src/tooltip.js:68`, type `(string|function)` at `:91`), read from `data-bs-placement`; Bootstrap maps `'auto'`, `'top'`, `'right'`, `'bottom'`, and `'left'` (`node_modules/bootstrap/js/src/tooltip.js:50-56`), and Veneer also takes an aligned side such as `'bottom-start'`.
 	 *
 	 * Default: `'top'`.
 	 */
@@ -2306,6 +2369,14 @@ export interface BootstrapTooltipInput {
  * ```
  */
 export interface BootstrapPopoverInput extends BootstrapTooltipInput {
+	/** Enables Veneer's return of the focus to the trigger through `data-bs-return-focus`. */
+	readonly returnFocus?: boolean | FocusReturnInput
+	/**
+	 * Selects the role of the panel, read from `data-bs-role`; a Veneer addition. `'dialog'` selects the dialog, and any other value the tooltip.
+	 *
+	 * Default: `'tooltip'`.
+	 */
+	readonly role?: string
 	/**
 	 * Mirrors Bootstrap's `content` key (`node_modules/bootstrap/js/src/popover.js:22`, type `(null|string|element|function)` at `:35`), read from `data-bs-content`; a number reads as its string (`node_modules/bootstrap/js/src/tooltip.js:572-574`).
 	 *
@@ -2766,6 +2837,8 @@ export interface BootstrapPlacementOptions {
 	readonly fallback?: readonly FloatingPlacement[]
 	/** Names the overflow boundary. Default: the floating element's clipping parents. */
 	readonly boundary?: HTMLElement
+	/** Sets the least distance in CSS pixels to each boundary edge, for the flip and the shift; a modifier list in `config` replaces it. Default: `0`. */
+	readonly padding?: number
 	/** Sets skidding and separation in CSS pixels. Default: zero on both axes. */
 	readonly offset?: FloatingOffset
 	/** Supplies the serializable placement, offset, flip, and preventOverflow overrides. Default: absent. */

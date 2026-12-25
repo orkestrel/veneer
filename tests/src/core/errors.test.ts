@@ -37,6 +37,7 @@ describe('VeneerError', () => {
 			'REGISTRY_COMPONENT',
 			'REGISTRY_CONFLICT',
 			'TIP_HIDDEN',
+			'TIP_OPTIONS',
 			'DROPDOWN_MENU',
 			'INTAKE_INPUT',
 			'INTAKE_LIMIT',

@@ -1245,6 +1245,33 @@ describe('sheet placement readers', () => {
 		])
 	})
 
+	it('admits a system color in a token that Bootstrap draws a border of the arrow with under forced colors, and refuses another color, a kept repaint, and a token that draws no border there', () => {
+		const stock = new CSSStyleSheet()
+		stock.replaceSync(
+			'.tooltip { --bs-tooltip-bg: #000 } .bs-tooltip-top .tooltip-arrow::before { border-top-color: var(--bs-tooltip-bg) } .tooltip-inner { background-color: var(--bs-tooltip-bg) }',
+		)
+		const rules = [
+			'.tooltip-arrow { --bs-tooltip-bg: CanvasText; forced-color-adjust: none }',
+			'.tooltip-arrow { --bs-tooltip-bg: red; forced-color-adjust: none }',
+			'.tooltip-arrow { --bs-tooltip-bg: CanvasText }',
+			'.tooltip-arrow { --bs-tooltip-color: CanvasText; forced-color-adjust: none }',
+			'.tooltip-inner { --bs-tooltip-bg: CanvasText; forced-color-adjust: none }',
+		]
+		expect(
+			rules.map((rule) => {
+				const sheet = new CSSStyleSheet()
+				sheet.replaceSync(`@layer components { @media (forced-colors: active) { ${rule} } }`)
+				return readRedeclarations(sheet, stock).map(({ refusals }) => refusals)
+			}),
+		).toEqual([
+			[[]],
+			[['--bs-tooltip-bg: red names no system color']],
+			[['--bs-tooltip-bg: CanvasText without forced-color-adjust: none']],
+			[['.tooltip-arrow draws no border in --bs-tooltip-color']],
+			[['.tooltip-inner draws no border in --bs-tooltip-bg']],
+		])
+	})
+
 	it('extracts complex selectors at commas outside parentheses', () => {
 		expect(extractSelectors('.a:not(.b, :is(.c, .d)), .e > .f,[x]')).toEqual([
 			'.a:not(.b, :is(.c, .d))',

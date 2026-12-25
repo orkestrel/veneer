@@ -16,6 +16,23 @@
 		}
 	}
 
+	// Bootstrap draws an arrow as one colored border among transparent ones, and forced colors paint
+	// them all, which leaves a block for the point.
+	.popover-arrow {
+		@media (forced-colors: active) {
+			--bs-popover-arrow-border: CanvasText;
+			--bs-popover-bg: Canvas;
+			forced-color-adjust: none;
+		}
+	}
+
+	.tooltip-arrow {
+		@media (forced-colors: active) {
+			--bs-tooltip-bg: CanvasText;
+			forced-color-adjust: none;
+		}
+	}
+
 	// Each Bootstrap focus that declares a zero outline and draws its ring as a shadow, which forced
 	// colors drop.
 	.form-control:focus,

@@ -89,6 +89,8 @@ describe('forced components', () => {
 		const selectors = [
 			'.placeholder, .spinner-grow',
 			'.vr',
+			'.popover-arrow',
+			'.tooltip-arrow',
 			RINGS.map(([selector]) => selector).join(', '),
 		]
 		expect(readings).toEqual([
@@ -228,6 +230,82 @@ describe('forced components', () => {
 		expect(requireValue(rules[1]).every(([, , , lowered]) => lowered < 3)).toBe(true)
 		// The restored fill lifts the opacity of the vertical rule alone.
 		expect(marks[1]).toEqual(marks[0])
+	})
+
+	it('draws each arrow as one point in the text color under forced colors, where Bootstrap alone paints its transparent borders too, and leaves the arrow as Bootstrap draws it otherwise', async () => {
+		teardown.add(() => releaseMedia())
+		const tips = [
+			['popover', 'top', '::before'],
+			['popover', 'top', '::after'],
+			['popover', 'bottom', '::before'],
+			['popover', 'bottom', '::after'],
+			['popover', 'left', '::before'],
+			['popover', 'right', '::before'],
+			['tooltip', 'top', '::before'],
+			['tooltip', 'bottom', '::before'],
+			['tooltip', 'left', '::before'],
+			['tooltip', 'right', '::before'],
+		] as const
+		// The side whose border forms the point is the side the panel stands on.
+		const readings: Record<string, string[]> = {}
+		for (const forced of [true, false]) {
+			await stageMedia({ forced })
+			for (const [arrangement, texts] of ARRANGEMENTS) {
+				const sheets = texts.map((text) => adoptSheet(text))
+				const fixture = render(
+					MODES.map(
+						(mode) =>
+							`<div data-bs-theme="${mode}">${tips
+								.map(
+									([kind, side]) =>
+										`<div class="${kind} bs-${kind}-auto show" data-popper-placement="${side}"><div class="${kind}-arrow"></div></div>`,
+								)
+								.join('')}</div>`,
+					).join(''),
+				)
+				try {
+					readings[`${forced ? 'forced' : 'rest'} ${arrangement}`] = Array.from(
+						fixture.children,
+					).flatMap((root) => {
+						const names = ['CanvasText', 'Canvas'].map(
+							(name) => [name, requireValue(parseCSSColor(name, root))] as const,
+						)
+						return tips.map(([kind, side, pseudo], index) => {
+							const arrow = requireValue(root.children[index]?.firstElementChild)
+							const drawn = ['top', 'right', 'bottom', 'left'].map((edge) => {
+								const value = readStyle(arrow, `border-${edge}-color`, pseudo)
+								const color = requireValue(parseColor(value))
+								return color[3] === 0
+									? 'clear'
+									: (names.find(([, entry]) => matchesColor(color, entry))?.[0] ?? value)
+							})
+							return `${root.getAttribute('data-bs-theme')} ${kind} ${side} ${pseudo} ${drawn.join(' ')}`
+						})
+					})
+				} finally {
+					fixture.remove()
+					for (const adopted of sheets) adopted.release()
+				}
+			}
+		}
+		const edges = ['top', 'right', 'bottom', 'left']
+		expect(readings['forced added']).toEqual(
+			MODES.flatMap((mode) =>
+				tips.map(
+					([kind, side, pseudo]) =>
+						`${mode} ${kind} ${side} ${pseudo} ${edges
+							.map((edge) =>
+								edge !== side ? 'clear' : pseudo === '::after' ? 'Canvas' : 'CanvasText',
+							)
+							.join(' ')}`,
+				),
+			),
+		)
+		// The defect control: Bootstrap alone leaves no edge of an arrow clear.
+		expect(requireValue(readings['forced alone']).filter((entry) => / clear/u.test(entry))).toEqual(
+			[],
+		)
+		expect(readings['rest added']).toEqual(readings['rest alone'])
 	})
 
 	it('draws a Highlight outline on each Bootstrap focus that rings by shadow under forced colors, reached by Tab, where Bootstrap alone draws none, and leaves the plaintext field as Bootstrap draws it', async () => {

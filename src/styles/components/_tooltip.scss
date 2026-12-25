@@ -1,0 +1,12 @@
+@use '../../bootstrap/maps';
+
+@layer components {
+	// Bootstrap's 0.9 would mix the page into a subtle fill, so a role is opaque.
+	@each $key, $value in maps.$theme-colors {
+		.tooltip-#{$key} {
+			--bs-tooltip-color: var(--bs-#{$key}-text-emphasis);
+			--bs-tooltip-bg: var(--bs-#{$key}-bg-subtle);
+			--bs-tooltip-opacity: 1;
+		}
+	}
+}

@@ -210,6 +210,8 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 			[...names].join(', '),
 			reference.style.getPropertyPriority('anchor-name'),
 		)
+		// An arrow in flow adds its own height to the first measure of the element.
+		if (settings.arrow && this.#options.arrow) this.#options.arrow.style.position = 'absolute'
 		element.style.setProperty('position-anchor', this.#name)
 		element.style.position = 'absolute'
 		element.style.translate = 'none'
@@ -529,7 +531,6 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 			vertical ? arrow.offsetWidth : arrow.offsetHeight,
 		)
 		const ratio = this.#window.devicePixelRatio || 1
-		arrow.style.position = 'absolute'
 		arrow.style.setProperty(
 			vertical ? 'left' : 'top',
 			`${Math.round(coordinate * ratio) / ratio}px`,

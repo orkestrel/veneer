@@ -1,7 +1,7 @@
-import { requireValue, waitForCondition } from '@orkestrel/test'
-import { describeTree, readName } from '@orkestrel/test/browser'
+import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import { describeTree, readName, waitForAnimations } from '@orkestrel/test/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import {
 	buildShowcase,
 	enterPage,
@@ -46,6 +46,45 @@ describe('Article', () => {
 		).toStrictEqual(['Copy snippet', 'Copy link'])
 		// Control: the same two buttons without their subjects would share one name.
 		expect(new Set(copies.map((copy) => copy.textContent?.trim().split(/\s+/u)[0])).size).toBe(1)
+	})
+
+	// Each act lands while the footnote still opens, except the clicks, which wait for it to rest.
+	it.each([
+		{ act: 'Escape', open: [], run: () => userEvent.keyboard('{Escape}') },
+		{
+			act: 'a click inside it',
+			open: ['Footnote 1'],
+			run: () => page.getByRole('tooltip').getByRole('heading').click(),
+		},
+		{
+			act: 'a click on its own trigger',
+			open: [],
+			run: () => page.getByRole('button', { name: '1, footnote', exact: true }).click(),
+		},
+		{
+			act: 'a click on another footnote',
+			open: ['Footnote 2'],
+			run: () => page.getByRole('button', { name: '2, footnote', exact: true }).click(),
+		},
+		{
+			act: 'a click elsewhere',
+			open: [],
+			run: () => page.getByRole('heading', { name: 'Lessons', exact: true }).click(),
+		},
+	])('leaves $open.length footnotes open after $act', async ({ open, run }) => {
+		const footnotes = page.getByRole('tooltip').getByRole('heading')
+		try {
+			await page.getByRole('button', { name: '1, footnote', exact: true }).click()
+			expect(footnotes.elements().map((heading) => heading.textContent)).toEqual(['Footnote 1'])
+			await run()
+			// A persistent popover waits 100 ms before a click on its own trigger closes it.
+			await waitForDelay(150)
+			await waitForAnimations(document.body)
+			expect(footnotes.elements().map((heading) => heading.textContent)).toEqual(open)
+		} finally {
+			await userEvent.keyboard('{Escape}')
+			await waitForCondition('no footnote stays open', () => footnotes.elements().length === 0)
+		}
 	})
 
 	it('reaches Related reading and keeps the quote caption secondary', async () => {

@@ -1060,7 +1060,7 @@ export function inferAdmission(
  * @returns Unique rules in encounter order; a rule repeated under one layer and condition appears once, with the declarations and refusals of every repeat.
  * @remarks A name inside a negation counts as named, so `.btn:not(.chip)` is no redeclaration when `chip` is not a Bootstrap class. A scope's bounds count as part of the selector, so a rule inside `@scope (.chip)` is none either.
  * A `focus` rule refuses a property other than `FOCUS_PROPERTIES`, a value that names no ring token, a complex selector without `:focus-visible`, and one that names a class of a Bootstrap rule declaring an `outline`.
- * A `motion` rule refuses each value other than `none`, read as the CSSOM serializes `none` for the property. A `state` rule refuses a complex selector that no negation keeps off the state class, and a declaration that no Bootstrap rule declares for the twin. A `forced` rule refuses a property other than `background-color`, `forced-color-adjust`, `opacity`, or `outline`; an `opacity` other than `1`, one beside no `background-color` fill, and one on a complex selector for which Bootstrap declares no opacity below `1`; a fill or an outline that names no `SYSTEM_COLORS` entry at either end of its value; a fill without `forced-color-adjust: none`; and a complex selector for which Bootstrap declares no `FORCED_MARKS` value of a property the rule declares, read as the CSSOM serializes that value. Whether Bootstrap draws the selector's focus as a `box-shadow` stays unread. A `token` rule refuses a value that holds no `var()`.
+ * A `motion` rule refuses each value other than `none`, read as the CSSOM serializes `none` for the property. A `state` rule refuses a complex selector that no negation keeps off the state class, and a declaration that no Bootstrap rule declares for the twin. A `forced` rule refuses a property other than `background-color`, `forced-color-adjust`, `opacity`, `outline`, or a `--bs-*` token; a token that holds no system color, one without `forced-color-adjust: none`, and one that Bootstrap gives no border of the selector's pseudo-element; an `opacity` other than `1`, one beside no `background-color` fill, and one on a complex selector for which Bootstrap declares no opacity below `1`; a fill or an outline that names no `SYSTEM_COLORS` entry at either end of its value; a fill without `forced-color-adjust: none`; and a complex selector for which Bootstrap declares no `FORCED_MARKS` value of a property the rule declares, read as the CSSOM serializes that value. Whether Bootstrap draws the selector's focus as a `box-shadow` stays unread. A `token` rule refuses a value that holds no `var()`.
  * @example
  * ```ts
  * readRedeclarations(sheet, stock)[0]?.admission // 'state'
@@ -1090,6 +1090,26 @@ export function readRedeclarations(
 				({ property, value }) => property === 'opacity' && Number(value) < 1,
 			)
 				? extractSelectors(rule.selectorText)
+				: [],
+		),
+	)
+	// Each element whose pseudo-element Bootstrap gives a border in a token, beside the token.
+	const bordered = new Set(
+		scanSheetRules(stock).flatMap(({ rule }) =>
+			rule instanceof CSSStyleRule
+				? readDeclarations(rule.style)
+						.filter(({ property }) => /^border-(?:\w+-)*color$/u.test(property))
+						.flatMap(({ value }) =>
+							Array.from(value.matchAll(/var\((--bs-[\w-]+)/gu), ([, token]) => token),
+						)
+						.flatMap((token) =>
+							extractSelectors(rule.selectorText)
+								.filter((complex) => complex.includes('::'))
+								.map(
+									(complex) =>
+										`${(complex.split(/[\s>+~]+/u).at(-1) ?? '').replace(/::.*$/u, '')} ${token}`,
+								),
+						)
 				: [],
 		),
 	)
@@ -1168,6 +1188,21 @@ export function readRedeclarations(
 												...(declarations.some((entry) => entry.property === 'background-color')
 													? []
 													: [`${property}: ${value} without a background-color fill`]),
+											]
+										if (property.startsWith('--bs-'))
+											return [
+												...(SYSTEM_COLORS.includes(value.trim().toLowerCase())
+													? []
+													: [`${property}: ${value} names no system color`]),
+												...(declarations.some(
+													(entry) =>
+														entry.property === 'forced-color-adjust' && entry.value === 'none',
+												)
+													? []
+													: [`${property}: ${value} without forced-color-adjust: none`]),
+												...extractSelectors(rule.selectorText)
+													.filter((complex) => !bordered.has(`${complex} ${property}`))
+													.map((complex) => `${complex} draws no border in ${property}`),
 											]
 										if (!(property in FORCED_MARKS))
 											return [

@@ -236,15 +236,22 @@ export const BOOTSTRAP_TIP_EVENTS: Readonly<
 	}),
 })
 
-/** Supplies Bootstrap tip defaults by profile. */
+/** Supplies Bootstrap tip defaults by profile, and Veneer's 8 px of padding inside the boundary. */
 export const BOOTSTRAP_TIP_DEFAULTS = Object.freeze({
 	tooltip: Object.freeze({
 		animation: true,
 		placement: 'top',
 		distance: 6,
+		padding: 8,
 		trigger: 'hover focus',
 	}),
-	popover: Object.freeze({ animation: true, placement: 'right', distance: 8, trigger: 'click' }),
+	popover: Object.freeze({
+		animation: true,
+		placement: 'right',
+		distance: 8,
+		padding: 8,
+		trigger: 'click',
+	}),
 })
 
 /** Lists Bootstrap tip fallback sides in preference order. */

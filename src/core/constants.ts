@@ -4578,8 +4578,34 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				success: 'table-success' as const,
 				warning: 'table-warning' as const,
 			}),
+			popover: /* @__PURE__ */ Object.freeze({
+				arrow: 'popover-arrow' as const,
+				body: 'popover-body' as const,
+				scrollable: 'popover-scrollable' as const,
+				sm: 'popover-sm' as const,
+				lg: 'popover-lg' as const,
+				primary: 'popover-primary' as const,
+				secondary: 'popover-secondary' as const,
+				success: 'popover-success' as const,
+				info: 'popover-info' as const,
+				warning: 'popover-warning' as const,
+				danger: 'popover-danger' as const,
+				light: 'popover-light' as const,
+				dark: 'popover-dark' as const,
+			}),
 			toast: /* @__PURE__ */ Object.freeze({
 				base: 'toast' as const,
+			}),
+			tooltip: /* @__PURE__ */ Object.freeze({
+				arrow: 'tooltip-arrow' as const,
+				primary: 'tooltip-primary' as const,
+				secondary: 'tooltip-secondary' as const,
+				success: 'tooltip-success' as const,
+				info: 'tooltip-info' as const,
+				warning: 'tooltip-warning' as const,
+				danger: 'tooltip-danger' as const,
+				light: 'tooltip-light' as const,
+				dark: 'tooltip-dark' as const,
 			}),
 			vr: 'vr' as const,
 			was: /* @__PURE__ */ Object.freeze({
@@ -4971,7 +4997,7 @@ export const HIGHLIGHT_NAMES = /* @__PURE__ */ Object.freeze({
  * Names attributes Veneer engines read or write and configuration additions to Bootstrap families, keyed by face, family or shared-group noun, and one-word role.
  *
  * @remarks
- * The `veneer` group holds every `data-vn-*` attribute a Veneer engine reads or writes: a host marker, an anatomy marker, an author option, or a projected state. The `bootstrap` group holds every `data-bs-*` attribute a Veneer engine reads or writes, plus Veneer's Bootstrap configuration additions: `tip.persistent` and `overlay.return`. Bootstrap-family code keeps Bootstrap's wire literals. A leaf that two engines write under one meaning appears under each engine. Every group is frozen.
+ * The `veneer` group holds every `data-vn-*` attribute a Veneer engine reads or writes: a host marker, an anatomy marker, an author option, or a projected state. The `bootstrap` group holds every `data-bs-*` attribute a Veneer engine reads or writes, plus Veneer's Bootstrap configuration additions: the `tip` group and `overlay.return`. Bootstrap-family code keeps Bootstrap's wire literals. A leaf that two engines write under one meaning appears under each engine. Every group is frozen.
  *
  * @example
  * ```ts
@@ -5122,6 +5148,9 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-mode' as const,
 			print: 'data-vn-mode-print' as const,
 		}),
+		popover: /* @__PURE__ */ Object.freeze({
+			template: 'data-vn-popover' as const,
+		}),
 	}),
 	bootstrap: /* @__PURE__ */ Object.freeze({
 		toast: /* @__PURE__ */ Object.freeze({
@@ -5131,6 +5160,9 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		tip: /* @__PURE__ */ Object.freeze({
 			persistent: 'data-bs-persistent' as const,
+			close: 'data-bs-auto-close' as const,
+			padding: 'data-bs-padding' as const,
+			role: 'data-bs-role' as const,
 		}),
 		overlay: /* @__PURE__ */ Object.freeze({
 			return: 'data-bs-return-focus' as const,
@@ -5156,6 +5188,7 @@ export const VENEER_ERROR_CODES = /* @__PURE__ */ Object.freeze([
 	'REGISTRY_COMPONENT',
 	'REGISTRY_CONFLICT',
 	'TIP_HIDDEN',
+	'TIP_OPTIONS',
 	'DROPDOWN_MENU',
 	'INTAKE_INPUT',
 	'INTAKE_LIMIT',

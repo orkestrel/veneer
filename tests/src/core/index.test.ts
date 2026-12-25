@@ -429,7 +429,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(113)
+		expect(leaves).toHaveLength(135)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['avatar'], 'avatar'],
 			[['range', 'vertical'], 'range-vertical'],
@@ -449,6 +449,25 @@ describe('src core entry', () => {
 			[['list', 'group', 'rows'], 'list-group-rows'],
 			[['navbar', 'nav'], 'navbar-nav'],
 			[['offcanvas', 'titled'], 'offcanvas-titled'],
+			[['popover', 'scrollable'], 'popover-scrollable'],
+			[['popover', 'sm'], 'popover-sm'],
+			[['popover', 'lg'], 'popover-lg'],
+			[['popover', 'primary'], 'popover-primary'],
+			[['popover', 'secondary'], 'popover-secondary'],
+			[['popover', 'success'], 'popover-success'],
+			[['popover', 'info'], 'popover-info'],
+			[['popover', 'warning'], 'popover-warning'],
+			[['popover', 'danger'], 'popover-danger'],
+			[['popover', 'light'], 'popover-light'],
+			[['popover', 'dark'], 'popover-dark'],
+			[['tooltip', 'primary'], 'tooltip-primary'],
+			[['tooltip', 'secondary'], 'tooltip-secondary'],
+			[['tooltip', 'success'], 'tooltip-success'],
+			[['tooltip', 'info'], 'tooltip-info'],
+			[['tooltip', 'warning'], 'tooltip-warning'],
+			[['tooltip', 'danger'], 'tooltip-danger'],
+			[['tooltip', 'light'], 'tooltip-light'],
+			[['tooltip', 'dark'], 'tooltip-dark'],
 		])
 		expect(paths.get('btn.close')).toBeUndefined()
 		expect(Object.keys(CLASS_NAMES.bootstrap).sort()).toStrictEqual([
@@ -505,6 +524,7 @@ describe('src core entry', () => {
 			'palette',
 			'menu',
 			'mode',
+			'popover',
 		])
 		expect(ATTRIBUTE_NAMES.veneer.confirm).toStrictEqual({
 			host: 'data-vn-confirm',
@@ -608,7 +628,14 @@ describe('src core entry', () => {
 			query: 'data-vn-query',
 			more: 'data-vn-more',
 		})
-		expect(leaves).toHaveLength(104)
+		expect(ATTRIBUTE_NAMES.veneer.popover).toStrictEqual({ template: 'data-vn-popover' })
+		expect(ATTRIBUTE_NAMES.bootstrap.tip).toStrictEqual({
+			persistent: 'data-bs-persistent',
+			close: 'data-bs-auto-close',
+			padding: 'data-bs-padding',
+			role: 'data-bs-role',
+		})
+		expect(leaves).toHaveLength(108)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			copied: 'data-vn-copied',
 			failed: 'data-vn-failed',

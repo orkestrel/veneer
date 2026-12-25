@@ -76,6 +76,10 @@ import {
 	valueToSerializable,
 	resolveTipOptions,
 	resolveTipDelegate,
+	resolveTipLabel,
+	resolveTipPlacement,
+	renderTipSlot,
+	cloneTipTemplate,
 	resolveToastOptions,
 	resolveTargets,
 	resolveSelector,
@@ -160,6 +164,7 @@ import {
 	resolveTreeMove,
 	resolveTreeStep,
 } from '@src/browser'
+import { isVeneerError } from '@src/core'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import * as browser from '@src/browser'
 import guide from '../../../guides/veneer.md?raw'
@@ -1950,9 +1955,8 @@ describe('Bootstrap input projection', () => {
 		} finally {
 			oracle.destroy()
 		}
-		// A function-valued dropdown offset reads under the `input-functions` row that the tip reading
-		// shares: Bootstrap hands Popper a wrapper that evaluates the function, and the engine reads the
-		// default leaf and never calls it.
+		// Bootstrap hands Popper a wrapper that evaluates a function-valued dropdown offset, and the
+		// engine reads the default leaf and never calls it.
 		const dropdown = await createOracle({
 			plugin: 'Dropdown',
 			markup:
@@ -1979,8 +1983,8 @@ describe('Bootstrap input projection', () => {
 							label: 'input-functions',
 							readings: [
 								{
-									path: 'tip',
-									property: 'input-callbacks',
+									path: 'dropdown',
+									property: 'offset',
 									value: evaluated.count === 1 ? 'Callback evaluated' : String(evaluated.count),
 								},
 							],
@@ -1991,8 +1995,8 @@ describe('Bootstrap input projection', () => {
 							label: 'input-functions',
 							readings: [
 								{
-									path: 'tip',
-									property: 'input-callbacks',
+									path: 'dropdown',
+									property: 'offset',
 									value:
 										refused.count === 0 && distance === fallback
 											? 'Default leaf'
@@ -2038,15 +2042,57 @@ describe('Bootstrap input projection', () => {
 			parent.remove()
 		}
 	})
-	it('refuses input functions while preserving typed functions and grouped leaves', async () => {
+	it('throws TIP_OPTIONS for a function as a tip placement, class, content, or title, where Bootstrap calls it', async () => {
+		const callback = createRecorder<readonly []>()
+		const failures = (
+			[
+				[{ placement: callback.handler }, {}],
+				[{ customClass: callback.handler }, {}],
+				[{ content: callback.handler }, {}],
+				[{ title: callback.handler }, {}],
+				[{}, { position: { side: callback.handler } }],
+				[{}, { content: { class: callback.handler } }],
+				[{}, { content: { body: callback.handler } }],
+				[{}, { content: { title: callback.handler } }],
+			] as const
+		).map(([input, options]) =>
+			captureError(() => Reflect.apply(resolveTipOptions, undefined, [input, options, 'popover'])),
+		)
+		const names = ['placement', 'customClass', 'content', 'title']
+		expect(
+			failures.map((failure) => isVeneerError(failure) && [failure.code, failure.context]),
+		).toEqual([...names, ...names].map((option) => ['TIP_OPTIONS', { option }]))
+		expect(callback.count).toBe(0)
+		const oracle = await createOracle({
+			plugin: 'Tooltip',
+			markup: '<button title="Tip">Tip</button>',
+		})
+		try {
+			oracle.call(requireValue(oracle.root.querySelector('button')), '_resolvePossibleFunction', [
+				callback.handler,
+			])
+			const [stock, veneer] = [
+				callback.count === 1 ? 'Callback evaluated' : String(callback.count),
+				[...new Set(failures.map((failure) => isVeneerError(failure) && failure.code))].join(),
+			].map((value) => [
+				{ label: 'tip-options', readings: [{ path: 'tip', property: 'input-callbacks', value }] },
+			])
+			expect(
+				ledger.compare(
+					requireValue(stock),
+					requireValue(veneer),
+					ledger.rows.filter((row) => row.scenario === 'tip-options'),
+				),
+			).toEqual({ differences: [], unused: [] })
+		} finally {
+			oracle.destroy()
+		}
+	})
+	it('reads the default leaf for a function offset or popperConfig and keeps typed functions and grouped leaves', () => {
 		const hook = createRecorder<readonly [Event]>()
 		const options = resolveTipOptions(
 			{
-				title: () => 'dynamic',
-				placement: () => 'bottom',
 				offset: () => [0, 9],
-				customClass: () => 'dynamic',
-				content: () => 'dynamic',
 				popperConfig: () => ({}),
 			},
 			{
@@ -2069,49 +2115,6 @@ describe('Bootstrap input projection', () => {
 			content: { title: '7', body: '9' },
 			position: { side: 'right', offset: { distance: 8 } },
 		})
-		const oracle = await createOracle({
-			plugin: 'Tooltip',
-			markup: '<button title="Tip">Tip</button>',
-		})
-		const callback = createRecorder<readonly []>()
-		try {
-			oracle.call(requireValue(oracle.root.querySelector('button')), '_resolvePossibleFunction', [
-				callback.handler,
-			])
-
-			expect(
-				ledger.compare(
-					[
-						{
-							label: 'input-functions',
-							readings: [
-								{
-									path: 'tip',
-									property: 'input-callbacks',
-									value: callback.count === 1 ? 'Callback evaluated' : String(callback.count),
-								},
-							],
-						},
-					],
-					[
-						{
-							label: 'input-functions',
-							readings: [
-								{
-									path: 'tip',
-									property: 'input-callbacks',
-									value:
-										options.content?.title === '' ? 'Default leaf' : String(options.content?.title),
-								},
-							],
-						},
-					],
-					ledger.rows.filter((row) => row.scenario === 'input-functions'),
-				),
-			).toEqual({ differences: [], unused: [] })
-		} finally {
-			oracle.destroy()
-		}
 	})
 	it('copies serializable Popper leaves and refuses callbacks, cycles, and accessors', async () => {
 		const input = buildPopperInput()
@@ -2764,6 +2767,98 @@ describe('tip template rendering', () => {
 			renderTip(document, { template: '<script>removed()</script>', content: {} }),
 		).toBeUndefined()
 	})
+	it('fills one slot with text, sanitized HTML, or an element, and removes it for an empty value', () => {
+		const root = render(
+			'<section><p>Loading</p><p>Loading</p><p>Loading</p><p>Loading</p><p>Loading</p><p>Loading</p></section>',
+		)
+		try {
+			const [text, html, kept, moved, empty, absent] = [...root.querySelectorAll('p')].map((slot) =>
+				requireValue(slot),
+			)
+			const link = build('a', { attributes: { href: '#rates' }, text: 'Rates' })
+			const markup = '<b onclick="send()">Rates</b><script>send()</script>'
+			renderTipSlot(requireValue(text), markup)
+			renderTipSlot(requireValue(html), markup, { html: true })
+			renderTipSlot(requireValue(kept), link)
+			expect(link.parentElement).toBeNull()
+			renderTipSlot(requireValue(moved), link, { html: true })
+			renderTipSlot(requireValue(empty), '')
+			renderTipSlot(requireValue(absent), undefined)
+			expect(text?.textContent).toBe(markup)
+			expect(html?.innerHTML).toBe('<b>Rates</b>')
+			expect(kept?.innerHTML).toBe('Rates')
+			expect(moved?.firstChild).toBe(link)
+			expect(root.querySelectorAll('p')).toHaveLength(4)
+			renderTipSlot(requireValue(text), markup, { html: true, sanitize: { enabled: false } })
+			expect(text?.innerHTML).toBe(markup)
+		} finally {
+			root.remove()
+		}
+	})
+	it('clones the first template of a name afresh, and nothing for a name with no element to clone', () => {
+		const root = render(
+			'<template data-vn-popover="other"><div>Other</div></template><template data-vn-popover="customs"> <div onclick="send()">Held</div><p>Dropped</p></template><template data-vn-popover="customs"><div>Second</div></template><template data-vn-popover="empty">Held</template><div data-vn-popover="trigger"><b>Trigger</b></div>',
+		)
+		try {
+			const clone = requireValue(cloneTipTemplate(document, 'customs'))
+			expect(clone.outerHTML).toBe('<div onclick="send()">Held</div>')
+			expect([clone.isConnected, clone.ownerDocument]).toEqual([false, document])
+			expect(cloneTipTemplate(document, 'customs')).not.toBe(clone)
+			for (const name of ['empty', 'trigger', 'absent', '', 'Customs', '"]'])
+				expect(cloneTipTemplate(document, name)).toBeUndefined()
+		} finally {
+			root.remove()
+		}
+	})
+	it.each([
+		{ markup: '<button data-bs-title=" Delete "><i></i></button>', label: 'Delete' },
+		{
+			markup: '<button data-bs-title="Delete"><img alt="" src="data:,"></button>',
+			label: 'Delete',
+		},
+		{ markup: '<button data-bs-title="Delete" aria-label=""></button>', label: 'Delete' },
+		{ markup: '<button data-bs-title="Delete">Remove</button>', label: undefined },
+		{ markup: '<button data-bs-title="Delete" aria-label="Remove"></button>', label: undefined },
+		{
+			markup: '<button data-bs-title="Delete" aria-labelledby="name"></button>',
+			label: undefined,
+		},
+		{
+			markup: '<button data-bs-title="Delete"><img alt="Remove" src="data:,"></button>',
+			label: undefined,
+		},
+		{
+			markup: '<button data-bs-title="Delete"><i aria-label="Remove"></i></button>',
+			label: undefined,
+		},
+		{ markup: '<input data-bs-title="Delete">', label: undefined },
+		{ markup: '<button data-bs-title=" "></button>', label: undefined },
+		{ markup: '<button></button>', label: undefined },
+	])('resolves the name $label for the trigger $markup', ({ markup, label }) => {
+		const root = render(markup)
+		try {
+			expect(resolveTipLabel(requireValue(root.querySelector<HTMLElement>('button, input')))).toBe(
+				label,
+			)
+		} finally {
+			root.remove()
+		}
+	})
+	it.each([
+		['top', 'top'],
+		['top-start', 'top-end'],
+		['bottom-end', 'bottom-start'],
+		['left', 'right'],
+		['right-start', 'left-start'],
+		['left-end', 'right-end'],
+	] as const)(
+		'mirrors the placement %s to %s in a right-to-left document alone',
+		(placement, mirrored) => {
+			expect(resolveTipPlacement(placement, true)).toBe(mirrored)
+			expect(resolveTipPlacement(mirrored, true)).toBe(placement)
+			expect(resolveTipPlacement(placement, false)).toBe(placement)
+		},
+	)
 	it('honors an explicit replacement sanitizer and never runs it when disabled', () => {
 		const calls = createRecorder<readonly [string]>()
 		const renderer = renderTip(document, {

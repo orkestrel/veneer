@@ -3,6 +3,7 @@ import type { MatrixCase } from '@orkestrel/test'
 import type {
 	BootstrapCollapseInterface,
 	BootstrapDropdownInterface,
+	BootstrapPopoverInterface,
 	BootstrapTooltipInterface,
 	VeneerAttachEventMap,
 	VeneerAttachInterface,
@@ -821,6 +822,156 @@ const TIP_FAULTS: Readonly<
 		trigger.addEventListener('show.bs.tooltip', (event) => event.preventDefault()),
 	detached: (_tip, trigger) => trigger.remove(),
 	destroyed: (tip) => tip.destroy(),
+}
+
+const TIP_MANUAL = { hover: false, focus: false, click: false }
+
+// The place of a trigger beside the change that befalls it; a component opens and closes the place.
+const TIP_CHANGES: Readonly<
+	Record<
+		string,
+		{
+			readonly home: string
+			readonly component?: (home: HTMLElement) => {
+				readonly show: () => void
+				readonly hide: () => void
+				readonly destroy: () => void
+			}
+			readonly change?: (trigger: HTMLElement, home: HTMLElement) => unknown
+		}
+	>
+> = {
+	hidden: { home: '<p data-home>%tip%</p>', change: (_trigger, home) => (home.hidden = true) },
+	removed: { home: '<p data-home>%tip%</p>', change: (_trigger, home) => home.remove() },
+	inert: {
+		home: '<p data-home>%tip%</p>',
+		change: (_trigger, home) => home.toggleAttribute('inert', true),
+	},
+	disabled: {
+		home: '<p data-home>%tip%</p>',
+		change: (trigger) => trigger.toggleAttribute('disabled', true),
+	},
+	scrolled: {
+		home: '<div data-home style="block-size: 80px; overflow: auto">%tip%<div style="block-size: 600px"></div></div>',
+		change: (_trigger, home) => home.scrollTo(0, 400),
+	},
+	unseen: {
+		home: '<div data-home style="block-size: 80px; overflow: auto"><a href="#order" data-bs-animation="false" data-bs-title="Opens the order">Order</a><div style="block-size: 600px"></div></div>',
+		change: async (trigger, home) => {
+			home.scrollTo(0, 400)
+			await waitForDelay(100)
+			trigger.hidden = true
+		},
+	},
+	pane: {
+		home: '<div data-home><ul class="nav nav-tabs" role="tablist"><li class="nav-item"><button type="button" class="nav-link active" role="tab" data-bs-toggle="tab" data-bs-target="#berths">Berths</button></li><li class="nav-item"><button type="button" class="nav-link" role="tab" data-bs-toggle="tab" data-bs-target="#cranes">Cranes</button></li></ul><div class="tab-content"><div class="tab-pane active" id="berths" role="tabpanel">%tip%</div><div class="tab-pane" id="cranes" role="tabpanel">Crane 7</div></div></div>',
+		change: (_trigger, home) =>
+			createBootstrapTab(
+				requireValue(home.querySelector<HTMLElement>('[data-bs-target="#cranes"]')),
+			).show(),
+	},
+	collapse: {
+		home: '<div data-home class="collapse">%tip%</div>',
+		component: (home) => createBootstrapCollapse(home),
+	},
+	offcanvas: {
+		home: '<div data-home class="offcanvas offcanvas-start" tabindex="-1" aria-label="Orders">%tip%</div>',
+		component: (home) => createBootstrapOffcanvas(home),
+	},
+	modal: {
+		home: '<div data-home class="modal" tabindex="-1" aria-label="Orders"><div class="modal-dialog"><div class="modal-content">%tip%</div></div></div>',
+		component: (home) => createBootstrapModal(home),
+	},
+}
+
+const TIP_SCOPES =
+	'<section id="berths"><button type="button" data-bs-toggle="popover" data-bs-trigger="manual" data-bs-placement="bottom" data-vn-popover="berth" data-bs-auto-close="%close%">Berth</button> <button type="button" data-bs-toggle="popover" data-bs-content="Pier 2">Pier</button> <button type="button">Next</button> <button type="button" data-bs-toggle="tooltip" data-bs-title="Crane 7">Crane</button></section><section id="ports"><button type="button" data-bs-toggle="popover" data-bs-content="Kiel">Port</button></section><template data-vn-popover="berth"><div class="popover"><div class="popover-arrow"></div><h3 class="popover-header">Berth 4</h3><div class="popover-body"><button type="button">Why</button> <button type="button" data-bs-dismiss="popover">Close</button></div></div></template>'
+
+const TIP_ACTS: Readonly<
+	Record<
+		string,
+		(
+			root: HTMLElement,
+			tip: BootstrapPopoverInterface,
+			nested: BootstrapPopoverInterface,
+		) => unknown
+	>
+> = {
+	trigger: (_root, tip) => userEvent.click(tip.element),
+	panel: (_root, tip) => userEvent.click(requireValue(tip.panel?.querySelector('h3'))),
+	nested: async (_root, _tip, nested) => {
+		nested.show()
+		await userEvent.click(requireValue(nested.panel))
+	},
+	control: (_root, tip) =>
+		userEvent.click(requireValue(tip.panel?.querySelector('[data-bs-dismiss]'))),
+	elsewhere: (root) => userEvent.click(requireValue(root.querySelectorAll('button')[2])),
+	tip: (root) =>
+		createBootstrapPopover(
+			requireValue(root.querySelector<HTMLElement>('[data-bs-content="Pier 2"]')),
+		).show(),
+	hint: (root) =>
+		createBootstrapTooltip(
+			requireValue(root.querySelector<HTMLElement>('[data-bs-title="Crane 7"]')),
+		).show(),
+	abandoned: async (root, tip) => {
+		requireValue(tip.panel).dispatchEvent(createPointerEvent('pointerdown'))
+		requireValue(root.querySelectorAll('button')[2]).focus()
+		await userEvent.keyboard('{Enter}')
+	},
+	foreign: (root) =>
+		createBootstrapPopover(
+			requireValue(root.querySelector<HTMLElement>('[data-bs-content="Kiel"]')),
+		).show(),
+}
+
+const TIP_ENTRIES: Readonly<Record<string, (trigger: HTMLElement, panel: HTMLElement) => void>> = {
+	pointer: (trigger, panel) => {
+		trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: panel }))
+		panel.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: trigger }))
+		trigger.blur()
+	},
+	focus: (trigger, panel) => {
+		requireValue(panel.querySelector('button')).focus()
+		trigger.dispatchEvent(
+			new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
+		)
+	},
+}
+
+const TIP_VISITS: Readonly<Record<string, (trigger: HTMLElement, panel: HTMLElement) => void>> = {
+	'pointer inside': () => undefined,
+	'focus inside': () => undefined,
+	'pointer left': (_trigger, panel) =>
+		panel.dispatchEvent(
+			new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
+		),
+	'focus left': (_trigger, panel) => requireValue(panel.querySelector('button')).blur(),
+	'pointer returned': (trigger, panel) => {
+		panel.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: trigger }))
+		trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: panel }))
+	},
+	'focus returned': (trigger) => trigger.focus(),
+}
+
+// The events a tap sends on the trigger, in order, and those a tap elsewhere takes away.
+const TIP_TAPS: Readonly<Record<string, (trigger: HTMLElement) => void>> = {
+	first: (trigger) => {
+		trigger.dispatchEvent(createPointerEvent('pointerdown', { pointerType: 'touch' }))
+		trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+		trigger.focus()
+		trigger.click()
+	},
+	second: (trigger) => {
+		trigger.dispatchEvent(createPointerEvent('pointerdown', { pointerType: 'touch' }))
+		trigger.click()
+	},
+	elsewhere: (trigger) => {
+		document.body.dispatchEvent(createPointerEvent('pointerdown', { pointerType: 'touch' }))
+		trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+		trigger.blur()
+		document.body.click()
+	},
 }
 
 const DRAG_POINT: Readonly<PointerEventInit> = {
@@ -3635,7 +3786,7 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
-	it('dismisses the tip on Escape as tip.md rules under every guard', () => {
+	it('dismisses the tip on Escape as tip.md rules under every guard', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('tip', tipMatrix),
 			(row) => row.section === 'Escape',
@@ -3645,17 +3796,28 @@ describe('decision matrix parity', () => {
 			persistent: [true, false],
 			visible: [true, false],
 			guard: ['nothing', 'composing', 'prevented'],
+			painted: [true, false],
+			tips: ['one', 'two'],
 		})) {
-			const root = render(TIP_MARKUP)
+			const root = render(
+				`<div style="block-size: 80px; overflow: auto">${TIP_MARKUP.repeat(subject.tips === 'two' ? 2 : 1)}<div style="block-size: 600px"></div></div>`,
+			)
 			const trigger = requireValue(root.querySelector('button'))
+			const region = requireValue(root.querySelector('div'))
 			const stop = new AbortController()
-			const tip = createBootstrapTooltip(trigger, { persistent: subject.persistent === true })
+			const tips = Array.from(root.querySelectorAll('button'), (each) =>
+				createBootstrapTooltip(each, { persistent: subject.persistent === true }),
+			)
 			const event = createKeyboardEvent('keydown', {
 				key: 'Escape',
 				isComposing: subject.guard === 'composing',
 			})
 			try {
-				for (const target of subject.visible === true ? [tip] : []) target.show()
+				for (const target of subject.visible === true ? tips : []) target.show()
+				for (const target of subject.painted === true ? [] : [region]) {
+					target.scrollTo(0, 400)
+					await waitForDelay(20)
+				}
 				for (const target of subject.guard === 'prevented' ? [window] : [])
 					target.addEventListener('keydown', (each) => each.preventDefault(), {
 						capture: true,
@@ -3665,16 +3827,506 @@ describe('decision matrix parity', () => {
 				cases.push({
 					subject,
 					observed: {
-						escape: tip.visible === subject.visible ? 'stays' : 'hides',
+						escape: tips.every(({ visible }) => visible === subject.visible)
+							? 'stays'
+							: tips.some(({ visible }) => visible)
+								? 'split'
+								: 'hides',
 						default: event.defaultPrevented ? 'prevented' : 'kept',
 					},
 				})
 			} finally {
 				stop.abort()
+				for (const each of tips) each.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it.each(Object.entries(TIP_CHANGES))(
+		'keeps or closes the tip as tip.md rules when its trigger is in this change: %s',
+		async (name, { home, component, change }) => {
+			const matrix = filterMatrixRows(
+				parseMatrix('tip', tipMatrix),
+				(row) => row.section === 'Trigger changes',
+			)
+			const root = render(home.replace('%tip%', TIP_MARKUP))
+			const host = requireValue(root.querySelector<HTMLElement>('[data-home]'))
+			const trigger = requireValue(root.querySelector<HTMLElement>('[data-bs-title]'))
+			const owner = component?.(host)
+			const tip = createBootstrapTooltip(trigger, { trigger: TIP_MANUAL })
+			try {
+				owner?.show()
+				await waitForDelay(500)
+				tip.show()
+				await waitForDelay(60)
+				expect(tip.visible).toBe(true)
+				await change?.(trigger, host)
+				owner?.hide()
+				await waitForDelay(600)
+				expect(
+					scanMatrixCases(matrix, [
+						{ subject: { change: name }, observed: { fate: tip.visible ? 'stays' : 'hides' } },
+					]),
+				).toStrictEqual([])
+			} finally {
+				tip.destroy()
+				owner?.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it.each(Object.entries(TIP_ACTS))(
+		'keeps or closes the popover as tip.md rules for a press or an opening: %s',
+		async (name, act) => {
+			const matrix = filterMatrixRows(
+				parseMatrix('tip', tipMatrix),
+				(row) => row.section === 'Dismissal',
+			)
+			const cases: MatrixCase[] = []
+			for (const outside of [true, false]) {
+				const root = render(TIP_SCOPES.replace('%close%', outside ? 'outside' : 'false'))
+				const scopes = ['#berths', '#ports'].map((selector) =>
+					createVeneer(requireValue(root.querySelector<HTMLElement>(selector)), {
+						plugins: [
+							createBootstrapPopoverPlugin({ boot: true }),
+							createBootstrapTooltipPlugin({ boot: true }),
+						],
+					}),
+				)
+				const tip = createBootstrapPopover(requireValue(root.querySelector('button')))
+				tip.show()
+				const nested = createBootstrapPopover(requireValue(tip.panel?.querySelector('button')), {
+					animation: false,
+					content: { body: 'The pier is full.' },
+					trigger: TIP_MANUAL,
+				})
+				try {
+					await waitForCondition('the popover is shown', () => tip.phase === 'shown')
+					await act(root, tip, nested)
+					await waitForDelay(50)
+					cases.push({
+						subject: { outside, act: name },
+						observed: { verdict: tip.visible ? 'stays' : 'hides' },
+					})
+				} finally {
+					nested.destroy()
+					for (const scope of scopes) scope.destroy()
+					root.remove()
+				}
+			}
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		},
+	)
+
+	it.each(['hover', 'focus'])(
+		'holds the panel as tip.md rules for a pointer or a focus inside it, with a trigger that opens on %s',
+		async (opens) => {
+			await parkPointer()
+			const matrix = filterMatrixRows(
+				parseMatrix('tip', tipMatrix),
+				(row) => row.section === 'Panel holds',
+			)
+			const cases: MatrixCase[] = []
+			for (const subject of buildMatrixSubjects({
+				persistent: [true, false],
+				hold: Object.keys(TIP_ENTRIES),
+				at: ['inside', 'left', 'returned'],
+			}).filter(({ persistent, at }) => persistent === true || at !== 'returned')) {
+				const root = render('<button type="button">Order</button>')
+				const trigger = requireValue(root.querySelector('button'))
+				const tip = createBootstrapPopover(trigger, {
+					animation: false,
+					persistent: subject.persistent === true,
+					trigger: { hover: opens === 'hover', focus: opens === 'focus', click: false },
+					content: {
+						html: true,
+						body: build('button', { attributes: { type: 'button' }, text: 'Open' }),
+					},
+				})
+				try {
+					trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+					trigger.focus()
+					await waitForCondition('the popover shows', () => tip.visible)
+					const panel = requireValue(tip.panel)
+					requireValue(TIP_ENTRIES[String(subject.hold)])(trigger, panel)
+					await waitForDelay(20)
+					requireValue(TIP_VISITS[`${String(subject.hold)} ${String(subject.at)}`])(trigger, panel)
+					await waitForDelay(160)
+					cases.push({
+						subject: { ...subject, opens },
+						observed: { keeps: tip.visible ? 'stays' : 'hides' },
+					})
+				} finally {
+					tip.destroy()
+					root.remove()
+				}
+			}
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		},
+	)
+
+	it('wires the popover and moves the focus as tip.md rules for every role', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tip', tipMatrix),
+			(row) => row.section === 'Focus and role',
+		)
+		const roles = ['tooltip', 'dialog'] as const
+		const flags = [true, false]
+		const cases = roles.flatMap((role) =>
+			buildMatrixSubjects({ return: flags, within: flags }).map((subject): MatrixCase => {
+				const root = render(
+					'<button type="button">Order</button><button type="button">Next</button>',
+				)
+				const [trigger, next] = root.querySelectorAll('button')
+				const tip = createBootstrapPopover(requireValue(trigger), {
+					animation: false,
+					role,
+					returnFocus: subject.return === true,
+					trigger: TIP_MANUAL,
+					content: {
+						html: true,
+						title: 'Order 12',
+						body: build('button', { attributes: { type: 'button' }, text: 'Open' }),
+					},
+				})
+				try {
+					tip.show()
+					const panel = requireValue(tip.panel)
+					const starts = panel.contains(document.activeElement) ? 'panel' : 'nowhere'
+					const wiring =
+						trigger?.getAttribute('aria-describedby') === panel.id
+							? 'describes'
+							: trigger?.getAttribute('aria-controls') === panel.id
+								? 'controls'
+								: 'neither'
+					requireValue(subject.within === true ? panel.querySelector('button') : next).focus()
+					tip.hide()
+					return {
+						subject: { ...subject, role },
+						observed: {
+							starts,
+							wiring,
+							ends: document.activeElement === trigger ? 'trigger' : 'nowhere',
+						},
+					}
+				} finally {
+					tip.destroy()
+					root.remove()
+				}
+			}),
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('writes into the popover as tip.md rules for a shown and a hidden one', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tip', tipMatrix),
+			(row) => row.section === 'Writes',
+		)
+		const cases = buildMatrixSubjects({ visible: [true, false], value: ['text', 'empty'] }).map(
+			(subject): MatrixCase => {
+				const root = render('<button type="button">Order</button>')
+				const events = createRecorder<readonly [Event]>()
+				const tip = createBootstrapPopover(requireValue(root.querySelector('button')), {
+					animation: false,
+					content: { title: 'Order 12', body: 'Packing' },
+					trigger: TIP_MANUAL,
+				})
+				try {
+					for (const target of subject.visible === true ? [tip] : []) target.show()
+					const before = tip.panel
+					for (const name of ['show', 'inserted', 'shown', 'hide', 'hidden'])
+						root.addEventListener(`${name}.bs.popover`, events.handler)
+					tip.write({ body: subject.value === 'text' ? 'Ready' : '' })
+					const announces = events.count === 0 ? 'nothing' : 'events'
+					const panel = tip.panel ? (tip.panel === before ? 'kept' : 'replaced') : 'absent'
+					for (const target of subject.visible === true ? [] : [tip]) target.show()
+					const body = tip.panel?.querySelector('.popover-body')?.textContent
+					const reached = body === (subject.value === 'text' ? 'Ready' : undefined)
+					return {
+						subject,
+						observed: {
+							announces,
+							panel,
+							slot: !reached
+								? 'stale'
+								: subject.visible !== true
+									? 'waits'
+									: body === undefined
+										? 'removed'
+										: 'filled',
+						},
+					}
+				} finally {
+					tip.destroy()
+					root.remove()
+				}
+			},
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('puts the popover on the side tip.md rules for the room around its trigger', () => {
+		const matrix = filterMatrixRows(parseMatrix('tip', tipMatrix), (row) => row.section === 'Room')
+		const cases: MatrixCase[] = []
+		for (const padding of [0, 8])
+			for (const subject of buildMatrixSubjects({
+				room: ['enough', 'tight', 'short'],
+				other: ['enough', 'short'],
+			})) {
+				const root = render(
+					'<button type="button" style="position: fixed; inset-inline: 0; inset-block-start: 50%">Order</button>',
+				)
+				const trigger = requireValue(root.querySelector('button'))
+				const tip = createBootstrapPopover(trigger, {
+					animation: false,
+					position: { side: 'top', padding },
+					content: { title: 'Order 12', body: 'Leaves at 06:00.' },
+					trigger: TIP_MANUAL,
+				})
+				try {
+					tip.show()
+					// The panel stands 8 px from its trigger.
+					const height = requireValue(tip.panel).offsetHeight + 8
+					tip.hide()
+					const start = subject.room === 'short' ? 10 : height + (subject.room === 'tight' ? 4 : 40)
+					trigger.style.insetBlockStart = `${start}px`
+					trigger.style.blockSize =
+						subject.other === 'short' ? `${innerHeight - start - 20}px` : '30px'
+					tip.show()
+					cases.push({
+						subject: { ...subject, padding },
+						observed: {
+							lands: tip.placement === 'top' ? 'requested' : 'opposite',
+						},
+					})
+				} finally {
+					tip.destroy()
+					root.remove()
+				}
+			}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('points the arrow as tip.md rules for a trigger on one line and on two', async () => {
+		const matrix = filterMatrixRows(parseMatrix('tip', tipMatrix), (row) => row.section === 'Arrow')
+		const cases: MatrixCase[] = []
+		for (const lines of ['one', 'two']) {
+			const root = render(
+				`<p style="inline-size: 300px"><span style="display: inline-block; inline-size: ${lines === 'two' ? 250 : 40}px">Rates:</span><a href="#rates">Tariffs duties</a></p>`,
+			)
+			const trigger = requireValue(root.querySelector('a'))
+			const tip = createBootstrapPopover(trigger, {
+				animation: false,
+				position: { side: 'bottom' },
+				content: { body: 'Rates change at 06:00.' },
+				trigger: TIP_MANUAL,
+			})
+			try {
+				expect(trigger.getClientRects()).toHaveLength(lines === 'two' ? 2 : 1)
+				tip.show()
+				await waitForDelay(20)
+				const arrow = requireValue(
+					tip.panel?.querySelector('.popover-arrow'),
+				).getBoundingClientRect()
+				const center = arrow.left + arrow.width / 2
+				cases.push({
+					subject: { lines },
+					observed: {
+						arrow: Array.from(trigger.getClientRects()).some(
+							({ left, right }) => left <= center && center <= right,
+						)
+							? 'text'
+							: 'between',
+					},
+				})
+			} finally {
 				tip.destroy()
 				root.remove()
 			}
 		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('puts the tooltip on the side and the edge tip.md rules for each direction', () => {
+		const matrix = filterMatrixRows(parseMatrix('tip', tipMatrix), (row) => row.section === 'Sides')
+		const { dir } = document.documentElement
+		const cases = buildMatrixSubjects({
+			side: ['top', 'right', 'bottom', 'left'],
+			align: ['alone', 'start', 'end'],
+			dir: ['ltr', 'rtl'],
+		}).map((subject): MatrixCase => {
+			const root = render(
+				'<button type="button" style="position: fixed; inset-inline-start: 45%; inset-block-start: 45%; inline-size: 60px; block-size: 60px">Order</button>',
+			)
+			const trigger = requireValue(root.querySelector('button'))
+			trigger.setAttribute(
+				'data-bs-placement',
+				[subject.side, subject.align].filter((part) => part !== 'alone').join('-'),
+			)
+			trigger.setAttribute('data-bs-title', 'Go')
+			trigger.setAttribute('data-bs-trigger', 'manual')
+			const tip = createBootstrapTooltip(trigger, { animation: false })
+			try {
+				document.documentElement.dir = String(subject.dir)
+				tip.show()
+				const [faces, edge = 'center'] = requireValue(tip.placement).split('-')
+				return { subject, observed: { faces: requireValue(faces), edge } }
+			} finally {
+				document.documentElement.dir = dir
+				tip.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers a tap as tip.md rules for each kind of trigger', async () => {
+		const matrix = filterMatrixRows(parseMatrix('tip', tipMatrix), (row) => row.section === 'Taps')
+		const cases: MatrixCase[] = []
+		for (const opens of ['hover', 'focus', 'click', 'manual'])
+			for (const tap of Object.keys(TIP_TAPS)) {
+				const root = render(TIP_MARKUP)
+				const trigger = requireValue(root.querySelector('button'))
+				trigger.setAttribute('data-bs-trigger', opens)
+				const tip = createBootstrapTooltip(trigger)
+				try {
+					for (const name of tap === 'first' ? ['first'] : ['first', tap]) {
+						requireValue(TIP_TAPS[name])(trigger)
+						await waitForDelay(30)
+					}
+					cases.push({
+						subject: { opens, tap },
+						observed: { shows: tip.visible ? 'open' : 'closed' },
+					})
+				} finally {
+					tip.destroy()
+					root.remove()
+				}
+			}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('fills the popover as tip.md rules for each source of its markup', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tip', tipMatrix),
+			(row) => row.section === 'Popover content',
+		)
+		const cases = ['stock', 'known', 'missing', 'option'].map((template): MatrixCase => {
+			const root = render(
+				'<button type="button" data-bs-title="Order 12" data-bs-content="Packing" data-bs-animation="false">Order</button><template data-vn-popover="known"><div class="popover"><div class="popover-arrow"></div><div class="popover-body">Clone</div></div></template>',
+			)
+			const trigger = requireValue(root.querySelector('button'))
+			trigger.setAttribute('data-vn-popover', template === 'missing' ? 'missing' : 'known')
+			trigger.toggleAttribute('data-vn-popover', template !== 'stock')
+			const tip = createBootstrapPopover(trigger, {
+				content:
+					template === 'option'
+						? {
+								template:
+									'<div class="popover"><div class="popover-arrow"></div><div class="popover-body"></div><p>Option</p></div>',
+							}
+						: {},
+			})
+			try {
+				const thrown = captureError(() => tip.show())
+				const text = tip.panel?.textContent ?? ''
+				return {
+					subject: { template },
+					observed: {
+						fills: isVeneerError(thrown)
+							? 'refused'
+							: text === 'Clone'
+								? 'clone'
+								: text === 'PackingOption'
+									? 'option'
+									: text === 'Order 12Packing'
+										? 'configured'
+										: text,
+					},
+				}
+			} finally {
+				tip.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('takes or refuses the options of a popover as tip.md rules for each kind of value', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tip', tipMatrix),
+			(row) => row.section === 'Option values',
+		)
+		const values = {
+			placement: 'left',
+			customClass: 'shadow',
+			content: 'Packing',
+			title: 'Order 12',
+		}
+		const cases = Object.entries(values).flatMap(([option, text]) =>
+			[text, createRecorder<readonly []>().handler].map((value): MatrixCase => {
+				const root = render('<button type="button" data-bs-title="Order">Order</button>')
+				const options = {
+					placement: { position: { side: value } },
+					customClass: { content: { class: value } },
+					content: { content: { body: value } },
+					title: { content: { title: value } },
+				}
+				try {
+					const thrown = captureError(() =>
+						Reflect.apply(createBootstrapPopover, undefined, [
+							requireValue(root.querySelector('button')),
+							Reflect.get(options, option),
+						]).destroy(),
+					)
+					return {
+						subject: { option, given: typeof value },
+						observed: { takes: isVeneerError(thrown) ? thrown.code : 'value' },
+					}
+				} finally {
+					root.remove()
+				}
+			}),
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('names the trigger as tip.md rules for its text, its label, and its title', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tip', tipMatrix),
+			(row) => row.section === 'Trigger name',
+		)
+		const flags = [true, false]
+		const cases = buildMatrixSubjects({ text: flags, labeled: flags, titled: flags }).map(
+			(subject): MatrixCase => {
+				const root = render(
+					`<button type="button"${subject.labeled === true ? ' aria-label="Order"' : ''}${subject.titled === true ? ' data-bs-title="Opens the order"' : ''}>${subject.text === true ? 'Order' : '<i></i>'}</button>`,
+				)
+				const trigger = requireValue(root.querySelector('button'))
+				const tip = createBootstrapTooltip(trigger)
+				try {
+					const label = trigger.getAttribute('aria-label')
+					return {
+						subject,
+						observed: {
+							name:
+								label === 'Opens the order'
+									? 'title'
+									: label === 'Order' || (label === null && trigger.textContent === 'Order')
+										? 'own'
+										: 'nothing',
+						},
+					}
+				} finally {
+					tip.destroy()
+					root.remove()
+				}
+			},
+		)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 

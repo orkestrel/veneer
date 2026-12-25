@@ -3,6 +3,7 @@ import {
 	buildMatrixSubjects,
 	dropMatrixRow,
 	filterMatrixRows,
+	requireValue,
 	replaceMatrixWhy,
 	scanMatrix,
 	scanMatrixIdle,
@@ -1069,7 +1070,148 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			fault: faults,
 		})
 		const guards = ['nothing', 'composing', 'prevented']
-		const presses = buildMatrixSubjects({ persistent: flags, visible: flags, guard: guards })
+		const presses = buildMatrixSubjects({
+			persistent: flags,
+			visible: flags,
+			guard: guards,
+			painted: flags,
+			tips: ['one', 'two'],
+		})
+		const changes = [
+			'hidden',
+			'removed',
+			'inert',
+			'disabled',
+			'scrolled',
+			'unseen',
+			'pane',
+			'collapse',
+			'offcanvas',
+			'modal',
+		]
+		const acts = [
+			'trigger',
+			'panel',
+			'nested',
+			'control',
+			'elsewhere',
+			'abandoned',
+			'tip',
+			'hint',
+			'foreign',
+		]
+		const options = ['placement', 'customClass', 'content', 'title']
+		const opens = ['hover', 'focus', 'click', 'manual']
+		// Every other section, with its subjects, its outcomes, and each closed list beside its column.
+		const sections = [
+			{
+				section: 'Trigger changes',
+				subjects: buildMatrixSubjects({ change: changes }),
+				outcomes: ['fate'],
+				listed: { change: changes },
+			},
+			{
+				section: 'Dismissal',
+				subjects: buildMatrixSubjects({ outside: flags, act: acts }),
+				outcomes: ['verdict'],
+				listed: { act: acts },
+			},
+			{
+				section: 'Panel holds',
+				// Without the persistent option the tip is closed before anything can return from its panel.
+				subjects: buildMatrixSubjects({
+					persistent: flags,
+					opens: ['hover', 'focus'],
+					hold: ['pointer', 'focus'],
+					at: ['inside', 'left', 'returned'],
+				}).filter(({ persistent, at }) => persistent === true || at !== 'returned'),
+				outcomes: ['keeps'],
+				listed: {},
+			},
+			{
+				section: 'Focus and role',
+				subjects: buildMatrixSubjects({
+					role: ['tooltip', 'dialog'],
+					return: flags,
+					within: flags,
+				}),
+				outcomes: ['starts', 'ends', 'wiring'],
+				listed: { role: ['tooltip', 'dialog'] },
+			},
+			{
+				section: 'Writes',
+				subjects: buildMatrixSubjects({ visible: flags, value: ['text', 'empty'] }),
+				outcomes: ['slot', 'panel', 'announces'],
+				listed: { value: ['text', 'empty'] },
+			},
+			{
+				section: 'Room',
+				subjects: buildMatrixSubjects({
+					room: ['enough', 'tight', 'short'],
+					other: ['enough', 'short'],
+					padding: [0, 8],
+				}),
+				outcomes: ['lands'],
+				listed: { room: ['enough', 'tight', 'short'] },
+			},
+			{
+				section: 'Arrow',
+				subjects: buildMatrixSubjects({ lines: ['one', 'two'] }),
+				outcomes: ['arrow'],
+				listed: { lines: ['one', 'two'] },
+			},
+			{
+				section: 'Sides',
+				subjects: buildMatrixSubjects({
+					side: ['top', 'right', 'bottom', 'left'],
+					align: ['alone', 'start', 'end'],
+					dir: ['ltr', 'rtl'],
+				}),
+				outcomes: ['faces', 'edge'],
+				listed: { side: ['top', 'right', 'bottom', 'left'], align: ['alone', 'start', 'end'] },
+			},
+			{
+				section: 'Taps',
+				subjects: buildMatrixSubjects({ opens, tap: ['first', 'second', 'elsewhere'] }),
+				outcomes: ['shows'],
+				listed: { opens, tap: ['first', 'second', 'elsewhere'] },
+			},
+			{
+				section: 'Popover content',
+				subjects: buildMatrixSubjects({ template: ['stock', 'known', 'missing', 'option'] }),
+				outcomes: ['fills'],
+				listed: { template: ['stock', 'known', 'missing', 'option'] },
+			},
+			{
+				section: 'Option values',
+				subjects: buildMatrixSubjects({ option: options, given: ['string', 'function'] }),
+				outcomes: ['takes'],
+				listed: { given: ['string', 'function'] },
+			},
+			{
+				section: 'Trigger name',
+				subjects: buildMatrixSubjects({ text: flags, labeled: flags, titled: flags }),
+				outcomes: ['name'],
+				listed: {},
+			},
+		]
+		for (const { section, subjects, outcomes, listed } of sections) {
+			const rows = filterMatrixRows(matrix, (row) => row.section === section)
+			for (const outcome of outcomes)
+				expect(scanMatrixSilent(rows, subjects, outcome)).toStrictEqual([])
+			expect(scanMatrixIdle(rows, subjects)).toStrictEqual([])
+			for (const [column, values] of Object.entries(listed)) {
+				expect(scanMatrixUnlisted(rows, column, values)).toStrictEqual([])
+				expect(
+					scanMatrixUnlisted(rows, column, [...values, 'phantom']).map(({ id }) => id),
+				).toStrictEqual(['phantom'])
+			}
+			// The defect control: a section without its first row leaves a subject unanswered.
+			const dropped = dropMatrixRow(rows, requireValue(rows.rows[0]).id)
+			expect(
+				outcomes.flatMap((outcome) => scanMatrixSilent(dropped, subjects, outcome)).length,
+			).toBeGreaterThan(0)
+		}
 		expect(scanMatrixTransitions(lifecycle, chart)).toStrictEqual([])
 		expect(scanMatrixUnlisted(lifecycle, 'from', states)).toStrictEqual([])
 		expect(scanMatrixUnlisted(lifecycle, 'event', events)).toStrictEqual([])
@@ -1091,6 +1233,10 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			[/\bdisabled tip\b/iu, ['enabled']],
 			[/\bnot displayed\b/iu, ['displayed']],
 			[/\bno trigger active\b/iu, ['exit']],
+			[/\bdialog\b/iu, ['role']],
+			[/\bright-to-left\b/iu, ['dir']],
+			[/\bwrite\b/iu, ['visible', 'value', 'announces']],
+			[/\bno side has room\b/iu, ['other']],
 		]
 		expect(scanMatrixSpoken(matrix, spoken)).toStrictEqual([])
 
