@@ -16,6 +16,7 @@ import checkLg from 'bootstrap-icons/icons/check-lg.svg?raw'
 import chevronDown from 'bootstrap-icons/icons/chevron-down.svg?raw'
 import chevronLeft from 'bootstrap-icons/icons/chevron-left.svg?raw'
 import chevronRight from 'bootstrap-icons/icons/chevron-right.svg?raw'
+import chevronUp from 'bootstrap-icons/icons/chevron-up.svg?raw'
 import circleHalf from 'bootstrap-icons/icons/circle-half.svg?raw'
 import clockHistory from 'bootstrap-icons/icons/clock-history.svg?raw'
 import clipboard from 'bootstrap-icons/icons/clipboard.svg?raw'
@@ -115,6 +116,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'chevron-down': chevronDown,
 			'chevron-left': chevronLeft,
 			'chevron-right': chevronRight,
+			'chevron-up': chevronUp,
 			'circle-half': circleHalf,
 			'clock-history': clockHistory,
 			clipboard,

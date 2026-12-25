@@ -79,6 +79,102 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure
+			id="colored-links-underlines"
+			class="card flex-fill mb-0"
+			aria-labelledby="colored-links-underlines-title"
+		>
+			<div class="card-body">
+				<div class="vstack align-items-start gap-2">
+					<a class="link-underline-thick link-offset-2" href="#">Book a pickup</a>
+					<a class="link-underline-dotted link-offset-2" href="#">Explain the surcharge</a>
+					<a class="link-underline-thick link-underline-warning link-offset-2" href="#"
+						>Review delayed trucks</a
+					>
+					<a
+						class="link-external"
+						href="https://customs.example/"
+						target="_blank"
+						rel="noopener noreferrer"
+						>Customs portal</a
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="colored-links-underlines-title" class="d-block fw-semibold"
+					>Underlines and an outside link</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>link-underline-thick link-underline-dotted link-external link-offset-2
+					link-underline-warning</code
+				>
+				<span class="d-block text-body-secondary"
+					>The thickness of a line follows the size of its text, and the Bootstrap offset and color
+					utilities set the rest. The arrow marks a link that opens a new tab, and a screen reader
+					hears those words after its name.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="colored-links-visited"
+			class="card flex-fill mb-0"
+			aria-labelledby="colored-links-visited-title"
+		>
+			<div class="card-body">
+				<ul class="list-unstyled link-visited vstack gap-2 mb-0">
+					<li
+						id="colored-links-lading"
+						class="sticky-target d-flex flex-wrap justify-content-between column-gap-3"
+					>
+						<a href="#colored-links-lading">Bill of lading</a>
+						<span class="font-monospace text-body-secondary">2027-01-11</span>
+					</li>
+					<li
+						id="colored-links-packing"
+						class="sticky-target d-flex flex-wrap justify-content-between column-gap-3"
+					>
+						<a href="#colored-links-packing">Packing list</a>
+						<span class="font-monospace text-body-secondary">2027-01-11</span>
+					</li>
+					<li
+						id="colored-links-invoice"
+						class="sticky-target d-flex flex-wrap justify-content-between column-gap-3"
+					>
+						<a href="#colored-links-invoice">Commercial invoice</a>
+						<span class="font-monospace text-body-secondary">2027-01-12</span>
+					</li>
+					<li
+						id="colored-links-customs"
+						class="sticky-target d-flex flex-wrap justify-content-between column-gap-3"
+					>
+						<a href="#colored-links-customs">Customs declaration</a>
+						<span class="font-monospace text-body-secondary">2027-01-13</span>
+					</li>
+					<li
+						id="colored-links-delivery"
+						class="sticky-target d-flex flex-wrap justify-content-between column-gap-3"
+					>
+						<a href="#colored-links-delivery">Proof of delivery</a>
+						<span class="font-monospace text-body-secondary">2027-01-15</span>
+					</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="colored-links-visited-title" class="d-block fw-semibold">Opened documents</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">link-visited</code>
+				<span class="d-block text-body-secondary"
+					>A document that a person has opened takes the secondary text color. The browser keeps
+					that color from every script, which reads the color of an unopened link, so no page can
+					tell which documents a person has opened.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a href="#link-utilities">Link utilities</a>, <a href="#colors">Colors</a>,

@@ -1,0 +1,31 @@
+@layer utilities {
+	// Bootstrap's `link-underline-KEY`, `link-underline-opacity-KEY`, and `link-offset-KEY` classes set
+	// the color, the opacity, and the distance of an underline. These set its style and its weight,
+	// which grow with the font. A thin dot reads as a hairline, so the dotted style takes a weight too.
+	.link-underline-dotted {
+		text-decoration-style: dotted;
+		text-decoration-thickness: 0.125em;
+	}
+
+	.link-underline-thick {
+		text-decoration-thickness: 0.1875em;
+	}
+
+	// The class stands on one link or on the text around many. The arrow is a text glyph, so it takes
+	// the link's color under forced colors too, and the no-break space keeps it on the line of the last
+	// word. Interpolation keeps each escape as written, which holds a `@charset` rule out of the sheet.
+	.link-external {
+		--vn-link-external-text: ' (opens in a new tab)';
+	}
+
+	.link-external[target='_blank']::after,
+	.link-external [target='_blank']::after {
+		content: #{'"\\00a0\\2197\\fe0e"'} / var(--vn-link-external-text);
+	}
+
+	// The browser takes the opacity of a visited color from the unvisited one, so the translucent
+	// `--bs-secondary-color` would read as the body color. The mix is that color over the body surface.
+	.link-visited :visited {
+		color: color-mix(in srgb, var(--bs-body-color) 75%, var(--bs-body-bg));
+	}
+}

@@ -124,6 +124,18 @@ describe('src core entry', () => {
 		expectTypeOf(
 			TOKEN_NAMES.veneer.content.visibility.size,
 		).toEqualTypeOf<'--vn-content-visibility-size'>()
+		expect(TOKEN_NAMES.veneer.inset).toStrictEqual({
+			top: '--vn-inset-top',
+			right: '--vn-inset-right',
+			bottom: '--vn-inset-bottom',
+			left: '--vn-inset-left',
+			keyboard: '--vn-inset-keyboard',
+		})
+		expectTypeOf(TOKEN_NAMES.veneer.inset.keyboard).toEqualTypeOf<'--vn-inset-keyboard'>()
+		expect(TOKEN_NAMES.veneer.link).toStrictEqual({
+			external: { text: '--vn-link-external-text' },
+		})
+		expectTypeOf(TOKEN_NAMES.veneer.link.external.text).toEqualTypeOf<'--vn-link-external-text'>()
 		expect(
 			collectLeaves(TOKEN_NAMES.veneer)
 				.map(([, name]) => name)
@@ -201,6 +213,12 @@ describe('src core entry', () => {
 			'--vn-form-range-active-bg',
 			'--vn-form-valid-focus-ring',
 			'--vn-form-valid-icon',
+			'--vn-inset-bottom',
+			'--vn-inset-keyboard',
+			'--vn-inset-left',
+			'--vn-inset-right',
+			'--vn-inset-top',
+			'--vn-link-external-text',
 			'--vn-listbox-height',
 			'--vn-navbar-opacity',
 			'--vn-navbar-toggler-focus-ring',
@@ -391,6 +409,16 @@ describe('src core entry', () => {
 			},
 			field: { sizing: { content: 'field-sizing-content' } },
 			content: { visibility: { auto: 'content-visibility-auto' } },
+			flex: { wrap: { balance: 'flex-wrap-balance' } },
+			scrollbar: {
+				width: { thin: 'scrollbar-width-thin' },
+				gutter: { stable: 'scrollbar-gutter-stable' },
+			},
+			link: {
+				underline: { dotted: 'link-underline-dotted', thick: 'link-underline-thick' },
+				external: 'link-external',
+				visited: 'link-visited',
+			},
 			object: {
 				position: {
 					top: 'object-position-top',
@@ -451,7 +479,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(161)
+		expect(leaves).toHaveLength(177)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['avatar', 'base'], 'avatar'],
 			[['avatar', 'group'], 'avatar-group'],
@@ -468,6 +496,12 @@ describe('src core entry', () => {
 			[['range', 'vertical'], 'range-vertical'],
 			[['card', 'subgrid'], 'card-subgrid'],
 			[['row', 'cols', 'fit'], 'row-cols-fit'],
+			[['row', 'cols', 'pane', 'sm', '2'], 'row-cols-pane-sm-2'],
+			[['row', 'cols', 'pane', 'md', '3'], 'row-cols-pane-md-3'],
+			[['row', 'cols', 'pane', 'lg', '4'], 'row-cols-pane-lg-4'],
+			[['pane'], 'pane'],
+			[['gap', 'rule'], 'gap-rule'],
+			[['sticky', 'raised'], 'sticky-raised'],
 			[['keycap'], 'keycap'],
 			[['steps'], 'steps'],
 			[['timeline', 'base'], 'timeline'],

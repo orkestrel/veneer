@@ -245,6 +245,69 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="position-helpers-insets"
+			class="card flex-fill mb-0"
+			aria-labelledby="position-helpers-insets-title"
+		>
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">fixed-top</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Starts under the status bar and between the rounded sides.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">fixed-bottom</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Ends over the home bar, or over the keyboard while one covers the page.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">sticky-bottom</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Sticks over the home bar.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">offcanvas</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Keeps clear of each edge its panel touches, at each responsive form.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">toast-container position-fixed</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Keeps its toasts clear of the edges its position classes name.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--vn-inset-top</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Holds the distance the top edge reports.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--vn-inset-right</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Holds the distance the right edge reports.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--vn-inset-bottom</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Holds the distance the bottom edge reports. A region that scrolls inside the page sets
+						it to <code class="text-body-secondary">0px</code> to pin a sticky bar to its own edge.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--vn-inset-left</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Holds the distance the left edge reports.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--vn-inset-keyboard</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Holds the height of the on-screen keyboard while it covers the page.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="position-helpers-insets-title" class="d-block fw-semibold"
+					>Insets of a phone screen</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<span class="d-block text-body-secondary"
+					>Each part keeps the place Bootstrap gives it where the browser reports no inset. A phone
+					reports one to a page whose viewport tag holds
+					<code class="text-body-secondary">viewport-fit=cover</code>, and the keyboard height to a
+					page that lets the keyboard cover it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a href="#sticky-offset">Sticky offset</a>,

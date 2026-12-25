@@ -1,0 +1,11 @@
+@layer utilities {
+	.scrollbar-width-thin {
+		scrollbar-width: thin;
+	}
+
+	// The region keeps the place of its vertical scrollbar while its content fits, so the content holds
+	// its width when it grows past the region.
+	.scrollbar-gutter-stable {
+		scrollbar-gutter: stable;
+	}
+}

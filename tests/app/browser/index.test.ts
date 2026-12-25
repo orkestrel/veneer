@@ -65,6 +65,7 @@ describe('app browser entry', () => {
 			'LAUNCH_QUESTIONS',
 			'LAUNCH_QUOTES',
 			'Launch',
+			'Layout',
 			'ListGroup',
 			'MAIL_CONTACTS',
 			'MAIL_FOLDERS',

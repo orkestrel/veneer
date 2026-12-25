@@ -11,6 +11,7 @@ import { Fields } from './sections/Fields.js'
 import { FileDrop } from './sections/FileDrop.js'
 import { FormState } from './sections/FormState.js'
 import { InputGroup } from './sections/InputGroup.js'
+import { Layout } from './sections/Layout.js'
 import { ListGroup } from './sections/ListGroup.js'
 import { Media } from './sections/Media.js'
 import { Navbar } from './sections/Navbar.js'
@@ -887,6 +888,10 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-media]')) {
 			const media = new Media(host)
 			lifetime.signal.addEventListener('abort', () => media.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-layout]')) {
+			const layout = new Layout(host)
+			lifetime.signal.addEventListener('abort', () => layout.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-timeline]')) {
 			const timeline = new Timeline(host)

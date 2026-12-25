@@ -1,0 +1,27 @@
+@use 'sass:map';
+@use 'sass:math';
+@use '../../bootstrap/maps';
+
+// Bootstrap's `row-cols-BREAKPOINT-KEY` classes follow the width of the window. These follow the width
+// of the nearest `pane` around the row, at the same breakpoints, so one set of cards stands in one
+// column in a side pane and in several beside it.
+$pane-columns: (
+	'sm': 2,
+	'md': 3,
+	'lg': 4,
+);
+
+@layer components {
+	.pane {
+		container: vn-pane / inline-size;
+	}
+
+	@each $breakpoint, $count in $pane-columns {
+		@container vn-pane (min-width: #{map.get(maps.$grid-breakpoints, $breakpoint)}) {
+			.row-cols-pane-#{$breakpoint}-#{$count} > * {
+				flex: 0 0 auto;
+				width: math.percentage(math.div(1, $count));
+			}
+		}
+	}
+}

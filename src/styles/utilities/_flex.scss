@@ -1,0 +1,7 @@
+@layer utilities {
+	// The browser wraps the row onto lines of like length, so no line ends with one item left over.
+	// Bootstrap's `flex-wrap` is important, so the class must be too, to win beside it.
+	.flex-wrap-balance {
+		flex-wrap: balance !important;
+	}
+}

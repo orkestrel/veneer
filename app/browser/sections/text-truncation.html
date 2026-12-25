@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-layout>
 	<div class="col d-flex">
 		<figure
 			id="text-truncation-block"
@@ -143,6 +143,110 @@
 				<code class="text-body-secondary">max-lh-3 overflow-hidden</code>
 				<span class="d-block text-body-secondary"
 					>A long paragraph shows its first three lines, whatever width its column has.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="text-truncation-more"
+			class="card flex-fill mb-0"
+			aria-labelledby="text-truncation-more-title"
+		>
+			<div class="card-body">
+				<dl class="vstack gap-3 mb-0">
+					<div>
+						<dt class="small text-uppercase fw-semibold font-monospace text-body-secondary">
+							Carrier
+						</dt>
+						<dd class="mb-0">Baltic Road Lines</dd>
+					</div>
+					<div>
+						<dt class="small text-uppercase fw-semibold font-monospace text-body-secondary">
+							Instructions
+						</dt>
+						<dd class="mb-0">
+							<p id="text-truncation-instructions" class="max-lh-3 overflow-hidden mb-0">
+								Two pallets for Gdańsk carry medical supplies, so they stay in the cooled bay until
+								the feeder vessel arrives. The Rotterdam agent asked for the customs papers a day
+								early, and the dock office sent them on Monday evening. If the feeder vessel is
+								late, move both cooled pallets to the bonded store and tell the night lead, who
+								holds the key and the temperature log. The carrier confirms each move by telephone
+								before the truck leaves the gate, and the gate office writes the time of the call
+								into the log. Return the empty pallets to Pier 4 before the end of the shift.
+							</p>
+							<button
+								type="button"
+								class="btn btn-sm btn-body d-none d-inline-flex align-items-center gap-2 mt-2"
+								aria-expanded="false"
+								aria-controls="text-truncation-instructions"
+								aria-label="More of the instructions"
+								data-layout-more
+							>
+								More<svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+									class="bi bi-chevron-down"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708"
+									/>
+								</svg>
+							</button>
+						</dd>
+					</div>
+					<div>
+						<dt class="small text-uppercase fw-semibold font-monospace text-body-secondary">
+							Gate note
+						</dt>
+						<dd class="mb-0">
+							<p id="text-truncation-note" class="max-lh-3 overflow-hidden mb-0">
+								Ring the bell at Gate 3 after 22:00.
+							</p>
+							<button
+								type="button"
+								class="btn btn-sm btn-body d-none d-inline-flex align-items-center gap-2 mt-2"
+								aria-expanded="false"
+								aria-controls="text-truncation-note"
+								aria-label="More of the gate note"
+								data-layout-more
+							>
+								More<svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+									class="bi bi-chevron-down"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708"
+									/>
+								</svg>
+							</button>
+						</dd>
+					</div>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="text-truncation-more-title" class="d-block fw-semibold"
+					>Long value with a button</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">max-lh-3 overflow-hidden</code>
+				<span class="d-block text-body-secondary"
+					>The button opens the whole text of a value and caps it again, and
+					<code class="text-body-secondary">aria-expanded</code> holds the state. A value that fits
+					in three lines shows no button.</span
 				>
 			</figcaption>
 		</figure>

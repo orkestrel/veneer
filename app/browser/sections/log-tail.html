@@ -61,6 +61,139 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure
+			id="log-tail-scroll"
+			class="card flex-fill mb-0 min-w-0"
+			aria-labelledby="log-tail-scroll-title"
+		>
+			<div class="card-body">
+				<p class="d-flex align-items-center gap-2 small text-body-secondary mb-2">
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+						class="bi bi-arrow-left-right flex-shrink-0"
+						viewBox="0 0 16 16"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+						/></svg
+					>Scroll sideways
+				</p>
+				<div
+					class="overflow-auto svh-25 scrollbar-width-thin scrollbar-gutter-stable border rounded"
+					role="region"
+					aria-label="Gate log scroll area"
+					tabindex="0"
+				>
+					<table class="table table-sm small text-nowrap mb-0">
+						<caption class="visually-hidden">
+							Gate log
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col" class="ps-3">Time</th>
+								<th scope="col">Truck</th>
+								<th scope="col">Gate</th>
+								<th scope="col">Event</th>
+								<th scope="col" class="pe-3">Load</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td class="font-monospace ps-3">06:10</td>
+								<td>Truck 14</td>
+								<td>Gate 3</td>
+								<td>Checked in with every paper complete</td>
+								<td class="pe-3">14 pallets for Rotterdam, cooled</td>
+							</tr>
+							<tr>
+								<td class="font-monospace ps-3">06:25</td>
+								<td>Truck 22</td>
+								<td>Gate 4</td>
+								<td>Checked in with one seal to confirm</td>
+								<td class="pe-3">6 pallets for Gdańsk</td>
+							</tr>
+							<tr>
+								<td class="font-monospace ps-3">06:40</td>
+								<td>Truck 11</td>
+								<td>Gate 1</td>
+								<td>Left on time</td>
+								<td class="pe-3">20 pallets for Hamburg</td>
+							</tr>
+							<tr>
+								<td class="font-monospace ps-3">07:05</td>
+								<td>Truck 9</td>
+								<td>Gate 2</td>
+								<td>Checked in with every paper complete</td>
+								<td class="pe-3">3 crates for Antwerp, fragile</td>
+							</tr>
+							<tr>
+								<td class="font-monospace ps-3">07:20</td>
+								<td>Truck 14</td>
+								<td>Gate 3</td>
+								<td>Left ten minutes late</td>
+								<td class="pe-3">14 pallets for Rotterdam, cooled</td>
+							</tr>
+							<tr>
+								<td class="font-monospace ps-3">07:45</td>
+								<td>Truck 31</td>
+								<td>Gate 1</td>
+								<td>Checked in for a return load</td>
+								<td class="pe-3">Empty from Lisbon</td>
+							</tr>
+							<tr>
+								<td class="font-monospace ps-3">08:00</td>
+								<td>Truck 22</td>
+								<td>Gate 4</td>
+								<td>Left on time</td>
+								<td class="pe-3">6 pallets for Gdańsk</td>
+							</tr>
+							<tr>
+								<td class="font-monospace ps-3">08:15</td>
+								<td>Truck 9</td>
+								<td>Gate 2</td>
+								<td>Left on time</td>
+								<td class="pe-3">3 crates for Antwerp, fragile</td>
+							</tr>
+							<tr>
+								<td class="font-monospace ps-3">08:30</td>
+								<td>Truck 40</td>
+								<td>Gate 3</td>
+								<td>Checked in with every paper complete</td>
+								<td class="pe-3">9 pallets for Felixstowe</td>
+							</tr>
+							<tr>
+								<td class="font-monospace ps-3">08:55</td>
+								<td>Truck 31</td>
+								<td>Gate 1</td>
+								<td>Left on time</td>
+								<td class="pe-3">12 pallets for Lisbon</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="log-tail-scroll-title" class="d-block fw-semibold"
+					>Log that scrolls both ways</span
+				>
+				<code class="text-body-secondary"
+					>overflow-auto scrollbar-width-thin scrollbar-gutter-stable</code
+				>
+				<span class="d-block text-body-secondary"
+					>The region draws thin scrollbars and holds a place for the vertical one, so its columns
+					stand still when the log grows past the frame. On a touch screen a steep swipe moves the
+					rows alone, because the browser keeps it to one axis with no class.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="log-tail-options-title">
 			<div class="card-body">

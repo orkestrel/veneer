@@ -1,0 +1,20 @@
+// Lines down the middle of the gaps of a grid or a flex row, in the border of the pack. The browser
+// draws them, so no element stands between the items and no gap changes size.
+@layer components {
+	.gap-rule {
+		column-rule: var(--bs-border-width) var(--bs-border-style) var(--bs-border-color);
+		row-rule: var(--bs-border-width) var(--bs-border-style) var(--bs-border-color);
+	}
+
+	// Bootstrap draws the vertical gutter of a `row` as the top margin of each column, which would set
+	// the line against the foot of the columns over it. The row takes the gutter as its gap, so each
+	// column keeps its place and the line stands in the middle.
+	.row.gap-rule {
+		row-gap: var(--bs-gutter-y);
+		margin-top: 0;
+	}
+
+	.row.gap-rule > * {
+		margin-top: 0;
+	}
+}

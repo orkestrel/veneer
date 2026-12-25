@@ -1237,6 +1237,18 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 				size: '--vn-content-visibility-size' as const,
 			} as const),
 		} as const),
+		inset: /* @__PURE__ */ Object.freeze({
+			top: '--vn-inset-top' as const,
+			right: '--vn-inset-right' as const,
+			bottom: '--vn-inset-bottom' as const,
+			left: '--vn-inset-left' as const,
+			keyboard: '--vn-inset-keyboard' as const,
+		} as const),
+		link: /* @__PURE__ */ Object.freeze({
+			external: /* @__PURE__ */ Object.freeze({
+				text: '--vn-link-external-text' as const,
+			} as const),
+		} as const),
 		drag: /* @__PURE__ */ Object.freeze({
 			color: '--vn-drag-color' as const,
 			tint: '--vn-drag-tint' as const,
@@ -4410,9 +4422,27 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				subgrid: 'card-subgrid' as const,
 			}),
 			row: /* @__PURE__ */ Object.freeze({
+				base: 'row' as const,
 				cols: /* @__PURE__ */ Object.freeze({
 					fit: 'row-cols-fit' as const,
+					pane: /* @__PURE__ */ Object.freeze({
+						sm: /* @__PURE__ */ Object.freeze({ '2': 'row-cols-pane-sm-2' as const }),
+						md: /* @__PURE__ */ Object.freeze({ '3': 'row-cols-pane-md-3' as const }),
+						lg: /* @__PURE__ */ Object.freeze({ '4': 'row-cols-pane-lg-4' as const }),
+					}),
 				}),
+			}),
+			pane: 'pane' as const,
+			gap: /* @__PURE__ */ Object.freeze({
+				rule: 'gap-rule' as const,
+			}),
+			fixed: /* @__PURE__ */ Object.freeze({
+				bottom: 'fixed-bottom' as const,
+				top: 'fixed-top' as const,
+			}),
+			sticky: /* @__PURE__ */ Object.freeze({
+				bottom: 'sticky-bottom' as const,
+				raised: 'sticky-raised' as const,
 			}),
 			keycap: 'keycap' as const,
 			steps: 'steps' as const,
@@ -4575,8 +4605,13 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				}),
 			}),
 			offcanvas: /* @__PURE__ */ Object.freeze({
+				base: 'offcanvas' as const,
+				bottom: 'offcanvas-bottom' as const,
+				end: 'offcanvas-end' as const,
 				header: 'offcanvas-header' as const,
+				start: 'offcanvas-start' as const,
 				titled: 'offcanvas-titled' as const,
+				top: 'offcanvas-top' as const,
 				sm: 'offcanvas-sm' as const,
 				md: 'offcanvas-md' as const,
 				lg: 'offcanvas-lg' as const,
@@ -4646,6 +4681,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			toast: /* @__PURE__ */ Object.freeze({
 				base: 'toast' as const,
+				container: 'toast-container' as const,
 			}),
 			tooltip: /* @__PURE__ */ Object.freeze({
 				arrow: 'tooltip-arrow' as const,
@@ -4986,6 +5022,27 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				visibility: /* @__PURE__ */ Object.freeze({
 					auto: 'content-visibility-auto' as const,
 				}),
+			}),
+			flex: /* @__PURE__ */ Object.freeze({
+				wrap: /* @__PURE__ */ Object.freeze({
+					balance: 'flex-wrap-balance' as const,
+				}),
+			}),
+			scrollbar: /* @__PURE__ */ Object.freeze({
+				width: /* @__PURE__ */ Object.freeze({
+					thin: 'scrollbar-width-thin' as const,
+				}),
+				gutter: /* @__PURE__ */ Object.freeze({
+					stable: 'scrollbar-gutter-stable' as const,
+				}),
+			}),
+			link: /* @__PURE__ */ Object.freeze({
+				underline: /* @__PURE__ */ Object.freeze({
+					dotted: 'link-underline-dotted' as const,
+					thick: 'link-underline-thick' as const,
+				}),
+				external: 'link-external' as const,
+				visited: 'link-visited' as const,
 			}),
 			object: /* @__PURE__ */ Object.freeze({
 				position: /* @__PURE__ */ Object.freeze({

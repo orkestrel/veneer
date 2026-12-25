@@ -32,6 +32,7 @@ describe('ICONS', () => {
 			'chevron-down',
 			'chevron-left',
 			'chevron-right',
+			'chevron-up',
 			'circle-half',
 			'clock-history',
 			'clipboard',

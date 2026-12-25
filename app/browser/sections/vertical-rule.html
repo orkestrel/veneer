@@ -50,6 +50,56 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="vertical-rule-gaps"
+			class="card flex-fill mb-0"
+			aria-labelledby="vertical-rule-gaps-title"
+		>
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-lg-3 g-4">
+					<div class="col">
+						<p class="small text-body-secondary mb-2">Rule element</p>
+						<div class="hstack gap-3">
+							<span><span class="font-monospace">14</span> trucks</span>
+							<div class="vr"></div>
+							<span><span class="font-monospace">312</span> pallets</span>
+						</div>
+					</div>
+					<div class="col">
+						<p class="small text-body-secondary mb-2">Row with gutters</p>
+						<div class="overflow-hidden">
+							<div class="row row-cols-2 g-3 gap-rule">
+								<div class="col"><span class="font-monospace">14</span> trucks</div>
+								<div class="col"><span class="font-monospace">312</span> pallets</div>
+								<div class="col"><span class="font-monospace">3</span> delayed</div>
+								<div class="col"><span class="font-monospace">6</span> gates</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<p class="small text-body-secondary mb-2">Grid with a gap</p>
+						<div class="d-grid gap-3 gap-rule">
+							<span>Rotterdam, <span class="font-monospace">18:00</span></span>
+							<span>Hamburg, <span class="font-monospace">19:30</span></span>
+							<span>Gdańsk, <span class="font-monospace">21:15</span></span>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="vertical-rule-gaps-title" class="d-block fw-semibold">Rules in the gaps</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">vr row g-3 d-grid gap-3 gap-rule</code>
+				<span class="d-block text-body-secondary"
+					>A <code class="text-body-secondary">vr</code> element parts two items, and
+					<code class="text-body-secondary">gap-rule</code> draws the same line in every gap between
+					the columns and rows of one row or grid. The lines take the border color and width of the
+					pack and add no element.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a href="#stacks">Stacks</a>, <a href="#borders">Borders</a>, and

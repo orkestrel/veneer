@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-layout>
 	<div class="col d-flex">
 		<figure
 			id="icon-link-placement"
@@ -112,6 +112,80 @@
 					link-underline-opacity-25</code
 				>
 				<span class="d-block text-body-secondary">The arrow moves on hover or keyboard focus.</span>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="icon-link-download"
+			class="card flex-fill mb-0"
+			aria-labelledby="icon-link-download-title"
+		>
+			<div class="card-body">
+				<table class="table table-sm mb-3">
+					<caption class="visually-hidden">
+						Shipments
+					</caption>
+					<thead>
+						<tr>
+							<th scope="col">Number</th>
+							<th scope="col">Destination</th>
+							<th scope="col" class="text-end">Pallets</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td class="font-monospace">LF-2041</td>
+							<td>Rotterdam</td>
+							<td class="font-monospace text-end">14</td>
+						</tr>
+						<tr>
+							<td class="font-monospace">LF-2042</td>
+							<td>Hamburg</td>
+							<td class="font-monospace text-end">20</td>
+						</tr>
+						<tr>
+							<td class="font-monospace">LF-2043</td>
+							<td>Gdańsk</td>
+							<td class="font-monospace text-end">6</td>
+						</tr>
+					</tbody>
+				</table>
+				<a
+					class="icon-link"
+					href="#icon-link-download"
+					download="northline-shipments.csv"
+					data-layout-save
+					><svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+						class="bi bi-download"
+						viewBox="0 0 16 16"
+					>
+						<path
+							d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"
+						/>
+						<path
+							d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"
+						/></svg
+					>northline-shipments.csv, 89 bytes</a
+				>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="icon-link-download-title" class="d-block fw-semibold"
+					>Link that saves a file</span
+				>
+				<code class="text-body-secondary">icon-link bi bi-download</code>
+				<span class="d-block text-body-secondary"
+					>The link saves the rows of the table as a comma-separated file and names the file and its
+					size. The page writes the file when a person opens the link, and the
+					<code class="text-body-secondary">download</code> attribute gives the saved file its
+					name.</span
+				>
 			</figcaption>
 		</figure>
 	</div>

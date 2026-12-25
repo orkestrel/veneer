@@ -1,0 +1,19 @@
+// A `sticky-top` heading that takes the tertiary surface and a bottom border while it is stuck, with no
+// script. An element cannot style itself by its own scroll state, so its pseudo-element draws both
+// behind the text, and the heading keeps its box.
+@layer components {
+	.sticky-raised {
+		container-type: scroll-state;
+	}
+
+	@container scroll-state(stuck: top) {
+		.sticky-raised::before {
+			position: absolute;
+			z-index: -1;
+			inset: 0;
+			content: '';
+			background-color: var(--bs-tertiary-bg);
+			border-bottom: var(--bs-border-width) var(--bs-border-style) var(--bs-border-color);
+		}
+	}
+}

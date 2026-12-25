@@ -1,0 +1,73 @@
+@use '../../bootstrap/maps';
+
+// A phone reports how far its rounded corners, its camera, and its home bar reach into a page that
+// covers the whole screen, and how tall its keyboard stands over a page that asks for that. Each rule
+// sends a zero edge offset of Bootstrap's own through these properties, so a part pinned to an edge
+// clears that reach, and every part keeps Bootstrap's place where the browser reports none. An offset
+// changes no padding and no border, so an alert or a navbar pinned to an edge keeps its own.
+@layer components {
+	:root {
+		--vn-inset-top: env(safe-area-inset-top, 0px);
+		--vn-inset-right: env(safe-area-inset-right, 0px);
+		--vn-inset-bottom: env(safe-area-inset-bottom, 0px);
+		--vn-inset-left: env(safe-area-inset-left, 0px);
+		--vn-inset-keyboard: env(keyboard-inset-height, 0px);
+	}
+
+	.fixed-top {
+		top: var(--vn-inset-top);
+		right: var(--vn-inset-right);
+		left: var(--vn-inset-left);
+	}
+
+	// An open keyboard covers the home bar, so the bar takes the taller of the two and never their sum.
+	.fixed-bottom {
+		right: var(--vn-inset-right);
+		bottom: max(var(--vn-inset-bottom), var(--vn-inset-keyboard));
+		left: var(--vn-inset-left);
+	}
+
+	.sticky-bottom {
+		bottom: var(--vn-inset-bottom);
+	}
+
+	.offcanvas-start,
+	.offcanvas-end,
+	.offcanvas-top {
+		top: var(--vn-inset-top);
+	}
+
+	.offcanvas-end,
+	.offcanvas-top,
+	.offcanvas-bottom {
+		right: var(--vn-inset-right);
+	}
+
+	.offcanvas-start,
+	.offcanvas-top,
+	.offcanvas-bottom {
+		left: var(--vn-inset-left);
+	}
+
+	.offcanvas {
+		bottom: var(--vn-inset-bottom);
+	}
+
+	// A responsive panel is fixed under its breakpoint alone, and a sticky sidebar over it takes no
+	// bottom edge.
+	@each $breakpoint, $width in maps.$grid-breakpoints {
+		@if $width != 0 {
+			@media (max-width: #{$width - 0.02px}) {
+				.offcanvas-#{$breakpoint} {
+					bottom: var(--vn-inset-bottom);
+				}
+			}
+		}
+	}
+
+	// A container pinned by Bootstrap's edge utilities, which are important, moves by its margin. The
+	// Toaster engine's own stack clears the same edges by its padding.
+	.toast-container[class~='position-fixed']:not([data-vn-toaster]) {
+		margin: var(--vn-inset-top) var(--vn-inset-right) var(--vn-inset-bottom) var(--vn-inset-left);
+	}
+}
