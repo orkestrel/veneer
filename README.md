@@ -2,14 +2,18 @@
 
 > Bootstrap 5.3.8 contracts on Veneer's own CSS and JavaScript
 
-Read the [Veneer guide](guides/veneer.md) for the token registry and stylesheet foundation.
+Install the package:
+
+````sh
+npm install @orkestrel/veneer
 
 The browser workbench includes grouped card movement in Board, page-session text editing in
 Workspace, and local Files over Intake and Splitter. Workspace offers explicit Save/Discard,
 guarded naming and removal, and saved-text search. Choose files, inspect their
-declared metadata, and resize or collapse the list. Files stay on the page without upload or
+declared metadata, and collapse the list or, from 768 px, resize it. Files stay on the page without upload or
 storage; reloading or resetting clears the list. See the
-[Working examples](guides/veneer.md#working-examples) section of the Veneer guide.
+[Working examples](https://github.com/orkestrel/veneer/blob/main/guides/veneer.md#working-examples)
+section of the Veneer guide.
 
 ## Development
 
@@ -19,7 +23,7 @@ Install dependencies, build the package, and run the proofs:
 npm install
 npm run build
 npm test
-```
+````
 
 The CSS-face proofs read `dist/`. Their scoped test scripts build the required faces.
 

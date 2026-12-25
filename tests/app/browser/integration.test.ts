@@ -2573,9 +2573,8 @@ describe('showcase journeys', () => {
 				)
 				const button = resolveAccessible('switch', 'Keep screen on')
 				expect(readStates(button)).not.toContain('checked')
-				const detail = requireValue(
-					document.getElementById(requireValue(button.getAttribute('aria-describedby'))),
-				)
+				expect(button.getAttribute('aria-describedby')).toBe('dispatch-screen-lock-status')
+				const detail = requireValue(document.getElementById('dispatch-checklist-detail'))
 				await waitForCondition('the permission answer joins the detail', () =>
 					detail.textContent.includes('permission screen-wake-lock:'),
 				)
@@ -2585,7 +2584,11 @@ describe('showcase journeys', () => {
 				expect([disclosure.open, summary.textContent]).toEqual([false, 'Reading'])
 				expect(detail.checkVisibility()).toBe(false)
 				await page.elementLocator(summary).click()
-				expect(detail.checkVisibility()).toBe(true)
+				expect([disclosure.open, disclosure.className]).toEqual([true, 'small mt-2'])
+				// The browser lifts the content's lock at its next rendering update.
+				await waitForCondition('the opened disclosure shows the reading', () =>
+					detail.checkVisibility(),
+				)
 				const lines = detail.innerText.split('\n')
 				expect(lines.slice(0, 7)).toEqual([
 					'error name: NotAllowedError',

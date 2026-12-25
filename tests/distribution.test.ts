@@ -1445,6 +1445,7 @@ describe('distribution', () => {
 					await renew.click()
 					const armed = {
 						armed: await renew.getAttribute('data-vn-armed'),
+						fill: await renew.getAttribute('class'),
 						label: (await renew.textContent())?.trim(),
 						status: await page.locator('#renewed').textContent(),
 						code: await code.textContent(),
@@ -1452,6 +1453,7 @@ describe('distribution', () => {
 					await renew.click()
 					const renewed = {
 						armed: await renew.getAttribute('data-vn-armed'),
+						fill: await renew.getAttribute('class'),
 						status: await page.locator('#renewed').textContent(),
 						code: await code.textContent(),
 					}
@@ -1483,12 +1485,14 @@ describe('distribution', () => {
 					copied: '7f3a21c9',
 					armed: {
 						armed: '',
+						fill: 'btn btn-danger',
 						label: 'Renew',
 						status: 'Press Renew again to replace the gate code.',
 						code: '7f3a21c9',
 					},
 					renewed: {
 						armed: null,
+						fill: 'btn btn-outline-danger',
 						status: 'Gate code renewed.',
 						code: expect.stringMatching(/^[0-9a-f]{8}$/u),
 					},

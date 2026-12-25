@@ -1398,7 +1398,7 @@ Run one copy of the browser entry per document. Independent entry copies do not 
 
 `BootstrapPlacement` replaces Popper for the dropdown's dynamic menu, the tooltip, and the popover, and positions in the ordinary layer without a `popover` attribute. An inline `anchor-name` hides a stylesheet `anchor-name` on the same element. Chromium resolves both names in a comma-separated list: the `anchors a dropdown and tooltip through both comma-separated names` proof measures a 100 × 40 px anchor at (120, 180), an 80 × 30 px menu at (120, 220), and a 60 × 20 px tooltip at (140, 160); removing either name unanchors only its panel. It pairs a unique `anchor-name` with `position-anchor`, maps the requested placement to a logical `position-area`, compiles same-axis fallbacks to `position-try-fallbacks` keywords, and writes the offset as a margin. A perpendicular keyword fallback swaps a 120 × 80 px box to 80 × 120 px, as the `measures the perpendicular keyword dimension swap warrant for constructed rules` case measures, so a perpendicular fallback compiles to a named rule in a constructed stylesheet that keeps the box's dimensions. After layout, `BootstrapPlacement` reads the resolved side back, writes it to `data-popper-placement`, positions the arrow at an edge-clamped anchor-relative coordinate, and runs a bounded correction for the boundary, tether, and clipping shifts that anchor positioning does not supply. `update` requests one correction after the next frame; captured scroll, resize, and observed size changes request it as well, and a scroll burst rewrites no unchanged placement. `destroy` restores the inline declarations and the placement attribute it replaced, cancels a correction task pending after its requested frame, and leaves the placement idle. `BootstrapPlacement` positions every panel it anchors with `position: fixed`, which departs from Bootstrap under a clipping ancestor. After the toggle scrolls out of a plain `overflow: auto` scroller's box, the dropdown menu's center stays hit-testable where Bootstrap's menu is clipped, and a clipping ancestor with a `transform` value clips both menus, as the `measures the fixed dropdown menu escaping a plain scroller clip that clips the Bootstrap menu, with both clipped under a transformed ancestor` case measures. The static dropdown path, `display: 'static'` or a menu in a `.navbar`, keeps `data-bs-popper="static"` and the sheet's positioning. The population cases measure every floating and arrow box within 1 px of Popper's under Bootstrap 5.3.8, across dropdown parents and alignments in both directions, tooltip and popover sides and edges, and scroll, resize, and transform motion; see the [placement proofs](../tests/src/browser/bootstrap/BootstrapPlacement.test.ts) and the [placement helper proofs](../tests/src/browser/helpers.test.ts).
 
-Every family proof runs Bootstrap 5.3.8's own engine as the oracle. `bootstrap.bundle.js` loads with Bootstrap's sheet and the fixture markup in a same-origin child frame, so its document listeners and registry never see the test document, and the engine runs on identical markup in the test document. One scenario drives both through the same steps: clicks, keys, focus, hover, Tab traversal, scroll, resize, and method calls. At each checkpoint the recorder drains pending mutations and records every class and attribute write with its before and after values, every added and removed node with its parent, each element's tag, classes, attributes, and scroll position, the settled focus, and each event in the fixed `ORACLE_EVENTS` list in `tests/setupBrowser.ts` with its host, `cancelable`, `defaultPrevented`, and legacy payload. A generated ID compares by the relationship that references it, and a style attribute compares by property. That fixed event list bounds the instrument. The floating cases add rendered boxes. The tooltip and popover proofs compare placement through the placement departure rows rather than style readings. The harness proves the comparison with Bootstrap against a second Bootstrap frame, and an extra transient class write, a dropped event, an orphan row, and a row with a wrong value each fail it; see the [oracle harness proofs](../tests/setupBrowser.test.ts). The browser composition proofs then drive every plugin on one page through one document scope without an oracle. The browser proofs run in Chromium 153.0.8010.12 through Playwright 1.63.0.
+Every family proof runs Bootstrap 5.3.8's own engine as the oracle. `bootstrap.bundle.js` loads with Bootstrap's sheet and the fixture markup in a same-origin child frame, so its document listeners and registry never see the test document, and the engine runs on identical markup in the test document. One scenario drives both through the same steps: clicks, keys, focus, hover, Tab traversal, scroll, resize, and method calls. At each checkpoint the recorder drains pending mutations and records every class and attribute write with its before and after values, every added and removed node with its parent, each element's tag, classes, attributes, and scroll position, the settled focus, and each event in the fixed `ORACLE_EVENTS` list in `tests/setupBrowser.ts` with its host, `cancelable`, `defaultPrevented`, and legacy payload. A generated ID compares by the relationship that references it, and a style attribute compares by property. That fixed event list bounds the instrument. The floating cases add rendered boxes. The tooltip and popover proofs compare placement through the placement departure rows rather than style readings. The harness proves the comparison with Bootstrap against a second Bootstrap frame, and an extra transient class write, a dropped event, an orphan row, and a row with a wrong value each fail it; see the [oracle harness proofs](../tests/setupBrowser.test.ts). The browser composition proofs then drive every plugin on one page through one document scope without an oracle.
 
 The alert proofs compare data API dismissal with and without fade, programmatic close, a prevented close, a delegated anchor dismissing its `href` target, reduced motion, and destruction during close. Reduced motion is emulated with a `transition: none` rule on the alert. The delegated-anchor case names its completion host by selector, so the recorder keeps the completion listener after the alert leaves the document. The alert's error and synthetic-transition counts are supplemental readings from native event recorders, compared through the same departure matcher. The button proofs compare button, nested child, anchor, repeated, and method toggles, each against the `button-toggle` rows for its host tag; a missing event observation and an emitted event field whose value is absent remain distinct transcript entries. The toast proofs compare show and hide with and without animation, automatic dismissal after a 30 ms delay, the hover and focus pauses, repeated show, a prevented hide, data API dismissal, and disposal during a scheduled hide. See the [alert proofs](../tests/src/browser/bootstrap/BootstrapAlert.test.ts), [button proofs](../tests/src/browser/bootstrap/BootstrapButton.test.ts), and [toast proofs](../tests/src/browser/bootstrap/BootstrapToast.test.ts).
 
@@ -1625,7 +1625,11 @@ veneer.destroy()
 ### Build a common page
 
 Start a page that holds a form, a table, a copy button, a two-press confirmation, and a color mode
-control from this markup and this module.
+control from this markup and this module. The module imports `@orkestrel/form` and `@orkestrel/table`
+beside Veneer, so declare all three:
+
+````sh
+npm install @orkestrel/veneer @orkestrel/form @orkestrel/table
 
 ```text
 <main class="container py-4">
@@ -1667,7 +1671,7 @@ control from this markup and this module.
 		</tbody>
 	</table>
 </main>
-```
+````
 
 ```ts
 import { createForm } from '@orkestrel/form'
@@ -1733,12 +1737,14 @@ const tides = readTable(table)
 createVeneerTable(table, createGrid(tides.schema, { rows: tides.rows }))
 
 createVeneerConfirm(renew, {
-	describe: () => 'Renew',
+	keep: true,
 	on: {
 		arm: () => {
+			renew.classList.replace('btn-outline-danger', 'btn-danger')
 			renewed.textContent = 'Press Renew again to replace the gate code.'
 		},
 		disarm: () => {
+			renew.classList.replace('btn-danger', 'btn-outline-danger')
 			renewed.textContent = ''
 		},
 	},
@@ -6395,7 +6401,8 @@ preview or `overflow-auto` for a scroller, because the class sets `max-height` a
 | `max-lh-6` | `utilities` | `6lh`                |
 
 A line is one of the element's own line height, and a shorter text keeps its own height. The cap
-counts the element's padding and border, so put both on its parent. A clipped preview draws no
+counts the element's padding and border, so put both on its parent. A minimum height taller than
+the cap wins over it, as on a text area inside `form-floating` with `max-lh-2`. A clipped preview draws no
 ellipsis, and `text-truncate` draws one on a single line. The `CLASS_NAMES.veneer.utilities.max.lh`
 group names the classes, and the Text truncation section's Capped paragraph figure shows one
 paragraph at its natural height and at three lines. The
@@ -9634,7 +9641,7 @@ Sign in and Article.
 
 The `contents-panel` state frames the viewport with the Contents drawer open.
 Capture staging holds every rendered
-`vh-100` and `svh-KEY` frame at its height in the declared viewport, the Files frame, the Mail,
+`vh-100` and `svh-KEY` frame, and every `max-svh-KEY` region, at its height in the declared viewport, the Files frame, the Mail,
 Dispatch, and Workspace windows, the Accounts table region, and the Sizing specimens among them. A
 breakpoint height, such as `svh-lg-75`, holds only where the viewport is as wide as its breakpoint,
 as the `holds a breakpoint height at %i px only where that width applies its class, beside a base height`
