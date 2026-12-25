@@ -1232,6 +1232,11 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 				min: '--vn-row-cols-min' as const,
 			} as const),
 		} as const),
+		content: /* @__PURE__ */ Object.freeze({
+			visibility: /* @__PURE__ */ Object.freeze({
+				size: '--vn-content-visibility-size' as const,
+			} as const),
+		} as const),
 		drag: /* @__PURE__ */ Object.freeze({
 			color: '--vn-drag-color' as const,
 			tint: '--vn-drag-tint' as const,
@@ -4411,7 +4416,11 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			keycap: 'keycap' as const,
 			steps: 'steps' as const,
-			timeline: 'timeline' as const,
+			timeline: /* @__PURE__ */ Object.freeze({
+				base: 'timeline' as const,
+				alternate: 'timeline-alternate' as const,
+				horizontal: 'timeline-horizontal' as const,
+			}),
 			status: /* @__PURE__ */ Object.freeze({
 				dot: 'status-dot' as const,
 			}),
@@ -4434,6 +4443,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			accordion: /* @__PURE__ */ Object.freeze({
 				base: 'accordion' as const,
 				button: 'accordion-button' as const,
+				plus: 'accordion-plus' as const,
 			}),
 			blockquote: /* @__PURE__ */ Object.freeze({
 				footer: 'blockquote-footer' as const,
@@ -4970,6 +4980,11 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			field: /* @__PURE__ */ Object.freeze({
 				sizing: /* @__PURE__ */ Object.freeze({
 					content: 'field-sizing-content' as const,
+				}),
+			}),
+			content: /* @__PURE__ */ Object.freeze({
+				visibility: /* @__PURE__ */ Object.freeze({
+					auto: 'content-visibility-auto' as const,
 				}),
 			}),
 			appearance: /* @__PURE__ */ Object.freeze({

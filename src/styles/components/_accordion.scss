@@ -1,0 +1,22 @@
+// A plus on a closed header and a minus on an open one, in the stroke and the two inks of Bootstrap
+// 5.3.8's chevrons. Bootstrap writes its ink into the image and names its dark images on the marker
+// itself, so the rules here do too. The direct path keeps the chevron of an accordion inside a panel.
+$closed: 'M8 2v12M2 8h12';
+$open: 'M2 8h12';
+
+@function marker($path, $ink) {
+	@return url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23#{$ink}' stroke-linecap='round'%3e%3cpath d='#{$path}'/%3e%3c/svg%3e");
+}
+
+@layer components {
+	.accordion-plus > * > * > .accordion-button::after {
+		--bs-accordion-btn-icon: #{marker($closed, '212529')};
+		--bs-accordion-btn-active-icon: #{marker($open, '052c65')};
+		--bs-accordion-btn-icon-transform: none;
+	}
+
+	[data-bs-theme='dark'] .accordion-plus > * > * > .accordion-button::after {
+		--bs-accordion-btn-icon: #{marker($closed, '6ea8fe')};
+		--bs-accordion-btn-active-icon: #{marker($open, '6ea8fe')};
+	}
+}

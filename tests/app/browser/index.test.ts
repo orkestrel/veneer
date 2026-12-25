@@ -119,6 +119,7 @@ describe('app browser entry', () => {
 			'TITLE',
 			'TREE_FOLDERS',
 			'Tables',
+			'Timeline',
 			'ToastQueue',
 			'Toasts',
 			'Tooltips',

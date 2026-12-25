@@ -1,0 +1,10 @@
+@layer utilities {
+	// The browser leaves an element far from the view undrawn and keeps its place at the size it last
+	// drew it at. The property stands in for the content of an element it never drew, one line of body
+	// text by default.
+	.content-visibility-auto {
+		--vn-content-visibility-size: 1.5rem;
+		content-visibility: auto;
+		contain-intrinsic-block-size: auto var(--vn-content-visibility-size);
+	}
+}

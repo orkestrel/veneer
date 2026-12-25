@@ -10,7 +10,7 @@ import { CONTRAST_LOOKS } from '../../../setupBrowser.js'
 
 const teardown = createTeardown()
 const STEPS = CLASS_NAMES.veneer.components.steps
-const TIMELINE = CLASS_NAMES.veneer.components.timeline
+const TIMELINE = CLASS_NAMES.veneer.components.timeline.base
 const ACTIVE = CLASS_NAMES.bootstrap.composables.active
 // The paint and geometry Bootstrap's `.active` rule and its sibling rules set on a row.
 const PROPERTIES = Object.freeze([

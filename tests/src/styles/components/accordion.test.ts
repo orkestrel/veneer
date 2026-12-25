@@ -1,0 +1,87 @@
+import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
+import styles from '../../../../dist/src/styles/index.css?raw'
+import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import partial from '../../../../src/styles/components/_accordion.scss?inline'
+import { createTeardown, requireValue } from '@orkestrel/test'
+import {
+	adoptSheet,
+	measureContrast,
+	parseCSSColor,
+	readStyle,
+	render,
+} from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
+import { afterEach, describe, expect, it } from 'vitest'
+import { CONTRAST_LOOKS } from '../../../setupBrowser.js'
+import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
+
+const teardown = createTeardown()
+const PLUS = "d='M8 2v12M2 8h12'"
+const MINUS = "d='M2 8h12'"
+const [CLOSED, OPEN] = [' collapsed', ''].map(
+	(name) =>
+		`<h4 class="accordion-header"><button type="button" class="accordion-button${name}">Claims</button></h4>`,
+)
+
+describe('accordion components', () => {
+	afterEach(() => teardown.destroy())
+
+	it('names the plus and writes the accordion component partial in one components block, beside a planted bootstrap control', () => {
+		expect(CLASS_NAMES.veneer.components.accordion.plus).toBe('accordion-plus')
+		const control = partial.replace('@layer components', '@layer bootstrap')
+		expect(control).not.toBe(partial)
+		const readings = [partial, control].map((text) => {
+			const adopted = adoptSheet(text)
+			try {
+				return {
+					blocks: readAtPlacement(adopted.sheet),
+					layers: [...new Set(readPlacement(adopted.sheet).map(({ layer }) => layer))],
+				}
+			} finally {
+				adopted.release()
+			}
+		})
+		expect(readings).toEqual(
+			['components', 'bootstrap'].map((name) => ({
+				blocks: [{ keyword: '@layer', name, layer: undefined }],
+				layers: [name],
+			})),
+		)
+	})
+
+	it.each(CONTRAST_LOOKS)(
+		'draws a plus on a closed header and an unturned minus on an open one over 3:1, and keeps the chevron of a stock accordion inside it, in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const fixture = render(
+				`<div data-bs-theme="${look.mode}"${pack}><div class="accordion accordion-plus"><div class="accordion-item">${CLOSED}</div><div class="accordion-item">${OPEN}<div class="accordion-collapse collapse show"><div class="accordion-body"><div class="accordion"><div class="accordion-item">${CLOSED}</div><div class="accordion-item">${OPEN}</div></div></div></div></div></div></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const readings = Array.from(fixture.querySelectorAll('button'), (button) => {
+				// The transition of the turn would otherwise hold the first frame.
+				for (const turn of button.getAnimations({ subtree: true })) turn.finish()
+				const image = decodeURIComponent(readStyle(button, 'background-image', '::after'))
+				const ink = requireValue(/(?:stroke|fill)='(#[\da-f]{6})'/u.exec(image)?.[1])
+				return {
+					marks: [PLUS, MINUS].map((path) => image.includes(path)),
+					turned: readStyle(button, 'transform', '::after') !== 'none',
+					clear:
+						measureContrast(
+							requireValue(parseCSSColor(ink)),
+							requireValue(parseCSSColor(readStyle(button, 'background-color'))),
+						) >= 3,
+				}
+			})
+			expect(readings).toStrictEqual([
+				{ marks: [true, false], turned: false, clear: true },
+				{ marks: [false, true], turned: false, clear: true },
+				{ marks: [false, false], turned: false, clear: true },
+				{ marks: [false, false], turned: true, clear: true },
+			])
+		},
+	)
+})

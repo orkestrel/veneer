@@ -2768,7 +2768,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'accordion',
 				title: 'Accordion',
 				group: 'components',
-				lead: 'Stacked collapsible panels, shown open and closed.',
+				lead: 'Stacked collapsible panels, with plus or number markers, a second line in the header, or two columns.',
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
@@ -2873,14 +2873,14 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'list-group',
 				title: 'List group',
 				group: 'components',
-				lead: 'Lists of items, links, and actions with contextual variants, and rows that open a record.',
+				lead: 'Lists of items, links, and actions in contextual variants, rows that open a record, long lists, and reasons with their conditions.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
 				id: 'steps-timeline',
 				title: 'Steps and timeline',
 				group: 'components',
-				lead: 'Numbered steps and timelines built on list groups.',
+				lead: 'Steps, timelines, and change histories built on list groups.',
 				kind: 'veneer-class',
 			}),
 			Object.freeze({
@@ -3461,6 +3461,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'dropend', section: 'dropdowns' }),
 	Object.freeze({ prefix: 'dropstart', section: 'dropdowns' }),
 	Object.freeze({ prefix: 'list-group', section: 'list-group' }),
+	Object.freeze({ prefix: 'content-visibility', section: 'list-group' }),
 	Object.freeze({ prefix: 'modal', section: 'modal' }),
 	Object.freeze({ prefix: 'navbar', section: 'navbar' }),
 	Object.freeze({ prefix: 'nav', section: 'navs-tabs' }),

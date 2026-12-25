@@ -656,6 +656,425 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure
+			id="list-group-long"
+			class="card flex-fill mb-0 min-w-0"
+			aria-labelledby="list-group-long-title"
+		>
+			<div class="card-body vstack gap-2" data-list-group-long>
+				<div class="d-flex align-items-baseline justify-content-between gap-3">
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+						Parcels
+					</p>
+					<span class="small font-monospace text-body-secondary" data-list-group-drawn>8 rows</span>
+				</div>
+				<div
+					class="overflow-auto svh-25 border rounded"
+					tabindex="0"
+					role="region"
+					aria-label="Parcels"
+				>
+					<ul class="list-group list-group-flush">
+						<li
+							class="list-group-item d-flex justify-content-between gap-3 content-visibility-auto"
+						>
+							<span class="font-monospace">HB-3001</span><span>Gdańsk</span>
+						</li>
+						<li
+							class="list-group-item d-flex justify-content-between gap-3 content-visibility-auto"
+						>
+							<span class="font-monospace">HB-3002</span><span>Lisbon</span>
+						</li>
+						<li
+							class="list-group-item d-flex justify-content-between gap-3 content-visibility-auto"
+						>
+							<span class="font-monospace">HB-3003</span><span>Bergen</span>
+						</li>
+						<li
+							class="list-group-item d-flex justify-content-between gap-3 content-visibility-auto"
+						>
+							<span class="font-monospace">HB-3004</span><span>Porto</span>
+						</li>
+						<li
+							class="list-group-item d-flex justify-content-between gap-3 content-visibility-auto"
+						>
+							<span class="font-monospace">HB-3005</span><span>Gdańsk</span>
+						</li>
+						<li
+							class="list-group-item d-flex justify-content-between gap-3 content-visibility-auto"
+						>
+							<span class="font-monospace">HB-3006</span><span>Lisbon</span>
+						</li>
+						<li
+							class="list-group-item d-flex justify-content-between gap-3 content-visibility-auto"
+						>
+							<span class="font-monospace">HB-3007</span><span>Bergen</span>
+						</li>
+						<li
+							class="list-group-item d-flex justify-content-between gap-3 content-visibility-auto"
+						>
+							<span class="font-monospace">HB-3008</span><span>Porto</span>
+						</li>
+					</ul>
+				</div>
+				<div class="d-flex align-items-center gap-2">
+					<button type="button" class="btn btn-body flex-shrink-0" aria-disabled="false">
+						Add<span class="visually-hidden"> 300 parcels</span>
+						<span class="badge text-bg-secondary font-monospace" aria-hidden="true">300</span>
+					</button>
+					<div
+						class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 text-secondary-emphasis"
+						data-tone="secondary"
+					>
+						<span
+							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="List state"
+							>The list holds 8 parcels.</span
+						>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="list-group-long-title" class="d-block fw-semibold">Long list</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>list-group-item content-visibility-auto svh-25 overflow-auto</code
+				>
+				<span class="d-block text-body-secondary"
+					>The browser draws the rows near the view alone and keeps the length of the rest, so the
+					scroll bar holds its size. A text search of the page finds an undrawn row.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="list-group-preview"
+			class="card flex-fill mb-0"
+			aria-labelledby="list-group-preview-title"
+		>
+			<div class="card-body vstack gap-2" data-list-group-more>
+				<p
+					id="list-group-preview-label"
+					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+				>
+					Unpaid invoices
+				</p>
+				<ul class="list-group" aria-labelledby="list-group-preview-label">
+					<li class="list-group-item d-flex justify-content-between gap-3">
+						<span class="font-monospace">INV-8101</span
+						><span class="font-monospace">€1,240.00</span>
+					</li>
+					<li class="list-group-item d-flex justify-content-between gap-3">
+						<span class="font-monospace">INV-8102</span><span class="font-monospace">€318.50</span>
+					</li>
+					<li class="list-group-item d-flex justify-content-between gap-3">
+						<span class="font-monospace">INV-8103</span
+						><span class="font-monospace">€2,075.00</span>
+					</li>
+					<li class="list-group-item d-flex justify-content-between gap-3">
+						<span class="font-monospace">INV-8104</span><span class="font-monospace">€96.00</span>
+					</li>
+				</ul>
+				<template>
+					<li class="list-group-item d-flex justify-content-between gap-3" tabindex="-1">
+						<span class="font-monospace">INV-8105</span><span class="font-monospace">€640.00</span>
+					</li>
+					<li class="list-group-item d-flex justify-content-between gap-3">
+						<span class="font-monospace">INV-8106</span
+						><span class="font-monospace">€1,512.25</span>
+					</li>
+					<li class="list-group-item d-flex justify-content-between gap-3">
+						<span class="font-monospace">INV-8107</span><span class="font-monospace">€204.00</span>
+					</li>
+					<li class="list-group-item d-flex justify-content-between gap-3">
+						<span class="font-monospace">INV-8108</span><span class="font-monospace">€880.00</span>
+					</li>
+					<li class="list-group-item d-flex justify-content-between gap-3">
+						<span class="font-monospace">INV-8109</span
+						><span class="font-monospace">€3,410.00</span>
+					</li>
+					<li class="list-group-item d-flex justify-content-between gap-3">
+						<span class="font-monospace">INV-8110</span><span class="font-monospace">€152.75</span>
+					</li>
+					<li class="list-group-item d-flex justify-content-between gap-3">
+						<span class="font-monospace">INV-8111</span><span class="font-monospace">€77.00</span>
+					</li>
+					<li class="list-group-item d-flex justify-content-between gap-3">
+						<span class="font-monospace">INV-8112</span
+						><span class="font-monospace">€1,095.00</span>
+					</li>
+				</template>
+				<div class="d-flex align-items-center gap-2">
+					<div
+						class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 text-secondary-emphasis"
+						data-tone="secondary"
+					>
+						<span
+							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<span
+							class="d-block flex-grow-1 min-w-0 min-lh-1"
+							role="status"
+							aria-label="Invoice list"
+							>8 more invoices</span
+						>
+					</div>
+					<button
+						type="button"
+						class="btn btn-body flex-shrink-0"
+						aria-busy="false"
+						aria-disabled="false"
+					>
+						<span class="tab-content level"
+							><span class="tab-pane active"
+								>All<span class="visually-hidden"> 12 invoices</span></span
+							><span class="tab-pane"
+								><span class="spinner-border spinner-border-sm" aria-hidden="true"></span
+								><span class="visually-hidden">Loading</span></span
+							></span
+						>
+					</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="list-group-preview-title" class="d-block fw-semibold">List cut to a preview</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">list-group btn-body level status-dot</code>
+				<span class="d-block text-body-secondary"
+					>The line counts the invoices the preview leaves out, and All loads them in one step. The
+					focus moves to the first added row.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="list-group-reasons"
+			class="card flex-fill mb-0"
+			aria-labelledby="list-group-reasons-title"
+		>
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-lg-2 g-4">
+					<div class="col">
+						<p
+							id="list-group-reasons-load"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						>
+							Quote for load NL-4108
+						</p>
+						<ul class="list-group" aria-labelledby="list-group-reasons-load">
+							<li class="list-group-item d-flex gap-2">
+								<span class="flex-shrink-0 text-danger-emphasis"
+									><svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-exclamation-octagon-fill"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M11.46.146A.5.5 0 0 0 11.107 0H4.893a.5.5 0 0 0-.353.146L.146 4.54A.5.5 0 0 0 0 4.893v6.214a.5.5 0 0 0 .146.353l4.394 4.394a.5.5 0 0 0 .353.146h6.214a.5.5 0 0 0 .353-.146l4.394-4.394a.5.5 0 0 0 .146-.353V4.893a.5.5 0 0 0-.146-.353zM8 4c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995A.905.905 0 0 1 8 4m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"
+										/></svg
+								></span>
+								<div class="flex-grow-1">
+									<p class="fw-semibold mb-1">
+										<span class="visually-hidden">Blocks: </span>The carrier holds no cover for the
+										cargo
+									</p>
+									<ul class="list-unstyled small text-body-secondary mb-0">
+										<li>Cargo cover is <span class="font-monospace">€100,000</span></li>
+										<li>Declared value is <span class="font-monospace">€180,000</span></li>
+									</ul>
+								</div>
+							</li>
+							<li class="list-group-item d-flex gap-2">
+								<span class="flex-shrink-0 text-warning-emphasis"
+									><svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-arrow-up"
+										viewBox="0 0 16 16"
+									>
+										<path
+											fill-rule="evenodd"
+											d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+										/></svg
+								></span>
+								<div class="flex-grow-1">
+									<p class="fw-semibold mb-1">
+										<span class="visually-hidden">Raises: </span>Cold storage adds
+										<span class="font-monospace">12%</span>
+									</p>
+									<ul class="list-unstyled small text-body-secondary mb-0">
+										<li>Goods are frozen fish</li>
+										<li>Transit time is over <span class="font-monospace">24</span> hours</li>
+									</ul>
+								</div>
+							</li>
+							<li class="list-group-item d-flex gap-2">
+								<span class="flex-shrink-0 text-success-emphasis"
+									><svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-arrow-down"
+										viewBox="0 0 16 16"
+									>
+										<path
+											fill-rule="evenodd"
+											d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+										/></svg
+								></span>
+								<div class="flex-grow-1">
+									<p class="fw-semibold mb-1">
+										<span class="visually-hidden">Lowers: </span>A return load takes off
+										<span class="font-monospace">8%</span>
+									</p>
+									<ul class="list-unstyled small text-body-secondary mb-0">
+										<li>
+											Load NL-4116 leaves Bergen on
+											<span class="font-monospace text-nowrap">2027-01-20</span>
+										</li>
+									</ul>
+								</div>
+							</li>
+						</ul>
+					</div>
+					<div class="col">
+						<p
+							id="list-group-reasons-rules"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						>
+							Rules of Tern Haulage
+						</p>
+						<ul class="list-group" aria-labelledby="list-group-reasons-rules">
+							<li class="list-group-item d-flex gap-2">
+								<span class="flex-shrink-0 text-danger-emphasis"
+									><svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-exclamation-octagon-fill"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M11.46.146A.5.5 0 0 0 11.107 0H4.893a.5.5 0 0 0-.353.146L.146 4.54A.5.5 0 0 0 0 4.893v6.214a.5.5 0 0 0 .146.353l4.394 4.394a.5.5 0 0 0 .353.146h6.214a.5.5 0 0 0 .353-.146l4.394-4.394a.5.5 0 0 0 .146-.353V4.893a.5.5 0 0 0-.146-.353zM8 4c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995A.905.905 0 0 1 8 4m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"
+										/></svg
+								></span>
+								<div class="flex-grow-1">
+									<p class="fw-semibold mb-1">Blocks</p>
+									<ul class="list-unstyled vstack gap-2 mb-0">
+										<li>
+											Heavy load
+											<ul class="list-unstyled small text-body-secondary mb-0">
+												<li>Weight is over <span class="font-monospace">24</span> tonnes</li>
+											</ul>
+										</li>
+										<li>
+											Dangerous goods
+											<ul class="list-unstyled small text-body-secondary mb-0">
+												<li>Goods are explosives or gases</li>
+											</ul>
+										</li>
+									</ul>
+								</div>
+							</li>
+							<li class="list-group-item d-flex gap-2">
+								<span class="flex-shrink-0 text-warning-emphasis"
+									><svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-arrow-up"
+										viewBox="0 0 16 16"
+									>
+										<path
+											fill-rule="evenodd"
+											d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+										/></svg
+								></span>
+								<div class="flex-grow-1">
+									<p class="fw-semibold mb-1">Raises</p>
+									<ul class="list-unstyled vstack gap-2 mb-0">
+										<li>
+											Early pickup
+											<ul class="list-unstyled small text-body-secondary mb-0">
+												<li>Pickup is before <span class="font-monospace">06:00</span></li>
+												<li>The dock is in a city</li>
+											</ul>
+										</li>
+									</ul>
+								</div>
+							</li>
+							<li class="list-group-item d-flex gap-2">
+								<span class="flex-shrink-0 text-success-emphasis"
+									><svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-arrow-down"
+										viewBox="0 0 16 16"
+									>
+										<path
+											fill-rule="evenodd"
+											d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+										/></svg
+								></span>
+								<div class="flex-grow-1">
+									<p class="fw-semibold mb-1">Lowers</p>
+									<ul class="list-unstyled vstack gap-2 mb-0">
+										<li>
+											Steady work
+											<ul class="list-unstyled small text-body-secondary mb-0">
+												<li>
+													A shipper books <span class="font-monospace">10</span> loads in a month
+												</li>
+											</ul>
+										</li>
+									</ul>
+								</div>
+							</li>
+						</ul>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="list-group-reasons-title" class="d-block fw-semibold"
+					>Reasons with their conditions</span
+				>
+				<code class="text-body-secondary">list-group list-unstyled visually-hidden bi</code>
+				<span class="d-block text-body-secondary"
+					>In the first list each reason leads with a glyph for its effect and holds the facts that
+					led to it. In the second list each effect leads its rules, and each rule holds its
+					conditions.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a href="#sortable-list">Sortable list</a>, <a href="#tree">Tree</a>,

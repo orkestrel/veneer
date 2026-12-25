@@ -332,6 +332,496 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="accordion-markers-title">
+			<div class="card-body">
+				<div class="accordion accordion-plus" id="accordion-markers">
+					<div class="accordion-item">
+						<h4 class="accordion-header">
+							<button
+								class="accordion-button"
+								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#accordion-markers-pickup"
+								aria-expanded="true"
+								aria-controls="accordion-markers-pickup"
+							>
+								Changing a pickup time
+							</button>
+						</h4>
+						<div
+							id="accordion-markers-pickup"
+							class="accordion-collapse collapse show"
+							data-bs-parent="#accordion-markers"
+						>
+							<div class="accordion-body">
+								You can move a pickup until <span class="font-monospace">18:00</span> on the day
+								before it.
+							</div>
+						</div>
+					</div>
+					<div class="accordion-item">
+						<h4 class="accordion-header">
+							<button
+								class="accordion-button collapsed"
+								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#accordion-markers-wait"
+								aria-expanded="false"
+								aria-controls="accordion-markers-wait"
+							>
+								Paying for waiting time
+							</button>
+						</h4>
+						<div
+							id="accordion-markers-wait"
+							class="accordion-collapse collapse"
+							data-bs-parent="#accordion-markers"
+						>
+							<div class="accordion-body">
+								The first two hours at a dock are free. Each later hour costs
+								<span class="font-monospace">€45</span>.
+							</div>
+						</div>
+					</div>
+					<div class="accordion-item">
+						<h4 class="accordion-header">
+							<button
+								class="accordion-button collapsed"
+								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#accordion-markers-seal"
+								aria-expanded="false"
+								aria-controls="accordion-markers-seal"
+							>
+								Reporting a broken seal
+							</button>
+						</h4>
+						<div
+							id="accordion-markers-seal"
+							class="accordion-collapse collapse"
+							data-bs-parent="#accordion-markers"
+						>
+							<div class="accordion-body">
+								Take a picture of the seal and call the duty desk before you unload.
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="accordion-markers-title" class="d-block fw-semibold">Plus and minus markers</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">accordion accordion-plus</code>
+				<span class="d-block text-body-secondary"
+					>A plus stands on each closed header and a minus on the open one, in place of the
+					chevron.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="accordion-numbered-title">
+			<div class="card-body">
+				<ol
+					class="accordion list-group list-group-numbered font-tabular gap-2"
+					id="accordion-numbered"
+					aria-labelledby="accordion-numbered-title"
+				>
+					<li class="list-group-item d-flex align-items-baseline gap-2 border-0 p-0">
+						<div class="accordion-item flex-grow-1">
+							<h4 class="accordion-header">
+								<button
+									class="accordion-button"
+									type="button"
+									data-bs-toggle="collapse"
+									data-bs-target="#accordion-numbered-quote"
+									aria-expanded="true"
+									aria-controls="accordion-numbered-quote"
+								>
+									<span
+										><span class="visually-hidden">Question 1: </span>How long does a quote
+										hold?</span
+									>
+								</button>
+							</h4>
+							<div
+								id="accordion-numbered-quote"
+								class="accordion-collapse collapse show"
+								data-bs-parent="#accordion-numbered"
+							>
+								<div class="accordion-body">A quote holds for seven days from its date.</div>
+							</div>
+						</div>
+					</li>
+					<li class="list-group-item d-flex align-items-baseline gap-2 border-0 p-0">
+						<div class="accordion-item flex-grow-1">
+							<h4 class="accordion-header">
+								<button
+									class="accordion-button collapsed"
+									type="button"
+									data-bs-toggle="collapse"
+									data-bs-target="#accordion-numbered-cover"
+									aria-expanded="false"
+									aria-controls="accordion-numbered-cover"
+								>
+									<span
+										><span class="visually-hidden">Question 2: </span>Who insures the cargo?</span
+									>
+								</button>
+							</h4>
+							<div
+								id="accordion-numbered-cover"
+								class="accordion-collapse collapse"
+								data-bs-parent="#accordion-numbered"
+							>
+								<div class="accordion-body">
+									The carrier covers each load up to <span class="font-monospace">€100,000</span>.
+								</div>
+							</div>
+						</div>
+					</li>
+					<li class="list-group-item d-flex align-items-baseline gap-2 border-0 p-0">
+						<div class="accordion-item flex-grow-1">
+							<h4 class="accordion-header">
+								<button
+									class="accordion-button collapsed"
+									type="button"
+									data-bs-toggle="collapse"
+									data-bs-target="#accordion-numbered-invoice"
+									aria-expanded="false"
+									aria-controls="accordion-numbered-invoice"
+								>
+									<span
+										><span class="visually-hidden">Question 3: </span>When does the invoice
+										arrive?</span
+									>
+								</button>
+							</h4>
+							<div
+								id="accordion-numbered-invoice"
+								class="accordion-collapse collapse"
+								data-bs-parent="#accordion-numbered"
+							>
+								<div class="accordion-body">The invoice leaves on the day after delivery.</div>
+							</div>
+						</div>
+					</li>
+				</ol>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="accordion-numbered-title" class="d-block fw-semibold">Numbered questions</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>accordion list-group list-group-numbered font-tabular</code
+				>
+				<span class="d-block text-body-secondary"
+					>The counter of the numbered list writes each number, and a hidden text in the header says
+					it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="accordion-rich-title">
+			<div class="card-body">
+				<div class="accordion" id="accordion-rich">
+					<div class="accordion-item">
+						<h4 class="accordion-header">
+							<button
+								class="accordion-button"
+								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#accordion-rich-papers"
+								aria-expanded="true"
+								aria-controls="accordion-rich-papers"
+							>
+								<span class="d-flex gap-3 me-2">
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-file-earmark-text flex-shrink-0 mt-1"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M5.5 7a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1zM5 9.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0 2a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"
+										/>
+										<path
+											d="M9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.5zm0 1v2A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z"
+										/>
+									</svg>
+									<span
+										><span class="d-block fw-semibold">Customs papers</span
+										><span class="d-block small mt-1"
+											>Three files, due <span class="font-monospace">2027-01-10</span></span
+										></span
+									>
+								</span>
+							</button>
+						</h4>
+						<div
+							id="accordion-rich-papers"
+							class="accordion-collapse collapse show"
+							data-bs-parent="#accordion-rich"
+						>
+							<div class="accordion-body">
+								<table class="table table-sm mb-0">
+									<thead>
+										<tr>
+											<th scope="col">File</th>
+											<th scope="col" class="text-end">Received</th>
+										</tr>
+									</thead>
+									<tbody>
+										<tr>
+											<td>Export declaration</td>
+											<td class="text-end font-monospace">2027-01-08</td>
+										</tr>
+										<tr>
+											<td>Packing list</td>
+											<td class="text-end font-monospace">2027-01-08</td>
+										</tr>
+										<tr>
+											<td>Health certificate</td>
+											<td class="text-end font-monospace">2027-01-09</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+						</div>
+					</div>
+					<div class="accordion-item">
+						<h4 class="accordion-header">
+							<button
+								class="accordion-button collapsed"
+								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#accordion-rich-cargo"
+								aria-expanded="false"
+								aria-controls="accordion-rich-cargo"
+							>
+								<span class="d-flex gap-3 me-2">
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-box-seam flex-shrink-0 mt-1"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5l2.404.961L10.404 2zm3.564 1.426L5.596 5 8 5.961 14.154 3.5zm3.25 1.7-6.5 2.6v7.922l6.5-2.6V4.24zM7.5 14.762V6.838L1 4.239v7.923zM7.443.184a1.5 1.5 0 0 1 1.114 0l7.129 2.852A.5.5 0 0 1 16 3.5v8.662a1 1 0 0 1-.629.928l-7.185 2.874a.5.5 0 0 1-.372 0L.63 13.09a1 1 0 0 1-.63-.928V3.5a.5.5 0 0 1 .314-.464z"
+										/>
+									</svg>
+									<span
+										><span class="d-block fw-semibold">Cargo</span
+										><span class="d-block small mt-1"
+											><span class="font-monospace">14</span> pallets of frozen fish</span
+										></span
+									>
+								</span>
+							</button>
+						</h4>
+						<div
+							id="accordion-rich-cargo"
+							class="accordion-collapse collapse"
+							data-bs-parent="#accordion-rich"
+						>
+							<div class="accordion-body d-flex flex-wrap gap-3">
+								<img
+									class="img-thumbnail"
+									src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23332701'/%3E%3Cpath d='M100 40 L164 72 L164 140 L100 172 L36 140 L36 72Z' fill='%23997404'/%3E%3Cpath d='M36 72 L100 104 L164 72 M100 104 V172' fill='none' stroke='%23ffda6a' stroke-width='6'/%3E%3C/svg%3E"
+									width="120"
+									height="120"
+									alt="Illustration of a sealed shipping crate"
+								/>
+								<p class="mb-0">
+									Each crate travels sealed at <span class="font-monospace">−20 °C</span>.
+								</p>
+							</div>
+						</div>
+					</div>
+					<div class="accordion-item">
+						<h4 class="accordion-header">
+							<button
+								class="accordion-button collapsed"
+								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#accordion-rich-carrier"
+								aria-expanded="false"
+								aria-controls="accordion-rich-carrier"
+							>
+								<span class="d-flex gap-3 me-2">
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-truck flex-shrink-0 mt-1"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5zm1.294 7.456A2 2 0 0 1 4.732 11h5.536a2 2 0 0 1 .732-.732V3.5a.5.5 0 0 0-.5-.5h-9a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .294.456M12 10a2 2 0 0 1 1.732 1h.768a.5.5 0 0 0 .5-.5V8.35a.5.5 0 0 0-.11-.312l-1.48-1.85A.5.5 0 0 0 13.02 6H12zm-9 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2m9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2"
+										/>
+									</svg>
+									<span
+										><span class="d-block fw-semibold">Carrier</span
+										><span class="d-block small mt-1">Tern Haulage, driver Marta Lis</span></span
+									>
+								</span>
+							</button>
+						</h4>
+						<div
+							id="accordion-rich-carrier"
+							class="accordion-collapse collapse"
+							data-bs-parent="#accordion-rich"
+						>
+							<div class="accordion-body">
+								The truck reaches dock 3 at <span class="font-monospace">07:40</span> and waits for
+								the seal.
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="accordion-rich-title" class="d-block fw-semibold"
+					>Headers with a second line</span
+				>
+				<code class="text-body-secondary"
+					>accordion-button bi d-block small table table-sm img-thumbnail</code
+				>
+				<span class="d-block text-body-secondary"
+					>Each header holds a glyph, a title, and a hint about its panel. The panels hold a table,
+					a picture, and a sentence.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="accordion-columns-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-md-2 g-4">
+					<div class="col">
+						<h4
+							id="accordion-columns-booking"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						>
+							Booking
+						</h4>
+						<div class="accordion" role="group" aria-labelledby="accordion-columns-booking">
+							<div class="accordion-item">
+								<h5 class="accordion-header">
+									<button
+										class="accordion-button collapsed"
+										type="button"
+										data-bs-toggle="collapse"
+										data-bs-target="#accordion-columns-early"
+										aria-expanded="false"
+										aria-controls="accordion-columns-early"
+									>
+										How early can I book?
+									</button>
+								</h5>
+								<div id="accordion-columns-early" class="accordion-collapse collapse">
+									<div class="accordion-body">
+										You can book a truck <span class="font-monospace">60</span> days before its
+										pickup.
+									</div>
+								</div>
+							</div>
+							<div class="accordion-item">
+								<h5 class="accordion-header">
+									<button
+										class="accordion-button collapsed"
+										type="button"
+										data-bs-toggle="collapse"
+										data-bs-target="#accordion-columns-share"
+										aria-expanded="false"
+										aria-controls="accordion-columns-share"
+									>
+										Can two loads share a truck?
+									</button>
+								</h5>
+								<div id="accordion-columns-share" class="accordion-collapse collapse">
+									<div class="accordion-body">
+										Two loads share a truck when both leave from one dock.
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<h4
+							id="accordion-columns-claims"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						>
+							Claims
+						</h4>
+						<div class="accordion" role="group" aria-labelledby="accordion-columns-claims">
+							<div class="accordion-item">
+								<h5 class="accordion-header">
+									<button
+										class="accordion-button collapsed"
+										type="button"
+										data-bs-toggle="collapse"
+										data-bs-target="#accordion-columns-damage"
+										aria-expanded="false"
+										aria-controls="accordion-columns-damage"
+									>
+										How do I report damage?
+									</button>
+								</h5>
+								<div id="accordion-columns-damage" class="accordion-collapse collapse">
+									<div class="accordion-body">
+										Send a picture and the parcel number within seven days.
+									</div>
+								</div>
+							</div>
+							<div class="accordion-item">
+								<h5 class="accordion-header">
+									<button
+										class="accordion-button collapsed"
+										type="button"
+										data-bs-toggle="collapse"
+										data-bs-target="#accordion-columns-payment"
+										aria-expanded="false"
+										aria-controls="accordion-columns-payment"
+									>
+										When is a claim paid?
+									</button>
+								</h5>
+								<div id="accordion-columns-payment" class="accordion-collapse collapse">
+									<div class="accordion-body">
+										The carrier pays an accepted claim within
+										<span class="font-monospace">30</span> days.
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="accordion-columns-title" class="d-block fw-semibold"
+					>Questions in two columns</span
+				>
+				<code class="text-body-secondary">row row-cols-1 row-cols-md-2 accordion</code>
+				<span class="d-block text-body-secondary"
+					>Two headed groups stand side by side from md and in one column below it. Each panel opens
+					on its own.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a href="#collapse">Collapse</a>, <a href="#details">Details</a>, and

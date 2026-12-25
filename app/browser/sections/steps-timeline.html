@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-timeline>
 	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="sequence-steps-title">
 			<div class="card-body vstack gap-3">
@@ -111,6 +111,830 @@
 				<span class="d-block text-body-secondary"
 					>Each day labels its own timeline and names it, so the rows carry their times alone. The
 					current row sits in the later day.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="sequence-captions"
+			class="card flex-fill mb-0"
+			aria-labelledby="sequence-captions-title"
+		>
+			<div class="card-body">
+				<ol
+					class="list-group list-group-numbered list-group-horizontal-md steps"
+					aria-label="Steps of load NL-4108"
+				>
+					<li class="list-group-item d-flex gap-2">
+						<div class="col">
+							<span class="d-block fw-semibold"
+								>Booked<span class="visually-hidden">, completed</span></span
+							><span class="d-block small text-body-secondary">Tern Haulage took the load</span>
+						</div>
+					</li>
+					<li class="list-group-item d-flex gap-2" aria-current="step">
+						<div class="col">
+							<span class="d-block fw-semibold">Loading</span
+							><span class="d-block small"
+								><span class="font-monospace">14</span> pallets at dock 3</span
+							>
+						</div>
+					</li>
+					<li class="list-group-item d-flex gap-2">
+						<div class="col">
+							<span class="d-block fw-semibold">In transit</span
+							><span class="d-block small">Bergen to Gdańsk by ferry</span>
+						</div>
+					</li>
+					<li class="list-group-item d-flex gap-2">
+						<div class="col">
+							<span class="d-block fw-semibold">Delivered</span
+							><span class="d-block small">The consignee signs for it</span>
+						</div>
+					</li>
+				</ol>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sequence-captions-title" class="d-block fw-semibold">Steps with captions</span>
+				<code class="text-body-secondary"
+					>list-group-numbered list-group-horizontal-md steps aria-current="step"</code
+				>
+				<span class="d-block text-body-secondary"
+					>A caption line stands under each title. The steps make one row from md and one column
+					below it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure id="sequence-cards" class="flex-fill mb-0" aria-labelledby="sequence-cards-title">
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<ol
+					class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 list-unstyled mb-0"
+					aria-label="Steps of load NL-4116"
+				>
+					<li class="col">
+						<div class="card shadow-sm h-100">
+							<div class="card-body">
+								<div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+									<span class="font-monospace text-body-secondary">1</span
+									><span class="badge text-bg-success">Done</span>
+								</div>
+								<p class="fw-semibold mb-1">Booked</p>
+								<p class="small text-body-secondary mb-0">
+									Skagen Cargo took the load on <span class="font-monospace">2027-01-08</span>.
+								</p>
+							</div>
+						</div>
+					</li>
+					<li class="col" aria-current="step">
+						<div class="card shadow-sm h-100">
+							<div class="card-body">
+								<div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+									<span class="font-monospace text-body-secondary">2</span
+									><span class="badge text-bg-primary">Current</span>
+								</div>
+								<p class="fw-semibold mb-1">Loading</p>
+								<p class="small text-body-secondary mb-0">
+									<span class="font-monospace">9</span> of
+									<span class="font-monospace">27</span> pallets are on board.
+								</p>
+							</div>
+						</div>
+					</li>
+					<li class="col">
+						<div class="card shadow-sm h-100">
+							<div class="card-body">
+								<div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+									<span class="font-monospace text-body-secondary">3</span
+									><span class="badge text-bg-secondary">Next</span>
+								</div>
+								<p class="fw-semibold mb-1">In transit</p>
+								<p class="small text-body-secondary mb-0">
+									The ferry leaves Bergen at <span class="font-monospace">18:30</span>.
+								</p>
+							</div>
+						</div>
+					</li>
+					<li class="col">
+						<div class="card shadow-sm h-100">
+							<div class="card-body">
+								<div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+									<span class="font-monospace text-body-secondary">4</span
+									><span class="badge text-bg-secondary">Next</span>
+								</div>
+								<p class="fw-semibold mb-1">Delivered</p>
+								<p class="small text-body-secondary mb-0">The consignee signs in Gdańsk.</p>
+							</div>
+						</div>
+					</li>
+				</ol>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="sequence-cards-title" class="d-block fw-semibold">Steps as cards</span>
+				<code class="text-body-secondary">row card badge aria-current="step"</code>
+				<span class="d-block text-body-secondary"
+					>Each step is a card with its number, its state as a word, and a sentence.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="sequence-glyphs"
+			class="card flex-fill mb-0"
+			aria-labelledby="sequence-glyphs-title"
+		>
+			<div class="card-body">
+				<ol class="list-group list-group-horizontal-md" aria-label="Steps of a parcel">
+					<li class="list-group-item w-100">
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-box-seam"
+							viewBox="0 0 16 16"
+						>
+							<path
+								d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5l2.404.961L10.404 2zm3.564 1.426L5.596 5 8 5.961 14.154 3.5zm3.25 1.7-6.5 2.6v7.922l6.5-2.6V4.24zM7.5 14.762V6.838L1 4.239v7.923zM7.443.184a1.5 1.5 0 0 1 1.114 0l7.129 2.852A.5.5 0 0 1 16 3.5v8.662a1 1 0 0 1-.629.928l-7.185 2.874a.5.5 0 0 1-.372 0L.63 13.09a1 1 0 0 1-.63-.928V3.5a.5.5 0 0 1 .314-.464z"
+							/>
+						</svg>
+						<span class="d-block fw-semibold mt-1"
+							>Packed<span class="visually-hidden">, completed</span></span
+						>
+						<span class="d-block small text-body-secondary">Sealed at the Leeds dock.</span>
+					</li>
+					<li class="list-group-item w-100" aria-current="step">
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-truck"
+							viewBox="0 0 16 16"
+						>
+							<path
+								d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5zm1.294 7.456A2 2 0 0 1 4.732 11h5.536a2 2 0 0 1 .732-.732V3.5a.5.5 0 0 0-.5-.5h-9a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .294.456M12 10a2 2 0 0 1 1.732 1h.768a.5.5 0 0 0 .5-.5V8.35a.5.5 0 0 0-.11-.312l-1.48-1.85A.5.5 0 0 0 13.02 6H12zm-9 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2m9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2"
+							/>
+						</svg>
+						<span class="d-block fw-semibold mt-1">In transit</span>
+						<span class="d-block small">Marta Lis drives it to York.</span>
+					</li>
+					<li class="list-group-item w-100">
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-house"
+							viewBox="0 0 16 16"
+						>
+							<path
+								d="M8.707 1.5a1 1 0 0 0-1.414 0L.646 8.146a.5.5 0 0 0 .708.708L2 8.207V13.5A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5V8.207l.646.647a.5.5 0 0 0 .708-.708L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293zM13 7.207V13.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V7.207l5-5z"
+							/>
+						</svg>
+						<span class="d-block fw-semibold mt-1">Delivered</span>
+						<span class="d-block small text-body-secondary">A neighbor can sign for it.</span>
+					</li>
+				</ol>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sequence-glyphs-title" class="d-block fw-semibold">Steps with glyphs</span>
+				<code class="text-body-secondary"
+					>list-group list-group-horizontal-md bi aria-current="step"</code
+				>
+				<span class="d-block text-body-secondary"
+					>A glyph takes the place of the number, and a sentence says what the step does.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="sequence-tracker"
+			class="card flex-fill mb-0"
+			aria-labelledby="sequence-tracker-title"
+		>
+			<div class="card-body">
+				<ul class="list-group list-group-flush" aria-label="Loads under way">
+					<li class="list-group-item d-flex align-items-center gap-3 px-0">
+						<span class="flex-grow-1 min-w-0"
+							><span class="d-block font-monospace">NL-4108</span
+							><span class="d-block small text-body-secondary" aria-current="step"
+								>Loading</span
+							></span
+						>
+						<span
+							class="progress w-25 flex-shrink-0"
+							role="progressbar"
+							aria-label="Load NL-4108"
+							aria-valuemin="0"
+							aria-valuemax="4"
+							aria-valuenow="2"
+							aria-valuetext="Step 2 of 4"
+							><span class="progress-bar w-50"></span
+						></span>
+						<span class="small font-monospace flex-shrink-0">Step 2 of 4</span>
+					</li>
+					<li class="list-group-item d-flex align-items-center gap-3 px-0">
+						<span class="flex-grow-1 min-w-0"
+							><span class="d-block font-monospace">NL-4112</span
+							><span class="d-block small text-body-secondary" aria-current="step"
+								>In transit</span
+							></span
+						>
+						<span
+							class="progress w-25 flex-shrink-0"
+							role="progressbar"
+							aria-label="Load NL-4112"
+							aria-valuemin="0"
+							aria-valuemax="4"
+							aria-valuenow="3"
+							aria-valuetext="Step 3 of 4"
+							><span class="progress-bar w-75"></span
+						></span>
+						<span class="small font-monospace flex-shrink-0">Step 3 of 4</span>
+					</li>
+					<li class="list-group-item d-flex align-items-center gap-3 px-0">
+						<span class="flex-grow-1 min-w-0"
+							><span class="d-block font-monospace">NL-4116</span
+							><span class="d-block small text-body-secondary" aria-current="step"
+								>Booked</span
+							></span
+						>
+						<span
+							class="progress w-25 flex-shrink-0"
+							role="progressbar"
+							aria-label="Load NL-4116"
+							aria-valuemin="0"
+							aria-valuemax="4"
+							aria-valuenow="1"
+							aria-valuetext="Step 1 of 4"
+							><span class="progress-bar w-25"></span
+						></span>
+						<span class="small font-monospace flex-shrink-0">Step 1 of 4</span>
+					</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sequence-tracker-title" class="d-block fw-semibold">Small step tracker</span>
+				<code class="text-body-secondary"
+					>list-group-flush progress progress-bar w-25 aria-current="step"</code
+				>
+				<span class="d-block text-body-secondary"
+					>One row for each load names its current step, counts it in words, and fills a short
+					bar.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="sequence-alternate"
+			class="card flex-fill mb-0"
+			aria-labelledby="sequence-alternate-title"
+		>
+			<div class="card-body">
+				<ol
+					class="list-group list-group-flush timeline timeline-alternate"
+					aria-label="History of Northline Freight"
+				>
+					<li class="list-group-item">
+						<div>
+							<strong>First truck</strong>
+							<p class="small font-monospace text-body-secondary mb-1">2011-03-02</p>
+							<p class="small mb-0">Two drivers carry paper rolls between Leeds and Hull.</p>
+						</div>
+					</li>
+					<li class="list-group-item">
+						<div>
+							<strong>Ferry lane to Gdańsk</strong>
+							<p class="small font-monospace text-body-secondary mb-1">2015-09-14</p>
+							<p class="small mb-0">
+								A weekly sailing takes <span class="font-monospace">40</span> trailers.
+							</p>
+						</div>
+					</li>
+					<li class="list-group-item">
+						<div>
+							<strong>Cold store in Bergen</strong>
+							<p class="small font-monospace text-body-secondary mb-1">2019-05-20</p>
+							<p class="small mb-0">
+								Frozen fish waits at <span class="font-monospace">−20 °C</span> for the evening
+								ferry.
+							</p>
+						</div>
+					</li>
+					<li class="list-group-item">
+						<div>
+							<strong>Electric fleet</strong>
+							<p class="small font-monospace text-body-secondary mb-1">2026-06-01</p>
+							<p class="small mb-0">
+								<span class="font-monospace">12</span> electric trucks serve the city lanes.
+							</p>
+						</div>
+					</li>
+				</ol>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sequence-alternate-title" class="d-block fw-semibold">Entries on both sides</span>
+				<code class="text-body-secondary"
+					>list-group list-group-flush timeline timeline-alternate</code
+				>
+				<span class="d-block text-body-secondary"
+					>From md the entries take turns on the two sides of the axis. Below md they stand on one
+					side.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="sequence-horizontal"
+			class="card flex-fill mb-0 min-w-0"
+			aria-labelledby="sequence-horizontal-title"
+		>
+			<div class="card-body">
+				<p class="d-flex align-items-center gap-2 small text-body-secondary mb-2">
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+						class="bi bi-arrow-left-right"
+						viewBox="0 0 16 16"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+						/></svg
+					>Scroll sideways
+				</p>
+				<div class="overflow-auto" tabindex="0" role="region" aria-label="Voyage of load NL-4112">
+					<ol
+						class="list-group list-group-horizontal timeline timeline-horizontal"
+						aria-label="Voyage of load NL-4112"
+					>
+						<li class="list-group-item">
+							<strong>Booked</strong>
+							<p class="small font-monospace text-body-secondary mb-0">2027-01-08 09:00</p>
+						</li>
+						<li class="list-group-item">
+							<strong>Collected</strong>
+							<p class="small font-monospace text-body-secondary mb-0">2027-01-11 07:40</p>
+						</li>
+						<li class="list-group-item">
+							<strong>Customs cleared</strong>
+							<p class="small font-monospace text-body-secondary mb-0">2027-01-11 15:10</p>
+						</li>
+						<li class="list-group-item" aria-current="step">
+							<strong>At sea</strong>
+							<p class="small font-monospace mb-0">2027-01-11 18:30</p>
+						</li>
+						<li class="list-group-item">
+							<strong>Berthed</strong>
+							<p class="small font-monospace text-body-secondary mb-0">2027-01-13 06:00</p>
+						</li>
+						<li class="list-group-item">
+							<strong>Unloaded</strong>
+							<p class="small font-monospace text-body-secondary mb-0">2027-01-13 08:15</p>
+						</li>
+						<li class="list-group-item">
+							<strong>Delivered</strong>
+							<p class="small font-monospace text-body-secondary mb-0">2027-01-13 12:00</p>
+						</li>
+						<li class="list-group-item">
+							<strong>Invoiced</strong>
+							<p class="small font-monospace text-body-secondary mb-0">2027-01-14 09:00</p>
+						</li>
+					</ol>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sequence-horizontal-title" class="d-block fw-semibold">Sideways timeline</span>
+				<code class="text-body-secondary"
+					>list-group list-group-horizontal timeline timeline-horizontal overflow-auto</code
+				>
+				<span class="d-block text-body-secondary"
+					>The axis runs along the top of one row of entries, and the region around it
+					scrolls.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="sequence-avatars"
+			class="card flex-fill mb-0"
+			aria-labelledby="sequence-avatars-title"
+		>
+			<div class="card-body">
+				<ol class="list-group list-group-flush timeline" aria-label="Activity on load NL-4108">
+					<li class="list-group-item">
+						<div class="d-flex gap-2">
+							<span
+								class="avatar flex-shrink-0 bg-secondary-subtle text-secondary-emphasis fw-semibold"
+								aria-hidden="true"
+								>I</span
+							>
+							<div class="min-w-0">
+								<p class="mb-0"><strong>Ines Duarte</strong> booked the load</p>
+								<p class="small font-monospace text-body-secondary mb-0">2027-01-08 09:00</p>
+							</div>
+						</div>
+					</li>
+					<li class="list-group-item">
+						<div class="d-flex gap-2">
+							<span
+								class="avatar flex-shrink-0 bg-secondary-subtle text-secondary-emphasis fw-semibold"
+								aria-hidden="true"
+								>T</span
+							>
+							<div class="min-w-0">
+								<p class="mb-0"><strong>Tomas Berg</strong> added the customs papers</p>
+								<p class="small font-monospace text-body-secondary mb-0">2027-01-09 13:25</p>
+							</div>
+						</div>
+					</li>
+					<li class="list-group-item">
+						<div class="d-flex gap-2">
+							<span
+								class="avatar flex-shrink-0 bg-secondary-subtle text-secondary-emphasis fw-semibold"
+								aria-hidden="true"
+								>M</span
+							>
+							<div class="min-w-0">
+								<p class="mb-0">
+									<strong>Marta Lis</strong> collected
+									<span class="font-monospace">14</span> pallets
+								</p>
+								<p class="small font-monospace text-body-secondary mb-0">2027-01-11 07:40</p>
+							</div>
+						</div>
+					</li>
+				</ol>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sequence-avatars-title" class="d-block fw-semibold">Entries with avatars</span>
+				<code class="text-body-secondary">list-group-flush timeline avatar</code>
+				<span class="d-block text-body-secondary"
+					>The avatar stands beside the person's name, the act, and its time.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="sequence-status"
+			class="card flex-fill mb-0"
+			aria-labelledby="sequence-status-title"
+		>
+			<div class="card-body">
+				<ol class="list-group list-group-flush timeline" aria-label="Delivery of parcel HB-2041">
+					<li class="list-group-item">
+						<div class="d-flex align-items-start justify-content-between gap-2">
+							<strong>Collected in Leeds</strong><span class="badge text-bg-success">Done</span>
+						</div>
+						<p class="small font-monospace text-body-secondary mb-0">2027-01-11 07:40</p>
+					</li>
+					<li class="list-group-item">
+						<div class="d-flex align-items-start justify-content-between gap-2">
+							<strong>Sorted in Hull</strong><span class="badge text-bg-warning">Late</span>
+						</div>
+						<p class="small font-monospace text-body-secondary mb-0">2027-01-11 21:05</p>
+					</li>
+					<li class="list-group-item" aria-current="step">
+						<div class="d-flex align-items-start justify-content-between gap-2">
+							<strong>On the ferry</strong><span class="badge text-bg-light">Current</span>
+						</div>
+						<p class="small font-monospace mb-0">2027-01-12 06:30</p>
+					</li>
+					<li class="list-group-item">
+						<div class="d-flex align-items-start justify-content-between gap-2">
+							<strong>Delivered in Gdańsk</strong
+							><span class="badge text-bg-secondary">Planned</span>
+						</div>
+						<p class="small font-monospace text-body-secondary mb-0">2027-01-14 12:00</p>
+					</li>
+				</ol>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sequence-status-title" class="d-block fw-semibold">Entries with a status</span>
+				<code class="text-body-secondary">list-group-flush timeline badge</code>
+				<span class="d-block text-body-secondary"
+					>A badge at the end of each entry names its state, and the current entry fills its
+					marker.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="sequence-days"
+			class="card flex-fill mb-0 min-w-0"
+			aria-labelledby="sequence-days-title"
+		>
+			<div class="card-body">
+				<div
+					class="overflow-auto svh-25 border rounded position-relative z-0"
+					tabindex="0"
+					role="region"
+					aria-label="Dock log"
+				>
+					<div>
+						<p
+							id="sequence-days-first"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 sticky-top bg-body border-bottom px-3 py-2"
+						>
+							2027-01-11
+						</p>
+						<ol class="list-group list-group-flush timeline" aria-labelledby="sequence-days-first">
+							<li class="list-group-item">
+								<strong>Dock 3 opened</strong>
+								<p class="small font-monospace text-body-secondary mb-0">06:00</p>
+							</li>
+							<li class="list-group-item">
+								<strong>NL-4108 loaded</strong>
+								<p class="small font-monospace text-body-secondary mb-0">07:40</p>
+							</li>
+							<li class="list-group-item">
+								<strong>NL-4112 sealed</strong>
+								<p class="small font-monospace text-body-secondary mb-0">15:10</p>
+							</li>
+							<li class="list-group-item">
+								<strong>Dock 3 closed</strong>
+								<p class="small font-monospace text-body-secondary mb-0">18:00</p>
+							</li>
+						</ol>
+					</div>
+					<div class="border-top">
+						<p
+							id="sequence-days-second"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 sticky-top bg-body border-bottom px-3 py-2"
+						>
+							2027-01-12
+						</p>
+						<ol class="list-group list-group-flush timeline" aria-labelledby="sequence-days-second">
+							<li class="list-group-item">
+								<strong>Dock 3 opened</strong>
+								<p class="small font-monospace text-body-secondary mb-0">06:00</p>
+							</li>
+							<li class="list-group-item">
+								<strong>NL-4116 refused</strong>
+								<p class="small font-monospace text-body-secondary mb-0">09:20</p>
+							</li>
+							<li class="list-group-item">
+								<strong>NL-4116 loaded</strong>
+								<p class="small font-monospace text-body-secondary mb-0">11:45</p>
+							</li>
+							<li class="list-group-item">
+								<strong>Dock 3 closed</strong>
+								<p class="small font-monospace text-body-secondary mb-0">18:00</p>
+							</li>
+						</ol>
+					</div>
+					<div class="border-top">
+						<p
+							id="sequence-days-third"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 sticky-top bg-body border-bottom px-3 py-2"
+						>
+							2027-01-13
+						</p>
+						<ol class="list-group list-group-flush timeline" aria-labelledby="sequence-days-third">
+							<li class="list-group-item">
+								<strong>Dock 3 opened</strong>
+								<p class="small font-monospace text-body-secondary mb-0">06:00</p>
+							</li>
+							<li class="list-group-item">
+								<strong>NL-4121 loaded</strong>
+								<p class="small font-monospace text-body-secondary mb-0">08:15</p>
+							</li>
+							<li class="list-group-item">
+								<strong>NL-4123 loaded</strong>
+								<p class="small font-monospace text-body-secondary mb-0">12:30</p>
+							</li>
+							<li class="list-group-item">
+								<strong>Dock 3 closed</strong>
+								<p class="small font-monospace text-body-secondary mb-0">18:00</p>
+							</li>
+						</ol>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sequence-days-title" class="d-block fw-semibold">Days that stay in view</span>
+				<code class="text-body-secondary"
+					>timeline sticky-top bg-body overflow-auto svh-25 z-0</code
+				>
+				<span class="d-block text-body-secondary"
+					>The date of a day stays at the top of the region until the next day takes its
+					place.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="sequence-pictures"
+			class="card flex-fill mb-0"
+			aria-labelledby="sequence-pictures-title"
+		>
+			<div class="card-body">
+				<ol class="list-group list-group-flush timeline" aria-label="Survey of parcel HB-2057">
+					<li class="list-group-item">
+						<strong>Crate sealed</strong>
+						<p class="small font-monospace text-body-secondary mb-2">2027-01-11 07:10</p>
+						<img
+							class="img-thumbnail"
+							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23332701'/%3E%3Cpath d='M100 40 L164 72 L164 140 L100 172 L36 140 L36 72Z' fill='%23997404'/%3E%3Cpath d='M36 72 L100 104 L164 72 M100 104 V172' fill='none' stroke='%23ffda6a' stroke-width='6'/%3E%3C/svg%3E"
+							width="120"
+							height="120"
+							alt="Illustration of a sealed shipping crate"
+						/>
+					</li>
+					<li class="list-group-item">
+						<strong>Container closed</strong>
+						<p class="small font-monospace text-body-secondary mb-2">2027-01-11 15:10</p>
+						<img
+							class="img-thumbnail"
+							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23052c65'/%3E%3Crect x='30' y='60' width='140' height='90' fill='%23146c43'/%3E%3Cpath d='M58 60V150M86 60V150M114 60V150M142 60V150' stroke='%230f5132' stroke-width='6'/%3E%3C/svg%3E"
+							width="120"
+							height="120"
+							alt="Illustration of a closed green container"
+						/>
+					</li>
+				</ol>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sequence-pictures-title" class="d-block fw-semibold">Entries with pictures</span>
+				<code class="text-body-secondary">list-group-flush timeline img-thumbnail</code>
+				<span class="d-block text-body-secondary"
+					>A picture stands under the title and the time of the entry it proves.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure id="sequence-changes" class="flex-fill mb-0" aria-labelledby="sequence-changes-title">
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<div class="card shadow-sm" data-timeline-history>
+					<div class="card-header">
+						<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+							Load NL-4108
+						</p>
+					</div>
+					<div class="card-body vstack gap-3">
+						<dl class="row row-cols-1 row-cols-sm-3 g-2 mb-0">
+							<div class="col">
+								<dt class="small fw-normal text-body-secondary">Rate</dt>
+								<dd class="font-monospace mb-0" data-timeline-value="rate">€1,420.00</dd>
+							</div>
+							<div class="col">
+								<dt class="small fw-normal text-body-secondary">Pickup</dt>
+								<dd class="font-monospace mb-0" data-timeline-value="pickup">2027-01-12</dd>
+							</div>
+							<div class="col">
+								<dt class="small fw-normal text-body-secondary">Pallets</dt>
+								<dd class="font-monospace mb-0" data-timeline-value="pallets">14</dd>
+							</div>
+						</dl>
+						<div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2">
+							<button
+								type="button"
+								class="btn btn-body flex-shrink-0 align-self-start align-self-sm-center"
+								data-bs-toggle="collapse"
+								data-bs-target="#sequence-changes-list"
+								aria-expanded="false"
+								aria-controls="sequence-changes-list"
+							>
+								Changes <span class="badge text-bg-secondary font-monospace">3</span>
+							</button>
+							<div
+								class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 text-secondary-emphasis"
+								data-tone="secondary"
+							>
+								<span
+									class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+									aria-hidden="true"
+								></span>
+								<span
+									class="d-block flex-grow-1 min-w-0 min-lh-1"
+									role="status"
+									aria-label="Load state"
+									>All changes are in place.</span
+								>
+							</div>
+						</div>
+					</div>
+					<div id="sequence-changes-list" class="collapse">
+						<ul class="list-group list-group-flush border-top" aria-label="Changes to load NL-4108">
+							<li
+								class="list-group-item d-flex align-items-start justify-content-between gap-3"
+								data-timeline-change="rate"
+							>
+								<div class="min-w-0">
+									<p class="mb-0">
+										<span class="fw-semibold" data-timeline-name>Rate</span>
+										<span class="text-nowrap font-monospace"
+											><span class="visually-hidden">from </span
+											><del class="text-body-secondary">€1,380.00</del></span
+										>
+										<span class="text-nowrap font-monospace"
+											><span class="visually-hidden">to </span><ins>€1,420.00</ins></span
+										>
+									</p>
+									<p class="small text-body-secondary mb-0">
+										Ines Duarte, <span class="font-monospace">2027-01-10 14:20</span>
+									</p>
+								</div>
+								<button type="button" class="btn btn-sm btn-body flex-shrink-0">
+									<span class="tab-content level"
+										><span class="tab-pane active"
+											>Undo<span class="visually-hidden"> the rate change</span></span
+										><span class="tab-pane"
+											>Redo<span class="visually-hidden"> the rate change</span></span
+										></span
+									>
+								</button>
+							</li>
+							<li
+								class="list-group-item d-flex align-items-start justify-content-between gap-3"
+								data-timeline-change="pickup"
+							>
+								<div class="min-w-0">
+									<p class="mb-0">
+										<span class="fw-semibold" data-timeline-name>Pickup</span>
+										<span class="text-nowrap font-monospace"
+											><span class="visually-hidden">from </span
+											><del class="text-body-secondary">2027-01-11</del></span
+										>
+										<span class="text-nowrap font-monospace"
+											><span class="visually-hidden">to </span><ins>2027-01-12</ins></span
+										>
+									</p>
+									<p class="small text-body-secondary mb-0">
+										Tomas Berg, <span class="font-monospace">2027-01-09 13:25</span>
+									</p>
+								</div>
+								<button type="button" class="btn btn-sm btn-body flex-shrink-0">
+									<span class="tab-content level"
+										><span class="tab-pane active"
+											>Undo<span class="visually-hidden"> the pickup change</span></span
+										><span class="tab-pane"
+											>Redo<span class="visually-hidden"> the pickup change</span></span
+										></span
+									>
+								</button>
+							</li>
+							<li
+								class="list-group-item d-flex align-items-start justify-content-between gap-3"
+								data-timeline-change="pallets"
+							>
+								<div class="min-w-0">
+									<p class="mb-0">
+										<span class="fw-semibold" data-timeline-name>Pallets</span>
+										<span class="text-nowrap font-monospace"
+											><span class="visually-hidden">from </span
+											><del class="text-body-secondary">12</del></span
+										>
+										<span class="text-nowrap font-monospace"
+											><span class="visually-hidden">to </span><ins>14</ins></span
+										>
+									</p>
+									<p class="small text-body-secondary mb-0">
+										Ines Duarte, <span class="font-monospace">2027-01-08 09:30</span>
+									</p>
+								</div>
+								<button type="button" class="btn btn-sm btn-body flex-shrink-0">
+									<span class="tab-content level"
+										><span class="tab-pane active"
+											>Undo<span class="visually-hidden"> the pallets change</span></span
+										><span class="tab-pane"
+											>Redo<span class="visually-hidden"> the pallets change</span></span
+										></span
+									>
+								</button>
+							</li>
+						</ul>
+					</div>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="sequence-changes-title" class="d-block fw-semibold">Change history</span>
+				<code class="text-body-secondary">collapse list-group-flush btn-body level</code>
+				<span class="d-block text-body-secondary"
+					>Changes unfolds who changed a value, when, and the value before and after. Undo returns
+					the value of the load, and Redo sets it again.</span
 				>
 			</figcaption>
 		</figure>

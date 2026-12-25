@@ -22,6 +22,7 @@ import { Options } from './sections/Options.js'
 import { Search } from './sections/Search.js'
 import { Spinners } from './sections/Spinners.js'
 import { Tables } from './sections/Tables.js'
+import { Timeline } from './sections/Timeline.js'
 import { ToastQueue } from './sections/ToastQueue.js'
 import { Toasts } from './sections/Toasts.js'
 import { Tooltips } from './sections/Tooltips.js'
@@ -881,6 +882,10 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-tables]')) {
 			const tables = new Tables(host)
 			lifetime.signal.addEventListener('abort', () => tables.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-timeline]')) {
+			const timeline = new Timeline(host)
+			lifetime.signal.addEventListener('abort', () => timeline.destroy(), { once: true })
 		}
 		lifetime.signal.addEventListener('abort', () => createVeneer(root).destroy(), {
 			once: true,

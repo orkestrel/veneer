@@ -405,6 +405,7 @@ describe('OWNERSHIP', () => {
 			),
 			'mw-measure',
 			'field-sizing-content',
+			'content-visibility-auto',
 			'appearance-textfield',
 			'resize-none',
 			'resize-y',

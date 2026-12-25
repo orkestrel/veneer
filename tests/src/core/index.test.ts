@@ -118,6 +118,12 @@ describe('src core entry', () => {
 		expectTypeOf(TOKEN_NAMES.veneer.avatar.size).toEqualTypeOf<'--vn-avatar-size'>()
 		expect(TOKEN_NAMES.veneer.row).toStrictEqual({ cols: { min: '--vn-row-cols-min' } })
 		expectTypeOf(TOKEN_NAMES.veneer.row.cols.min).toEqualTypeOf<'--vn-row-cols-min'>()
+		expect(TOKEN_NAMES.veneer.content).toStrictEqual({
+			visibility: { size: '--vn-content-visibility-size' },
+		})
+		expectTypeOf(
+			TOKEN_NAMES.veneer.content.visibility.size,
+		).toEqualTypeOf<'--vn-content-visibility-size'>()
 		expect(
 			collectLeaves(TOKEN_NAMES.veneer)
 				.map(([, name]) => name)
@@ -182,6 +188,7 @@ describe('src core entry', () => {
 			'--vn-btn-warning-hover-bg',
 			'--vn-btn-warning-hover-border',
 			'--vn-carousel-opacity',
+			'--vn-content-visibility-size',
 			'--vn-drag-color',
 			'--vn-drag-empty',
 			'--vn-drag-opacity',
@@ -383,6 +390,7 @@ describe('src core entry', () => {
 				},
 			},
 			field: { sizing: { content: 'field-sizing-content' } },
+			content: { visibility: { auto: 'content-visibility-auto' } },
 			appearance: { textfield: 'appearance-textfield' },
 			svh: {
 				'25': 'svh-25',
@@ -431,7 +439,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(158)
+		expect(leaves).toHaveLength(161)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['avatar', 'base'], 'avatar'],
 			[['avatar', 'group'], 'avatar-group'],
@@ -450,13 +458,16 @@ describe('src core entry', () => {
 			[['row', 'cols', 'fit'], 'row-cols-fit'],
 			[['keycap'], 'keycap'],
 			[['steps'], 'steps'],
-			[['timeline'], 'timeline'],
+			[['timeline', 'base'], 'timeline'],
+			[['timeline', 'alternate'], 'timeline-alternate'],
+			[['timeline', 'horizontal'], 'timeline-horizontal'],
 			[['status', 'dot'], 'status-dot'],
 			[['chip', 'base'], 'chip'],
 			[['chip', 'remove'], 'chip-remove'],
 			[['tags', 'base'], 'tags'],
 			[['tags', 'input'], 'tags-input'],
 			[['drop', 'zone'], 'drop-zone'],
+			[['accordion', 'plus'], 'accordion-plus'],
 			[['breadcrumb', 'chevron'], 'breadcrumb-chevron'],
 			[['btn', 'body'], 'btn-body'],
 			[['btn', 'xl'], 'btn-xl'],
