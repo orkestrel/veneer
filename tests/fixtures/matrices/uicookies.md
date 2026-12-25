@@ -74,10 +74,10 @@ Which of the 914 snippets of the uiCookies catalog does Veneer hold, owe, or ref
 
 ## Blockquotes
 
-| id           | family      | part                 | ruling | home       | why                                                                                                                                                                                    | state       | today |
-| ------------ | ----------- | -------------------- | ------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ----- |
-| uicookies-30 | blockquotes | dark-blockquotes     | held   | typography | A quote with its source on a dark panel is a skin of the blockquote specimen.                                                                                                          | holds       |       |
-| uicookies-31 | blockquotes | not dark-blockquotes | held   |            | Pull quotes, framed quotes, quote cards, drawn quote marks, highlighted words, and quotes beside a portrait are missing, because the section shows one plain blockquote with a source. | owed quotes |       |
+| id           | family      | part                 | ruling | home       | why                                                                                                                  | state | today |
+| ------------ | ----------- | -------------------- | ------ | ---------- | -------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| uicookies-30 | blockquotes | dark-blockquotes     | held   | typography | A quote with its source on a dark panel is a skin of the blockquote specimen.                                        | holds |       |
+| uicookies-31 | blockquotes | not dark-blockquotes | held   | typography | `typography` holds it: Class family for pull quotes, framed quotes, drawn quote marks, and quotes beside a portrait. | holds |       |
 
 ## Bootstrap 6 cards
 
@@ -228,11 +228,11 @@ Which of the 914 snippets of the uiCookies catalog does Veneer hold, owe, or ref
 
 ## Chat and comments
 
-| id            | family         | part | ruling | home | why                                                                                                                                         | state               | today |
-| ------------- | -------------- | ---- | ------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ----- |
-| uicookies-133 | chat-ui        |      | held   |      | A thread of message bubbles with a composer is missing, because the Mail page shows whole letters in a reader.                              | owed chat           |       |
-| uicookies-134 | comments       |      | held   |      | A list of comments with replies, votes, and a form to add one is missing.                                                                   | owed comments       |       |
-| uicookies-135 | speech-bubbles |      | held   |      | A box with a tail that points at a speaker or a thing is missing, because the arrows of the showcase belong to popovers and tooltips alone. | owed speech-bubbles |       |
+| id            | family         | part | ruling | home         | why                                                                                                                 | state | today |
+| ------------- | -------------- | ---- | ------ | ------------ | ------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| uicookies-133 | chat-ui        |      | held   | conversation | `conversation` holds it: Class family for a thread of bubbles, and a composer with attachments and a send button.   | holds |       |
+| uicookies-134 | comments       |      | held   | conversation | `conversation` holds it: Class family for a comment, its replies, votes, system events, and the form that adds one. | holds |       |
+| uicookies-135 | speech-bubbles |      | held   | conversation | `conversation` holds it: Class family for a box with a tail that points at a speaker or a thing.                    | holds |       |
 
 ## Checkboxes and radios
 
@@ -287,10 +287,10 @@ Which of the 914 snippets of the uiCookies catalog does Veneer hold, owe, or ref
 
 ## Dividers
 
-| id            | family   | part                       | ruling  | home | why                                                                                                                                   | state         | today |
-| ------------- | -------- | -------------------------- | ------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ----- |
-| uicookies-167 | dividers | section-shape-dividers     | refused |      | Tenet B4: a wave or a slant between two page sections is decoration.                                                                  | holds         |       |
-| uicookies-168 | dividers | not section-shape-dividers | held    |      | A rule with a word, an icon, an ornament, a pattern, or a gradient in it is missing, because the showcase draws the plain `hr` alone. | owed dividers |       |
+| id            | family   | part                       | ruling  | home       | why                                                                                                         | state | today |
+| ------------- | -------- | -------------------------- | ------- | ---------- | ----------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| uicookies-167 | dividers | section-shape-dividers     | refused |            | Tenet B4: a wave or a slant between two page sections is decoration.                                        | holds |       |
+| uicookies-168 | dividers | not section-shape-dividers | held    | typography | `typography` holds it: Class family for a rule with a word, an icon, an ornament, a pattern, or a gradient. | holds |       |
 
 ## Drag and drop
 
@@ -327,13 +327,13 @@ Which of the 914 snippets of the uiCookies catalog does Veneer hold, owe, or ref
 
 ## File uploads
 
-| id            | family       | part                                          | ruling | home      | why                                                                                                                                  | state                 | today |
-| ------------- | ------------ | --------------------------------------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------- | ----- |
-| uicookies-187 | file-uploads | drag-and-drop-file-upload                     | held   | file-drop | A drop area that checks type, size, and count, and a list of chosen files with remove buttons, are the two specimens of the section. | holds                 |       |
-| uicookies-188 | file-uploads | image-upload-preview \| avatar-upload-css     | held   |           | A picker that shows the chosen picture in a tile or a round frame is missing.                                                        | owed image-upload     |       |
-| uicookies-189 | file-uploads | file-upload-progress-bar \| dark-file-upload  | held   |           | A queue that shows each upload's progress, failure, and retry is missing.                                                            | owed upload-queue     |       |
-| uicookies-190 | file-uploads | file-attachment-ui                            | held   |           | A message composer that lists its attachments with a running total is missing.                                                       | owed chat             |       |
-| uicookies-191 | file-uploads | styled-file-input-css \| css-only-file-upload | held   |           | A file field drawn as a button with the file name beside it, and a checklist of required files, are missing.                         | owed file-input-forms |       |
+| id            | family       | part                                          | ruling | home         | why                                                                                                                                  | state                 | today |
+| ------------- | ------------ | --------------------------------------------- | ------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------- | ----- |
+| uicookies-187 | file-uploads | drag-and-drop-file-upload                     | held   | file-drop    | A drop area that checks type, size, and count, and a list of chosen files with remove buttons, are the two specimens of the section. | holds                 |       |
+| uicookies-188 | file-uploads | image-upload-preview \| avatar-upload-css     | held   |              | A picker that shows the chosen picture in a tile or a round frame is missing.                                                        | owed image-upload     |       |
+| uicookies-189 | file-uploads | file-upload-progress-bar \| dark-file-upload  | held   |              | A queue that shows each upload's progress, failure, and retry is missing.                                                            | owed upload-queue     |       |
+| uicookies-190 | file-uploads | file-attachment-ui                            | held   | conversation | `conversation` holds it: Class family for a thread of bubbles, and a composer with attachments and a send button.                    | holds                 |       |
+| uicookies-191 | file-uploads | styled-file-input-css \| css-only-file-upload | held   |              | A file field drawn as a button with the file name beside it, and a checklist of required files, are missing.                         | owed file-input-forms |       |
 
 ## Forms
 
@@ -589,7 +589,7 @@ Which of the 914 snippets of the uiCookies catalog does Veneer hold, owe, or ref
 | uicookies-339 | timelines | scroll-filled-spine-timeline                                                                                                                                                                                                                                                                                                                           | refused |                | A line that fills with color as the page scrolls is a decorative scroll effect, which tenet P7 forbids.                      | holds                |       |
 | uicookies-340 | timelines | horizontal-to-vertical-timeline \| milestone-cards-timeline \| icon-process-timeline \| compact-inline-timelines                                                                                                                                                                                                                                       | held    |                | Steps drawn as cards, as icons with a sentence, as a small inline tracker, or as a row that turns into a column are missing. | owed step-forms      |       |
 | uicookies-341 | timelines | vertical-alternating-timeline \| dark-product-roadmap-timeline \| activity-feed-timeline \| scrolling-history-timeline \| quarterly-roadmap-timeline \| resume-experience-timeline \| horizontal-media-timeline \| decade-axis-timeline \| grouped-changelog-timeline \| delivery-tracking-timeline \| alternating-icon-timeline \| audit-log-timeline | held    |                | Timelines with entries on both sides, avatars, pictures, statuses, sticky headings, or a sideways axis are missing.          | owed timeline-forms  |       |
-| uicookies-342 | timelines | discussion-thread-timeline                                                                                                                                                                                                                                                                                                                             | held    |                | A thread that mixes comments with small system events is missing.                                                            | owed comments        |       |
+| uicookies-342 | timelines | discussion-thread-timeline                                                                                                                                                                                                                                                                                                                             | held    | conversation   | `conversation` holds it: Class family for a comment, its replies, votes, system events, and the form that adds one.          | holds                |       |
 | uicookies-343 | timelines | gantt-chart-timeline                                                                                                                                                                                                                                                                                                                                   | held    |                | Tasks drawn as bars across the months are missing.                                                                           | owed gantt           |       |
 | uicookies-344 | timelines | roadmap-release-planning-dependencies                                                                                                                                                                                                                                                                                                                  | held    |                | A release board that blocks an item until the items it depends on have shipped is missing.                                   | owed roadmap-planner |       |
 

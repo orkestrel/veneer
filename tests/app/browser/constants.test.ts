@@ -132,6 +132,7 @@ describe('run labels', () => {
 				'log-tail',
 				'relative-time',
 				'figures',
+				'writing-systems',
 			],
 			forms: [
 				'form-controls',
@@ -145,6 +146,7 @@ describe('run labels', () => {
 				'form-layout',
 				'validation',
 				'form-state',
+				'questionnaire',
 			],
 			'search-selection': [
 				'suggestion-lists',
@@ -190,6 +192,7 @@ describe('run labels', () => {
 				'toasts',
 				'toast-queue',
 				'tooltips',
+				'conversation',
 			],
 			helpers: [
 				'clearfix',
@@ -355,6 +358,29 @@ describe('OWNERSHIP', () => {
 				['top', 'end', 'bottom', 'start'].map((side) => `border-${breakpoint}-${side}`),
 			),
 			'text-purple-emphasis',
+			'text-balance',
+			'text-pretty',
+			'text-trim',
+			'text-fit',
+			'text-hanging',
+			'text-upright',
+			'text-emphasis-dot',
+			'font-tabular',
+			'font-slashed-zero',
+			'font-small-caps',
+			'font-ligatures-none',
+			'hyphens-auto',
+			'hyphens-none',
+			'drop-cap',
+			...['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((breakpoint) =>
+				[2, 3].map((count) => `columns-${breakpoint}${count}`),
+			),
+			'column-span-all',
+			'box-decoration-clone',
+			'list-check',
+			'list-dash',
+			'list-legal',
+			'writing-vertical',
 			...['sm', 'md', 'lg', 'xl', 'xxl'].flatMap((breakpoint) => [
 				...['auto', 'hidden', 'scroll', 'visible'].map(
 					(value) => `overflow-${breakpoint}-${value}`,
@@ -535,6 +561,7 @@ describe('OWNERSHIP', () => {
 			'Line heights',
 			'Line reservation',
 			'Line cap',
+
 			'Font sizes',
 			'Font weights',
 			'Reset color',

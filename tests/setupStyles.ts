@@ -18,6 +18,8 @@ export const CONTROL_INPUTS = Object.freeze([
 	'date',
 	'time',
 	'datetime-local',
+	'month',
+	'week',
 ])
 
 /** Names native controls whose distinct anatomy stays outside the semantic skin. */
@@ -32,8 +34,6 @@ export const CONTROL_EXCLUDED_INPUTS = Object.freeze([
 	'submit',
 	'reset',
 	'image',
-	'month',
-	'week',
 ])
 
 /** Names resolved properties that distinguish the control's paint, geometry, and native affordance. */

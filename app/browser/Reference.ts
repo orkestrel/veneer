@@ -1,5 +1,8 @@
 import type { WakeReading } from './types.js'
+import { Conversation } from './sections/Conversation.js'
+import { Questionnaire } from './sections/Questionnaire.js'
 import { Recipes } from './sections/Recipes.js'
+import { Text } from './sections/Text.js'
 import { createRemotePlugin } from './sections/plugins.js'
 import type {
 	BootstrapCarouselInterface,
@@ -849,6 +852,18 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-recipes]')) {
 			const recipes = new Recipes(host)
 			lifetime.signal.addEventListener('abort', () => recipes.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-text]')) {
+			const text = new Text(host)
+			lifetime.signal.addEventListener('abort', () => text.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-questionnaire]')) {
+			const questionnaire = new Questionnaire(host)
+			lifetime.signal.addEventListener('abort', () => questionnaire.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-conversation]')) {
+			const conversation = new Conversation(host)
+			lifetime.signal.addEventListener('abort', () => conversation.destroy(), { once: true })
 		}
 		lifetime.signal.addEventListener('abort', () => createVeneer(root).destroy(), {
 			once: true,

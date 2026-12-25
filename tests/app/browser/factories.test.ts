@@ -2122,7 +2122,7 @@ describe('createShell', () => {
 		expect(targets.filter((id) => !ids.includes(id))).toStrictEqual([])
 		expect(
 			[...page.querySelectorAll('a[href^="#"]')]
-				.map((link) => link.getAttribute('href')?.slice(1) ?? '')
+				.map((link) => link.getAttribute('href')?.slice(1).split(':~:')[0] ?? '')
 				.filter((id) => id !== '' && !ids.includes(id)),
 		).toStrictEqual([])
 

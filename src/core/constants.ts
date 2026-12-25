@@ -4655,7 +4655,61 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				purple: /* @__PURE__ */ Object.freeze({
 					emphasis: 'text-purple-emphasis' as const,
 				}),
+				balance: 'text-balance' as const,
+				pretty: 'text-pretty' as const,
+				trim: 'text-trim' as const,
+				fit: 'text-fit' as const,
+				hanging: 'text-hanging' as const,
+				upright: 'text-upright' as const,
+				emphasis: /* @__PURE__ */ Object.freeze({ dot: 'text-emphasis-dot' as const }),
 			}),
+			font: /* @__PURE__ */ Object.freeze({
+				tabular: 'font-tabular' as const,
+				slashed: /* @__PURE__ */ Object.freeze({ zero: 'font-slashed-zero' as const }),
+				small: /* @__PURE__ */ Object.freeze({ caps: 'font-small-caps' as const }),
+				ligatures: /* @__PURE__ */ Object.freeze({ none: 'font-ligatures-none' as const }),
+			}),
+			hyphens: /* @__PURE__ */ Object.freeze({
+				auto: 'hyphens-auto' as const,
+				none: 'hyphens-none' as const,
+			}),
+			drop: /* @__PURE__ */ Object.freeze({ cap: 'drop-cap' as const }),
+			columns: /* @__PURE__ */ Object.freeze({
+				'2': 'columns-2' as const,
+				'3': 'columns-3' as const,
+				sm: /* @__PURE__ */ Object.freeze({
+					'2': 'columns-sm-2' as const,
+					'3': 'columns-sm-3' as const,
+				}),
+				md: /* @__PURE__ */ Object.freeze({
+					'2': 'columns-md-2' as const,
+					'3': 'columns-md-3' as const,
+				}),
+				lg: /* @__PURE__ */ Object.freeze({
+					'2': 'columns-lg-2' as const,
+					'3': 'columns-lg-3' as const,
+				}),
+				xl: /* @__PURE__ */ Object.freeze({
+					'2': 'columns-xl-2' as const,
+					'3': 'columns-xl-3' as const,
+				}),
+				xxl: /* @__PURE__ */ Object.freeze({
+					'2': 'columns-xxl-2' as const,
+					'3': 'columns-xxl-3' as const,
+				}),
+			}),
+			column: /* @__PURE__ */ Object.freeze({
+				span: /* @__PURE__ */ Object.freeze({ all: 'column-span-all' as const }),
+			}),
+			box: /* @__PURE__ */ Object.freeze({
+				decoration: /* @__PURE__ */ Object.freeze({ clone: 'box-decoration-clone' as const }),
+			}),
+			list: /* @__PURE__ */ Object.freeze({
+				check: 'list-check' as const,
+				dash: 'list-dash' as const,
+				legal: 'list-legal' as const,
+			}),
+			writing: /* @__PURE__ */ Object.freeze({ vertical: 'writing-vertical' as const }),
 			overflow: /* @__PURE__ */ Object.freeze({
 				sm: /* @__PURE__ */ Object.freeze({
 					auto: 'overflow-sm-auto' as const,

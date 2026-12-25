@@ -268,7 +268,38 @@ describe('src core entry', () => {
 		})
 		expect(CLASS_NAMES.veneer.utilities).toStrictEqual({
 			bg: { page: 'bg-page', purple: { subtle: 'bg-purple-subtle' } },
-			text: { purple: { emphasis: 'text-purple-emphasis' } },
+			text: {
+				purple: { emphasis: 'text-purple-emphasis' },
+				balance: 'text-balance',
+				pretty: 'text-pretty',
+				trim: 'text-trim',
+				fit: 'text-fit',
+				hanging: 'text-hanging',
+				upright: 'text-upright',
+				emphasis: { dot: 'text-emphasis-dot' },
+			},
+			font: {
+				tabular: 'font-tabular',
+				slashed: { zero: 'font-slashed-zero' },
+				small: { caps: 'font-small-caps' },
+				ligatures: { none: 'font-ligatures-none' },
+			},
+			hyphens: { auto: 'hyphens-auto', none: 'hyphens-none' },
+			drop: { cap: 'drop-cap' },
+			columns: {
+				'2': 'columns-2',
+				'3': 'columns-3',
+				...Object.fromEntries(
+					['sm', 'md', 'lg', 'xl', 'xxl'].map((breakpoint) => [
+						breakpoint,
+						{ '2': `columns-${breakpoint}-2`, '3': `columns-${breakpoint}-3` },
+					]),
+				),
+			},
+			column: { span: { all: 'column-span-all' } },
+			box: { decoration: { clone: 'box-decoration-clone' } },
+			list: { check: 'list-check', dash: 'list-dash', legal: 'list-legal' },
+			writing: { vertical: 'writing-vertical' },
 			border: {
 				purple: { subtle: 'border-purple-subtle' },
 				dashed: 'border-dashed',

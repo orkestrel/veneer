@@ -52,7 +52,9 @@ $exclusions: ();
 $button: ':where(button:not(#{$exclusions}, [data-bs-slide-to]))';
 $fields: 'textarea', 'select', 'input:not([type])', 'input[type=""]';
 
-@each $type in text, search, email, url, tel, password, number, date, time, datetime-local {
+@each $type in text, search, email, url, tel, password, number, date, time, datetime-local, month,
+	week
+{
 	$fields: list.append($fields, 'input[type="#{$type}" i]', comma);
 }
 

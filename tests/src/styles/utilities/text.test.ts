@@ -5,9 +5,24 @@ import { createTeardown, requireValue } from '@orkestrel/test'
 import { adoptSheet, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
-import { flattenRules, readAtPlacement, readPlacement } from '../../../setupStyles.js'
+import { page } from 'vitest/browser'
+import { countLineRows, readLineBoxes } from '../../../setupBrowser.js'
+import {
+	readAtPlacement,
+	readDeclarations,
+	readPlacement,
+	scanSheetRules,
+} from '../../../setupStyles.js'
 
 const teardown = createTeardown()
+const { utilities } = CLASS_NAMES.veneer
+const BREAKPOINTS = [
+	['sm', 576],
+	['md', 768],
+	['lg', 992],
+	['xl', 1200],
+	['xxl', 1400],
+] as const
 // Layout resolves a block size to a sixty-fourth of a pixel, so half a pixel separates rounding
 // from a wrong line count.
 const ROUNDING = 0.5
@@ -26,37 +41,79 @@ describe('text utilities', () => {
 				return {
 					blocks: readAtPlacement(adopted.sheet),
 					layers: [...new Set(readPlacement(adopted.sheet).map(({ layer }) => layer))],
-					declarations: flattenRules(adopted.sheet).map(({ selector, declarations }) => ({
-						selector,
-						declarations,
-					})),
+					declarations: scanSheetRules(adopted.sheet).flatMap(({ rule, context }) =>
+						rule instanceof CSSStyleRule
+							? [
+									{
+										selector: rule.selectorText,
+										context,
+										declarations: readDeclarations(rule.style),
+									},
+								]
+							: [],
+					),
 				}
 			} finally {
 				adopted.release()
 			}
 		})
 		const declarations = [
-			...['1', '2', '3'].map((lines) => ({
-				selector: `.min-lh-${lines}`,
-				declarations: [{ property: 'min-height', value: `${lines}lh`, important: false }],
-			})),
-			...['2', '3', '6'].map((lines) => ({
-				selector: `.max-lh-${lines}`,
-				declarations: [{ property: 'max-height', value: `${lines}lh`, important: false }],
-			})),
-		]
-		expect(readings).toEqual([
-			{
-				blocks: [{ keyword: '@layer', name: 'utilities', layer: undefined }],
-				layers: ['utilities'],
+			...['1', '2', '3'].map((lines) => ['', `.min-lh-${lines}`, 'min-height', `${lines}lh`]),
+			...['2', '3', '6'].map((lines) => ['', `.max-lh-${lines}`, 'max-height', `${lines}lh`]),
+			['', '.font-tabular', 'font-variant-numeric', 'tabular-nums'],
+			['', '.font-slashed-zero', 'font-variant-numeric', 'slashed-zero'],
+			['', '.font-small-caps', 'font-variant-caps', 'small-caps'],
+			['', '.font-ligatures-none', 'font-variant-ligatures', 'none'],
+			['', '.text-balance', 'text-wrap', 'balance'],
+			['', '.text-pretty', 'text-wrap', 'pretty'],
+			['', '.hyphens-auto', 'hyphens', 'auto'],
+			['', '.hyphens-none', 'hyphens', 'none'],
+			// Chromium leaves out `trim-both`, the value a text box with a named edge takes by itself.
+			['', '.text-trim', 'text-box', 'cap alphabetic'],
+			['', '.text-fit', 'text-fit', 'grow'],
+			['', '.text-hanging', 'text-indent', '2rem hanging'],
+			['', '.drop-cap::first-letter', 'initial-letter', '3', 'margin-inline-end', '0.25em'],
+			['', '.columns-2', 'column-count', '2'],
+			['', '.columns-3', 'column-count', '3'],
+			...BREAKPOINTS.flatMap(([breakpoint, width]) =>
+				['2', '3'].map((count) => [
+					`@media (min-width: ${width}px)`,
+					`.columns-${breakpoint}-${count}`,
+					'column-count',
+					count,
+				]),
+			),
+			['', '.column-span-all', 'column-span', 'all'],
+			['', '.box-decoration-clone', 'box-decoration-break', 'clone'],
+			['', '.list-check', 'list-style-type', 'vn-check'],
+			['', '.list-dash', 'list-style-type', 'vn-dash'],
+			[
+				'',
+				'.list-legal > li::marker, .list-legal ol > li::marker',
+				'content',
+				'counters(list-item, ".") " "',
+			],
+			['', '.writing-vertical', 'writing-mode', 'vertical-rl'],
+			['', '.text-upright', 'text-orientation', 'upright'],
+			['', '.text-emphasis-dot', 'text-emphasis', 'dot'],
+		].map(([context, selector, ...pairs]) => ({
+			selector,
+			context,
+			declarations: pairs.flatMap((property, index) =>
+				index % 2 === 0 ? [{ property, value: pairs[index + 1], important: false }] : [],
+			),
+		}))
+		expect(readings).toEqual(
+			['utilities', 'bootstrap'].map((layer) => ({
+				blocks: [
+					{ keyword: '@layer', name: layer, layer: undefined },
+					{ keyword: '@counter-style', name: 'vn-check', layer },
+					{ keyword: '@counter-style', name: 'vn-dash', layer },
+				],
+				layers: [layer],
 				declarations,
-			},
-			{
-				blocks: [{ keyword: '@layer', name: 'bootstrap', layer: undefined }],
-				layers: ['bootstrap'],
-				declarations,
-			},
-		])
+			})),
+		)
 	})
 
 	it('reserves one, two, or three lines of its own line height for a status whose length changes, and grows past the reservation when its text needs more, beside an unclassed control', () => {
@@ -134,5 +191,330 @@ describe('text utilities', () => {
 				fixture.remove()
 			}
 		}
+	})
+
+	it('gives every figure one width with font-tabular, marks a zero with font-slashed-zero, draws small capitals with font-small-caps, and parts joined letters with font-ligatures-none, beside unclassed text', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		expect(utilities.font).toEqual({
+			tabular: 'font-tabular',
+			slashed: { zero: 'font-slashed-zero' },
+			small: { caps: 'font-small-caps' },
+			ligatures: { none: 'font-ligatures-none' },
+		})
+		const fixture = render('<p><span></span></p>')
+		teardown.add(() => fixture.remove())
+		const span = requireValue(fixture.querySelector('span'))
+		const measure = Object.fromEntries(
+			['', ...Object.values(utilities.font).flatMap((name) => Object.values({ name }))]
+				.map((name) => (typeof name === 'string' ? name : requireValue(Object.values(name)[0])))
+				.map((name) => {
+					span.className = name
+					return [
+						name,
+						['1111', '8888', 'cargo', '-> office'].map((text) => {
+							span.textContent = text
+							return span.getBoundingClientRect().width
+						}),
+					]
+				}),
+		)
+		const [one, eight, word, pair] = requireValue(measure[''])
+		const tabular = requireValue(measure['font-tabular'])
+		expect(tabular[0]).toBe(tabular[1])
+		expect(requireValue(measure['font-small-caps'])[2]).not.toBe(word)
+		// The controls hold for a body font with proportional figures and joined letters, as the pinned
+		// browser host's is: without a class, the figures differ in width and the letters join.
+		expect(one).not.toBe(eight)
+		expect(requireValue(measure['font-ligatures-none'])[3]).not.toBe(pair)
+		const computed = [
+			['font-tabular', 'font-variant-numeric', 'tabular-nums'],
+			['font-slashed-zero', 'font-variant-numeric', 'slashed-zero'],
+			['font-small-caps', 'font-variant-caps', 'small-caps'],
+			['font-ligatures-none', 'font-variant-ligatures', 'none'],
+		] as const
+		for (const [name, property, value] of computed) {
+			span.className = ''
+			expect(readStyle(span, property)).toBe('normal')
+			span.className = name
+			expect(readStyle(span, property)).toBe(value)
+		}
+	})
+
+	it('evens the lines of a heading with text-balance, keeps a last word from standing alone with text-pretty, and breaks a long word in the language of its text with hyphens-auto and never with hyphens-none', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		expect(utilities.hyphens).toEqual({ auto: 'hyphens-auto', none: 'hyphens-none' })
+		const heading = 'Night freight for the northern lanes leaves at ten'
+		const fixture = render(
+			`<div style="inline-size: 240px"><h3 class="h5">${heading}</h3><h3 class="h5 text-balance">${heading}</h3></div>` +
+				'<div style="inline-size: 300px"><p></p><p class="text-pretty"></p></div>' +
+				['', 'hyphens-auto', 'hyphens-auto', 'hyphens-auto hyphens-none']
+					.map(
+						(name, index) =>
+							`<p class="${name}" lang="${index === 2 ? '' : 'en'}" style="inline-size: 7rem">International transportation documentation</p>`,
+					)
+					.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		const [plain, balanced] = Array.from(fixture.querySelectorAll('h3'), (element) => {
+			const widths = readLineBoxes(element).map(({ width }) => width)
+			return [widths.length, Math.max(...widths) - Math.min(...widths)] as const
+		})
+		expect(requireValue(balanced)[0]).toBe(requireValue(plain)[0])
+		expect(requireValue(balanced)[1]).toBeLessThan(requireValue(plain)[1])
+
+		// A paragraph grows by one word until its last line holds that word alone; the class then moves
+		// a second word down.
+		const [stock, pretty] = Array.from(fixture.querySelectorAll('div:nth-of-type(2) > p'))
+		const [first, last] = [stock, pretty].map((element) => requireValue(element))
+		if (first === undefined || last === undefined) throw new Error('The fixture holds no paragraph')
+		first.textContent = 'cargo'
+		const word = requireValue(readLineBoxes(first)[0]).width
+		const alone = requireValue(
+			Array.from({ length: 20 }, (_, index) =>
+				Array.from({ length: index + 20 }, () => 'cargo').join(' '),
+			).find((text) => {
+				first.textContent = text
+				return requireValue(readLineBoxes(first).at(-1)).width < word + 1
+			}),
+		)
+		last.textContent = alone
+		expect(requireValue(readLineBoxes(last).at(-1)).width).toBeGreaterThan(word + 1)
+
+		const [bare, auto, speechless, none] = Array.from(
+			fixture.querySelectorAll('p[lang]'),
+			(element) => element.scrollWidth > element.clientWidth,
+		)
+		// The controls: a word without the class, and a text without a language, run past the column.
+		expect([bare, auto, speechless, none]).toEqual([true, false, true, true])
+	})
+
+	it('trims a label to the height of its capitals with text-trim, so an icon beside it centers on them, beside an unclassed label', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			['', utilities.text.trim]
+				.map(
+					(name) =>
+						`<div class="d-flex align-items-center" style="line-height: 40px"><span class="${name}">BAY</span></div>`,
+				)
+				.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		const [plain, trimmed] = Array.from(
+			fixture.querySelectorAll('span'),
+			(label) => label.getBoundingClientRect().height,
+		)
+		const size = Number.parseFloat(
+			readStyle(requireValue(fixture.querySelector('span')), 'font-size'),
+		)
+		expect(plain).toBe(40)
+		// A capital stands between six and eight tenths of its font size in every text face.
+		expect(requireValue(trimmed) / size).toBeGreaterThan(0.6)
+		expect(requireValue(trimmed) / size).toBeLessThan(0.8)
+	})
+
+	it('grows a headline of any length until its longest line fills the column with text-fit, at 390 px and in a wide column, beside an unclassed headline', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const texts = ['Night freight', 'Night freight to Kiel, Gdansk, and Rotterdam']
+		for (const width of [358, 900]) {
+			const fixture = render(
+				`<div style="inline-size: ${width}px">${['', utilities.text.fit]
+					.flatMap((name) => texts.map((text) => `<h3 class="${name}">${text}</h3>`))
+					.join('')}</div>`,
+			)
+			try {
+				const [short, long, fitted, wrapped] = Array.from(
+					fixture.querySelectorAll('h3'),
+					(element) => Math.max(...readLineBoxes(element).map((line) => line.width)),
+				)
+				expect(Math.abs(requireValue(fitted) - width)).toBeLessThan(1)
+				expect(Math.abs(requireValue(wrapped) - width)).toBeLessThan(1)
+				// The controls: an unclassed headline stops short of the column.
+				expect(requireValue(short)).toBeLessThan(width - 1)
+				expect(requireValue(long)).toBeLessThan(width - 1)
+			} finally {
+				fixture.remove()
+			}
+		}
+	})
+
+	it('hangs every line but the first with text-hanging and stands a first letter over three lines with drop-cap, beside an unclassed paragraph', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		expect(utilities.drop).toEqual({ cap: 'drop-cap' })
+		const words = Array.from({ length: 40 }, () => 'freight').join(' ')
+		const fixture = render(
+			`<div style="inline-size: 300px">${['', utilities.text.hanging, utilities.drop.cap]
+				.map((name) => `<p class="${name}">T${words}</p>`)
+				.join('')}</div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const edge = requireValue(fixture.querySelector('p')).getBoundingClientRect().left
+		const [plain, hanging, cap] = Array.from(fixture.querySelectorAll('p'), (element) =>
+			readLineBoxes(element).map((line) => Math.round(line.left - edge)),
+		)
+		expect(new Set(plain)).toEqual(new Set([0]))
+		expect(requireValue(hanging)[0]).toBe(0)
+		expect(new Set(requireValue(hanging).slice(1))).toEqual(new Set([32]))
+		// The letter is the first box; the three lines beside it start past it, and the fourth returns.
+		const [letter, first, second, third, fourth] = requireValue(cap)
+		expect(letter).toBeLessThan(requireValue(first))
+		expect(first).toBeGreaterThan(16)
+		expect([second, third, fourth]).toEqual([first, first, 0])
+	})
+
+	it('flows a text through two or three columns from each breakpoint up and through one below it, and sets a heading across them all with column-span-all', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const { columns } = utilities
+		expect(Object.keys(columns)).toEqual([
+			'2',
+			'3',
+			...BREAKPOINTS.map(([breakpoint]) => breakpoint),
+		])
+		expect(utilities.column).toEqual({ span: { all: 'column-span-all' } })
+		const words = Array.from({ length: 90 }, () => 'freight').join(' ')
+		const names = [
+			['2', columns['2'], 0],
+			['3', columns['3'], 0],
+			...BREAKPOINTS.flatMap(([breakpoint, width]) =>
+				(['2', '3'] as const).map((count) => [count, columns[breakpoint][count], width] as const),
+			),
+		] as const
+		try {
+			for (const [, width] of BREAKPOINTS) {
+				for (const viewport of [width - 1, width]) {
+					await page.viewport(viewport, 800)
+					const fixture = render(
+						names
+							.map(
+								([, name]) =>
+									`<div class="${name}"><h4 class="column-span-all">Lanes</h4><p>${words}</p></div>`,
+							)
+							.join(''),
+					)
+					try {
+						const readings = Array.from(fixture.children, (host) => [
+							new Set(readLineBoxes(requireValue(host.lastElementChild)).map(({ left }) => left))
+								.size,
+							requireValue(host.firstElementChild).getBoundingClientRect().width ===
+								host.getBoundingClientRect().width,
+						])
+						expect(readings).toEqual(
+							names.map(([count, , from]) => [viewport >= from ? Number(count) : 1, true]),
+						)
+					} finally {
+						fixture.remove()
+					}
+				}
+			}
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('repeats the padding of a wrapped highlight on each of its lines with box-decoration-clone, beside a highlight whose later line starts at the edge', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		expect(utilities.box).toEqual({ decoration: { clone: 'box-decoration-clone' } })
+		const fixture = render(
+			`<div style="inline-size: 200px">${['', utilities.box.decoration.clone]
+				.map((name) => `<p><mark class="px-3 ${name}">The seal on bay seven is broken</mark></p>`)
+				.join('')}</div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const [sliced, cloned] = Array.from(fixture.querySelectorAll('mark'), (mark) => {
+			const boxes = Array.from(mark.getClientRects(), ({ left }) => left)
+			return readLineBoxes(mark).map((line, index) => Math.round(line.left - Number(boxes[index])))
+		})
+		expect(requireValue(sliced).slice(0, 2)).toEqual([16, 0])
+		expect(requireValue(cloned).slice(0, 2)).toEqual([16, 16])
+	})
+
+	it('marks each item with a check or a dash, and numbers a nested list by its own numbers and its parents from the start the list declares', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		expect(utilities.list).toEqual({ check: 'list-check', dash: 'list-dash', legal: 'list-legal' })
+		// A marker inside its item moves the item's text by its own width, which a literal of the mark
+		// measures in the figures of one width that the browser gives every marker. A bullet list
+		// inside a numbered one keeps its bullets.
+		const marks = [
+			['check', '\u2713 '],
+			['dash', '\u2013 '],
+			['four', '4 '],
+			['five', '4.1 '],
+			['deep', '4.1.1 '],
+			['next', '5 '],
+		] as const
+		const fixture = render(
+			`<div style="list-style-position: inside">` +
+				'<ul class="list-check"><li data-mark="check">Seal</li></ul>' +
+				'<ul class="list-dash"><li data-mark="dash">Seal</li></ul>' +
+				'<ol class="list-legal" start="4"><li data-mark="four">Seal<ol><li data-mark="five">Seal<ol><li data-mark="deep">Seal</li></ol></li></ol><ul><li data-mark="bullet">Seal</li></ul></li><li data-mark="next">Seal</li></ol>' +
+				`${marks.map(([key, mark]) => `<p><span class="font-tabular" data-literal="${key}" style="white-space: pre">${mark}</span></p>`).join('')}</div>`,
+		)
+		teardown.add(() => fixture.remove())
+		for (const [key] of marks) {
+			const item = requireValue(fixture.querySelector(`[data-mark="${key}"]`))
+			const literal = requireValue(fixture.querySelector(`[data-literal="${key}"]`))
+			const text = requireValue(readLineBoxes(item)[0])
+			const indent = text.left - item.getBoundingClientRect().left
+			expect(Math.abs(indent - literal.getBoundingClientRect().width)).toBeLessThan(ROUNDING)
+		}
+		expect(
+			getComputedStyle(requireValue(fixture.querySelector('[data-mark="bullet"]')), '::marker')
+				.content,
+		).toBe('normal')
+	})
+
+	it('stands a text in one vertical line with writing-vertical, holds its letters upright with text-upright, and dots each letter with text-emphasis-dot, beside unclassed text', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		expect(utilities.writing).toEqual({ vertical: 'writing-vertical' })
+		const fixture = render(
+			['', 'writing-vertical', 'writing-vertical text-upright', 'text-emphasis-dot']
+				.map((name) => `<div><span class="d-inline-block ${name}">HB 20</span></div>`)
+				.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		const [plain, turned, upright, dotted] = Array.from(
+			fixture.querySelectorAll('span'),
+			(span) => {
+				const { width, height } = span.getBoundingClientRect()
+				return {
+					width,
+					height,
+					rows: countLineRows(span),
+					mark: readStyle(span, 'text-emphasis-style'),
+				}
+			},
+		)
+		expect(requireValue(plain).width).toBeGreaterThan(requireValue(plain).height)
+		expect(requireValue(turned).height).toBeCloseTo(requireValue(plain).width, 0)
+		// An upright letter takes its line's full height, so the column stands taller than a turned one.
+		expect(requireValue(upright).height).toBeGreaterThan(requireValue(turned).height)
+		expect([plain, dotted].map((reading) => reading?.mark)).toEqual(['none', 'dot'])
 	})
 })

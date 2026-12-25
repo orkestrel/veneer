@@ -1,0 +1,13 @@
+@layer elements {
+	// An address that names one passage tints it, so a reader finds the place the link meant. A heading,
+	// a section, or a figure draws no tint: the page scrolls it to the top, where it marks itself.
+	:where(p, li, dt, dd, blockquote):where(:target) {
+		background-color: var(--bs-secondary-bg);
+	}
+
+	// The phrase a text fragment names reads as Bootstrap's `mark`, apart from its passage's tint.
+	::target-text {
+		color: var(--bs-highlight-color);
+		background-color: var(--bs-highlight-bg);
+	}
+}

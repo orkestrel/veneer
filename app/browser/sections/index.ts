@@ -1,3 +1,6 @@
+export * from './Conversation.js'
+export * from './Questionnaire.js'
 export * from './Recipes.js'
 export * from './Remote.js'
+export * from './Text.js'
 export * from './plugins.js'

@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-text>
 	<div class="col d-flex">
 		<figure
 			id="typography-headings"
@@ -210,6 +210,699 @@
 				>
 				<code class="text-body-secondary"
 					>row col-sm-3 col-sm-9 col-sm-4 col-sm-8 text-truncate</code
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="typography-markers"
+			class="card flex-fill mb-0"
+			aria-labelledby="typography-markers-title"
+		>
+			<div class="card-body vstack row-gap-4">
+				<div>
+					<p
+						id="typography-markers-checks"
+						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+					>
+						Checks
+					</p>
+					<ul class="list-check mb-0" aria-labelledby="typography-markers-checks">
+						<li>Seal intact</li>
+						<li>Weight recorded</li>
+					</ul>
+				</div>
+				<div>
+					<p
+						id="typography-markers-notes"
+						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+					>
+						Notes
+					</p>
+					<ul class="list-dash mb-0" aria-labelledby="typography-markers-notes">
+						<li>The gate closes at 22:00.</li>
+						<li>Bay 7 takes tall trailers.</li>
+					</ul>
+				</div>
+				<div>
+					<p
+						id="typography-markers-clauses"
+						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+					>
+						Clauses
+					</p>
+					<ol class="list-legal mb-0" start="4" aria-labelledby="typography-markers-clauses">
+						<li>
+							Liability
+							<ol>
+								<li>The carrier answers for a parcel from pickup to delivery.</li>
+								<li>
+									The carrier pays for a loss after
+									<ol>
+										<li>a broken seal, or</li>
+										<li>a late report.</li>
+									</ol>
+								</li>
+							</ol>
+						</li>
+						<li>
+							Payment
+							<ol>
+								<li>An invoice falls due after 30 days.</li>
+							</ol>
+						</li>
+						<li>Disputes</li>
+					</ol>
+				</div>
+				<div>
+					<label for="typography-markers-start" class="form-label">First clause</label>
+					<input
+						id="typography-markers-start"
+						type="number"
+						class="form-control font-monospace"
+						min="1"
+						max="99"
+						step="1"
+						value="4"
+						autocomplete="off"
+						aria-describedby="typography-markers-status"
+					/>
+					<p
+						id="typography-markers-status"
+						class="small text-body-secondary min-lh-1 mt-2 mb-0"
+						role="status"
+					>
+						Clauses run from 4 to 6.
+					</p>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="typography-markers-title" class="d-block fw-semibold">List marks</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">list-check list-dash list-legal</code>
+				<span class="d-block text-body-secondary"
+					>Each clause carries its parent's number, and the list counts from its
+					<code>start</code>.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="typography-features"
+			class="card flex-fill mb-0"
+			aria-labelledby="typography-features-title"
+		>
+			<div class="card-body">
+				<table class="table mb-0">
+					<thead>
+						<tr>
+							<th scope="col">Setting</th>
+							<th scope="col">Stock</th>
+							<th scope="col">Class</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row" class="fw-normal">Zero</th>
+							<td>HB-2040</td>
+							<td class="font-slashed-zero">HB-2040</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">Capitals</th>
+							<td>cargo</td>
+							<td class="font-small-caps">cargo</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">Letters</th>
+							<td>Kiel -&gt; Oslo</td>
+							<td class="font-ligatures-none">Kiel -&gt; Oslo</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="typography-features-title" class="d-block fw-semibold">Font settings</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>font-slashed-zero font-small-caps font-ligatures-none</code
+				>
+				<span class="d-block text-body-secondary"
+					>Each class turns on one setting that the font itself must carry.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="typography-tabular"
+			class="card flex-fill mb-0"
+			aria-labelledby="typography-tabular-title"
+		>
+			<div class="card-body">
+				<table class="table mb-0">
+					<thead>
+						<tr>
+							<th scope="col">Invoice</th>
+							<th scope="col" class="text-end">Stock</th>
+							<th scope="col" class="text-end">Class</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row" class="fw-normal font-monospace">IN-311</th>
+							<td class="text-end">1,111.11</td>
+							<td class="text-end font-tabular">1,111.11</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal font-monospace">IN-312</th>
+							<td class="text-end">8,840.00</td>
+							<td class="text-end font-tabular">8,840.00</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal font-monospace">IN-313</th>
+							<td class="text-end">4,071.15</td>
+							<td class="text-end font-tabular">4,071.15</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="typography-tabular-title" class="d-block fw-semibold">Figures of one width</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">font-tabular text-end</code>
+				<span class="d-block text-body-secondary"
+					>Every figure takes one width in the body font, so the amounts line up by place.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="typography-breaks"
+			class="card flex-fill mb-0"
+			aria-labelledby="typography-breaks-title"
+		>
+			<div class="card-body vstack row-gap-4">
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Stock heading
+					</p>
+					<p class="h5 mb-3">Three carriers share the northern lanes through winter</p>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Balanced heading
+					</p>
+					<p class="h5 text-balance mb-0">Three carriers share the northern lanes through winter</p>
+				</div>
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Tidy paragraph end
+					</p>
+					<p class="text-pretty mb-0">
+						The driver photographs the seal at pickup and again at the consignee's gate, and the
+						office keeps both pictures with the invoice for as long as the claim stays open.
+					</p>
+				</div>
+				<div class="row row-cols-2 g-3" lang="en">
+					<div class="col">
+						<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+							Hyphens
+						</p>
+						<p class="hyphens-auto mb-0">
+							International transportation documentation accompanies refrigerated consignments.
+						</p>
+					</div>
+					<div class="col">
+						<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+							None
+						</p>
+						<p class="hyphens-none mb-0">
+							International transportation documentation accompanies refrigerated consignments.
+						</p>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="typography-breaks-title" class="d-block fw-semibold">Line breaks</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">text-balance text-pretty hyphens-auto hyphens-none</code>
+				<span class="d-block text-body-secondary"
+					>Bootstrap 5 removed its justify class and Veneer adds none, because justified text opens
+					uneven gaps between words.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="typography-opening"
+			class="card flex-fill mb-0"
+			aria-labelledby="typography-opening-title"
+		>
+			<div class="card-body vstack row-gap-4">
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Large first letter
+					</p>
+					<p class="drop-cap mb-0">
+						Harbor traffic doubled in the week before the storm. Every carrier on the northern lane
+						moved its departures forward, the yard opened its spare bays, and the last trailer
+						cleared the gate an hour before the bridge closed.
+					</p>
+				</div>
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Hanging indent
+					</p>
+					<p class="text-hanging mb-2">
+						Duarte, Ines. The night desk: twelve years of late freight on the northern lanes.
+					</p>
+					<p class="text-hanging mb-0">
+						Kowal, Piotr. Seals, straps, and pallets: a handbook for the yard at Gdańsk.
+					</p>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="typography-opening-title" class="d-block fw-semibold">Opening lines</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">drop-cap text-hanging</code>
+				<span class="d-block text-body-secondary"
+					>A first letter stands three lines tall, and a hanging entry sets its later lines in from
+					the first.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="typography-columns"
+			class="card flex-fill mb-0"
+			aria-labelledby="typography-columns-title"
+		>
+			<div class="card-body">
+				<div class="columns-2">
+					<p
+						id="typography-columns-list"
+						class="column-span-all small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+					>
+						Yard rules
+					</p>
+					<ul class="list-unstyled mb-0" aria-labelledby="typography-columns-list">
+						<li class="d-inline-block w-100 pb-2">Park on the marked line.</li>
+						<li class="d-inline-block w-100 pb-2">Chock both rear wheels.</li>
+						<li class="d-inline-block w-100 pb-2">Show the seal number at the gate.</li>
+						<li class="d-inline-block w-100 pb-2">Wait for the green lamp.</li>
+						<li class="d-inline-block w-100 pb-2">Keep the engine off in the bay.</li>
+						<li class="d-inline-block w-100 pb-2">Report a broken strap.</li>
+					</ul>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="typography-columns-title" class="d-block fw-semibold">Text in columns</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">columns-2 column-span-all d-inline-block w-100</code>
+				<span class="d-block text-body-secondary"
+					>The heading spans both columns, and an item of <code>d-inline-block</code> never splits
+					between them.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="typography-responsive"
+			class="card flex-fill mb-0"
+			aria-labelledby="typography-responsive-title"
+		>
+			<div class="card-body">
+				<table class="table mb-0">
+					<thead>
+						<tr>
+							<th scope="col">From</th>
+							<th scope="col">Two</th>
+							<th scope="col">Three</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row" class="fw-normal">Every width</th>
+							<td>
+								<div class="columns-2 font-monospace">
+									<span class="d-block">1</span><span class="d-block">2</span
+									><span class="d-block">3</span>
+								</div>
+							</td>
+							<td>
+								<div class="columns-3 font-monospace">
+									<span class="d-block">1</span><span class="d-block">2</span
+									><span class="d-block">3</span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal"><code>sm</code></th>
+							<td>
+								<div class="columns-sm-2 font-monospace">
+									<span class="d-block">1</span><span class="d-block">2</span
+									><span class="d-block">3</span>
+								</div>
+							</td>
+							<td>
+								<div class="columns-sm-3 font-monospace">
+									<span class="d-block">1</span><span class="d-block">2</span
+									><span class="d-block">3</span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal"><code>md</code></th>
+							<td>
+								<div class="columns-md-2 font-monospace">
+									<span class="d-block">1</span><span class="d-block">2</span
+									><span class="d-block">3</span>
+								</div>
+							</td>
+							<td>
+								<div class="columns-md-3 font-monospace">
+									<span class="d-block">1</span><span class="d-block">2</span
+									><span class="d-block">3</span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal"><code>lg</code></th>
+							<td>
+								<div class="columns-lg-2 font-monospace">
+									<span class="d-block">1</span><span class="d-block">2</span
+									><span class="d-block">3</span>
+								</div>
+							</td>
+							<td>
+								<div class="columns-lg-3 font-monospace">
+									<span class="d-block">1</span><span class="d-block">2</span
+									><span class="d-block">3</span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal"><code>xl</code></th>
+							<td>
+								<div class="columns-xl-2 font-monospace">
+									<span class="d-block">1</span><span class="d-block">2</span
+									><span class="d-block">3</span>
+								</div>
+							</td>
+							<td>
+								<div class="columns-xl-3 font-monospace">
+									<span class="d-block">1</span><span class="d-block">2</span
+									><span class="d-block">3</span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal"><code>xxl</code></th>
+							<td>
+								<div class="columns-xxl-2 font-monospace">
+									<span class="d-block">1</span><span class="d-block">2</span
+									><span class="d-block">3</span>
+								</div>
+							</td>
+							<td>
+								<div class="columns-xxl-3 font-monospace">
+									<span class="d-block">1</span><span class="d-block">2</span
+									><span class="d-block">3</span>
+								</div>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="typography-responsive-title" class="d-block fw-semibold"
+					>Columns from a breakpoint</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>columns-2 columns-3 columns-sm-2 columns-md-2 columns-lg-2 columns-xl-2
+					columns-xxl-2</code
+				>
+				<span class="d-block text-body-secondary"
+					>Below its breakpoint a class keeps the text in one column.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="typography-highlights"
+			class="card flex-fill mb-0"
+			aria-labelledby="typography-highlights-title"
+		>
+			<div class="card-body vstack row-gap-4">
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Landed passage
+					</p>
+					<ul class="list-inline">
+						<li class="list-inline-item">
+							<a href="#typography-seal:~:text=refuse%20the%20parcel">Broken seal</a>
+						</li>
+						<li class="list-inline-item"><a href="#typography-late">Late driver</a></li>
+					</ul>
+					<p id="typography-seal">
+						When a seal is broken, refuse the parcel and call the dispatch desk before the driver
+						leaves.
+					</p>
+					<p id="typography-late" class="mb-0">
+						When a driver runs late, hold the bay for 30 minutes and then release it.
+					</p>
+				</div>
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Wrapped highlight
+					</p>
+					<p class="mb-0">
+						The consignee signs the note, and
+						<mark class="box-decoration-clone rounded px-2"
+							>the driver photographs the seal before the doors open</mark
+						>, every time.
+					</p>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="typography-highlights-title" class="d-block fw-semibold"
+					>Passages and highlights</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">box-decoration-clone</code>
+				<span class="d-block text-body-secondary"
+					>The first link names a phrase in its address, and the browser marks that phrase inside
+					the tinted passage.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="typography-trim"
+			class="card flex-fill mb-0"
+			aria-labelledby="typography-trim-title"
+		>
+			<div class="card-body vstack row-gap-4">
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Stock
+					</p>
+					<div class="d-inline-flex align-items-center gap-2 border rounded p-3 fs-4">
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							viewBox="0 0 16 16"
+						>
+							<path
+								d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5zm1.294 7.456A2 2 0 0 1 4.732 11h5.536a2 2 0 0 1 .732-.732V3.5a.5.5 0 0 0-.5-.5h-9a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .294.456M12 10a2 2 0 0 1 1.732 1h.768a.5.5 0 0 0 .5-.5V8.35a.5.5 0 0 0-.11-.312l-1.48-1.85A.5.5 0 0 0 13.02 6H12zm-9 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2m9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2"
+							/>
+						</svg>
+						<span>Bay 7</span>
+					</div>
+				</div>
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Trimmed
+					</p>
+					<div class="d-inline-flex align-items-center gap-2 border rounded p-3 fs-4">
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							viewBox="0 0 16 16"
+						>
+							<path
+								d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5zm1.294 7.456A2 2 0 0 1 4.732 11h5.536a2 2 0 0 1 .732-.732V3.5a.5.5 0 0 0-.5-.5h-9a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .294.456M12 10a2 2 0 0 1 1.732 1h.768a.5.5 0 0 0 .5-.5V8.35a.5.5 0 0 0-.11-.312l-1.48-1.85A.5.5 0 0 0 13.02 6H12zm-9 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2m9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2"
+							/>
+						</svg>
+						<span class="text-trim">Bay 7</span>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="typography-trim-title" class="d-block fw-semibold">Trimmed label</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">text-trim</code>
+				<span class="d-block text-body-secondary"
+					>The label is as tall as its capitals, so equal padding looks equal and the icon centers
+					on the letters.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="typography-fitted"
+			class="card flex-fill mb-0"
+			aria-labelledby="typography-fitted-title"
+		>
+			<div class="card-body vstack row-gap-4">
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Short headline
+					</p>
+					<p class="h3 text-fit mb-0">Night freight to Oslo</p>
+				</div>
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Long headline
+					</p>
+					<p class="h3 text-fit mb-0">
+						Night freight for the northern lanes leaves the harbor at ten
+					</p>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="typography-fitted-title" class="d-block fw-semibold">Fitted headline</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">text-fit</code>
+				<span class="d-block text-body-secondary"
+					>The browser grows a headline until its longest line fills the column at every
+					width.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="typography-quotes"
+			class="card flex-fill mb-0"
+			aria-labelledby="typography-quotes-title"
+		>
+			<div class="card-body vstack row-gap-4">
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Pull quote
+					</p>
+					<blockquote class="blockquote border-start border-3 ps-3 fs-4 mb-0">
+						<p class="text-balance mb-0">We stopped guessing where the trailers were.</p>
+					</blockquote>
+				</div>
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Portrait quote
+					</p>
+					<figure class="mb-0">
+						<blockquote class="blockquote fs-6">
+							<p class="mb-0">The desk answers on the first ring, at four in the morning too.</p>
+						</blockquote>
+						<figcaption class="d-flex align-items-center gap-2 small">
+							<span
+								class="avatar bg-secondary-subtle text-secondary-emphasis fw-semibold"
+								aria-hidden="true"
+								>PK</span
+							>
+							<span
+								><span class="d-block fw-semibold">Piotr Kowal</span>
+								<span class="d-block text-body-secondary">Yard lead, Gdańsk</span></span
+							>
+						</figcaption>
+					</figure>
+				</div>
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Framed quote
+					</p>
+					<figure class="border rounded p-3 mb-0">
+						<blockquote class="blockquote fs-6">
+							<p class="mb-0">A carrier reports a broken seal before the doors open.</p>
+						</blockquote>
+						<figcaption class="blockquote-footer text-body-secondary mb-0">
+							<cite title="Dock operations handbook">Dock operations handbook</cite>, clause 4.2
+						</figcaption>
+					</figure>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="typography-quotes-title" class="d-block fw-semibold">Quotes set apart</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>blockquote blockquote-footer border-start border-3 fs-4 avatar text-balance</code
+				>
+				<span class="d-block text-body-secondary"
+					>A pull quote takes a start border and a larger size, and a source stands under the words
+					it belongs to.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-12 col-xl-12 d-flex">
+		<figure
+			id="typography-dividers"
+			class="card flex-fill mb-0"
+			aria-labelledby="typography-dividers-title"
+		>
+			<div class="card-body vstack row-gap-3">
+				<p class="mb-0">Parcel <span class="font-monospace">HB-2040</span> left Kiel at 18:20.</p>
+				<div class="d-flex align-items-center gap-3">
+					<hr class="flex-fill my-0" />
+					<span class="small text-body-secondary">19 January</span>
+					<hr class="flex-fill my-0" aria-hidden="true" />
+				</div>
+				<p class="mb-0">
+					Parcel <span class="font-monospace">HB-2040</span> reached Oslo at 07:45.
+				</p>
+				<div class="d-flex align-items-center gap-3">
+					<hr class="flex-fill my-0" />
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+						viewBox="0 0 16 16"
+						class="text-body-secondary"
+					>
+						<path
+							d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5zm1.294 7.456A2 2 0 0 1 4.732 11h5.536a2 2 0 0 1 .732-.732V3.5a.5.5 0 0 0-.5-.5h-9a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .294.456M12 10a2 2 0 0 1 1.732 1h.768a.5.5 0 0 0 .5-.5V8.35a.5.5 0 0 0-.11-.312l-1.48-1.85A.5.5 0 0 0 13.02 6H12zm-9 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2m9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2"
+						/>
+					</svg>
+					<hr class="flex-fill my-0" aria-hidden="true" />
+				</div>
+				<p class="mb-0">The invoice follows within 2 days.</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="typography-dividers-title" class="d-block fw-semibold"
+					>Rules with a word or an icon</span
+				>
+				<code class="text-body-secondary">d-flex align-items-center gap-3 flex-fill my-0</code>
+				<span class="d-block text-body-secondary"
+					>Two <code>hr</code> elements share the row and keep the word or the icon centered.</span
 				>
 			</figcaption>
 		</figure>

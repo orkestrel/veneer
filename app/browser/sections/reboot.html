@@ -58,6 +58,52 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure id="reboot-inline" class="card flex-fill mb-0" aria-labelledby="reboot-inline-title">
+			<div class="card-body vstack row-gap-3">
+				<hgroup class="mb-0">
+					<h3 class="h5 mb-1">Driver briefing</h3>
+					<p class="text-body-secondary mb-0">Northern lanes, week 4</p>
+				</hgroup>
+				<p class="mb-0">
+					A <dfn>consignee</dfn> receives the parcel. The yard spells <u>Gdansk</u> without its
+					accent, and the vessel <i>Marit</i> sails with <b>42 pallets</b>.
+				</p>
+				<p class="mb-0">
+					Bay 7 <em>never</em> takes a tall trailer. <s>Bay 9 opens on Monday.</s> Look for
+					<mark>red labels</mark>.
+				</p>
+				<p class="mb-0">
+					The lead wrote <q>Call the desk, and say <q>broken seal</q> first.</q>
+				</p>
+				<p class="mb-0">
+					A pallet covers 0.96 m<sup>2</sup> and holds two CO<sub>2</sub> bottles, at
+					<data value="184.50">184.50 euros</data>.
+				</p>
+				<p class="mb-0">
+					Driver <bdi lang="ar">سارة</bdi>: 3 stops. The label prints
+					<span class="font-monospace"><bdo dir="rtl">HB-2040</bdo></span> in a mirror.
+				</p>
+				<p class="mb-0">
+					Send notices to
+					<span class="font-monospace"
+						>northern-lanes<wbr />.dispatch<wbr />.harborline<wbr />.example</span
+					>.
+				</p>
+				<pre class="mb-0">
+Bay	Carrier
+7	Harborline
+9	Northwind</pre>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="reboot-inline-title" class="d-block fw-semibold">Inline elements</span>
+				<span class="d-block text-body-secondary"
+					>Each element says what its words are, and a tab in <code>pre</code> stops at every eighth
+					character.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 	<div class="col-12 col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="reboot-controls-title">
 			<div class="card-body">
@@ -118,6 +164,14 @@
 						<div class="col">
 							<label for="reboot-datetime">Departure (required)</label>
 							<input id="reboot-datetime" type="datetime-local" required autocomplete="off" />
+						</div>
+						<div class="col">
+							<label for="reboot-month">Billing month (required)</label>
+							<input id="reboot-month" type="month" required autocomplete="off" />
+						</div>
+						<div class="col">
+							<label for="reboot-week">Delivery week (required)</label>
+							<input id="reboot-week" type="week" required autocomplete="off" />
 						</div>
 						<div class="col">
 							<label for="reboot-select">Destination (required)</label>
@@ -257,6 +311,26 @@
 							/>
 						</div>
 						<div class="col">
+							<label for="reboot-disabled-month">Billing month (disabled)</label>
+							<input
+								id="reboot-disabled-month"
+								type="month"
+								value="2026-10"
+								disabled
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-disabled-week">Delivery week (disabled)</label>
+							<input
+								id="reboot-disabled-week"
+								type="week"
+								value="2026-W42"
+								disabled
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
 							<label for="reboot-disabled-select">Destination (disabled)</label>
 							<select id="reboot-disabled-select" disabled autocomplete="off">
 								<option value="gdansk" selected>Gdańsk</option>
@@ -385,6 +459,26 @@ Keep upright.</textarea>
 								id="reboot-readonly-datetime"
 								type="datetime-local"
 								value="2026-10-15T10:15"
+								readonly
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-readonly-month">Billing month (read only)</label>
+							<input
+								id="reboot-readonly-month"
+								type="month"
+								value="2026-10"
+								readonly
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-readonly-week">Delivery week (read only)</label>
+							<input
+								id="reboot-readonly-week"
+								type="week"
+								value="2026-W42"
 								readonly
 								autocomplete="off"
 							/>

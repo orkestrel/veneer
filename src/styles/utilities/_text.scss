@@ -1,3 +1,5 @@
+@use '../../bootstrap/maps';
+
 // A status whose sentence changes length reserves the lines it may fill, in its own line height, so
 // the content after it keeps its place. A longer text grows past the reservation.
 $line-reservations: (1, 2, 3);
@@ -6,7 +8,24 @@ $line-reservations: (1, 2, 3);
 // card's teaser, and six for a paragraph preview. The page adds the overflow that clips or scrolls it.
 $line-caps: (2, 3, 6);
 
+// A list or a run of short notes reads in two or three columns; a longer line of text reads in one.
+$column-counts: (2, 3);
+
 @layer utilities {
+	// Interpolation keeps each escape as written. A decoded mark would open the sheet with a
+	// `@charset` rule, before the layer statement.
+	@counter-style vn-check {
+		system: cyclic;
+		symbols: #{'"\\2713"'};
+		suffix: ' ';
+	}
+
+	@counter-style vn-dash {
+		system: cyclic;
+		symbols: #{'"\\2013"'};
+		suffix: ' ';
+	}
+
 	@each $lines in $line-reservations {
 		.min-lh-#{$lines} {
 			min-height: #{$lines}lh;
@@ -17,5 +36,108 @@ $line-caps: (2, 3, 6);
 		.max-lh-#{$lines} {
 			max-height: #{$lines}lh;
 		}
+	}
+
+	.font-tabular {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.font-slashed-zero {
+		font-variant-numeric: slashed-zero;
+	}
+
+	.font-small-caps {
+		font-variant-caps: small-caps;
+	}
+
+	.font-ligatures-none {
+		font-variant-ligatures: none;
+	}
+
+	.text-balance {
+		text-wrap: balance;
+	}
+
+	.text-pretty {
+		text-wrap: pretty;
+	}
+
+	// The browser breaks a word by the rules of its `lang`, so a text with no language stays whole.
+	.hyphens-auto {
+		hyphens: auto;
+	}
+
+	.hyphens-none {
+		hyphens: none;
+	}
+
+	.text-trim {
+		text-box: trim-both cap alphabetic;
+	}
+
+	// One size for the whole headline: its longest line meets the edge of the column.
+	.text-fit {
+		text-fit: grow;
+	}
+
+	.text-hanging {
+		text-indent: 2rem hanging;
+	}
+
+	.drop-cap::first-letter {
+		initial-letter: 3;
+		margin-inline-end: 0.25em;
+	}
+
+	@each $count in $column-counts {
+		.columns-#{$count} {
+			column-count: $count;
+		}
+	}
+
+	@each $breakpoint, $width in maps.$grid-breakpoints {
+		@if $width != 0 {
+			@media (min-width: $width) {
+				@each $count in $column-counts {
+					.columns-#{$breakpoint}-#{$count} {
+						column-count: $count;
+					}
+				}
+			}
+		}
+	}
+
+	.column-span-all {
+		column-span: all;
+	}
+
+	.box-decoration-clone {
+		box-decoration-break: clone;
+	}
+
+	.list-check {
+		list-style-type: vn-check;
+	}
+
+	.list-dash {
+		list-style-type: vn-dash;
+	}
+
+	// The counter every list item keeps follows `start` and `value`, so the numbers do too.
+	.list-legal > li::marker,
+	.list-legal ol > li::marker {
+		content: counters(list-item, '.') ' ';
+	}
+
+	.writing-vertical {
+		writing-mode: vertical-rl;
+	}
+
+	.text-upright {
+		text-orientation: upright;
+	}
+
+	.text-emphasis-dot {
+		text-emphasis: dot;
 	}
 }
