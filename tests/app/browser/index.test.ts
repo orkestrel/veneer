@@ -71,6 +71,7 @@ describe('app browser entry', () => {
 			'MAIL_MESSAGES',
 			'MISSING_TEMPLATE',
 			'Mail',
+			'Media',
 			'NAMED_TEMPLATES',
 			'Navbar',
 			'Navs',

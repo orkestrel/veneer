@@ -51,6 +51,80 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="ratio-page-title">
+			<div class="card-body">
+				<div class="ratio ratio-4x3">
+					<iframe
+						class="border rounded"
+						title="Lane map from Rotterdam to Dresden"
+						loading="lazy"
+						srcdoc="
+							<!doctype html>
+							<html lang='en'>
+								<title>Lane map from Rotterdam to Dresden</title>
+								<body bgcolor='#052c65'>
+									<svg
+										xmlns='http://www.w3.org/2000/svg'
+										width='100%'
+										viewBox='0 0 400 260'
+										role='img'
+										aria-label='Lane from Rotterdam through Kassel to Dresden'
+									>
+										<path d='M50 150 L210 90 L350 140' fill='none' stroke='#9ec5fe' stroke-width='4' />
+										<g fill='#ffda6a'>
+											<circle cx='50' cy='150' r='8' />
+											<circle cx='210' cy='90' r='8' />
+											<circle cx='350' cy='140' r='8' />
+										</g>
+										<g fill='#fff' font-family='sans-serif' font-size='18' text-anchor='middle'>
+											<text x='60' y='185'>Rotterdam</text>
+											<text x='210' y='65'>Kassel</text>
+											<text x='345' y='175'>Dresden</text>
+										</g>
+									</svg>
+								</body>
+							</html>
+						"
+					></iframe>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="ratio-page-title" class="d-block fw-semibold">Embedded page</span>
+				<code class="text-body-secondary">ratio ratio-4x3 srcdoc title loading="lazy"</code>
+				<span class="d-block text-body-secondary"
+					>The frame holds a page of its own, with a title that names it, and the browser loads it
+					as it nears the window.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="ratio-document-title">
+			<div class="card-body">
+				<div class="ratio ratio-4x3">
+					<object
+						class="border rounded"
+						type="image/svg+xml"
+						data="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%23f8f9fa'/%3E%3Cg fill='%23212529' font-family='sans-serif' font-size='16'%3E%3Ctext x='30' y='50' font-size='22' font-weight='bold'%3EWaybill NF-2041%3C/text%3E%3Ctext x='30' y='80'%3ENorthline Freight%3C/text%3E%3Ctext x='30' y='135'%3EFrom%3C/text%3E%3Ctext x='140' y='135'%3ERotterdam%3C/text%3E%3Ctext x='30' y='170'%3ETo%3C/text%3E%3Ctext x='140' y='170'%3EDresden%3C/text%3E%3Ctext x='30' y='205'%3ELoad%3C/text%3E%3Ctext x='140' y='205'%3E18 pallets%3C/text%3E%3Ctext x='30' y='240'%3EPickup%3C/text%3E%3Ctext x='140' y='240'%3E2026-12-28%3C/text%3E%3C/g%3E%3Cpath d='M30 100H370' stroke='%23adb5bd' stroke-width='2'/%3E%3C/svg%3E"
+						aria-label="Waybill NF-2041"
+					>
+						<p class="small p-3 mb-0">
+							Waybill NF-2041: 18 pallets from Rotterdam to Dresden, pickup on 2026-12-28.
+						</p>
+					</object>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="ratio-document-title" class="d-block fw-semibold">Embedded document</span>
+				<code class="text-body-secondary">ratio ratio-4x3 data type</code>
+				<span class="d-block text-body-secondary"
+					>A browser that cannot draw the document shows the text inside the element in its
+					place.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a href="#images">Images</a>, <a href="#object-fit">Object fit</a>,

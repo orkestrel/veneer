@@ -391,6 +391,18 @@ describe('src core entry', () => {
 			},
 			field: { sizing: { content: 'field-sizing-content' } },
 			content: { visibility: { auto: 'content-visibility-auto' } },
+			object: {
+				position: {
+					top: 'object-position-top',
+					end: 'object-position-end',
+					bottom: 'object-position-bottom',
+					start: 'object-position-start',
+				},
+			},
+			image: { rendering: { pixelated: 'image-rendering-pixelated' } },
+			scroll: {
+				snap: { type: { x: 'scroll-snap-type-x' }, align: { start: 'scroll-snap-align-start' } },
+			},
 			appearance: { textfield: 'appearance-textfield' },
 			svh: {
 				'25': 'svh-25',

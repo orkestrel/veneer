@@ -1,0 +1,21 @@
+// The point of a picture that stays in its frame where `object-fit-cover` crops it. Bootstrap names the
+// physical right and left for its end and start, and the center is the browser's own default.
+$object-positions: (
+	'top': top,
+	'end': right,
+	'bottom': bottom,
+	'start': left,
+);
+
+@layer utilities {
+	@each $name, $side in $object-positions {
+		.object-position-#{$name} {
+			object-position: $side;
+		}
+	}
+
+	// A code or a small icon grows in hard squares, where the browser blends its pixels by default.
+	.image-rendering-pixelated {
+		image-rendering: pixelated;
+	}
+}

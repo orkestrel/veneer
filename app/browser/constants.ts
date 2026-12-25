@@ -2562,7 +2562,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'images',
 				title: 'Images',
 				group: 'content',
-				lead: 'Responsive images and image thumbnails.',
+				lead: 'Responsive images, thumbnails, the edge a crop keeps, sharp enlargement, and a picture whose file follows the screen.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
@@ -2845,7 +2845,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'carousel',
 				title: 'Carousel',
 				group: 'components',
-				lead: 'Slides that cycle with controls, indicators, captions, and swipe.',
+				lead: 'Slides that cycle with controls, indicators, captions, and swipe, and a row of cards that stops at each card.',
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
@@ -3077,7 +3077,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'ratio',
 				title: 'Ratio',
 				group: 'helpers',
-				lead: 'Frames that keep an aspect ratio.',
+				lead: 'Frames that keep an aspect ratio around a picture, an embedded page, or an embedded document.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
@@ -3423,6 +3423,8 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'text-emphasis', section: 'writing-systems' }),
 	Object.freeze({ prefix: 'writing', section: 'writing-systems' }),
 	Object.freeze({ prefix: 'img', section: 'images' }),
+	Object.freeze({ prefix: 'object-position', section: 'images' }),
+	Object.freeze({ prefix: 'image-rendering', section: 'images' }),
 	Object.freeze({ prefix: 'table', section: 'tables' }),
 	Object.freeze({ prefix: 'caption', section: 'tables' }),
 	Object.freeze({ prefix: 'figure', section: 'figures' }),
@@ -3455,6 +3457,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'disabled', section: 'buttons' }),
 	Object.freeze({ prefix: 'card', section: 'card' }),
 	Object.freeze({ prefix: 'carousel', section: 'carousel' }),
+	Object.freeze({ prefix: 'scroll-snap', section: 'carousel' }),
 	Object.freeze({ prefix: 'collapse', section: 'collapse' }),
 	Object.freeze({ prefix: 'dropdown', section: 'dropdowns' }),
 	Object.freeze({ prefix: 'dropup', section: 'dropdowns' }),

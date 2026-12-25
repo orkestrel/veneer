@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-media>
 	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="carousel-slides-title">
 			<div class="card-body vstack row-gap-3">
@@ -512,6 +512,509 @@
 					>The chevrons, the indicators, and the caption take the emphasis color, so they read on a
 					slide in the page's own surface in either mode. The controls rest at
 					<code class="text-body-secondary">--vn-carousel-opacity</code>.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="carousel-counter-title">
+			<div class="card-body vstack gap-3">
+				<div
+					id="carousel-counter"
+					data-bs-theme="light"
+					class="carousel slide"
+					role="group"
+					aria-label="Stops of lane NF-2041"
+				>
+					<div class="carousel-inner rounded">
+						<div class="carousel-item active">
+							<div class="ratio ratio-21x9">
+								<div class="d-flex align-items-center justify-content-center text-bg-dark">
+									Rotterdam
+								</div>
+							</div>
+						</div>
+						<div class="carousel-item">
+							<div class="ratio ratio-21x9">
+								<div class="d-flex align-items-center justify-content-center text-bg-dark">
+									Duisburg
+								</div>
+							</div>
+						</div>
+						<div class="carousel-item">
+							<div class="ratio ratio-21x9">
+								<div class="d-flex align-items-center justify-content-center text-bg-dark">
+									Kassel
+								</div>
+							</div>
+						</div>
+						<div class="carousel-item">
+							<div class="ratio ratio-21x9">
+								<div class="d-flex align-items-center justify-content-center text-bg-dark">
+									Leipzig
+								</div>
+							</div>
+						</div>
+						<div class="carousel-item">
+							<div class="ratio ratio-21x9">
+								<div class="d-flex align-items-center justify-content-center text-bg-dark">
+									Dresden
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="d-flex align-items-center justify-content-between gap-2">
+					<button
+						type="button"
+						class="btn btn-body"
+						data-bs-target="#carousel-counter"
+						data-bs-slide="prev"
+						aria-label="Previous stop"
+						title="Previous stop"
+					>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-chevron-left"
+							viewBox="0 0 16 16"
+						>
+							<path
+								fill-rule="evenodd"
+								d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"
+							/>
+						</svg>
+					</button>
+					<div
+						class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+						data-tone="secondary"
+						data-media-count
+					>
+						<span
+							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<span
+							class="d-block flex-grow-1 min-w-0 min-lh-1 font-monospace"
+							role="status"
+							aria-label="Stop"
+							>1 of 5</span
+						>
+					</div>
+					<button
+						type="button"
+						class="btn btn-body"
+						data-bs-target="#carousel-counter"
+						data-bs-slide="next"
+						aria-label="Next stop"
+						title="Next stop"
+					>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-chevron-right"
+							viewBox="0 0 16 16"
+						>
+							<path
+								fill-rule="evenodd"
+								d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+							/>
+						</svg>
+					</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="carousel-counter-title" class="d-block fw-semibold">Slide counter</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">carousel slide data-bs-slide status-dot</code>
+				<span class="d-block text-body-secondary"
+					>The count follows <code class="text-body-secondary">slid.bs.carousel</code>, so it
+					changes when a slide comes to rest, whichever control moved it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="carousel-thumbnails-title">
+			<div class="card-body vstack gap-3">
+				<div
+					id="carousel-thumbnails"
+					data-bs-theme="light"
+					class="carousel slide"
+					role="group"
+					aria-label="Pictures of the route"
+				>
+					<div class="carousel-inner rounded" aria-live="polite">
+						<div class="carousel-item active">
+							<img
+								src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23495057'/%3E%3Cpath d='M0 300 200 180 360 280 520 150 800 320V400H0Z' fill='%23343a40'/%3E%3Ccircle cx='640' cy='110' r='44' fill='%23ced4da'/%3E%3C/svg%3E"
+								class="d-block w-100"
+								alt="Gray hills under a pale sun"
+							/>
+						</div>
+						<div class="carousel-item">
+							<img
+								src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%230f5132'/%3E%3Cpath d='M0 320 160 230 330 300 540 190 800 290V400H0Z' fill='%23146c43'/%3E%3Ccircle cx='170' cy='110' r='40' fill='%23a3cfbb'/%3E%3C/svg%3E"
+								class="d-block w-100"
+								alt="Green hills under a pale green sun"
+							/>
+						</div>
+						<div class="carousel-item">
+							<img
+								src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23052c65'/%3E%3Cpath d='M0 280 240 200 420 290 620 210 800 260V400H0Z' fill='%230a58ca'/%3E%3Ccircle cx='420' cy='100' r='36' fill='%239ec5fe'/%3E%3C/svg%3E"
+								class="d-block w-100"
+								alt="Blue hills under a pale blue sun"
+							/>
+						</div>
+					</div>
+				</div>
+				<div
+					class="nav nav-pills flex-nowrap gap-1"
+					role="group"
+					aria-label="Pick a picture"
+					data-media-pick
+				>
+					<button
+						type="button"
+						class="nav-link active flex-fill min-w-0 p-1"
+						data-bs-target="#carousel-thumbnails"
+						data-bs-slide-to="0"
+						aria-current="true"
+					>
+						<img
+							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23495057'/%3E%3Cpath d='M0 300 200 180 360 280 520 150 800 320V400H0Z' fill='%23343a40'/%3E%3Ccircle cx='640' cy='110' r='44' fill='%23ced4da'/%3E%3C/svg%3E"
+							class="d-block w-100 rounded-1"
+							alt="Gray hills"
+						/>
+					</button>
+					<button
+						type="button"
+						class="nav-link flex-fill min-w-0 p-1"
+						data-bs-target="#carousel-thumbnails"
+						data-bs-slide-to="1"
+					>
+						<img
+							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%230f5132'/%3E%3Cpath d='M0 320 160 230 330 300 540 190 800 290V400H0Z' fill='%23146c43'/%3E%3Ccircle cx='170' cy='110' r='40' fill='%23a3cfbb'/%3E%3C/svg%3E"
+							class="d-block w-100 rounded-1"
+							alt="Green hills"
+						/>
+					</button>
+					<button
+						type="button"
+						class="nav-link flex-fill min-w-0 p-1"
+						data-bs-target="#carousel-thumbnails"
+						data-bs-slide-to="2"
+					>
+						<img
+							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23052c65'/%3E%3Cpath d='M0 280 240 200 420 290 620 210 800 260V400H0Z' fill='%230a58ca'/%3E%3Ccircle cx='420' cy='100' r='36' fill='%239ec5fe'/%3E%3C/svg%3E"
+							class="d-block w-100 rounded-1"
+							alt="Blue hills"
+						/>
+					</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="carousel-thumbnails-title" class="d-block fw-semibold"
+					>Slides picked by thumbnail</span
+				>
+				<code class="text-body-secondary"
+					>carousel slide nav nav-pills nav-link active data-bs-slide-to aria-current</code
+				>
+				<span class="d-block text-body-secondary"
+					>Each thumbnail names its slide. The engine marks the current button inside
+					<code class="text-body-secondary">carousel-indicators</code> alone, so a row outside it
+					takes its mark from a short script.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="carousel-timed-title">
+			<div class="card-body vstack gap-3">
+				<div
+					class="d-flex gap-1 gap-sm-2"
+					role="group"
+					aria-label="Stages of parcel NF-2041"
+					data-media-pick
+				>
+					<button
+						type="button"
+						class="btn btn-body active flex-fill min-w-0 w-25 px-1 px-sm-2 small"
+						data-bs-target="#carousel-timed"
+						data-bs-slide-to="0"
+						aria-current="true"
+					>
+						<span class="progress mb-1" aria-hidden="true"
+							><span class="progress-bar flex-grow-1"></span
+						></span>
+						Booked
+					</button>
+					<button
+						type="button"
+						class="btn btn-body flex-fill min-w-0 w-25 px-1 px-sm-2 small"
+						data-bs-target="#carousel-timed"
+						data-bs-slide-to="1"
+					>
+						<span class="progress mb-1" aria-hidden="true"><span class="progress-bar"></span></span>
+						Loaded
+					</button>
+					<button
+						type="button"
+						class="btn btn-body flex-fill min-w-0 w-25 px-1 px-sm-2 small"
+						data-bs-target="#carousel-timed"
+						data-bs-slide-to="2"
+					>
+						<span class="progress mb-1" aria-hidden="true"><span class="progress-bar"></span></span>
+						Moving
+					</button>
+					<button
+						type="button"
+						class="btn btn-body flex-fill min-w-0 w-25 px-1 px-sm-2 small"
+						data-bs-target="#carousel-timed"
+						data-bs-slide-to="3"
+					>
+						<span class="progress mb-1" aria-hidden="true"><span class="progress-bar"></span></span>
+						Signed
+					</button>
+				</div>
+				<div
+					id="carousel-timed"
+					data-bs-theme="light"
+					class="carousel slide"
+					data-bs-interval="4000"
+					data-bs-pause="false"
+					role="group"
+					aria-label="Stage of parcel NF-2041"
+				>
+					<div class="carousel-inner rounded" aria-live="polite">
+						<div class="carousel-item active">
+							<div class="ratio ratio-21x9">
+								<div class="d-flex align-items-center justify-content-center text-bg-dark">
+									Booked at 08:10
+								</div>
+							</div>
+						</div>
+						<div class="carousel-item">
+							<div class="ratio ratio-21x9">
+								<div class="d-flex align-items-center justify-content-center text-bg-dark">
+									Loaded in Rotterdam
+								</div>
+							</div>
+						</div>
+						<div class="carousel-item">
+							<div class="ratio ratio-21x9">
+								<div class="d-flex align-items-center justify-content-center text-bg-dark">
+									Moving past Kassel
+								</div>
+							</div>
+						</div>
+						<div class="carousel-item">
+							<div class="ratio ratio-21x9">
+								<div class="d-flex align-items-center justify-content-center text-bg-dark">
+									Signed for in Dresden
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<button type="button" class="btn btn-body align-self-start" data-media-play>
+					<span class="tab-content level"
+						><span class="tab-pane active text-nowrap"
+							><svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+								class="bi bi-play-fill me-1"
+								viewBox="0 0 16 16"
+							>
+								<path
+									d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"
+								/></svg
+							>Play</span
+						><span class="tab-pane text-nowrap"
+							><svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+								class="bi bi-pause-fill me-1"
+								viewBox="0 0 16 16"
+							>
+								<path
+									d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5m5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5"
+								/></svg
+							>Pause</span
+						></span
+					>
+				</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="carousel-timed-title" class="d-block fw-semibold">Timed segments</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>data-bs-interval data-bs-slide-to progress progress-bar flex-grow-1 level</code
+				>
+				<span class="d-block text-body-secondary"
+					>After Play, the current segment fills over the carousel's interval, and the next slide
+					starts when it is full. The slides and the segment wait under a pointer and after Pause.
+					The segment stands full, without motion, for a reader who prefers reduced motion.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="flex-fill mb-0 min-w-0" aria-labelledby="carousel-strip-title">
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<div class="d-flex align-items-center gap-2 mb-2">
+					<h4 id="carousel-strip-label" class="h6 mb-0 me-auto">Open lanes</h4>
+					<button
+						type="button"
+						class="btn btn-body"
+						aria-label="Previous lane"
+						title="Previous lane"
+						aria-disabled="true"
+						data-media-move="-1"
+					>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-chevron-left"
+							viewBox="0 0 16 16"
+						>
+							<path
+								fill-rule="evenodd"
+								d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"
+							/>
+						</svg>
+					</button>
+					<button
+						type="button"
+						class="btn btn-body"
+						aria-label="Next lane"
+						title="Next lane"
+						aria-disabled="false"
+						data-media-move="1"
+					>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-chevron-right"
+							viewBox="0 0 16 16"
+						>
+							<path
+								fill-rule="evenodd"
+								d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+							/>
+						</svg>
+					</button>
+				</div>
+				<p class="d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2">
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+						class="bi bi-arrow-left-right"
+						viewBox="0 0 16 16"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+						/></svg
+					>Scroll sideways
+				</p>
+				<div
+					class="d-flex gap-3 overflow-x-auto scroll-snap-type-x pb-2"
+					role="region"
+					aria-labelledby="carousel-strip-label"
+					tabindex="0"
+					data-media-strip
+				>
+					<div class="card shadow-sm flex-shrink-0 col-10 col-md-7 scroll-snap-align-start">
+						<div class="card-body">
+							<h5 class="card-title h6">Rotterdam to Dresden</h5>
+							<p class="small text-body-secondary mb-2">18 pallets, dry goods</p>
+							<p class="font-monospace mb-0">$1,840</p>
+						</div>
+					</div>
+					<div class="card shadow-sm flex-shrink-0 col-10 col-md-7 scroll-snap-align-start">
+						<div class="card-body">
+							<h5 class="card-title h6">Antwerp to Lyon</h5>
+							<p class="small text-body-secondary mb-2">24 pallets, machine parts</p>
+							<p class="font-monospace mb-0">$2,115</p>
+						</div>
+					</div>
+					<div class="card shadow-sm flex-shrink-0 col-10 col-md-7 scroll-snap-align-start">
+						<div class="card-body">
+							<h5 class="card-title h6">Gdansk to Prague</h5>
+							<p class="small text-body-secondary mb-2">12 pallets, chilled food</p>
+							<p class="font-monospace mb-0">$1,390</p>
+						</div>
+					</div>
+					<div class="card shadow-sm flex-shrink-0 col-10 col-md-7 scroll-snap-align-start">
+						<div class="card-body">
+							<h5 class="card-title h6">Hamburg to Vienna</h5>
+							<p class="small text-body-secondary mb-2">30 pallets, paper rolls</p>
+							<p class="font-monospace mb-0">$2,460</p>
+						</div>
+					</div>
+					<div class="card shadow-sm flex-shrink-0 col-10 col-md-7 scroll-snap-align-start">
+						<div class="card-body">
+							<h5 class="card-title h6">Porto to Madrid</h5>
+							<p class="small text-body-secondary mb-2">16 pallets, cork tiles</p>
+							<p class="font-monospace mb-0">$975</p>
+						</div>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 mt-2 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Current lane"
+						>Card 1 of 5: Rotterdam to Dresden</span
+					>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="carousel-strip-title" class="d-block fw-semibold"
+					>Row that stops at each card</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>scroll-snap-type-x scroll-snap-align-start overflow-x-auto card</code
+				>
+				<span class="d-block text-body-secondary"
+					>A swipe, a key, or a button brings the next card to the start edge, and a part of the one
+					after it stays in view. The line under the row follows
+					<code class="text-body-secondary">scrollsnapchange</code>, and the buttons work without
+					that event.</span
 				>
 			</figcaption>
 		</figure>

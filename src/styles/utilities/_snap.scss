@@ -1,0 +1,11 @@
+// A row that scrolls sideways comes to rest at one of its children, at the start edge of each child
+// that carries the stop point. The page adds the overflow that scrolls the row.
+@layer utilities {
+	.scroll-snap-type-x {
+		scroll-snap-type: x mandatory;
+	}
+
+	.scroll-snap-align-start {
+		scroll-snap-align: start;
+	}
+}

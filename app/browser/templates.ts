@@ -56,8 +56,10 @@ import listUl from 'bootstrap-icons/icons/list-ul.svg?raw'
 import moonStars from 'bootstrap-icons/icons/moon-stars.svg?raw'
 import newspaper from 'bootstrap-icons/icons/newspaper.svg?raw'
 import palette from 'bootstrap-icons/icons/palette.svg?raw'
+import pauseFill from 'bootstrap-icons/icons/pause-fill.svg?raw'
 import people from 'bootstrap-icons/icons/people.svg?raw'
 import personCircle from 'bootstrap-icons/icons/person-circle.svg?raw'
+import playFill from 'bootstrap-icons/icons/play-fill.svg?raw'
 import plusLg from 'bootstrap-icons/icons/plus-lg.svg?raw'
 import puzzle from 'bootstrap-icons/icons/puzzle.svg?raw'
 import reply from 'bootstrap-icons/icons/reply.svg?raw'
@@ -153,8 +155,10 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'moon-stars': moonStars,
 			newspaper,
 			palette,
+			'pause-fill': pauseFill,
 			people,
 			'person-circle': personCircle,
+			'play-fill': playFill,
 			'plus-lg': plusLg,
 			puzzle,
 			reply,

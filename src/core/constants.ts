@@ -4987,6 +4987,25 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					auto: 'content-visibility-auto' as const,
 				}),
 			}),
+			object: /* @__PURE__ */ Object.freeze({
+				position: /* @__PURE__ */ Object.freeze({
+					top: 'object-position-top' as const,
+					end: 'object-position-end' as const,
+					bottom: 'object-position-bottom' as const,
+					start: 'object-position-start' as const,
+				}),
+			}),
+			image: /* @__PURE__ */ Object.freeze({
+				rendering: /* @__PURE__ */ Object.freeze({
+					pixelated: 'image-rendering-pixelated' as const,
+				}),
+			}),
+			scroll: /* @__PURE__ */ Object.freeze({
+				snap: /* @__PURE__ */ Object.freeze({
+					type: /* @__PURE__ */ Object.freeze({ x: 'scroll-snap-type-x' as const }),
+					align: /* @__PURE__ */ Object.freeze({ start: 'scroll-snap-align-start' as const }),
+				}),
+			}),
 			appearance: /* @__PURE__ */ Object.freeze({
 				textfield: 'appearance-textfield' as const,
 			}),

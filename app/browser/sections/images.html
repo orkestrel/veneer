@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-media>
 	<div class="col d-flex">
 		<figure id="images-fluid" class="card flex-fill mb-0" aria-labelledby="images-fluid-title">
 			<div class="card-body d-flex flex-wrap align-items-start row-gap-3 column-gap-3">
@@ -72,6 +72,262 @@
 				<code class="text-body-secondary">img-thumbnail</code>
 				<span class="d-block text-body-secondary"
 					>One thumbnail at the image's own size, in the markup of Bootstrap's example.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="images-crop-title">
+			<div class="card-body vstack gap-3">
+				<div class="row row-cols-1 row-cols-sm-3 g-2">
+					<div class="col">
+						<div class="ratio ratio-21x9">
+							<img
+								class="object-fit-cover object-position-top rounded"
+								src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='640' viewBox='0 0 960 640'%3E%3Crect width='960' height='640' fill='%23052c65'/%3E%3Ccircle cx='480' cy='60' r='40' fill='%23ffda6a'/%3E%3Cpath d='M0 420 L220 300 L420 380 L640 270 L960 400 V540 H0Z' fill='%230f5132'/%3E%3Cpath d='M30 460 H230 V540 H30Z' fill='%23b02a37'/%3E%3Cpath d='M30 380 H230 V460 H30Z' fill='%23997404'/%3E%3Cpath d='M720 540 V380 L830 320 L940 380 V540Z' fill='%23495057'/%3E%3Cpath d='M790 540 V440 H870 V540Z' fill='%23ced4da'/%3E%3Cpath d='M0 540 H960 V640 H0Z' fill='%23212529'/%3E%3Cpath d='M40 590 H200 M280 590 H440 M520 590 H680 M760 590 H920' stroke='%23ced4da' stroke-width='10'/%3E%3C/svg%3E"
+								alt="Container yard, cropped to the moon at its top"
+							/>
+						</div>
+						<p class="small text-body-secondary mt-1 mb-0">Top</p>
+					</div>
+					<div class="col">
+						<div class="ratio ratio-21x9">
+							<img
+								class="object-fit-cover rounded"
+								src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='640' viewBox='0 0 960 640'%3E%3Crect width='960' height='640' fill='%23052c65'/%3E%3Ccircle cx='480' cy='60' r='40' fill='%23ffda6a'/%3E%3Cpath d='M0 420 L220 300 L420 380 L640 270 L960 400 V540 H0Z' fill='%230f5132'/%3E%3Cpath d='M30 460 H230 V540 H30Z' fill='%23b02a37'/%3E%3Cpath d='M30 380 H230 V460 H30Z' fill='%23997404'/%3E%3Cpath d='M720 540 V380 L830 320 L940 380 V540Z' fill='%23495057'/%3E%3Cpath d='M790 540 V440 H870 V540Z' fill='%23ced4da'/%3E%3Cpath d='M0 540 H960 V640 H0Z' fill='%23212529'/%3E%3Cpath d='M40 590 H200 M280 590 H440 M520 590 H680 M760 590 H920' stroke='%23ced4da' stroke-width='10'/%3E%3C/svg%3E"
+								alt="Container yard, cropped to its hills and buildings"
+							/>
+						</div>
+						<p class="small text-body-secondary mt-1 mb-0">Center</p>
+					</div>
+					<div class="col">
+						<div class="ratio ratio-21x9">
+							<img
+								class="object-fit-cover object-position-bottom rounded"
+								src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='640' viewBox='0 0 960 640'%3E%3Crect width='960' height='640' fill='%23052c65'/%3E%3Ccircle cx='480' cy='60' r='40' fill='%23ffda6a'/%3E%3Cpath d='M0 420 L220 300 L420 380 L640 270 L960 400 V540 H0Z' fill='%230f5132'/%3E%3Cpath d='M30 460 H230 V540 H30Z' fill='%23b02a37'/%3E%3Cpath d='M30 380 H230 V460 H30Z' fill='%23997404'/%3E%3Cpath d='M720 540 V380 L830 320 L940 380 V540Z' fill='%23495057'/%3E%3Cpath d='M790 540 V440 H870 V540Z' fill='%23ced4da'/%3E%3Cpath d='M0 540 H960 V640 H0Z' fill='%23212529'/%3E%3Cpath d='M40 590 H200 M280 590 H440 M520 590 H680 M760 590 H920' stroke='%23ced4da' stroke-width='10'/%3E%3C/svg%3E"
+								alt="Container yard, cropped to the road at its bottom"
+							/>
+						</div>
+						<p class="small text-body-secondary mt-1 mb-0">Bottom</p>
+					</div>
+				</div>
+				<div class="row row-cols-3 g-2">
+					<div class="col">
+						<div class="ratio ratio-1x1">
+							<img
+								class="object-fit-cover object-position-start rounded"
+								src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='640' viewBox='0 0 960 640'%3E%3Crect width='960' height='640' fill='%23052c65'/%3E%3Ccircle cx='480' cy='60' r='40' fill='%23ffda6a'/%3E%3Cpath d='M0 420 L220 300 L420 380 L640 270 L960 400 V540 H0Z' fill='%230f5132'/%3E%3Cpath d='M30 460 H230 V540 H30Z' fill='%23b02a37'/%3E%3Cpath d='M30 380 H230 V460 H30Z' fill='%23997404'/%3E%3Cpath d='M720 540 V380 L830 320 L940 380 V540Z' fill='%23495057'/%3E%3Cpath d='M790 540 V440 H870 V540Z' fill='%23ced4da'/%3E%3Cpath d='M0 540 H960 V640 H0Z' fill='%23212529'/%3E%3Cpath d='M40 590 H200 M280 590 H440 M520 590 H680 M760 590 H920' stroke='%23ced4da' stroke-width='10'/%3E%3C/svg%3E"
+								alt="Container yard, cropped to the containers at its start"
+							/>
+						</div>
+						<p class="small text-body-secondary mt-1 mb-0">Start</p>
+					</div>
+					<div class="col">
+						<div class="ratio ratio-1x1">
+							<img
+								class="object-fit-cover rounded"
+								src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='640' viewBox='0 0 960 640'%3E%3Crect width='960' height='640' fill='%23052c65'/%3E%3Ccircle cx='480' cy='60' r='40' fill='%23ffda6a'/%3E%3Cpath d='M0 420 L220 300 L420 380 L640 270 L960 400 V540 H0Z' fill='%230f5132'/%3E%3Cpath d='M30 460 H230 V540 H30Z' fill='%23b02a37'/%3E%3Cpath d='M30 380 H230 V460 H30Z' fill='%23997404'/%3E%3Cpath d='M720 540 V380 L830 320 L940 380 V540Z' fill='%23495057'/%3E%3Cpath d='M790 540 V440 H870 V540Z' fill='%23ced4da'/%3E%3Cpath d='M0 540 H960 V640 H0Z' fill='%23212529'/%3E%3Cpath d='M40 590 H200 M280 590 H440 M520 590 H680 M760 590 H920' stroke='%23ced4da' stroke-width='10'/%3E%3C/svg%3E"
+								alt="Container yard, cropped to the hills at its center"
+							/>
+						</div>
+						<p class="small text-body-secondary mt-1 mb-0">Center</p>
+					</div>
+					<div class="col">
+						<div class="ratio ratio-1x1">
+							<img
+								class="object-fit-cover object-position-end rounded"
+								src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='640' viewBox='0 0 960 640'%3E%3Crect width='960' height='640' fill='%23052c65'/%3E%3Ccircle cx='480' cy='60' r='40' fill='%23ffda6a'/%3E%3Cpath d='M0 420 L220 300 L420 380 L640 270 L960 400 V540 H0Z' fill='%230f5132'/%3E%3Cpath d='M30 460 H230 V540 H30Z' fill='%23b02a37'/%3E%3Cpath d='M30 380 H230 V460 H30Z' fill='%23997404'/%3E%3Cpath d='M720 540 V380 L830 320 L940 380 V540Z' fill='%23495057'/%3E%3Cpath d='M790 540 V440 H870 V540Z' fill='%23ced4da'/%3E%3Cpath d='M0 540 H960 V640 H0Z' fill='%23212529'/%3E%3Cpath d='M40 590 H200 M280 590 H440 M520 590 H680 M760 590 H920' stroke='%23ced4da' stroke-width='10'/%3E%3C/svg%3E"
+								alt="Container yard, cropped to the warehouse at its end"
+							/>
+						</div>
+						<p class="small text-body-secondary mt-1 mb-0">End</p>
+					</div>
+				</div>
+				<button
+					type="button"
+					class="btn btn-body d-inline-flex align-items-center gap-2 align-self-start"
+					data-bs-toggle="modal"
+					data-bs-target="#images-crop-dialog"
+				>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+						class="bi bi-arrows-fullscreen"
+						viewBox="0 0 16 16"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.5a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.5a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707m4.344 0a.5.5 0 0 1 .707 0l4.096 4.096V11.5a.5.5 0 1 1 1 0v3.975a.5.5 0 0 1-.5.5H11.5a.5.5 0 0 1 0-1h2.768l-4.096-4.096a.5.5 0 0 1 0-.707m0-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.5a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.5a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707m-4.344 0a.5.5 0 0 1-.707 0L1.025 1.732V4.5a.5.5 0 0 1-1 0V.525a.5.5 0 0 1 .5-.5H4.5a.5.5 0 0 1 0 1H1.732l4.096 4.096a.5.5 0 0 1 0 .707"
+						/>
+					</svg>
+					Enlarge
+				</button>
+				<div
+					id="images-crop-dialog"
+					class="modal fade"
+					tabindex="-1"
+					aria-labelledby="images-crop-label"
+					aria-hidden="true"
+				>
+					<div class="modal-dialog modal-xl">
+						<div class="modal-content">
+							<div class="modal-header">
+								<h4 id="images-crop-label" class="modal-title fs-5">Container yard</h4>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="modal"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="modal-body">
+								<p class="d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2">
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-arrow-left-right"
+										viewBox="0 0 16 16"
+									>
+										<path
+											fill-rule="evenodd"
+											d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+										/></svg
+									>Scroll sideways
+								</p>
+								<div
+									class="overflow-x-auto"
+									role="region"
+									aria-label="Container yard picture"
+									tabindex="0"
+								>
+									<img
+										class="d-block mx-auto"
+										src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='640' viewBox='0 0 960 640'%3E%3Crect width='960' height='640' fill='%23052c65'/%3E%3Ccircle cx='480' cy='60' r='40' fill='%23ffda6a'/%3E%3Cpath d='M0 420 L220 300 L420 380 L640 270 L960 400 V540 H0Z' fill='%230f5132'/%3E%3Cpath d='M30 460 H230 V540 H30Z' fill='%23b02a37'/%3E%3Cpath d='M30 380 H230 V460 H30Z' fill='%23997404'/%3E%3Cpath d='M720 540 V380 L830 320 L940 380 V540Z' fill='%23495057'/%3E%3Cpath d='M790 540 V440 H870 V540Z' fill='%23ced4da'/%3E%3Cpath d='M0 540 H960 V640 H0Z' fill='%23212529'/%3E%3Cpath d='M40 590 H200 M280 590 H440 M520 590 H680 M760 590 H920' stroke='%23ced4da' stroke-width='10'/%3E%3C/svg%3E"
+										width="960"
+										height="640"
+										alt="Container yard under a yellow moon, with stacked containers on the left, a warehouse on the right, and a road in front"
+									/>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="images-crop-title" class="d-block fw-semibold">Crop points</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>object-position-top object-position-end object-position-bottom object-position-start
+					object-fit-cover</code
+				>
+				<span class="d-block text-body-secondary"
+					>One picture fills each frame, and the class names the edge that stays in view. A frame
+					without the class keeps the center. Enlarge opens the whole picture at its own size.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="images-sharp-title">
+			<div class="card-body d-flex flex-wrap align-items-start gap-4">
+				<div>
+					<img
+						class="d-block image-rendering-pixelated"
+						src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcAQMAAABIw03XAAAABlBMVEUDFjOexf41yJfmAAAARElEQVR42j3EwQkAIQwEwAULsBUhX8HWF+4bsBUhBcTH5pzHAI+Z/Z2PahihVnRW21Fxs/KOKhuVBaHGdKp5AmplUj0XfYstwStKW2wAAAAASUVORK5CYII="
+						width="112"
+						height="112"
+						alt="Matrix code of parcel NF-2041, with sharp squares"
+					/>
+					<p class="small text-body-secondary mt-1 mb-0">Sharp</p>
+				</div>
+				<div>
+					<img
+						class="d-block"
+						src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcAQMAAABIw03XAAAABlBMVEUDFjOexf41yJfmAAAARElEQVR42j3EwQkAIQwEwAULsBUhX8HWF+4bsBUhBcTH5pzHAI+Z/Z2PahihVnRW21Fxs/KOKhuVBaHGdKp5AmplUj0XfYstwStKW2wAAAAASUVORK5CYII="
+						width="112"
+						height="112"
+						alt="Matrix code of parcel NF-2041, with blurred squares"
+					/>
+					<p class="small text-body-secondary mt-1 mb-0">Without the class</p>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="images-sharp-title" class="d-block fw-semibold">Sharp enlargement</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">image-rendering-pixelated</code>
+				<span class="d-block text-body-secondary"
+					>A code image stands at four times its size. The class keeps the edge of each square hard,
+					where the browser blends the pixels of the same image without it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="images-source-title">
+			<div class="card-body vstack gap-3">
+				<picture>
+					<source
+						media="(min-width: 768px) and (prefers-color-scheme: dark)"
+						srcset="
+							data:image/svg+xml;name=hills-wide-night.svg,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='960'%20height='320'%20viewBox='0%200%20960%20320'%3E%3Crect%20width='960'%20height='320'%20fill='%23031633'/%3E%3Ccircle%20cx='760'%20cy='90'%20r='40'%20fill='%23ced4da'/%3E%3Cpath%20d='M0%20230L260%20130L470%20220L680%20120L960%20240V320H0Z'%20fill='%23051b11'/%3E%3C/svg%3E     1x,
+							data:image/svg+xml;name=hills-wide-night-2x.svg,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='1920'%20height='640'%20viewBox='0%200%20960%20320'%3E%3Crect%20width='960'%20height='320'%20fill='%23031633'/%3E%3Ccircle%20cx='760'%20cy='90'%20r='40'%20fill='%23ced4da'/%3E%3Cpath%20d='M0%20230L260%20130L470%20220L680%20120L960%20240V320H0Z'%20fill='%23051b11'/%3E%3C/svg%3E 2x
+						"
+						width="960"
+						height="320"
+					/>
+					<source
+						media="(min-width: 768px)"
+						srcset="
+							data:image/svg+xml;name=hills-wide-day.svg,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='960'%20height='320'%20viewBox='0%200%20960%20320'%3E%3Crect%20width='960'%20height='320'%20fill='%23084298'/%3E%3Ccircle%20cx='760'%20cy='90'%20r='40'%20fill='%23ffda6a'/%3E%3Cpath%20d='M0%20230L260%20130L470%20220L680%20120L960%20240V320H0Z'%20fill='%23146c43'/%3E%3C/svg%3E     1x,
+							data:image/svg+xml;name=hills-wide-day-2x.svg,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='1920'%20height='640'%20viewBox='0%200%20960%20320'%3E%3Crect%20width='960'%20height='320'%20fill='%23084298'/%3E%3Ccircle%20cx='760'%20cy='90'%20r='40'%20fill='%23ffda6a'/%3E%3Cpath%20d='M0%20230L260%20130L470%20220L680%20120L960%20240V320H0Z'%20fill='%23146c43'/%3E%3C/svg%3E 2x
+						"
+						width="960"
+						height="320"
+					/>
+					<source
+						media="(prefers-color-scheme: dark)"
+						srcset="
+							data:image/svg+xml;name=hills-narrow-night.svg,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='480'%20height='360'%20viewBox='0%200%20480%20360'%3E%3Crect%20width='480'%20height='360'%20fill='%23031633'/%3E%3Ccircle%20cx='360'%20cy='90'%20r='40'%20fill='%23ced4da'/%3E%3Cpath%20d='M0%20250L150%20160L270%20240L380%20150L480%20230V360H0Z'%20fill='%23051b11'/%3E%3C/svg%3E    1x,
+							data:image/svg+xml;name=hills-narrow-night-2x.svg,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='960'%20height='720'%20viewBox='0%200%20480%20360'%3E%3Crect%20width='480'%20height='360'%20fill='%23031633'/%3E%3Ccircle%20cx='360'%20cy='90'%20r='40'%20fill='%23ced4da'/%3E%3Cpath%20d='M0%20250L150%20160L270%20240L380%20150L480%20230V360H0Z'%20fill='%23051b11'/%3E%3C/svg%3E 2x
+						"
+						width="480"
+						height="360"
+					/>
+					<img
+						class="img-fluid rounded"
+						src="data:image/svg+xml;name=hills-narrow-day.svg,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='480'%20height='360'%20viewBox='0%200%20480%20360'%3E%3Crect%20width='480'%20height='360'%20fill='%23084298'/%3E%3Ccircle%20cx='360'%20cy='90'%20r='40'%20fill='%23ffda6a'/%3E%3Cpath%20d='M0%20250L150%20160L270%20240L380%20150L480%20230V360H0Z'%20fill='%23146c43'/%3E%3C/svg%3E"
+						srcset="
+							data:image/svg+xml;name=hills-narrow-day-2x.svg,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='960'%20height='720'%20viewBox='0%200%20480%20360'%3E%3Crect%20width='480'%20height='360'%20fill='%23084298'/%3E%3Ccircle%20cx='360'%20cy='90'%20r='40'%20fill='%23ffda6a'/%3E%3Cpath%20d='M0%20250L150%20160L270%20240L380%20150L480%20230V360H0Z'%20fill='%23146c43'/%3E%3C/svg%3E 2x
+						"
+						width="480"
+						height="360"
+						loading="lazy"
+						decoding="async"
+						alt="Green hills under a round light in the sky"
+					/>
+				</picture>
+				<p class="small text-body-secondary mb-0">
+					Chosen file:
+					<span class="font-monospace text-break" data-media-file>not loaded yet</span>
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="images-source-title" class="d-block fw-semibold"
+					>Picture that follows the screen</span
+				>
+				<code class="text-body-secondary">img-fluid srcset media loading="lazy" decoding</code>
+				<span class="d-block text-body-secondary"
+					>The browser picks one file by the width of the window, the color mode of the system, and
+					the pixels of the screen, and loads it as the picture nears the window. Chromium takes the
+					2x file on every screen here, because the page holds the files inline.</span
 				>
 			</figcaption>
 		</figure>
