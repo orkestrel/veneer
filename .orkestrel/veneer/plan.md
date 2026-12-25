@@ -243,7 +243,8 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - `files`: Remove at rest wears `btn-body`; the count wears the reference pill.
   - `recipes`: a pattern's behavior cases run in one look, and one paint case runs in each other look.
 - Accepted and committed through 2026-12-25: `prices`, `files`, `recipes`, `print`, `access`, `shell`, the caption rhythm, the three label units, `armed`, `confirm`, and `document` (`76ce625`). S25 is closed. The S26 verdict (13 fixes and the Splitter table) is repaired by `verdict` and accepted; `gates-src` read the `src` projects on `970b942`, and the two `src:styles` instrument defects are repaired.
-- Next: look at each repaired screen at 390 px in the showcase built from the accepted tree; run S19 trial 2, the last allowed; dispatch the Evidence pass and the gate reading (static gates, the app-side projects, and the remaining projects one time); then the falsify round, one whole capture on the release tree, and S20.
+- The user ruled on 2026-12-25: push each accepted commit to `origin/main` as a fast-forward, beside the working branch; and before S20, reconcile the components with uicookies.com, the native Chromium features, and garage, terrain, and brokerage, and realign this plan. S17 is closed. S19 ended at its second failed trial, and its design question is owed to the `planner`. The falsify round returned `FAIL` on claims 3, 4, 5, 6, 7, 9, 10, and 12; the ledger of 2026-12-25 holds each ruling.
+- Next: when `gates-app` returns, dispatch the fix round as two units with disjoint files (`audit-fix` for the engines, `audit-app` for the showcase, the label reader, and the guide); read `native-sweep` and `parts-status`; write the reconciliation with a ruling on every missing part and bring it to the user; put the S19 question to the `planner`; then the closure check, one whole capture on the release tree, and S20.
 
 ## Open decisions
 
