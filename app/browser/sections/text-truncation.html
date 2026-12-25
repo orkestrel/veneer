@@ -18,6 +18,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="text-truncation-block-title" class="d-block fw-semibold">Truncated column</span>
 				<code class="text-body-secondary">col-9 text-truncate</code>
+				<span class="d-block text-body-secondary"
+					>The text stays on one line, and an ellipsis stands where the column cuts it. The
+					<code class="text-body-secondary">title</code> attribute holds the whole text.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -40,10 +44,15 @@
 					>Truncated inline block</span
 				>
 				<code class="text-body-secondary">d-inline-block text-truncate col-9</code>
+				<span class="d-block text-body-secondary"
+					>An inline element truncates only as a block with a width, so the
+					<code class="text-body-secondary">d-inline-block</code> and
+					<code class="text-body-secondary">col-9</code> classes give it both.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col col-xl-12 d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="text-truncation-shrink"
 			class="card flex-fill mb-0"
@@ -58,7 +67,7 @@
 						<div class="d-flex border rounded p-2 overflow-hidden">
 							<div class="flex-grow-1">
 								<div class="text-truncate">
-									LF2041 Rotterdam to Gdańsk through Lisbon, consignment 0001
+									LF-2041 Rotterdam to Gdańsk through Lisbon, consignment 0001
 								</div>
 							</div>
 						</div>
@@ -72,7 +81,7 @@
 						<div class="d-flex border rounded p-2 overflow-hidden">
 							<div class="flex-grow-1 min-w-0">
 								<div class="text-truncate">
-									LF2041 Rotterdam to Gdańsk through Lisbon, consignment 0001
+									LF-2041 Rotterdam to Gdańsk through Lisbon, consignment 0001
 								</div>
 							</div>
 						</div>
@@ -81,19 +90,20 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="text-truncation-shrink-title" class="d-block fw-semibold"
-					>Shrinking a flex child</span
+					>Flex child that shrinks</span
 				>
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">flex-grow-1 min-w-0 text-truncate</code>
 				<span class="d-block text-body-secondary"
-					>A flex child that holds truncated text needs <code>min-w-0</code>, because its automatic
-					minimum width is its content width. The same applies to <code>min-h-0</code> in a column.
-					<a href="#sizing">Sizing</a> lists both classes.</span
+					>A flex child that holds truncated text needs
+					<code class="text-body-secondary">min-w-0</code>, because its automatic minimum width is
+					its content width. The same applies to <code class="text-body-secondary">min-h-0</code> in
+					a column. <a href="#sizing">Sizing</a> lists both classes.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col col-xl-12 d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="text-truncation-cap"
 			class="card flex-fill mb-0"
@@ -138,3 +148,7 @@
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#text">Text</a>, <a href="#sizing">Sizing</a>, <a href="#overflow">Overflow</a>,
+	<a href="#tooltips">Tooltips</a>, and <a href="#workspace">Workspace</a>.
+</p>

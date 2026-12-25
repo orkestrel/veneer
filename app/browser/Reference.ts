@@ -362,7 +362,8 @@ export class Reference {
 						this.#refusals.delete(host)
 						const output = host.querySelector('output')
 						if (output !== null)
-							output.value = event.detail.active ? WAKE_STATUS.active : WAKE_STATUS.idle
+							if (event.detail.active) this.#say(output, WAKE_STATUS.active, 'success')
+							else this.#say(output, WAKE_STATUS.idle, 'secondary')
 						const disclosure = host.querySelector('details')
 						if (disclosure !== null) {
 							disclosure.classList.add('d-none')
@@ -377,7 +378,7 @@ export class Reference {
 						if (output === null || !(detail instanceof HTMLElement)) return
 						const started = this.#visibilities.get(host)
 						if (started === undefined) {
-							output.value = WAKE_STATUS.release
+							this.#say(output, WAKE_STATUS.release, 'danger')
 							return
 						}
 						const policy: unknown = 'featurePolicy' in document ? document.featurePolicy : undefined
@@ -396,7 +397,7 @@ export class Reference {
 							agent: navigator.userAgent,
 							permission: undefined,
 						}
-						output.value = describeWakeRefusal(reading)
+						this.#say(output, describeWakeRefusal(reading), 'danger')
 						const token = {}
 						this.#refusals.set(host, token)
 						detail.replaceChildren(
@@ -433,12 +434,14 @@ export class Reference {
 				on: {
 					change: (event) => {
 						const output = host.querySelector('output')
-						if (output !== null) output.value = event.detail.active ? 'Fullscreen' : 'Windowed'
+						if (output !== null)
+							if (event.detail.active) this.#say(output, 'Fullscreen', 'success')
+							else this.#say(output, 'Windowed', 'secondary')
 					},
 					// A refused request leaves the preview windowed, and the status names the refusal.
 					error: () => {
 						const output = host.querySelector('output')
-						if (output !== null) output.value = FULLSCREEN_STATUS.refused
+						if (output !== null) this.#say(output, FULLSCREEN_STATUS.refused, 'danger')
 					},
 				},
 			})

@@ -11247,7 +11247,7 @@ The `OWNERSHIP` table in `app/browser/constants.ts` routes each `CLASS_NAMES.boo
 each `CLASS_NAMES.veneer.utilities` name to one section; the Sizing section's
 `Small viewport height` matrix shows the `svh-KEY` classes, and its `Minimum size` matrix shows
 `min-w-0`, `min-h-0`, and `min-w-max` beside the `Minimum viewport size` matrix of `min-vw-100` and
-`min-vh-100` (the Text truncation section's Shrinking a flex child figure demonstrates the zero
+`min-vh-100` (the Text truncation section's Flex child that shrinks figure demonstrates the zero
 minimums, and the Data tables section's A select in a cell figure demonstrates `min-w-max`, because
 a matrix section carries no hand-written fragment). The Sizing section's
 `Maximum small viewport height` matrix shows the `max-svh-KEY` classes, the Text section's

@@ -1,215 +1,247 @@
-<div class="vstack gap-4">
-	<figure class="card mb-0" aria-labelledby="scrollspy-list-title">
-		<div class="card-body">
-			<div class="row g-3">
-				<div class="col-12 col-sm-4">
-					<nav id="scrollspy-list-nav" class="list-group" aria-label="Voyage stages">
-						<a class="list-group-item list-group-item-action" href="#scrollspy-booked">Booked</a>
-						<a class="list-group-item list-group-item-action" href="#scrollspy-loaded">Loaded</a>
-						<a class="list-group-item list-group-item-action" href="#scrollspy-sea">At sea</a>
-						<a class="list-group-item list-group-item-action" href="#scrollspy-berthed">Berthed</a>
-					</nav>
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="scrollspy-list-title">
+			<div class="card-body">
+				<div class="row g-3">
+					<div class="col-12 col-sm-4">
+						<nav id="scrollspy-list-nav" class="list-group" aria-label="Voyage stages">
+							<a class="list-group-item list-group-item-action" href="#scrollspy-booked">Booked</a>
+							<a class="list-group-item list-group-item-action" href="#scrollspy-loaded">Loaded</a>
+							<a class="list-group-item list-group-item-action" href="#scrollspy-sea">At sea</a>
+							<a class="list-group-item list-group-item-action" href="#scrollspy-berthed"
+								>Berthed</a
+							>
+						</nav>
+					</div>
+					<div class="col-12 col-sm-8">
+						<div
+							id="scrollspy-voyage"
+							class="overflow-y-lg-auto svh-lg-25 border rounded px-3 pt-3"
+							role="region"
+							aria-label="Voyage log"
+							tabindex="0"
+							data-bs-spy="scroll"
+							data-bs-target="#scrollspy-list-nav"
+							data-bs-smooth-scroll="true"
+						>
+							<div id="scrollspy-booked" class="pb-3">
+								<h2 class="h6">Booked</h2>
+								<p class="small mb-0">
+									The Gdańsk desk confirmed space for 24 containers on the Baltic Star and sent the
+									booking reference to the shipper. The cut-off for the export documents is the
+									evening before loading.
+								</p>
+							</div>
+							<div id="scrollspy-loaded" class="pb-3">
+								<h2 class="h6">Loaded</h2>
+								<p class="small mb-0">
+									Every container passed the seal check at the gate. The terminal loaded the reefers
+									last, beside the power points on the upper deck, and closed the hatch covers
+									before noon.
+								</p>
+							</div>
+							<div id="scrollspy-sea" class="pb-3">
+								<h2 class="h6">At sea</h2>
+								<p class="small mb-0">
+									The vessel left the north terminal on the morning tide. The crew reported calm
+									water across the southern Baltic and an arrival window one hour ahead of the
+									schedule.
+								</p>
+							</div>
+							<div id="scrollspy-berthed" class="pb-3">
+								<h2 class="h6">Berthed</h2>
+								<p class="small mb-0">The vessel is alongside berth 4 in Rotterdam.</p>
+							</div>
+						</div>
+					</div>
 				</div>
-				<div class="col-12 col-sm-8">
-					<div
-						id="scrollspy-voyage"
-						class="overflow-y-lg-auto svh-lg-25 border rounded px-3 pt-3"
-						role="region"
-						aria-label="Voyage log"
-						tabindex="0"
-						data-bs-spy="scroll"
-						data-bs-target="#scrollspy-list-nav"
-						data-bs-smooth-scroll="true"
-					>
-						<div id="scrollspy-booked" class="pb-3">
-							<h2 class="h6">Booked</h2>
-							<p class="small mb-0">
-								The Gdańsk desk confirmed space for 24 containers on the Baltic Star and sent the
-								booking reference to the shipper. The cut-off for the export documents is the
-								evening before loading.
-							</p>
-						</div>
-						<div id="scrollspy-loaded" class="pb-3">
-							<h2 class="h6">Loaded</h2>
-							<p class="small mb-0">
-								Every container passed the seal check at the gate. The terminal loaded the reefers
-								last, beside the power points on the upper deck, and closed the hatch covers before
-								noon.
-							</p>
-						</div>
-						<div id="scrollspy-sea" class="pb-3">
-							<h2 class="h6">At sea</h2>
-							<p class="small mb-0">
-								The vessel left the north terminal on the morning tide. The crew reported calm water
-								across the southern Baltic and an arrival window one hour ahead of the schedule.
-							</p>
-						</div>
-						<div id="scrollspy-berthed" class="pb-3">
-							<h2 class="h6">Berthed</h2>
-							<p class="small mb-0">The vessel is alongside berth 4 in Rotterdam.</p>
+				<output
+					class="d-block rounded-2 small text-secondary-emphasis px-2 py-1 mt-3"
+					aria-live="polite"
+					aria-label="Marked stage"
+					>No stage marked</output
+				>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="scrollspy-list-title" class="d-block fw-semibold">List group</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>data-bs-spy="scroll" data-bs-target data-bs-smooth-scroll list-group
+					list-group-item</code
+				>
+				<span class="d-block text-body-secondary"
+					>The link of the stage in view takes <code class="text-body-secondary">active</code>, and
+					the line under the region names that stage. A link scrolls the page to its stage below
+					<code class="text-body-secondary">lg</code> and scrolls the region from
+					<code class="text-body-secondary">lg</code>. The last stage keeps the mark at the end of
+					the region.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="scrollspy-pills-title">
+			<div class="card-body">
+				<nav id="scrollspy-pills-nav" class="nav nav-pills mb-3" aria-label="Cargo holds">
+					<a class="nav-link" href="#scrollspy-forward">Forward hold</a>
+					<a class="nav-link" href="#scrollspy-middle">Middle hold</a>
+					<a class="nav-link" href="#scrollspy-aft">Aft hold</a>
+				</nav>
+				<div
+					id="scrollspy-cargo"
+					class="overflow-y-lg-auto svh-lg-25 border rounded px-3 pt-3"
+					role="region"
+					aria-label="Cargo plan"
+					tabindex="0"
+					data-bs-spy="scroll"
+					data-bs-target="#scrollspy-pills-nav"
+					data-bs-root-margin="0px 0px -40%"
+					data-bs-threshold="0,0.5,1"
+				>
+					<div id="scrollspy-forward" class="pb-3">
+						<h2 class="h6">Forward hold</h2>
+						<p class="small mb-0">
+							Dry containers for Rotterdam, stacked three high and lashed to the deck rings. The
+							heaviest units sit on the tank top so the hold keeps its trim.
+						</p>
+					</div>
+					<div id="scrollspy-middle" class="pb-3">
+						<h2 class="h6">Middle hold</h2>
+						<p class="small mb-0">
+							Reefer containers on shore power, checked every four hours by the crew. Each unit logs
+							its temperature to the ship's monitoring panel.
+						</p>
+					</div>
+					<div id="scrollspy-aft" class="pb-3">
+						<h2 class="h6">Aft hold</h2>
+						<p class="small mb-0">
+							Break-bulk steel coils on timber dunnage, secured with chains and wedges against
+							movement in a following sea. The surveyor signs off this hold before departure.
+						</p>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="scrollspy-pills-title" class="d-block fw-semibold">Nav pills</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>data-bs-spy="scroll" data-bs-target data-bs-root-margin data-bs-threshold nav-pills</code
+				>
+				<span class="d-block text-body-secondary"
+					>A second region drives its own pills from attributes alone. Its band ends 40% above the
+					bottom edge of the region, and the marks change at 0, 50, and 100% of a hold in
+					view.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="scrollspy-article-title">
+			<div class="card-body">
+				<div class="row g-3" aria-hidden="true">
+					<div class="col-7 col-sm-8 vstack row-gap-2">
+						<span class="placeholder col-12"></span>
+						<span class="placeholder col-10"></span>
+						<span class="placeholder col-11"></span>
+						<span class="placeholder col-8"></span>
+					</div>
+					<div class="col-5 col-sm-4">
+						<div class="list-group list-group-flush small">
+							<span class="list-group-item">Intake</span>
+							<span class="list-group-item active">Timeline</span>
+							<span class="list-group-item">Handover</span>
+							<span class="list-group-item">Lessons</span>
 						</div>
 					</div>
 				</div>
 			</div>
-			<output
-				class="d-block small text-body-secondary mt-3"
-				aria-live="polite"
-				aria-label="Marked stage"
-			></output>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="scrollspy-list-title" class="d-block fw-semibold">List group</span>
-			<span class="badge text-bg-secondary">Veneer</span>
-			<span class="d-block text-body-secondary"
-				>The region carries <code>data-bs-spy="scroll"</code> and names the list group as its
-				target, so the link of the stage in view takes <code>active</code>. Under <code>lg</code>, a
-				link scrolls the page smoothly to its stage. From <code>lg</code>, a link scrolls the
-				region, and the region keeps the last stage marked at its end. The line under the region
-				reports each activate event.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="scrollspy-pills-title">
-		<div class="card-body">
-			<nav id="scrollspy-pills-nav" class="nav nav-pills mb-3" aria-label="Cargo holds">
-				<a class="nav-link" href="#scrollspy-forward">Forward hold</a>
-				<a class="nav-link" href="#scrollspy-middle">Middle hold</a>
-				<a class="nav-link" href="#scrollspy-aft">Aft hold</a>
-			</nav>
-			<div
-				id="scrollspy-cargo"
-				class="overflow-y-lg-auto svh-lg-25 border rounded px-3 pt-3"
-				role="region"
-				aria-label="Cargo plan"
-				tabindex="0"
-				data-bs-spy="scroll"
-				data-bs-target="#scrollspy-pills-nav"
-				data-bs-root-margin="0px 0px -40%"
-				data-bs-threshold="0,0.5,1"
-			>
-				<div id="scrollspy-forward" class="pb-3">
-					<h2 class="h6">Forward hold</h2>
-					<p class="small mb-0">
-						Dry containers for Rotterdam, stacked three high and lashed to the deck rings. The
-						heaviest units sit on the tank top so the hold keeps its trim.
-					</p>
-				</div>
-				<div id="scrollspy-middle" class="pb-3">
-					<h2 class="h6">Middle hold</h2>
-					<p class="small mb-0">
-						Reefer containers on shore power, checked every four hours by the crew. Each unit logs
-						its temperature to the ship's monitoring panel.
-					</p>
-				</div>
-				<div id="scrollspy-aft" class="pb-3">
-					<h2 class="h6">Aft hold</h2>
-					<p class="small mb-0">
-						Break-bulk steel coils on timber dunnage, secured with chains and wedges against
-						movement in a following sea. The surveyor signs off this hold before departure.
-					</p>
-				</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="scrollspy-article-title" class="d-block fw-semibold">Page contents</span>
+				<code class="text-body-secondary">list-group list-group-flush list-group-item active</code>
+				<span class="d-block text-body-secondary"
+					>This preview is static, and the Article page runs the pattern live. There the article
+					carries <code class="text-body-secondary">data-bs-spy</code>, and an aside with
+					<code class="text-body-secondary">sticky-lg-top</code> holds its contents. The
+					<code class="text-body-secondary">edges</code> option marks the last heading at the end of
+					the page.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="scrollspy-options"
+			class="card flex-fill mb-0"
+			aria-labelledby="scrollspy-options-title"
+		>
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-target</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The navigation whose links the spy marks. Default: the body.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-smooth-scroll</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A press on a link scrolls smoothly to its section, in the region or, where the region
+						has no scroll of its own, on the page. Default: false.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-root-margin</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The band a section must enter to take the mark, as an observer root margin. Default:
+						<code class="text-body-secondary">0px 0px -25%</code>.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-threshold</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The fractions of a section in the band at which the mark is read again. Default:
+						<code class="text-body-secondary">0.1,0.5,1</code>.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						edges <span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						A script option of
+						<code class="text-body-secondary">createBootstrapScrollspy</code> with no attribute. The
+						first link holds the mark at the scroll start and the last link at the scroll end, each
+						while its section is in view. Default: false.
+					</dd>
+				</dl>
 			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="scrollspy-pills-title" class="d-block fw-semibold">Nav pills</span>
-			<span class="badge text-bg-secondary">Veneer</span>
-			<span class="d-block text-body-secondary"
-				>A second region with its own pills, configured from markup alone: the band reaches 40%
-				above the region's bottom edge, and the marks change at 0, 50, and 100% of a section in
-				view. One region drives one navigation.</span
-			>
-		</figcaption>
-	</figure>
-	<figure id="scrollspy-options" class="card mb-0" aria-labelledby="scrollspy-options-title">
-		<div class="card-body">
-			<dl class="row small mb-0">
-				<dt class="col-sm-4"><code>data-bs-target</code></dt>
-				<dd class="col-sm-8">The navigation whose links the spy marks. Default: the body.</dd>
-				<dt class="col-sm-4"><code>data-bs-smooth-scroll</code></dt>
-				<dd class="col-sm-8">
-					A link click scrolls smoothly to its section, in the region or, where the region has no
-					scroll of its own, on the page. Default: false.
-				</dd>
-				<dt class="col-sm-4"><code>data-bs-root-margin</code></dt>
-				<dd class="col-sm-8">
-					The band a section must enter to take the mark, as an observer root margin. Default:
-					<code>0px 0px -25%</code>.
-				</dd>
-				<dt class="col-sm-4"><code>data-bs-threshold</code></dt>
-				<dd class="col-sm-8">
-					The fractions of a section in the band at which the mark is read again. Default:
-					<code>0.1,0.5,1</code>.
-				</dd>
-				<dt class="col-sm-4">
-					<code>edges</code> <span class="badge text-bg-secondary">Veneer</span>
-				</dt>
-				<dd class="col-sm-8 mb-0">
-					A script option of <code>createBootstrapScrollspy</code> with no attribute. The first link
-					holds the mark at the scroll start and the last link at the scroll end, each while its
-					section is in view. Default: false.
-				</dd>
-			</dl>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="scrollspy-options-title" class="d-block fw-semibold">Options</span>
-			<span class="d-block text-body-secondary"
-				>The List group region passes <code>edges</code> from script; the Nav pills region sets its
-				band and thresholds in markup.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="scrollspy-events-title">
-		<div class="card-body">
-			<dl class="row small mb-0">
-				<dt class="col-sm-4"><code>activate.bs.scrollspy</code></dt>
-				<dd class="col-sm-8">
-					Fires on the region after a link takes the mark. Its <code>related</code> detail names the
-					link, and preventing the event doesn't undo the mark.
-				</dd>
-				<dt class="col-sm-4"><code>active</code></dt>
-				<dd class="col-sm-8 mb-0">
-					The marked link carries the class. In a nested navigation, the link before each enclosing
-					list carries it too.
-				</dd>
-			</dl>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="scrollspy-events-title" class="d-block fw-semibold">Events and state</span>
-			<span class="d-block text-body-secondary"
-				>The spy writes one class and dispatches one event.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="scrollspy-article-title">
-		<div class="card-body">
-			<div class="row g-3" aria-hidden="true">
-				<div class="col-7 col-sm-8 vstack row-gap-2">
-					<span class="placeholder col-12"></span>
-					<span class="placeholder col-10"></span>
-					<span class="placeholder col-11"></span>
-					<span class="placeholder col-8"></span>
-				</div>
-				<div class="col-5 col-sm-4">
-					<div class="list-group list-group-flush small">
-						<span class="list-group-item">Intake</span>
-						<span class="list-group-item active">Timeline</span>
-						<span class="list-group-item">Handover</span>
-						<span class="list-group-item">Lessons</span>
-					</div>
-				</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="scrollspy-options-title" class="d-block fw-semibold">Options</span>
+				<span class="d-block text-body-secondary"
+					>The List group region passes <code class="text-body-secondary">edges</code> from script,
+					and the Nav pills region sets its band and its thresholds in markup.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="scrollspy-events-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">activate.bs.scrollspy</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires on the region after a link takes the mark. Detail: related, the link. Preventing
+						the event leaves the mark in place.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">active</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						The class of the marked link. In a nested navigation, the link before each enclosing
+						list carries it too.
+					</dd>
+				</dl>
 			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="scrollspy-article-title" class="d-block fw-semibold">Page contents</span>
-			<span class="d-block text-body-secondary"
-				>Static state preview. The <a href="#article">Article</a> page runs this pattern live: the
-				article carries <code>data-bs-spy</code>, a <code>sticky-lg-top</code> aside holds its
-				contents, and <code>edges</code> marks the last heading at the page end.</span
-			>
-		</figcaption>
-	</figure>
-	<p class="small text-body-secondary mb-0">
-		Related: <a href="#list-group">List group</a>, <a href="#navs-tabs">Navs and tabs</a>, and the
-		<a href="#article">Article</a> page.
-	</p>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="scrollspy-events-title" class="d-block fw-semibold">Events and state</span>
+				<span class="d-block text-body-secondary"
+					>The spy fires one event and writes one class.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#events">Events</a>, <a href="#list-group">List group</a>,
+	<a href="#navs-tabs">Navs and tabs</a>, <a href="#sticky-offset">Sticky offset</a>, and
+	<a href="#article">Article</a>.
+</p>

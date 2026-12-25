@@ -6,9 +6,11 @@
 			aria-labelledby="sticky-offset-below-title"
 		>
 			<div class="card-body z-0 p-0">
-				<div class="sticky-below bg-body-tertiary border-bottom px-3 py-2 small fw-semibold">
+				<p
+					class="sticky-below bg-body-tertiary border-bottom px-3 py-2 small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+				>
 					Gate log
-				</div>
+				</p>
 				<ol class="list-unstyled px-3 py-2 mb-0 small">
 					<li id="sticky-offset-0610" class="sticky-target py-2">
 						06:10 Truck 14 checked in at Gate 3
@@ -27,11 +29,16 @@
 				</ol>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="sticky-offset-below-title" class="d-block fw-semibold">Below the banner</span>
-				<code class="text-body-secondary">sticky-below sticky-lg-below</code>
+				<span id="sticky-offset-below-title" class="d-block fw-semibold"
+					>Heading under the banner</span
+				>
+				<code class="text-body-secondary">sticky-below</code>
 				<span class="d-block text-body-secondary"
-					>Scroll the page: the log's heading sticks flush under the banner at whatever height the
-					banner renders, where <code>sticky-top</code> would stick under it.</span
+					>While the page scrolls, the heading of the log sticks to the lower edge of the banner, at
+					whatever height the banner renders. A heading with
+					<code class="text-body-secondary">sticky-top</code> would slide behind the banner, and
+					<code class="text-body-secondary">sticky-lg-below</code> sticks from the
+					<code class="text-body-secondary">lg</code> breakpoint up.</span
 				>
 			</figcaption>
 		</figure>
@@ -53,12 +60,13 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="sticky-offset-targets-title" class="d-block fw-semibold">Scroll targets</span>
-				<code class="text-body-secondary">sticky-target sticky-offset</code>
 				<span class="d-block text-body-secondary"
-					>Each link lands its log entry one spacer below the banner. The banner carries
-					<code>data-vn-sticky</code>, the root pads its scrolling by the banner's height, and the
-					page body's <code>sticky-offset</code> starts the content at the banner's bottom
-					edge.</span
+					>Each link lands an entry of the log one spacer under the banner, because the entry
+					carries <code class="text-body-secondary">sticky-target</code>. The banner carries
+					<code class="text-body-secondary">data-vn-sticky</code>, and the root pads its scrolling
+					by the height of the banner. The body of the page carries
+					<code class="text-body-secondary">sticky-offset</code>, so its content starts at the lower
+					edge of the banner.</span
 				>
 			</figcaption>
 		</figure>
@@ -118,11 +126,14 @@
 					sticky-xxl-below</code
 				>
 				<span class="d-block text-body-secondary"
-					>The offset block's top margin is the banner's height. Each strip sticks under the banner
-					from its breakpoint up and stays in flow below it, as the Contents rail does from
-					<code>lg</code> while it is a drawer below.</span
+					>The top margin of the offset block is the height of the banner. Each strip sticks under
+					the banner from its breakpoint up and stays in the flow at a narrower width.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#position-helpers">Position helpers</a>, <a href="#scrollspy">Scrollspy</a>,
+	<a href="#navbar">Navbar</a>, and <a href="#article">Article</a>.
+</p>

@@ -49,7 +49,8 @@
 				<span id="progress-values-title" class="d-block fw-semibold">Values with labels</span>
 				<code class="text-body-secondary">progress progress-bar col-3 col-6 col-9 col-12</code>
 				<span class="d-block text-body-secondary"
-					>Grid column classes set each bar in quarter steps, so no style attribute is needed.</span
+					>Each bar shows its value as a label. A grid column class sets each width in steps of one
+					quarter, in place of a style attribute.</span
 				>
 			</figcaption>
 		</figure>
@@ -105,6 +106,9 @@
 				<code class="text-body-secondary"
 					>progress-bar bg-success text-bg-info text-bg-warning bg-danger</code
 				>
+				<span class="d-block text-body-secondary"
+					>Each bar takes its color from a background class.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -145,8 +149,11 @@
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="progress-striped-title" class="d-block fw-semibold">Striped</span>
+				<span id="progress-striped-title" class="d-block fw-semibold">Striped bars</span>
 				<code class="text-body-secondary">progress-bar progress-bar-striped</code>
+				<span class="d-block text-body-secondary"
+					>Diagonal stripes cross each bar over its color, and they stand still.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -214,6 +221,10 @@
 					>Stacked segments of storage</span
 				>
 				<code class="text-body-secondary">progress-stacked progress col-3 progress-bar</code>
+				<span class="d-block text-body-secondary"
+					>Documents, Photos, and Backups each take one quarter of one track, and the last quarter
+					stands empty.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -246,10 +257,14 @@
 				<span id="progress-native-title" class="d-block fw-semibold">Native progress element</span>
 				<span class="badge text-bg-secondary">Veneer</span>
 				<span class="d-block text-body-secondary"
-					>The element takes Bootstrap's track, height, and fill from its value and maximum. It
-					needs no width.</span
+					>The <code class="text-body-secondary">progress</code> element takes Bootstrap's track,
+					height, and fill. It fills by its value and its maximum, so it takes no width class.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#meters">Meters</a>, <a href="#spinners">Spinners</a>,
+	<a href="#placeholders">Placeholders</a>, and <a href="#dispatch">Dispatch</a>.
+</p>

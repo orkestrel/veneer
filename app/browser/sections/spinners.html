@@ -29,7 +29,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="spinners-border-title" class="d-block fw-semibold">Border spinners</span>
 				<code class="text-body-secondary">spinner-border text-{color}</code>
-				<span class="d-block text-body-secondary">The spinners turn without end.</span>
+				<span class="d-block text-body-secondary"
+					>Each spinner takes its color from a text color class and turns without end.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -63,7 +65,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="spinners-grow-title" class="d-block fw-semibold">Growing spinners</span>
 				<code class="text-body-secondary">spinner-grow text-{color}</code>
-				<span class="d-block text-body-secondary">The spinners pulse without end.</span>
+				<span class="d-block text-body-secondary"
+					>Each spinner takes its color from a text color class and pulses without end.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -84,6 +88,9 @@
 				<code class="text-body-secondary"
 					>spinner-border spinner-border-sm spinner-grow spinner-grow-sm</code
 				>
+				<span class="d-block text-body-secondary"
+					>Each form stands at its default size, then at its small size.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -98,11 +105,7 @@
 					<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
 					<span>Saving</span>
 				</button>
-				<button
-					class="btn btn-secondary d-inline-flex align-items-center gap-2"
-					type="button"
-					disabled
-				>
+				<button class="btn btn-body d-inline-flex align-items-center gap-2" type="button" disabled>
 					<span class="spinner-grow spinner-grow-sm" aria-hidden="true"></span>
 					<span>Syncing</span>
 				</button>
@@ -112,6 +115,10 @@
 					>Spinners in busy buttons</span
 				>
 				<code class="text-body-secondary">btn spinner-border-sm spinner-grow-sm</code>
+				<span class="d-block text-body-secondary"
+					>A small spinner stands before the word that names the work, and the button is disabled
+					while the work runs.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -223,10 +230,15 @@
 				<span id="spinners-working-line-title" class="d-block fw-semibold">Working line</span>
 				<span class="badge text-bg-secondary">Veneer</span>
 				<span class="d-block text-body-secondary"
-					>Run the check, stop it, or let it end. The line announces one word for each phase and one
-					sentence for the ending, and no phase moves a step or a control.</span
+					>Run starts the check, and the same button stops it. The line announces one word for each
+					phase and one sentence for the ending, and no phase moves a step or a control.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#button-states">Button states</a>, <a href="#placeholders">Placeholders</a>,
+	<a href="#progress">Progress</a>, <a href="#status-dots">Status dots</a>, and
+	<a href="#sign-in">Sign in</a>.
+</p>

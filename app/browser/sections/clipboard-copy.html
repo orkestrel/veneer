@@ -1,4 +1,4 @@
-<div class="row row-cols-1 g-3">
+<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col d-flex">
 		<figure
 			id="clipboard-copy-text"
@@ -6,7 +6,10 @@
 			aria-labelledby="clipboard-copy-text-title"
 		>
 			<div class="card-body">
-				<div class="d-flex flex-wrap align-items-center justify-content-end gap-2 mb-2">
+				<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+						Dispatch reference
+					</p>
 					<button
 						type="button"
 						class="btn btn-sm btn-outline-secondary"
@@ -47,9 +50,12 @@ Northline Freight
 Collect 2026-10-08 09:30</code></pre>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="clipboard-copy-text-title" class="d-block fw-semibold">Copy a text block</span>
+				<span id="clipboard-copy-text-title" class="d-block fw-semibold"
+					>Text block with a copy button</span
+				>
 				<span class="d-block text-body-secondary"
-					>The copier copies the block's text with its outer whitespace trimmed.</span
+					>The button copies the text of the block with its outer whitespace trimmed, and reads
+					Copied for two seconds.</span
 				>
 			</figcaption>
 		</figure>
@@ -99,9 +105,11 @@ Collect 2026-10-08 09:30</code></pre>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="clipboard-copy-field-title" class="d-block fw-semibold">Copy a field value</span>
+				<span id="clipboard-copy-field-title" class="d-block fw-semibold"
+					>Field with a copy button</span
+				>
 				<span class="d-block text-body-secondary"
-					>The copier copies the field's current value, edits included.</span
+					>The button copies the value the field holds at the press, edits included.</span
 				>
 			</figcaption>
 		</figure>
@@ -144,14 +152,16 @@ Ring the bell twice.</textarea>
 				></output>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="clipboard-copy-note-title" class="d-block fw-semibold">Copy a note</span>
+				<span id="clipboard-copy-note-title" class="d-block fw-semibold"
+					>Note with a copy button</span
+				>
 				<span class="d-block text-body-secondary"
-					>The copier copies the text area's current value, line breaks included.</span
+					>The button copies the value the textarea holds at the press, line breaks included.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="clipboard-copy-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
@@ -192,3 +202,8 @@ Ring the bell twice.</textarea>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#commands">Commands</a>, <a href="#events">Events</a>,
+	<a href="#input-group">Input group</a>, <a href="#button-states">Button states</a>, and
+	<a href="#article">Article</a>.
+</p>

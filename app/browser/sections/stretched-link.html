@@ -1,32 +1,33 @@
-<div class="row row-cols-1 row-cols-xl-1 g-4">
-	<div class="col d-flex">
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="stretched-link-card"
-			class="card flex-fill mb-0"
+			class="flex-fill mb-0"
 			aria-labelledby="stretched-link-card-title"
 		>
-			<div class="card-body vstack row-gap-3">
-				<div class="card flex-md-row align-items-md-center">
-					<img
-						class="card-img-top img-fluid w-auto"
-						src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='160' viewBox='0 0 480 160'%3E%3Crect width='480' height='160' fill='%23cfe2ff'/%3E%3Crect y='112' width='480' height='48' fill='%236ea8fe'/%3E%3Crect x='150' y='72' width='180' height='40' fill='%23495057'/%3E%3Crect x='190' y='48' width='60' height='24' fill='%23fd7e14'/%3E%3C/svg%3E"
-						width="480"
-						height="160"
-						alt="Illustration of a cargo ship at sea"
-					/>
-					<div class="card-body">
-						<p class="h6 fw-semibold card-title">Rotterdam consolidation</p>
-						<p class="card-text">Eighteen pallets share one container on the Tuesday sailing.</p>
-						<a class="stretched-link" href="#">View the consolidation</a>
-					</div>
+			<div class="card flex-md-row align-items-md-center">
+				<img
+					class="card-img-top img-fluid w-auto"
+					src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='160' viewBox='0 0 480 160'%3E%3Crect width='480' height='160' fill='%23cfe2ff'/%3E%3Crect y='112' width='480' height='48' fill='%236ea8fe'/%3E%3Crect x='150' y='72' width='180' height='40' fill='%23495057'/%3E%3Crect x='190' y='48' width='60' height='24' fill='%23fd7e14'/%3E%3C/svg%3E"
+					width="480"
+					height="160"
+					alt="Illustration of a cargo ship at sea"
+				/>
+				<div class="card-body">
+					<p class="h6 fw-semibold card-title">Rotterdam consolidation</p>
+					<p class="card-text">Eighteen pallets share one container on the Tuesday sailing.</p>
+					<a class="stretched-link" href="#">View the consolidation</a>
 				</div>
 			</div>
-			<figcaption class="card-footer bg-transparent small">
+			<figcaption class="small mt-3 px-1">
 				<span id="stretched-link-card-title" class="d-block fw-semibold"
 					>Card with a stretched link</span
 				>
 				<code class="text-body-secondary">card stretched-link</code>
-				<span class="d-block text-body-secondary">The whole card is the link's hit area.</span>
+				<span class="d-block text-body-secondary"
+					>A press anywhere on the card follows its link, because the hit area of the link covers
+					the card.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -57,7 +58,15 @@
 					>Media row with a stretched link</span
 				>
 				<code class="text-body-secondary">position-relative stretched-link align-self-start</code>
+				<span class="d-block text-body-secondary"
+					>The hit area of the link covers the whole row, because the row is the nearest positioned
+					box around it.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#card">Card</a>, <a href="#icon-link">Icon link</a>,
+	<a href="#list-group">List group</a>, and <a href="#position-utilities">Position utilities</a>.
+</p>

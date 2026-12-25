@@ -23,8 +23,10 @@
 					>position-absolute top-0 top-50 bottom-0 bottom-50 start-0 start-50 end-0 end-50</code
 				>
 				<span class="d-block text-body-secondary"
-					>Each marker pins a corner to its offsets; the green marker uses <code>bottom-50</code>
-					<code>end-50</code>, so its lower right corner meets the frame's center.</span
+					>Each marker pins one of its corners to its two offsets. The green marker carries
+					<code class="text-body-secondary">bottom-50</code> and
+					<code class="text-body-secondary">end-50</code>, so its lower end corner meets the center
+					of the frame.</span
 				>
 			</figcaption>
 		</figure>
@@ -72,14 +74,14 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="position-utilities-center-title" class="d-block fw-semibold"
-					>Centered on edges</span
+					>Dots centered on their offsets</span
 				>
 				<code class="text-body-secondary"
 					>top-0 top-50 top-100 start-0 start-50 start-100 translate-middle</code
 				>
 				<span class="d-block text-body-secondary"
-					><code>translate-middle</code> moves each dot back by half its size, so its center lands
-					on the corner, edge midpoint, or center it names.</span
+					>The <code class="text-body-secondary">translate-middle</code> class moves each dot back
+					by half its size, so its center lands on the point that its offsets name.</span
 				>
 			</figcaption>
 		</figure>
@@ -117,7 +119,7 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="position-utilities-axis-title" class="d-block fw-semibold"
-					>Centered on one axis</span
+					>Squares centered on one axis</span
 				>
 				<code class="text-body-secondary">translate-middle-x translate-middle-y</code>
 				<span class="d-block text-body-secondary"
@@ -148,12 +150,13 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="position-utilities-outside-title" class="d-block fw-semibold"
-					>Outside an edge</span
+					>Squares outside an edge</span
 				>
 				<code class="text-body-secondary">bottom-100 end-100</code>
 				<span class="d-block text-body-secondary"
-					><code>bottom-100</code> sets a square on the frame's top edge, and
-					<code>end-100</code> sets one against its start edge.</span
+					>The <code class="text-body-secondary">bottom-100</code> class sets a square on the top
+					edge of the frame, and the <code class="text-body-secondary">end-100</code> class sets one
+					against its start edge.</span
 				>
 			</figcaption>
 		</figure>
@@ -182,6 +185,10 @@
 				<code class="text-body-secondary"
 					>position-relative position-absolute top-0 start-100 translate-middle</code
 				>
+				<span class="d-block text-body-secondary"
+					>The button is the containing block of its badge, and the center of the badge stands on
+					the top end corner of the button.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -193,7 +200,9 @@
 		>
 			<div class="card-body vstack row-gap-3">
 				<div class="position-relative border rounded bg-body-tertiary pt-2 px-3 pb-3">
-					<div class="small text-body-secondary mb-2">Pier 4</div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Pier 4
+					</p>
 					<div class="position-static border rounded bg-body p-3">
 						Shift roster
 						<span class="position-absolute top-0 end-0 badge text-bg-secondary m-2"
@@ -208,8 +217,8 @@
 				>
 				<code class="text-body-secondary">position-static position-relative</code>
 				<span class="d-block text-body-secondary"
-					>The inner box is <code>position-static</code>, so the badge it holds pins to the outer
-					relative frame.</span
+					>The inner box is <code class="text-body-secondary">position-static</code>, so the badge
+					it holds pins to the outer relative frame.</span
 				>
 			</figcaption>
 		</figure>
@@ -223,11 +232,11 @@
 			<div class="card-body vstack row-gap-3">
 				<div class="ratio ratio-21x9 border rounded">
 					<div class="overflow-y-auto">
-						<div
-							class="position-sticky top-0 bg-body-tertiary border-bottom px-3 py-2 small fw-semibold"
+						<p
+							class="position-sticky top-0 bg-body-tertiary border-bottom px-3 py-2 small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
 						>
 							Departures
-						</div>
+						</p>
 						<ul class="list-unstyled px-3 py-2 mb-0 small">
 							<li class="py-1">06:10 Truck 14 to Harbor Road depot</li>
 							<li class="py-1">06:40 Truck 11 to Northgate yard</li>
@@ -239,10 +248,10 @@
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="position-utilities-sticky-title" class="d-block fw-semibold">Sticky header</span>
+				<span id="position-utilities-sticky-title" class="d-block fw-semibold">Sticky heading</span>
 				<code class="text-body-secondary">position-sticky top-0</code>
 				<span class="d-block text-body-secondary"
-					>The header sticks to the top of the frame while the list scrolls under it.</span
+					>The heading sticks to the top of the frame while the list scrolls under it.</span
 				>
 			</figcaption>
 		</figure>
@@ -263,15 +272,20 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="position-utilities-fixed-title" class="d-block fw-semibold"
-					>Fixed inside a transformed frame</span
+					>Fixed badge in a transformed frame</span
 				>
 				<code class="text-body-secondary">position-fixed bottom-0 end-0</code>
 				<span class="d-block text-body-secondary"
-					>The frame's <code>translate-middle-x</code> transform, which <code>offset-6</code> moves
-					back into place, makes it the containing block, so the badge pins to the frame instead of
-					the window.</span
+					>The badge pins to the frame instead of the window, because the transform of
+					<code class="text-body-secondary">translate-middle-x</code> makes the frame its containing
+					block. The <code class="text-body-secondary">offset-6</code> class moves the frame back
+					into place.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#position-helpers">Position helpers</a>, <a href="#z-index">Z-index</a>,
+	<a href="#badge">Badge</a>, and <a href="#stretched-link">Stretched link</a>.
+</p>

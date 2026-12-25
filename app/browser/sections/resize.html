@@ -24,8 +24,9 @@
 				<span id="resize-textarea-title" class="d-block fw-semibold">Textarea handle</span>
 				<code class="text-body-secondary">resize-none</code>
 				<span class="d-block text-body-secondary"
-					>Reboot gives a textarea a vertical handle, and <code>resize-none</code> takes it away
-					where only the design's own controls change the height.</span
+					>Reboot gives the stock textarea a vertical handle, and the
+					<code class="text-body-secondary">resize-none</code> class takes the handle away from the
+					fixed one.</span
 				>
 			</figcaption>
 		</figure>
@@ -46,8 +47,9 @@
 				<span id="resize-block-title" class="d-block fw-semibold">Block handle</span>
 				<code class="text-body-secondary">resize-y overflow-auto</code>
 				<span class="d-block text-body-secondary"
-					>A block resizes only where it sets its own overflow, so <code>resize-y</code> pairs with
-					<code>overflow-auto</code>.</span
+					>A block resizes only where it sets its own overflow, so
+					<code class="text-body-secondary">resize-y</code> pairs with
+					<code class="text-body-secondary">overflow-auto</code>.</span
 				>
 			</figcaption>
 		</figure>
@@ -79,7 +81,9 @@
 		<figure id="resize-cap" class="card flex-fill mb-0" aria-labelledby="resize-cap-title">
 			<div class="card-body vstack row-gap-3">
 				<div>
-					<p class="small text-body-secondary mb-1">Two pallets on hold</p>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Pallets on hold
+					</p>
 					<div class="max-svh-25 overflow-auto border rounded">
 						<ul class="list-group list-group-flush">
 							<li class="list-group-item">LF-2041, customs papers missing</li>
@@ -88,8 +92,11 @@
 					</div>
 				</div>
 				<div>
-					<p id="resize-cap-long" class="small text-body-secondary mb-1">
-						Twelve pallets to load, scroll for the rest
+					<p
+						id="resize-cap-long"
+						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+					>
+						Pallets to load
 					</p>
 					<div
 						class="max-svh-25 overflow-auto border rounded"
@@ -125,3 +132,8 @@
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#form-controls">Form controls</a>, <a href="#sizing">Sizing</a>,
+	<a href="#overflow">Overflow</a>, <a href="#splitter">Splitter</a>, and
+	<a href="#conversation">Conversation</a>.
+</p>

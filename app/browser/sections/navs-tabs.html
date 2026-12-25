@@ -85,6 +85,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="navs-tabs-icons-title" class="d-block fw-semibold">Base nav with icons</span>
 				<code class="text-body-secondary">nav nav-item nav-link active disabled bi</code>
+				<span class="d-block text-body-secondary"
+					>Each link opens with an icon. Home is the current link, and Alerts is disabled.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -102,6 +105,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="navs-tabs-tabs-title" class="d-block fw-semibold">Tabs</span>
 				<code class="text-body-secondary">nav nav-tabs</code>
+				<span class="d-block text-body-secondary"
+					>A border runs under the links, and the current link opens into the content under
+					it.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -121,6 +128,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="navs-tabs-pills-title" class="d-block fw-semibold">Pills</span>
 				<code class="text-body-secondary">nav nav-pills</code>
+				<span class="d-block text-body-secondary"
+					>The current link stands on a solid, rounded fill, and the other links stand on
+					none.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -140,6 +151,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="navs-tabs-underline-title" class="d-block fw-semibold">Underline</span>
 				<code class="text-body-secondary">nav nav-underline</code>
+				<span class="d-block text-body-secondary"
+					>A line under the current link marks it, and no fill or frame surrounds the links.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -167,7 +181,8 @@
 				<span id="navs-tabs-fill-title" class="d-block fw-semibold">Fill and justify</span>
 				<code class="text-body-secondary">nav-fill nav-justified</code>
 				<span class="d-block text-body-secondary"
-					>Fill sizes items by their text; justify gives every item the same width.</span
+					>Both rows take the whole width. The first sizes each item by its text, and the second
+					gives every item the same width.</span
 				>
 			</figcaption>
 		</figure>
@@ -307,80 +322,6 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="navs-tabs-level-title">
-			<div class="card-body vstack row-gap-3">
-				<div>
-					<ul class="nav nav-tabs" role="tablist" aria-labelledby="navs-tabs-level-title">
-						<li class="nav-item" role="presentation">
-							<button
-								class="nav-link active"
-								id="navs-tabs-level-parcels-tab"
-								type="button"
-								role="tab"
-								data-bs-toggle="tab"
-								data-bs-target="#navs-tabs-level-parcels"
-								aria-controls="navs-tabs-level-parcels"
-								aria-selected="true"
-							>
-								Parcels
-							</button>
-						</li>
-						<li class="nav-item" role="presentation">
-							<button
-								class="nav-link"
-								id="navs-tabs-level-remarks-tab"
-								type="button"
-								role="tab"
-								data-bs-toggle="tab"
-								data-bs-target="#navs-tabs-level-remarks"
-								aria-controls="navs-tabs-level-remarks"
-								aria-selected="false"
-							>
-								Remarks
-							</button>
-						</li>
-					</ul>
-					<div class="tab-content level border border-top-0 rounded-bottom p-3">
-						<div
-							class="tab-pane fade show active"
-							id="navs-tabs-level-parcels"
-							role="tabpanel"
-							aria-labelledby="navs-tabs-level-parcels-tab"
-							tabindex="0"
-						>
-							Two parcels.
-						</div>
-						<div
-							class="tab-pane fade"
-							id="navs-tabs-level-remarks"
-							role="tabpanel"
-							aria-labelledby="navs-tabs-level-remarks-tab"
-							tabindex="0"
-						>
-							The consignee asked for delivery before noon on the loading dock, with a call to the
-							gate office twenty minutes ahead. The second parcel holds fragile glass and travels
-							upright, so the driver must keep it on the lower deck.
-						</div>
-					</div>
-				</div>
-				<p class="small text-body-secondary mb-0">
-					The panel below the tabs keeps the height of its longest pane, so the page under it stays
-					where it is at each tab.
-				</p>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="navs-tabs-level-title" class="d-block fw-semibold">Level panes</span>
-				<span class="badge text-bg-secondary">Veneer</span>
-				<code class="text-body-secondary">tab-content level tab-pane</code>
-				<span class="d-block text-body-secondary"
-					><code>level</code> stacks the panes in one grid cell and hides the inactive ones with
-					<code>visibility</code>, so a short pane keeps the tallest pane's height and the content
-					below does not move.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col d-flex">
 		<figure
 			id="navs-tabs-tab-refusal"
 			class="card flex-fill mb-0"
@@ -440,8 +381,8 @@
 					>Disabled tab selection</span
 				><code class="text-body-secondary">nav nav-tabs nav-link disabled tab-pane</code
 				><span class="d-block text-body-secondary"
-					>The <code>disabled</code> selection remains focusable; the engine leaves the selected
-					pane unchanged.</span
+					>The <code class="text-body-secondary">disabled</code> tab can take focus, and the engine
+					leaves the selected pane as it stands.</span
 				>
 			</figcaption>
 		</figure>
@@ -506,8 +447,83 @@
 					>Disabled pill selection</span
 				><code class="text-body-secondary">nav nav-pills nav-link disabled tab-pane</code
 				><span class="d-block text-body-secondary"
-					>The <code>disabled</code> selection remains focusable; the engine leaves the selected
-					pane unchanged.</span
+					>The <code class="text-body-secondary">disabled</code> pill can take focus, and the engine
+					leaves the selected pane as it stands.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="navs-tabs-level-title">
+			<div class="card-body vstack row-gap-3">
+				<div>
+					<ul class="nav nav-tabs" role="tablist" aria-labelledby="navs-tabs-level-title">
+						<li class="nav-item" role="presentation">
+							<button
+								class="nav-link active"
+								id="navs-tabs-level-parcels-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="tab"
+								data-bs-target="#navs-tabs-level-parcels"
+								aria-controls="navs-tabs-level-parcels"
+								aria-selected="true"
+							>
+								Parcels
+							</button>
+						</li>
+						<li class="nav-item" role="presentation">
+							<button
+								class="nav-link"
+								id="navs-tabs-level-remarks-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="tab"
+								data-bs-target="#navs-tabs-level-remarks"
+								aria-controls="navs-tabs-level-remarks"
+								aria-selected="false"
+							>
+								Remarks
+							</button>
+						</li>
+					</ul>
+					<div class="tab-content level border border-top-0 rounded-bottom p-3">
+						<div
+							class="tab-pane fade show active"
+							id="navs-tabs-level-parcels"
+							role="tabpanel"
+							aria-labelledby="navs-tabs-level-parcels-tab"
+							tabindex="0"
+						>
+							Two parcels.
+						</div>
+						<div
+							class="tab-pane fade"
+							id="navs-tabs-level-remarks"
+							role="tabpanel"
+							aria-labelledby="navs-tabs-level-remarks-tab"
+							tabindex="0"
+						>
+							The consignee asked for delivery before noon on the loading dock, with a call to the
+							gate office twenty minutes ahead. The second parcel holds fragile glass and travels
+							upright, so the driver must keep it on the lower deck.
+						</div>
+					</div>
+				</div>
+				<p class="small text-body-secondary mb-0">
+					The panel under the tabs keeps the height of its longest pane, so this line stays in place
+					at each tab.
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-level-title" class="d-block fw-semibold">Level panes</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">tab-content level tab-pane</code>
+				<span class="d-block text-body-secondary"
+					>The <code class="text-body-secondary">level</code> class stacks the panes in one grid
+					cell and hides the inactive ones with <code class="text-body-secondary">visibility</code>.
+					A short pane keeps the height of the tallest, and the content under it does not
+					move.</span
 				>
 			</figcaption>
 		</figure>
@@ -533,14 +549,22 @@
 				</nav>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="navs-tabs-current-title" class="d-block fw-semibold">Current</span>
-				<code class="text-body-secondary">nav-tabs nav-pills nav-underline nav-link</code>
+				<span id="navs-tabs-current-title" class="d-block fw-semibold">Current links</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>nav-tabs nav-pills nav-underline nav-link aria-current="page"</code
+				>
 				<span class="d-block text-body-secondary"
-					>Each Overview link carries <code>aria-current="page"</code> and no
-					<code>active</code> class, and the sheet paints it as the current link in all three
-					styles.</span
+					>Each Overview link carries the attribute and no
+					<code class="text-body-secondary">active</code> class, and the sheet paints it as the
+					current link in the tabs, the pills, and the underlined links.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#navbar">Navbar</a>, <a href="#list-group">List group</a>,
+	<a href="#scrollspy">Scrollspy</a>, <a href="#events">Events</a>, and
+	<a href="#dispatch">Dispatch</a>.
+</p>

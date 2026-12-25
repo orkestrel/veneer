@@ -1,25 +1,27 @@
 <div class="row row-cols-1 row-cols-xl-2 g-4" data-placeholders>
 	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="placeholders-card-title">
-			<div class="card-body vstack row-gap-3">
-				<div class="card" aria-hidden="true">
-					<div class="card-body">
-						<p class="card-title h5 placeholder-glow"><span class="placeholder col-6"></span></p>
-						<p class="card-text placeholder-glow">
-							<span class="placeholder col-7"></span>
-							<span class="placeholder col-4"></span>
-							<span class="placeholder col-4"></span>
-							<span class="placeholder col-6"></span>
-							<span class="placeholder col-8"></span>
-						</p>
-						<span class="btn btn-primary disabled placeholder col-6"></span>
-					</div>
+		<figure class="flex-fill mb-0" aria-labelledby="placeholders-card-title">
+			<div class="card" aria-hidden="true">
+				<div class="card-body">
+					<p class="card-title h5 placeholder-glow"><span class="placeholder col-6"></span></p>
+					<p class="card-text placeholder-glow">
+						<span class="placeholder col-7"></span>
+						<span class="placeholder col-4"></span>
+						<span class="placeholder col-4"></span>
+						<span class="placeholder col-6"></span>
+						<span class="placeholder col-8"></span>
+					</p>
+					<span class="btn btn-primary disabled placeholder col-6"></span>
 				</div>
 			</div>
-			<figcaption class="card-footer bg-transparent small">
+			<figcaption class="small mt-3 px-1">
 				<span id="placeholders-card-title" class="d-block fw-semibold">Loading card</span>
 				<code class="text-body-secondary"
 					>placeholder placeholder-glow col-{width} btn disabled</code
+				>
+				<span class="d-block text-body-secondary"
+					>Bars stand in for the title, the text, and the button of a card, and each takes its width
+					from a column class.</span
 				>
 			</figcaption>
 		</figure>
@@ -39,6 +41,9 @@
 				<code class="text-body-secondary"
 					>placeholder-lg placeholder placeholder-sm placeholder-xs</code
 				>
+				<span class="d-block text-body-secondary"
+					>The bars run from the large size through the default to the smallest.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -53,7 +58,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="placeholders-animation-title" class="d-block fw-semibold">Glow and wave</span>
 				<code class="text-body-secondary">placeholder-glow placeholder-wave</code>
-				<span class="d-block text-body-secondary">Both animations repeat without end.</span>
+				<span class="d-block text-body-secondary"
+					>The first bar fades in and out, and a lighter band crosses the second. Both animations
+					repeat without end.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -78,7 +86,9 @@
 				<code class="text-body-secondary"
 					>placeholder placeholder-glow placeholder-wave col-12</code
 				>
-				<span class="d-block text-body-secondary">Bootstrap's example markup.</span>
+				<span class="d-block text-body-secondary"
+					>One bar glows and one takes the wave, in the markup of Bootstrap's example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -95,6 +105,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="placeholders-colors-title" class="d-block fw-semibold">Colors</span>
 				<code class="text-body-secondary">placeholder bg-{color}</code>
+				<span class="d-block text-body-secondary"
+					>Each bar takes its color from a background class.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -186,10 +199,14 @@
 				>
 				<span class="badge text-bg-secondary">Veneer</span>
 				<span class="d-block text-body-secondary"
-					>Load the rates again, with the server online or offline. The block keeps its box while it
-					loads, when it fills, and when it fails.</span
+					>Reload loads the rates again, and the switch takes the server offline. The block keeps
+					its box while it loads, when it fills, and when it fails.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#spinners">Spinners</a>, <a href="#progress">Progress</a>, and
+	<a href="#card">Card</a>.
+</p>

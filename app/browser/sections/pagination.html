@@ -23,6 +23,10 @@
 					>Active and disabled pages</span
 				>
 				<code class="text-body-secondary">pagination page-item page-link active disabled</code>
+				<span class="d-block text-body-secondary"
+					>Page 1 is the active page, and Previous is disabled because no page stands before
+					it.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -56,6 +60,10 @@
 					>Arrows with accessible names</span
 				>
 				<code class="text-body-secondary">page-link aria-label</code>
+				<span class="d-block text-body-secondary"
+					>The arrows show no word, and <code class="text-body-secondary">aria-label</code> names
+					them Previous and Next.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -86,6 +94,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="pagination-sizes-title" class="d-block fw-semibold">Sizes</span>
 				<code class="text-body-secondary">pagination-lg pagination-sm</code>
+				<span class="d-block text-body-secondary"
+					>The first set takes larger links than the default size, and the second takes smaller
+					ones.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -122,6 +134,10 @@
 				<code class="text-body-secondary"
 					>pagination justify-content-center justify-content-end</code
 				>
+				<span class="d-block text-body-secondary"
+					>The first row stands at the center of the card, and the second stands at its end
+					edge.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -153,13 +169,19 @@
 				</nav>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="pagination-current-title" class="d-block fw-semibold">Current</span>
-				<code class="text-body-secondary">pagination page-item page-link</code>
+				<span id="pagination-current-title" class="d-block fw-semibold">Current page</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">page-item page-link aria-current="page"</code>
 				<span class="d-block text-body-secondary"
-					>Page 2 carries <code>aria-current="page"</code> and no <code>active</code> class, and the
-					sheet paints it as the current page.</span
+					>Page 2 carries the attribute and no
+					<code class="text-body-secondary">active</code> class, and the sheet paints it as the
+					current page.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#data-tables">Data tables</a>, <a href="#navs-tabs">Navs and tabs</a>,
+	<a href="#breadcrumb">Breadcrumb</a>, and <a href="#records">Records</a>.
+</p>

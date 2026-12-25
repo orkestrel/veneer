@@ -1,26 +1,41 @@
-<figure class="card mb-0" aria-labelledby="meters-caption">
-	<div class="card-body vstack gap-3">
-		<div>
-			<label for="meter-ready" class="form-label">Available capacity: 80% (healthy)</label
-			><meter id="meter-ready" min="0" max="100" low="30" high="70" optimum="90" value="80">
-				80%
-			</meter>
-		</div>
-		<div>
-			<label for="meter-watch" class="form-label">Available capacity: 50% (watch)</label
-			><meter id="meter-watch" min="0" max="100" low="30" high="70" optimum="90" value="50">
-				50%
-			</meter>
-		</div>
-		<div>
-			<label for="meter-low" class="form-label">Available capacity: 15% (low)</label
-			><meter id="meter-low" min="0" max="100" low="30" high="70" optimum="90" value="15">
-				15%
-			</meter>
-		</div>
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="meters-capacity-title">
+			<div class="card-body vstack gap-3">
+				<div>
+					<label for="meter-ready" class="form-label">Available capacity: 80% (healthy)</label
+					><meter id="meter-ready" min="0" max="100" low="30" high="70" optimum="90" value="80">
+						80%
+					</meter>
+				</div>
+				<div>
+					<label for="meter-watch" class="form-label">Available capacity: 50% (watch)</label
+					><meter id="meter-watch" min="0" max="100" low="30" high="70" optimum="90" value="50">
+						50%
+					</meter>
+				</div>
+				<div>
+					<label for="meter-low" class="form-label">Available capacity: 15% (low)</label
+					><meter id="meter-low" min="0" max="100" low="30" high="70" optimum="90" value="15">
+						15%
+					</meter>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="meters-capacity-title" class="d-block fw-semibold">Capacity meters</span>
+				<code class="text-body-secondary">min max low high optimum value</code>
+				<span class="d-block text-body-secondary"
+					>Each <code class="text-body-secondary">meter</code> element shows a value within a known
+					range. The color of its fill follows <code class="text-body-secondary">low</code>,
+					<code class="text-body-secondary">high</code>, and
+					<code class="text-body-secondary">optimum</code>, and its label names the state in a
+					word.</span
+				>
+			</figcaption>
+		</figure>
 	</div>
-	<figcaption id="meters-caption" class="card-footer bg-transparent small">
-		Meters describe a measurement within a known range. The browser derives the state from low,
-		high, and optimum.
-	</figcaption>
-</figure>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#progress">Progress</a>, <a href="#range">Range</a>, and
+	<a href="#sidebars">Sidebars</a>.
+</p>

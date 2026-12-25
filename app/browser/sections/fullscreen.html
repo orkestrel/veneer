@@ -1,4 +1,4 @@
-<div class="row row-cols-1 g-3">
+<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="fullscreen-preview-title">
 			<div
@@ -8,8 +8,10 @@
 				aria-label="Dispatch preview"
 			>
 				<div class="border rounded-2 p-4 mb-3 bg-body-tertiary">
-					<h3 class="h5">Northbound dispatch</h3>
-					<p class="text-body-secondary">Rotterdam to Oslo · 8 October 2026</p>
+					<h3 class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Northbound dispatch
+					</h3>
+					<p>Rotterdam to Oslo · 2026-10-08</p>
 					<dl class="row mb-0">
 						<dt class="col-6">Consignment</dt>
 						<dd class="col-6">NWF-55120-RT</dd>
@@ -19,45 +21,54 @@
 						<dd class="col-6 mb-0">09:30 at loading bay 2</dd>
 					</dl>
 				</div>
-				<button
-					type="button"
-					class="btn btn-primary"
-					commandfor="fullscreen-preview"
-					command="--fullscreen"
-					aria-pressed="false"
-				>
-					<svg
-						aria-hidden="true"
-						xmlns="http://www.w3.org/2000/svg"
-						width="16"
-						height="16"
-						fill="currentColor"
-						class="bi bi-arrows-fullscreen"
-						viewBox="0 0 16 16"
+				<div class="d-flex flex-wrap align-items-center gap-2">
+					<button
+						type="button"
+						class="btn btn-primary"
+						commandfor="fullscreen-preview"
+						command="--fullscreen"
+						aria-pressed="false"
 					>
-						<path
-							fill-rule="evenodd"
-							d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.5a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.5a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707m4.344 0a.5.5 0 0 1 .707 0l4.096 4.096V11.5a.5.5 0 1 1 1 0v3.975a.5.5 0 0 1-.5.5H11.5a.5.5 0 0 1 0-1h2.768l-4.096-4.096a.5.5 0 0 1 0-.707m0-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.5a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.5a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707m-4.344 0a.5.5 0 0 1-.707 0L1.025 1.732V4.5a.5.5 0 0 1-1 0V.525a.5.5 0 0 1 .5-.5H4.5a.5.5 0 0 1 0 1H1.732l4.096 4.096a.5.5 0 0 1 0 .707"
-						/>
-					</svg>
-					Fullscreen
-				</button>
-				<output
-					class="small text-body-secondary ms-2"
-					aria-live="polite"
-					aria-label="Fullscreen status"
-					>Windowed</output
-				>
+						<svg
+							aria-hidden="true"
+							xmlns="http://www.w3.org/2000/svg"
+							width="16"
+							height="16"
+							fill="currentColor"
+							class="bi bi-arrows-fullscreen"
+							viewBox="0 0 16 16"
+						>
+							<path
+								fill-rule="evenodd"
+								d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.5a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.5a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707m4.344 0a.5.5 0 0 1 .707 0l4.096 4.096V11.5a.5.5 0 1 1 1 0v3.975a.5.5 0 0 1-.5.5H11.5a.5.5 0 0 1 0-1h2.768l-4.096-4.096a.5.5 0 0 1 0-.707m0-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.5a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.5a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707m-4.344 0a.5.5 0 0 1-.707 0L1.025 1.732V4.5a.5.5 0 0 1-1 0V.525a.5.5 0 0 1 .5-.5H4.5a.5.5 0 0 1 0 1H1.732l4.096 4.096a.5.5 0 0 1 0 .707"
+							/>
+						</svg>
+						Fullscreen
+					</button>
+					<div
+						class="d-flex align-items-center gap-2 rounded-2 small text-secondary-emphasis px-2 py-1"
+						data-tone="secondary"
+					>
+						<span class="status-dot status-dot-secondary flex-shrink-0" aria-hidden="true"></span>
+						<output
+							class="d-block flex-grow-1 min-w-0 min-lh-1"
+							aria-live="polite"
+							aria-label="Fullscreen status"
+							>Windowed</output
+						>
+					</div>
+				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="fullscreen-preview-title" class="d-block fw-semibold">Dispatch preview</span>
 				<span class="d-block text-body-secondary"
-					>Open the preview in fullscreen. Use the same button to return to the page.</span
+					>The button opens the preview in fullscreen, and the same button returns it to the page.
+					The status line names the state.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="fullscreen-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
@@ -88,10 +99,15 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="fullscreen-options-title" class="d-block fw-semibold">Options and events</span>
 				<span class="d-block text-body-secondary"
-					>The button reads no option. Keep the exit button inside the host so it stays reachable in
-					fullscreen.</span
+					>The button reads no option. Keep the exit button inside the host so that a person can
+					reach it in fullscreen.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#commands">Commands</a>, <a href="#events">Events</a>,
+	<a href="#wake-lock">Wake lock</a>, <a href="#modal">Modal</a>, and
+	<a href="#article">Article</a>.
+</p>

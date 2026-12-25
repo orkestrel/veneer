@@ -8,9 +8,11 @@
 			<div class="card-body vstack row-gap-3">
 				<div class="ratio ratio-16x9 border rounded overflow-hidden bg-body-tertiary">
 					<div class="offset-6 translate-middle-x d-flex align-items-center justify-content-center">
-						<div class="fixed-top bg-body border-bottom px-3 py-2 small fw-semibold">
+						<p
+							class="fixed-top bg-body border-bottom px-3 py-2 small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+						>
 							Dispatch board
-						</div>
+						</p>
 						<div class="small">Gate 3 is clear for loading.</div>
 						<div class="fixed-bottom bg-body border-top px-3 py-2 small">
 							3 trucks wait at the gate
@@ -24,9 +26,10 @@
 				>
 				<code class="text-body-secondary">fixed-top fixed-bottom</code>
 				<span class="d-block text-body-secondary"
-					>The frame's <code>translate-middle-x</code> transform, which <code>offset-6</code> moves
-					back into place, makes it the containing block, so the bars pin to the frame instead of
-					the window.</span
+					>The bars pin to the frame instead of the window, because the transform of
+					<code class="text-body-secondary">translate-middle-x</code> makes the frame their
+					containing block. The <code class="text-body-secondary">offset-6</code> class moves the
+					frame back into place.</span
 				>
 			</figcaption>
 		</figure>
@@ -40,9 +43,11 @@
 			<div class="card-body vstack row-gap-3 z-0">
 				<div class="ratio ratio-16x9 border rounded">
 					<div class="overflow-y-auto">
-						<div class="sticky-top bg-body-tertiary border-bottom px-3 py-2 small fw-semibold">
+						<p
+							class="sticky-top bg-body-tertiary border-bottom px-3 py-2 small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+						>
 							Gate log
-						</div>
+						</p>
 						<ul class="list-unstyled px-3 py-2 mb-0 small">
 							<li class="py-1">06:10 Truck 14 checked in at Gate 3</li>
 							<li class="py-1">06:25 Truck 22 checked in at Gate 4</li>
@@ -64,7 +69,8 @@
 				>
 				<code class="text-body-secondary">sticky-top sticky-bottom</code>
 				<span class="d-block text-body-secondary"
-					>The footer comes last in the log and sticks to the bottom of the scrolling frame.</span
+					>The heading sticks to the top of the frame and the footer to its bottom while the log
+					scrolls between them.</span
 				>
 			</figcaption>
 		</figure>
@@ -233,10 +239,15 @@
 					sticky-lg-bottom sticky-xl-top sticky-xl-bottom sticky-xxl-top sticky-xxl-bottom</code
 				>
 				<span class="d-block text-body-secondary"
-					>Each footer sticks inside its frame from the breakpoint its header names; below that
-					breakpoint the footer sits past the bottom edge.</span
+					>Each heading and footer sticks inside its frame from the breakpoint the heading names. At
+					a narrower width both scroll with the list.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#sticky-offset">Sticky offset</a>,
+	<a href="#position-utilities">Position utilities</a>, <a href="#z-index">Z-index</a>, and
+	<a href="#navbar">Navbar</a>.
+</p>

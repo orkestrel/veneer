@@ -12,7 +12,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="modal"
 					data-bs-target="#modal-live-static"
 				>
@@ -20,7 +20,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="modal"
 					data-bs-target="#modal-live-centered"
 				>
@@ -28,7 +28,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="modal"
 					data-bs-target="#modal-live-scrollable"
 				>
@@ -61,15 +61,13 @@
 								</p>
 							</div>
 							<div class="modal-footer">
-								<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-									Keep
-								</button>
+								<button type="button" class="btn btn-body" data-bs-dismiss="modal">Keep</button>
 								<button type="button" class="btn btn-primary" data-bs-dismiss="modal">
 									Archive</button
 								><button
 									id="modal-disabled-dismiss"
 									type="button"
-									class="btn btn-outline-secondary disabled"
+									class="btn btn-body disabled"
 									aria-disabled="true"
 									data-bs-dismiss="modal"
 								>
@@ -214,7 +212,7 @@
 						<div class="modal-dialog">
 							<div class="modal-content">
 								<div class="modal-header">
-									<h4 class="modal-title fs-5">Archive this project?</h4>
+									<h4 class="modal-title fs-5">Archive the harbor project?</h4>
 									<button type="button" class="btn-close" aria-label="Close"></button>
 								</div>
 								<div class="modal-body">
@@ -224,7 +222,7 @@
 									</p>
 								</div>
 								<div class="modal-footer">
-									<button type="button" class="btn btn-outline-secondary">Cancel</button>
+									<button type="button" class="btn btn-body">Keep</button>
 									<button type="button" class="btn btn-primary">Archive</button>
 								</div>
 							</div>
@@ -239,64 +237,10 @@
 					modal-body modal-footer</code
 				>
 				<span class="d-block text-body-secondary"
-					><code>position-relative</code> and <code>position-absolute</code> hold the dialog and its
+					>This preview is static, and Default in Live dialogs opens the live dialog.
+					<code class="text-body-secondary">position-relative</code> and
+					<code class="text-body-secondary">position-absolute</code> hold the dialog and its
 					backdrop inside this frame instead of the viewport.</span
-				>
-				<span class="d-block text-body-secondary"
-					>Static dialog preview. Use Default in Live dialogs for the live example.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col-xl-12 d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="modal-elevated-title">
-			<div class="card-body">
-				<div class="row row-cols-1 row-cols-md-2 g-3">
-					<div class="col">
-						<div class="position-relative z-0 overflow-hidden rounded border bg-body-tertiary">
-							<div class="modal show d-block position-relative p-3">
-								<div class="modal-dialog">
-									<div class="modal-content">
-										<div class="modal-header">
-											<h4 class="modal-title fs-5">Stock dialog</h4>
-										</div>
-										<div class="modal-body">
-											<p class="mb-0">Bootstrap draws the dialog with no shadow.</p>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
-					<div class="col">
-						<div class="position-relative z-0 overflow-hidden rounded border bg-body-tertiary">
-							<div class="modal show d-block position-relative p-3">
-								<div class="modal-dialog">
-									<div class="modal-content shadow-lg">
-										<div class="modal-header">
-											<h4 class="modal-title fs-5">Elevated dialog</h4>
-										</div>
-										<div class="modal-body">
-											<p class="mb-0">The large shadow lifts the dialog above the page.</p>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="modal-elevated-title" class="d-block fw-semibold"
-					>Elevated dialog beside stock</span
-				>
-				<code class="text-body-secondary">modal-content shadow-lg</code>
-				<span class="d-block text-body-secondary"
-					>Author <code>shadow-lg</code> on <code>modal-content</code> to lift a dialog over page
-					cards. The shadow shows in light and fades into the dark page.</span
-				>
-				<span class="d-block text-body-secondary"
-					>Static dialog preview. Use Default in Live dialogs for the live example.</span
 				>
 			</figcaption>
 		</figure>
@@ -310,10 +254,10 @@
 						<div class="modal-dialog">
 							<div class="modal-content">
 								<div class="modal-header">
-									<h4 class="modal-title fs-5">Finish your changes</h4>
+									<h4 class="modal-title fs-5">Save your changes?</h4>
 								</div>
 								<div class="modal-body">
-									<p class="mb-0">This dialog closes only from its buttons.</p>
+									<p class="mb-0">Only the button of this dialog closes it.</p>
 								</div>
 								<div class="modal-footer">
 									<button type="button" class="btn btn-primary">Save</button>
@@ -329,10 +273,8 @@
 				>
 				<code class="text-body-secondary">modal modal-static</code>
 				<span class="d-block text-body-secondary"
-					>The dialog scales up while the engine refuses an outside click.</span
-				>
-				<span class="d-block text-body-secondary"
-					>Static dialog preview. Use Default in Live dialogs for the live example.</span
+					>The dialog scales up while the engine refuses a click outside it. This preview holds that
+					moment, and Static in Live dialogs opens the live dialog.</span
 				>
 			</figcaption>
 		</figure>
@@ -345,7 +287,7 @@
 						<div class="modal-dialog modal-dialog-centered">
 							<div class="modal-content">
 								<div class="modal-header">
-									<h4 class="modal-title fs-5">Session expiring</h4>
+									<h4 class="modal-title fs-5">Session ending</h4>
 								</div>
 								<div class="modal-body">Your session ends in 2 minutes.</div>
 								<div class="modal-footer">
@@ -360,7 +302,8 @@
 				<span id="modal-centered-title" class="d-block fw-semibold">Vertically centered</span>
 				<code class="text-body-secondary">modal-dialog modal-dialog-centered</code>
 				<span class="d-block text-body-secondary"
-					>Static dialog preview. Use Centered in Live dialogs for the live example.</span
+					>The dialog stands at the middle of its frame's height. This preview is static, and
+					Centered in Live dialogs opens the live dialog.</span
 				>
 			</figcaption>
 		</figure>
@@ -373,7 +316,7 @@
 						<div class="modal-dialog modal-dialog-scrollable">
 							<div class="modal-content">
 								<div class="modal-header">
-									<h4 class="modal-title fs-5">Terms of service</h4>
+									<h4 class="modal-title fs-5">Workspace terms</h4>
 								</div>
 								<div class="modal-body">
 									<p>These terms cover your use of the Veneer demo workspace.</p>
@@ -395,7 +338,8 @@
 				<span id="modal-scrollable-title" class="d-block fw-semibold">Scrollable body</span>
 				<code class="text-body-secondary">modal-dialog modal-dialog-scrollable</code>
 				<span class="d-block text-body-secondary"
-					>Static dialog preview. Use Scrollable in Live dialogs for the live example.</span
+					>The body scrolls between a fixed header and a fixed footer. This preview is static, and
+					Scrollable in Live dialogs opens the live dialog.</span
 				>
 			</figcaption>
 		</figure>
@@ -433,15 +377,13 @@
 				<span id="modal-sizes-title" class="d-block fw-semibold">Dialog sizes</span>
 				<code class="text-body-secondary">modal-dialog modal-sm modal-lg modal-xl</code>
 				<span class="d-block text-body-secondary"
-					>Each dialog fills the frame when the frame is narrower than its width.</span
-				>
-				<span class="d-block text-body-secondary"
-					>Static dialog preview. Use Default in Live dialogs for the live example.</span
+					>Each header names the width of its dialog and the breakpoint that width starts from. A
+					dialog fills this static frame where the frame is narrower than that width.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="modal-fullscreen-title">
 			<div class="card-body vstack row-gap-3">
 				<div class="row row-cols-1 row-cols-md-2 g-3">
@@ -599,15 +541,65 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-fullscreen-title" class="d-block fw-semibold"
-					>Full screen at and below each breakpoint</span
+					>Full screen by breakpoint</span
 				>
 				<code class="text-body-secondary">modal-fullscreen modal-fullscreen-{breakpoint}-down</code>
 				<span class="d-block text-body-secondary"
-					>A full screen dialog loses its margin and corners; <code>mw-100</code> holds its width to
-					this frame instead of the viewport.</span
+					>Each header names the widths at which its dialog loses its margin and its rounded
+					corners. These previews are static, and
+					<code class="text-body-secondary">mw-100</code> holds each width to its frame instead of
+					the viewport.</span
 				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="modal-elevated-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-md-2 g-3">
+					<div class="col">
+						<div class="position-relative z-0 overflow-hidden rounded border bg-body-tertiary">
+							<div class="modal show d-block position-relative p-3">
+								<div class="modal-dialog">
+									<div class="modal-content">
+										<div class="modal-header">
+											<h4 class="modal-title fs-5">Stock dialog</h4>
+										</div>
+										<div class="modal-body">
+											<p class="mb-0">Bootstrap draws the dialog with no shadow.</p>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="position-relative z-0 overflow-hidden rounded border bg-body-tertiary">
+							<div class="modal show d-block position-relative p-3">
+								<div class="modal-dialog">
+									<div class="modal-content shadow-lg">
+										<div class="modal-header">
+											<h4 class="modal-title fs-5">Elevated dialog</h4>
+										</div>
+										<div class="modal-body">
+											<p class="mb-0">The large shadow lifts the dialog above the page.</p>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="modal-elevated-title" class="d-block fw-semibold"
+					>Elevated dialog beside stock</span
+				>
+				<code class="text-body-secondary">modal-content shadow-lg</code>
 				<span class="d-block text-body-secondary"
-					>Static dialog preview. Use Default in Live dialogs for the live example.</span
+					>The second dialog carries <code class="text-body-secondary">shadow-lg</code> on
+					<code class="text-body-secondary">modal-content</code>, which lifts it over page cards in
+					light. The shadow fades into a dark page, and both previews are static.</span
 				>
 			</figcaption>
 		</figure>
@@ -618,7 +610,7 @@
 				<button
 					id="modal-options-opener"
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="modal"
 					data-bs-target="#modal-options-focus"
 				>
@@ -660,11 +652,15 @@
 				<span id="modal-options-title" class="d-block fw-semibold">Options</span>
 				<code class="text-body-secondary">data-bs-focus</code>
 				<span class="d-block text-body-secondary"
-					>With <code>data-bs-focus="false"</code> the dialog opens without taking focus. The
-					backdrop, keyboard, and focus return options appear in Live dialogs and Focus
-					management.</span
+					>With <code class="text-body-secondary">data-bs-focus="false"</code> the dialog opens
+					without taking focus. Static in Live dialogs sets the backdrop and keyboard options.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#focus-management">Focus management</a>, <a href="#events">Events</a>,
+	<a href="#offcanvas">Offcanvas</a>, <a href="#command-palette">Command palette</a>, and
+	<a href="#accounts">Accounts</a>.
+</p>

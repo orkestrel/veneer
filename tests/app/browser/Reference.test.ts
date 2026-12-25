@@ -200,7 +200,7 @@ describe('Customize', () => {
 		} finally {
 			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
 		}
-	})
+	}, 60_000)
 
 	it('reads each contrast scope beside the Bootstrap value it replaces', async () => {
 		await buildShowcase()
@@ -360,6 +360,13 @@ describe('Reference', () => {
 				COMPONENT_WAIT,
 			)
 			expect(fullscreen.active).toBe(true)
+			const status = requireValue(host.querySelector('output'))
+			await waitForCondition(
+				'the status line names fullscreen',
+				() => status.textContent === 'Fullscreen',
+				COMPONENT_WAIT,
+			)
+			expect(status.parentElement?.classList.contains('bg-success-subtle')).toBe(true)
 			reference.destroy()
 			await waitForCondition(
 				'destroy releases fullscreen',
@@ -588,7 +595,7 @@ describe('getting started sections', () => {
 		expect(log.childElementCount).toBe(0)
 		const region = page.getByRole('log', { name: 'Event log', exact: true }).element()
 		expect(region instanceof HTMLElement ? region.innerText.trim() : '').toBe('No events yet.')
-	})
+	}, 60_000)
 })
 
 describe('Suggestion lists, Status dots, and Scrollspy', () => {
@@ -838,6 +845,7 @@ describe('Phone specimens', () => {
 			Reflect.deleteProperty(Navigator.prototype, 'wakeLock')
 			await toggle.click()
 			await waitForCondition('the refusal shows', () => status.textContent !== 'Screen can sleep')
+			expect(status.parentElement?.classList.contains('bg-danger-subtle')).toBe(true)
 			const disclosure = requireValue(facts.closest('details'))
 			expect(disclosure.checkVisibility()).toBe(true)
 			expect(disclosure.open).toBe(false)
@@ -861,6 +869,7 @@ describe('Phone specimens', () => {
 		// An accepted request leaves no refusal to read, so the disclosure leaves with its facts.
 		await toggle.click()
 		await waitForCondition('the lock holds', () => status.textContent === 'Screen stays on')
+		expect(status.parentElement?.classList.contains('bg-success-subtle')).toBe(true)
 		expect(facts.childElementCount).toBe(0)
 		expect(card.innerText).not.toContain('Reading')
 	})

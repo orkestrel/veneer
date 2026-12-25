@@ -56,11 +56,11 @@
 		/>
 	</symbol>
 </svg>
-<div class="row row-cols-1 row-cols-xl-2 gx-4 gy-5" data-conversation>
-	<div class="col-12 col-xl-12">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-conversation>
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="conversation-question-thread"
-			class="mb-0"
+			class="flex-fill min-w-0 mb-0"
 			aria-labelledby="conversation-question-thread-title"
 		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
@@ -318,7 +318,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span id="conversation-question-thread-title" class="d-block fw-semibold mb-1"
+				<span id="conversation-question-thread-title" class="d-block fw-semibold"
 					>Question thread</span
 				>
 				<span class="d-block text-body-secondary"
@@ -328,16 +328,16 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
+	<div class="col d-flex">
 		<figure
 			id="conversation-proposed-change"
-			class="mb-0"
+			class="flex-fill mb-0"
 			aria-labelledby="conversation-proposed-change-title"
 		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
 				<div class="card shadow-sm" data-conversation-change>
 					<div class="card-body">
-						<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1">
+						<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
 							Contract change
 						</p>
 						<h2 class="h5 mb-3">Raise the Lisbon rate for Northline Freight</h2>
@@ -431,7 +431,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span id="conversation-proposed-change-title" class="d-block fw-semibold mb-1"
+				<span id="conversation-proposed-change-title" class="d-block fw-semibold"
 					>Proposed change</span
 				>
 				<span class="d-block text-body-secondary"
@@ -441,10 +441,10 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
+	<div class="col d-flex">
 		<figure
 			id="conversation-work-steps"
-			class="mb-0"
+			class="flex-fill mb-0"
 			aria-labelledby="conversation-work-steps-title"
 		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
@@ -726,7 +726,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span id="conversation-work-steps-title" class="d-block fw-semibold mb-1">Work steps</span>
+				<span id="conversation-work-steps-title" class="d-block fw-semibold">Work steps</span>
 				<span class="d-block text-body-secondary"
 					>Each step opens to what it sent and what it received, and a count holds the steps after
 					the third.</span
@@ -734,8 +734,12 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col-12 col-xl-12">
-		<figure id="conversation-chat" class="mb-0" aria-labelledby="conversation-chat-title">
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="conversation-chat"
+			class="flex-fill min-w-0 mb-0"
+			aria-labelledby="conversation-chat-title"
+		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
 				<div class="card shadow-sm" data-conversation-chat>
 					<div class="card-header">
@@ -1013,7 +1017,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span id="conversation-chat-title" class="d-block fw-semibold mb-1">Chat</span>
+				<span id="conversation-chat-title" class="d-block fw-semibold">Chat</span>
 				<span class="d-block text-body-secondary"
 					>Each side takes its own tint and its own edge, and every message you send shows Sending,
 					Sent, or Not sent.</span
@@ -1021,13 +1025,17 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
-		<figure id="conversation-comments" class="mb-0" aria-labelledby="conversation-comments-title">
+	<div class="col d-flex">
+		<figure
+			id="conversation-comments"
+			class="flex-fill mb-0"
+			aria-labelledby="conversation-comments-title"
+		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
 				<div class="card shadow-sm" data-conversation-comments>
 					<div class="card-body">
 						<p
-							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 							aria-hidden="true"
 						>
 							Comments on INV-3084
@@ -1207,7 +1215,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span id="conversation-comments-title" class="d-block fw-semibold mb-1">Comments</span>
+				<span id="conversation-comments-title" class="d-block fw-semibold">Comments</span>
 				<span class="d-block text-body-secondary"
 					>Replies stand one step in from their comment, and an event of the record takes one line
 					of secondary text in the same list.</span
@@ -1215,16 +1223,16 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
+	<div class="col d-flex">
 		<figure
 			id="conversation-pinned-note"
-			class="mb-0"
+			class="flex-fill mb-0"
 			aria-labelledby="conversation-pinned-note-title"
 		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
 				<div class="card shadow-sm">
 					<div class="card-body">
-						<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3">
+						<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
 							Invoice <span>INV-3084</span>
 						</p>
 						<div class="d-flex align-items-center justify-content-between gap-3">
@@ -1252,9 +1260,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span id="conversation-pinned-note-title" class="d-block fw-semibold mb-1"
-					>Pinned note</span
-				>
+				<span id="conversation-pinned-note-title" class="d-block fw-semibold">Pinned note</span>
 				<span class="d-block text-body-secondary"
 					>A note names its speaker, and the stock popover arrow points at the button that holds
 					it.</span
@@ -1265,6 +1271,6 @@
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a href="#spinners">Spinners</a>, <a href="#log-tail">Log tail</a>,
-	<a href="#relative-time">Relative time</a>, <a href="#file-drop">File drop</a>,
-	<a href="#popovers">Popovers</a>, and <a href="#resize">Resize</a>.
+	<a href="#relative-time">Relative time</a>, <a href="#file-drop">File drop</a>, and
+	<a href="#popovers">Popovers</a>.
 </p>

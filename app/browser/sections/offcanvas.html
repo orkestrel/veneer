@@ -13,7 +13,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="offcanvas"
 					data-bs-target="#offcanvas-live-end"
 					aria-controls="offcanvas-live-end"
@@ -22,7 +22,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="offcanvas"
 					data-bs-target="#offcanvas-live-top"
 					aria-controls="offcanvas-live-top"
@@ -31,7 +31,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="offcanvas"
 					data-bs-target="#offcanvas-live-bottom"
 					aria-controls="offcanvas-live-bottom"
@@ -41,7 +41,7 @@
 				<button
 					id="offcanvas-disabled-toggle"
 					type="button"
-					class="btn btn-outline-secondary disabled"
+					class="btn btn-body disabled"
 					aria-disabled="true"
 					data-bs-toggle="offcanvas"
 					data-bs-target="#offcanvas-live-start"
@@ -73,7 +73,7 @@
 						<button
 							id="offcanvas-disabled-dismiss"
 							type="button"
-							class="btn btn-outline-secondary disabled mt-3"
+							class="btn btn-body disabled mt-3"
 							aria-disabled="true"
 							data-bs-dismiss="offcanvas"
 						>
@@ -145,8 +145,8 @@
 					>offcanvas offcanvas-start offcanvas-end offcanvas-top offcanvas-bottom</code
 				>
 				<span class="d-block text-body-secondary"
-					>The enabled buttons slide real panels in over the page; Escape, the close button, and a
-					click on the backdrop close it.</span
+					>Start, End, Top, and Bottom each slide a panel in over the page, and Disabled opens none.
+					Escape, the close button, and a click on the backdrop close a panel.</span
 				>
 			</figcaption>
 		</figure>
@@ -184,19 +184,17 @@
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="offcanvas-start-title" class="d-block fw-semibold">Open from the start edge</span>
+				<span id="offcanvas-start-title" class="d-block fw-semibold">Panel at the start edge</span>
 				<code class="text-body-secondary"
 					>offcanvas offcanvas-start showing offcanvas-header offcanvas-title offcanvas-body
 					offcanvas-backdrop</code
 				>
 				<span class="d-block text-body-secondary"
-					>A <code>position-absolute</code> wrapper with <code>col-9</code> holds the panel to three
-					quarters of this frame, because the panel's own maximum width follows its container;
-					<code>showing</code> holds it open, where <code>show</code> would let the engine open it
-					over the page.</span
-				>
-				<span class="d-block text-body-secondary"
-					>Static panel preview. Use Start in Live panels for the live example.</span
+					>This preview is static, and Start in Live panels opens the live panel. A
+					<code class="text-body-secondary">position-absolute</code> wrapper with
+					<code class="text-body-secondary">col-9</code> holds the panel to three quarters of this
+					frame. The <code class="text-body-secondary">showing</code> class holds it open, where
+					<code class="text-body-secondary">show</code> lets the engine open it over the page.</span
 				>
 			</figcaption>
 		</figure>
@@ -234,15 +232,12 @@
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="offcanvas-end-title" class="d-block fw-semibold"
-					>Sliding in from the end edge</span
-				>
+				<span id="offcanvas-end-title" class="d-block fw-semibold">Panel at the end edge</span>
 				<code class="text-body-secondary">offcanvas offcanvas-end showing</code>
 				<span class="d-block text-body-secondary"
-					><code>showing</code> keeps the panel visible while it slides in.</span
-				>
-				<span class="d-block text-body-secondary"
-					>Static panel preview. Use Start in Live panels for the live example.</span
+					>The engine writes <code class="text-body-secondary">showing</code> to keep a panel
+					visible while it slides in, and this static preview holds that class. End in Live panels
+					opens the live panel.</span
 				>
 			</figcaption>
 		</figure>
@@ -278,14 +273,12 @@
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="offcanvas-top-title" class="d-block fw-semibold">Open from the top edge</span>
+				<span id="offcanvas-top-title" class="d-block fw-semibold">Panel at the top edge</span>
 				<code class="text-body-secondary">offcanvas offcanvas-top showing</code>
 				<span class="d-block text-body-secondary"
-					>A <code>ratio-21x9</code> wrapper holds the panel height inside this frame, because the
-					panel's own maximum height follows its container.</span
-				>
-				<span class="d-block text-body-secondary"
-					>Static panel preview. Use Start in Live panels for the live example.</span
+					>This preview is static, and Top in Live panels opens the live panel. A
+					<code class="text-body-secondary">ratio-21x9</code> wrapper holds the height of the panel
+					inside this frame.</span
 				>
 			</figcaption>
 		</figure>
@@ -322,15 +315,243 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="offcanvas-bottom-title" class="d-block fw-semibold"
-					>Open from the bottom edge</span
+					>Panel at the bottom edge</span
 				>
 				<code class="text-body-secondary">offcanvas offcanvas-bottom showing</code>
 				<span class="d-block text-body-secondary"
-					>A <code>ratio-21x9</code> wrapper holds the panel height inside this frame, because the
-					panel's own maximum height follows its container.</span
+					>This preview is static, and Bottom in Live panels opens the live panel. A
+					<code class="text-body-secondary">ratio-21x9</code> wrapper holds the height of the panel
+					inside this frame.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="offcanvas-responsive-title">
+			<div class="card-body vstack row-gap-3">
+				<div class="vstack gap-3">
+					<div class="border rounded p-3">
+						<p class="small text-body-secondary mb-2">
+							Inline from sm<span class="d-sm-none"
+								>; below sm it is a drawer that the following button opens</span
+							>
+						</p>
+						<button
+							type="button"
+							class="btn btn-sm btn-body d-sm-none mb-2"
+							data-bs-toggle="offcanvas"
+							data-bs-target="#offcanvas-sm-panel"
+							aria-controls="offcanvas-sm-panel"
+						>
+							sm
+						</button>
+						<div
+							id="offcanvas-sm-panel"
+							class="offcanvas-sm offcanvas-start"
+							tabindex="-1"
+							aria-labelledby="offcanvas-sm-heading"
+						>
+							<div class="offcanvas-header">
+								<h4 class="offcanvas-title h5" id="offcanvas-sm-heading">Sections</h4>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="offcanvas"
+									data-bs-target="#offcanvas-sm-panel"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="offcanvas-body">
+								<ul class="nav nav-pills">
+									<li class="nav-item">
+										<a class="nav-link active" aria-current="page" href="#">Summary</a>
+									</li>
+									<li class="nav-item"><a class="nav-link" href="#">Regions</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Channels</a></li>
+								</ul>
+							</div>
+						</div>
+					</div>
+					<div class="border rounded p-3">
+						<p class="small text-body-secondary mb-2">
+							Inline from md<span class="d-md-none"
+								>; below md it is a drawer that the following button opens</span
+							>
+						</p>
+						<button
+							type="button"
+							class="btn btn-sm btn-body d-md-none mb-2"
+							data-bs-toggle="offcanvas"
+							data-bs-target="#offcanvas-md-panel"
+							aria-controls="offcanvas-md-panel"
+						>
+							md
+						</button>
+						<div
+							id="offcanvas-md-panel"
+							class="offcanvas-md offcanvas-start"
+							tabindex="-1"
+							aria-labelledby="offcanvas-md-heading"
+						>
+							<div class="offcanvas-header">
+								<h4 class="offcanvas-title h5" id="offcanvas-md-heading">Sections</h4>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="offcanvas"
+									data-bs-target="#offcanvas-md-panel"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="offcanvas-body">
+								<ul class="nav nav-pills">
+									<li class="nav-item">
+										<a class="nav-link active" aria-current="page" href="#">Summary</a>
+									</li>
+									<li class="nav-item"><a class="nav-link" href="#">Regions</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Channels</a></li>
+								</ul>
+							</div>
+						</div>
+					</div>
+					<div class="border rounded p-3">
+						<p class="small text-body-secondary mb-2">
+							Inline from lg<span class="d-lg-none"
+								>; below lg it is a drawer that the following button opens</span
+							>
+						</p>
+						<button
+							type="button"
+							class="btn btn-sm btn-body d-lg-none mb-2"
+							data-bs-toggle="offcanvas"
+							data-bs-target="#offcanvas-lg-panel"
+							aria-controls="offcanvas-lg-panel"
+						>
+							lg
+						</button>
+						<div
+							id="offcanvas-lg-panel"
+							class="offcanvas-lg offcanvas-start"
+							tabindex="-1"
+							aria-labelledby="offcanvas-lg-heading"
+						>
+							<div class="offcanvas-header">
+								<h4 class="offcanvas-title h5" id="offcanvas-lg-heading">Sections</h4>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="offcanvas"
+									data-bs-target="#offcanvas-lg-panel"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="offcanvas-body">
+								<ul class="nav nav-pills">
+									<li class="nav-item">
+										<a class="nav-link active" aria-current="page" href="#">Summary</a>
+									</li>
+									<li class="nav-item"><a class="nav-link" href="#">Regions</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Channels</a></li>
+								</ul>
+							</div>
+						</div>
+					</div>
+					<div class="border rounded p-3">
+						<p class="small text-body-secondary mb-2">
+							Inline from xl<span class="d-xl-none"
+								>; below xl it is a drawer that the following button opens</span
+							>
+						</p>
+						<button
+							type="button"
+							class="btn btn-sm btn-body d-xl-none mb-2"
+							data-bs-toggle="offcanvas"
+							data-bs-target="#offcanvas-xl-panel"
+							aria-controls="offcanvas-xl-panel"
+						>
+							xl
+						</button>
+						<div
+							id="offcanvas-xl-panel"
+							class="offcanvas-xl offcanvas-start"
+							tabindex="-1"
+							aria-labelledby="offcanvas-xl-heading"
+						>
+							<div class="offcanvas-header">
+								<h4 class="offcanvas-title h5" id="offcanvas-xl-heading">Sections</h4>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="offcanvas"
+									data-bs-target="#offcanvas-xl-panel"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="offcanvas-body">
+								<ul class="nav nav-pills">
+									<li class="nav-item">
+										<a class="nav-link active" aria-current="page" href="#">Summary</a>
+									</li>
+									<li class="nav-item"><a class="nav-link" href="#">Regions</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Channels</a></li>
+								</ul>
+							</div>
+						</div>
+					</div>
+					<div class="border rounded p-3">
+						<p class="small text-body-secondary mb-2">
+							Inline from xxl<span class="d-xxl-none"
+								>; below xxl it is a drawer that the following button opens</span
+							>
+						</p>
+						<button
+							type="button"
+							class="btn btn-sm btn-body d-xxl-none mb-2"
+							data-bs-toggle="offcanvas"
+							data-bs-target="#offcanvas-xxl-panel"
+							aria-controls="offcanvas-xxl-panel"
+						>
+							xxl
+						</button>
+						<div
+							id="offcanvas-xxl-panel"
+							class="offcanvas-xxl offcanvas-start"
+							tabindex="-1"
+							aria-labelledby="offcanvas-xxl-heading"
+						>
+							<div class="offcanvas-header">
+								<h4 class="offcanvas-title h5" id="offcanvas-xxl-heading">Sections</h4>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="offcanvas"
+									data-bs-target="#offcanvas-xxl-panel"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="offcanvas-body">
+								<ul class="nav nav-pills">
+									<li class="nav-item">
+										<a class="nav-link active" aria-current="page" href="#">Summary</a>
+									</li>
+									<li class="nav-item"><a class="nav-link" href="#">Regions</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Channels</a></li>
+								</ul>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="offcanvas-responsive-title" class="d-block fw-semibold"
+					>Inline from each breakpoint</span
+				>
+				<code class="text-body-secondary"
+					>offcanvas-sm offcanvas-md offcanvas-lg offcanvas-xl offcanvas-xxl</code
 				>
 				<span class="d-block text-body-secondary"
-					>Static panel preview. Use Start in Live panels for the live example.</span
+					>From its breakpoint each panel renders its body inline. Below its breakpoint the panel is
+					a drawer that the engine opens.</span
 				>
 			</figcaption>
 		</figure>
@@ -395,242 +616,10 @@
 				>
 				<code class="text-body-secondary">offcanvas offcanvas-end shadow-lg</code>
 				<span class="d-block text-body-secondary"
-					>Author <code>shadow-lg</code> on a fixed panel, never on a responsive
-					<code>offcanvas-lg</code> panel, which paints the shadow inline beside the page from its
-					breakpoint up. The shadow shows in light and fades into the dark page.</span
-				>
-				<span class="d-block text-body-secondary"
-					>Static panel preview. Use End in Live panels for the live example.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col-xl-12 d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="offcanvas-responsive-title">
-			<div class="card-body vstack row-gap-3">
-				<div class="vstack gap-3">
-					<div class="border rounded p-3">
-						<p class="small text-body-secondary mb-2">
-							Inline from sm<span class="d-sm-none"
-								>; below sm it is a drawer that the following button opens</span
-							>
-						</p>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary d-sm-none mb-2"
-							data-bs-toggle="offcanvas"
-							data-bs-target="#offcanvas-sm-panel"
-							aria-controls="offcanvas-sm-panel"
-						>
-							sm
-						</button>
-						<div
-							id="offcanvas-sm-panel"
-							class="offcanvas-sm offcanvas-start"
-							tabindex="-1"
-							aria-labelledby="offcanvas-sm-heading"
-						>
-							<div class="offcanvas-header">
-								<h4 class="offcanvas-title h5" id="offcanvas-sm-heading">Sections</h4>
-								<button
-									type="button"
-									class="btn-close"
-									data-bs-dismiss="offcanvas"
-									data-bs-target="#offcanvas-sm-panel"
-									aria-label="Close"
-								></button>
-							</div>
-							<div class="offcanvas-body">
-								<ul class="nav nav-pills">
-									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#">Summary</a>
-									</li>
-									<li class="nav-item"><a class="nav-link" href="#">Regions</a></li>
-									<li class="nav-item"><a class="nav-link" href="#">Channels</a></li>
-								</ul>
-							</div>
-						</div>
-					</div>
-					<div class="border rounded p-3">
-						<p class="small text-body-secondary mb-2">
-							Inline from md<span class="d-md-none"
-								>; below md it is a drawer that the following button opens</span
-							>
-						</p>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary d-md-none mb-2"
-							data-bs-toggle="offcanvas"
-							data-bs-target="#offcanvas-md-panel"
-							aria-controls="offcanvas-md-panel"
-						>
-							md
-						</button>
-						<div
-							id="offcanvas-md-panel"
-							class="offcanvas-md offcanvas-start"
-							tabindex="-1"
-							aria-labelledby="offcanvas-md-heading"
-						>
-							<div class="offcanvas-header">
-								<h4 class="offcanvas-title h5" id="offcanvas-md-heading">Sections</h4>
-								<button
-									type="button"
-									class="btn-close"
-									data-bs-dismiss="offcanvas"
-									data-bs-target="#offcanvas-md-panel"
-									aria-label="Close"
-								></button>
-							</div>
-							<div class="offcanvas-body">
-								<ul class="nav nav-pills">
-									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#">Summary</a>
-									</li>
-									<li class="nav-item"><a class="nav-link" href="#">Regions</a></li>
-									<li class="nav-item"><a class="nav-link" href="#">Channels</a></li>
-								</ul>
-							</div>
-						</div>
-					</div>
-					<div class="border rounded p-3">
-						<p class="small text-body-secondary mb-2">
-							Inline from lg<span class="d-lg-none"
-								>; below lg it is a drawer that the following button opens</span
-							>
-						</p>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary d-lg-none mb-2"
-							data-bs-toggle="offcanvas"
-							data-bs-target="#offcanvas-lg-panel"
-							aria-controls="offcanvas-lg-panel"
-						>
-							lg
-						</button>
-						<div
-							id="offcanvas-lg-panel"
-							class="offcanvas-lg offcanvas-start"
-							tabindex="-1"
-							aria-labelledby="offcanvas-lg-heading"
-						>
-							<div class="offcanvas-header">
-								<h4 class="offcanvas-title h5" id="offcanvas-lg-heading">Sections</h4>
-								<button
-									type="button"
-									class="btn-close"
-									data-bs-dismiss="offcanvas"
-									data-bs-target="#offcanvas-lg-panel"
-									aria-label="Close"
-								></button>
-							</div>
-							<div class="offcanvas-body">
-								<ul class="nav nav-pills">
-									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#">Summary</a>
-									</li>
-									<li class="nav-item"><a class="nav-link" href="#">Regions</a></li>
-									<li class="nav-item"><a class="nav-link" href="#">Channels</a></li>
-								</ul>
-							</div>
-						</div>
-					</div>
-					<div class="border rounded p-3">
-						<p class="small text-body-secondary mb-2">
-							Inline from xl<span class="d-xl-none"
-								>; below xl it is a drawer that the following button opens</span
-							>
-						</p>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary d-xl-none mb-2"
-							data-bs-toggle="offcanvas"
-							data-bs-target="#offcanvas-xl-panel"
-							aria-controls="offcanvas-xl-panel"
-						>
-							xl
-						</button>
-						<div
-							id="offcanvas-xl-panel"
-							class="offcanvas-xl offcanvas-start"
-							tabindex="-1"
-							aria-labelledby="offcanvas-xl-heading"
-						>
-							<div class="offcanvas-header">
-								<h4 class="offcanvas-title h5" id="offcanvas-xl-heading">Sections</h4>
-								<button
-									type="button"
-									class="btn-close"
-									data-bs-dismiss="offcanvas"
-									data-bs-target="#offcanvas-xl-panel"
-									aria-label="Close"
-								></button>
-							</div>
-							<div class="offcanvas-body">
-								<ul class="nav nav-pills">
-									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#">Summary</a>
-									</li>
-									<li class="nav-item"><a class="nav-link" href="#">Regions</a></li>
-									<li class="nav-item"><a class="nav-link" href="#">Channels</a></li>
-								</ul>
-							</div>
-						</div>
-					</div>
-					<div class="border rounded p-3">
-						<p class="small text-body-secondary mb-2">
-							Inline from xxl<span class="d-xxl-none"
-								>; below xxl it is a drawer that the following button opens</span
-							>
-						</p>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary d-xxl-none mb-2"
-							data-bs-toggle="offcanvas"
-							data-bs-target="#offcanvas-xxl-panel"
-							aria-controls="offcanvas-xxl-panel"
-						>
-							xxl
-						</button>
-						<div
-							id="offcanvas-xxl-panel"
-							class="offcanvas-xxl offcanvas-start"
-							tabindex="-1"
-							aria-labelledby="offcanvas-xxl-heading"
-						>
-							<div class="offcanvas-header">
-								<h4 class="offcanvas-title h5" id="offcanvas-xxl-heading">Sections</h4>
-								<button
-									type="button"
-									class="btn-close"
-									data-bs-dismiss="offcanvas"
-									data-bs-target="#offcanvas-xxl-panel"
-									aria-label="Close"
-								></button>
-							</div>
-							<div class="offcanvas-body">
-								<ul class="nav nav-pills">
-									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#">Summary</a>
-									</li>
-									<li class="nav-item"><a class="nav-link" href="#">Regions</a></li>
-									<li class="nav-item"><a class="nav-link" href="#">Channels</a></li>
-								</ul>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="offcanvas-responsive-title" class="d-block fw-semibold"
-					>Inline from each breakpoint</span
-				>
-				<code class="text-body-secondary"
-					>offcanvas-sm offcanvas-md offcanvas-lg offcanvas-xl offcanvas-xxl</code
-				>
-				<span class="d-block text-body-secondary"
-					>From its breakpoint each panel renders its body inline; below it, the panel is a drawer
-					the engine opens.</span
+					>The second panel carries <code class="text-body-secondary">shadow-lg</code>, which shows
+					in light and fades into a dark page. A responsive panel, such as
+					<code class="text-body-secondary">offcanvas-lg</code>, takes no shadow, because it paints
+					the shadow inline from its breakpoint. Both previews are static.</span
 				>
 			</figcaption>
 		</figure>
@@ -648,7 +637,7 @@
 							</p>
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary d-lg-none mb-2"
+								class="btn btn-sm btn-body d-lg-none mb-2"
 								data-bs-toggle="offcanvas"
 								data-bs-target="#offcanvas-untitled-panel"
 								aria-controls="offcanvas-untitled-panel"
@@ -691,7 +680,7 @@
 							</p>
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary d-lg-none mb-2"
+								class="btn btn-sm btn-body d-lg-none mb-2"
 								data-bs-toggle="offcanvas"
 								data-bs-target="#offcanvas-titled-panel"
 								aria-controls="offcanvas-titled-panel"
@@ -734,9 +723,9 @@
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">offcanvas-lg offcanvas-titled</code>
 				<span class="d-block text-body-secondary"
-					>From lg the stock panel hides its header. The titled panel keeps its title, sets it flush
-					with the links below it, and hides the close button of a panel that is no longer a drawer.
-					Below lg both are stock drawers.</span
+					>From <code class="text-body-secondary">lg</code> the stock panel hides its header. The
+					titled panel keeps its title, sets it flush with its links, and hides its close button.
+					Below <code class="text-body-secondary">lg</code> both are stock drawers.</span
 				>
 			</figcaption>
 		</figure>
@@ -750,7 +739,7 @@
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
 				<button
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="offcanvas"
 					data-bs-target="#offcanvas-options-scroll"
 					aria-controls="offcanvas-options-scroll"
@@ -759,7 +748,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="offcanvas"
 					data-bs-target="#offcanvas-options-none"
 					aria-controls="offcanvas-options-none"
@@ -768,7 +757,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="offcanvas"
 					data-bs-target="#offcanvas-options-static"
 					aria-controls="offcanvas-options-static"
@@ -777,7 +766,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="offcanvas"
 					data-bs-target="#offcanvas-options-keyboard"
 					aria-controls="offcanvas-options-keyboard"
@@ -875,11 +864,15 @@
 				<span id="offcanvas-options-title" class="d-block fw-semibold">Options</span>
 				<code class="text-body-secondary">data-bs-scroll data-bs-backdrop data-bs-keyboard</code>
 				<span class="d-block text-body-secondary"
-					>Scrolling keeps the page behind the panel scrollable. Undimmed opens the panel with no
-					backdrop. Static refuses a backdrop click, and Keyboard refuses the Escape key; the close
-					button closes each panel.</span
+					>Scrolling keeps the page behind the panel scrollable, and Undimmed opens the panel with
+					no backdrop. Static refuses a click on the backdrop, and Keyboard refuses the Escape key.
+					The close button closes each panel.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#focus-management">Focus management</a>, <a href="#events">Events</a>,
+	<a href="#modal">Modal</a>, <a href="#sidebars">Sidebars</a>, and <a href="#mail">Mail</a>.
+</p>
