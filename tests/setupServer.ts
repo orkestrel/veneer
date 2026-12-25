@@ -599,22 +599,28 @@ export const PARTS_ROOT = join(WORKSPACE_ROOT, 'tests', 'fixtures', 'parts')
 /** Lists every reconciliation scope: one catalog under {@link PARTS_ROOT} and one matrix under {@link MATRIX_ROOT}. */
 export const PART_SCOPES = Object.freeze(['uicookies', 'chromium', 'applications'] as const)
 
-// Reads every file under a directory whose name ends with the extension, joined into one text.
-function readTree(directory: string, extension: string): string {
+// Reads every script under a directory as one text, with its comments removed.
+function readScripts(directory: string): string {
 	return readdirSync(directory, { recursive: true, encoding: 'utf8' })
-		.filter((name) => name.endsWith(extension))
+		.filter((name) => name.endsWith('.ts'))
 		.toSorted((left, right) => left.localeCompare(right, 'en'))
 		.map((name) => readFileSync(join(directory, name), 'utf8'))
+		.join('\n')
+		.replaceAll(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gmu, '')
+}
+
+// Compiles each public sheet entry a workspace holds into one text, so a Sass construct reads as no CSS feature.
+function readSheets(root: string): string {
+	return ['src/bootstrap/index.scss', 'src/styles/index.scss', 'src/styles/themes/index.scss']
+		.map((entry) => join(root, entry))
+		.filter((entry) => existsSync(entry))
+		.map((entry) => compile(entry, { style: 'expanded' }).css)
 		.join('\n')
 }
 
 // Quotes a text for use inside a regular expression.
 function quotePattern(text: string | undefined): string {
-	return (text ?? '').replaceAll(
-		/[.*+?^${}()|[\]\\]/gu,
-		String.raw`\/**
- * Reads whether a text uses the web platform feature a compatibility key names.`,
-	)
+	return (text ?? '').replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`)
 }
 
 // Reads a catalog cell as text, with `unset` for a cell that holds no string; `none` is a matrix operator.
@@ -629,8 +635,8 @@ function listStems(directory: string, pattern: RegExp): readonly string[] {
 
 /**
  * Reads whether a text uses the web platform feature a compatibility key names.
- * @param key - A compatibility key of a CSS property, property value, at-rule, selector, or function, of an interface, or of a global attribute.
- * @param sheets - The stylesheet source to search for a CSS key.
+ * @param key - A compatibility key of a CSS property, property value, at-rule, at-rule feature, selector, or function, of an interface, or of a global attribute.
+ * @param sheets - The compiled stylesheet text to search for a CSS key.
  * @param scripts - The script source to search for an interface or an attribute.
  * @returns `true` when the text holds the token the key names; `false` for a key of any other form.
  * @example
@@ -649,11 +655,16 @@ export function readPlatformUse(key: string, sheets: string, scripts: string): b
 			'mu',
 		).test(sheets)
 	if (domain === 'css' && kind === 'at-rules')
-		return new RegExp(`@${quotePattern(name)}\\b`, 'u').test(sheets)
+		return new RegExp(
+			value === undefined
+				? `@${quotePattern(name)}(?![\\w-])`
+				: `@${quotePattern(name)}(?![\\w-])[^{;]*(?<![\\w-])${quotePattern(value)}(?![\\w-])`,
+			'u',
+		).test(sheets)
 	if (domain === 'css' && kind === 'selectors')
 		return new RegExp(`::?${quotePattern(name)}(?![\\w-])`, 'u').test(sheets)
 	if (domain === 'css' && kind === 'types')
-		return new RegExp(`(?<![\\w-])${quotePattern(value ?? name)}\\(`, 'u').test(sheets)
+		return new RegExp(`(?<![\\w.-])${quotePattern(value ?? name)}\\(`, 'u').test(sheets)
 	if (domain === 'api' && name === undefined)
 		return new RegExp(`\\b${quotePattern(kind)}\\b`, 'u').test(scripts)
 	if (domain === 'html' && kind === 'global_attributes')
@@ -664,7 +675,7 @@ export function readPlatformUse(key: string, sheets: string, scripts: string): b
 /**
  * Reads the subjects of one reconciliation scope from its catalog under {@link PARTS_ROOT}.
  * @param scope - A member of {@link PART_SCOPES}.
- * @param root - The workspace whose `src/` decides the `used` cell of a `chromium` subject. Default: {@link WORKSPACE_ROOT}.
+ * @param root - The workspace whose compiled public sheets and `src/` scripts decide the `used` cell of a `chromium` subject. Default: {@link WORKSPACE_ROOT}.
  * @param directory - The directory holding the catalog. Default: {@link PARTS_ROOT}.
  * @returns One subject for each catalog part: `family` and `part` for `uicookies`; `source`, `kind`, and `part` for `applications`; `floor`, `domain`, `group`, `used`, and `part` for `chromium`.
  * @throws Thrown when the catalog is not an object holding a `parts` list of records with a string `part`.
@@ -682,8 +693,8 @@ export function readPartSubjects(
 	if (!isRecord(catalog) || !isArray(catalog.parts))
 		throw new Error(`Expected the ${scope} catalog to hold a parts list`)
 	const floor = typeof catalog.floor === 'number' ? catalog.floor : Number.POSITIVE_INFINITY
-	const sheets = scope === 'chromium' ? readTree(join(root, 'src'), '.scss') : ''
-	const scripts = scope === 'chromium' ? readTree(join(root, 'src'), '.ts') : ''
+	const sheets = scope === 'chromium' ? readSheets(root) : ''
+	const scripts = scope === 'chromium' ? readScripts(join(root, 'src')) : ''
 	return catalog.parts.map((entry: unknown): MatrixSubject => {
 		if (!isRecord(entry) || !isString(entry.part))
 			throw new Error(`Expected every ${scope} part to be a record with a string part`)

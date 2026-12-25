@@ -970,6 +970,17 @@ describe('part catalogs', () => {
 		['css.properties.break-inside.avoid_page', 'li { break-inside: avoid-page; }', '', true],
 		['css.at-rules.starting-style', '@starting-style { .a { opacity: 0; } }', '', true],
 		['css.at-rules.scope', '@scoped { }', '', false],
+		['css.at-rules.media.prefers-contrast', '@media (prefers-contrast: more) { }', '', true],
+		[
+			'css.at-rules.media.prefers-contrast',
+			'@media (prefers-reduced-motion: reduce) { }',
+			'',
+			false,
+		],
+		['css.at-rules.media.prefers-contrast', '@media print { } .prefers-contrast { }', '', false],
+		['css.types.pow', '.a { width: math.pow(2, 3); }', '', false],
+		['css.types.pow', '.a { width: pow(2, 3); }', '', true],
+		['css.properties.a+b', '.a { aab: c; }', '', false],
 		['css.selectors.has', '.a:has(.b) { }', '', true],
 		['css.selectors.has', '.a:has-slotted { }', '', false],
 		['css.selectors.details-content', 'details::details-content { }', '', true],
@@ -1021,16 +1032,22 @@ describe('part catalogs', () => {
 							chrome: 100,
 							domain: 'css',
 							group: 'none',
-							keys: ['css.at-rules.scope'],
+							keys: ['css.at-rules.scope', 'css.at-rules.function', 'api.ResizeObserver'],
 						},
 						{ part: 'later', chrome: 154, domain: 'html', group: 'forms', keys: [] },
 						{ part: 'never', chrome: null, domain: 'api', group: 'sensors', keys: [] },
 					],
 				}),
 			)
-			scratch.write('src/styles/_field.scss', 'textarea { field-sizing: content; }')
-			scratch.write('src/browser/watch.ts', 'export const watcher = new CloseWatcher()')
-			scratch.write('src/browser/notes.md', '@scope')
+			scratch.write(
+				'src/styles/index.scss',
+				'@function grow() { @return content; } textarea { field-sizing: grow(); }',
+			)
+			scratch.write('src/styles/_unloaded.scss', '@scope (.a) { .b { color: red; } }')
+			scratch.write(
+				'src/browser/watch.ts',
+				'// A ResizeObserver comment names no use.\nexport const watcher = new CloseWatcher()',
+			)
 			expect(readPartSubjects('chromium', scratch.path, resolve(scratch.path, 'parts'))).toEqual([
 				{ floor: 'at', domain: 'css', group: 'css', used: 'yes', part: 'used-sheet' },
 				{ floor: 'at', domain: 'api', group: 'unset', used: 'yes', part: 'used-script' },
