@@ -5,6 +5,7 @@ import type {
 } from '@src/browser'
 import type { Attachment, FileTone } from './types.js'
 import { createVeneerConfirm, createVeneerIntake, createVeneerSplitter } from '@src/browser'
+import { ATTRIBUTE_NAMES } from '@src/core'
 import { FILE_KINDS, FILE_LIMITS, FILE_PANES } from './constants.js'
 import { createIcon } from './factories.js'
 import {
@@ -59,7 +60,7 @@ export class Files {
 		const strip = host.querySelector<HTMLElement>('[data-files-strip]')
 		const intake = host.querySelector<HTMLElement>('[data-vn-intake]')
 		const frame = host.querySelector<HTMLElement>('[data-files-frame]')
-		const panes = frame?.querySelector<HTMLElement>('[data-vn-splitter]') ?? null
+		const panes = frame?.querySelector<HTMLElement>('[data-files-panes]') ?? null
 		const primary = host.querySelector<HTMLElement>('#files-primary')
 		const reset = host.querySelector<HTMLButtonElement>('button[data-files-reset]')
 		if (
@@ -151,8 +152,7 @@ export class Files {
 		)
 			return
 		const hidden = this.#primary.hidden
-		this.#splitter?.destroy()
-		this.#splitter = undefined
+		this.#release()
 		// The engine restores at its end what it found, so it finds a shown list.
 		this.#primary.hidden = false
 		if (this.#media.matches) this.#compose()
@@ -167,8 +167,7 @@ export class Files {
 		this.#confirm.destroy()
 		this.#observer.disconnect()
 		this.#intake.destroy()
-		this.#splitter?.destroy()
-		this.#splitter = undefined
+		this.#release()
 		this.#entries = []
 		this.#selected = undefined
 		this.#render()
@@ -176,7 +175,16 @@ export class Files {
 		for (const node of this.#nodes) node.parentNode?.removeChild(node)
 	}
 
+	// Ends the engine and takes its marker off in one step, so no Splitter plugin of an enclosing
+	// scope adopts the stacked panes.
+	#release(): void {
+		this.#splitter?.destroy()
+		this.#splitter = undefined
+		this.#panes.removeAttribute(ATTRIBUTE_NAMES.veneer.splitter.host)
+	}
+
 	#compose(): void {
+		this.#panes.setAttribute(ATTRIBUTE_NAMES.veneer.splitter.host, '')
 		this.#splitter = createVeneerSplitter(this.#panes, {
 			...FILE_PANES,
 			size: this.#expanded,

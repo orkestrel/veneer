@@ -395,7 +395,7 @@ export const FILES_TEMPLATE = `
   <div class="col d-none d-md-grid"><button type="button" class="btn btn-sm btn-body" data-files-smaller>Smaller</button></div>
   <div class="col d-none d-md-grid"><button type="button" class="btn btn-sm btn-body" data-files-larger>Larger</button></div>
  </div></div>
- <div class="flex-grow-1 min-h-0 d-flex flex-column" data-files-frame><div class="flex-grow-1 min-h-0 flex-column flex-md-row" data-vn-splitter>
+ <div class="flex-grow-1 min-h-0 d-flex flex-column" data-files-frame><div class="d-flex flex-grow-1 min-h-0 flex-column flex-md-row" data-files-panes>
   <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break d-flex flex-column" aria-label="File list">
    <div class="d-flex align-items-center justify-content-between gap-2 mb-3"><h2 class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">Your files</h2><span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle" data-files-count>0 files</span></div>
    <div class="flex-grow-1" data-files-empty>

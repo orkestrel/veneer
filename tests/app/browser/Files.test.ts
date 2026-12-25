@@ -209,6 +209,10 @@ describe('Files', () => {
 				.map((button) => readName(button)),
 		).toStrictEqual(['Hide', 'Reset'])
 		expect(separator.elements()).toHaveLength(0)
+		// A page-wide Splitter plugin adopts every marked host, so the stacked panes carry no marker
+		// and no size.
+		const panes = requireValue(document.querySelector<HTMLElement>('[data-files-panes]'))
+		expect([panes.hasAttribute('data-vn-splitter'), [...panes.style]]).toStrictEqual([false, []])
 		expect(
 			Array.from(document.querySelectorAll('#files [role="separator"]')).filter((element) =>
 				element.checkVisibility(),
@@ -223,9 +227,11 @@ describe('Files', () => {
 		await page.viewport(1280, 844)
 		await waitForCondition('the separator returns', () => separator.elements().length === 1)
 		expect(list.checkVisibility()).toBe(false)
+		expect(panes.hasAttribute('data-vn-splitter')).toBe(true)
 		await page.viewport(390, 844)
 		await waitForCondition('the separator leaves', () => separator.elements().length === 0)
 		expect(list.checkVisibility()).toBe(false)
+		expect([panes.hasAttribute('data-vn-splitter'), [...panes.style]]).toStrictEqual([false, []])
 		await bar.getByRole('button', { name: 'Show', exact: true }).click()
 		expect(list.checkVisibility()).toBe(true)
 		await bar.getByRole('button', { name: 'Hide', exact: true }).click()
@@ -351,9 +357,11 @@ describe('Files', () => {
 		expect(tokens.has('bg-danger-subtle')).toBe(true)
 		expect(tokens.has('btn-outline-light')).toBe(true)
 		expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
-		const splitter = requireValue(stage.querySelector<HTMLElement>('[data-vn-splitter]'))
-		expect(Array.from(stage.querySelectorAll('[style]'))).toStrictEqual([splitter])
-		expect([...splitter.style]).toStrictEqual(['--vn-splitter-size'])
+		const splitter = requireValue(stage.querySelector<HTMLElement>('[data-files-panes]'))
+		// The panes hold a Splitter from 768 px; under it they stack and nothing writes a style.
+		const sized = innerWidth >= 768
+		expect(Array.from(stage.querySelectorAll('[style]'))).toStrictEqual(sized ? [splitter] : [])
+		expect([...splitter.style]).toStrictEqual(sized ? ['--vn-splitter-size'] : [])
 		const reset = requireValue(stage.querySelector<HTMLButtonElement>('[data-files-reset]'))
 		const collapse = requireValue(stage.querySelector<HTMLButtonElement>('[data-files-collapse]'))
 		const labels = new Set(readLabelFindings(stage))
@@ -378,7 +386,9 @@ describe('Files', () => {
 		expect([...readClasses(stage)].filter((token) => !ADMITTED.has(token))).toStrictEqual([
 			'veneer-planted',
 		])
-		expect(stage.querySelectorAll('[style]')).toHaveLength(2)
+		expect(Array.from(stage.querySelectorAll('[style]'))).toStrictEqual(
+			sized ? [splitter, planted] : [planted],
+		)
 	})
 
 	it.each([390])(
@@ -455,10 +465,11 @@ describe('Files', () => {
 				0,
 			)
 			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
-			// Control: a height set on the window squeezes the stacked panes, and each pane reads it.
+			// Control: a height set on the window squeezes the panes from 768 px, and each pane reads it;
+			// under that width the stacked panes keep their height, and the frame reads the overflow.
 			window.style.setProperty('height', '37.5rem', 'important')
-			for (const pane of [list, details])
-				expect(pane.scrollHeight).toBeGreaterThan(pane.clientHeight + 1)
+			for (const squeezed of width >= 768 ? [list, details] : [frame])
+				expect(squeezed.scrollHeight).toBeGreaterThan(squeezed.clientHeight + 1)
 		},
 	)
 

@@ -1114,15 +1114,17 @@ describe('showcase matrix', () => {
 				`${OWN.width >= 992 ? innerHeight - banner : innerHeight}px`,
 			)
 			expect(readStyle(sticky, 'position')).toBe(OWN.width >= 992 ? 'sticky' : 'fixed')
-			// Splitter projects its size on every host it runs: the Files panes, the Splitter specimens,
-			// and the Environments split-pane specimen the Reference scope's plugin boots.
+			// Splitter projects its size on every host it runs: the Splitter specimens, the Environments
+			// split-pane specimen the Reference scope's plugin boots, and the Files panes from 768 px.
+			// Under that width the Files panes stack, carry no marker, and so run no engine.
 			const splitters = [...document.querySelectorAll<HTMLElement>('[data-vn-splitter]')]
-			const panes = requireValue(document.querySelector<HTMLElement>('#files [data-vn-splitter]'))
+			const panes = requireValue(document.querySelector<HTMLElement>('#files [data-files-panes]'))
 			expect(splitters.length).toBeGreaterThan(1)
 			expect(splitters.map((host) => [...host.style])).toEqual(
 				splitters.map(() => ['--vn-splitter-size']),
 			)
-			expect(panes.style.getPropertyValue('--vn-splitter-size')).toBe('45')
+			expect(splitters.includes(panes)).toBe(OWN.width >= 768)
+			expect(panes.style.getPropertyValue('--vn-splitter-size')).toBe(OWN.width >= 768 ? '45' : '')
 			expect(splitters.map((host) => host.style.getPropertyPriority('--vn-splitter-size'))).toEqual(
 				splitters.map(() => ''),
 			)
@@ -2399,7 +2401,7 @@ describe('showcase journeys', () => {
 			// The panes stack at their natural height under 768 px, so the page shows no size control there.
 			const stacked = OWN.width < 768
 			const panes = requireValue(
-				document.querySelector<HTMLElement>('[data-files-frame] > [data-vn-splitter]'),
+				document.querySelector<HTMLElement>('[data-files-frame] > [data-files-panes]'),
 			)
 			expect(
 				page.getByRole('separator', { name: 'File list size', exact: true }).elements(),
