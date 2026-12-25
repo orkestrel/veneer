@@ -5148,6 +5148,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-sticky' as const,
 		}),
 		copier: /* @__PURE__ */ Object.freeze({
+			format: 'data-vn-format' as const,
 			copied: 'data-vn-copied' as const,
 			failed: 'data-vn-failed' as const,
 		}),

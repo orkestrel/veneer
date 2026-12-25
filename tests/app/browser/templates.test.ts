@@ -15,6 +15,7 @@ describe('ICONS', () => {
 	it('ships the icons the showcase places, in name order', () => {
 		expect(Object.keys(ICONS)).toStrictEqual([
 			'archive',
+			'arrow-clockwise',
 			'arrow-down',
 			'arrow-left',
 			'arrow-left-right',

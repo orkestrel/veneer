@@ -1376,6 +1376,119 @@ describe('Copier', () => {
 		expect(new VeneerRegistry(document).component(createVeneerCopierPlugin(), host)).toBeUndefined()
 	})
 
+	it('pastes a table as a sanitized table and as tab-separated text', async () => {
+		const root = render(
+			`<table class="table" id="lanes" style="color: red" data-vn-format="text/html" onclick="return false">
+				<thead><tr><th scope="col">Lane</th><th scope="col">Parcels</th></tr></thead>
+				<tbody><tr><td colspan="2">Gdynia<script>globalThis.planted = true</script></td></tr></tbody>
+			</table><button type="button">Copy</button><div contenteditable="true" role="textbox" aria-label="Pasted table"></div><textarea aria-label="Pasted text"></textarea>`,
+		)
+		const button = requireValue(root.querySelector('button'))
+		const rich = requireValue(root.querySelector<HTMLElement>('[contenteditable]'))
+		const plain = requireValue(root.querySelector('textarea'))
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(requireValue(root.querySelector('table')), {
+			on: { result: results.handler },
+		})
+		try {
+			expect(copier.format).toBeUndefined()
+			await userEvent.click(button)
+			await copier.copy(button)
+			await userEvent.click(rich)
+			await userEvent.keyboard('{Control>}v{/Control}')
+			const table = requireValue(rich.querySelector('table'))
+			expect(Array.from(table.rows, (row) => row.innerText.split('\t'))).toEqual([
+				['Lane', 'Parcels'],
+				['Gdynia'],
+			])
+			expect(requireValue(table.querySelector('td')).colSpan).toBe(2)
+			expect(table.className).toBe('table')
+			expect(rich.querySelectorAll('[id], [style], [onclick], script')).toHaveLength(0)
+			await userEvent.click(plain)
+			await userEvent.keyboard('{Control>}v{/Control}')
+			expect(plain.value).toBe('Lane\tParcels\nGdynia')
+			expect(copier.format).toBe('text/html')
+			expect(results.calls.map(([event]) => event.detail)).toEqual([
+				{ text: 'Lane\tParcels\nGdynia', format: 'text/html' },
+			])
+		} finally {
+			copier.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+	it('pastes an image as a picture of its own size and as its alternative text', async () => {
+		const drawing = encodeURIComponent(
+			'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16"><path fill="#c00" d="M0 0h24v16H0z"/></svg>',
+		)
+		const root = render(
+			`<figure><img alt="DSP-2048" src="data:image/svg+xml,${drawing}"><figcaption>Dock label</figcaption></figure><button type="button">Copy</button><div contenteditable="true" role="textbox" aria-label="Pasted picture"></div><textarea aria-label="Pasted text"></textarea>`,
+		)
+		const button = requireValue(root.querySelector('button'))
+		const rich = requireValue(root.querySelector<HTMLElement>('[contenteditable]'))
+		const plain = requireValue(root.querySelector('textarea'))
+		await requireValue(root.querySelector('img')).decode()
+		const copier = createVeneerCopier(requireValue(root.querySelector('figure')), {
+			format: 'image/png',
+		})
+		try {
+			await userEvent.click(button)
+			await copier.copy(button)
+			await userEvent.click(rich)
+			await userEvent.keyboard('{Control>}v{/Control}')
+			await waitForCondition('the picture arrives', () => rich.querySelector('img') !== null)
+			const image = requireValue(rich.querySelector('img'))
+			await image.decode()
+			expect([image.naturalWidth, image.naturalHeight]).toEqual([24, 16])
+			await userEvent.click(plain)
+			await userEvent.keyboard('{Control>}v{/Control}')
+			expect(plain.value).toBe('DSP-2048')
+			expect(copier.format).toBe('image/png')
+		} finally {
+			copier.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+	it('writes the plain text of a picture that no canvas can hold and clears the format it reported', async () => {
+		const drawing = '<svg xmlns="http://www.w3.org/2000/svg" width="WIDTH" height="1"></svg>'
+		const [small, wide] = ['8', '70000'].map(
+			(width) => `data:image/svg+xml,${encodeURIComponent(drawing.replace('WIDTH', width))}`,
+		)
+		const root = render(
+			`<img alt="DSP-2048" src="${requireValue(small)}"><button type="button">Copy</button><textarea aria-label="Pasted text"></textarea>`,
+		)
+		const image = requireValue(root.querySelector('img'))
+		const button = requireValue(root.querySelector('button'))
+		const plain = requireValue(root.querySelector('textarea'))
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(image, {
+			format: 'image/png',
+			on: { result: results.handler },
+		})
+		try {
+			await image.decode()
+			await userEvent.click(button)
+			await copier.copy(button)
+			expect(copier.format).toBe('image/png')
+			image.src = requireValue(wide)
+			await waitForCondition('the wide picture loads', () => image.naturalWidth === 70_000)
+			await copier.copy(button)
+			expect(copier.format).toBeUndefined()
+			expect(results.calls.map(([event]) => event.detail)).toEqual([
+				{ text: 'DSP-2048', format: 'image/png' },
+				{ text: 'DSP-2048' },
+			])
+			expect(button.textContent).toBe('Copied')
+			await userEvent.click(plain)
+			await userEvent.keyboard('{Control>}v{/Control}')
+			expect(plain.value).toBe('DSP-2048')
+		} finally {
+			copier.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
 	it('leaves the clipboard unwritten when a copy observer destroys the component', async () => {
 		const root = render(
 			'<pre>replacement</pre><textarea aria-label="Paste after destroy"></textarea>',

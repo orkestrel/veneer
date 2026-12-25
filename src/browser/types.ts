@@ -2955,8 +2955,17 @@ export interface BootstrapSwipeInterface extends ComponentInterface {
 	destroy(): void
 }
 
+/**
+ * Names the clipboard type a copy writes beside the plain text.
+ * @example
+ * const format: VeneerCopierFormat = 'text/html'
+ */
+export type VeneerCopierFormat = 'text/html' | 'image/png' | 'image/svg+xml'
+
 /** Describes a host whose text can be copied to the clipboard. */
 export interface VeneerCopierInterface extends ComponentInterface {
+	/** Returns the format that the newest settled copy wrote beside the plain text, and undefined before a copy, after a failure, and after a copy that wrote the plain text alone. It settles before the result event. */
+	readonly format: VeneerCopierFormat | undefined
 	/** Returns a fresh snapshot of error feedback outputs and their restoration owners. Empty before error feedback and after cleanup; the parent owns the live values and releases them when feedback clears or the parent is destroyed. */
 	readonly alerts: ReadonlyMap<HTMLOutputElement, VeneerHoldInterface>
 	/** Returns a fresh snapshot of result feedback buttons, success or failure, and their restoration owners. Empty before result feedback and after restoration; the parent owns the live values and releases them on restoration or destruction. */
@@ -2969,8 +2978,12 @@ export interface VeneerCopierInterface extends ComponentInterface {
 export interface VeneerCopierEventMap {
 	/** Carries the text before the write; cancelable, and preventing the event cancels the operation. */
 	readonly copy: ComponentEvent<{ readonly text: string }>
-	/** Not cancelable. Carries the attempted text and, only on failure, the platform rejection or the controller's `NotAllowedError`, `NotSupportedError`, or `UnknownError` DOMException. */
-	readonly result: ComponentEvent<{ readonly text: string; readonly error?: DOMException }>
+	/** Not cancelable. Carries the attempted text, the `format` only where it was written beside that text, and, only on failure, the platform rejection or the controller's `NotAllowedError`, `NotSupportedError`, or `UnknownError` DOMException. */
+	readonly result: ComponentEvent<{
+		readonly text: string
+		readonly format?: VeneerCopierFormat
+		readonly error?: DOMException
+	}>
 }
 
 /**
@@ -2991,6 +3004,8 @@ export interface VeneerCopierOptions {
 	readonly duration?: number
 	/** Labels the button while it reports a failed write. Default: `'Failed'`. */
 	readonly failure?: string
+	/** Names the clipboard type written beside the plain text: `text/html` writes the sanitized markup of the host, `image/png` draws its `img`, and `image/svg+xml` writes its inline `svg`. A type the browser refuses, or one the host holds nothing for, leaves the plain text alone. The host's `data-vn-format` sets it, and this option overrides the attribute. Default: none, which writes plain text. */
+	readonly format?: VeneerCopierFormat
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<VeneerCopierEventMap>
 }
@@ -3609,7 +3624,13 @@ export interface VeneerWakeOptions {
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<VeneerWakeEventMap>
 }
-/** Describes atomic delivery from a contained native file input or file drop. */
+/**
+ * Describes atomic delivery from a contained native file input or file drop.
+ * @remarks
+ * An input that carries `webkitdirectory` takes folders: the files of a dropped folder are read at
+ * every depth, in name order, and delivered in one batch after the last of them is read. A folder
+ * dropped on any other input refuses its batch with a `payload` issue.
+ */
 export interface VeneerIntakeInterface extends ComponentInterface {
 	/** Returns the borrowed native file input. */
 	readonly input: HTMLInputElement

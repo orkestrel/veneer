@@ -1,8 +1,13 @@
 import type { ComponentHooks, VeneerIntakeEventMap, VeneerIntakeInterface } from '@src/browser'
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
-import { createRecorder, requireValue } from '@orkestrel/test'
-import { createDragEvent, createKeyboardEvent } from '@orkestrel/test/browser'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import {
+	createDragEvent,
+	createKeyboardEvent,
+	readProtocolPoint,
+	sendProtocol,
+} from '@orkestrel/test/browser'
 import {
 	createVeneerIntake,
 	createVeneerIntakePlugin,
@@ -11,6 +16,7 @@ import {
 	VeneerRegistry,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
+import { commands, server } from 'vitest/browser'
 import {
 	createEngineErrorListener,
 	dispatchIntakeSelection,
@@ -68,6 +74,69 @@ describe('Intake', () => {
 			expect(requireValue(context.component(host)).destroyed).toBe(false)
 		} finally {
 			context.component(host)?.destroy()
+			host.remove()
+		}
+	})
+
+	it('delivers every file of a dropped folder past one listing part and at every depth', async () => {
+		const names = Array.from({ length: 101 }, (_, index) => `label-${index + 100}.txt`)
+		const root = 'tmp/drag/intake-manifests'
+		for (const name of names) await commands.writeFile(`${root}/${name}`, name)
+		await commands.writeFile(`${root}/archive/older/label-099.txt`, 'older')
+		const { host, input } = renderIntakeFixture()
+		input.multiple = false
+		input.webkitdirectory = true
+		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const intake = createVeneerIntake(host, input, { on: { accept: accepted.handler } })
+		try {
+			for (const type of ['dragEnter', 'dragOver', 'drop'])
+				await sendProtocol('Input.dispatchDragEvent', {
+					type,
+					...readProtocolPoint(host),
+					data: { items: [], files: [`${server.config.root}/${root}`], dragOperationsMask: 1 },
+				})
+			await waitForCondition('the folder is delivered', () => accepted.count === 1)
+			const { files, by } = requireValue(accepted.calls[0]?.[0]).detail
+			expect(by).toBe('drop')
+			expect(files.map(({ name }) => name)).toEqual(['label-099.txt', ...names])
+			expect(await requireValue(files[0]).text()).toBe('older')
+			expect(Object.isFrozen(files)).toBe(true)
+			expect(host.hasAttribute('data-vn-over')).toBe(false)
+		} finally {
+			intake.destroy()
+			host.remove()
+		}
+	})
+
+	it('refuses a folder on a plain field by its place among the dropped entries', async () => {
+		const root = 'tmp/drag/intake-plain'
+		await commands.writeFile(`${root}/loose.txt`, 'loose')
+		await commands.writeFile(`${root}/lane/north.txt`, 'north')
+		const { host, input } = renderIntakeFixture()
+		input.multiple = true
+		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const intake = createVeneerIntake(host, input, {
+			on: { accept: accepted.handler, refuse: refused.handler },
+		})
+		try {
+			for (const type of ['dragEnter', 'dragOver', 'drop'])
+				await sendProtocol('Input.dispatchDragEvent', {
+					type,
+					...readProtocolPoint(host),
+					data: {
+						items: [],
+						files: ['loose.txt', 'lane'].map((path) => `${server.config.root}/${root}/${path}`),
+						dragOperationsMask: 1,
+					},
+				})
+			await waitForCondition('the folder is refused', () => refused.count === 1)
+			const { files, issues } = requireValue(refused.calls[0]?.[0]).detail
+			expect(files.map(({ name }) => name)).toEqual(['loose.txt'])
+			expect(issues).toEqual([{ reason: 'payload', index: 1 }])
+			expect(accepted.count).toBe(0)
+		} finally {
+			intake.destroy()
 			host.remove()
 		}
 	})

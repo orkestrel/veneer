@@ -743,6 +743,24 @@ export interface WakeReading {
 /** Names a theme color whose tint and glyph a specimen's state line wears. */
 export type SpecimenTone = 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'light'
 
+/** Names the state of an upload, in the word its row shows. */
+export type SpecimenUploadWord = 'Uploading' | 'Uploaded' | 'Failed' | 'Stopped'
+
+/** Holds one moment of a file in the upload queue: the parts of its row, its state, and the run that
+ * carries it. The queue replaces the whole record at each change. */
+export interface SpecimenUpload {
+	readonly file: File
+	readonly state: HTMLElement
+	readonly note: HTMLElement
+	readonly track: HTMLElement
+	readonly button: HTMLButtonElement
+	/** The filled share of the bar in twelfths. */
+	readonly step: number
+	/** The state, absent until the first run starts. */
+	readonly word?: SpecimenUploadWord
+	readonly run?: AbortController
+}
+
 /** Names the theme color whose tint and glyph a field's state wears. */
 export type FieldTone = 'secondary' | 'success' | 'warning' | 'danger'
 

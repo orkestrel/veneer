@@ -23,7 +23,7 @@ import {
 } from './helpers.js'
 import { isBrowserInput, isRealmDragEvent, isRealmNode } from './validators.js'
 
-/** Owns atomic file admission from a contained native input and external file drops. */
+/** Owns atomic file admission from a contained native input and external file and folder drops. */
 export class VeneerIntake implements VeneerIntakeInterface {
 	static #inputs = new WeakMap<HTMLInputElement, VeneerIntake>()
 	static #hosts = new WeakMap<EventTarget, VeneerIntake>()
@@ -191,7 +191,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 
 	#change(): void {
 		if (this.destroyed || this.#busy) return
-		const snapshot = readIntakeSnapshot(this.#input, this.#limit)
+		const snapshot = this.#constrain()
 		const files = Object.freeze(Array.from(this.#input.files ?? []))
 		if (files.length === 0) return
 		this.#input.value = ''
@@ -218,14 +218,30 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		if (event.type === 'drop') {
 			this.#clear()
 			if (this.#busy) return
-			const snapshot = readIntakeSnapshot(this.#input, this.#limit)
+			const snapshot = this.#constrain()
 			const payload = readIntakePayload(event.dataTransfer)
-			this.#admit(
-				Object.freeze({ files: payload.files, by: 'drop' }),
-				snapshot,
-				payload.issues,
-				payload.positions,
+			const entries = Array.from(event.dataTransfer.items)
+				.filter((item) => item.kind === 'file')
+				.map((item) => item.webkitGetAsEntry())
+			if (!entries.some((entry) => this.#isFolder(entry))) {
+				this.#admit(
+					Object.freeze({ files: payload.files, by: 'drop' }),
+					snapshot,
+					payload.issues,
+					payload.positions,
+				)
+				return
+			}
+			// The browser empties the transfer after this event, so every entry is taken here.
+			const cargo = entries.map((entry, index) =>
+				this.#isFolder(entry) ? entry : (payload.files[payload.positions.indexOf(index)] ?? null),
 			)
+			if (this.#input.webkitdirectory) void this.#unpack(cargo, snapshot)
+			else
+				this.#deliver(
+					cargo.map((entry) => (this.#isFolder(entry) ? null : entry)),
+					snapshot,
+				)
 		} else if (this.#available(true)) {
 			if (event.type === 'dragenter') this.#depth++
 			else if (!this.over) this.#depth = 1
@@ -237,6 +253,76 @@ export class VeneerIntake implements VeneerIntakeInterface {
 				'attribute',
 			)
 		} else this.#clear()
+	}
+
+	// A folder field hands over many files without `multiple`, so its batches carry no single-file bound.
+	#constrain(): VeneerIntakeSnapshot {
+		const snapshot = readIntakeSnapshot(this.#input, this.#limit)
+		return this.#input.webkitdirectory ? Object.freeze({ ...snapshot, multiple: true }) : snapshot
+	}
+
+	#isFolder(entry: File | FileSystemEntry | null): entry is FileSystemDirectoryEntry {
+		return entry !== null && 'isDirectory' in entry && entry.isDirectory
+	}
+
+	#isDocument(entry: FileSystemEntry): entry is FileSystemFileEntry {
+		return entry.isFile
+	}
+
+	// Reads each dropped folder in place, under the constraints that stood at the drop.
+	async #unpack(
+		cargo: ReadonlyArray<File | FileSystemDirectoryEntry | null>,
+		snapshot: VeneerIntakeSnapshot,
+	): Promise<void> {
+		if (snapshot.disabled || !this.#available(true)) return
+		const files: Array<File | null> = []
+		for (const entry of cargo)
+			files.push(...(this.#isFolder(entry) ? await this.#walk(entry) : [entry]))
+		this.#deliver(files, snapshot)
+	}
+
+	// Lists the files of a folder at every depth in name order, with null for each entry it cannot read.
+	async #walk(folder: FileSystemDirectoryEntry): Promise<ReadonlyArray<File | null>> {
+		const entries = await this.#list(folder.createReader())
+		if (entries === null) return [null]
+		const files: Array<File | null> = []
+		for (const entry of entries.toSorted((left, right) => (left.name < right.name ? -1 : 1))) {
+			if (this.destroyed) break
+			if (this.#isFolder(entry)) files.push(...(await this.#walk(entry)))
+			else files.push(this.#isDocument(entry) ? await this.#open(entry) : null)
+		}
+		return files
+	}
+
+	// The browser lists a folder in parts and marks its end with an empty one.
+	async #list(reader: FileSystemDirectoryReader): Promise<readonly FileSystemEntry[] | null> {
+		const part = await new Promise<readonly FileSystemEntry[] | null>((resolve) =>
+			reader.readEntries(resolve, () => resolve(null)),
+		)
+		if (part === null || part.length === 0) return part
+		const rest = await this.#list(reader)
+		return rest === null ? null : [...part, ...rest]
+	}
+
+	#open(entry: FileSystemFileEntry): Promise<File | null> {
+		return new Promise((resolve) => entry.file(resolve, () => resolve(null)))
+	}
+
+	// Admits a drop that held a folder, where null stands at the position of an entry it cannot read.
+	#deliver(entries: ReadonlyArray<File | null>, snapshot: VeneerIntakeSnapshot): void {
+		const files = Object.freeze(entries.filter((entry) => entry !== null))
+		const issues: readonly VeneerIntakeIssue[] =
+			entries.length === 0
+				? [Object.freeze({ reason: 'payload' })]
+				: entries.flatMap((entry, index) =>
+						entry === null ? [Object.freeze({ reason: 'payload' as const, index })] : [],
+					)
+		this.#admit(
+			Object.freeze({ files, by: 'drop' }),
+			snapshot,
+			issues,
+			entries.flatMap((entry, index) => (entry === null ? [] : [index])),
+		)
 	}
 
 	#admit(

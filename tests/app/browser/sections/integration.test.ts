@@ -30,6 +30,7 @@ import {
 	buildShowcase,
 	collectShownClasses,
 	enterShowcaseRegion,
+	readOffsetBoxes,
 	readRingWidth,
 	renderCatalogSection,
 	resetShowcase,
@@ -508,6 +509,99 @@ describe('section specimens', () => {
 			),
 		)
 	})
+})
+
+describe('clipboard copy formats', () => {
+	afterEach(async () => {
+		localStorage.removeItem(PACK_STORAGE)
+		await resetShowcase(VIEWPORT)
+	})
+
+	it.each([
+		['default', 'light', false],
+		['default', 'dark', false],
+		['One Half', 'light', true],
+		['One Half', 'dark', true],
+	] as const)(
+		'pastes the copied table as a table and the copied label as a picture in the %s pack and %s mode at 390 px, and moves no box',
+		async (_pack, mode, packed) => {
+			const root = document.documentElement
+			await page.viewport(1280, 844)
+			await buildShowcase()
+			await enterShowcaseRegion('Clipboard copy')
+			await applyPack(packed)
+			await applyTheme(mode)
+			await page.viewport(390, 844)
+			await waitForPaint()
+			const figure = resolveSpecimen('Table and picture')
+			const target = requireValue(figure.querySelector<HTMLElement>('[role="textbox"]'))
+			const held = [...figure.querySelectorAll('.card-body :is(p, table, img, .col)')].slice(0, -2)
+			// The last two are the title and the column of the paste target, which grows by what arrives.
+			const rest = readOffsetBoxes(held, figure)
+			const spoken: string[] = []
+			for (const [name, selector] of [
+				['Copy table', 'table'],
+				['Copy label', 'img'],
+			] as const) {
+				const button = requireValue(
+					figure.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`),
+				)
+				const output = requireValue(
+					figure.querySelector<HTMLOutputElement>(`output[for="${button.id}"]`),
+				)
+				await page.elementLocator(button).click()
+				await waitForCondition(`${name} reports its result`, () => output.value !== '')
+				spoken.push(output.value)
+				expect(document.activeElement).toBe(button)
+				expect(button.textContent.trim()).toBe('Copied')
+				expect(readContrast(button)).toBeGreaterThan(4.5)
+				// The result word widens the button into the free space of its row, and moves nothing else.
+				expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
+				target.focus()
+				await pressKeys('{Control>}a{/Control}{Control>}v{/Control}')
+				await waitForCondition(`${name} arrives`, () => target.querySelector(selector) !== null)
+			}
+			expect(spoken).toStrictEqual(['Copied', 'Copied'])
+			const picture = requireValue(target.querySelector('img'))
+			await picture.decode()
+			const drawn = requireValue(figure.querySelector('img'))
+			expect([picture.naturalWidth, picture.naturalHeight]).toStrictEqual([
+				drawn.naturalWidth,
+				drawn.naturalHeight,
+			])
+			expect(target.scrollWidth).toBeLessThanOrEqual(target.clientWidth)
+			for (const width of [390, 1280]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				expect(root.scrollWidth).toBe(root.clientWidth)
+				const frame = requireValue(figure.querySelector('.card-body')).getBoundingClientRect()
+				expect(
+					held
+						.map((part) => part.getBoundingClientRect())
+						.filter((box) => box.left < frame.left || box.right > frame.right),
+				).toStrictEqual([])
+			}
+			expect(
+				[...figure.querySelectorAll('.card-body :is(p, th, td), figcaption span')]
+					.filter((element) => readContrast(element) < 4.5)
+					.map((element) => element.outerHTML),
+			).toStrictEqual([])
+		},
+		60_000,
+	)
+
+	it.each(['clipboard-copy', 'file-drop'])(
+		'carries no style attribute and only registry and glyph classes in the section %s',
+		(id) => {
+			const template = document.createElement('template')
+			template.innerHTML = requireValue(FRAGMENTS[id])
+			const admitted = new Set([...REGISTRY, ...ICON_TOKENS])
+			expect(template.content.querySelectorAll('[style]')).toHaveLength(0)
+			expect(
+				[...readClasses(template.content)].filter((name) => !admitted.has(name)),
+			).toStrictEqual([])
+		},
+	)
 })
 
 describe('section standard', () => {

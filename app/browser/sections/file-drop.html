@@ -247,6 +247,411 @@
 		</figure>
 	</div>
 	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-queue-title">
+			<div class="card-body" data-file-drop-queue>
+				<div
+					class="drop-zone rounded-3 p-3"
+					data-vn-intake="file-drop-queue-input"
+					data-vn-size="5242880"
+					data-vn-count="5"
+				>
+					<label for="file-drop-queue-input" class="form-label fw-semibold mb-1"
+						>Upload files</label
+					>
+					<p id="file-drop-queue-help" class="small text-body-secondary mb-2">
+						Drop files here or choose them. PDF, PNG, JPEG, or plain text, up to 5 MiB each and 5 at
+						a time.
+					</p>
+					<div class="d-flex flex-column flex-sm-row gap-2">
+						<input
+							id="file-drop-queue-input"
+							class="form-control"
+							type="file"
+							accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain"
+							multiple
+							aria-describedby="file-drop-queue-help"
+						/>
+						<button type="button" class="btn btn-body" data-file-drop-samples>Samples</button>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small text-secondary-emphasis px-2 py-1 my-3"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-2 text-break"
+						role="status"
+						aria-label="Upload status"
+						>No files uploaded.</span
+					>
+				</div>
+				<p
+					id="file-drop-queue-list-title"
+					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+				>
+					Uploads
+				</p>
+				<ul class="list-group" aria-labelledby="file-drop-queue-list-title">
+					<li class="list-group-item small text-body-secondary">None yet</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="file-drop-queue-title" class="d-block fw-semibold">Upload queue</span>
+				<code class="text-body-secondary">list-group list-group-item</code>
+				<span class="d-block text-body-secondary"
+					>Each accepted file takes one row with its size, its state, and a progress bar. Samples
+					adds three files, and the connection of
+					<span class="font-monospace">customs-form.pdf</span> fails one time. The button of a row
+					stops the upload, tries it again, or removes the file.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-pictures-title">
+			<div class="card-body" data-file-drop-pictures>
+				<div class="row row-cols-2 g-3">
+					<div class="col">
+						<div
+							class="rounded-3"
+							data-vn-intake="file-drop-photo-input"
+							data-file-drop-picture="Parcel photo"
+						>
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								Parcel photo
+							</p>
+							<div
+								class="ratio ratio-1x1 bg-body-tertiary border rounded-3 overflow-hidden text-body-secondary"
+							>
+								<span class="d-flex align-items-center justify-content-center fs-1"
+									><svg
+										aria-hidden="true"
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										fill="currentColor"
+										class="bi bi-file-earmark-image"
+										viewBox="0 0 16 16"
+									>
+										<path d="M6.502 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3" />
+										<path
+											d="M14 14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5L14 4.5zM4 1a1 1 0 0 0-1 1v10l2.224-2.224a.5.5 0 0 1 .61-.075L8 11l2.157-3.02a.5.5 0 0 1 .76-.063L13 10V4.5h-2A1.5 1.5 0 0 1 9.5 3V1z"
+										/></svg
+								></span>
+								<img class="object-fit-cover d-none" alt="" />
+							</div>
+							<div class="d-flex gap-2 mt-2">
+								<button
+									type="button"
+									class="btn btn-sm btn-body flex-fill"
+									aria-label="Choose parcel photo"
+									data-file-drop-choose
+								>
+									Choose
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-body"
+									aria-label="Remove photo"
+									title="Remove photo"
+									data-file-drop-remove
+									disabled
+								>
+									<svg
+										aria-hidden="true"
+										xmlns="http://www.w3.org/2000/svg"
+										width="16"
+										height="16"
+										fill="currentColor"
+										class="bi bi-trash"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"
+										/>
+										<path
+											d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"
+										/>
+									</svg>
+								</button>
+								<input
+									id="file-drop-photo-input"
+									class="d-none"
+									type="file"
+									accept="image/*"
+									tabindex="-1"
+									aria-label="Parcel photo"
+								/>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="rounded-3"
+							data-vn-intake="file-drop-portrait-input"
+							data-file-drop-picture="Driver portrait"
+						>
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								Driver
+							</p>
+							<div
+								class="ratio ratio-1x1 bg-body-tertiary border rounded-circle overflow-hidden text-body-secondary"
+							>
+								<span class="d-flex align-items-center justify-content-center fs-1"
+									><svg
+										aria-hidden="true"
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										fill="currentColor"
+										class="bi bi-person-circle"
+										viewBox="0 0 16 16"
+									>
+										<path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
+										<path
+											fill-rule="evenodd"
+											d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1"
+										/></svg
+								></span>
+								<img class="object-fit-cover d-none" alt="" />
+							</div>
+							<div class="d-flex gap-2 mt-2">
+								<button
+									type="button"
+									class="btn btn-sm btn-body flex-fill"
+									aria-label="Choose driver portrait"
+									data-file-drop-choose
+								>
+									Choose
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-body"
+									aria-label="Remove portrait"
+									title="Remove portrait"
+									data-file-drop-remove
+									disabled
+								>
+									<svg
+										aria-hidden="true"
+										xmlns="http://www.w3.org/2000/svg"
+										width="16"
+										height="16"
+										fill="currentColor"
+										class="bi bi-trash"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"
+										/>
+										<path
+											d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"
+										/>
+									</svg>
+								</button>
+								<input
+									id="file-drop-portrait-input"
+									class="d-none"
+									type="file"
+									accept="image/*"
+									tabindex="-1"
+									aria-label="Driver portrait"
+								/>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small text-secondary-emphasis px-2 py-1 mt-3"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-2 text-break"
+						role="status"
+						aria-label="Picture status"
+						>No pictures chosen.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="file-drop-pictures-title" class="d-block fw-semibold">Picture and portrait</span>
+				<code class="text-body-secondary">ratio ratio-1x1 object-fit-cover rounded-circle</code>
+				<span class="d-block text-body-secondary"
+					>Each frame takes one picture, chosen or dropped, and fills with it. The
+					<code class="text-body-secondary">accept</code> list of its field refuses every other
+					file, and the picture stays on the device.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-folder-title">
+			<div class="card-body" data-file-drop-folder>
+				<div
+					class="drop-zone rounded-3 p-3"
+					data-vn-intake="file-drop-folder-input"
+					data-vn-size="5242880"
+					data-vn-count="10"
+				>
+					<label for="file-drop-folder-input" class="form-label fw-semibold mb-1"
+						>Add a folder</label
+					>
+					<p id="file-drop-folder-help" class="small text-body-secondary mb-2">
+						Drop a folder here or choose one, with up to 10 files of 5 MiB each.
+					</p>
+					<input
+						id="file-drop-folder-input"
+						class="form-control"
+						type="file"
+						webkitdirectory
+						aria-describedby="file-drop-folder-help"
+					/>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small text-secondary-emphasis px-2 py-1 my-3"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-2 text-break"
+						role="status"
+						aria-label="Folder status"
+						>No folder added.</span
+					>
+				</div>
+				<p
+					id="file-drop-folder-list-title"
+					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+				>
+					Files read
+				</p>
+				<ul class="list-group" aria-labelledby="file-drop-folder-list-title">
+					<li class="list-group-item small text-body-secondary">None yet</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="file-drop-folder-title" class="d-block fw-semibold">Folder field</span>
+				<code class="text-body-secondary"
+					>webkitdirectory data-vn-intake data-vn-size data-vn-count</code
+				>
+				<span class="d-block text-body-secondary"
+					>The area reads the files of a dropped folder at every depth, and the limits apply to
+					those files. An area whose field carries no
+					<code class="text-body-secondary">webkitdirectory</code> refuses a folder.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="flex-fill mb-0" aria-labelledby="file-drop-overlay-title">
+			<div class="bg-page border rounded-3">
+				<div
+					class="position-relative rounded-3 overflow-hidden p-3"
+					data-vn-intake="file-drop-overlay-input"
+					data-vn-size="5242880"
+					data-vn-count="5"
+					data-file-drop-overlay
+				>
+					<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+						<div>
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								Rate desk
+							</p>
+							<h2 class="h5 mb-0">Lane rates</h2>
+						</div>
+						<p class="small text-body-secondary mb-0">
+							Valid to <time datetime="2027-03-31">2027-03-31</time>
+						</p>
+					</div>
+					<div class="card shadow-sm">
+						<div class="card-body">
+							<p class="mb-3">
+								Drop rate sheets anywhere on this page, or choose them. PDF, PNG, JPEG, or plain
+								text, up to 5 MiB each and 5 at a time.
+							</p>
+							<div
+								class="d-flex align-items-start gap-2 rounded-2 small text-secondary-emphasis px-2 py-1"
+								data-tone="secondary"
+							>
+								<span
+									class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+									aria-hidden="true"
+								></span>
+								<span
+									class="d-block flex-grow-1 min-w-0 min-lh-2 text-break"
+									role="status"
+									aria-label="Rate sheet status"
+									>No rate sheets added.</span
+								>
+							</div>
+						</div>
+						<div class="card-footer d-grid d-sm-flex justify-content-sm-end">
+							<button type="button" class="btn btn-primary" data-file-drop-browse>Choose</button>
+							<input
+								id="file-drop-overlay-input"
+								class="d-none"
+								type="file"
+								accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain"
+								multiple
+								tabindex="-1"
+								aria-label="Rate sheets"
+							/>
+						</div>
+					</div>
+					<div
+						class="position-absolute top-0 start-0 z-3 d-flex d-none flex-column align-items-center justify-content-center gap-3 w-100 h-100 bg-primary-subtle text-primary-emphasis text-center p-3 pe-none"
+						aria-hidden="true"
+						data-file-drop-panel
+					>
+						<span
+							class="d-flex align-items-center justify-content-center fs-1 lh-1"
+							data-file-drop-glyph
+							><svg
+								aria-hidden="true"
+								xmlns="http://www.w3.org/2000/svg"
+								width="1em"
+								height="1em"
+								fill="currentColor"
+								class="bi bi-download"
+								viewBox="0 0 16 16"
+							>
+								<path
+									d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"
+								/>
+								<path
+									d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"
+								/></svg
+						></span>
+						<span class="spinner-border d-none" data-file-drop-spinner></span>
+						<span class="d-block fw-semibold text-break" data-file-drop-words
+							>Release to add the files</span
+						>
+					</div>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="file-drop-overlay-title" class="d-block fw-semibold">Drop overlay</span>
+				<code class="text-body-secondary">position-absolute w-100 h-100 z-3 pe-none</code>
+				<span class="d-block text-body-secondary"
+					>The frame stands for a page. While files are dragged over it, a panel covers it and says
+					what a release does. After the release the panel names the file in work, then
+					leaves.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-events-title">
 			<div class="card-body">
 				<dl class="row small mb-0">

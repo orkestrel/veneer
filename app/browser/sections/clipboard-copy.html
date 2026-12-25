@@ -162,6 +162,144 @@ Ring the bell twice.</textarea>
 		</figure>
 	</div>
 	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clipboard-copy-formats-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-lg-3 g-4">
+					<div class="col">
+						<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+								Lane totals
+							</p>
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								commandfor="clipboard-copy-lanes"
+								id="clipboard-copy-lanes-button"
+								command="--copy"
+								aria-label="Copy table"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-copy"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"
+									/>
+								</svg>
+								Copy
+							</button>
+							<output
+								class="visually-hidden"
+								aria-live="polite"
+								aria-label="Table copy status"
+								for="clipboard-copy-lanes-button"
+							></output>
+						</div>
+						<table
+							id="clipboard-copy-lanes"
+							class="table table-sm mb-0"
+							data-vn-format="text/html"
+							aria-label="Lane totals"
+						>
+							<thead>
+								<tr>
+									<th scope="col">Lane</th>
+									<th scope="col" class="text-end">Parcels</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<td>Gdynia to Leeds</td>
+									<td class="font-monospace text-end">412</td>
+								</tr>
+								<tr>
+									<td>Hull to Bremen</td>
+									<td class="font-monospace text-end">268</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="col">
+						<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+								Dock label
+							</p>
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								commandfor="clipboard-copy-label"
+								id="clipboard-copy-label-button"
+								command="--copy"
+								aria-label="Copy label"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-copy"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"
+									/>
+								</svg>
+								Copy
+							</button>
+							<output
+								class="visually-hidden"
+								aria-live="polite"
+								aria-label="Label copy status"
+								for="clipboard-copy-label-button"
+							></output>
+						</div>
+						<img
+							id="clipboard-copy-label"
+							class="img-fluid d-block border rounded-2"
+							width="298"
+							height="96"
+							alt="DSP-2048"
+							data-vn-format="image/png"
+							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='298' height='96' viewBox='0 0 149 48'%3E%3Cpath fill='%23fff' d='M0 0h149v48H0z'/%3E%3Cpath d='M10 4h1v40h-1zM13 4h1v40h-1zM15 4h2v40h-2zM18 4h2v40h-2zM21 4h1v40h-1zM23 4h1v40h-1zM25 4h1v40h-1zM27 4h2v40h-2zM31 4h1v40h-1zM33 4h2v40h-2zM36 4h1v40h-1zM38 4h2v40h-2zM41 4h1v40h-1zM43 4h2v40h-2zM47 4h1v40h-1zM49 4h1v40h-1zM51 4h2v40h-2zM54 4h2v40h-2zM57 4h1v40h-1zM60 4h1v40h-1zM62 4h1v40h-1zM65 4h1v40h-1zM67 4h1v40h-1zM69 4h2v40h-2zM72 4h2v40h-2zM75 4h1v40h-1zM77 4h2v40h-2zM81 4h1v40h-1zM83 4h1v40h-1zM85 4h2v40h-2zM88 4h1v40h-1zM90 4h1v40h-1zM93 4h2v40h-2zM96 4h2v40h-2zM99 4h1v40h-1zM101 4h1v40h-1zM103 4h1v40h-1zM106 4h2v40h-2zM109 4h1v40h-1zM111 4h2v40h-2zM114 4h2v40h-2zM117 4h1v40h-1zM120 4h1v40h-1zM122 4h2v40h-2zM125 4h1v40h-1zM127 4h1v40h-1zM130 4h1v40h-1zM132 4h2v40h-2zM135 4h2v40h-2zM138 4h1v40h-1z'/%3E%3C/svg%3E"
+						/>
+					</div>
+					<div class="col">
+						<p
+							id="clipboard-copy-target-title"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						>
+							Paste target
+						</p>
+						<div
+							class="form-control min-lh-3 overflow-auto"
+							contenteditable="true"
+							role="textbox"
+							aria-multiline="true"
+							aria-labelledby="clipboard-copy-target-title"
+						></div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clipboard-copy-formats-title" class="d-block fw-semibold">Table and picture</span>
+				<code class="text-body-secondary">data-vn-format</code>
+				<span class="d-block text-body-secondary"
+					>One button copies the table as a table, and the other copies the label as a picture. A
+					field that takes plain text alone receives the rows with tabs between their cells, or the
+					code of the label.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="clipboard-copy-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
@@ -179,6 +317,12 @@ Ring the bell twice.</textarea>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Labels the invoking button in danger paint after a failed write. The default is Failed.
 					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">format</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Writes one more type beside the plain text: text/html for the markup of the host,
+						image/png for its picture, or image/svg+xml for its inline drawing. The data-vn-format
+						attribute of the host sets it. A type the browser refuses leaves the plain text alone.
+					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">copy.vn.copier</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Fires on the host before the write with the text. Cancelable: preventing it leaves the
@@ -186,8 +330,8 @@ Ring the bell twice.</textarea>
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">result.vn.copier</dt>
 					<dd class="col-12 col-md-8 text-body-secondary mb-0">
-						Fires after the write settles with the text, and with an error only on failure. Not
-						cancelable.
+						Fires after the write settles with the text, with the format where one was written, and
+						with an error only on failure. Not cancelable.
 					</dd>
 				</dl>
 			</div>

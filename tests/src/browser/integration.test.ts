@@ -10,6 +10,9 @@ import type {
 	VeneerAutocompleteInterface,
 	VeneerComboboxInterface,
 	VeneerConfirmInterface,
+	VeneerCopierEventMap,
+	VeneerCopierInterface,
+	VeneerCopierOptions,
 	VeneerDragInterface,
 	VeneerFormInterface,
 	VeneerIntakeBatch,
@@ -75,6 +78,7 @@ import {
 	createVeneerAutocompletePlugin,
 	createVeneerCombobox,
 	createVeneerConfirm,
+	createVeneerCopier,
 	createVeneerDrag,
 	createVeneerDragPlugin,
 	createVeneerForm,
@@ -109,8 +113,8 @@ import {
 	createBootstrapTooltip,
 } from '@src/browser'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, isVeneerError } from '@src/core'
-import { describe, expect, it } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { commands, server, userEvent } from 'vitest/browser'
 import {
 	BROWSER_PROOFS,
 	buildButton,
@@ -124,6 +128,7 @@ import {
 	dispatchIntakeSelection,
 	dragMouse,
 	pressMouse,
+	readCDPField,
 	readListboxOptions,
 	readTouchListeners,
 	recordWindowErrors,
@@ -149,6 +154,7 @@ import attachMatrix from '../../fixtures/matrices/attach.md?raw'
 import autocompleteMatrix from '../../fixtures/matrices/autocomplete.md?raw'
 import comboboxMatrix from '../../fixtures/matrices/combobox.md?raw'
 import confirmMatrix from '../../fixtures/matrices/confirm.md?raw'
+import copierMatrix from '../../fixtures/matrices/copier.md?raw'
 import listboxMatrix from '../../fixtures/matrices/listbox.md?raw'
 import dragMatrix from '../../fixtures/matrices/drag.md?raw'
 import dropdownMatrix from '../../fixtures/matrices/dropdown.md?raw'
@@ -1186,6 +1192,124 @@ const INTAKE_ACCEPTS: Readonly<Record<string, string>> = {
 	match: '.txt',
 	miss: '.pdf',
 	malformed: 'text/*',
+}
+
+// The files each drop writes under one folder of `tmp/drag`, what it drops of them, and the names a
+// folder field delivers, in order.
+const INTAKE_CARGO: Readonly<
+	Record<
+		string,
+		{
+			readonly written: readonly string[]
+			readonly emptied: readonly string[]
+			readonly dropped: readonly string[]
+			readonly names: readonly string[]
+		}
+	>
+> = {
+	files: {
+		written: ['loose.txt', 'second.txt'],
+		emptied: [],
+		dropped: ['loose.txt', 'second.txt'],
+		names: ['loose.txt', 'second.txt'],
+	},
+	folder: {
+		written: ['lane/south.txt', 'lane/north.txt'],
+		emptied: [],
+		dropped: ['lane'],
+		names: ['north.txt', 'south.txt'],
+	},
+	deep: {
+		written: [
+			'port/quay.txt',
+			'port/inner/crane.txt',
+			'port/inner/last/bay.txt',
+			'port/arrive.txt',
+		],
+		emptied: [],
+		dropped: ['port'],
+		names: ['arrive.txt', 'crane.txt', 'bay.txt', 'quay.txt'],
+	},
+	mixed: {
+		written: ['lane/south.txt', 'lane/north.txt', 'loose.txt'],
+		emptied: [],
+		dropped: ['lane', 'loose.txt'],
+		names: ['north.txt', 'south.txt', 'loose.txt'],
+	},
+	hollow: {
+		written: ['hollow/gone.txt'],
+		emptied: ['hollow/gone.txt'],
+		dropped: ['hollow'],
+		names: [],
+	},
+}
+
+// Stands in for a folder that the browser fails to list, which no host here can produce on demand.
+const LOST_TRANSFER = Object.freeze({
+	types: ['Files'],
+	files: [],
+	items: [
+		{
+			kind: 'file',
+			getAsFile: () => new File([], 'lost'),
+			webkitGetAsEntry: () => ({
+				name: 'lost',
+				isFile: false,
+				isDirectory: true,
+				createReader: () => ({
+					readEntries: (_resolve: unknown, reject: (error: DOMException) => void) =>
+						reject(new DOMException('The folder is gone', 'NotFoundError')),
+				}),
+			}),
+		},
+	],
+})
+
+const COPIER_HOSTS: Readonly<Record<string, string>> = {
+	table:
+		'<table class="table" id="lanes" onclick="return false"><tbody><tr><th scope="row">Port\n of Gdynia</th><td>412</td></tr></tbody></table>',
+	field: '<input value="  NWF-55120 ">',
+	section: '<section>Lane\n four<br>Gate two</section>',
+	image: `<span>Code\n of the parcel <img alt="DSP-2048" src="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"><path d="M0 0h6v8H0z"/></svg>')}"></span>`,
+	blank: '<span>Code\n of the parcel <img alt="DSP-2048"></span>',
+	vector:
+		'<span>Code\n of the parcel <svg role="img" aria-label="DSP-2048" width="12" height="8" viewBox="0 0 12 8"><path d="M0 0h6v8H0z"/></svg></span>',
+}
+
+const COPIER_OPTIONS: Readonly<Record<string, VeneerCopierOptions>> = {
+	plain: {},
+	html: { format: 'text/html' },
+	png: { format: 'image/png' },
+	svg: { format: 'image/svg+xml' },
+}
+
+// A browser that does not report the types, and one that refuses the item.
+const COPIER_PLANTS: Readonly<Record<string, () => void>> = {
+	false: () =>
+		Object.defineProperty(ClipboardItem, 'supports', { value: () => false, configurable: true }),
+	refused: () =>
+		Object.defineProperty(navigator.clipboard, 'write', {
+			value: () => Promise.reject(new DOMException('Planted refusal', 'NotAllowedError')),
+			configurable: true,
+		}),
+}
+
+const COPIER_MOMENTS: Readonly<
+	Record<
+		string,
+		(copier: VeneerCopierInterface, later: VeneerCopierInterface) => void | Promise<void>
+	>
+> = {
+	superseded: (_copier, later) => later.copy(),
+	destroyed: (copier) => copier.destroy(),
+}
+
+// The ways each host can be read as plain text, told apart by its line breaks and its label.
+const COPIER_TEXTS: Readonly<Record<string, (host: HTMLElement) => string | undefined>> = {
+	value: (host) => (host instanceof HTMLInputElement ? host.value : undefined),
+	trimmed: (host) => host.textContent.trim() || undefined,
+	rendered: (host) => host.innerText.trim() || undefined,
+	alternative: (host) => (host.querySelector('img, svg') === null ? undefined : 'DSP-2048'),
 }
 
 const ATTACH_FAULTS: Readonly<
@@ -6160,6 +6284,316 @@ describe('decision matrix parity', () => {
 			}),
 		)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it(
+		'reads each dropped folder as intake.md rules through every bound and every end',
+		{ timeout: 60_000 },
+		async () => {
+			const matrix = filterMatrixRows(
+				parseMatrix('intake', intakeMatrix),
+				(row) => row.section === 'Dropped folders',
+			)
+			const kinds = Object.keys(INTAKE_CARGO)
+			const bound = ['nothing', 'count', 'size']
+			const ends = ['input', 'fieldset', 'host', 'detached', 'destroyed', 'shut']
+			const root = 'tmp/drag/intake'
+			for (const [kind, { written, emptied }] of Object.entries(INTAKE_CARGO)) {
+				for (const path of written) await commands.writeFile(`${root}/${kind}/${path}`, 'four')
+				for (const path of emptied) await commands.removeFile(`${root}/${kind}/${path}`)
+			}
+			const subjects = [
+				...buildMatrixSubjects({
+					door: ['drop'],
+					field: ['plain'],
+					cargo: [...kinds.filter((kind) => kind !== 'files'), 'lost'],
+					bound,
+					meanwhile: ['nothing'],
+				}),
+				...buildMatrixSubjects({
+					door: ['drop'],
+					field: ['folder'],
+					cargo: [...kinds, 'lost'],
+					bound,
+					meanwhile: ['nothing'],
+				}),
+				...buildMatrixSubjects({
+					door: ['picker'],
+					field: ['folder'],
+					cargo: ['files'],
+					bound,
+					meanwhile: ['nothing'],
+				}),
+				...buildMatrixSubjects({
+					door: ['drop'],
+					field: ['folder'],
+					cargo: ['folder', 'deep', 'mixed'],
+					bound: ['nothing'],
+					meanwhile: ['batch', ...ends],
+				}),
+			]
+			const cases: MatrixCase[] = []
+			for (const subject of subjects) {
+				const { host, input } = renderIntakeFixture()
+				const meanwhile = String(subject.meanwhile)
+				const cargo = INTAKE_CARGO[String(subject.cargo)]
+				input.webkitdirectory = subject.field === 'folder'
+				input.multiple = subject.field === 'plain'
+				const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+				const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+				const stop = new AbortController()
+				const intake = createVeneerIntake(host, input, {
+					limit: {
+						...(subject.bound === 'count' ? { count: 1 } : {}),
+						...(subject.bound === 'size' ? { size: 3 } : {}),
+					},
+					on: { accept: accepted.handler, refuse: refused.handler },
+				})
+				const extra = new File(['x'], 'extra.txt')
+				host.toggleAttribute('data-shut', meanwhile === 'shut')
+				for (const shut of document.querySelectorAll('[data-shut]'))
+					shut.setAttribute('aria-disabled', 'true')
+				// The engine listens first, so this step falls after its drop and before the folder is read.
+				host.addEventListener(
+					'drop',
+					() => {
+						INTAKE_FAULTS[meanwhile]?.(intake, stop.signal)
+						for (const shut of document.querySelectorAll('[data-shut]'))
+							shut.removeAttribute('aria-disabled')
+						for (const file of meanwhile === 'batch' ? [extra] : []) dispatchFilesDrop(host, [file])
+					},
+					{ once: true },
+				)
+				try {
+					for (const files of subject.door === 'picker'
+						? [(cargo?.names ?? []).map((name) => new File(['four'], name))]
+						: [])
+						dispatchIntakeSelection(input, files)
+					for (const event of cargo === undefined ? [createDragEvent('drop')] : []) {
+						Object.defineProperty(event, 'dataTransfer', { value: LOST_TRANSFER })
+						host.dispatchEvent(event)
+					}
+					for (const type of subject.door === 'drop' && cargo !== undefined
+						? ['dragEnter', 'dragOver', 'drop']
+						: [])
+						await sendProtocol('Input.dispatchDragEvent', {
+							type,
+							...readProtocolPoint(host),
+							data: {
+								items: [],
+								files: cargo?.dropped.map(
+									(path) => `${server.config.root}/${root}/${String(subject.cargo)}/${path}`,
+								),
+								dragOperationsMask: 1,
+							},
+						})
+					// No event ends a drop that delivers nothing, so its silence is read after the longest
+					// reading here has had its time.
+					await (ends.includes(meanwhile)
+						? waitForDelay(100)
+						: waitForCondition(
+								`${JSON.stringify(subject)} settles`,
+								() => accepted.count + refused.count === (meanwhile === 'batch' ? 2 : 1),
+							))
+					const batches = accepted.calls.map(([event]) =>
+						event.detail.files.map(({ name }) => name),
+					)
+					cases.push({
+						subject,
+						observed: {
+							ends: accepted.count > 0 ? 'accepted' : refused.count > 0 ? 'refused' : 'nothing',
+							cites: refused.calls[0]?.[0].detail.issues[0]?.reason ?? 'nothing',
+							...(accepted.count > 0
+								? {
+										reads: batches.some((names) => names.join() === cargo?.names.join())
+											? 'every'
+											: batches.join(' and '),
+									}
+								: {}),
+						},
+					})
+				} finally {
+					stop.abort()
+					intake.destroy()
+					host.remove()
+				}
+			}
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		},
+	)
+
+	describe('copier.md', () => {
+		// Only an asynchronous read names every type on the clipboard. It needs this permission, and it
+		// needs a focused document, as a write does.
+		beforeAll(async () => {
+			await userEvent.click(document.body)
+			await sendProtocol('Browser.setPermission', {
+				permission: { name: 'clipboard-read' },
+				setting: 'granted',
+				origin: location.origin,
+				browserContextId: readCDPField(await sendProtocol('Target.getTargetInfo'), [
+					'targetInfo',
+					'browserContextId',
+				]),
+			})
+		})
+
+		afterAll(async () => {
+			await sendProtocol('Browser.resetPermissions', {
+				browserContextId: readCDPField(await sendProtocol('Target.getTargetInfo'), [
+					'targetInfo',
+					'browserContextId',
+				]),
+			})
+		})
+
+		it('takes the format of a copier from the source copier.md rules', async () => {
+			const matrix = filterMatrixRows(
+				parseMatrix('copier', copierMatrix),
+				(row) => row.section === 'Option sources',
+			)
+			const named: Readonly<Record<string, string>> = { known: 'text/html', unknown: 'text/rtf' }
+			const sources: Readonly<Record<string, string>> = {
+				'image/svg+xml': 'option',
+				'text/html': 'markup',
+			}
+			const cases: MatrixCase[] = []
+			for (const subject of buildMatrixSubjects({
+				markup: ['absent', 'known', 'unknown'],
+				option: ['absent', 'given'],
+			})) {
+				// The host holds what either source writes, so the format on the clipboard names its source.
+				const root = render(
+					'<div>Lane <svg aria-label="DSP-2048" width="12" height="8"></svg></div>',
+				)
+				const host = requireValue(root.querySelector<HTMLElement>('div'))
+				for (const value of [named[String(subject.markup)] ?? []].flat())
+					host.setAttribute('data-vn-format', value)
+				const copier = createVeneerCopier(
+					host,
+					subject.option === 'given' ? { format: 'image/svg+xml' } : {},
+				)
+				try {
+					await copier.copy()
+					cases.push({
+						subject,
+						observed: { source: sources[copier.format ?? ''] ?? 'nothing' },
+					})
+				} finally {
+					copier.destroy()
+					root.remove()
+				}
+			}
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		})
+
+		it(
+			'writes each format beside its plain text as copier.md rules',
+			{ timeout: 60_000 },
+			async () => {
+				const [formats, texts] = ['Written formats', 'Plain text'].map((section) =>
+					filterMatrixRows(parseMatrix('copier', copierMatrix), (row) => row.section === section),
+				)
+				const written: MatrixCase[] = []
+				const read: MatrixCase[] = []
+				const held = requireValue(Object.getOwnPropertyDescriptor(ClipboardItem, 'supports'))
+				for (const subject of buildMatrixSubjects({
+					format: Object.keys(COPIER_OPTIONS),
+					host: Object.keys(COPIER_HOSTS),
+					reports: [true, false],
+					item: ['granted', 'refused'],
+				})) {
+					const root = render(requireValue(COPIER_HOSTS[String(subject.host)]))
+					const host = requireValue(root.querySelector<HTMLElement>(':scope > *'))
+					for (const image of root.querySelectorAll<HTMLImageElement>('img[src]'))
+						await image.decode()
+					const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+					const copier = createVeneerCopier(host, {
+						...COPIER_OPTIONS[String(subject.format)],
+						on: { result: results.handler },
+					})
+					await navigator.clipboard.writeText('before')
+					try {
+						for (const plant of [String(subject.reports), String(subject.item)])
+							COPIER_PLANTS[plant]?.()
+						await copier.copy()
+					} finally {
+						Reflect.deleteProperty(navigator.clipboard, 'write')
+						Object.defineProperty(ClipboardItem, 'supports', held)
+						copier.destroy()
+					}
+					const item = requireValue((await navigator.clipboard.read())[0])
+					const text = await (await item.getType('text/plain')).text()
+					const beside = Object.entries(COPIER_OPTIONS).find(
+						([, { format }]) => format !== undefined && item.types.includes(format),
+					)
+					// The copier states the format that reached the clipboard, and no other.
+					expect(copier.format).toBe(beside?.[1].format)
+					expect(results.calls.map(([event]) => event.detail)).toStrictEqual([
+						{ text, ...beside?.[1] },
+					])
+					written.push({ subject, observed: { beside: beside?.[0] ?? 'nothing' } })
+					const reading = Object.entries(COPIER_TEXTS).find(([, find]) => find(host) === text)
+					read.push({ subject, observed: { text: reading?.[0] ?? text } })
+					root.remove()
+				}
+				expect(scanMatrixCases(requireValue(formats), written)).toStrictEqual([])
+				expect(scanMatrixCases(requireValue(texts), read)).toStrictEqual([])
+			},
+		)
+
+		it('follows a refused clipboard item as copier.md rules', async () => {
+			const matrix = filterMatrixRows(
+				parseMatrix('copier', copierMatrix),
+				(row) => row.section === 'Refused items',
+			)
+			const cases: MatrixCase[] = []
+			for (const subject of buildMatrixSubjects({
+				moment: ['newest', 'superseded', 'destroyed'],
+			})) {
+				const root = render(
+					'<table><tbody><tr><td>Gdynia</td></tr></tbody></table><pre>Later</pre>',
+				)
+				const [table, later] = root.querySelectorAll<HTMLElement>(':scope > *')
+				const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+				const refusal = Promise.withResolvers<void>()
+				const copier = createVeneerCopier(requireValue(table), {
+					format: 'text/html',
+					on: { result: results.handler },
+				})
+				const second = createVeneerCopier(requireValue(later))
+				await navigator.clipboard.writeText('before')
+				try {
+					Object.defineProperty(navigator.clipboard, 'write', {
+						value: () => refusal.promise,
+						configurable: true,
+					})
+					const settled = copier.copy()
+					for (const step of [COPIER_MOMENTS[String(subject.moment)]]) await step?.(copier, second)
+					refusal.reject(new DOMException('Planted refusal', 'NotAllowedError'))
+					await settled
+					cases.push({
+						subject,
+						observed: {
+							plain: (await navigator.clipboard.readText()) === 'Gdynia' ? 'written' : 'unwritten',
+							answer:
+								results.count === 0
+									? 'nothing'
+									: results.calls[0]?.[0].detail.error === undefined
+										? 'copied'
+										: 'failed',
+						},
+					})
+					expect(copier.format).toBeUndefined()
+				} finally {
+					Reflect.deleteProperty(navigator.clipboard, 'write')
+					copier.destroy()
+					second.destroy()
+					root.remove()
+				}
+			}
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		})
 	})
 
 	it('retains each batch as attach.md rules through every verdict', () => {

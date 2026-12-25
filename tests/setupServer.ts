@@ -617,6 +617,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'autocomplete',
 	'combobox',
 	'confirm',
+	'copier',
 	'drag',
 	'dropdown',
 	'form',

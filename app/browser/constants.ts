@@ -2633,7 +2633,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'file-drop',
 				title: 'File drop',
 				group: 'forms',
-				lead: 'An area or a whole page that admits files by type, size, and count and reports refusals, and an Attachments form.',
+				lead: 'Areas that admit files, folders, and pictures by type, size, and count, a queue of uploads, and an Attachments form.',
 				kind: 'native',
 			}),
 			Object.freeze({
@@ -3285,7 +3285,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'clipboard-copy',
 				title: 'Clipboard copy',
 				group: 'platform',
-				lead: 'Buttons that copy a text block, a field value, or a note and report the result.',
+				lead: 'Buttons that copy a text block, a field value, a note, a table, or a picture and report the result.',
 				kind: 'native',
 			}),
 			Object.freeze({

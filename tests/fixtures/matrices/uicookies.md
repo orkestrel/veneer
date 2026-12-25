@@ -209,7 +209,7 @@ Which of the 914 snippets of the uiCookies catalog does Veneer hold, owe, or ref
 | uicookies-119 | cards  | hover-reveal-overlay-cards                                             | refused |              | Tenet B4: a zoom, a filter, or a caption that the pointer alone reveals is decoration, and a caption stays in view.                  | holds                    |       |
 | uicookies-120 | cards  | horizontal-media-cards                                                 | held    | card         | `card` holds it: Specimen of a card with its picture beside its text.                                                                | holds                    |       |
 | uicookies-121 | cards  | event-card-with-date-block \| course-progress-card \| job-listing-card | held    | card         | `card` holds it: Specimens of an event with a date tile, a course with progress, and a job with its facts.                           | holds                    |       |
-| uicookies-122 | cards  | file-upload-status-cards                                               | held    |              | A file row that shows an upload in progress, finished, or failed is missing, because the attachments list shows chosen files alone.  | owed upload-queue        |       |
+| uicookies-122 | cards  | file-upload-status-cards                                               | held    | file-drop    | `file-drop` holds it: the Upload queue gives each file a row that shows an upload in progress, finished, or failed.                  | holds                    |       |
 | uicookies-123 | cards  | weather-forecast-card                                                  | held    | card         | `card` holds it: Specimen of a card with the weather, its readings, and a five-day strip.                                            | holds                    |       |
 | uicookies-124 | cards  | music-player-card                                                      | held    |              | A card that plays a track with a seek bar is missing.                                                                                | owed media-player        |       |
 | uicookies-125 | cards  | invoice-receipt-card                                                   | held    |              | A receipt with line items, a tax line, and a total is missing.                                                                       | owed invoice             |       |
@@ -327,13 +327,13 @@ Which of the 914 snippets of the uiCookies catalog does Veneer hold, owe, or ref
 
 ## File uploads
 
-| id            | family       | part                                          | ruling | home          | why                                                                                                                                  | state             | today |
-| ------------- | ------------ | --------------------------------------------- | ------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------- | ----- |
-| uicookies-187 | file-uploads | drag-and-drop-file-upload                     | held   | file-drop     | A drop area that checks type, size, and count, and a list of chosen files with remove buttons, are the two specimens of the section. | holds             |       |
-| uicookies-188 | file-uploads | image-upload-preview \| avatar-upload-css     | held   |               | A picker that shows the chosen picture in a tile or a round frame is missing.                                                        | owed image-upload |       |
-| uicookies-189 | file-uploads | file-upload-progress-bar \| dark-file-upload  | held   |               | A queue that shows each upload's progress, failure, and retry is missing.                                                            | owed upload-queue |       |
-| uicookies-190 | file-uploads | file-attachment-ui                            | held   | conversation  | `conversation` holds it: Class family for a thread of bubbles, and a composer with attachments and a send button.                    | holds             |       |
-| uicookies-191 | file-uploads | styled-file-input-css \| css-only-file-upload | held   | form-controls | `form-controls` holds it: Specimens of a file field drawn as a button and of a checklist of required files.                          | holds             |       |
+| id            | family       | part                                          | ruling | home          | why                                                                                                                                  | state | today |
+| ------------- | ------------ | --------------------------------------------- | ------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----- | ----- |
+| uicookies-187 | file-uploads | drag-and-drop-file-upload                     | held   | file-drop     | A drop area that checks type, size, and count, and a list of chosen files with remove buttons, are the two specimens of the section. | holds |       |
+| uicookies-188 | file-uploads | image-upload-preview \| avatar-upload-css     | held   | file-drop     | `file-drop` holds it: a square tile and a round frame each show the chosen picture.                                                  | holds |       |
+| uicookies-189 | file-uploads | file-upload-progress-bar \| dark-file-upload  | held   | file-drop     | `file-drop` holds it: the Upload queue shows each upload's progress, failure, and retry.                                             | holds |       |
+| uicookies-190 | file-uploads | file-attachment-ui                            | held   | conversation  | `conversation` holds it: Class family for a thread of bubbles, and a composer with attachments and a send button.                    | holds |       |
+| uicookies-191 | file-uploads | styled-file-input-css \| css-only-file-upload | held   | form-controls | `form-controls` holds it: Specimens of a file field drawn as a button and of a checklist of required files.                          | holds |       |
 
 ## Forms
 
@@ -494,12 +494,12 @@ Which of the 914 snippets of the uiCookies catalog does Veneer hold, owe, or ref
 
 ## Progress and ranges
 
-| id            | family        | part                                                | ruling | home     | why                                                                                                                                  | state             | today |
-| ------------- | ------------- | --------------------------------------------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------- | ----- |
-| uicookies-289 | progress-bars | circular-progress-bars                              | held   | progress | `progress` holds it: a ring in three sizes and eight colors, and a half-circle gauge.                                                | holds             |       |
-| uicookies-290 | progress-bars | upload-progress-bars                                | held   |          | A file row with its own progress and a way to stop or retry is missing.                                                              | owed upload-queue |       |
-| uicookies-291 | progress-bars | none circular-progress-bars \| upload-progress-bars | held   | progress | `progress` holds it: a bar with a heading and a state, a legend, blocks, and a goal mark.                                            | holds             |       |
-| uicookies-292 | range-sliders |                                                     | held   | range    | `range` holds it: Engine and class family for a filled track, a bubble, ticks, two thumbs, an upright track, and a worked-out price. | holds             |       |
+| id            | family        | part                                                | ruling | home      | why                                                                                                                                  | state | today |
+| ------------- | ------------- | --------------------------------------------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----- | ----- |
+| uicookies-289 | progress-bars | circular-progress-bars                              | held   | progress  | `progress` holds it: a ring in three sizes and eight colors, and a half-circle gauge.                                                | holds |       |
+| uicookies-290 | progress-bars | upload-progress-bars                                | held   | file-drop | `file-drop` holds it: a file row has its own progress bar and a button that stops or retries.                                        | holds |       |
+| uicookies-291 | progress-bars | none circular-progress-bars \| upload-progress-bars | held   | progress  | `progress` holds it: a bar with a heading and a state, a legend, blocks, and a goal mark.                                            | holds |       |
+| uicookies-292 | range-sliders |                                                     | held   | range     | `range` holds it: Engine and class family for a filled track, a bubble, ticks, two thumbs, an upright track, and a worked-out price. | holds |       |
 
 ## Ribbons and ratings
 

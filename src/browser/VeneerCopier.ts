@@ -1,5 +1,6 @@
+import type { Result } from '@orkestrel/contract'
 import type { VeneerHoldInterface, ComponentContext } from './types.js'
-import type { VeneerCopierInterface, VeneerCopierOptions } from './types.js'
+import type { VeneerCopierFormat, VeneerCopierInterface, VeneerCopierOptions } from './types.js'
 import { attempt } from '@orkestrel/contract'
 import {
 	bindEventMap,
@@ -8,8 +9,9 @@ import {
 	emitEngineEvent,
 	holdWidth,
 	inferCopierPaint,
+	sanitizeMarkup,
 } from './helpers.js'
-import { VENEER_COPIER_DEFAULTS, VENEER_COPIER_EVENTS } from './constants.js'
+import { HTML_ALLOWLIST, VENEER_COPIER_DEFAULTS, VENEER_COPIER_EVENTS } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
 import { ATTRIBUTE_NAMES } from '@src/core'
 import {
@@ -25,12 +27,32 @@ export class VeneerCopier implements VeneerCopierInterface {
 	static #labels = new Map<HTMLButtonElement, readonly Node[]>()
 	static #holders = new Map<HTMLButtonElement, VeneerCopier>()
 	static #copies = 0
+	// Adds tables to the shared rules, and drops the ids and relations that repeat where the copy lands.
+	static #allowlist: typeof HTML_ALLOWLIST = Object.freeze({
+		...HTML_ALLOWLIST,
+		'*': Object.freeze(['class', 'dir', 'lang']),
+		caption: Object.freeze([]),
+		colgroup: Object.freeze([]),
+		table: Object.freeze([]),
+		tbody: Object.freeze([]),
+		td: Object.freeze(['colspan', 'rowspan']),
+		tfoot: Object.freeze([]),
+		th: Object.freeze(['colspan', 'rowspan', 'scope']),
+		thead: Object.freeze([]),
+		tr: Object.freeze([]),
+	})
+	static #formats: ReadonlySet<string> = new Set<VeneerCopierFormat>([
+		'text/html',
+		'image/png',
+		'image/svg+xml',
+	])
 	#element: HTMLElement
 	#context: ComponentContext<VeneerCopierInterface>
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	#options: VeneerCopierOptions
 	#revision = 0
+	#written: VeneerCopierFormat | undefined
 	#alerts = new Map<HTMLOutputElement, VeneerHoldInterface>()
 	#hooks = new Map<HTMLButtonElement, VeneerHoldInterface>()
 	#timers = new Map<HTMLButtonElement, ReturnType<typeof setTimeout>>()
@@ -39,7 +61,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 	 * Registers a text host and binds its initial hooks.
 	 * @param element - Host whose value or trimmed text is copied. Any host element is admitted, because the copy route resolves its host from `commandfor`.
 	 * @param context - Registry ownership for this component kind.
-	 * @param options - Result wording, the failure word, feedback duration, and initial lifecycle hooks.
+	 * @param options - Clipboard format, result wording, the failure word, feedback duration, and initial lifecycle hooks. The format resolves the host's `data-vn-format`, then this record, the last winning.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -48,7 +70,12 @@ export class VeneerCopier implements VeneerCopierInterface {
 	) {
 		this.#element = element
 		this.#context = context
-		this.#options = Object.freeze({ ...VENEER_COPIER_DEFAULTS, ...options })
+		const format = element.getAttribute(ATTRIBUTE_NAMES.veneer.copier.format)
+		this.#options = Object.freeze({
+			...VENEER_COPIER_DEFAULTS,
+			...(this.#isFormat(format) ? { format } : {}),
+			...options,
+		})
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_COPIER_EVENTS, this.#options.on)
@@ -68,6 +95,11 @@ export class VeneerCopier implements VeneerCopierInterface {
 		return new Map(this.#hooks)
 	}
 
+	/** Returns the format that the newest settled copy wrote beside the plain text, and undefined before a copy, after a failure, and after a copy that wrote the plain text alone. It settles before the result event. */
+	get format(): VeneerCopierFormat | undefined {
+		return this.#written
+	}
+
 	/** Returns the text host. */
 	get element(): HTMLElement {
 		return this.#element
@@ -76,6 +108,18 @@ export class VeneerCopier implements VeneerCopierInterface {
 	/** Reports whether teardown ran. */
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
+	}
+
+	// Names the reason a page holds no clipboard to write to.
+	#refuse(realm: Window & typeof globalThis): DOMException | undefined {
+		if (!realm.isSecureContext)
+			return new realm.DOMException('The clipboard needs a secure context', 'NotAllowedError')
+		if (realm.navigator.clipboard === undefined)
+			return new realm.DOMException(
+				'This browser does not support the clipboard API',
+				'NotSupportedError',
+			)
+		return undefined
 	}
 
 	/**
@@ -87,7 +131,9 @@ export class VeneerCopier implements VeneerCopierInterface {
 	 * reports a DOMException through the result event and does not reject this promise: a
 	 * `NotAllowedError` in an insecure context, a `NotSupportedError` when a secure context has no
 	 * clipboard API, the platform rejection, or an `UnknownError` that wraps any other rejection
-	 * value. Teardown suppresses pending results.
+	 * value. A `format` is written beside the text in one clipboard item. Where the browser does not
+	 * report the type, refuses the item, or finds nothing of that type in the host, the plain text is
+	 * written alone and `format` stays undefined. Teardown suppresses pending results.
 	 * @param trigger - Invoking copy button; omission updates all copy buttons bound to this host.
 	 * @returns Completion of the attempt, including prevention or failure.
 	 */
@@ -95,10 +141,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 		if (this.destroyed) return
 		const element = this.#element
 		const realm = element.ownerDocument.defaultView ?? window
-		const text =
-			isBrowserInput(element) || isBrowserTextArea(element)
-				? element.value
-				: element.textContent.trim()
+		const text = this.#text()
 		if (
 			emitEngineEvent(element, VENEER_COPIER_EVENTS.copy, { text }, true).defaultPrevented ||
 			this.destroyed
@@ -113,42 +156,143 @@ export class VeneerCopier implements VeneerCopierInterface {
 						'button[command="--copy"][commandfor]',
 					),
 				).filter((button) => button.commandForElement === element)
-		try {
-			if (!realm.isSecureContext)
-				throw new realm.DOMException('The clipboard needs a secure context', 'NotAllowedError')
-			if (realm.navigator.clipboard === undefined)
-				throw new realm.DOMException(
-					'This browser does not support the clipboard API',
-					'NotSupportedError',
-				)
-			await realm.navigator.clipboard.writeText(text)
-		} catch (error) {
-			if (this.destroyed) return
-			if (revision === VeneerCopier.#copies && realm.navigator.userActivation.isActive) {
-				const copied = attempt(() => this.#copySelection(text))
-				if (copied.success && copied.value) {
-					await this.#result(text, buttons, revision)
-					return
-				}
-			}
-			await this.#result(
-				text,
-				buttons,
-				revision,
-				isRealmDOMException(error) ? error : new realm.DOMException(String(error), 'UnknownError'),
-			)
+		const refusal = this.#refuse(realm)
+		const written: Result<VeneerCopierFormat | undefined> = refusal
+			? { success: false, error: refusal }
+			: await this.#write(realm, text, revision)
+		if (this.destroyed) return
+		if (written.success) {
+			await this.#result(text, buttons, revision, written.value)
 			return
 		}
-		await this.#result(text, buttons, revision)
+		const { error } = written
+		if (revision === VeneerCopier.#copies && realm.navigator.userActivation.isActive) {
+			const copied = attempt(() => this.#copySelection(text))
+			if (copied.success && copied.value) {
+				await this.#result(text, buttons, revision)
+				return
+			}
+		}
+		await this.#result(
+			text,
+			buttons,
+			revision,
+			undefined,
+			isRealmDOMException(error) ? error : new realm.DOMException(String(error), 'UnknownError'),
+		)
+	}
+
+	// Writes the formatted item, then the plain text alone where the browser refuses that item.
+	async #write(
+		realm: Window & typeof globalThis,
+		text: string,
+		revision: number,
+	): Promise<Result<VeneerCopierFormat | undefined>> {
+		try {
+			const item = this.#item(realm, text)
+			if (item !== undefined) {
+				try {
+					await realm.navigator.clipboard.write([item])
+					return { success: true, value: this.#options.format }
+				} catch (error) {
+					// A later copy owns the clipboard, so a second write must not replace it.
+					if (this.destroyed || revision !== VeneerCopier.#copies) throw error
+				}
+			}
+			await realm.navigator.clipboard.writeText(text)
+			return { success: true, value: undefined }
+		} catch (error) {
+			return { success: false, error }
+		}
+	}
+
+	#isFormat(value: string | null): value is VeneerCopierFormat {
+		return value !== null && VeneerCopier.#formats.has(value)
+	}
+
+	#text(): string {
+		const element = this.#element
+		if (isBrowserInput(element) || isBrowserTextArea(element)) return element.value
+		const format = this.#options.format
+		// Rendered text parts the cells of a table with tabs and its rows with line breaks.
+		if (format === 'text/html') return element.innerText.trim()
+		const vector = this.#vector()
+		return (
+			(format === 'image/png' && this.#image()?.alt.trim()) ||
+			(format === 'image/svg+xml' &&
+				(
+					vector?.getAttribute('aria-label') ?? vector?.querySelector('title')?.textContent
+				)?.trim()) ||
+			element.textContent.trim()
+		)
+	}
+
+	#item(realm: Window & typeof globalThis, text: string): ClipboardItem | undefined {
+		const format = this.#options.format
+		if (format === undefined || !realm.ClipboardItem?.supports?.(format)) return undefined
+		const content = this.#content(realm, format)
+		if (content === undefined) return undefined
+		return new realm.ClipboardItem({
+			[format]: content,
+			'text/plain': new realm.Blob([text], { type: 'text/plain' }),
+		})
+	}
+
+	#content(
+		realm: Window & typeof globalThis,
+		format: VeneerCopierFormat,
+	): Blob | Promise<Blob> | undefined {
+		if (format === 'image/png') {
+			const image = this.#image()
+			if (image === undefined || image.naturalWidth === 0) return undefined
+			const picture = this.#draw(image)
+			// The clipboard write reports this rejection, so the promise itself must not.
+			picture.catch(() => undefined)
+			return picture
+		}
+		const vector = this.#vector()
+		const element = this.#element
+		const markup =
+			format === 'image/svg+xml'
+				? vector && new realm.XMLSerializer().serializeToString(vector)
+				: isBrowserInput(element) || isBrowserTextArea(element)
+					? undefined
+					: sanitizeMarkup(element.outerHTML, { allowlist: VeneerCopier.#allowlist })
+		return markup ? new realm.Blob([markup], { type: format }) : undefined
+	}
+
+	async #draw(image: HTMLImageElement): Promise<Blob> {
+		const canvas = image.ownerDocument.createElement('canvas')
+		canvas.width = image.naturalWidth
+		canvas.height = image.naturalHeight
+		canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height)
+		return new Promise((resolve, reject) =>
+			canvas.toBlob((blob) =>
+				blob === null ? reject(new DOMException('The picture holds no pixels')) : resolve(blob),
+			),
+		)
+	}
+
+	#image(): HTMLImageElement | undefined {
+		const element = this.#element
+		const realm = element.ownerDocument.defaultView ?? window
+		if (element instanceof realm.HTMLImageElement) return element
+		return element.querySelector('img') ?? undefined
+	}
+
+	#vector(): SVGSVGElement | undefined {
+		return this.#element.querySelector('svg') ?? undefined
 	}
 
 	async #result(
 		text: string,
 		buttons: readonly HTMLButtonElement[],
 		revision: number,
+		format?: VeneerCopierFormat,
 		error?: DOMException,
 	): Promise<void> {
 		if (this.destroyed) return
+		if (revision === this.#revision) this.#written = format
 		try {
 			if (revision !== this.#revision) return
 			const document = this.#element.ownerDocument
@@ -237,7 +381,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 				emitEngineEvent(
 					this.#element,
 					VENEER_COPIER_EVENTS.result,
-					{ text, ...(error ? { error } : {}) },
+					{ text, ...(format ? { format } : {}), ...(error ? { error } : {}) },
 					false,
 				)
 		}

@@ -1,4 +1,4 @@
-// Traces: src/browser/VeneerCopier.ts:93-142, src/browser/VeneerCopier.ts:144-238, src/browser/VeneerCopier.ts:283-291
+// Traces: src/browser/VeneerCopier.ts:140-183, src/browser/VeneerCopier.ts:287-388, src/browser/VeneerCopier.ts:433-441
 interface CopierState {
 	newest: 'none' | 'first' | 'second'
 	clipboard: 'none' | 'first' | 'second'
