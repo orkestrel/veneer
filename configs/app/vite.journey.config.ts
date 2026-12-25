@@ -71,6 +71,7 @@ const OWNERS: readonly string[] = Object.freeze([
 	'reference:search-selection:tags-input',
 	'reference:search-selection:clear-button',
 	'reference:search-selection:command-palette',
+	'reference:search-selection:search-bar',
 	'reference:components:accordion',
 	'reference:components:details',
 	'reference:components:alerts',

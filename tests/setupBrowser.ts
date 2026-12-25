@@ -5017,6 +5017,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'recipes',
 				'resize',
 				'scrollspy',
+				'search-bar',
 				'select',
 				'shadows',
 				'sidebars',

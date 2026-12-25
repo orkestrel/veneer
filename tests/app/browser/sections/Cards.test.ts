@@ -1,5 +1,5 @@
 import { requireValue } from '@orkestrel/test'
-import { pressKeys, readClasses, readContrast, readRing } from '@orkestrel/test/browser'
+import { pressKeys, readClasses, readContrast, readRing, readStyle } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { Cards, collectNames } from '@app/browser'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -114,16 +114,17 @@ describe('Cards', () => {
 					expect(root.scrollWidth).toBe(root.clientWidth)
 					const edge = frame.getBoundingClientRect().right
 					// A row draws its gutter inside its own box, so its cards stand for it.
-					const blocks = [...frame.children, requireValue(figure.querySelector('figcaption'))].map(
-						(block) => {
-							const painted = block.matches('.row') ? [...block.querySelectorAll('.card')] : [block]
-							const rects = painted.map((element) => element.getBoundingClientRect())
-							return {
-								top: Math.min(...rects.map((rect) => rect.top)),
-								bottom: Math.max(...rects.map((rect) => rect.bottom)),
-							}
-						},
-					)
+					const blocks = [
+						...frame.querySelectorAll(':scope > :not(.visually-hidden)'),
+						requireValue(figure.querySelector('figcaption')),
+					].map((block) => {
+						const painted = block.matches('.row') ? [...block.querySelectorAll('.card')] : [block]
+						const rects = painted.map((element) => element.getBoundingClientRect())
+						return {
+							top: Math.min(...rects.map((rect) => rect.top)),
+							bottom: Math.max(...rects.map((rect) => rect.bottom)),
+						}
+					})
 					expect(
 						blocks.filter(
 							(block, index) => block.bottom + 4 > (blocks[index + 1]?.top ?? Infinity),
@@ -192,7 +193,7 @@ describe('Cards', () => {
 			expect(button.classList.contains('btn-primary')).toBe(true)
 			await waitForPaint()
 			expect(words.get('Picture beside the text')).toStrictEqual([
-				'Dock 4 is reserved for 14 January.',
+				'Dock 4 is reserved for 2027-01-14.',
 				'Dock 4 is released.',
 			])
 			expect([...requireValue(boxes.get('Picture beside the text'))]).toHaveLength(1)
@@ -213,6 +214,7 @@ describe('Cards', () => {
 			const tile = requireValue(figure.querySelector('time'))
 			expect(tile.dateTime).toBe('2027-01-14')
 			expect(tile.innerText.replaceAll(/\s+/gu, ' ')).toBe('JAN 14')
+			expect(figure.innerText).toContain('2027-01-14, 09:30 to 11:00, Gdańsk office')
 			expect(tally.textContent).toBe('18')
 			button.focus()
 			await pressKeys('{Enter}')
@@ -222,7 +224,7 @@ describe('Cards', () => {
 			expect([button.innerText.trim(), tally.textContent]).toStrictEqual(['Join', '18'])
 			await waitForPaint()
 			expect(words.get('Event card')).toStrictEqual([
-				'You have a seat on 14 January.',
+				'You have a seat on 2027-01-14.',
 				'You gave up your seat.',
 			])
 			expect([...requireValue(boxes.get('Event card'))]).toHaveLength(1)
@@ -284,6 +286,17 @@ describe('Cards', () => {
 			expect(days).toHaveLength(5)
 			expect(new Set(days.map((day) => day.getBoundingClientRect().top)).size).toBe(1)
 			expect(figure.innerText).toContain('4 °C')
+			// A space of the monospace face is 0.6em wide, and a space of the body face is under half that.
+			for (const pane of figure.querySelectorAll('.card-body > div .tab-pane, dl .tab-pane')) {
+				expect(pane.textContent).toMatch(/^\d+ °[CF]$/u)
+				const space = document.createRange()
+				space.setStart(requireValue(pane.lastChild), 0)
+				space.setEnd(requireValue(pane.lastChild), 1)
+				expect(space.getBoundingClientRect().width).toBeGreaterThan(0)
+				expect(space.getBoundingClientRect().width).toBeLessThan(
+					Number.parseFloat(readStyle(pane, 'font-size')) * 0.35,
+				)
+			}
 			requireValue(celsius).focus()
 			await pressKeys('{ArrowRight}')
 			expect(fahrenheit?.checked).toBe(true)
@@ -359,7 +372,7 @@ describe('Cards', () => {
 			const count = requireValue(figure.querySelector('[data-cards-count]'))
 			const tag = requireValue(figure.querySelector('.card-footer .level, .card-body .level'))
 			expect(count.textContent).toBe('2 of 4')
-			expect(tag.querySelector<HTMLElement>('.active')?.innerText.trim()).toBe('Due 16 Jan')
+			expect(tag.querySelector<HTMLElement>('.active')?.innerText.trim()).toBe('Due 2027-01-16')
 			requireValue(checks[2]).focus()
 			await pressKeys(' ')
 			expect(count.textContent).toBe('3 of 4')
@@ -368,7 +381,7 @@ describe('Cards', () => {
 			expect(document.activeElement).toBe(checks[3])
 			expect(tag.querySelector<HTMLElement>('.active')?.innerText.trim()).toBe('Done')
 			await pressKeys(' ')
-			expect(tag.querySelector<HTMLElement>('.active')?.innerText.trim()).toBe('Due 16 Jan')
+			expect(tag.querySelector<HTMLElement>('.active')?.innerText.trim()).toBe('Due 2027-01-16')
 			await waitForPaint()
 			expect(words.get('Task card')).toStrictEqual([
 				'3 of 4 checks are done.',
@@ -495,6 +508,41 @@ describe('Cards', () => {
 		expect(added.querySelectorAll(':scope > div > figure')).toHaveLength(TITLES.length)
 		const registry = new Set(collectNames(CLASS_NAMES))
 		expect([...readClasses(added)].filter((name) => !registry.has(name))).toStrictEqual([])
+	})
+
+	it('leaves no blank status line in sight at rest and writes every date as year, month, and day', () => {
+		const template = document.createElement('template')
+		template.innerHTML = markup
+		const lines = [...template.content.querySelectorAll('[data-cards] [role="status"]')]
+		expect(
+			lines.map((line) => [line.ariaLabel, line.className, line.textContent.trim()]),
+		).toStrictEqual([
+			['Reading list', 'visually-hidden', ''],
+			['Dock result', 'visually-hidden', ''],
+			['Seat result', 'visually-hidden', ''],
+			['Course result', 'visually-hidden', ''],
+			['Job result', 'visually-hidden', ''],
+			['Unit result', 'visually-hidden', ''],
+			['Verdict', 'visually-hidden', ''],
+			['Follow result', 'visually-hidden', ''],
+			['Checklist result', 'visually-hidden', ''],
+			['Period result', 'visually-hidden', ''],
+			['Lanes result', 'visually-hidden', ''],
+			['Rows result', 'small min-lh-1 mt-3 mb-0', 'The cards share their rows.'],
+		])
+		expect(
+			[...template.content.querySelectorAll<HTMLTimeElement>('.card-footer time')].map((time) => [
+				time.dateTime,
+				time.textContent,
+			]),
+		).toStrictEqual([
+			['2026-12-18', '2026-12-18'],
+			['2026-12-11', '2026-12-11'],
+			['2027-01-16', '2027-01-16'],
+		])
+		const worded = /\d (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/u
+		expect(markup).not.toMatch(worded)
+		expect('The insurance runs to 30 June 2027.').toMatch(worded)
 	})
 
 	it('changes nothing on load and answers no card control after destroy', () => {

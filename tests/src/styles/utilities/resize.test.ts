@@ -1,9 +1,18 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/utilities/_resize.scss?inline'
-import { adoptSheet, readStyle, render } from '@orkestrel/test/browser'
+import { requireValue } from '@orkestrel/test'
+import {
+	adoptSheet,
+	paintImage,
+	readStyle,
+	releasePointer,
+	render,
+	waitForAnimations,
+} from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
 import { flattenRules, readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 describe('resize utilities', () => {
@@ -29,6 +38,8 @@ describe('resize utilities', () => {
 			['.resize-none', 'resize', 'none'],
 			['.resize-y', 'resize', 'vertical'],
 			['.field-sizing-content', 'field-sizing', 'content'],
+			['.appearance-textfield', 'appearance', 'textfield'],
+			['.appearance-textfield::-webkit-inner-spin-button', 'appearance', 'none'],
 		].map(([selector, property, value]) => ({
 			selector,
 			declarations: [{ property, value, important: false }],
@@ -138,6 +149,49 @@ describe('resize utilities', () => {
 				[144, true],
 			])
 		} finally {
+			fixture.remove()
+			for (const adopted of sheets) adopted.release()
+		}
+	})
+
+	it('paints no arrow in the pressed field and takes no step from a press where one stands with appearance-textfield, where a number field without the class paints and steps', async () => {
+		expect(CLASS_NAMES.veneer.utilities.appearance).toEqual({ textfield: 'appearance-textfield' })
+		const sheets = [bootstrap, styles].map((text) => adoptSheet(text))
+		const fixture = render(
+			'<input type="number" class="form-control" value="12" aria-label="Stock">' +
+				'<input type="number" class="form-control appearance-textfield" value="12" aria-label="Stepped">' +
+				'<input type="text" class="form-control" value="12" aria-label="Words">',
+		)
+		try {
+			const readings = []
+			for (const field of fixture.querySelectorAll('input')) {
+				const box = field.getBoundingClientRect()
+				await page.elementLocator(field).click()
+				await waitForAnimations(field)
+				const shot = requireValue(
+					await paintImage(await page.screenshot({ element: field, save: false })),
+				)
+				// The arrows stand 21 px from the end of the field, inside a strip that holds no border.
+				const { width, height } = shot.canvas
+				const strip = shot.getImageData(
+					Math.round(width * (1 - 32 / box.width)),
+					Math.round(height * 0.2),
+					Math.round((width * 22) / box.width),
+					Math.round(height * 0.6),
+				)
+				const inks = new Set(new Uint32Array(strip.data.buffer))
+				await page
+					.elementLocator(field)
+					.click({ position: { x: box.width - 21, y: box.height * 0.35 } })
+				readings.push([field.ariaLabel, inks.size > 1, field.value])
+			}
+			expect(readings).toEqual([
+				['Stock', true, '13'],
+				['Stepped', false, '12'],
+				['Words', false, '12'],
+			])
+		} finally {
+			await releasePointer()
 			fixture.remove()
 			for (const adopted of sheets) adopted.release()
 		}

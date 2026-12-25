@@ -1,3 +1,15 @@
+<svg class="d-none" aria-hidden="true" focusable="false">
+	<symbol id="suggestion-lists-glyph-truck" viewBox="0 0 16 16">
+		<path
+			d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5zm1.294 7.456A2 2 0 0 1 4.732 11h5.536a2 2 0 0 1 .732-.732V3.5a.5.5 0 0 0-.5-.5h-9a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .294.456M12 10a2 2 0 0 1 1.732 1h.768a.5.5 0 0 0 .5-.5V8.35a.5.5 0 0 0-.11-.312l-1.48-1.85A.5.5 0 0 0 13.02 6H12zm-9 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2m9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2"
+		/>
+	</symbol>
+	<symbol id="suggestion-lists-glyph-train-freight-front" viewBox="0 0 16 16">
+		<path
+			d="M5.065.158A1.5 1.5 0 0 1 5.736 0h4.528a1.5 1.5 0 0 1 .67.158l3.237 1.618a1.5 1.5 0 0 1 .83 1.342V13.5a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 1 13.5V3.118a1.5 1.5 0 0 1 .828-1.342zM2 9.372V13.5A1.5 1.5 0 0 0 3.5 15h4V8h-.853a.5.5 0 0 0-.144.021zM8.5 15h4a1.5 1.5 0 0 0 1.5-1.5V9.372l-4.503-1.35A.5.5 0 0 0 9.353 8H8.5zM14 8.328v-5.21a.5.5 0 0 0-.276-.447l-3.236-1.618A.5.5 0 0 0 10.264 1H5.736a.5.5 0 0 0-.223.053L2.277 2.67A.5.5 0 0 0 2 3.118v5.21l1-.3V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3.028zm-2-.6V5H8.5v2h.853a1.5 1.5 0 0 1 .431.063zM7.5 7V5H4v2.728l2.216-.665A1.5 1.5 0 0 1 6.646 7zm-1-5a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1zm-3 8a.5.5 0 1 0 0 1 .5.5 0 0 0 0-1m9 0a.5.5 0 1 0 0 1 .5.5 0 0 0 0-1M5 13a1 1 0 1 1-2 0 1 1 0 0 1 2 0m7 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2"
+		/>
+	</symbol>
+</svg>
 <div class="vstack gap-4">
 	<figure class="card mb-0" aria-labelledby="suggestion-lists-local-title">
 		<div class="card-body">
@@ -49,10 +61,145 @@
 		<figcaption class="card-footer bg-transparent small">
 			<span id="suggestion-lists-local-title" class="d-block fw-semibold">Local filter</span>
 			<span class="d-block text-body-secondary"
-				>With no <code>data-vn-filter</code> attribute, an option shows while it holds every typed
-				word, with case and accents folded, and the matched text takes the
-				<code>vn-match</code> highlight. The open list stops at the
-				<code>--vn-listbox-height</code> token, 16rem by default, and scrolls its options.</span
+				>With no <code class="text-body-secondary">data-vn-filter</code> attribute, an option shows
+				while it holds every typed word, with case and accents folded, and the matched text takes
+				the <code class="text-body-secondary">vn-match</code> highlight. The open list stops at the
+				<code class="text-body-secondary">--vn-listbox-height</code> token, 16rem by default, and
+				scrolls its options.</span
+			>
+		</figcaption>
+	</figure>
+	<figure
+		id="suggestion-lists-lines"
+		class="card mb-0"
+		aria-labelledby="suggestion-lists-lines-title"
+	>
+		<div class="card-body">
+			<label class="form-label" for="suggestion-lists-parcel">Parcel</label>
+			<div data-vn-autocomplete>
+				<input
+					class="form-control font-monospace"
+					id="suggestion-lists-parcel"
+					type="text"
+					autocomplete="off"
+					autocapitalize="none"
+					spellcheck="false"
+					enterkeyhint="done"
+					placeholder="For example, HB-2041"
+				/>
+				<div class="dropdown-menu" popover="manual">
+					<div role="listbox" aria-label="Parcels">
+						<div role="option" class="dropdown-item" data-vn-label="HB-2041">
+							<span class="d-flex gap-3">
+								<svg
+									class="flex-shrink-0 mt-1"
+									width="16"
+									height="16"
+									fill="currentColor"
+									aria-hidden="true"
+									focusable="false"
+								>
+									<use href="#suggestion-lists-glyph-train-freight-front" />
+								</svg>
+								<span class="flex-grow-1 min-w-0">
+									<span class="d-flex align-items-baseline gap-3">
+										<span class="flex-grow-1 font-monospace">HB-2041</span>
+										<span class="small font-monospace" data-vn-aside data-options-weight
+											>480 kg</span
+										>
+									</span>
+									<span class="d-block small text-truncate" data-vn-aside
+										>Harborline by rail to Bergen</span
+									>
+								</span>
+							</span>
+						</div>
+						<div role="option" class="dropdown-item" data-vn-label="HB-2057">
+							<span class="d-flex gap-3">
+								<svg
+									class="flex-shrink-0 mt-1"
+									width="16"
+									height="16"
+									fill="currentColor"
+									aria-hidden="true"
+									focusable="false"
+								>
+									<use href="#suggestion-lists-glyph-truck" />
+								</svg>
+								<span class="flex-grow-1 min-w-0">
+									<span class="d-flex align-items-baseline gap-3">
+										<span class="flex-grow-1 font-monospace">HB-2057</span>
+										<span class="small font-monospace" data-vn-aside data-options-weight
+											>1,250 kg</span
+										>
+									</span>
+									<span class="d-block small text-truncate" data-vn-aside
+										>Tern Haulage by road to Lisbon</span
+									>
+								</span>
+							</span>
+						</div>
+						<div role="option" class="dropdown-item" data-vn-label="HB-2063">
+							<span class="d-flex gap-3">
+								<svg
+									class="flex-shrink-0 mt-1"
+									width="16"
+									height="16"
+									fill="currentColor"
+									aria-hidden="true"
+									focusable="false"
+								>
+									<use href="#suggestion-lists-glyph-train-freight-front" />
+								</svg>
+								<span class="flex-grow-1 min-w-0">
+									<span class="d-flex align-items-baseline gap-3">
+										<span class="flex-grow-1 font-monospace">HB-2063</span>
+										<span class="small font-monospace" data-vn-aside data-options-weight
+											>320 kg</span
+										>
+									</span>
+									<span class="d-block small text-truncate" data-vn-aside
+										>Skagen Cargo by rail to Oslo</span
+									>
+								</span>
+							</span>
+						</div>
+						<div role="option" class="dropdown-item" data-vn-label="NF-1180">
+							<span class="d-flex gap-3">
+								<svg
+									class="flex-shrink-0 mt-1"
+									width="16"
+									height="16"
+									fill="currentColor"
+									aria-hidden="true"
+									focusable="false"
+								>
+									<use href="#suggestion-lists-glyph-truck" />
+								</svg>
+								<span class="flex-grow-1 min-w-0">
+									<span class="d-flex align-items-baseline gap-3">
+										<span class="flex-grow-1 font-monospace">NF-1180</span>
+										<span class="small font-monospace" data-vn-aside data-options-weight
+											>2,140 kg</span
+										>
+									</span>
+									<span class="d-block small text-truncate" data-vn-aside
+										>Northline Freight by road to Rīga</span
+									>
+								</span>
+							</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="suggestion-lists-lines-title" class="d-block fw-semibold"
+				>Options with a second line</span
+			>
+			<span class="d-block text-body-secondary"
+				>Each parcel matches by its code alone, because its weight and its second line carry
+				<code class="text-body-secondary">data-vn-aside</code>.</span
 			>
 		</figcaption>
 	</figure>
@@ -103,9 +250,10 @@
 		<figcaption class="card-footer bg-transparent small">
 			<span id="suggestion-lists-source-title" class="d-block fw-semibold">Source filter</span>
 			<span class="d-block text-body-secondary"
-				><code>data-vn-filter="none"</code> leaves matching and order to the source. Each search
-				sets <code>aria-busy="true"</code> on the host, which shows the loading row and holds the
-				count sentence, and the source clears it when its options are in place.</span
+				><code class="text-body-secondary">data-vn-filter="none"</code> leaves matching and order to
+				the source. Each search sets <code class="text-body-secondary">aria-busy="true"</code> on
+				the host, which shows the loading row and holds the count sentence, and the source clears it
+				when its options are in place.</span
 			>
 		</figcaption>
 	</figure>
@@ -200,9 +348,9 @@
 		<figcaption class="card-footer bg-transparent small">
 			<span id="suggestion-lists-fitting-title" class="d-block fw-semibold">Fitting</span>
 			<span class="d-block text-body-secondary"
-				>Anchor positioning in the styles sheet places the open list; the engine only shows and
-				hides it. Open the vessels with the field near the foot of the window to see the list flip
-				above it.</span
+				>Anchor positioning in the styles sheet places the open list beside its field, or beside the
+				word it completes in a text area. Open the vessels with the field near the foot of the
+				window to see the list flip above it.</span
 			>
 		</figcaption>
 	</figure>
@@ -210,7 +358,10 @@
 		<div class="card-body">
 			<dl class="row small mb-0">
 				<dt class="col-sm-4"><code>aria-expanded</code></dt>
-				<dd class="col-sm-8">On the field, true while the list shows.</dd>
+				<dd class="col-sm-8">
+					On an input field, true while the list shows. A text area keeps its own role and carries
+					none.
+				</dd>
 				<dt class="col-sm-4"><code>data-vn-expanded</code></dt>
 				<dd class="col-sm-8">On the host, present while the list shows.</dd>
 				<dt class="col-sm-4"><code>aria-activedescendant</code></dt>
@@ -235,7 +386,7 @@
 			<span id="suggestion-lists-state-title" class="d-block fw-semibold">State</span>
 			<span class="d-block text-body-secondary"
 				>The engine writes these attributes and the count sentence on every suggestion field; a
-				<code>describe</code> option rewords the sentence.</span
+				<code class="text-body-secondary">describe</code> option rewords the sentence.</span
 			>
 		</figcaption>
 	</figure>

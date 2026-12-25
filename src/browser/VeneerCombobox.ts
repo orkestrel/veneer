@@ -25,6 +25,7 @@ import {
 	hasListboxPopover,
 } from './helpers.js'
 import {
+	isBrowserElement,
 	isBrowserSelect,
 	isBrowserOption,
 	isBrowserOptGroup,
@@ -199,6 +200,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 					'value',
 					'hidden',
 					ATTRIBUTE_NAMES.veneer.listbox.pinned,
+					ATTRIBUTE_NAMES.veneer.listbox.aside,
 				],
 			})
 		} catch (error) {
@@ -416,12 +418,27 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		option.setAttribute('role', 'option')
 		option.className = CLASS_NAMES.bootstrap.components.dropdown.item.base
 		option.setAttribute(ATTRIBUTE_NAMES.veneer.listbox.value, source.value)
-		option.textContent = source.label
+		if (source.childElementCount === 0) option.textContent = source.label
+		else {
+			option.append(...Array.from(source.childNodes, (node) => node.cloneNode(true)))
+			option.setAttribute(ATTRIBUTE_NAMES.veneer.listbox.label, this.#name(source))
+		}
 		if (disabled || source.disabled) option.setAttribute('aria-disabled', 'true')
 		if (source.hasAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned))
 			option.setAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned, '')
 		this.#sources.set(option, source)
 		return option
+	}
+
+	// Names an option by its `label` attribute, or by its text outside its asides, which only
+	// describe it. An option that holds no element has no aside.
+	#name(source: HTMLOptionElement): string {
+		const copy = source.cloneNode(true)
+		if (source.childElementCount === 0 || source.getAttribute('label') || !isBrowserElement(copy))
+			return source.label
+		for (const aside of copy.querySelectorAll(`[${ATTRIBUTE_NAMES.veneer.listbox.aside}]`))
+			aside.remove()
+		return copy.textContent.replace(/\s+/gu, ' ').trim()
 	}
 
 	#mirror(): void {
@@ -461,7 +478,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		const chosen = control.options.item(control.selectedIndex)
 		return chosen === null || chosen.value === ''
 			? undefined
-			: Object.freeze({ value: chosen.value, label: chosen.label })
+			: Object.freeze({ value: chosen.value, label: this.#name(chosen) })
 	}
 
 	#chosen(): HTMLElement | undefined {

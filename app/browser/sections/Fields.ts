@@ -48,12 +48,17 @@ export class Fields implements ComponentInterface {
 		return [...this.#element.querySelectorAll<HTMLElement>(`[data-fields-${name}]`)]
 	}
 
-	// Moves the tint and the glyph of one state together; the glyph's symbol ends in the tone.
+	// Moves the tint and the glyph of one state together; the glyph's symbol ends in the tone. A status
+	// line takes no fill in the neutral tone, and a badge and a joined glyph take one in every tone.
 	#tint(state: HTMLElement, tone: FieldTone): void {
 		const held = state.dataset.fieldsState
 		if (held === undefined || held === tone) return
-		state.classList.replace(`bg-${held}-subtle`, `bg-${tone}-subtle`)
-		state.classList.replace(`text-${held}-emphasis`, `text-${tone}-emphasis`)
+		state.classList.remove(`bg-${held}-subtle`, `text-${held}-emphasis`)
+		state.classList.toggle(
+			`bg-${tone}-subtle`,
+			tone !== 'secondary' || state.querySelector('[role="status"]') === null,
+		)
+		state.classList.add(`text-${tone}-emphasis`)
 		state.dataset.fieldsState = tone
 		const glyph = state.querySelector('use')
 		glyph?.setAttribute('href', (glyph.getAttribute('href') ?? '').replace(/[^-]+$/u, tone))
@@ -145,13 +150,13 @@ export class Fields implements ComponentInterface {
 		}
 		if (kind === 'date') {
 			const parts =
-				/^(\d{2})(\d{2})(\d{4})$/u.exec(text) ??
-				/^(\d{1,2})[\s./-](\d{1,2})[\s./-](\d{4})$/u.exec(text)
-			const [day = '', month = '', year = ''] = parts?.slice(1) ?? []
+				/^(\d{4})(\d{2})(\d{2})$/u.exec(text) ??
+				/^(\d{4})[\s./-](\d{1,2})[\s./-](\d{1,2})$/u.exec(text)
+			const [year = '', month = '', day = ''] = parts?.slice(1) ?? []
 			const date = new Date(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}T00:00:00Z`)
 			// A day past the month's end parses as a day of the month after it.
 			return date.getUTCDate() === Number(day)
-				? [day.padStart(2, '0'), month.padStart(2, '0'), year].join('/')
+				? [year, month.padStart(2, '0'), day.padStart(2, '0')].join('-')
 				: undefined
 		}
 		const amount = text.replace(/[\s,]/gu, '')

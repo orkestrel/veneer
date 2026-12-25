@@ -366,6 +366,7 @@ describe('src core entry', () => {
 				},
 			},
 			field: { sizing: { content: 'field-sizing-content' } },
+			appearance: { textfield: 'appearance-textfield' },
 			svh: {
 				'25': 'svh-25',
 				'50': 'svh-50',
@@ -549,7 +550,8 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.tree.reorder).toBe('data-vn-reorder')
 		expect(ATTRIBUTE_NAMES.veneer.tree.container).toBe('data-vn-container')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
-		expect(leaves).toHaveLength(82)
+		expect(ATTRIBUTE_NAMES.veneer.listbox.caret).toBe('data-vn-caret')
+		expect(leaves).toHaveLength(83)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			copied: 'data-vn-copied',
 			failed: 'data-vn-failed',

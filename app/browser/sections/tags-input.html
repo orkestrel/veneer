@@ -1,4 +1,23 @@
-<div class="row row-cols-1 g-3">
+<svg class="d-none" aria-hidden="true" focusable="false">
+	<symbol id="tags-input-glyph-check-lg" viewBox="0 0 16 16">
+		<path
+			d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
+		/>
+	</symbol>
+	<symbol id="tags-input-glyph-exclamation-circle" viewBox="0 0 16 16">
+		<path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16" />
+		<path
+			d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z"
+		/>
+	</symbol>
+	<symbol id="tags-input-glyph-plus-lg" viewBox="0 0 16 16">
+		<path
+			fill-rule="evenodd"
+			d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"
+		/>
+	</symbol>
+</svg>
+<div class="row row-cols-1 g-3" data-options>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="tags-recipients-title">
 			<div class="card-body">
@@ -199,6 +218,375 @@
 				<span class="d-block text-body-secondary"
 					>Each chip submits its status's value. A chosen status leaves the list until its chip is
 					removed.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="tags-forms" class="card flex-fill mb-0" aria-labelledby="tags-forms-title">
+			<div class="card-body vstack gap-3">
+				<template data-options-chip>
+					<span class="chip"
+						><span data-options-name></span
+						><button type="button" class="btn-close chip-remove"></button
+					></span>
+				</template>
+				<template data-options-fault>
+					<span class="chip bg-danger-subtle text-danger-emphasis border-danger-subtle"
+						><svg
+							class="flex-shrink-0"
+							width="16"
+							height="16"
+							fill="currentColor"
+							aria-hidden="true"
+							focusable="false"
+						>
+							<use href="#tags-input-glyph-exclamation-circle" /></svg
+						><button
+							type="button"
+							class="btn btn-link btn-sm border-0 p-0 text-reset"
+							data-options-name
+						></button
+						><span>Unknown</span><button type="button" class="btn-close chip-remove"></button
+					></span>
+				</template>
+				<div data-options-tokens>
+					<label class="form-label" for="tags-forms-drivers">Drivers</label>
+					<div class="form-control tags align-content-start lh-lg min-lh-3 mb-2">
+						<span class="chip"
+							><span
+								class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+								aria-hidden="true"
+								>A</span
+							><span data-options-name>Ana</span
+							><button type="button" class="btn-close chip-remove" aria-label="Remove Ana"></button
+						></span>
+						<span class="chip bg-danger-subtle text-danger-emphasis border-danger-subtle"
+							><svg
+								class="flex-shrink-0"
+								width="16"
+								height="16"
+								fill="currentColor"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<use href="#tags-input-glyph-exclamation-circle" /></svg
+							><button
+								type="button"
+								class="btn btn-link btn-sm border-0 p-0 text-reset"
+								aria-label="Correct Jona"
+								data-options-name
+							>
+								Jona
+							</button>
+							<span>Unknown</span
+							><button type="button" class="btn-close chip-remove" aria-label="Remove Jona"></button
+						></span>
+						<input
+							class="tags-input"
+							id="tags-forms-drivers"
+							type="text"
+							autocomplete="off"
+							autocapitalize="none"
+							spellcheck="false"
+							enterkeyhint="done"
+						/>
+					</div>
+					<div class="d-flex flex-wrap gap-2" role="group" aria-label="Suggested drivers">
+						<button
+							type="button"
+							class="btn btn-body btn-sm d-inline-flex align-items-center gap-2"
+							aria-disabled="true"
+							data-options-add="Ana"
+						>
+							<span
+								class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+								aria-hidden="true"
+								>A</span
+							>Ana
+						</button>
+						<button
+							type="button"
+							class="btn btn-body btn-sm d-inline-flex align-items-center gap-2"
+							aria-disabled="false"
+							data-options-add="Jonas"
+						>
+							<span
+								class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+								aria-hidden="true"
+								>J</span
+							>Jonas
+						</button>
+						<button
+							type="button"
+							class="btn btn-body btn-sm d-inline-flex align-items-center gap-2"
+							aria-disabled="false"
+							data-options-add="Mette"
+						>
+							<span
+								class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+								aria-hidden="true"
+								>M</span
+							>Mette
+						</button>
+					</div>
+				</div>
+				<div data-options-tokens>
+					<label class="form-label" for="tags-forms-labels">Labels</label>
+					<div class="form-control tags align-content-start lh-lg min-lh-3 mb-2">
+						<span class="chip bg-warning-subtle text-warning-emphasis border-warning-subtle"
+							><span class="status-dot status-dot-warning" aria-hidden="true"></span
+							><span data-options-name>Fragile</span
+							><button
+								type="button"
+								class="btn-close chip-remove"
+								aria-label="Remove Fragile"
+							></button
+						></span>
+						<input
+							class="tags-input"
+							id="tags-forms-labels"
+							type="text"
+							autocomplete="off"
+							autocapitalize="none"
+							spellcheck="false"
+							enterkeyhint="done"
+						/>
+					</div>
+					<div class="d-flex flex-wrap gap-2" role="group" aria-label="Suggested labels">
+						<button
+							type="button"
+							class="btn btn-body btn-sm d-inline-flex align-items-center gap-2"
+							aria-disabled="true"
+							data-options-add="Fragile"
+							data-options-tone="warning"
+						>
+							<span class="status-dot status-dot-warning" aria-hidden="true"></span>Fragile
+						</button>
+						<button
+							type="button"
+							class="btn btn-body btn-sm d-inline-flex align-items-center gap-2"
+							aria-disabled="false"
+							data-options-add="Chilled"
+							data-options-tone="info"
+						>
+							<span class="status-dot status-dot-info" aria-hidden="true"></span>Chilled
+						</button>
+						<button
+							type="button"
+							class="btn btn-body btn-sm d-inline-flex align-items-center gap-2"
+							aria-disabled="false"
+							data-options-add="Priority"
+							data-options-tone="primary"
+						>
+							<span class="status-dot status-dot-primary" aria-hidden="true"></span>Priority
+						</button>
+					</div>
+				</div>
+				<div class="d-flex align-items-center gap-2">
+					<div
+						class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 bg-danger-subtle text-danger-emphasis"
+						data-options-state="danger"
+					>
+						<span class="status-dot status-dot-danger flex-shrink-0 mt-1" aria-hidden="true"></span>
+						<span
+							class="d-block flex-grow-1 min-w-0 min-lh-1"
+							role="status"
+							aria-label="Driver and label state"
+							>Jona is not on the list.</span
+						>
+					</div>
+					<button
+						type="button"
+						class="btn btn-body btn-sm flex-shrink-0 invisible"
+						data-options-undo
+					>
+						Undo
+					</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tags-forms-title" class="d-block fw-semibold"
+					>Avatar, color, and fault chips</span
+				>
+				<span class="d-block text-body-secondary"
+					>A driver takes an avatar, a label takes a color, and a name the list does not hold takes
+					a fault that a press returns to the field.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="tags-filters" class="card flex-fill mb-0" aria-labelledby="tags-filters-title">
+			<div
+				class="card-body vstack gap-3"
+				data-options-filters="HB-2041 HB-2057 HB-2063 HB-2078 HB-2084 HB-2090"
+			>
+				<div role="group" aria-labelledby="tags-filters-status">
+					<p
+						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						id="tags-filters-status"
+					>
+						Status
+					</p>
+					<div class="d-flex flex-wrap gap-2">
+						<input
+							type="checkbox"
+							class="btn-check"
+							id="tags-filter-booked"
+							name="tags-status"
+							value="Booked"
+							autocomplete="off"
+							checked
+							data-options-filter="HB-2041 HB-2057"
+						/>
+						<label
+							class="btn btn-body btn-sm d-inline-flex align-items-center gap-1"
+							for="tags-filter-booked"
+							><svg width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false">
+								<use href="#tags-input-glyph-check-lg" /></svg
+							>Booked</label
+						>
+						<input
+							type="checkbox"
+							class="btn-check"
+							id="tags-filter-delayed"
+							name="tags-status"
+							value="Delayed"
+							autocomplete="off"
+							data-options-filter="HB-2063 HB-2078"
+						/>
+						<label
+							class="btn btn-body btn-sm d-inline-flex align-items-center gap-1"
+							for="tags-filter-delayed"
+							><svg width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false">
+								<use href="#tags-input-glyph-plus-lg" /></svg
+							>Delayed</label
+						>
+					</div>
+				</div>
+				<div role="group" aria-labelledby="tags-filters-carrier">
+					<p
+						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						id="tags-filters-carrier"
+					>
+						Carrier
+					</p>
+					<div class="d-flex flex-wrap gap-2">
+						<input
+							type="checkbox"
+							class="btn-check"
+							id="tags-filter-harborline"
+							name="tags-carrier"
+							value="Harborline"
+							autocomplete="off"
+							checked
+							data-options-filter="HB-2041 HB-2084"
+						/>
+						<label
+							class="btn btn-body btn-sm d-inline-flex align-items-center gap-1"
+							for="tags-filter-harborline"
+							><svg width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false">
+								<use href="#tags-input-glyph-check-lg" /></svg
+							>Harborline</label
+						>
+						<input
+							type="checkbox"
+							class="btn-check"
+							id="tags-filter-tern"
+							name="tags-carrier"
+							value="Tern Haulage"
+							autocomplete="off"
+							checked
+							data-options-filter="HB-2057 HB-2063"
+						/>
+						<label
+							class="btn btn-body btn-sm d-inline-flex align-items-center gap-1"
+							for="tags-filter-tern"
+							><svg width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false">
+								<use href="#tags-input-glyph-check-lg" /></svg
+							>Tern Haulage</label
+						>
+					</div>
+				</div>
+				<div role="group" aria-labelledby="tags-filters-applied">
+					<div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+							id="tags-filters-applied"
+						>
+							Applied filters <span data-options-count>3</span>
+						</p>
+						<button
+							type="button"
+							class="btn btn-body btn-sm"
+							aria-disabled="false"
+							data-options-clear
+						>
+							Clear
+						</button>
+					</div>
+					<div
+						class="d-flex flex-wrap align-content-start gap-1 lh-lg min-lh-2"
+						data-options-applied
+					>
+						<span class="small text-body-secondary d-none" data-options-none>No filters</span>
+						<span class="chip"
+							><span data-options-name>Booked</span
+							><button
+								type="button"
+								class="btn-close chip-remove"
+								aria-label="Remove Booked"
+							></button
+						></span>
+						<span class="chip"
+							><span data-options-name>Harborline</span
+							><button
+								type="button"
+								class="btn-close chip-remove"
+								aria-label="Remove Harborline"
+							></button
+						></span>
+						<span class="chip"
+							><span data-options-name>Tern Haulage</span
+							><button
+								type="button"
+								class="btn-close chip-remove"
+								aria-label="Remove Tern Haulage"
+							></button
+						></span>
+					</div>
+				</div>
+				<div class="d-flex align-items-center gap-2">
+					<div
+						class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 text-secondary-emphasis"
+						data-options-state="secondary"
+					>
+						<span
+							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<span
+							class="d-block flex-grow-1 min-w-0 min-lh-1"
+							role="status"
+							aria-label="Matching parcels"
+							>2 of 6 parcels match.</span
+						>
+					</div>
+					<button
+						type="button"
+						class="btn btn-body btn-sm flex-shrink-0 invisible"
+						data-options-undo
+					>
+						Undo
+					</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tags-filters-title" class="d-block fw-semibold">Filter chips</span>
+				<span class="d-block text-body-secondary"
+					>Each filter toggles, each applied filter has a remove button, and the figures count the
+					applied filters and the parcels that match.</span
 				>
 			</figcaption>
 		</figure>

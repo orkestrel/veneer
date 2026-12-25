@@ -22,12 +22,15 @@ import { COMPONENT_WAIT, readListboxOptions, renderListboxFixture } from '../../
 import {
 	adoptSheet,
 	releaseTouch,
+	render,
 	sendProtocol,
 	sendTouch,
 	tapTouch,
 } from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
+const AREA =
+	'<div class="position-relative p-3"><label for="caret-note">Note</label><div data-vn-autocomplete data-vn-caret="@"><textarea class="form-control" id="caret-note" rows="8" autocomplete="off" spellcheck="false"></textarea><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Carriers"><div role="option" class="dropdown-item">Harborline</div><div role="option" class="dropdown-item">Northline Freight</div><div role="option" class="dropdown-item">Tern Haulage</div></div></div></div></div>'
 
 describe('Autocomplete', () => {
 	beforeAll(() => {
@@ -94,6 +97,140 @@ describe('Autocomplete', () => {
 			fixture.root.remove()
 		}
 	})
+
+	it('opens the list at the word the caret of a text area stands in, completes that word alone, and leaves the field as authored on destroy', async () => {
+		const viewport = [innerWidth, innerHeight] as const
+		await page.viewport(390, 844)
+		const root = render(AREA)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-autocomplete]'))
+		const field = requireValue(host.querySelector('textarea'))
+		const frame = requireValue(host.querySelector<HTMLElement>('[popover]'))
+		const authored = host.outerHTML
+		const autocomplete = createVeneerAutocomplete(host)
+		try {
+			expect(autocomplete.input).toBe(field)
+			expect(
+				['role', 'aria-expanded', 'aria-autocomplete', 'aria-haspopup'].map((name) =>
+					field.getAttribute(name),
+				),
+			).toStrictEqual([null, null, 'list', 'listbox'])
+			field.focus()
+			await userEvent.keyboard('Offer to ')
+			expect(autocomplete.visible).toBe(false)
+			await userEvent.keyboard('@')
+			expect([autocomplete.visible, autocomplete.choices?.count]).toStrictEqual([true, 3])
+			const line = Number.parseFloat(getComputedStyle(field).lineHeight)
+			const first = frame.getBoundingClientRect()
+			const box = field.getBoundingClientRect()
+			expect(first.left).toBeGreaterThan(box.left + 40)
+			expect(first.right).toBeLessThanOrEqual(box.right + 1)
+			expect(first.width).toBeCloseTo(256, 0)
+			expect(first.top - box.top).toBeGreaterThan(line)
+			expect(first.top - box.top).toBeLessThan(line * 2)
+
+			await userEvent.keyboard('te')
+			expect(autocomplete.choices?.count).toBe(1)
+			expect(frame.getBoundingClientRect().left).toBeCloseTo(first.left, 1)
+			await userEvent.keyboard('{ArrowDown}{Enter}')
+			expect(field.value).toBe('Offer to Tern Haulage')
+			expect(autocomplete.visible).toBe(false)
+
+			await userEvent.keyboard('{Enter}{Enter}Then @har')
+			expect(field.value).toBe('Offer to Tern Haulage\n\nThen @har')
+			const third = frame.getBoundingClientRect()
+			expect(third.top - first.top).toBeCloseTo(line * 2, 0)
+			await userEvent.keyboard(' first')
+			expect(autocomplete.visible).toBe(false)
+			field.setSelectionRange(30, 30)
+			expect(autocomplete.show()).toBe(true)
+			expect(autocomplete.select(requireValue(autocomplete.listbox.querySelector('div')))).toBe(
+				true,
+			)
+			expect(field.value).toBe('Offer to Tern Haulage\n\nThen Harborline first')
+			expect([field.selectionStart, field.selectionEnd]).toStrictEqual([38, 38])
+			autocomplete.destroy()
+			field.value = ''
+			expect(host.outerHTML.replace(' style=""', '')).toBe(authored)
+		} finally {
+			autocomplete.destroy()
+			root.remove()
+			await page.viewport(...viewport)
+		}
+	})
+
+	it('leaves the keys of a text area alone away from a marked word, and closes when the caret leaves the word', async () => {
+		const root = render(AREA)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-autocomplete]'))
+		const field = requireValue(host.querySelector('textarea'))
+		const autocomplete = createVeneerAutocomplete(host)
+		try {
+			field.focus()
+			await userEvent.keyboard('desk@tern{Enter}Ask @ha{Enter}{ArrowUp}{ArrowUp}')
+			expect(autocomplete.visible).toBe(false)
+			expect(field.selectionStart).toBe(0)
+			await userEvent.keyboard('{ArrowDown}{End}')
+			expect([field.selectionStart, autocomplete.visible]).toStrictEqual([17, false])
+			expect(autocomplete.show()).toBe(true)
+			await userEvent.keyboard('{Escape}')
+			expect(autocomplete.visible).toBe(false)
+			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+			expect(autocomplete.visible).toBe(true)
+			await userEvent.keyboard('{ArrowLeft}')
+			await waitForDelay(30)
+			expect(autocomplete.visible).toBe(true)
+			await userEvent.keyboard('{Home}')
+			await waitForCondition('the list closes', () => !autocomplete.visible)
+			await userEvent.keyboard('{End}{Alt>}{ArrowDown}{/Alt}{ArrowDown}{Tab}')
+			expect(field.value).toBe('desk@tern\nAsk Harborline\n')
+			expect(document.activeElement).toBe(field)
+			expect(host.querySelector('[style]')).toBeNull()
+		} finally {
+			autocomplete.destroy()
+			root.remove()
+		}
+	})
+
+	it('opens the list of a text area under the field in a browser that gives no range over its text', async () => {
+		const root = render(AREA)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-autocomplete]'))
+		const field = requireValue(host.querySelector('textarea'))
+		const frame = requireValue(host.querySelector<HTMLElement>('[popover]'))
+		Object.defineProperty(field, 'createValueRange', { value: undefined })
+		const autocomplete = createVeneerAutocomplete(host)
+		try {
+			field.focus()
+			await userEvent.keyboard('@')
+			expect(autocomplete.visible).toBe(true)
+			expect(frame.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+				field.getBoundingClientRect().bottom,
+			)
+		} finally {
+			autocomplete.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		['no mark', AREA.replace('data-vn-caret="@"', 'data-vn-caret=" "')],
+		['no text area', AREA.replace(/<textarea.*<\/textarea>/u, '')],
+		['a text area the browser fills in', AREA.replace('autocomplete="off"', 'autocomplete="on"')],
+		['a frame in flow', AREA.replace('popover="manual"', '')],
+	])(
+		'refuses a data-vn-caret host with %s with LISTBOX_ANATOMY and writes nothing',
+		(_, markup) => {
+			const root = render(markup)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-autocomplete]'))
+			const authored = host.outerHTML
+			try {
+				expect(() => createVeneerAutocomplete(host)).toThrow(
+					expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
+				)
+				expect(host.outerHTML).toBe(authored)
+			} finally {
+				root.remove()
+			}
+		},
+	)
 
 	it('accepts a call made from the change event that ends a commit', () => {
 		const fixture = renderListboxFixture()

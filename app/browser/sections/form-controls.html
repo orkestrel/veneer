@@ -370,7 +370,7 @@
 					</li>
 				</ul>
 				<div
-					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 text-secondary-emphasis"
 					data-fields-state="secondary"
 				>
 					<svg
@@ -485,12 +485,22 @@
 						</span>
 					</div>
 					<div
-						class="small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+						class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 text-secondary-emphasis"
 						data-fields-state="secondary"
 					>
+						<svg
+							class="flex-shrink-0"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+						>
+							<use href="#form-controls-glyph-secondary" />
+						</svg>
 						<span
 							id="form-controls-looks-verdict"
-							class="d-block min-lh-1"
+							class="flex-grow-1 min-w-0 min-lh-1"
 							role="status"
 							aria-label="Weight check"
 							>No weight written.</span
@@ -583,7 +593,7 @@
 						class="form-control font-monospace"
 						id="form-controls-format-date"
 						inputmode="numeric"
-						placeholder="DD/MM/YYYY"
+						placeholder="YYYY-MM-DD"
 						autocomplete="off"
 						data-fields-format="date"
 						data-fields-need="a real day"
@@ -606,7 +616,7 @@
 					</div>
 				</div>
 				<div
-					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 text-secondary-emphasis"
 					data-fields-state="secondary"
 				>
 					<svg
@@ -631,7 +641,7 @@
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">form-control font-monospace min-lh-1</code>
 				<span class="d-block text-body-secondary"
-					>A card number, a date, and an amount take their spaces, slashes, and commas when the
+					>A card number, a date, and an amount take their spaces, hyphens, and commas when the
 					reader leaves the field.</span
 				>
 			</figcaption>
@@ -669,7 +679,7 @@
 						</button>
 						<input
 							type="number"
-							class="form-control font-monospace text-center"
+							class="form-control font-monospace text-center appearance-textfield"
 							id="form-controls-stepper-count"
 							min="1"
 							max="24"
@@ -696,7 +706,7 @@
 					</div>
 				</div>
 				<div
-					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 text-secondary-emphasis"
 					data-fields-state="secondary"
 				>
 					<svg
@@ -717,7 +727,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="form-controls-stepper-title" class="d-block fw-semibold">Number stepper</span>
 				<span class="badge text-bg-secondary">Veneer</span>
-				<code class="text-body-secondary">input-group btn btn-body form-control text-center</code>
+				<code class="text-body-secondary"
+					>input-group btn btn-body form-control text-center appearance-textfield</code
+				>
 				<span class="d-block text-body-secondary"
 					>A minus and a plus button step the number between its two limits.</span
 				>
@@ -825,7 +837,7 @@
 					</div>
 				</div>
 				<div
-					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 text-secondary-emphasis"
 					data-fields-state="secondary"
 				>
 					<svg
@@ -878,14 +890,14 @@
 						autocomplete="off"
 					/>
 					<datalist id="form-controls-suggestions-list">
-						<option value="Fjord Lines Cargo"></option>
+						<option value="Skagen Cargo"></option>
 						<option value="Harbor and Pine"></option>
 						<option value="Northline Freight"></option>
 						<option value="Tern Haulage"></option>
 					</datalist>
 				</div>
 				<div
-					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 text-secondary-emphasis"
 					data-fields-state="secondary"
 				>
 					<svg
@@ -910,8 +922,8 @@
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">form-control min-lh-1</code>
 				<span class="d-block text-body-secondary"
-					>The browser suggests the carriers of a <code>datalist</code>, and the field takes any
-					other name too.</span
+					>The browser suggests the carriers of a <code class="text-body-secondary">datalist</code>,
+					and the field takes any other name too.</span
 				>
 			</figcaption>
 		</figure>
@@ -1034,7 +1046,7 @@
 					</div>
 				</div>
 				<div
-					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 text-secondary-emphasis"
 					data-fields-state="secondary"
 				>
 					<svg
@@ -1105,7 +1117,7 @@
 					</div>
 				</div>
 				<div
-					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 text-secondary-emphasis"
 					data-fields-state="secondary"
 				>
 					<svg

@@ -2756,6 +2756,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				lead: 'A searchable dialog of actions that run on Enter or tap, with a shortcut key and recent choices.',
 				kind: 'native',
 			}),
+			Object.freeze({
+				id: 'search-bar',
+				title: 'Search bar',
+				group: 'search-selection',
+				lead: 'One field that searches records, with its resting panel, its results, and its forms on a phone.',
+				kind: 'native',
+			}),
 		]),
 	}),
 	Object.freeze({
@@ -3436,6 +3443,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'form-control', section: 'form-controls' }),
 	Object.freeze({ prefix: 'form-label', section: 'form-controls' }),
 	Object.freeze({ prefix: 'form-text', section: 'form-controls' }),
+	Object.freeze({ prefix: 'appearance', section: 'form-controls' }),
 	Object.freeze({ prefix: 'form-select', section: 'select' }),
 	Object.freeze({ prefix: 'form-check', section: 'checks-radios' }),
 	Object.freeze({ prefix: 'form-switch', section: 'checks-radios' }),

@@ -156,6 +156,7 @@ describe('run labels', () => {
 				'tags-input',
 				'clear-button',
 				'command-palette',
+				'search-bar',
 			],
 			components: [
 				'accordion',
@@ -406,6 +407,7 @@ describe('OWNERSHIP', () => {
 			),
 			'mw-measure',
 			'field-sizing-content',
+			'appearance-textfield',
 			'resize-none',
 			'resize-y',
 			...['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((breakpoint) =>

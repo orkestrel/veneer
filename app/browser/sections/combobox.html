@@ -1,4 +1,4 @@
-<div class="row row-cols-1 g-3">
+<div class="row row-cols-1 g-3" data-options>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="combobox-ports-title">
 			<div class="card-body">
@@ -95,9 +95,332 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="combobox-grouped-title" class="d-block fw-semibold">Grouped options</span>
 				<span class="d-block text-body-secondary"
-					>An <code>optgroup</code> becomes a labelled group in the list, and each option inside it
-					starts further in than its group's label. The option outside any group keeps its plain
-					row.</span
+					>An <code class="text-body-secondary">optgroup</code> becomes a labelled group in the
+					list, and each option inside it starts further in than its group's label. The option
+					outside any group keeps its plain row.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="combobox-rich" class="card flex-fill mb-0" aria-labelledby="combobox-rich-title">
+			<div class="card-body vstack gap-3">
+				<div>
+					<label class="form-label" for="combobox-carrier">Carrier</label>
+					<div data-vn-combobox>
+						<select class="form-select" id="combobox-carrier" name="carrier" autocomplete="off">
+							<option value="">Choose a carrier</option>
+							<optgroup label="Contracted">
+								<option value="HARB" label="Harborline">
+									<span class="d-flex align-items-center gap-2">
+										<span
+											class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+											aria-hidden="true"
+											data-vn-aside
+											>HL</span
+										>
+										<span class="flex-grow-1 min-w-0">
+											<span class="d-flex align-items-baseline gap-3">
+												<span class="flex-grow-1">Harborline</span>
+												<span class="small font-monospace" data-vn-aside>HARB</span>
+											</span>
+											<span class="d-block small text-truncate" data-vn-aside
+												>Containers, Bergen</span
+											>
+										</span>
+									</span>
+								</option>
+								<option value="TERN" label="Tern Haulage">
+									<span class="d-flex align-items-center gap-2">
+										<span
+											class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+											aria-hidden="true"
+											data-vn-aside
+											>TH</span
+										>
+										<span class="flex-grow-1 min-w-0">
+											<span class="d-flex align-items-baseline gap-3">
+												<span class="flex-grow-1">Tern Haulage</span>
+												<span class="small font-monospace" data-vn-aside>TERN</span>
+											</span>
+											<span class="d-block small text-truncate" data-vn-aside>Reefer, Lisbon</span>
+										</span>
+									</span>
+								</option>
+							</optgroup>
+							<optgroup label="Spot rate">
+								<option value="NORT" label="Northline Freight">
+									<span class="d-flex align-items-center gap-2">
+										<span
+											class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+											aria-hidden="true"
+											data-vn-aside
+											>NF</span
+										>
+										<span class="flex-grow-1 min-w-0">
+											<span class="d-flex align-items-baseline gap-3">
+												<span class="flex-grow-1">Northline Freight</span>
+												<span class="small font-monospace" data-vn-aside>NORT</span>
+											</span>
+											<span class="d-block small text-truncate" data-vn-aside>Flatbed, Rīga</span>
+										</span>
+									</span>
+								</option>
+								<option value="SKAG" label="Skagen Cargo">
+									<span class="d-flex align-items-center gap-2">
+										<span
+											class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+											aria-hidden="true"
+											data-vn-aside
+											>SC</span
+										>
+										<span class="flex-grow-1 min-w-0">
+											<span class="d-flex align-items-baseline gap-3">
+												<span class="flex-grow-1">Skagen Cargo</span>
+												<span class="small font-monospace" data-vn-aside>SKAG</span>
+											</span>
+											<span class="d-block small text-truncate" data-vn-aside>Bulk, Oslo</span>
+										</span>
+									</span>
+								</option>
+							</optgroup>
+						</select>
+						<input
+							class="form-select"
+							type="text"
+							inputmode="text"
+							placeholder="For example, Harborline"
+							autocomplete="off"
+							autocapitalize="none"
+							spellcheck="false"
+							enterkeyhint="done"
+							hidden
+						/>
+						<div class="dropdown-menu" popover="manual">
+							<div role="listbox" aria-label="Carriers"></div>
+							<p class="dropdown-item-text mb-0" data-vn-empty>No matching carriers</p>
+						</div>
+					</div>
+				</div>
+				<div>
+					<label class="form-label" for="combobox-drivers">Drivers</label>
+					<div data-vn-tagger data-vn-strict>
+						<select
+							class="form-select"
+							id="combobox-drivers"
+							name="drivers"
+							multiple
+							autocomplete="off"
+						></select>
+						<div class="form-control tags">
+							<ul
+								class="d-flex flex-wrap gap-1 list-unstyled m-0"
+								data-vn-tokens
+								aria-label="Drivers"
+							></ul>
+							<input
+								class="tags-input"
+								type="text"
+								autocomplete="off"
+								autocapitalize="none"
+								spellcheck="false"
+								enterkeyhint="done"
+								placeholder="For example, Ana Duarte"
+							/>
+						</div>
+						<div class="dropdown-menu" popover="manual">
+							<div role="listbox" aria-label="Drivers">
+								<div
+									role="option"
+									class="dropdown-item"
+									data-vn-value="ana"
+									data-vn-label="Ana Duarte"
+								>
+									<span class="d-flex align-items-center gap-2">
+										<span
+											class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+											aria-hidden="true"
+											data-vn-aside
+											>AD</span
+										>
+										<span class="flex-grow-1 min-w-0">
+											<span class="d-block">Ana Duarte</span>
+											<span class="d-block small text-truncate" data-vn-aside
+												>Harborline, Bergen</span
+											>
+										</span>
+									</span>
+								</div>
+								<div
+									role="option"
+									class="dropdown-item"
+									data-vn-value="jonas"
+									data-vn-label="Jonas Berg"
+								>
+									<span class="d-flex align-items-center gap-2">
+										<span
+											class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+											aria-hidden="true"
+											data-vn-aside
+											>JB</span
+										>
+										<span class="flex-grow-1 min-w-0">
+											<span class="d-block">Jonas Berg</span>
+											<span class="d-block small text-truncate" data-vn-aside
+												>Tern Haulage, Lisbon</span
+											>
+										</span>
+									</span>
+								</div>
+								<div
+									role="option"
+									class="dropdown-item"
+									data-vn-value="mette"
+									data-vn-label="Mette Lund"
+								>
+									<span class="d-flex align-items-center gap-2">
+										<span
+											class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+											aria-hidden="true"
+											data-vn-aside
+											>ML</span
+										>
+										<span class="flex-grow-1 min-w-0">
+											<span class="d-block">Mette Lund</span>
+											<span class="d-block small text-truncate" data-vn-aside
+												>Skagen Cargo, Oslo</span
+											>
+										</span>
+									</span>
+								</div>
+							</div>
+							<p class="dropdown-item-text mb-0" data-vn-empty>No matching drivers left</p>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="combobox-rich-title" class="d-block fw-semibold"
+					>Options with an avatar and a code</span
+				>
+				<span class="d-block text-body-secondary"
+					>Each list shows an avatar and a second line, the carriers add a code, and each field
+					matches and keeps the name alone.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="combobox-checkbox-menu"
+			class="card flex-fill mb-0"
+			aria-labelledby="combobox-checkbox-menu-title"
+		>
+			<div class="card-body">
+				<div class="dropdown" data-options-menu>
+					<span class="form-label d-inline-block" id="combobox-statuses-label">Statuses</span>
+					<button
+						type="button"
+						class="form-select text-start"
+						data-bs-toggle="dropdown"
+						data-bs-auto-close="outside"
+						data-bs-display="static"
+						aria-expanded="false"
+						aria-labelledby="combobox-statuses-label combobox-statuses-value"
+					>
+						<span class="d-flex align-items-center gap-2">
+							<span
+								id="combobox-statuses-value"
+								class="flex-grow-1 min-w-0 text-truncate"
+								data-options-value="Any status"
+								>Any status</span
+							>
+							<span
+								class="badge text-bg-secondary font-monospace flex-shrink-0 invisible"
+								data-options-count
+								>0</span
+							>
+						</span>
+					</button>
+					<div
+						class="dropdown-menu w-100 px-3"
+						role="group"
+						aria-labelledby="combobox-statuses-label"
+					>
+						<div class="form-check mb-0 py-1">
+							<input
+								class="form-check-input"
+								type="checkbox"
+								id="combobox-status-booked"
+								value="Booked"
+								autocomplete="off"
+							/>
+							<label class="form-check-label d-block" for="combobox-status-booked">Booked</label>
+						</div>
+						<div class="form-check mb-0 py-1">
+							<input
+								class="form-check-input"
+								type="checkbox"
+								id="combobox-status-transit"
+								value="In transit"
+								autocomplete="off"
+							/>
+							<label class="form-check-label d-block" for="combobox-status-transit"
+								>In transit</label
+							>
+						</div>
+						<div class="form-check mb-0 py-1">
+							<input
+								class="form-check-input"
+								type="checkbox"
+								id="combobox-status-customs"
+								value="Customs hold"
+								autocomplete="off"
+							/>
+							<label class="form-check-label d-block" for="combobox-status-customs"
+								>Customs hold</label
+							>
+						</div>
+						<div class="form-check mb-0 py-1">
+							<input
+								class="form-check-input"
+								type="checkbox"
+								id="combobox-status-delayed"
+								value="Delayed"
+								autocomplete="off"
+							/>
+							<label class="form-check-label d-block" for="combobox-status-delayed">Delayed</label>
+						</div>
+						<div class="form-check mb-0 py-1">
+							<input
+								class="form-check-input"
+								type="checkbox"
+								id="combobox-status-delivered"
+								value="Delivered"
+								autocomplete="off"
+							/>
+							<label class="form-check-label d-block" for="combobox-status-delivered"
+								>Delivered</label
+							>
+						</div>
+						<button
+							type="button"
+							class="btn btn-body btn-sm mt-2"
+							aria-disabled="true"
+							data-options-clear
+						>
+							Clear
+						</button>
+					</div>
+					<span class="visually-hidden" role="status" aria-label="Picked statuses"></span>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="combobox-checkbox-menu-title" class="d-block fw-semibold">Checkbox menu</span>
+				<span class="d-block text-body-secondary"
+					>The closed field names and counts the picked statuses, and
+					<code class="text-body-secondary">data-bs-auto-close="outside"</code> keeps the menu open
+					while you pick.</span
 				>
 			</figcaption>
 		</figure>

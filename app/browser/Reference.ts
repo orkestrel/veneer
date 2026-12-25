@@ -4,7 +4,9 @@ import { Conversation } from './sections/Conversation.js'
 import { Fields } from './sections/Fields.js'
 import { Navbar } from './sections/Navbar.js'
 import { Questionnaire } from './sections/Questionnaire.js'
+import { Options } from './sections/Options.js'
 import { Recipes } from './sections/Recipes.js'
+import { Search } from './sections/Search.js'
 import { Typography } from './sections/Typography.js'
 import { createRemotePlugin } from './sections/plugins.js'
 import type {
@@ -852,6 +854,10 @@ export class Reference {
 			})
 			lifetime.signal.addEventListener('abort', () => confirm.destroy(), { once: true })
 		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-options]')) {
+			const options = new Options(host)
+			lifetime.signal.addEventListener('abort', () => options.destroy(), { once: true })
+		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-recipes]')) {
 			const recipes = new Recipes(host)
 			lifetime.signal.addEventListener('abort', () => recipes.destroy(), { once: true })
@@ -879,6 +885,10 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-navbar]')) {
 			const navbar = new Navbar(host)
 			lifetime.signal.addEventListener('abort', () => navbar.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-search]')) {
+			const search = new Search(host)
+			lifetime.signal.addEventListener('abort', () => search.destroy(), { once: true })
 		}
 		lifetime.signal.addEventListener('abort', () => createVeneer(root).destroy(), {
 			once: true,

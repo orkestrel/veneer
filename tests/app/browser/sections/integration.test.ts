@@ -37,10 +37,10 @@ const ADMITTED: ReadonlySet<string> = new Set([
 // engine reveals the input; no other element of a section is hidden.
 const PROGRESSIVE_INPUT = '[data-vn-combobox] > input[type="text"]'
 const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT})`
-// The Combobox hosts each section holds: its own searchable and grouped figures, and the Clear
-// button's combobox figure.
+// The Combobox hosts each section holds: its own searchable, grouped, and avatar figures, and the
+// Clear button's combobox figure.
 const COMBOBOX_SECTIONS: ReadonlyMap<string, number> = new Map([
-	['combobox', 2],
+	['combobox', 3],
 	['clear-button', 1],
 ])
 

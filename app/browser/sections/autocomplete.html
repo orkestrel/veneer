@@ -51,4 +51,41 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure
+			id="autocomplete-caret"
+			class="card flex-fill mb-0"
+			aria-labelledby="autocomplete-caret-title"
+		>
+			<div class="card-body">
+				<label class="form-label" for="autocomplete-note">Dispatch note</label>
+				<div data-vn-autocomplete data-vn-caret="@">
+					<textarea
+						class="form-control"
+						id="autocomplete-note"
+						rows="4"
+						autocomplete="off"
+						placeholder="Type @ to name a carrier"
+					></textarea>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Carriers">
+							<div role="option" class="dropdown-item">Harborline</div>
+							<div role="option" class="dropdown-item">Northline Freight</div>
+							<div role="option" class="dropdown-item">Skagen Cargo</div>
+							<div role="option" class="dropdown-item">Tern Haulage</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="autocomplete-caret-title" class="d-block fw-semibold"
+					>Suggestions at the caret</span
+				>
+				<span class="d-block text-body-secondary"
+					>With <code class="text-body-secondary">data-vn-caret="@"</code> on the host, a word that
+					opens with @ shows the carriers beside it, and a pick replaces that word alone.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

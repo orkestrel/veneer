@@ -6,7 +6,7 @@ import type {
 	VeneerListboxRange,
 	VeneerListboxState,
 } from './types.js'
-import { attempt } from '@orkestrel/contract'
+import { attempt, isFunction, isInstance, isObject } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES } from '@src/core'
 import { VENEER_LISTBOX_SETTLE } from './constants.js'
 import {
@@ -18,10 +18,15 @@ import {
 	projectEngineProperty,
 	readListboxOption,
 	restoreEngineProperties,
-	hasListboxPopover,
 } from './helpers.js'
 import { parseMarkupNumber } from './parsers.js'
-import { isBrowserElement, isRealmElement, isRealmInputEvent, isRealmNode } from './validators.js'
+import {
+	isBrowserElement,
+	isBrowserTextArea,
+	isRealmElement,
+	isRealmInputEvent,
+	isRealmNode,
+} from './validators.js'
 
 /**
  * Owns the input-driven listbox every listbox kind composes: filtering, the active option, the popup frame, and the status sentence.
@@ -32,7 +37,7 @@ import { isBrowserElement, isRealmElement, isRealmInputEvent, isRealmNode } from
  */
 export class VeneerListbox implements VeneerListboxInterface {
 	static #serial = 0
-	#anatomy: VeneerListboxAnatomy
+	#anatomy: VeneerListboxAnatomy<HTMLInputElement | HTMLTextAreaElement>
 	#options: VeneerListboxOptions
 	#lifetime = new AbortController()
 	#projections: readonly EngineProjection[] = []
@@ -42,6 +47,10 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#active: HTMLElement | undefined
 	#ranges: readonly Range[] = []
 	#output: HTMLOutputElement | undefined
+	// Stands at the word a text area completes while the list shows, so the sheet places the frame by it.
+	#anchor: HTMLElement | undefined
+	// Holds where that word starts, so a caret that moves to another word closes the list.
+	#start: number | undefined
 	#timer: ReturnType<typeof setTimeout> | undefined
 	#observer: ResizeObserver | undefined
 	#mutations: MutationObserver | undefined
@@ -58,11 +67,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	/**
 	 * Projects the combobox contract on the input and binds the input, frame, and host listeners.
-	 * @param anatomy - The record `readListboxAnatomy` returns for the host.
+	 * @param anatomy - The record `readListboxAnatomy` returns for the host, or one whose field is a text area and whose host names its mark in `data-vn-caret`.
 	 * @param options - Selection mode, status wording, the typed-text rule, and the state and commit handlers.
 	 * @throws Thrown when a projection or listener fails; partial projections are restored.
 	 */
-	constructor(anatomy: VeneerListboxAnatomy, options: VeneerListboxOptions) {
+	constructor(
+		anatomy: VeneerListboxAnatomy<HTMLInputElement | HTMLTextAreaElement>,
+		options: VeneerListboxOptions,
+	) {
 		this.#anatomy = anatomy
 		this.#options = Object.freeze({ ...options })
 		try {
@@ -70,10 +82,12 @@ export class VeneerListbox implements VeneerListboxInterface {
 			const document = host.ownerDocument
 			const realm = document.defaultView ?? window
 			if (!listbox.id) this.#set(listbox, 'id', this.#identify(document, 'vn-listbox'))
-			this.#set(input, 'role', 'combobox')
 			this.#set(input, 'aria-autocomplete', 'list')
 			this.#set(input, 'aria-controls', listbox.id)
-			this.#set(input, 'aria-expanded', 'false')
+			// A text area admits no other role, and its own role reports no expansion.
+			if (isBrowserTextArea(input)) this.#set(input, 'aria-haspopup', 'listbox')
+			else this.#set(input, 'role', 'combobox')
+			this.#expose(false)
 			const output = document.createElement('output')
 			output.className = CLASS_NAMES.bootstrap.components.visually.hidden.base
 			output.setAttribute('aria-live', 'polite')
@@ -108,7 +122,18 @@ export class VeneerListbox implements VeneerListboxInterface {
 				},
 				settings,
 			)
-			input.addEventListener('keydown', (event) => this.#keyboard(event), settings)
+			const field: HTMLElement = input
+			field.addEventListener('keydown', (event) => this.#keyboard(event), settings)
+			if (isBrowserTextArea(input)) {
+				input.addEventListener(
+					'selectionchange',
+					() => {
+						if (this.#expanded && this.#word()?.start !== this.#start) this.#dismiss()
+					},
+					settings,
+				)
+				input.addEventListener('scroll', () => this.#locate(), settings)
+			}
 			host.addEventListener(
 				'focusout',
 				(event) => {
@@ -156,8 +181,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
-	/** Returns the borrowed text-like input. */
-	get input(): HTMLInputElement {
+	/** Returns the borrowed text-like field. */
+	get input(): HTMLInputElement | HTMLTextAreaElement {
 		return this.#anatomy.input
 	}
 	/** Returns the manual popover or in-flow parent that holds the listbox. */
@@ -194,14 +219,15 @@ export class VeneerListbox implements VeneerListboxInterface {
 	}
 
 	/**
-	 * Filters by the input's text and shows the list.
-	 * @returns True if the list became shown; false when it already shows, the input is unavailable, or nothing would show.
+	 * Filters by the input's text, or by the marked word at the caret of a text area, and shows the list.
+	 * @returns True if the list became shown; false when it already shows, the input is unavailable, the caret stands in no marked word, or nothing would show.
 	 * @remarks
 	 * Opens on request, independently of the typed-text show gate.
 	 */
 	expand(): boolean {
 		if (this.destroyed || this.#expanded || !this.#available()) return false
-		const query = this.#anatomy.input.value
+		const query = this.#query()
+		if (query === undefined) return false
 		const count = this.#filter(query)
 		if (!this.#show()) return false
 		this.#announce(count, query)
@@ -219,7 +245,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	#close(): boolean {
 		if (this.destroyed) return false
-		const { host, input, frame } = this.#anatomy
+		const { host, frame } = this.#anatomy
 		const shown = this.#expanded
 		this.#expanded = false
 		this.#report()
@@ -230,7 +256,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#observer?.disconnect()
 		this.#observer = undefined
 		if (frame.matches(':popover-open')) attempt(() => frame.hidePopover())
-		this.#set(input, 'aria-expanded', 'false')
+		this.#release()
+		this.#expose(false)
 		this.#set(host, ATTRIBUTE_NAMES.veneer.listbox.expanded, null)
 		return true
 	}
@@ -264,17 +291,21 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	/**
 	 * Writes text into the input as the platform's suggestion insertion does, without refiltering.
-	 * @param text - Replacement text.
+	 * @param text - Replacement text for the input, or for the marked word at the caret of a text area.
 	 * @returns True if the text was written; false after destruction.
 	 */
 	write(text: string): boolean {
 		if (this.destroyed) return false
 		const input = this.#anatomy.input
 		const realm = input.ownerDocument.defaultView ?? window
+		const { start, end } = isBrowserTextArea(input)
+			? (this.#word() ?? { start: input.selectionStart, end: input.selectionEnd })
+			: { start: 0, end: input.value.length }
+		const caret = start + text.length
 		this.#writing = true
 		try {
-			input.value = text
-			attempt(() => input.setSelectionRange(text.length, text.length))
+			input.value = `${input.value.slice(0, start)}${text}${input.value.slice(end)}`
+			attempt(() => input.setSelectionRange(caret, caret))
 			input.dispatchEvent(
 				new realm.InputEvent('input', {
 					bubbles: true,
@@ -310,6 +341,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#output = undefined
 		const frame = this.#anatomy.frame
 		if (this.#expanded && frame.matches(':popover-open')) attempt(() => frame.hidePopover())
+		this.#release()
 		this.#expanded = false
 		this.#active = undefined
 		restoreEngineProperties(this.#projections)
@@ -321,6 +353,75 @@ export class VeneerListbox implements VeneerListboxInterface {
 		return (
 			!this.destroyed && host.isConnected && !input.disabled && !input.readOnly && isVisible(input)
 		)
+	}
+
+	// States the contract of `hasListboxPopover` for a field that can be a text area.
+	#popup(): boolean {
+		return this.#anatomy.frame.hasAttribute('popover')
+	}
+
+	#expose(expanded: boolean): void {
+		const { input } = this.#anatomy
+		if (!isBrowserTextArea(input)) this.#set(input, 'aria-expanded', String(expanded))
+	}
+
+	#mark(): string {
+		return this.#anatomy.host.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.caret)?.trim() ?? ''
+	}
+
+	// Finds the word that holds the caret of a text area and opens with the host's mark. The caret
+	// stands after the mark, and text selected in the field stands in no word.
+	#word(): VeneerListboxRange | undefined {
+		const { input } = this.#anatomy
+		const mark = this.#mark()
+		if (!isBrowserTextArea(input) || mark === '' || input.selectionStart !== input.selectionEnd)
+			return undefined
+		const before = input.value.slice(0, input.selectionStart)
+		const start = before.search(/\S*$/u)
+		if (!before.startsWith(mark, start)) return undefined
+		const rest = input.value.slice(before.length).search(/\s|$/u)
+		return { start, end: before.length + rest }
+	}
+
+	// Reads the text the options are filtered by; a text area with no marked word at its caret has none.
+	#query(): string | undefined {
+		const { input } = this.#anatomy
+		if (!isBrowserTextArea(input)) return input.value
+		const word = this.#word()
+		return word && input.value.slice(word.start + this.#mark().length, word.end)
+	}
+
+	// Stands the anchor over the word's first character, no further right than the list's width allows
+	// inside the field. A browser that gives no range over a field's text leaves the list under the field.
+	#locate(): void {
+		const { host, input } = this.#anatomy
+		const word = this.#word()
+		if (!word) return
+		this.#start = word.start
+		const realm = host.ownerDocument.defaultView ?? window
+		const create: unknown = Reflect.get(input, 'createValueRange')
+		const range: unknown = isFunction(create)
+			? Reflect.apply(create, input, [word.start, word.start + 1])
+			: undefined
+		const read: unknown = isObject(range) ? Reflect.get(range, 'getBoundingClientRect') : undefined
+		const box: unknown = isFunction(read) && range ? Reflect.apply(read, range, []) : undefined
+		if (!isInstance(box, realm.DOMRect)) return
+		const field = input.getBoundingClientRect()
+		const anchor = this.#anchor ?? host.ownerDocument.createElement('span')
+		anchor.setAttribute('aria-hidden', 'true')
+		anchor.style.cssText = `position: absolute; inset: 0 auto auto 0; inline-size: min(16rem, ${field.width}px); block-size: ${box.height}px; pointer-events: none; anchor-name: --vn-listbox`
+		if (!anchor.isConnected) host.append(anchor)
+		const origin = anchor.getBoundingClientRect()
+		const left = Math.max(field.left, Math.min(box.left, field.right - origin.width))
+		anchor.style.left = `${left - origin.left}px`
+		anchor.style.top = `${box.top - origin.top}px`
+		this.#anchor = anchor
+	}
+
+	#release(): void {
+		this.#anchor?.remove()
+		this.#anchor = undefined
+		this.#start = undefined
 	}
 
 	#collect(): readonly HTMLElement[] {
@@ -583,8 +684,9 @@ export class VeneerListbox implements VeneerListboxInterface {
 			frame.querySelector(`[${ATTRIBUTE_NAMES.veneer.listbox.loading}]:not([hidden])`) === null
 		)
 			return false
+		this.#locate()
 		if (this.#expanded) return true
-		if (hasListboxPopover(this.#anatomy) && !frame.matches(':popover-open')) {
+		if (this.#popup() && !frame.matches(':popover-open')) {
 			if (!attempt(() => frame.showPopover()).success) return false
 			// A `beforetoggle` listener can destroy the engine before the browser shows the frame.
 			if (this.destroyed) {
@@ -594,12 +696,13 @@ export class VeneerListbox implements VeneerListboxInterface {
 		}
 		this.#expanded = true
 		this.#report()
-		this.#set(input, 'aria-expanded', 'true')
+		this.#expose(true)
 		this.#set(host, ATTRIBUTE_NAMES.veneer.listbox.expanded, '')
-		if (hasListboxPopover(this.#anatomy)) {
+		if (this.#popup()) {
 			const realm = host.ownerDocument.defaultView ?? window
 			this.#observer = new realm.ResizeObserver(() => {
 				if (!isVisible(input)) this.collapse()
+				else this.#locate()
 			})
 			this.#observer.observe(input)
 		}
@@ -658,7 +761,11 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	#type(): void {
 		if (this.destroyed) return
-		const query = this.#anatomy.input.value
+		const query = this.#query()
+		if (query === undefined) {
+			this.#dismiss()
+			return
+		}
 		if (this.#remote() && this.#options.query) this.#schedule(query)
 		if (this.destroyed) return
 		const count = this.#filter(query)
@@ -681,7 +788,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	#dismiss(): void {
 		this.#cancel()
-		if (hasListboxPopover(this.#anatomy)) this.collapse()
+		if (this.#popup()) this.collapse()
 	}
 
 	#remote(): boolean {
@@ -730,7 +837,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		// An answer to an earlier text can clear the busy state the waiting query set.
 		if (this.#debounce !== undefined) this.#set(this.#anatomy.host, 'aria-busy', 'true')
 		if (!this.#expanded && !this.#request && !this.#active) return
-		const query = this.input.value
+		const query = this.#query() ?? ''
 		const count = this.#filter(query, false)
 		if (
 			this.#expanded ||
@@ -754,7 +861,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 			event.metaKey
 		)
 			return
-		const popup = hasListboxPopover(this.#anatomy)
+		const popup = this.#popup()
+		const area = isBrowserTextArea(this.input)
 		const active = this.#active
 		// Rows that wait for the field's text commit nothing.
 		const settled = this.#pending() || this.#debounce !== undefined ? undefined : active
@@ -762,7 +870,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 			if (event.shiftKey) return
 			const down = event.key === 'ArrowDown'
 			if (!this.#expanded) {
-				if ((event.altKey && !down) || !this.expand()) return
+				// An arrow alone moves the caret of a text area between its lines.
+				if ((event.altKey ? !down : area) || !this.expand()) return
 				event.preventDefault()
 				const candidates = this.#candidates()
 				const first = this.#options.automatic === true ? this.#lead(candidates) : candidates[0]
@@ -782,8 +891,11 @@ export class VeneerListbox implements VeneerListboxInterface {
 				this.#options.select(settled, 'keyboard')
 			} else if (popup) this.collapse()
 		} else if (event.key === 'Tab') {
-			if (this.#expanded && settled && popup && !event.altKey)
+			if (this.#expanded && settled && popup && !event.altKey) {
+				// A completed word is a part of the text area's text, so the person goes on writing.
+				if (area) event.preventDefault()
 				this.#options.select(settled, 'keyboard')
+			}
 		} else if (event.key === 'Escape') {
 			if (!this.#expanded || !popup) return
 			event.preventDefault()

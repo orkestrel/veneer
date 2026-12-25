@@ -15,4 +15,14 @@
 	.field-sizing-content {
 		field-sizing: content;
 	}
+
+	// Two buttons step a number field in place of its arrows. Chromium paints the arrows whatever the
+	// field's own appearance, so the spin button drops its own too.
+	.appearance-textfield {
+		appearance: textfield;
+
+		&::-webkit-inner-spin-button {
+			appearance: none;
+		}
+	}
 }

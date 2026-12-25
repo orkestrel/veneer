@@ -170,8 +170,8 @@ describe('Recipes', () => {
 					null,
 				])
 				for (const [index, detail] of [
-					[2, 'HB-2063 reaches Bergen on 19 January.'],
-					[1, 'HB-2057 reaches Lisbon on 16 January.'],
+					[2, 'HB-2063 reaches Bergen on 2027-01-19.'],
+					[1, 'HB-2057 reaches Lisbon on 2027-01-16.'],
 				] as const) {
 					requireValue(rows[index]).focus()
 					await pressKeys('{Enter}')

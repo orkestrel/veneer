@@ -682,6 +682,9 @@ describe('Navbar', () => {
 		(_id, markup, admitted, count) => {
 			const template = document.createElement('template')
 			template.innerHTML = markup
+			const codes = [...template.content.querySelectorAll('figcaption code')]
+			expect(codes).not.toHaveLength(0)
+			expect(codes.filter((code) => code.className !== 'text-body-secondary')).toStrictEqual([])
 			expect(template.content.querySelectorAll('[style]')).toHaveLength(0)
 			expect(template.content.querySelectorAll('figure')).toHaveLength(count)
 			const registry = new Set(collectNames(CLASS_NAMES))

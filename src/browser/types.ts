@@ -3830,7 +3830,7 @@ export interface EngineProjection {
  * Carries the validated parts of one input-driven listbox.
  *
  * @remarks
- * `readListboxAnatomy` is the shared anatomy contract. The frame is the listbox's closest `[popover]` ancestor-or-self inside the host, which must be `popover="manual"`, compared case-insensitively; without one the frame is the listbox's parent, an in-flow list. Each composing engine adds its presentation requirement through `hasListboxPopover`.
+ * `readListboxAnatomy` is the shared anatomy contract. The frame is the listbox's closest `[popover]` ancestor-or-self inside the host, which must be `popover="manual"`, compared case-insensitively; without one the frame is the listbox's parent, an in-flow list. Each composing engine adds its presentation requirement through `hasListboxPopover`. `VeneerAutocomplete` alone reads an anatomy whose field is a `textarea`, on a host that carries `data-vn-caret`.
  *
  * @example
  * ```ts
@@ -3839,11 +3839,13 @@ export interface EngineProjection {
  * }
  * ```
  */
-export interface VeneerListboxAnatomy {
+export interface VeneerListboxAnatomy<
+	TField extends HTMLInputElement | HTMLTextAreaElement = HTMLInputElement,
+> {
 	/** Names the marked host that wraps the field's box and the frame. */
 	readonly host: HTMLElement
-	/** Names the host's one text-like native input, which carries `autocomplete="off"`. */
-	readonly input: HTMLInputElement
+	/** Names the host's one text-like native field, which carries `autocomplete="off"`. */
+	readonly input: TField
 	/** Names the manual popover or in-flow parent that holds the listbox and the empty row. */
 	readonly frame: HTMLElement
 	/** Names the host's one `[role="listbox"]` element. */
@@ -4034,6 +4036,8 @@ export interface VeneerListboxQuery {
  * @remarks
  * DOM focus stays on the input. The engine projects the input's combobox contract, the active option, the filter's `hidden` writes, and the host's `data-vn-expanded`, and restores each projection on `destroy` while it still equals the engine's last write.
  *
+ * A `textarea` whose host names a mark in `data-vn-caret` is queried by the word at the caret that opens with the mark, without the mark. The list opens at that word, closes while the caret stands in no such word, and a write replaces that word alone. The text area keeps its own role.
+ *
  * @example
  * ```ts
  * function open(listbox: VeneerListboxInterface): boolean {
@@ -4042,8 +4046,8 @@ export interface VeneerListboxQuery {
  * ```
  */
 export interface VeneerListboxInterface extends ComponentInterface {
-	/** Returns the borrowed text-like input. */
-	readonly input: HTMLInputElement
+	/** Returns the borrowed text-like field. */
+	readonly input: HTMLInputElement | HTMLTextAreaElement
 	/** Returns the manual popover or in-flow parent that holds the listbox. */
 	readonly frame: HTMLElement
 	/** Returns the `[role="listbox"]` element. */
@@ -4093,7 +4097,7 @@ export interface VeneerListboxInterface extends ComponentInterface {
 	 * @param text - Replacement text.
 	 * @returns True if the text was written; false after destruction.
 	 * @remarks
-	 * The engine sets the value, moves the caret to the end, and dispatches a bubbling `input` event with `inputType` `insertReplacementText` and then a bubbling `change` event.
+	 * The engine sets the value, moves the caret to the end of the written text, and dispatches a bubbling `input` event with `inputType` `insertReplacementText` and then a bubbling `change` event. In a text area the text replaces the word at the caret and leaves the rest.
 	 */
 	write(text: string): boolean
 }
@@ -4111,8 +4115,8 @@ export interface VeneerListboxInterface extends ComponentInterface {
 export interface VeneerAutocompleteInterface extends ComponentInterface {
 	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value. */
 	readonly choices: VeneerListboxInterface | undefined
-	/** Returns the borrowed text-like input. */
-	readonly input: HTMLInputElement
+	/** Returns the borrowed text-like input, or the text area of a host that carries `data-vn-caret`. */
+	readonly input: HTMLInputElement | HTMLTextAreaElement
 	/** Returns the `[role="listbox"]` element. */
 	readonly listbox: HTMLElement
 	/** If `true`, the popup shows; if `false`, it is closed. */
@@ -4273,6 +4277,8 @@ export interface VeneerMenuOptions {
  *
  * @remarks
  * The select stays the form control: a commit writes an option's value into it and dispatches its `input` and `change` events. Text that matches no option is kept as typed and refused through custom validity on Enter with no active option and when the field loses focus.
+ *
+ * An `option` that holds elements renders a copy of them and matches by their text outside every `data-vn-aside` element. The field shows the option's `label` attribute, or that text without one.
  *
  * @example
  * ```ts

@@ -4882,6 +4882,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					content: 'field-sizing-content' as const,
 				}),
 			}),
+			appearance: /* @__PURE__ */ Object.freeze({
+				textfield: 'appearance-textfield' as const,
+			}),
 			resize: /* @__PURE__ */ Object.freeze({
 				none: 'resize-none' as const,
 				y: 'resize-y' as const,
@@ -4983,6 +4986,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			value: 'data-vn-value' as const,
 			pinned: 'data-vn-pinned' as const,
 			aside: 'data-vn-aside' as const,
+			caret: 'data-vn-caret' as const,
 		}),
 		toaster: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-toaster' as const,

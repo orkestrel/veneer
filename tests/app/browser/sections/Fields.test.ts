@@ -207,6 +207,16 @@ describe('Fields', () => {
 				await waitForPaint()
 				expect(words.get(figure.id)?.at(-1)).toBe(text)
 				expect(glyph.classList.contains(`bg-${tone}-subtle`)).toBe(true)
+				const line = requireValue(
+					figure.querySelector('[role="status"]')?.closest('[data-fields-state]'),
+				)
+				expect(
+					['secondary', 'success', 'warning', 'danger'].filter((key) =>
+						line.classList.contains(`bg-${key}-subtle`),
+					),
+				).toStrictEqual(tone === 'secondary' ? [] : [tone])
+				expect(line.classList.contains(`text-${tone}-emphasis`)).toBe(true)
+				expect(line.querySelector('use')?.getAttribute('href')).toBe(`#form-controls-glyph-${tone}`)
 				expect(glyph.querySelector('use')?.getAttribute('href')).toBe(
 					`#form-controls-glyph-${tone}`,
 				)
@@ -226,8 +236,9 @@ describe('Fields', () => {
 			for (const [index, keys, written, text] of [
 				[0, '4000 1234', '4000 1234', 'Card number needs 16 digits.'],
 				[0, '4000123456789010', '4000 1234 5678 9010', 'Card number written.'],
-				[1, '31022027', '31022027', 'Fueling date needs a real day.'],
-				[1, '4.1.2027', '04/01/2027', 'Fueling date written.'],
+				[1, '20270231', '20270231', 'Fueling date needs a real day.'],
+				[1, '20270114', '2027-01-14', 'Fueling date written.'],
+				[1, '2027.1.4', '2027-01-04', 'Fueling date written.'],
 				[2, 'twelve', 'twelve', 'Amount needs a sum in euros.'],
 				[2, '1284650.5', '1,284,650.50', 'Amount written.'],
 				[2, '{Backspace}', '', 'Amount is empty.'],
@@ -251,6 +262,7 @@ describe('Fields', () => {
 			const figure = resolveSpecimen('Number stepper')
 			figure.setAttribute('data-observed', '')
 			const input = requireValue(figure.querySelector('input'))
+			expect(readStyle(input, 'appearance')).toBe('textfield')
 			const [fewer, more] = ['Fewer pallets', 'More pallets'].map((name) =>
 				page.elementLocator(figure).getByRole('button', { name, exact: true }),
 			)
@@ -347,7 +359,7 @@ describe('Fields', () => {
 			figure.setAttribute('data-observed', '')
 			const input = requireValue(figure.querySelector('input'))
 			expect([...requireValue(input.list).options].map(({ value }) => value)).toStrictEqual([
-				'Fjord Lines Cargo',
+				'Skagen Cargo',
 				'Harbor and Pine',
 				'Northline Freight',
 				'Tern Haulage',
@@ -470,7 +482,7 @@ describe('Fields', () => {
 			expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)
 		})
 
-		it('ticks the browser track, works the price out from the pallets, and stops each end of a span at the other', async () => {
+		it('labels the stops under the pack track, works the price out from the pallets, and stops each end of a span at the other', async () => {
 			await page.viewport(1280, 844)
 			await enterShowcaseRegion('Range')
 			await page.viewport(390, 844)
@@ -484,18 +496,23 @@ describe('Fields', () => {
 			hold.focus()
 			await pressKeys('{ArrowRight}')
 			expect(figure.querySelector('output')?.value).toBe('45')
-			// The browser draws the fill in the track and each tick under it, a quarter of the thumb's
-			// travel apart. The thumb of 16 px travels the width less its own.
-			const { width, height } = hold.getBoundingClientRect()
-			const center = await readShotPixel(hold, 0.3, 11 / height)
-			expect(center).not.toStrictEqual(await readShotPixel(hold, 0.95, 11 / height))
-			const bare = await readShotPixel(hold, (8 + 0.375 * (width - 16)) / width, 19 / height)
-			const tick = []
-			for (const offset of [-1, -0.5, 0, 0.5, 1])
-				tick.push(
-					await readShotPixel(hold, (8 + 0.25 * (width - 16) + offset) / width, 19 / height),
-				)
-			expect(tick.filter((pixel) => pixel.join() !== bare.join())).not.toHaveLength(0)
+			for (const slider of figure.querySelectorAll('[type="range"]'))
+				expect([
+					slider.classList.contains('form-range'),
+					readStyle(slider, 'appearance'),
+				]).toStrictEqual([true, 'none'])
+			// The pack paints one track color on both sides of the thumb, where the browser's own paint
+			// fills the start of it.
+			const { height } = hold.getBoundingClientRect()
+			const track = await readShotPixel(hold, 0.3, 0.5)
+			expect(track).toStrictEqual(await readShotPixel(hold, 0.95, 0.5))
+			expect(track).not.toStrictEqual(await readShotPixel(hold, 0.3, 1 / height))
+			const stops = [...requireValue(hold.nextElementSibling).children]
+			expect(stops.map((stop) => stop.textContent)).toStrictEqual(
+				[...requireValue(hold.list).options].map(({ value }) => value),
+			)
+			const { bottom } = hold.getBoundingClientRect()
+			expect(stops.filter((stop) => stop.getBoundingClientRect().top < bottom)).toStrictEqual([])
 
 			pallets.focus()
 			await pressKeys('{ArrowRight}{ArrowRight}{ArrowRight}')
@@ -593,6 +610,22 @@ describe('Fields', () => {
 		expect([...readClasses(template.content)].filter((name) => !registry.has(name))).toStrictEqual(
 			[],
 		)
+	})
+
+	it('gives every status line its glyph, and a fill to no neutral one, at rest', () => {
+		const template = document.createElement('template')
+		template.innerHTML = `${formControls}${range}`
+		const lines = [...template.content.querySelectorAll('[role="status"]')].map((line) =>
+			requireValue(line.closest<HTMLElement>('[data-fields-state]')),
+		)
+		expect(lines).toHaveLength(10)
+		for (const line of lines) {
+			const tone = requireValue(line.dataset.fieldsState)
+			expect(line.className).toBe(
+				`d-flex align-items-center gap-2 small rounded-2 px-2 py-1 ${tone === 'secondary' ? '' : `bg-${tone}-subtle `}text-${tone}-emphasis`,
+			)
+			expect(line.querySelector('use')?.getAttribute('href')?.endsWith(`-glyph-${tone}`)).toBe(true)
+		}
 	})
 
 	it('changes nothing on load and answers no field control after destroy', () => {

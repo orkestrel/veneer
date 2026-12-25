@@ -74,6 +74,44 @@ describe('Combobox', () => {
 		}
 	})
 
+	it('renders the elements an option holds, and matches, shows, and settles it by its text outside its asides', async () => {
+		const fixture = renderComboboxFixture()
+		fixture.control.innerHTML =
+			'<option value="">Choose a carrier</option><option value="TERN"><span class="avatar" data-vn-aside aria-hidden="true">TH</span> Tern\n Haulage <small data-vn-aside>Reefer, Gdynia</small></option><option value="HARB" label="Harborline"><span>Harborline <small data-vn-aside>Bulk, Riga</small></span></option>'
+		const combobox = createVeneerCombobox(fixture.host)
+		try {
+			const option = requireValue(combobox.listbox.querySelector('[data-vn-value="TERN"]'))
+			expect(option.querySelector('.avatar')?.textContent).toBe('TH')
+			expect(option.querySelector('small')?.textContent).toBe('Reefer, Gdynia')
+			expect(fixture.control.querySelectorAll('.avatar')).toHaveLength(1)
+			fixture.input.focus()
+			await userEvent.keyboard('gdynia')
+			expect(combobox.choices?.count).toBe(0)
+			fixture.input.select()
+			await userEvent.keyboard('tern h')
+			expect(combobox.active).toBe(option)
+			await userEvent.keyboard('{Enter}')
+			expect([combobox.value, fixture.input.value]).toStrictEqual(['TERN', 'Tern Haulage'])
+			expect(combobox.option).toBe(option)
+			fixture.input.select()
+			await userEvent.keyboard('harborline{Tab}')
+			expect([combobox.value, fixture.input.value]).toStrictEqual(['HARB', 'Harborline'])
+			fixture.input.focus()
+			fixture.input.select()
+			await userEvent.keyboard('tern haulage{Escape}{Enter}')
+			expect([combobox.value, fixture.input.value]).toStrictEqual(['TERN', 'Tern Haulage'])
+			requireValue(fixture.control.querySelector('small')).textContent = 'Bulk, Gdynia'
+			await waitForCondition(
+				'the changed line renders',
+				() => combobox.option?.querySelector('small')?.textContent === 'Bulk, Gdynia',
+			)
+			expect(fixture.input.value).toBe('Tern Haulage')
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('renders a pinned native option as a pinned row that shows and commits when nothing matches', async () => {
 		const fixture = renderComboboxFixture()
 		const other = new Option('Another port', 'other')
