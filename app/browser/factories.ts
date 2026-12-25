@@ -773,6 +773,31 @@ export function createTabs(
 }
 
 /**
+ * Creates the zero-height spacer that floors its table column's width below the `xl` breakpoint.
+ *
+ * @param document - The document that owns the spacer.
+ * @param steps - The number of 6rem steps the floor spans.
+ * @returns A `span.d-flex.d-xl-none`, hidden from assistive technology, holding one empty `span.px-5`
+ * for each step.
+ *
+ * @remarks
+ * Append it to a column's header cell. No stock class gives a cell a minimum width, and an empty flex
+ * item never shrinks under its own padding, so the column keeps the floor while its table scrolls
+ * sideways. From `xl` the spacer leaves layout and the table sizes its columns alone.
+ *
+ * @example
+ * ```ts
+ * createColumnFloor(document, 3).childElementCount // 3, which is 18rem
+ * ```
+ */
+export function createColumnFloor(document: Document, steps: number): HTMLElement {
+	const floor = buildElement(document, 'span', 'd-flex d-xl-none')
+	floor.setAttribute('aria-hidden', 'true')
+	floor.append(...Array.from({ length: steps }, () => buildElement(document, 'span', 'px-5')))
+	return floor
+}
+
+/**
  * Creates the table that records what each Bootstrap JavaScript module writes.
  *
  * @param document - The document that owns the table.
@@ -783,7 +808,8 @@ export function createTabs(
  * @remarks
  * Each "Shown in" cell links to the row's sections, each link named by its title from `SECTIONS`
  * and the links separated by commas. A row with no `classes` shows a dash in "What it toggles",
- * hidden from assistive technology beside the visually hidden word "None".
+ * hidden from assistive technology beside the visually hidden word "None". Below `xl` a
+ * `createColumnFloor` spacer in each list and prose header holds the column's text to three lines.
  *
  * @example
  * ```ts
@@ -797,9 +823,15 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
 	scroller.tabIndex = 0
 	const table = buildElement(document, 'table', 'table table-sm align-middle mb-0')
 	const heading = buildElement(document, 'tr')
-	for (const title of ['Module', 'What it toggles', 'Shown in', 'What the engine adds']) {
+	for (const [title, steps] of [
+		['Module', 0],
+		['What it toggles', 4],
+		['Shown in', 2],
+		['What the engine adds', 6],
+	] as const) {
 		const cell = buildElement(document, 'th', '', title)
 		cell.setAttribute('scope', 'col')
+		if (steps > 0) cell.append(createColumnFloor(document, steps))
 		heading.append(cell)
 	}
 	const head = buildElement(document, 'thead')
@@ -858,7 +890,7 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * through `createTabs`, so one tab's matrices show at a time, and it carries no `createStrip`
  * navigation, because a link to a figure in a hidden pane lands nowhere.
  * The engine section's table sits in a `div.card` with its sideways hint, which shows only below
- * the `sm` breakpoint where the table scrolls.
+ * the `xl` breakpoint where the table scrolls.
  * The section's fragment markup from `FRAGMENTS` follows when it exists; a fragment section whose
  * file is absent renders its heading and lead alone. Each fragment `figcaption.card-footer` outside
  * a card body takes the figure chrome `createFigure` draws: the tertiary surface in place of
@@ -897,11 +929,11 @@ export function createSection(
 	const badge = buildElement(document, 'span', 'badge text-bg-secondary mb-2', provenance)
 	element.append(heading, badge, lead)
 	if (section.id === ENGINE_SECTION) {
-		// The table fits its card from the `sm` breakpoint, so only a narrower card needs the hint.
+		// The table fits its card from the `xl` breakpoint, so only a narrower page needs the hint.
 		const hint = buildElement(
 			document,
 			'p',
-			'd-flex d-sm-none align-items-center gap-2 small text-body-secondary mb-2',
+			'd-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2',
 		)
 		hint.append(
 			createIcon(document, 'arrow-left-right'),
@@ -1795,7 +1827,8 @@ export function createExample(document: Document, example: ExampleSection): HTML
  *
  * @remarks
  * The lead defines the reference. Each rail group derives page and Veneer addition counts and prints
- * its icon, title, derived page count ("1 page" or "N pages"), and `group.lead`, followed by
+ * its icon, title, derived counts ("1 page" or "N pages", then "1 Veneer addition" or "N Veneer
+ * additions"), and `group.lead`, followed by
  * list-group links in page order. Each rail group has its own card. The group titles are the
  * index's only `h2` headings.
  *
@@ -1826,6 +1859,9 @@ export function createReferenceIndex(document: Document): HTMLElement {
 	const grid = buildElement(document, 'div', 'row row-cols-1 row-cols-md-2 g-4 align-items-start')
 	for (const group of GROUPS.filter((entry) => !entry.area)) {
 		const members = group.sections
+		const additions = members.filter(
+			(section) => section.kind === 'veneer-class' || section.kind === 'native',
+		).length
 		const row = buildElement(document, 'section', 'card')
 		row.id = `reference-${group.id}`
 		row.tabIndex = -1
@@ -1846,7 +1882,7 @@ export function createReferenceIndex(document: Document): HTMLElement {
 				document,
 				'p',
 				'small text-body-secondary mb-1',
-				`${members.length} ${members.length === 1 ? 'page' : 'pages'} · ${members.filter((section) => section.kind === 'veneer-class' || section.kind === 'native').length} Veneer additions`,
+				`${members.length} ${members.length === 1 ? 'page' : 'pages'} · ${additions} Veneer ${additions === 1 ? 'addition' : 'additions'}`,
 			),
 			buildElement(document, 'p', 'small mb-0', group.lead),
 		)
@@ -2156,6 +2192,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		icon.classList.add('me-sm-1')
 		const label = button.textContent
 		button.setAttribute('aria-label', label)
+		button.title = label
 		button.replaceChildren(icon, buildElement(document, 'span', 'd-none d-sm-inline', label))
 	}
 	const notes = PACKS.flatMap((choice) => {

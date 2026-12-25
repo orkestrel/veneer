@@ -20,6 +20,7 @@ import {
 	enterExample,
 	readInlineShortfall,
 	readLabelFindings,
+	readLineBoxes,
 	readPriceFeedback,
 	readRowKeys,
 	resetShowcase,
@@ -514,6 +515,30 @@ describe('Prices', () => {
 			() =>
 				Math.abs(region.getBoundingClientRect().top - help.getBoundingClientRect().bottom - 16) <
 				0.1,
+		)
+	})
+
+	it('stands the page summary on one line over the Previous and Next group at 390 px, and beside it from sm', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector<HTMLElement>('#prices'))
+		const summary = requireValue(stage.querySelector('[data-table-range]'))
+		const pager = page.getByRole('navigation', { name: 'Product pages', exact: true })
+		const limit = requireValue(stage.querySelector('#prices-limit'))
+		await pager.getByRole('button', { name: 'Next', exact: true }).click()
+		await waitForCondition(
+			'the summary names the second page',
+			() => summary.textContent === '6–8 of 8 products · Page 2',
+		)
+		expect(readLineBoxes(summary)).toHaveLength(1)
+		const line = summary.getBoundingClientRect()
+		expect(line.top).toBeGreaterThanOrEqual(limit.getBoundingClientRect().bottom)
+		expect(pager.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(line.bottom)
+		await page.viewport(576, 844)
+		expect(readLineBoxes(summary)).toHaveLength(1)
+		expect(pager.element().getBoundingClientRect().top).toBeLessThan(
+			summary.getBoundingClientRect().bottom,
 		)
 	})
 

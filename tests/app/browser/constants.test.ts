@@ -41,7 +41,12 @@ import {
 } from '../../../app/browser/constants.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import { collectFamilies, matchOwner } from '../../../app/browser/helpers.js'
-import { collectLeaves, collectOwnerTitles, isEngineRecord, readFamily } from '../../setup.js'
+import {
+	collectLeaves,
+	collectOwnerTitles,
+	isEngineRecord,
+	readMatrixClasses,
+} from '../../setup.js'
 
 const REGISTRY: readonly string[] = collectLeaves(CLASS_NAMES.bootstrap).map(([, name]) => name)
 const REGISTERED: ReadonlySet<string> = new Set(REGISTRY)
@@ -520,14 +525,14 @@ describe('OWNERSHIP', () => {
 			'Order',
 		])
 		const families = collectFamilies(REGISTRY, OWNERSHIP)
-		expect(readFamily(families, 'borders', 'Border widths')).toStrictEqual([
+		expect(readMatrixClasses(families, 'borders', 'Border widths')).toStrictEqual([
 			'border-1',
 			'border-2',
 			'border-3',
 			'border-4',
 			'border-5',
 		])
-		expect([...readFamily(families, 'borders', 'Border sides')].sort()).toStrictEqual(
+		expect([...readMatrixClasses(families, 'borders', 'Border sides')].sort()).toStrictEqual(
 			[
 				'border',
 				'border-0',
@@ -542,24 +547,28 @@ describe('OWNERSHIP', () => {
 			].sort(),
 		)
 		expect(
-			readFamily(families, 'borders', 'Subtle border colors').every((name) =>
+			readMatrixClasses(families, 'borders', 'Subtle border colors').every((name) =>
 				name.endsWith('-subtle'),
 			),
 		).toBe(true)
 		expect(
-			readFamily(families, 'text', 'Text alignment').every((name) =>
+			readMatrixClasses(families, 'text', 'Text alignment').every((name) =>
 				/-(?:start|center|end)$/u.test(name),
 			),
 		).toBe(true)
-		expect(readFamily(families, 'text', 'Text alignment')).toHaveLength(18)
-		expect([...readFamily(families, 'text', 'Wrapping and breaking')].sort()).toStrictEqual([
+		expect(readMatrixClasses(families, 'text', 'Text alignment')).toHaveLength(18)
+		expect([...readMatrixClasses(families, 'text', 'Wrapping and breaking')].sort()).toStrictEqual([
 			'text-break',
 			'text-nowrap',
 			'text-wrap',
 		])
-		expect(readFamily(families, 'colors', 'Adaptive text colors')).toContain('text-body-secondary')
-		expect(readFamily(families, 'colors', 'Adaptive text colors')).not.toContain('text-white')
-		expect(readFamily(families, 'colors', 'Fixed text colors')).toContain('text-white-50')
+		expect(readMatrixClasses(families, 'colors', 'Adaptive text colors')).toContain(
+			'text-body-secondary',
+		)
+		expect(readMatrixClasses(families, 'colors', 'Adaptive text colors')).not.toContain(
+			'text-white',
+		)
+		expect(readMatrixClasses(families, 'colors', 'Fixed text colors')).toContain('text-white-50')
 		expect(
 			[
 				['background', 'Page color'],
@@ -567,7 +576,7 @@ describe('OWNERSHIP', () => {
 				['borders', 'Purple border'],
 				['colors', 'Purple text'],
 			].map(([section, title]) =>
-				readFamily(collectFamilies(ROUTED, OWNERSHIP), section ?? '', title ?? ''),
+				readMatrixClasses(collectFamilies(ROUTED, OWNERSHIP), section ?? '', title ?? ''),
 			),
 		).toStrictEqual([
 			['bg-page'],
@@ -575,7 +584,7 @@ describe('OWNERSHIP', () => {
 			['border-purple-subtle'],
 			['text-purple-emphasis'],
 		])
-		expect(readFamily(families, 'colors', 'Text opacity')).toEqual([
+		expect(readMatrixClasses(families, 'colors', 'Text opacity')).toEqual([
 			'text-opacity-25',
 			'text-opacity-50',
 			'text-opacity-75',

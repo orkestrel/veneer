@@ -242,8 +242,8 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - `prices`: the Price cell is a number field (gap 65), and the armed Discard reads "Confirm discard".
   - `files`: Remove at rest wears `btn-body`; the count wears the reference pill.
   - `recipes`: a pattern's behavior cases run in one look, and one paint case runs in each other look.
-- Accepted and committed through 2026-12-25: `prices`, `files`, `recipes`, `print`, `access`, `shell`, the caption rhythm, the three label units, `armed`, `confirm`, and `document`. S25 is closed: `app:browser` 706 of 706 and the journey 330 of 330. Running: the S26 frame stage in both variants.
-- Next: read the S26 frames in light and dark and write the verdict; one fix unit for what the verdict lists, with a scoped capture of the owners it touches; then the falsify round and S20.
+- Accepted and committed through 2026-12-25: `prices`, `files`, `recipes`, `print`, `access`, `shell`, the caption rhythm, the three label units, `armed`, `confirm`, and `document` (`76ce625`). S25 is closed. The S26 verdict (13 fixes and the Splitter table) is repaired by `verdict` and accepted; `gates-src` read the `src` projects on `970b942`, and the two `src:styles` instrument defects are repaired.
+- Next: look at each repaired screen at 390 px in the showcase built from the accepted tree; run S19 trial 2, the last allowed; dispatch the Evidence pass and the gate reading (static gates, the app-side projects, and the remaining projects one time); then the falsify round, one whole capture on the release tree, and S20.
 
 ## Open decisions
 
@@ -330,6 +330,8 @@ Scaffold `.claude/rules/campaign.md` § Deferrals owns this table, and `deferral
 | Q10 | The device and headed readings of § S17, with gap 2 and gap 38 | 2026-11-22 | the user supplies a dated reading | 2026-12-24 | HOLD (count=1) | the user takes them; without a reading the guide names each unverified (V7) and S26's `checker` pass closes the claim |
 | Q11 | A Vue face and its composables | 2026-11-25 | S20 publishes and the user opens the Vue work | 2026-12-24 | HOLD (count=1) | the user's ruling of 2026-11-25: "I'm looking to add Vue stuff after we finish with veneer"; `designs/completion.md` § After completion holds the ground |
 | Q12 | The `Showcase` column of the concept index in `guides/README.md` | 2026-12-24 | `@orkestrel/guide@0.0.44` published | 2026-12-24 | HOLD (count=1) | `@orkestrel/guide` 0.0.43 refuses a fifth column and loses the whole guide registration; guide commit `41d1049` admits it |
+| Q13 | Gap 90: the render-blocking entry script of the built showcase | 2026-12-25 | a scaffold release whose showcase build keeps the `blocking` attribute | 2026-12-25 | HOLD (count=1) | scaffold compiles `vite.config.ts`, a vendored file here; the served page blocks its first frame and the built file does not |
+| Q14 | Gap 91: a column minimum-width utility family | 2026-12-25 | the first sizing sitting after S20 opens | 2026-12-25 | HOLD (count=1) | six reference tables floor a column with `createColumnFloor`, which the geometry case pins; a utility family takes its own registry rows, specimen, and proofs (H4, H5) |
 
 ## Deferred triggers
 

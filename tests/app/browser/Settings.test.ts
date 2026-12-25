@@ -81,6 +81,98 @@ describe('Settings', () => {
 		30_000,
 	)
 
+	it('stands each message line 16 px over the next label at 390 px, at rest and invalid, and moves nothing as a message shows', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterExample('Settings')
+		const stage = requireValue(document.querySelector<HTMLElement>('#settings'))
+		const email = page.getByRole('textbox', { name: 'Contact email (required)', exact: true })
+		const message = requireValue(
+			stage.querySelector<HTMLElement>('[data-settings-feedback=email] [data-form-feedback]'),
+		)
+		const pairs = [
+			['[data-settings-feedback=name]', '[for=settings-email]'],
+			['[data-settings-feedback=email]', '[for=settings-summary]'],
+			['[data-settings-feedback=cadence]', '[aria-label=Notifications] > legend'],
+		].map((pair) => pair.map((selector) => requireValue(stage.querySelector(selector))))
+		const tops: number[][] = []
+		for (const [text, hidden] of [
+			['team@example.com', true],
+			['invalid', false],
+		] as const) {
+			await email.fill(text)
+			await pressKeys('{Tab}')
+			expect(message.hidden).toBe(hidden)
+			expect(
+				pairs.map(([line, next]) =>
+					Math.round(
+						requireValue(next).getBoundingClientRect().top -
+							requireValue(line).getBoundingClientRect().bottom,
+					),
+				),
+			).toStrictEqual([16, 16, 16])
+			tops.push(pairs.map(([, next]) => requireValue(next).getBoundingClientRect().top + scrollY))
+		}
+		expect(tops[1]).toStrictEqual(tops[0])
+	})
+
+	it('stands Reload under the conflict sentence at 390 px, start-aligned, and beside it from sm', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		await page.viewport(390, 844)
+		await buildShowcase()
+		const host = document.createElement('section')
+		host.className = 'p-3'
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		const other = new Preferences(database)
+		try {
+			await settings.ready
+			await other.save({
+				id: 'workspace',
+				revision: undefined,
+				values: {
+					name: 'Another tab',
+					email: 'other@example.test',
+					cadence: 'daily',
+					notifications: ['assignments'],
+				},
+			})
+			await userEvent.fill(
+				requireValue(host.querySelector<HTMLInputElement>('[name=email]')),
+				'draft@example.test',
+			)
+			await userEvent.click(
+				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]')),
+			)
+			await waitForCondition('the conflict shows', () =>
+				readSettingsSlot(host).startsWith('Saved preferences changed while you were editing.'),
+			)
+			const alert = requireValue(host.querySelector<HTMLElement>('[data-settings-pane=conflict]'))
+			const reload = requireValue(alert.querySelector('button'))
+			const sentence = requireValue(reload.previousElementSibling)
+			const edge = Number.parseFloat(readStyle(alert, 'padding-right')) + 1
+			const text = document.createRange()
+			text.selectNodeContents(sentence)
+			const button = reload.getBoundingClientRect()
+			expect(button.top).toBeGreaterThanOrEqual(text.getBoundingClientRect().bottom)
+			expect(button.left).toBeCloseTo(text.getBoundingClientRect().left, 0)
+			// The sentence's column runs from the glyph to the alert's far edge.
+			expect(
+				alert.getBoundingClientRect().right -
+					requireValue(sentence.parentElement).getBoundingClientRect().right,
+			).toBeCloseTo(edge, 0)
+			await page.viewport(576, 844)
+			const beside = [text, reload].map((part) => part.getBoundingClientRect())
+			expect(requireValue(beside[1]).left).toBeGreaterThanOrEqual(requireValue(beside[0]).right)
+			expect(requireValue(beside[1]).top).toBeLessThan(requireValue(beside[0]).bottom)
+		} finally {
+			settings.destroy()
+			other.destroy()
+			host.remove()
+			await removeDatabase(database)
+		}
+	})
+
 	it('holds the deferred blur while the gated Discard press arms, discards it on the confirming reset, and keeps keyboard blur immediate', async () => {
 		const database = `settings-${crypto.randomUUID()}`
 		const host = document.createElement('section')

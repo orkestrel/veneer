@@ -20,20 +20,24 @@
 						class="form-check-input"
 						type="checkbox"
 						role="switch"
-						aria-describedby="dispatch-checklist-detail"
+						aria-describedby="dispatch-screen-lock-status"
 					/>
 					<label class="form-check-label" for="dispatch-screen-lock">Keep screen on</label>
 				</div>
 				<output
+					id="dispatch-screen-lock-status"
 					class="d-block small text-body-secondary mt-2"
 					aria-live="polite"
 					aria-label="Screen lock status"
 					>Screen can sleep</output
 				>
-				<ul
-					id="dispatch-checklist-detail"
-					class="list-unstyled small font-monospace text-break user-select-all mb-0"
-				></ul>
+				<details class="d-none small mt-2">
+					<summary>Reading</summary>
+					<ul
+						id="dispatch-checklist-detail"
+						class="list-unstyled font-monospace text-break user-select-all mt-2 mb-0"
+					></ul>
+				</details>
 			</figcaption>
 		</figure>
 	</div>

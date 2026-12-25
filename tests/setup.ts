@@ -3052,7 +3052,9 @@ export class FixtureHolder<TValue> {
  * @param title - The matrix title.
  * @returns The matrix's class names, or none when no row carries that title.
  */
-export function readFamily<TOwner extends { readonly section: string; readonly title?: string }>(
+export function readMatrixClasses<
+	TOwner extends { readonly section: string; readonly title?: string },
+>(
 	families: ReadonlyMap<TOwner, readonly string[]>,
 	section: string,
 	title: string,

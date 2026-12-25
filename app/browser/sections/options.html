@@ -164,69 +164,95 @@
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="options-index-title">
 			<div class="card-body">
-				<table class="table table-sm align-middle mb-0">
-					<thead>
-						<tr>
-							<th scope="col">Component</th>
-							<th scope="col">Reads configuration</th>
-							<th scope="col">Option attributes</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr>
-							<th scope="row"><a href="#carousel-options">Carousel</a></th>
-							<td>Yes</td>
-							<td>interval, keyboard, pause, ride, touch, wrap</td>
-						</tr>
-						<tr>
-							<th scope="row"><a href="#collapse">Collapse</a></th>
-							<td>Yes</td>
-							<td>parent, toggle</td>
-						</tr>
-						<tr>
-							<th scope="row"><a href="#dropdowns-options">Dropdowns</a></th>
-							<td>Yes</td>
-							<td>auto-close, boundary, display, offset, popper-config, reference, return-focus</td>
-						</tr>
-						<tr>
-							<th scope="row"><a href="#modal-options">Modal</a></th>
-							<td>Yes</td>
-							<td>backdrop, focus, keyboard, return-focus</td>
-						</tr>
-						<tr>
-							<th scope="row"><a href="#offcanvas-options">Offcanvas</a></th>
-							<td>Yes</td>
-							<td>backdrop, keyboard, return-focus, scroll</td>
-						</tr>
-						<tr>
-							<th scope="row"><a href="#popovers-options">Popovers</a></th>
-							<td>No</td>
-							<td>
-								animation, boundary, container, content, custom-class, delay, fallback-placements,
-								html, offset, persistent, placement, popper-config, selector, template, title,
-								trigger
-							</td>
-						</tr>
-						<tr>
-							<th scope="row"><a href="#scrollspy-options">Scrollspy</a></th>
-							<td>Yes</td>
-							<td>offset, root-margin, smooth-scroll, target, threshold</td>
-						</tr>
-						<tr>
-							<th scope="row"><a href="#toasts">Toasts</a></th>
-							<td>Yes</td>
-							<td>animation, autohide, delay</td>
-						</tr>
-						<tr>
-							<th scope="row"><a href="#tooltips-options">Tooltips</a></th>
-							<td>No</td>
-							<td>
-								animation, boundary, container, custom-class, delay, fallback-placements, html,
-								offset, persistent, placement, popper-config, selector, template, title, trigger
-							</td>
-						</tr>
-					</tbody>
-				</table>
+				<p class="d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2">
+					<svg
+						aria-hidden="true"
+						xmlns="http://www.w3.org/2000/svg"
+						width="16"
+						height="16"
+						fill="currentColor"
+						class="bi bi-arrow-left-right"
+						viewBox="0 0 16 16"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+						/>
+					</svg>
+					Scroll sideways to read every column.
+				</p>
+				<div class="table-responsive" role="region" aria-label="Option attributes" tabindex="0">
+					<table class="table table-sm align-middle mb-0">
+						<thead>
+							<tr>
+								<th scope="col">Component</th>
+								<th scope="col">Reads configuration</th>
+								<th scope="col">
+									Option attributes<span class="d-flex d-xl-none" aria-hidden="true"
+										><span class="px-5"></span><span class="px-5"></span><span class="px-5"></span
+										><span class="px-5"></span><span class="px-5"></span
+									></span>
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row"><a href="#carousel-options">Carousel</a></th>
+								<td>Yes</td>
+								<td>interval, keyboard, pause, ride, touch, wrap</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="#collapse">Collapse</a></th>
+								<td>Yes</td>
+								<td>parent, toggle</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="#dropdowns-options">Dropdowns</a></th>
+								<td>Yes</td>
+								<td>
+									auto-close, boundary, display, offset, popper-config, reference, return-focus
+								</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="#modal-options">Modal</a></th>
+								<td>Yes</td>
+								<td>backdrop, focus, keyboard, return-focus</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="#offcanvas-options">Offcanvas</a></th>
+								<td>Yes</td>
+								<td>backdrop, keyboard, return-focus, scroll</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="#popovers-options">Popovers</a></th>
+								<td>No</td>
+								<td>
+									animation, boundary, container, content, custom-class, delay, fallback-placements,
+									html, offset, persistent, placement, popper-config, selector, template, title,
+									trigger
+								</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="#scrollspy-options">Scrollspy</a></th>
+								<td>Yes</td>
+								<td>offset, root-margin, smooth-scroll, target, threshold</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="#toasts">Toasts</a></th>
+								<td>Yes</td>
+								<td>animation, autohide, delay</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="#tooltips-options">Tooltips</a></th>
+								<td>No</td>
+								<td>
+									animation, boundary, container, custom-class, delay, fallback-placements, html,
+									offset, persistent, placement, popper-config, selector, template, title, trigger
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="options-index-title" class="d-block fw-semibold">Option inputs by component</span>

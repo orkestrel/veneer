@@ -2057,6 +2057,21 @@ describe('createShell', () => {
 		)
 	})
 
+	it('counts one Veneer addition in the singular on the reference index and every other count in the plural', () => {
+		const counts = [
+			...createShell(document, 'light').querySelectorAll('#reference section.card .card-body > p'),
+		]
+			.map((line) => line.textContent)
+			.filter((text) => text.includes(' · '))
+		expect(counts).toHaveLength(GROUPS.filter((group) => !group.area).length)
+		expect(counts.filter((text) => text.endsWith(' · 1 Veneer addition')).length).toBeGreaterThan(0)
+		expect(
+			counts.filter(
+				(text) => !/ · (?:1 Veneer addition|(?:0|[2-9]|\d{2,}) Veneer additions)$/u.test(text),
+			),
+		).toStrictEqual([])
+	})
+
 	it('labels every command with one word, an icon, or a two-word label the rule lists', () => {
 		expect(readLabelFindings(createShell(document, 'light'))).toStrictEqual([])
 	})

@@ -7597,7 +7597,7 @@ export const TWO_WORD_LABELS: readonly string[] = Object.freeze([
 /**
  * Reads each command control whose label departs from the label rule.
  * @param root - Holds the controls.
- * @returns One finding for each `button`, `a.btn`, button-type `input`, and `dropdown-item` that shows more than two words, each button that shows two words absent from `TWO_WORD_LABELS`, and each control that shows no word and carries no accessible name. A finding reads as the id of the nearest `section` or `article`, a colon, and the label. A label counts the words a person sees: text in `visually-hidden`, `d-none`, `kbd`, `badge`, and spinner elements is left out. A control that names content has no finding: a tab, an option, an accordion header, a list row, a navigation or page link, the brand, and the close button.
+ * @returns One finding for each `button`, `a.btn`, button-type `input`, and `dropdown-item` that shows more than two words, each button that shows two words absent from `TWO_WORD_LABELS`, and each control that shows no word and has no accessible name apart from its `title`, or whose `title`, or the `data-bs-original-title` a live tooltip holds in its place, is absent or differs from that name. A finding reads as the id of the nearest `section` or `article`, a colon, and the label, or the accessible name where the control shows no word. A label counts the words a person sees: text in `visually-hidden`, `d-none`, `kbd`, `badge`, and spinner elements is left out. A control that names content has no finding: a tab, an option, an accordion header, a list row, a navigation or page link, the brand, and the close button.
  * @example
  * ```ts
  * const root = render('<div><section id="buttons"><button type="button">Save this draft</button></section></div>')
@@ -7626,17 +7626,21 @@ export function readLabelFindings(root: ParentNode): readonly string[] {
 			.replaceAll(/\s+/gu, ' ')
 			.trim()
 		const words = label === '' ? 0 : label.split(' ').length
-		const named =
-			control.hasAttribute('aria-label') ||
-			control.hasAttribute('aria-labelledby') ||
-			control.querySelector('.visually-hidden') !== null
+		const name = words === 0 ? readName(control) : label
+		// The accessible name falls back to the title, so a title alone names nothing apart from itself.
+		// A live Bootstrap tooltip holds its host's title in `data-bs-original-title`.
+		const titled =
+			(control.getAttribute('data-bs-original-title') ?? control.title) === name &&
+			(control.hasAttribute('aria-label') ||
+				control.hasAttribute('aria-labelledby') ||
+				control.querySelector('.visually-hidden') !== null)
 		const item = control.classList.contains('dropdown-item')
 		if (
 			words > 2 ||
 			(words === 2 && !item && !TWO_WORD_LABELS.includes(label)) ||
-			(words === 0 && !named)
+			(words === 0 && !titled)
 		)
-			findings.push(`${control.closest('section[id], article[id]')?.id ?? 'shell'}: ${label}`)
+			findings.push(`${control.closest('section[id], article[id]')?.id ?? 'shell'}: ${name}`)
 	}
 	return findings
 }
@@ -9822,7 +9826,7 @@ export function renderDetailTable(options: DetailTableOptions = {}) {
 }
 
 /** Renders the named section from the caller's catalog and class families. */
-export function readSection(
+export function renderCatalogSection(
 	id: string,
 	create: typeof createSection,
 	sections: readonly Section[],

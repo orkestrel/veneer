@@ -2547,8 +2547,15 @@ describe('showcase journeys', () => {
 					document.getElementById(requireValue(button.getAttribute('aria-describedby'))),
 				)
 				await waitForCondition('the permission answer joins the detail', () =>
-					detail.innerText.includes('permission screen-wake-lock:'),
+					detail.textContent.includes('permission screen-wake-lock:'),
 				)
+				// The facts wait in a closed disclosure under the sentence, and a press opens them.
+				const disclosure = requireValue(detail.closest('details'))
+				const summary = requireValue(disclosure.querySelector('summary'))
+				expect([disclosure.open, summary.textContent]).toEqual([false, 'Reading'])
+				expect(detail.checkVisibility()).toBe(false)
+				await page.elementLocator(summary).click()
+				expect(detail.checkVisibility()).toBe(true)
 				const lines = detail.innerText.split('\n')
 				expect(lines.slice(0, 7)).toEqual([
 					'error name: NotAllowedError',
@@ -2569,6 +2576,9 @@ describe('showcase journeys', () => {
 				expect(detail.scrollWidth).toBeLessThanOrEqual(detail.clientWidth)
 				expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
 				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+				// The capture shows the refusal at rest, with its disclosure closed.
+				await page.elementLocator(summary).click()
+				expect(disclosure.open).toBe(false)
 				await waitForAnimations(document.body, COMPONENT_WAIT)
 				await parkPointer()
 				await placeShowcaseCapture(PORTFOLIO, 'wake-lock-refused', CAPTURE, card)

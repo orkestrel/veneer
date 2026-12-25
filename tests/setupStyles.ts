@@ -946,7 +946,7 @@ export const STATE_CLASSES: Readonly<Record<string, string>> = Object.freeze({
 })
 
 /** Matches one `:not()` group, reading parentheses two deep, and captures its selector list. */
-export const NEGATION_PATTERN = /:not\(((?:[^()]|\([^()]*\))*)\)/gu
+export const NOT_GROUP_PATTERN = /:not\(((?:[^()]|\([^()]*\))*)\)/gu
 
 /** Carries one style rule that reacts to Bootstrap classes alone, with its layer, grouping condition, and admission. */
 export interface SheetRedeclaration {
@@ -1021,7 +1021,7 @@ export function readDeclarations(style: CSSStyleDeclaration): readonly SheetDecl
  * ```
  */
 export function inferTwin(complex: string): StateTwin | undefined {
-	const bare = complex.replace(NEGATION_PATTERN, '')
+	const bare = complex.replace(NOT_GROUP_PATTERN, '')
 	const found = Object.entries(STATE_CLASSES).find(([attribute]) => bare.includes(attribute))
 	return found === undefined
 		? undefined
@@ -1146,7 +1146,7 @@ export function readRedeclarations(
 					: admission === 'state'
 						? extractSelectors(rule.selectorText).flatMap((complex) => {
 								const { state, twin } = requireValue(inferTwin(complex))
-								const excluded = Array.from(complex.matchAll(NEGATION_PATTERN), ([, list]) =>
+								const excluded = Array.from(complex.matchAll(NOT_GROUP_PATTERN), ([, list]) =>
 									extractSelectors(list ?? ''),
 								).some((list) => list.includes(`.${state}`))
 								return [

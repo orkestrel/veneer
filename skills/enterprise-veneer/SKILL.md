@@ -114,6 +114,10 @@ filtered option's `[hidden]` still wins. Where the engine writes the group label
 options itself, as the combobox does from an `optgroup`, compose no label or inset in the
 markup: the engine writes both.
 
+Load each sheet face with `@import` from a stylesheet that the entry module imports.
+Never write a side-effect import of a sheet face in a TypeScript module: a sheet face
+declares no types, and TypeScript refuses the import with TS2882.
+
 When the installed package ships theme packs, load its themes sheet after its styles
 sheet, which follows the Bootstrap sheet. Keep the color mode on `data-bs-theme`, set
 the pack through the root attribute the Veneer guide's Theme packs section names, and

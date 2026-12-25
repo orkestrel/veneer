@@ -17,7 +17,7 @@ import {
 	readCaseModifiers,
 	readCaseRemainder,
 	readCaseString,
-	readFamily,
+	readMatrixClasses,
 	skipCaseTrivia,
 	describeUnresolvedCases,
 	filterUnresolvedCases,
@@ -3024,9 +3024,9 @@ describe('ownership readers', () => {
 
 	it('reads the class names of one titled matrix or none', () => {
 		const families = new Map([[owners[0], ['m-1', 'm-2']]])
-		expect(readFamily(families, 'spacing', 'Margin')).toEqual(['m-1', 'm-2'])
-		expect(readFamily(families, 'spacing', 'Padding')).toEqual([])
-		expect(readFamily(families, 'sizing', 'Margin')).toEqual([])
+		expect(readMatrixClasses(families, 'spacing', 'Margin')).toEqual(['m-1', 'm-2'])
+		expect(readMatrixClasses(families, 'spacing', 'Padding')).toEqual([])
+		expect(readMatrixClasses(families, 'sizing', 'Margin')).toEqual([])
 	})
 
 	it('builds a spacing id from a title', () => {

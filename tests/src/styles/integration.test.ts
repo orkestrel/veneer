@@ -796,7 +796,8 @@ describe('style additions in the published cascade', () => {
 			const fixture = renderContrastLook(
 				look,
 				'',
-				'<meter min="0" max="100" low="30" high="70" optimum="90" value="80" aria-label="Capacity">80%</meter>',
+				// A flex item sits on a whole pixel; an inline meter sits on its host font's baseline.
+				'<div class="d-flex"><meter min="0" max="100" low="30" high="70" optimum="90" value="80" aria-label="Capacity">80%</meter></div>',
 			)
 			teardown.add(() => fixture.remove())
 			const meter = requireValue(fixture.querySelector('meter'))

@@ -76,6 +76,7 @@ describe('border utilities', () => {
 		}
 		expect(Object.keys(CLASS_NAMES.veneer.utilities.border)).toEqual([
 			'dashed',
+			'purple',
 			...BREAKPOINTS.map(([breakpoint]) => breakpoint),
 		])
 		try {

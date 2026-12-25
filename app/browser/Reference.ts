@@ -159,7 +159,10 @@ export class Reference {
 					name,
 					(event) => {
 						const detail: unknown = event instanceof CustomEvent ? event.detail : undefined
-						output.value = `${event.type} ${JSON.stringify(detail)}`
+						// A dragged share carries the pointer's full fraction, so the readout keeps one decimal.
+						output.value = `${event.type} ${JSON.stringify(detail, (_, value: unknown) =>
+							typeof value === 'number' ? Math.round(value * 10) / 10 : value,
+						)}`
 					},
 					{ signal: lifetime.signal },
 				)
@@ -392,11 +395,12 @@ export class Reference {
 						const output = host.querySelector('output')
 						if (output !== null)
 							output.value = event.detail.active ? WAKE_STATUS.active : WAKE_STATUS.idle
-						const detail = host.querySelector('#dispatch-checklist-detail')
-						if (detail instanceof HTMLElement) {
-							detail.classList.remove('mt-2')
-							detail.replaceChildren()
+						const disclosure = host.querySelector('details')
+						if (disclosure !== null) {
+							disclosure.classList.add('d-none')
+							disclosure.open = false
 						}
+						host.querySelector('#dispatch-checklist-detail')?.replaceChildren()
 					},
 					error: (event) => {
 						if (toggle !== null) toggle.checked = wake.pressed
@@ -430,7 +434,7 @@ export class Reference {
 						detail.replaceChildren(
 							...renderWakeReading(reading).map((line) => buildElement(document, 'li', '', line)),
 						)
-						detail.classList.add('mt-2')
+						detail.closest('details')?.classList.remove('d-none')
 						if (navigator.permissions === undefined) return
 						void navigator.permissions.query({ name: 'screen-wake-lock' }).then(
 							(status) => {

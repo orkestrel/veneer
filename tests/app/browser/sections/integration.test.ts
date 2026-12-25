@@ -12,7 +12,7 @@ import { FRAGMENTS, OWNERSHIP, SECTIONS } from '../../../../app/browser/constant
 import { createSection } from '../../../../app/browser/factories.js'
 import { collectFamilies, collectNames } from '../../../../app/browser/helpers.js'
 import { ICONS } from '../../../../app/browser/templates.js'
-import { readSection, readTableCells } from '../../../setupBrowser.js'
+import { renderCatalogSection, readTableCells } from '../../../setupBrowser.js'
 
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES)
 const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
@@ -120,7 +120,7 @@ describe('section census', () => {
 			{ ...VENEER_INTAKE_EVENTS, ...VENEER_ATTACH_EVENTS },
 		],
 	] as const)('lists every %s event in the order of its map', (_title, id, selector, events) => {
-		const element = readSection(id, createSection, SECTIONS, FAMILIES)
+		const element = renderCatalogSection(id, createSection, SECTIONS, FAMILIES)
 		const rows = readTableCells(element, selector)
 		expect(rows.map((row) => row[0])).toStrictEqual(Object.values(events))
 		expect(rows.every((row) => row[2] === 'Yes' || row[2] === 'No')).toBe(true)

@@ -5,6 +5,7 @@ import {
 	createVeneer,
 	createVeneerWake,
 	createVeneerFullscreen,
+	createVeneerSplitter,
 	Veneer,
 } from '@src/browser'
 import { requireValue, waitForCondition } from '@orkestrel/test'
@@ -15,6 +16,7 @@ import {
 	mount,
 	readColorContrast,
 	readContrast,
+	readRole,
 	readStyle,
 	render,
 	sendProtocol,
@@ -39,13 +41,17 @@ import {
 	dispatchIntakeSelection,
 	enterShowcaseRegion,
 	readDisabledContrast,
+	readLineBoxes,
 	readMarkContrast,
 	readOpacityChain,
 	readSelectorText,
 	readTheme,
+	resetShowcase,
 	resolveSpecimen,
 	waitForPaint,
 } from '../../setupBrowser.js'
+
+const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 
 describe('Customize', () => {
 	afterEach(() => {
@@ -632,6 +638,197 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 				}
 			}
 		}
+	})
+})
+
+describe('Phone specimens', () => {
+	afterEach(() => resetShowcase(VIEWPORT))
+
+	it.each([
+		['Commands', '#commands table'],
+		['Events', '#events table'],
+		['Options', '#options table'],
+		['Splitter', '[aria-labelledby="splitter-state-title"] table'],
+		['State classes', '#state-classes table'],
+		['Stylesheets', '#stylesheets table'],
+	])(
+		'holds every row of the %s table to 96 px and every cell to 3 lines at 390 px, and scrolls it sideways under its hint',
+		async (title, selector) => {
+			await page.viewport(390, 844)
+			await buildShowcase()
+			await enterShowcaseRegion(title)
+			const table = requireValue(document.querySelector(selector))
+			const rows = [...table.querySelectorAll('tr')]
+			expect(rows.length).toBeGreaterThan(1)
+			expect(
+				rows
+					.filter((row) => row.getBoundingClientRect().height > 96)
+					.map((row) => `${row.getBoundingClientRect().height} ${row.children[0]?.textContent}`),
+			).toStrictEqual([])
+			expect(
+				rows
+					.flatMap((row) => [...row.children])
+					.filter((cell) => {
+						const boxes = readLineBoxes(cell)
+						const top = Math.min(...boxes.map((box) => box.top))
+						const bottom = Math.max(...boxes.map((box) => box.bottom))
+						return (
+							Math.round((bottom - top) / Number.parseFloat(readStyle(cell, 'line-height'))) > 3
+						)
+					})
+					.map((cell) => cell.textContent.trim()),
+			).toStrictEqual([])
+			const region = requireValue(table.parentElement)
+			expect(readRole(region)).toBe('region')
+			expect(region.scrollWidth).toBeGreaterThan(region.clientWidth)
+			const hint = requireValue(region.previousElementSibling)
+			expect(hint.textContent.trim()).toMatch(/^Scroll sideways to read every/u)
+			expect(hint.checkVisibility()).toBe(true)
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
+			// From xl no floor holds a column, so the table fits its card and the hint leaves.
+			await page.viewport(1280, 844)
+			expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth)
+			expect(hint.checkVisibility()).toBe(false)
+		},
+	)
+
+	it('keeps every token name of the Color modes table on one line at 390 px and scrolls the table sideways under its hint', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('Color modes')
+		const table = requireValue(document.querySelector('#color-modes table'))
+		const names = [...table.querySelectorAll('tbody th')]
+		expect(names.length).toBeGreaterThan(1)
+		expect(
+			names.filter((name) => readLineBoxes(name).length > 1).map((name) => name.textContent.trim()),
+		).toStrictEqual([])
+		const region = requireValue(table.parentElement)
+		expect(readRole(region)).toBe('region')
+		expect(region.scrollWidth).toBeGreaterThan(region.clientWidth)
+		const hint = requireValue(region.previousElementSibling)
+		expect(hint.textContent.trim()).toBe('Scroll sideways to read every column.')
+		expect(hint.checkVisibility()).toBe(true)
+	})
+
+	it('gives the Drop area file control the full width under its glyph and sentence at 390 px, with room for its whole text', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('File drop')
+		const input = requireValue(document.querySelector<HTMLInputElement>('#file-drop-input'))
+		const area = requireValue(input.closest<HTMLElement>('.drop-zone'))
+		const glyph = requireValue(area.querySelector('svg'))
+		const help = requireValue(document.getElementById('file-drop-help'))
+		const box = input.getBoundingClientRect()
+		const pad = Number.parseFloat(readStyle(area, 'padding-left'))
+		expect(box.left).toBeCloseTo(area.getBoundingClientRect().left + pad, 0)
+		expect(box.right).toBeCloseTo(area.getBoundingClientRect().right - pad, 0)
+		expect(box.top).toBeGreaterThanOrEqual(glyph.getBoundingClientRect().bottom)
+		expect(box.top).toBeGreaterThanOrEqual(help.getBoundingClientRect().bottom)
+		// The browser draws the control's text itself, so its room is read against the text's own width:
+		// the selector button with its padding, border, and margin, then the sentence.
+		const pen = requireValue(document.createElement('canvas').getContext('2d'))
+		pen.font = readStyle(input, 'font')
+		const edges = ['padding-left', 'padding-right', 'border-right-width'].map((property) =>
+			Number.parseFloat(readStyle(input, property, '::file-selector-button')),
+		)
+		const needed =
+			pen.measureText('Choose Files').width +
+			pen.measureText('No file chosen').width +
+			edges.reduce((total, edge) => total + edge, 0)
+		expect(input.files).toHaveLength(0)
+		expect(
+			input.clientWidth - 2 * Number.parseFloat(readStyle(input, 'padding-left')),
+		).toBeGreaterThan(needed)
+	})
+
+	it('names the Log tail return command Follow in its button and its caption', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Log tail')
+		const section = requireValue(document.getElementById('log-tail'))
+		const button = requireValue(section.querySelector('button[command="--follow"]'))
+		expect(button.textContent.trim()).toBe('Follow')
+		expect(
+			requireValue(document.getElementById('log-tail-caption')).nextElementSibling?.textContent,
+		).toBe('Scroll up to read earlier activity. Follow returns to the end and focuses the log.')
+		expect(section.textContent).not.toMatch(/newest/iu)
+	})
+
+	it('stands the contract limit directly under the rate field at 390 px, with the reserved message line after it', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('Recipes')
+		const field = requireValue(document.getElementById('recipes-rate'))
+		const help = requireValue(document.getElementById('recipes-rate-help'))
+		const line = requireValue(
+			document.querySelector('#recipes-save-receipt [aria-label="Rate result"]'),
+		)
+		expect(help.textContent).toBe('The contract limit is 200.00.')
+		expect(field.nextElementSibling).toBe(help)
+		// Bootstrap's own gap from a field to its help text stands between the two.
+		expect(help.getBoundingClientRect().top - field.getBoundingClientRect().bottom).toBeCloseTo(
+			4,
+			0,
+		)
+		expect(line.getBoundingClientRect().height).toBeGreaterThan(0)
+		expect(line.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			help.getBoundingClientRect().bottom,
+		)
+	})
+
+	it('prints each splitter share rounded to one decimal place', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Splitter')
+		const host = requireValue(document.getElementById('splitter-horizontal-host'))
+		const output = requireValue(host.parentElement?.querySelector(':scope > output'))
+		const splitter = createVeneerSplitter(host)
+		expect(splitter.resize(63.42281879194631)).toBe(true)
+		expect(output.textContent).toBe('change.vn.splitter {"from":50,"to":63.4,"by":"api"}')
+		// The rounding is the readout's alone; the panes hold the share they were given.
+		expect(splitter.size).toBe(63.42281879194631)
+		expect(splitter.collapse()).toBe(true)
+		expect(output.textContent).toBe('change.vn.splitter {"from":63.4,"to":0,"by":"api"}')
+	})
+
+	it('keeps the refused screen lock to one sentence, with its facts in a closed Reading disclosure under it', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Wake lock')
+		const card = requireValue(document.getElementById('dispatch-checklist'))
+		const status = requireValue(card.querySelector('output'))
+		const facts = requireValue(document.getElementById('dispatch-checklist-detail'))
+		const toggle = page.getByRole('switch', { name: 'Keep screen on', exact: true })
+		const descriptor = requireValue(
+			Object.getOwnPropertyDescriptor(Navigator.prototype, 'wakeLock'),
+		)
+		expect(card.innerText).not.toContain('Reading')
+		try {
+			Reflect.deleteProperty(Navigator.prototype, 'wakeLock')
+			await toggle.click()
+			await waitForCondition('the refusal shows', () => status.textContent !== 'Screen can sleep')
+			const disclosure = requireValue(facts.closest('details'))
+			expect(disclosure.checkVisibility()).toBe(true)
+			expect(disclosure.open).toBe(false)
+			expect(facts.checkVisibility()).toBe(false)
+			const summary = requireValue(disclosure.querySelector('summary'))
+			expect(summary.textContent).toBe('Reading')
+			expect(summary.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+				status.getBoundingClientRect().bottom,
+			)
+			await page.elementLocator(summary).click()
+			expect(disclosure.open).toBe(true)
+			expect([...facts.children].slice(0, 4).map((line) => line.textContent)).toStrictEqual([
+				'error name: NotSupportedError',
+				`location.protocol: ${location.protocol}`,
+				'isSecureContext: true',
+				'navigator.wakeLock === undefined: true',
+			])
+		} finally {
+			Object.defineProperty(Navigator.prototype, 'wakeLock', descriptor)
+		}
+		// An accepted request leaves no refusal to read, so the disclosure leaves with its facts.
+		await toggle.click()
+		await waitForCondition('the lock holds', () => status.textContent === 'Screen stays on')
+		expect(facts.childElementCount).toBe(0)
+		expect(card.innerText).not.toContain('Reading')
 	})
 })
 

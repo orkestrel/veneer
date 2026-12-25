@@ -85,6 +85,7 @@ import {
 	readStageOverflow,
 	readTouchListeners,
 	readEventListeners,
+	readLabelFindings,
 	releaseTouchDrag,
 	renderDragGroup,
 	renderDragReactions,
@@ -351,9 +352,11 @@ describe('browser setup', () => {
 	describe('relocated browser infrastructure', () => {
 		it('reads a section and refuses a missing section', () => {
 			const FAMILIES = collectFamilies(collectNames(CLASS_NAMES), OWNERSHIP)
-			expect(capture.readSection('badge', createSection, SECTIONS, FAMILIES).id).toBe('badge')
+			expect(capture.renderCatalogSection('badge', createSection, SECTIONS, FAMILIES).id).toBe(
+				'badge',
+			)
 			expect(() =>
-				capture.readSection('absent-section', createSection, SECTIONS, FAMILIES),
+				capture.renderCatalogSection('absent-section', createSection, SECTIONS, FAMILIES),
 			).toThrow('Value is required')
 		})
 		it('reads price feedback without asserting in setup', () => {
@@ -1998,7 +2001,7 @@ describe('browser setup', () => {
 			}
 		})
 
-		it('prepares every journey mount at its declared viewport and color mode', async () => {
+		it('prepares a journey mount at its declared viewport and color mode, and presses the mode again only when told to', async () => {
 			const clicks = createRecorder<readonly [string]>()
 			const controller = new AbortController()
 			document.addEventListener(
@@ -2016,18 +2019,44 @@ describe('browser setup', () => {
 					await buildJourney({ name: 'light-390', width: 390, height: 844 }, true)
 					expect([innerWidth, innerHeight, readTheme()]).toEqual([390, 844, 'light'])
 					expect(clicks.calls).toEqual([])
-					await buildJourney({ name: 'dark-390', width: 390, height: 844 }, true)
-					expect([innerWidth, innerHeight, readTheme()]).toEqual([390, 844, 'dark'])
+					await applyTheme('dark-390', false)
 					expect(clicks.calls).toEqual([['Dark']])
-					await buildJourney({ name: 'dark-390', width: 390, height: 844 }, true)
-					expect(readTheme()).toBe('dark')
+					await applyTheme('dark-390', false)
 					expect(clicks.calls).toEqual([['Dark']])
 					await buildJourney({ name: 'dark-390', width: 390, height: 844 }, true, {}, true)
+					expect([innerWidth, innerHeight, readTheme()]).toEqual([390, 844, 'dark'])
 					expect(clicks.calls).toEqual([['Dark'], ['Dark']])
+				} finally {
+					await page.viewport(original.width, original.height)
+				}
+			} finally {
+				controller.abort()
+				localStorage.removeItem('veneer.workbench.theme')
+				await parkPointer()
+			}
+		})
+
+		it('resizes a mounted page to a wider variant and returns it to light', async () => {
+			const clicks = createRecorder<readonly [string]>()
+			const controller = new AbortController()
+			document.addEventListener(
+				'click',
+				(event) => {
+					const button = event.target instanceof Element ? event.target.closest('button') : null
+					if (button !== null) clicks.handler(readName(button))
+				},
+				{ signal: controller.signal },
+			)
+			try {
+				const original = { width: innerWidth, height: innerHeight }
+				try {
+					localStorage.removeItem('veneer.workbench.theme')
+					await buildJourney({ name: 'dark-390', width: 390, height: 844 }, true)
+					expect([innerWidth, innerHeight, readTheme()]).toEqual([390, 844, 'dark'])
 					await page.viewport(800, 600)
 					await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, true)
 					expect([innerWidth, innerHeight, readTheme()]).toEqual([1280, 800, 'light'])
-					expect(clicks.calls).toEqual([['Dark'], ['Dark'], ['Light']])
+					expect(clicks.calls).toEqual([['Dark'], ['Light']])
 				} finally {
 					await page.viewport(original.width, original.height)
 				}
@@ -6391,6 +6420,41 @@ describe('browser setup', () => {
 			expect(planted.exemption).toContain('| .probe | color | all | scratch placement proof |')
 			expect(() => plantLayerSheets('.probe { color: red }', guide)).toThrow('Value is required')
 		})
+	})
+
+	it('reports a wordless control whose title is absent or differs from its accessible name, and passes one whose title equals it', () => {
+		const host = render(
+			[
+				'<section id="buttons">',
+				'<button type="button" aria-label="Settings"><svg></svg></button>',
+				'<button type="button" aria-label="Refresh" title="Reload"><svg></svg></button>',
+				'<button type="button"><svg></svg><span class="visually-hidden">Download</span></button>',
+				'<button type="button"><svg></svg></button>',
+				'<button type="button" title="Copy"><svg></svg></button>',
+				'<button type="button">Save this draft</button>',
+				'</section>',
+				'<section id="controls">',
+				'<button type="button" aria-label="Settings" title="Settings"><svg></svg></button>',
+				'<button type="button" aria-label="About" data-bs-original-title="About"><svg></svg></button>',
+				'<button type="button" title="Download"><svg></svg>',
+				'<span class="visually-hidden"> Download </span></button>',
+				'<button type="button">Save</button>',
+				'<button type="button" class="btn-close" aria-label="Close"></button>',
+				'</section>',
+			].join(''),
+		)
+		try {
+			expect(readLabelFindings(host)).toStrictEqual([
+				'buttons: Settings',
+				'buttons: Refresh',
+				'buttons: Download',
+				'buttons: ',
+				'buttons: Copy',
+				'buttons: Save this draft',
+			])
+		} finally {
+			host.remove()
+		}
 	})
 
 	it('restores native page focus for an outline reading and a subsequent provider fullscreen click', async () => {

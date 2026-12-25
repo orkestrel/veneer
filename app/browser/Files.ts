@@ -414,13 +414,14 @@ export class Files {
 	}
 
 	// Writes the status sentence, or one row a message, and gives the strip the tone's tint and glyph.
+	// The neutral tone keeps its glyph and takes no fill, so the line the status reserves reads as space.
 	#announce(message: string | readonly string[], tone: FileTone = 'secondary'): void {
 		const output = this.#status
 		output.toggleAttribute('data-files-refused', tone === 'danger')
 		for (const glyph of this.#strip.querySelectorAll<HTMLElement>('[data-files-tone]')) {
 			const name = glyph.dataset.filesTone
 			glyph.hidden = name !== tone
-			this.#strip.classList.toggle(`bg-${name}-subtle`, name === tone)
+			this.#strip.classList.toggle(`bg-${name}-subtle`, name === tone && tone !== 'secondary')
 			this.#strip.classList.toggle(`text-${name}-emphasis`, name === tone)
 		}
 		if (typeof message === 'string') {

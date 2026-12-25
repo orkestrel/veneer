@@ -8,7 +8,7 @@
 					data-vn-size="5242880"
 					data-vn-count="5"
 				>
-					<div class="d-flex align-items-start gap-3">
+					<div class="d-flex align-items-start gap-3 mb-3">
 						<span
 							class="d-inline-flex flex-shrink-0 rounded-circle bg-primary-subtle text-primary-emphasis p-2 fs-4 lh-1"
 							><svg
@@ -31,20 +31,20 @@
 							<label for="file-drop-input" class="form-label fw-semibold mb-1"
 								>Add files here</label
 							>
-							<p id="file-drop-help" class="small text-body-secondary mb-2">
+							<p id="file-drop-help" class="small text-body-secondary mb-0">
 								Drop files on this area or choose them. PDF, PNG, JPEG, or plain text, up to 5 MiB
 								each and 5 at a time.
 							</p>
-							<input
-								id="file-drop-input"
-								class="form-control"
-								type="file"
-								accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain"
-								multiple
-								aria-describedby="file-drop-help"
-							/>
 						</div>
 					</div>
+					<input
+						id="file-drop-input"
+						class="form-control"
+						type="file"
+						accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain"
+						multiple
+						aria-describedby="file-drop-help"
+					/>
 					<output class="d-block small text-body-secondary mt-3" aria-label="Intake status"
 						>No files accepted.</output
 					>

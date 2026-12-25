@@ -348,10 +348,10 @@ export class Board {
 				const first = indexes[0] ?? index
 				const last = indexes[indexes.length - 1] ?? index
 				for (const button of node.querySelectorAll('button')) {
-					button.setAttribute(
-						'aria-label',
-						`${button.getAttribute('data-board-label') ?? button.textContent} ${card.title}`,
-					)
+					const name = `${button.getAttribute('data-board-label') ?? button.textContent} ${card.title}`
+					button.setAttribute('aria-label', name)
+					// The grip shows its glyph alone, so its title states its name.
+					if (button.draggable) button.title = name
 					const command = button.getAttribute('command')
 					if (command === null) continue
 					button.setAttribute('commandfor', list.id)
@@ -422,7 +422,6 @@ export class Board {
 		)
 		grip.append(createIcon(document, 'grip-vertical'))
 		grip.setAttribute('data-board-label', 'Drag')
-		grip.title = 'Drag or use Alt and an arrow key'
 		grip.type = 'button'
 		grip.draggable = true
 		const edit = buildElement(document, 'button', 'btn btn-sm btn-outline-secondary', 'Edit')

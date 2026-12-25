@@ -198,7 +198,7 @@ describe('Files', () => {
 		},
 	)
 
-	it('reads each status in a tint, a glyph, and words, and turns the armed Reset red', async () => {
+	it('reads each status in a glyph and words, fills every tone but the neutral one, and turns the armed Reset red', async () => {
 		await buildShowcase()
 		await enterExample('Files')
 		const strip = requireValue(document.querySelector<HTMLElement>('[data-files-strip]'))
@@ -208,20 +208,22 @@ describe('Files', () => {
 		const tints = /\b(?:bg|text)-\w+-(?:subtle|emphasis)\b/gu
 		expect(glyphs).toHaveLength(4)
 		expect(glyphs.every((glyph) => glyph.getAttribute('aria-hidden') === 'true')).toBe(true)
-		for (const [batch, tone] of [
-			[[], 'secondary'],
-			[[NOTE], 'success'],
-			[[REFUSED], 'danger'],
+		const heights: number[] = []
+		for (const [batch, tone, classes, clear] of [
+			[[], 'secondary', ['text-secondary-emphasis'], true],
+			[[NOTE], 'success', ['bg-success-subtle', 'text-success-emphasis'], false],
+			[[REFUSED], 'danger', ['bg-danger-subtle', 'text-danger-emphasis'], false],
 		] as const) {
 			dispatchIntakeSelection(input, batch)
 			expect(
 				glyphs.filter((glyph) => glyph.checkVisibility()).map((glyph) => glyph.dataset.filesTone),
 			).toStrictEqual([tone])
-			expect(strip.className.match(tints)?.sort()).toStrictEqual([
-				`bg-${tone}-subtle`,
-				`text-${tone}-emphasis`,
-			])
+			expect(strip.className.match(tints)?.sort()).toStrictEqual(classes)
+			expect(readStyle(strip, 'background-color') === 'rgba(0, 0, 0, 0)').toBe(clear)
+			heights.push(strip.getBoundingClientRect().height)
 		}
+		// The reserved lines hold the strip at one height, filled or not.
+		expect(new Set(heights).size).toBe(1)
 		await reset.click()
 		expect(strip.className.match(tints)?.sort()).toStrictEqual([
 			'bg-warning-subtle',
@@ -230,10 +232,7 @@ describe('Files', () => {
 		expect([...reset.element().classList]).toContain('btn-danger')
 		expect([...reset.element().classList]).not.toContain('btn-body')
 		await pressKeys('{Escape}')
-		expect(strip.className.match(tints)?.sort()).toStrictEqual([
-			'bg-secondary-subtle',
-			'text-secondary-emphasis',
-		])
+		expect(strip.className.match(tints)?.sort()).toStrictEqual(['text-secondary-emphasis'])
 		expect([...reset.element().classList]).toContain('btn-body')
 		expect([...reset.element().classList]).not.toContain('btn-danger')
 		await reset.click()

@@ -110,6 +110,7 @@ describe('app browser entry', () => {
 			'collectNames',
 			'createChoices',
 			'createClassList',
+			'createColumnFloor',
 			'createContents',
 			'createEngineTable',
 			'createExample',

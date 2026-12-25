@@ -95,6 +95,64 @@ describe('Access', () => {
 		expect(Math.abs(create.element().getBoundingClientRect().top + scrollY - rest)).toBeLessThan(1)
 	})
 
+	it('stands each message line 16 px over the next label or control at 390 px, at rest and on a refusal', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Sign in')
+		const stage = requireValue(document.querySelector<HTMLElement>('#sign-in'))
+		for (const { action, pairs, messages } of [
+			{
+				action: 'Sign in',
+				pairs: [
+					['[data-sign-in-feedback="email"]', '[for="sign-in-password"]'],
+					['[data-sign-in-feedback="password"]', '[data-bs-target="#sign-in-forgot"]'],
+				],
+				messages: ['Enter a value for this field.', 'Enter a value for this field.'],
+			},
+			{
+				action: 'Register',
+				pairs: [
+					['[data-sign-in-create-feedback="name"]', '[for="sign-in-create-email"]'],
+					['[data-sign-in-create-feedback="email"]', '[for="sign-in-create-password"]'],
+					['[data-sign-in-create-feedback="password"]', '[for="sign-in-create-confirm"]'],
+				],
+				messages: [
+					'Enter a value for this field.',
+					'Enter a value for this field.',
+					'Enter a value for this field.',
+				],
+			},
+		]) {
+			await page.getByRole('tab', { name: action, exact: true }).click()
+			const button = page.getByRole('button', { name: action, exact: true })
+			await waitForCondition(`${action} is reachable after the tab transition`, () =>
+				button.elements().some(isReachable),
+			)
+			await waitForAnimations(document.body)
+			const lines = pairs.map((pair) =>
+				pair.map((selector) => requireValue(stage.querySelector(selector))),
+			)
+			const readings = [lines.map((pair) => pair.map((part) => part.getBoundingClientRect()))]
+			expect(lines.map(([line]) => readText(requireValue(line)))).toStrictEqual(
+				messages.map(() => ''),
+			)
+			await button.click()
+			expect(lines.map(([line]) => readText(requireValue(line)))).toStrictEqual(messages)
+			readings.push(lines.map((pair) => pair.map((part) => part.getBoundingClientRect())))
+			expect(
+				readings.map((reading) =>
+					reading.map(([line, next]) =>
+						Math.round(requireValue(next).top - requireValue(line).bottom),
+					),
+				),
+			).toStrictEqual([pairs.map(() => 16), pairs.map(() => 16)])
+			// A shown message takes the line its field already holds.
+			expect(
+				readings.map((reading) => reading.map(([line]) => requireValue(line).height)),
+			).toStrictEqual(readings.map(() => pairs.map(() => 21)))
+		}
+	})
+
 	it.each([390, 1280])(
 		'draws the testimonial initials in an avatar whose font-size class makes a 50 px circle at %i px',
 		async (width) => {

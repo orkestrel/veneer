@@ -277,9 +277,10 @@ export const RECORDS_TEMPLATE = `
  * editable header carries `px-3`, so its label sits on its control's text edge, and each required
  * column's label carries "(required)" in a span its controls name. The filtered-empty state is the
  * `tfoot` row `[data-price-empty]`. The pager's buttons belong to the form, so a refusal that grows a
- * row as the person leaves a cell waits for their press to land. In the footer, Save precedes Discard,
- * and the polite Prices status follows both in the markup and leads them from sm, so a status of any
- * length moves neither button. `[data-price-strip]` takes the status tone's tint, and each
+ * row as the person leaves a cell waits for their press to land. Below sm the page summary takes a row
+ * of its own over those buttons, so its page number never breaks from its word. In the footer, Save
+ * precedes Discard, and the polite Prices status follows both in the markup and leads them from sm, so
+ * a status of any length moves neither button. `[data-price-strip]` takes the status tone's tint, and each
  * `[data-price-tone]` glyph shows for the tone it names.
  */
 export const PRICES_TEMPLATE = `
@@ -315,7 +316,7 @@ export const PRICES_TEMPLATE = `
  </div>
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3 p-3">
  <div class="col-12 col-sm-auto d-flex align-items-center gap-2 text-nowrap"><label for="prices-limit">Rows per page</label><select id="prices-limit" class="form-select form-select-sm w-auto" autocomplete="off" data-table-limit><option value="5">5</option><option value="10">10</option></select></div>
- <span class="position-relative small text-body-secondary"><span class="invisible" aria-hidden="true">1–8 of 8 products · Page 1</span><output class="position-absolute top-0 start-0 w-100 h-100" data-table-range></output></span>
+ <span class="col-12 col-sm-auto position-relative small text-body-secondary text-nowrap"><span class="invisible" aria-hidden="true">1–8 of 8 products · Page 1</span><output class="position-absolute top-0 start-0 w-100 h-100" data-table-range></output></span>
  <nav aria-label="Product pages"><ul class="pagination pagination-sm mb-0">
   <li class="page-item"><button type="button" class="page-link" data-table-move="previous">Previous</button></li>
   <li class="page-item"><button type="button" class="page-link" data-table-move="next">Next</button></li>
@@ -361,7 +362,8 @@ export const PRICE_ROW_TEMPLATE = `<th scope="row" class="ps-3 text-nowrap fw-se
  * around the window reads as a second frame. The Add files label is uppercase, so the input takes its
  * sentence-case name from `aria-label`. The polite Files status follows that block and stays the
  * template's one `output`, inside `[data-files-strip]`, which takes the status tone's tint and
- * shows the one `[data-files-tone]` glyph that names the tone. The status reserves its lines with
+ * shows the one `[data-files-tone]` glyph that names the tone. The neutral tone takes no tint, so the
+ * line it leaves free reads as space. The status reserves its lines with
  * `min-lh-2`, so the pane bar keeps its place as the sentence changes. The pane bar sits outside the
  * collapsing pane, so Hide and Show stay reachable, and its four controls share equal
  * columns, two to a row below sm. Narrow panes take their natural height and scroll with the page.
@@ -374,7 +376,7 @@ export const FILES_TEMPLATE = `
    <div class="col-12 col-md-7 col-xl-8"><p id="files-help" class="small text-body-secondary mb-0">Drop files on this window or choose them. PDF, PNG, JPEG, or plain text, up to 5 MiB each, 5 at a time, and 10 in all.</p></div>
    <div class="col-12 col-md-5 col-xl-4"><input class="form-control" id="files-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain" multiple aria-label="Add files" aria-describedby="files-help"></div>
   </div></div>
-  <div class="d-flex align-items-start gap-2 small rounded px-2 py-2 bg-secondary-subtle text-secondary-emphasis" data-files-strip>
+  <div class="d-flex align-items-start gap-2 small rounded px-2 py-2 text-secondary-emphasis" data-files-strip>
    <span class="flex-shrink-0" aria-hidden="true" data-files-tone="secondary">${ICONS['info-circle-fill'] ?? ''}</span><span class="flex-shrink-0" aria-hidden="true" data-files-tone="success" hidden>${ICONS['check-circle-fill'] ?? ''}</span><span class="flex-shrink-0" aria-hidden="true" data-files-tone="warning" hidden>${ICONS['exclamation-triangle-fill'] ?? ''}</span><span class="flex-shrink-0" aria-hidden="true" data-files-tone="danger" hidden>${ICONS['exclamation-octagon-fill'] ?? ''}</span>
    <output aria-label="Files status" class="flex-grow-1 min-w-0 min-lh-2 text-break" aria-live="polite">No files added.</output>
   </div>
