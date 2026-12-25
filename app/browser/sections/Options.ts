@@ -6,7 +6,7 @@ import {
 	createVeneerAutocomplete,
 	createVeneerCombobox,
 } from '@src/browser'
-import { describeMatches } from '../helpers.js'
+import { describeMatches, writeState } from '../helpers.js'
 
 /** Runs the suggestion field, checkbox menu, chip field, and filter specimens from their own controls; nothing starts on load. */
 export class Options implements ComponentInterface {
@@ -58,20 +58,12 @@ export class Options implements ComponentInterface {
 		target.addEventListener(name, execute, { signal: this.#lifetime.signal })
 	}
 
-	// Writes the state line of a pattern: its tint, its glyph, and its words, with Undo beside them
-	// while a removal can be restored. The neutral tone keeps its glyph and takes no fill.
+	// Writes the state line of a pattern, with Undo beside it while a removal can be restored.
 	#report(within: Element, text: string, tone: StatusTone, restore?: () => void): void {
 		const figure = within.closest('figure')
 		const line = figure?.querySelector<HTMLElement>('[data-options-state]')
-		const [glyph, words] = line?.children ?? []
-		if (!figure || !line || !glyph || !words) return
-		const held = line.dataset.optionsState
-		line.classList.remove(`bg-${held}-subtle`, `text-${held}-emphasis`)
-		line.classList.toggle(`bg-${tone}-subtle`, tone !== 'secondary')
-		line.classList.add(`text-${tone}-emphasis`)
-		glyph.classList.replace(`status-dot-${held}`, `status-dot-${tone}`)
-		line.dataset.optionsState = tone
-		words.textContent = text
+		if (!figure || !line) return
+		writeState(line, text, tone)
 		if (restore) this.#restores.set(figure, restore)
 		else this.#restores.delete(figure)
 		figure.querySelector('[data-options-undo]')?.classList.toggle('invisible', !restore)
@@ -81,8 +73,8 @@ export class Options implements ComponentInterface {
 	#lines(): void {
 		for (const line of this.#element.querySelectorAll<HTMLElement>('[data-options-state]')) {
 			const text = line.children[1]?.textContent ?? ''
-			const { optionsState } = line.dataset
-			const tone = (['success', 'warning', 'danger'] as const).find((name) => name === optionsState)
+			const held = line.dataset.tone
+			const tone = (['success', 'warning', 'danger'] as const).find((name) => name === held)
 			this.#resets.push(() => this.#report(line, text, tone ?? 'secondary'))
 		}
 	}

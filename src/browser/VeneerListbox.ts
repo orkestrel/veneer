@@ -68,6 +68,10 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#debounce: ReturnType<typeof setTimeout> | undefined
 	// Holds the text of the last query, which `retry` sends again; a query canceled in flight leaves none.
 	#asked: string | undefined
+	// Reports that a query left, so the rows can answer a text other than a blank one.
+	#sent = false
+	// Holds the request a press waits for; its answer opens the list past the `show` option.
+	#pressed: AbortController | undefined
 	// Holds the text whose query failed, so the failure stands for that text alone.
 	#failed: string | undefined
 	// Reports a busy host that outlasted the `late` option, and holds the timer that says so.
@@ -1048,18 +1052,21 @@ export class VeneerListbox implements VeneerListboxInterface {
 	}
 
 	// Rows that answer another text would be a false answer to this one, so a remote host asks first.
+	// Rows that stand before the first query answer a blank text.
 	#press(): void {
 		if (this.#expanded || !this.#available()) return
 		const query = this.#query()
 		if (
 			query !== undefined &&
-			query.trim() !== '' &&
 			query !== this.#asked &&
+			(this.#sent || query.trim() !== '') &&
+			!this.#short(query) &&
 			this.#remote() &&
 			this.#options.query
 		)
-			this.#type()
-		else this.expand()
+			this.#schedule(query)
+		this.#pressed = this.#request
+		this.expand()
 	}
 
 	#dismiss(): void {
@@ -1132,6 +1139,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#send(query: string, request: AbortController): void {
 		if (this.destroyed || request.signal.aborted) return
 		this.#linger()
+		this.#sent = true
 		const answer: unknown = this.#options.query?.(Object.freeze({ query, signal: request.signal }))
 		if (isPromiseLike(answer))
 			void Promise.resolve(answer).catch(() => {
@@ -1171,7 +1179,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 				!this.#request.signal.aborted &&
 				this.input.ownerDocument.activeElement === this.input &&
 				this.#available() &&
-				(this.#options.show?.(count, query) ?? true))
+				(this.#request === this.#pressed || (this.#options.show?.(count, query) ?? true)))
 		) {
 			if (!this.#show()) this.#close()
 		}

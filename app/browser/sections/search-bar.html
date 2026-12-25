@@ -53,9 +53,9 @@
 		/>
 	</symbol>
 </svg>
-<div class="row row-cols-1 row-cols-xl-2 gx-4 gy-5" data-search>
-	<div class="col-12 col-xl-12">
-		<figure id="search-bar-ask" class="mb-0" aria-labelledby="search-bar-ask-title">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-search>
+	<div class="col-xl-12 d-flex">
+		<figure id="search-bar-ask" class="flex-fill mb-0" aria-labelledby="search-bar-ask-title">
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
 				<div class="card shadow-sm" data-search-bar>
 					<div class="card-body">
@@ -244,7 +244,7 @@
 											<div class="dropdown-menu w-100 p-2">
 												<p
 													id="search-bar-ask-recent"
-													class="small text-uppercase fw-semibold font-monospace text-body-secondary px-2 mb-1"
+													class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2 px-2"
 												>
 													Recent
 												</p>
@@ -294,7 +294,7 @@
 												<hr class="dropdown-divider" />
 												<p
 													id="search-bar-ask-lists"
-													class="small text-uppercase fw-semibold font-monospace text-body-secondary px-2 mb-1"
+													class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2 px-2"
 												>
 													Lists
 												</p>
@@ -443,7 +443,8 @@
 					<div class="card-body border-top">
 						<div
 							class="d-flex align-items-center gap-2 rounded-2 small text-secondary-emphasis px-2 py-1 mb-3"
-							data-search-state="secondary"
+							data-tone="secondary"
+							data-search-state
 						>
 							<span class="status-dot status-dot-secondary flex-shrink-0" aria-hidden="true"></span>
 							<span class="d-block flex-grow-1 min-w-0 min-lh-1 text-truncate" role="status"
@@ -506,10 +507,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span class="d-block mb-1"
-					><span id="search-bar-ask-title" class="fw-semibold">Search or ask</span>
-					<span class="badge text-bg-secondary">Veneer</span></span
-				>
+				<span id="search-bar-ask-title" class="d-block fw-semibold">Search and question bar</span>
 				<span class="d-block text-body-secondary"
 					>One field holds the open record as a chip, lists results as you type, and asks its text
 					as a question, and Browse lists the recent records and the lists.</span
@@ -517,8 +515,8 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col-12 col-xl-12">
-		<figure id="search-bar-page" class="mb-0" aria-labelledby="search-bar-page-title">
+	<div class="col-xl-12 d-flex">
+		<figure id="search-bar-page" class="flex-fill mb-0" aria-labelledby="search-bar-page-title">
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
 				<div id="search-bar-results" class="card shadow-sm" data-search-results>
 					<div class="card-body">
@@ -549,7 +547,8 @@
 						</h2>
 						<div
 							class="d-flex align-items-center gap-2 rounded-2 small text-secondary-emphasis px-2 py-1"
-							data-search-state="secondary"
+							data-tone="secondary"
+							data-search-state
 						>
 							<span class="status-dot status-dot-secondary flex-shrink-0" aria-hidden="true"></span>
 							<span class="d-block flex-grow-1 min-w-0 min-lh-1 text-truncate" role="status"
@@ -859,10 +858,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span class="d-block mb-1"
-					><span id="search-bar-page-title" class="fw-semibold">Page of results</span>
-					<span class="badge text-bg-secondary">Veneer</span></span
-				>
+				<span id="search-bar-page-title" class="d-block fw-semibold">Page of results</span>
 				<span class="d-block text-body-secondary"
 					>Each group of results carries its count, a group with no result leaves the page, and the
 					list scrolls in a height that stays.</span
@@ -870,8 +866,8 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
-		<figure id="search-bar-icon" class="mb-0" aria-labelledby="search-bar-icon-title">
+	<div class="col d-flex">
+		<figure id="search-bar-icon" class="flex-fill mb-0" aria-labelledby="search-bar-icon-title">
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
 				<div class="card shadow-sm" data-search-icon data-search-tally>
 					<div class="card-header">
@@ -927,7 +923,8 @@
 					<div class="card-body">
 						<div
 							class="d-flex align-items-center gap-2 rounded-2 small text-secondary-emphasis px-2 py-1"
-							data-search-state="secondary"
+							data-tone="secondary"
+							data-search-state
 						>
 							<span class="status-dot status-dot-secondary flex-shrink-0" aria-hidden="true"></span>
 							<span class="d-block flex-grow-1 min-w-0 min-lh-1 text-truncate" role="status"
@@ -944,10 +941,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span class="d-block mb-1"
-					><span id="search-bar-icon-title" class="fw-semibold">Search from an icon</span>
-					<span class="badge text-bg-secondary">Veneer</span></span
-				>
+				<span id="search-bar-icon-title" class="d-block fw-semibold">Search from an icon</span>
 				<span class="d-block text-body-secondary"
 					>The field takes the place of the name in the header, and Escape or the close button
 					brings the name back.</span
@@ -955,8 +949,12 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
-		<figure id="search-bar-department" class="mb-0" aria-labelledby="search-bar-department-title">
+	<div class="col d-flex">
+		<figure
+			id="search-bar-department"
+			class="flex-fill mb-0"
+			aria-labelledby="search-bar-department-title"
+		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
 				<div class="card shadow-sm" data-search-tally>
 					<div class="card-body">
@@ -1004,7 +1002,8 @@
 						</search>
 						<div
 							class="d-flex align-items-center gap-2 rounded-2 small text-secondary-emphasis px-2 py-1"
-							data-search-state="secondary"
+							data-tone="secondary"
+							data-search-state
 						>
 							<span class="status-dot status-dot-secondary flex-shrink-0" aria-hidden="true"></span>
 							<span class="d-block flex-grow-1 min-w-0 min-lh-1 text-truncate" role="status"
@@ -1023,9 +1022,8 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span class="d-block mb-1"
-					><span id="search-bar-department-title" class="fw-semibold">Search in a department</span>
-					<span class="badge text-bg-secondary">Veneer</span></span
+				<span id="search-bar-department-title" class="d-block fw-semibold"
+					>Search in a department</span
 				>
 				<span class="d-block text-body-secondary"
 					>The department and the text stand in one group, and a change of the department counts the
@@ -1034,8 +1032,8 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col-12 col-xl-12">
-		<figure id="search-bar-facts" class="mb-0" aria-labelledby="search-bar-facts-title">
+	<div class="col-xl-12 d-flex">
+		<figure id="search-bar-facts" class="flex-fill mb-0" aria-labelledby="search-bar-facts-title">
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
 				<div class="card shadow-sm" data-search-facts>
 					<div class="card-body">
@@ -1087,7 +1085,8 @@
 						</search>
 						<div
 							class="d-flex align-items-center gap-2 rounded-2 small text-secondary-emphasis px-2 py-1"
-							data-search-state="secondary"
+							data-tone="secondary"
+							data-search-state
 						>
 							<span class="status-dot status-dot-secondary flex-shrink-0" aria-hidden="true"></span>
 							<span class="d-block flex-grow-1 min-w-0 min-lh-1 text-truncate" role="status"
@@ -1128,10 +1127,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span class="d-block mb-1"
-					><span id="search-bar-facts-title" class="fw-semibold">Search by several facts</span>
-					<span class="badge text-bg-secondary">Veneer</span></span
-				>
+				<span id="search-bar-facts-title" class="d-block fw-semibold">Search by several facts</span>
 				<span class="d-block text-body-secondary"
 					>The facts stand in one row on a wide page and in pairs on a phone, and one line counts
 					the trucks or names the fact to correct.</span
@@ -1164,7 +1160,8 @@
 						</button>
 						<div
 							class="d-flex align-items-center gap-2 rounded-2 small text-secondary-emphasis px-2 py-1"
-							data-search-state="secondary"
+							data-tone="secondary"
+							data-search-state
 						>
 							<span class="status-dot status-dot-secondary flex-shrink-0" aria-hidden="true"></span>
 							<span class="d-block flex-grow-1 min-w-0 min-lh-1 text-truncate" role="status"

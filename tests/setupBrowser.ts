@@ -10825,3 +10825,703 @@ export const TREE_SLOT_CASES = Object.freeze([
 		slot: undefined,
 	},
 ])
+
+/** Carries one reference section's registry row, its parsed markup, and the hashes a Related link can name. */
+export interface SectionReading {
+	readonly section: Section
+	readonly root: DocumentFragment
+	readonly hashes: ReadonlySet<string>
+}
+
+/** Names the part a child of a figure's caption plays; `other` plays none the standard admits. */
+export type CaptionPart = 'title' | 'badge' | 'list' | 'description' | 'other'
+
+/** Lists the element forms the section standard fixes, each as a tag and its whole class list. */
+export const SECTION_FORMS = Object.freeze({
+	sprite: 'svg.d-none',
+	row: 'div.row.row-cols-1.row-cols-xl-2.g-4',
+	column: 'div.col.d-flex',
+	wide: 'div.col-xl-12.d-flex',
+	related: 'p.small.text-body-secondary.mt-4.mb-0',
+	card: 'figure.card.flex-fill.mb-0',
+	bare: 'figure.flex-fill.mb-0',
+	footer: 'figcaption.card-footer.bg-transparent.small',
+	caption: 'figcaption.small.mt-3.px-1',
+	title: 'span.d-block.fw-semibold',
+	badge: 'span.badge.text-bg-secondary',
+	list: 'code.text-body-secondary',
+	description: 'span.d-block.text-body-secondary',
+	table: 'dl.row.small.mb-0',
+	name: 'dt.col-12.col-md-4.font-monospace.text-break',
+	meaning: 'dd.col-12.col-md-8.text-body-secondary',
+	hint: 'p.d-flex.d-xl-none.align-items-center.gap-2.small.text-body-secondary.mb-2',
+	scroller: 'div.table-responsive',
+	grid: 'table.table.table-sm.align-middle.mb-0',
+})
+
+/** Lists a caption's parts in the order the section standard gives them. */
+export const CAPTION_PARTS: readonly CaptionPart[] = Object.freeze([
+	'title',
+	'badge',
+	'list',
+	'description',
+])
+
+/** Lists the classes of a structural label in the order the section standard gives them. */
+export const LABEL_RUN: readonly string[] = Object.freeze([
+	'small',
+	'text-uppercase',
+	'fw-semibold',
+	'font-monospace',
+	'text-body-secondary',
+])
+
+/** Matches a specimen element that the bare figure form holds: a card, a navbar, or a page frame. */
+export const FRAME_SELECTOR = '.card, .navbar, .bg-page'
+
+/** Matches an element whose class holds content wider than itself, by a sideways scroll or by one truncated line. */
+export const OVERFLOW_SELECTOR =
+	'[class*="table-responsive"], .overflow-auto, .overflow-scroll, .overflow-x-auto, .overflow-x-scroll, .text-truncate'
+
+/** Matches a `datetime` value that opens with a date or a month in numerals. */
+export const NUMERAL_DATE = /^\d{4}-\d{2}(?:-\d{2})?(?:T|$)/u
+
+/** Matches a month name beside a day or a year. */
+export const MONTH_DATE =
+	/\b\d{1,2}(?:st|nd|rd|th)?(?:\s+of)?[\s-]+(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec)\b(?:[.,]*[\s-]+\d{4}\b)?|\b(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec)\b\.?[\s-]+\d{1,4}(?:st|nd|rd|th)?\b(?:,\s+\d{4}\b)?/gu
+
+/**
+ * Parses the markup of every reference section in registry order.
+ * @param groups - The registry's groups; a group marked `area` holds no reference section.
+ * @param fragments - The markup of each section file by section id. A section with no entry has no file and gives no reading.
+ * @returns One reading per section file, with the hash of every destination the groups hold. The markup is parsed into an inert template, so no script runs and nothing is laid out.
+ */
+export function readSectionMarkup(
+	groups: ReadonlyArray<{ readonly area?: boolean; readonly sections: readonly Section[] }>,
+	fragments: Readonly<Record<string, string>>,
+): readonly SectionReading[] {
+	const hashes = new Set(
+		groups.flatMap((group) => group.sections.map((section) => `#${section.id}`)),
+	)
+	return groups
+		.filter((group) => group.area !== true)
+		.flatMap((group) => group.sections)
+		.flatMap((section) => {
+			const markup = fragments[section.id]
+			if (markup === undefined) return []
+			const template = document.createElement('template')
+			template.innerHTML = markup
+			return [{ section, root: template.content, hashes }]
+		})
+}
+
+/**
+ * Collects what one scan finds across the readings, each finding opened by its section's id.
+ * @returns Every finding as `SECTION: ELEMENT: what stands, what the rule asks`, in registry order.
+ */
+export function collectDepartures(
+	readings: readonly SectionReading[],
+	scan: (reading: SectionReading) => readonly string[],
+): readonly string[] {
+	return readings.flatMap((reading) =>
+		scan(reading).map((finding) => `${reading.section.id}: ${finding}`),
+	)
+}
+
+/** Reads an element's text with each run of whitespace as one space. */
+export function readPlainText(element: Element): string {
+	return element.textContent.replaceAll(/\s+/gu, ' ').trim()
+}
+
+/** Describes an element by its tag and classes, such as `p.small.mb-0`. */
+export function describeForm(element: Element): string {
+	return [element.localName, ...element.classList].join('.')
+}
+
+/** Checks whether an element holds the tag and exactly the classes a form such as `p.small.mb-0` names, in any order. */
+export function matchesForm(element: Element, form: string): boolean {
+	const [tag, ...names] = form.split('.')
+	return (
+		element.localName === tag &&
+		element.classList.length === names.length &&
+		names.every((name) => element.classList.contains(name))
+	)
+}
+
+/**
+ * Describes where an element stands in a section.
+ * @returns The `aria-labelledby` of the figure that holds the element, then the element by its id, or by its tag and first words, or by its form where it holds no text. A figure reads as its own `aria-labelledby`.
+ */
+export function describePlace(element: Element): string {
+	const label = element.closest('figure[aria-labelledby]')?.getAttribute('aria-labelledby')
+	if (element.localName === 'figure') return `figure ${label ?? describeForm(element)}`
+	const text = readPlainText(element)
+	const name =
+		element.id === ''
+			? text === ''
+				? describeForm(element)
+				: `${element.localName} "${text.slice(0, 40)}"`
+			: `${element.localName}#${element.id}`
+	return label === undefined || label === null ? name : `${label} ${name}`
+}
+
+/** Counts the sentences of an English text. */
+export function countSentences(text: string): number {
+	return [...new Intl.Segmenter('en', { granularity: 'sentence' }).segment(text)].length
+}
+
+/** Collects a section's own figures, leaving out each figure a specimen holds inside another. */
+export function collectSectionFigures(root: ParentNode): readonly Element[] {
+	return [...root.querySelectorAll('figure')].filter((figure) => !figure.matches('figure figure'))
+}
+
+/** Reads a figure's own caption. */
+export function readFigureCaption(figure: Element): Element | undefined {
+	return [...figure.children].find((child) => child.localName === 'figcaption')
+}
+
+/** Checks whether an element is a paragraph that opens with `Related`. */
+export function matchesRelatedLine(element: Element): boolean {
+	return element.localName === 'p' && readPlainText(element).startsWith('Related')
+}
+
+/**
+ * Reads the root rows of a section file.
+ * @returns Every top-level `div` with the class `row`, or the first top-level `div` where none has it; empty where no `div` stands at the top level.
+ */
+export function readSectionRows(root: DocumentFragment): readonly Element[] {
+	const blocks = [...root.children].filter((child) => child.localName === 'div')
+	const rows = blocks.filter((block) => block.classList.contains('row'))
+	return rows.length === 0 ? blocks.slice(0, 1) : rows
+}
+
+/** Scans rule 1 of the section standard: an optional sprite, one root row, and one Related line, in that order and alone. */
+export function scanSectionLayout({ root }: SectionReading): readonly string[] {
+	const children = [...root.children]
+	const row = readSectionRows(root)[0]
+	const line = children.slice(-1).find(matchesRelatedLine)
+	return [
+		...children
+			.filter(
+				(child, index) =>
+					child !== row &&
+					child !== line &&
+					!(index === 0 && matchesForm(child, SECTION_FORMS.sprite)),
+			)
+			.map(
+				(child) =>
+					`${describePlace(child)}: ${describeForm(child)} stands at the top level, which holds an optional sprite, one root row, and one Related line alone`,
+			),
+		...(row === undefined ? ['section file: no root row stands, one root row stands'] : []),
+		...(line === undefined
+			? ['section file: no Related line closes the top level, one Related line stands last']
+			: []),
+	]
+}
+
+/** Scans rule 2 of the section standard: the class list of the root row. */
+export function scanSectionRow({ root }: SectionReading): readonly string[] {
+	const rows = readSectionRows(root)
+	return rows.length === 0
+		? [`section file: no root row stands, the root row is ${SECTION_FORMS.row}`]
+		: rows
+				.filter((row) => !matchesForm(row, SECTION_FORMS.row))
+				.map((row) => `root row: ${describeForm(row)}, the root row is ${SECTION_FORMS.row}`)
+}
+
+/** Scans rule 3 of the section standard: the form of each child of the root row and the one figure it holds. */
+export function scanSectionColumns({ root }: SectionReading): readonly string[] {
+	return [
+		...[...root.children]
+			.filter((child) => child.localName === 'figure')
+			.map(
+				(figure) =>
+					`${describePlace(figure)}: stands at the top level, a column of the root row holds each figure`,
+			),
+		...readSectionRows(root)
+			.flatMap((row) => [...row.children])
+			.flatMap((column) => {
+				const figure = column.querySelector(':scope > figure')
+				const place = describePlace(figure ?? column)
+				const form =
+					matchesForm(column, SECTION_FORMS.column) || matchesForm(column, SECTION_FORMS.wide)
+				const alone = figure !== null && column.childElementCount === 1
+				return [
+					...(form
+						? []
+						: [
+								`${place}: ${describeForm(column)} stands as a child of the root row, a column is ${SECTION_FORMS.column} or ${SECTION_FORMS.wide}`,
+							]),
+					...(!form || alone
+						? []
+						: [
+								`${place}: the column holds ${[...column.children].map(describeForm).join(' and ') || 'nothing'}, a column holds one figure`,
+							]),
+				]
+			}),
+	]
+}
+
+/** Scans rule 4 of the section standard: the class list, the text, and the links of the Related line. */
+export function scanRelatedLine({ root, hashes }: SectionReading): readonly string[] {
+	const lines = [...root.querySelectorAll('p')].filter(
+		(line) => line.closest('figure') === null && matchesRelatedLine(line),
+	)
+	return lines.length === 0
+		? [`section file: no Related line stands, every section has one as ${SECTION_FORMS.related}`]
+		: lines.flatMap((line) => {
+				const links = [...line.querySelectorAll('a')]
+				const text = readPlainText(line)
+				const asked = `Related: ${new Intl.ListFormat('en').format(links.map(readPlainText))}.`
+				return [
+					...(matchesForm(line, SECTION_FORMS.related)
+						? []
+						: [`Related line: ${describeForm(line)}, the line is ${SECTION_FORMS.related}`]),
+					...(links.length >= 1 && links.length <= 5
+						? []
+						: [`Related line: ${links.length} links, the line holds one to five`]),
+					...(text === asked ? [] : [`Related line: "${text}", the line reads "${asked}"`]),
+					...links
+						.filter((link) => !hashes.has(link.getAttribute('href') ?? ''))
+						.map(
+							(link) =>
+								`Related line a "${readPlainText(link)}": href ${link.getAttribute('href') ?? 'absent'}, each link names the hash of a destination the registry holds`,
+						),
+				]
+			})
+}
+
+/** Scans rule 6 of the section standard: a registry lead of one sentence that ends with a period. */
+export function scanSectionLead({ section }: SectionReading): readonly string[] {
+	const count = countSentences(section.lead)
+	return [
+		...(count === 1 ? [] : [`lead "${section.lead}": ${count} sentences, a lead is one sentence`]),
+		...(section.lead.endsWith('.')
+			? []
+			: [`lead "${section.lead}": no closing period, a lead ends with a period`]),
+	]
+}
+
+/** Scans rule 7 of the section standard: the card or bare form of each figure, its body, its caption, and the specimen each form admits. */
+export function scanFigureForms({ root }: SectionReading): readonly string[] {
+	return collectSectionFigures(root).flatMap((figure) => {
+		const place = describePlace(figure)
+		const card = figure.classList.contains('card')
+		const form = card ? SECTION_FORMS.card : SECTION_FORMS.bare
+		const held = figure.querySelector(OVERFLOW_SELECTOR) !== null
+		const caption = readFigureCaption(figure)
+		const footer = card ? SECTION_FORMS.footer : SECTION_FORMS.caption
+		const parts = [...figure.children].filter((child) => child !== caption)
+		const specimens = card ? parts.flatMap((part) => [...part.children]) : parts
+		const framed = specimens.length === 1 && specimens[0]?.matches(FRAME_SELECTOR) === true
+		return [
+			...(matchesForm(figure, form) || (held && matchesForm(figure, `${form}.min-w-0`))
+				? []
+				: [
+						`${place}: ${describeForm(figure)}, the figure is ${form}${held ? ' with an optional min-w-0' : ''}`,
+					]),
+			...(parts.length === 1 && figure.lastElementChild === caption
+				? []
+				: [
+						`${place}: the figure holds ${[...figure.children].map(describeForm).join(' and ') || 'nothing'}, a figure holds one specimen and then its caption`,
+					]),
+			...parts
+				.filter((part) => card && !(part.localName === 'div' && part.classList[0] === 'card-body'))
+				.map(
+					(part) =>
+						`${place}: ${describeForm(part)} holds the specimen, the card form holds it in div.card-body`,
+				),
+			...(caption === undefined || matchesForm(caption, footer)
+				? []
+				: [`${place}: ${describeForm(caption)}, the caption of this form is ${footer}`]),
+			...(card && framed
+				? [
+						`${place}: the card form holds ${specimens.map(describeForm).join()}, the bare form holds a specimen that is itself a card, a navbar, or a page frame`,
+					]
+				: []),
+			...(!card && !framed
+				? [
+						`${place}: the bare form holds ${specimens.map(describeForm).join(' and ') || 'nothing'}, the card form holds a specimen that is no card, navbar, or page frame`,
+					]
+				: []),
+		]
+	})
+}
+
+/** Scans rule 8 of the section standard: the `aria-labelledby` of each figure names the id of its caption's title. */
+export function scanFigureLabels({ root }: SectionReading): readonly string[] {
+	return collectSectionFigures(root).flatMap((figure) => {
+		const label = figure.getAttribute('aria-labelledby')
+		const title = readFigureCaption(figure)?.querySelector('.fw-semibold')
+		const stands = `aria-labelledby ${label === null ? 'is absent' : `names ${label}`}`
+		return title === undefined || title === null
+			? [`${describePlace(figure)}: ${stands} and the caption holds no title, it names the title`]
+			: title.id !== '' && title.id === label
+				? []
+				: [
+						`${describePlace(figure)}: ${stands}, it names the id of the title "${readPlainText(title)}", ${title.id === '' ? 'which has none' : title.id}`,
+					]
+	})
+}
+
+/** Reads the part a caption's child plays, where `title` is the caption's first `.fw-semibold` element. */
+export function readCaptionPart(child: Element, title: Element | null): CaptionPart {
+	if (title !== null && child.contains(title)) return 'title'
+	if (child.classList.contains('badge')) return 'badge'
+	if (child.localName === 'code') return 'list'
+	return child.localName === 'span' ? 'description' : 'other'
+}
+
+/**
+ * Checks whether a specimen's elements hold a class or attribute that a caption's class list names.
+ * @param token - A class, an attribute, an attribute with its value, or a class with one placeholder in braces, such as `btn-{color}`, which any class of that shape holds.
+ */
+export function matchesListToken(token: string, elements: readonly Element[]): boolean {
+	const [head = '', tail] = token.split(/\{[^{}]+\}/u)
+	const [name = '', ...values] = token.split('=')
+	const value = values.join('=').replaceAll('"', '')
+	return elements.some(
+		(element) =>
+			element.classList.contains(token) ||
+			(tail !== undefined &&
+				[...element.classList].some(
+					(held) =>
+						held.length > head.length + tail.length && held.startsWith(head) && held.endsWith(tail),
+				)) ||
+			(values.length === 0
+				? element.hasAttribute(token)
+				: name !== '' && element.getAttribute(name) === value),
+	)
+}
+
+/** Scans the order of a caption's children, its bare text, and the title and description every caption has. */
+export function scanCaptionOrder(caption: Element): readonly string[] {
+	const title = caption.querySelector('.fw-semibold')
+	const children = [...caption.children]
+	const parts = children.map((child) => readCaptionPart(child, title))
+	return [
+		...(parts.includes('title') ? [] : ['the caption holds no title, a caption opens with one']),
+		...(parts.includes('description')
+			? []
+			: ['the caption holds no description, every caption has one']),
+		...[...caption.childNodes]
+			.filter((node) => node instanceof Text && node.data.trim() !== '')
+			.map(
+				(node) =>
+					`bare text "${(node.textContent ?? '').replaceAll(/\s+/gu, ' ').trim()}", a caption holds its title, badge, class list, and description alone`,
+			),
+		...children.flatMap((child, index) => {
+			const part = parts[index] ?? 'other'
+			const earlier = parts.slice(0, index)
+			if (part === 'other')
+				return [
+					`${describeForm(child)} stands in the caption, a caption holds its title, badge, class list, and description alone`,
+				]
+			if (earlier.includes(part))
+				return [`a second ${part} "${readPlainText(child)}", a caption holds one ${part}`]
+			const passed = CAPTION_PARTS.slice(CAPTION_PARTS.indexOf(part) + 1).find((later) =>
+				earlier.includes(later),
+			)
+			return passed === undefined
+				? []
+				: [`the ${part} stands after the ${passed}, the order is ${CAPTION_PARTS.join(', ')}`]
+		}),
+	]
+}
+
+/** Scans the form, the id, the first letter, and the length of a caption's title. */
+export function scanCaptionTitle(caption: Element): readonly string[] {
+	const title = caption.querySelector('.fw-semibold')
+	const holder = [...caption.children].find((child) => title !== null && child.contains(title))
+	if (title === null || holder === undefined) return []
+	const text = readPlainText(title)
+	const count = text.split(' ').length
+	return [
+		...(matchesForm(holder, SECTION_FORMS.title)
+			? []
+			: [
+					`the title "${text}" stands as ${describeForm(holder)}${holder === title ? '' : ` around ${[...holder.children].map(describeForm).join(' and ')}`}, a title is ${SECTION_FORMS.title}`,
+				]),
+		...(title.id.endsWith('-title')
+			? []
+			: [
+					`the title "${text}" has ${title.id === '' ? 'no id' : `the id ${title.id}`}, its id ends in -title`,
+				]),
+		...(/^\p{Ll}/u.test(text)
+			? [`the title "${text}" opens in lowercase, a title is in sentence case`]
+			: []),
+		...(count <= 6
+			? []
+			: [
+					`the title "${text}" holds ${count} ${count === 1 ? 'word' : 'words'}, a title holds one to six`,
+				]),
+	]
+}
+
+/** Scans the form of each badge in a caption against the kind of its section. */
+export function scanCaptionBadge(caption: Element, kind: Section['kind']): readonly string[] {
+	return [...caption.querySelectorAll('.badge')].flatMap((badge) => [
+		...(matchesForm(badge, SECTION_FORMS.badge)
+			? []
+			: [`the badge stands as ${describeForm(badge)}, a badge is ${SECTION_FORMS.badge}`]),
+		...(readPlainText(badge) === 'Veneer'
+			? []
+			: [`the badge reads "${readPlainText(badge)}", a badge reads Veneer`]),
+		...(kind === 'bootstrap-class' || kind === 'veneer-engine'
+			? []
+			: [
+					`a badge stands in a section of the ${kind ?? 'undeclared'} kind, a section of a Veneer kind carries none`,
+				]),
+	])
+}
+
+/** Scans the form of a caption's class list and each class or attribute it names against the specimen's elements. */
+export function scanCaptionList(caption: Element, elements: readonly Element[]): readonly string[] {
+	return [...caption.children]
+		.filter((child) => child.localName === 'code')
+		.flatMap((list) => [
+			...(matchesForm(list, SECTION_FORMS.list)
+				? []
+				: [
+						`the class list "${readPlainText(list)}" stands as ${describeForm(list)}, a class list is ${SECTION_FORMS.list}`,
+					]),
+			...(readPlainText(list).match(/(?:[^\s"]|"[^"]*")+/gu) ?? [])
+				.filter((token) => !matchesListToken(token, elements))
+				.map(
+					(token) =>
+						`the class list names ${token}, which the specimen does not hold, each name stands in the specimen's markup`,
+				),
+		])
+}
+
+/** Scans the form and the length of a caption's descriptions and the class of each `code` element they hold. */
+export function scanCaptionDescription(caption: Element): readonly string[] {
+	const title = caption.querySelector('.fw-semibold')
+	return [
+		...[...caption.children]
+			.filter((child) => readCaptionPart(child, title) === 'description')
+			.flatMap((description) => {
+				const text = readPlainText(description)
+				const count = countSentences(text)
+				return [
+					...(matchesForm(description, SECTION_FORMS.description)
+						? []
+						: [
+								`the description stands as ${describeForm(description)}, a description is ${SECTION_FORMS.description}`,
+							]),
+					...(count >= 1 && count <= 3
+						? []
+						: [`the description holds ${count} sentences, a description holds one to three`]),
+				]
+			}),
+		...[...caption.querySelectorAll('code')]
+			.filter(
+				(code) => code.parentElement !== caption && !code.classList.contains('text-body-secondary'),
+			)
+			.map(
+				(code) =>
+					`code "${readPlainText(code)}" stands as ${describeForm(code)}, each code element carries text-body-secondary`,
+			),
+	]
+}
+
+/** Scans rule 9 of the section standard: the order of a caption's children and the form of each. */
+export function scanCaptions({ section, root }: SectionReading): readonly string[] {
+	return collectSectionFigures(root).flatMap((figure) => {
+		const caption = readFigureCaption(figure)
+		const findings =
+			caption === undefined
+				? ['the figure holds no caption, a caption holds a title and a description']
+				: [
+						...scanCaptionOrder(caption),
+						...scanCaptionTitle(caption),
+						...scanCaptionBadge(caption, section.kind),
+						...scanCaptionList(
+							caption,
+							collectMarkup(figure).filter((element) => !caption.contains(element)),
+						),
+						...scanCaptionDescription(caption),
+					]
+		return findings.map((finding) => `${describePlace(figure)}: ${finding}`)
+	})
+}
+
+/**
+ * Checks whether a figure is a reference table.
+ * @returns True if the figure's body directly holds a definition list or a table, and either its title names attributes, options, events, or state or its list sets its names in monospace; false otherwise.
+ */
+export function matchesReferenceTable(figure: Element): boolean {
+	const title = readFigureCaption(figure)?.querySelector('.fw-semibold')
+	return (
+		figure.querySelector(':scope > .card-body > dl > dt.font-monospace') !== null ||
+		(figure.querySelector(
+			':scope > * > dl, :scope > * > table, :scope > * > .table-responsive > table',
+		) !== null &&
+			/\b(?:attribute|option|event|state)s?\b/iu.test(title?.textContent ?? ''))
+	)
+}
+
+/**
+ * Checks whether a reference table compares three or more columns.
+ * @returns True if the figure's body holds a sideways scroller whose table opens with a row of three or more cells; false otherwise.
+ */
+export function matchesComparisonTable(figure: Element): boolean {
+	const row = figure.querySelector(':scope > :not(figcaption) > .table-responsive > table tr')
+	return (row?.children.length ?? 0) >= 3
+}
+
+/** Scans the comparison form of rule 10: the hint, the scroller, the table, and the figure's `min-w-0`. */
+export function scanComparisonTable(figure: Element): readonly string[] {
+	const parts = [...(figure.querySelector(':scope > :not(figcaption)')?.children ?? [])]
+	const scroller = parts.at(-1)
+	const table = scroller?.firstElementChild
+	return [
+		...(figure.classList.contains('card') && figure.classList.contains('min-w-0')
+			? []
+			: [
+					`${describeForm(figure)} holds a comparison table, the figure takes the card form with min-w-0`,
+				]),
+		...parts
+			.slice(0, -1)
+			.filter((part, index) => !(index === 0 && matchesForm(part, SECTION_FORMS.hint)))
+			.map(
+				(part) =>
+					`${describeForm(part)} stands before the table, one hint ${SECTION_FORMS.hint} can stand there`,
+			),
+		...(scroller === undefined || matchesForm(scroller, SECTION_FORMS.scroller)
+			? []
+			: [`the table stands in ${describeForm(scroller)}, it stands in ${SECTION_FORMS.scroller}`]),
+		...(table === null || table === undefined || matchesForm(table, SECTION_FORMS.grid)
+			? []
+			: [
+					`the table stands as ${describeForm(table)}, a comparison table is ${SECTION_FORMS.grid}`,
+				]),
+	].map((finding) => `${describePlace(figure)}: ${finding}`)
+}
+
+/** Scans rule 10 of the section standard: the form of a reference table, its names, and its meanings, or its comparison form. */
+export function scanReferenceTables({ root }: SectionReading): readonly string[] {
+	return collectSectionFigures(root)
+		.filter(matchesReferenceTable)
+		.flatMap((figure) => {
+			if (matchesComparisonTable(figure)) return scanComparisonTable(figure)
+			const parts = [...(figure.querySelector(':scope > :not(figcaption)')?.children ?? [])]
+			const rows = parts
+				.filter((part) => part.localName === 'dl')
+				.flatMap((list) => [...list.children])
+			return [
+				...(figure.classList.contains('card')
+					? []
+					: [
+							`${describeForm(figure)} holds a reference table, a reference table takes the card form`,
+						]),
+				...parts
+					.filter((part) => !matchesForm(part, SECTION_FORMS.table))
+					.map(
+						(part) =>
+							`${describeForm(part)} stands in the body, the body is ${SECTION_FORMS.table} alone`,
+					),
+				...rows.flatMap((row) => {
+					const text = readPlainText(row).slice(0, 40)
+					const last = row === row.parentElement?.lastElementChild
+					const form = row.localName === 'dt' ? SECTION_FORMS.name : SECTION_FORMS.meaning
+					return [
+						...(matchesForm(row, form) ||
+						(last && matchesForm(row, `${SECTION_FORMS.meaning}.mb-0`))
+							? []
+							: [`"${text}" stands as ${describeForm(row)}, the row is ${form}`]),
+						...[...row.children]
+							.filter((child) => row.localName === 'dt' && !matchesForm(child, SECTION_FORMS.badge))
+							.map(
+								(child) =>
+									`the name "${text}" stands in ${describeForm(child)}, a name stands as text with a Veneer badge after it at most`,
+							),
+					]
+				}),
+			].map((finding) => `${describePlace(figure)}: ${finding}`)
+		})
+}
+
+/** Checks whether an element is set as a structural label: `text-uppercase` beside another class of `LABEL_RUN`. */
+export function matchesStructuralLabel(element: Element): boolean {
+	return (
+		element.classList.contains('text-uppercase') &&
+		LABEL_RUN.some((name) => name !== 'text-uppercase' && element.classList.contains(name))
+	)
+}
+
+/** Scans rule 11 of the section standard: the element of each structural label, the order of its classes, and its one margin class, or none on a `th` or a `dt`. Text inside a `time` element is no label. */
+export function scanStructuralLabels({ root }: SectionReading): readonly string[] {
+	return collectMarkup(root)
+		.filter((element) => matchesStructuralLabel(element) && element.closest('time') === null)
+		.flatMap((label) => {
+			const names = [...label.classList]
+			const cell = label.matches('th, dt')
+			const run = names.filter((name) => LABEL_RUN.includes(name))
+			const margins = names.filter((name) => /^m[btsexy]?-/u.test(name))
+			const next = names[names.indexOf(run.at(-1) ?? '') + 1] ?? 'nothing'
+			return [
+				...(cell || label.matches('p, legend, h1, h2, h3, h4, h5, h6')
+					? []
+					: [
+							`${label.localName} carries the label, a label is a p, a legend, a heading, a th, or a dt`,
+						]),
+				...(run.join(' ') === LABEL_RUN.join(' ')
+					? []
+					: [`the classes stand as "${run.join(' ')}", the order is "${LABEL_RUN.join(' ')}"`]),
+				...(cell && margins.length > 0
+					? [`${margins.join(' and ')} stands on the label, a th or a dt takes no margin class`]
+					: []),
+				...(cell || (margins.length === 1 && (next === 'mb-2' || next === 'mb-0'))
+					? []
+					: [
+							`${margins.join(' and ') || 'no margin class'} stands on the label and ${next} follows its run, mb-2 or mb-0 follows it as the one margin class`,
+						]),
+			].map((finding) => `${describePlace(label)}: ${finding}`)
+		})
+}
+
+/** Scans rule 14 of the section standard for a `style` attribute, inside `template` elements too. */
+export function scanStyleAttributes({ root }: SectionReading): readonly string[] {
+	return collectMarkup(root)
+		.filter((element) => element.hasAttribute('style'))
+		.map(
+			(element) =>
+				`${describePlace(element)}: style="${element.getAttribute('style') ?? ''}", no element carries a style attribute`,
+		)
+}
+
+/**
+ * Scans rule 17 of the section standard for a date written with a month name, in text and in every attribute but `class`.
+ * @remarks A date whose words stand in separate elements is named on the nearest element that holds them all. A month name beside no day and no year is no date. A `time` element whose `datetime` opens with the date in numerals can show a month name.
+ */
+export function scanMonthDates({ root }: SectionReading): readonly string[] {
+	return collectMarkup(root)
+		.filter(
+			(element) =>
+				!NUMERAL_DATE.test(element.closest('time[datetime]')?.getAttribute('datetime') ?? ''),
+		)
+		.flatMap((element) => {
+			const split = [...element.children].some(
+				(child) => readPlainText(child).match(MONTH_DATE) !== null,
+			)
+			const text = split
+				? [...element.childNodes]
+						.filter((node) => node instanceof Text)
+						.map((node) => node.data)
+						.join(' | ')
+				: element.textContent
+			const values = [
+				['text', text] as const,
+				...[...element.attributes]
+					.filter((attribute) => attribute.name !== 'class')
+					.map((attribute) => [attribute.name, attribute.value] as const),
+			]
+			return values.flatMap(([source, value]) =>
+				(value.replaceAll(/\s+/gu, ' ').match(MONTH_DATE) ?? []).map(
+					(date) =>
+						`${describePlace(element)}: "${date}" in its ${source}, a date reads YYYY-MM-DD`,
+				),
+			)
+		})
+}

@@ -19,6 +19,7 @@ The plan of record for `@orkestrel/veneer` lives in this folder, by the user's r
 | `designs/changed.md`               | the gap 63 ruling and build specification: the `data-vn-changed` mark and its flush paint                               |
 | `designs/performance.md`           | the performance ruling of 2026-11-16 and the specifications of units P1 to P3                                            |
 | `designs/completion.md`            | the plan of 2026-11-25 to serve brokerage, terrain, and lloyds, with its stages and the user's rulings                  |
+| `designs/standard.md` | the section standard of S32: the rules of a reference page, a figure, and its words, with the rulings; the `section standard` census of `tests/app/browser/sections/integration.test.ts` enforces it |
 | `research/applications.md`         | what brokerage, terrain, and lloyds are built from, Veneer's counterparts, and the gaps                                  |
 | `research/recommendation.md`       | the research of 2026-10-14 on what to build next, ranked                                                                |
 | `research/uicookies.md`            | the uiCookies collection map and the kept sets                                                                          |

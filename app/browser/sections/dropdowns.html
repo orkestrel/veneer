@@ -21,8 +21,9 @@
 					dropdown-item-text</code
 				>
 				<span class="d-block text-body-secondary"
-					>Static open-menu preview. <code>position-static</code> keeps it in the flow; Actions
-					opens a live menu in this section.</span
+					>The menu stands open for reading:
+					<code class="text-body-secondary">position-static</code> keeps it in the flow. The Export
+					button in this section opens a live menu.</span
 				>
 			</figcaption>
 		</figure>
@@ -47,7 +48,10 @@
 				<code class="text-body-secondary"
 					>dropdown-menu show position-static dropdown-header dropdown-item</code
 				>
-				<span class="d-block text-body-secondary">Bootstrap's example markup.</span>
+				<span class="d-block text-body-secondary"
+					>The header is an <code class="text-body-secondary">h6</code> element, as in Bootstrap's
+					documentation, and names the links after it.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -73,8 +77,9 @@
 				<span id="dropdowns-dark-title" class="d-block fw-semibold">Dark menus</span>
 				<code class="text-body-secondary">dropdown-menu dropdown-menu-dark</code>
 				<span class="d-block text-body-secondary"
-					>Bootstrap 5.3 deprecates <code>dropdown-menu-dark</code>; the second menu takes
-					<code>data-bs-theme="dark"</code> instead.</span
+					>Bootstrap 5.3 deprecates <code class="text-body-secondary">dropdown-menu-dark</code>; the
+					second menu takes
+					<code class="text-body-secondary">data-bs-theme="dark"</code> instead.</span
 				>
 			</figcaption>
 		</figure>
@@ -86,7 +91,7 @@
 					<div class="d-flex justify-content-center align-items-start pt-3">
 						<div class="dropdown">
 							<button
-								class="btn btn-secondary dropdown-toggle"
+								class="btn btn-body dropdown-toggle"
 								type="button"
 								data-bs-toggle="dropdown"
 								aria-expanded="false"
@@ -95,7 +100,7 @@
 							</button>
 							<ul class="dropdown-menu">
 								<li><a class="dropdown-item" href="#">CSV file</a></li>
-								<li><a class="dropdown-item" href="#">Excel workbook</a></li>
+								<li><a class="dropdown-item" href="#">Spreadsheet</a></li>
 								<li><a class="dropdown-item" href="#">PDF summary</a></li>
 							</ul>
 						</div>
@@ -118,10 +123,10 @@
 				<div class="ratio ratio-16x9 bg-body-tertiary rounded">
 					<div class="d-flex justify-content-center align-items-start pt-3">
 						<div class="btn-group">
-							<button type="button" class="btn btn-primary">Publish</button>
+							<button type="button" class="btn btn-body">Publish</button>
 							<button
 								type="button"
-								class="btn btn-primary dropdown-toggle dropdown-toggle-split"
+								class="btn btn-body dropdown-toggle dropdown-toggle-split"
 								data-bs-toggle="dropdown"
 								aria-expanded="false"
 								title="Publish options"
@@ -139,9 +144,13 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-split-title" class="d-block fw-semibold"
-					>Split button, menu aligned to the end</span
+					>Split button with an end-aligned menu</span
 				>
 				<code class="text-body-secondary">btn-group dropdown-toggle-split dropdown-menu-end</code>
+				<span class="d-block text-body-secondary"
+					>Publish is a button of its own, and the caret beside it opens the menu. The end edge of
+					the menu meets the end edge of the group.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -152,7 +161,7 @@
 					<div class="d-flex justify-content-center align-items-end pb-3">
 						<div class="dropup">
 							<button
-								class="btn btn-secondary dropdown-toggle"
+								class="btn btn-body dropdown-toggle"
 								type="button"
 								data-bs-toggle="dropdown"
 								aria-expanded="false"
@@ -171,6 +180,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-dropup-title" class="d-block fw-semibold">Dropup</span>
 				<code class="text-body-secondary">dropup</code>
+				<span class="d-block text-body-secondary"
+					>The menu opens over its toggle, and under it where the space over the toggle is too
+					short.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -181,7 +194,7 @@
 					<div class="d-flex justify-content-start align-items-start p-3">
 						<div class="dropend">
 							<button
-								class="btn btn-secondary dropdown-toggle"
+								class="btn btn-body dropdown-toggle"
 								type="button"
 								data-bs-toggle="dropdown"
 								aria-expanded="false"
@@ -200,6 +213,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-dropend-title" class="d-block fw-semibold">Dropend</span>
 				<code class="text-body-secondary">dropend</code>
+				<span class="d-block text-body-secondary"
+					>The menu opens at the end side of its toggle, which is the right in a left-to-right
+					page.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -210,7 +227,7 @@
 					<div class="d-flex justify-content-end align-items-start p-3">
 						<div class="dropstart">
 							<button
-								class="btn btn-secondary dropdown-toggle"
+								class="btn btn-body dropdown-toggle"
 								type="button"
 								data-bs-toggle="dropdown"
 								aria-expanded="false"
@@ -229,6 +246,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-dropstart-title" class="d-block fw-semibold">Dropstart</span>
 				<code class="text-body-secondary">dropstart</code>
+				<span class="d-block text-body-secondary"
+					>The menu opens at the start side of its toggle, which is the left in a left-to-right
+					page.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -239,7 +260,7 @@
 					<div class="d-flex justify-content-around">
 						<div class="dropdown-center align-self-start mt-3">
 							<button
-								class="btn btn-secondary dropdown-toggle"
+								class="btn btn-body dropdown-toggle"
 								type="button"
 								data-bs-toggle="dropdown"
 								aria-expanded="false"
@@ -253,7 +274,7 @@
 						</div>
 						<div class="dropup-center dropup align-self-end mb-3">
 							<button
-								class="btn btn-secondary dropdown-toggle"
+								class="btn btn-body dropdown-toggle"
 								type="button"
 								data-bs-toggle="dropdown"
 								aria-expanded="false"
@@ -284,7 +305,7 @@
 					<div class="d-flex flex-column justify-content-between align-items-center py-3">
 						<div class="dropdown">
 							<button
-								class="btn btn-secondary dropdown-toggle"
+								class="btn btn-body dropdown-toggle"
 								type="button"
 								data-bs-toggle="dropdown"
 								aria-expanded="false"
@@ -300,7 +321,7 @@
 						</div>
 						<div class="dropup">
 							<button
-								class="btn btn-secondary dropdown-toggle"
+								class="btn btn-body dropdown-toggle"
 								type="button"
 								data-bs-toggle="dropdown"
 								aria-expanded="false"
@@ -343,7 +364,7 @@
 					<button
 						id="dropdowns-disabled-toggle"
 						type="button"
-						class="btn btn-secondary dropdown-toggle disabled"
+						class="btn btn-body dropdown-toggle disabled"
 						aria-disabled="true"
 						data-bs-toggle="dropdown"
 						aria-expanded="false"
@@ -494,6 +515,161 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="dropdowns-options"
+			class="card flex-fill mb-0"
+			aria-labelledby="dropdowns-options-title"
+		>
+			<div
+				id="dropdowns-options-body"
+				class="card-body d-flex flex-wrap align-content-start align-items-start gap-2"
+			>
+				<div class="dropdown">
+					<button
+						id="dropdowns-options-outside"
+						type="button"
+						class="btn btn-body dropdown-toggle"
+						data-bs-toggle="dropdown"
+						data-bs-auto-close="outside"
+						aria-expanded="false"
+					>
+						Outside
+					</button>
+					<ul class="dropdown-menu">
+						<li><button type="button" class="dropdown-item">Pin</button></li>
+						<li><button type="button" class="dropdown-item">Hide</button></li>
+					</ul>
+				</div>
+				<div class="dropdown">
+					<button
+						id="dropdowns-options-inside"
+						type="button"
+						class="btn btn-body dropdown-toggle"
+						data-bs-toggle="dropdown"
+						data-bs-auto-close="inside"
+						aria-expanded="false"
+					>
+						Inside
+					</button>
+					<ul class="dropdown-menu">
+						<li><button type="button" class="dropdown-item">Ascending</button></li>
+						<li><button type="button" class="dropdown-item">Descending</button></li>
+					</ul>
+				</div>
+				<div class="dropdown">
+					<button
+						id="dropdowns-options-manual"
+						type="button"
+						class="btn btn-body dropdown-toggle"
+						data-bs-toggle="dropdown"
+						data-bs-auto-close="false"
+						aria-expanded="false"
+					>
+						Manual
+					</button>
+					<ul class="dropdown-menu">
+						<li><button type="button" class="dropdown-item">Compact</button></li>
+						<li><button type="button" class="dropdown-item">Wide</button></li>
+					</ul>
+				</div>
+				<div class="dropdown">
+					<button
+						id="dropdowns-options-static"
+						type="button"
+						class="btn btn-body dropdown-toggle"
+						data-bs-toggle="dropdown"
+						data-bs-display="static"
+						aria-expanded="false"
+					>
+						Static
+					</button>
+					<ul class="dropdown-menu">
+						<li><button type="button" class="dropdown-item">Today</button></li>
+						<li><button type="button" class="dropdown-item">This week</button></li>
+					</ul>
+				</div>
+				<div class="dropdown">
+					<button
+						id="dropdowns-options-offset"
+						type="button"
+						class="btn btn-body dropdown-toggle"
+						data-bs-toggle="dropdown"
+						data-bs-offset="0,24"
+						aria-expanded="false"
+					>
+						Offset
+					</button>
+					<ul class="dropdown-menu">
+						<li><button type="button" class="dropdown-item">Rename</button></li>
+						<li><button type="button" class="dropdown-item">Duplicate</button></li>
+					</ul>
+				</div>
+				<div class="btn-group">
+					<button type="button" class="btn btn-body">Reference</button>
+					<button
+						id="dropdowns-options-reference"
+						type="button"
+						class="btn btn-body dropdown-toggle dropdown-toggle-split"
+						data-bs-toggle="dropdown"
+						data-bs-reference="parent"
+						aria-expanded="false"
+						title="Reference options"
+					>
+						<span class="visually-hidden">Reference options</span>
+					</button>
+					<ul class="dropdown-menu">
+						<li><button type="button" class="dropdown-item">Share</button></li>
+						<li><button type="button" class="dropdown-item">Export</button></li>
+					</ul>
+				</div>
+				<div class="dropdown">
+					<button
+						id="dropdowns-options-boundary"
+						type="button"
+						class="btn btn-body dropdown-toggle"
+						data-bs-toggle="dropdown"
+						data-bs-boundary="#dropdowns-options-body"
+						aria-expanded="false"
+					>
+						Boundary
+					</button>
+					<ul class="dropdown-menu">
+						<li><button type="button" class="dropdown-item">Archive</button></li>
+						<li><button type="button" class="dropdown-item">Restore</button></li>
+					</ul>
+				</div>
+				<div class="dropdown">
+					<button
+						id="dropdowns-options-popper"
+						type="button"
+						class="btn btn-body dropdown-toggle"
+						data-bs-toggle="dropdown"
+						data-bs-popper-config='{"placement":"top-start"}'
+						aria-expanded="false"
+					>
+						Placement
+					</button>
+					<ul class="dropdown-menu">
+						<li><button type="button" class="dropdown-item">Assign</button></li>
+						<li><button type="button" class="dropdown-item">Unassign</button></li>
+					</ul>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="dropdowns-options-title" class="d-block fw-semibold">Options</span>
+				<code class="text-body-secondary"
+					>data-bs-auto-close data-bs-display data-bs-offset data-bs-reference data-bs-boundary
+					data-bs-popper-config</code
+				>
+				<span class="d-block text-body-secondary"
+					>Outside, Inside, and Manual differ in the clicks that close the menu. Static, Offset,
+					Reference, Boundary, and Placement differ in where the menu opens. The Attributes table
+					gives the meaning of each option.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 	<div class="col d-flex">
 		<figure
 			id="dropdowns-context"
@@ -505,7 +681,7 @@
 					<button
 						id="dropdowns-context-toggle"
 						type="button"
-						class="btn btn-secondary dropdown-toggle"
+						class="btn btn-body dropdown-toggle"
 						data-bs-toggle="dropdown"
 						aria-expanded="false"
 						data-vn-menu
@@ -541,160 +717,71 @@
 		</figure>
 	</div>
 	<div class="col-xl-12 d-flex">
-		<figure
-			id="dropdowns-options"
-			class="card flex-fill mb-0"
-			aria-labelledby="dropdowns-options-title"
-		>
-			<div
-				id="dropdowns-options-body"
-				class="card-body d-flex flex-wrap align-content-start align-items-start gap-2"
-			>
-				<div class="dropdown">
-					<button
-						id="dropdowns-options-outside"
-						type="button"
-						class="btn btn-secondary dropdown-toggle"
-						data-bs-toggle="dropdown"
-						data-bs-auto-close="outside"
-						aria-expanded="false"
-					>
-						Outside
-					</button>
-					<ul class="dropdown-menu">
-						<li><button type="button" class="dropdown-item">Pin</button></li>
-						<li><button type="button" class="dropdown-item">Hide</button></li>
-					</ul>
-				</div>
-				<div class="dropdown">
-					<button
-						id="dropdowns-options-inside"
-						type="button"
-						class="btn btn-secondary dropdown-toggle"
-						data-bs-toggle="dropdown"
-						data-bs-auto-close="inside"
-						aria-expanded="false"
-					>
-						Inside
-					</button>
-					<ul class="dropdown-menu">
-						<li><button type="button" class="dropdown-item">Ascending</button></li>
-						<li><button type="button" class="dropdown-item">Descending</button></li>
-					</ul>
-				</div>
-				<div class="dropdown">
-					<button
-						id="dropdowns-options-manual"
-						type="button"
-						class="btn btn-secondary dropdown-toggle"
-						data-bs-toggle="dropdown"
-						data-bs-auto-close="false"
-						aria-expanded="false"
-					>
-						Manual
-					</button>
-					<ul class="dropdown-menu">
-						<li><button type="button" class="dropdown-item">Compact</button></li>
-						<li><button type="button" class="dropdown-item">Wide</button></li>
-					</ul>
-				</div>
-				<div class="dropdown">
-					<button
-						id="dropdowns-options-static"
-						type="button"
-						class="btn btn-outline-secondary dropdown-toggle"
-						data-bs-toggle="dropdown"
-						data-bs-display="static"
-						aria-expanded="false"
-					>
-						Static
-					</button>
-					<ul class="dropdown-menu">
-						<li><button type="button" class="dropdown-item">Today</button></li>
-						<li><button type="button" class="dropdown-item">This week</button></li>
-					</ul>
-				</div>
-				<div class="dropdown">
-					<button
-						id="dropdowns-options-offset"
-						type="button"
-						class="btn btn-outline-secondary dropdown-toggle"
-						data-bs-toggle="dropdown"
-						data-bs-offset="0,24"
-						aria-expanded="false"
-					>
-						Offset
-					</button>
-					<ul class="dropdown-menu">
-						<li><button type="button" class="dropdown-item">Rename</button></li>
-						<li><button type="button" class="dropdown-item">Duplicate</button></li>
-					</ul>
-				</div>
-				<div class="btn-group">
-					<button type="button" class="btn btn-outline-secondary">Reference</button>
-					<button
-						id="dropdowns-options-reference"
-						type="button"
-						class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split"
-						data-bs-toggle="dropdown"
-						data-bs-reference="parent"
-						aria-expanded="false"
-						title="Reference options"
-					>
-						<span class="visually-hidden">Reference options</span>
-					</button>
-					<ul class="dropdown-menu">
-						<li><button type="button" class="dropdown-item">Share</button></li>
-						<li><button type="button" class="dropdown-item">Export</button></li>
-					</ul>
-				</div>
-				<div class="dropdown">
-					<button
-						id="dropdowns-options-boundary"
-						type="button"
-						class="btn btn-outline-secondary dropdown-toggle"
-						data-bs-toggle="dropdown"
-						data-bs-boundary="#dropdowns-options-body"
-						aria-expanded="false"
-					>
-						Boundary
-					</button>
-					<ul class="dropdown-menu">
-						<li><button type="button" class="dropdown-item">Archive</button></li>
-						<li><button type="button" class="dropdown-item">Restore</button></li>
-					</ul>
-				</div>
-				<div class="dropdown">
-					<button
-						id="dropdowns-options-popper"
-						type="button"
-						class="btn btn-outline-secondary dropdown-toggle"
-						data-bs-toggle="dropdown"
-						data-bs-popper-config='{"placement":"top-start"}'
-						aria-expanded="false"
-					>
-						Placement
-					</button>
-					<ul class="dropdown-menu">
-						<li><button type="button" class="dropdown-item">Assign</button></li>
-						<li><button type="button" class="dropdown-item">Unassign</button></li>
-					</ul>
-				</div>
+		<figure class="card flex-fill mb-0" aria-labelledby="dropdowns-attributes-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-auto-close</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The clicks that close the menu: outside for a click away from it, inside for a click on
+						an item, true for both, and false for neither. Escape and the toggle close it in every
+						case. Default: true.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-display</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						With static, the sheet places the menu and the engine does not. Default: dynamic.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-offset</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The slide along the toggle and the gap to it, in pixels. Default: 0,2.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-reference</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The element the menu aligns to: toggle, or parent for the element around the toggle,
+						such as its button group. Default: toggle.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-boundary</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A selector for the element the menu stays inside. Default: the ancestors that clip the
+						menu.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-popper-config</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A Popper configuration in JSON. Its
+						<code class="text-body-secondary">placement</code> key names the side, such as
+						top-start.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-bs-return-focus <span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						With true, a click on an item returns the focus to the toggle. Default: false.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-vn-menu <span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks a toggle whose menu can also open from another element.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-vn-context <span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						The ids of those elements, separated by spaces.
+					</dd>
+				</dl>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="dropdowns-options-title" class="d-block fw-semibold">Options</span>
-				<code class="text-body-secondary"
-					>data-bs-auto-close data-bs-display data-bs-offset data-bs-reference data-bs-boundary
-					data-bs-popper-config</code
-				>
+				<span id="dropdowns-attributes-title" class="d-block fw-semibold">Attributes</span>
 				<span class="d-block text-body-secondary"
-					>Outside keeps the menu open on an item and closes it on a click elsewhere; Inside does
-					the reverse; Manual leaves both to Escape and the toggle. Static uses the sheet's position
-					instead of the engine's. Offset moves the menu 24 pixels from its toggle. Reference aligns
-					the menu to its button group. Boundary keeps the menu inside the card body. Placement
-					opens the menu above its toggle.</span
+					>Each attribute stands on the toggle, and the badge marks a name that Veneer adds to
+					Bootstrap's.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#button-group">Button group</a>, <a href="#navbar">Navbar</a>,
+	<a href="#options">Options</a>, <a href="#focus-management">Focus management</a>, and
+	<a href="#dispatch">Dispatch</a>.
+</p>

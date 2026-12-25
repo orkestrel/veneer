@@ -831,22 +831,30 @@ export function describeConsignments(range: GridRange): string {
 }
 
 /**
- * Writes a status sentence into the output of the figure that holds a tree row.
+ * Writes a status sentence into the output of the figure that holds a tree row, and paints its state.
  *
  * @param node - A row, or any element, inside the figure.
  * @param text - The sentence the output reads.
+ * @param tone - The theme color of the state, as `paintState` takes it.
  *
  * @remarks
- * A node outside any figure, or a figure without an output, changes nothing.
+ * The output is authored as plain text in the `secondary` tone, and each write stands a dot before the
+ * sentence. A repeated sentence is written again, so the live region speaks a second failure too. A
+ * node outside any figure, or a figure without an output, changes nothing.
  *
  * @example
  * ```ts
- * writeTreeStatus(row, '2 folders opened')
+ * writeTreeStatus(row, '2 folders opened', 'secondary')
  * ```
  */
-export function writeTreeStatus(node: HTMLElement, text: string): void {
+export function writeTreeStatus(node: HTMLElement, text: string, tone: SpecimenTone): void {
 	const output = node.closest('figure')?.querySelector('output')
-	if (output !== null && output !== undefined) output.value = text
+	if (output === null || output === undefined) return
+	const dot = buildElement(output.ownerDocument, 'span', 'status-dot me-2')
+	dot.setAttribute('aria-hidden', 'true')
+	output.dataset.tone ??= 'secondary'
+	output.replaceChildren(dot, buildElement(output.ownerDocument, 'span'))
+	writeState(output, text, tone)
 }
 
 /**
@@ -1015,7 +1023,7 @@ export function syncCommands(root: ParentNode): void {
 /**
  * Makes each figure cell that would stand alone in its row span the grid.
  *
- * @param cells - The figure cells of one row, in order.
+ * @param cells - The figure cells of one row, in order, each holding a card or a bare figure.
  *
  * @remarks
  * A cell holding a display heading spans the grid. Every run of cells between spanning cells pairs

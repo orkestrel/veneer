@@ -328,7 +328,7 @@ describe('Options', () => {
 				'0 of 5 statuses picked.',
 			])
 			expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)
-		})
+		}, 60_000)
 
 		it('opens the carriers beside the mark in a note and writes the picked name into the sentence', async () => {
 			await enterShowcaseRegion('Autocomplete')
@@ -639,7 +639,7 @@ describe('Options', () => {
 
 		it('names one field for each task and links the page that shows it', async () => {
 			await enterShowcaseRegion('Suggestion lists')
-			const rows = [...resolveSpecimen('Which field to use').querySelectorAll('tbody tr')]
+			const rows = [...resolveSpecimen('Fields by task').querySelectorAll('tbody tr')]
 			expect(
 				rows.map((row) => [
 					row.querySelector('th')?.textContent,

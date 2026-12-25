@@ -217,10 +217,14 @@ export class Reference {
 						},
 						load: (event) => {
 							const { children, node } = event.detail
-							writeTreeStatus(node, `${children.length} folders opened`)
+							writeTreeStatus(node, `${children.length} folders opened`, 'secondary')
 						},
 						error: (event) => {
-							writeTreeStatus(event.detail.node, 'The archive is offline. Open it again to retry.')
+							writeTreeStatus(
+								event.detail.node,
+								'The archive is offline. Open it to retry.',
+								'danger',
+							)
 						},
 					},
 				}),
@@ -284,6 +288,7 @@ export class Reference {
 			// The engine removes the options it created and restores the authored selection on reset, so
 			// Reset loses work only while the options differ from the ones the markup authored.
 			const authored = new Set(select.options)
+			const rest = output.value
 			const warning = 'Press Reset again to return the recipients to Harbor desk.'
 			const confirm = createVeneerConfirm(reset, {
 				keep: true,
@@ -293,12 +298,12 @@ export class Reference {
 					),
 				on: {
 					arm: () => {
-						this.#fill(reset, true, 'btn-outline-secondary')
-						output.value = warning
+						this.#fill(reset, true)
+						this.#say(output, warning, 'warning')
 					},
 					disarm: () => {
-						this.#fill(reset, false, 'btn-outline-secondary')
-						output.value = ''
+						this.#fill(reset, false)
+						this.#say(output, rest, 'secondary')
 					},
 				},
 			})
@@ -1031,9 +1036,9 @@ export class Reference {
 	}
 
 	// Swaps a gated Reset between its resting class and the danger fill.
-	#fill(reset: HTMLButtonElement, armed: boolean, rest = 'btn-body'): void {
+	#fill(reset: HTMLButtonElement, armed: boolean): void {
 		reset.classList.toggle('btn-danger', armed)
-		reset.classList.toggle(rest, !armed)
+		reset.classList.toggle('btn-body', !armed)
 	}
 
 	// Writes the words of an output and paints the state line that holds it.

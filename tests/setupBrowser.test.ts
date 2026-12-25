@@ -152,6 +152,23 @@ import { commands, page, userEvent } from 'vitest/browser'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { CAPTURE_GROUPS, resolveCapturePart } from './setupBrowser.js'
 import * as capture from './setupBrowser.js'
+import type { Section } from '../app/browser/types.js'
+import {
+	collectDepartures,
+	readSectionMarkup,
+	scanCaptions,
+	scanFigureForms,
+	scanFigureLabels,
+	scanMonthDates,
+	scanReferenceTables,
+	scanRelatedLine,
+	scanSectionColumns,
+	scanSectionLayout,
+	scanSectionLead,
+	scanSectionRow,
+	scanStructuralLabels,
+	scanStyleAttributes,
+} from './setupBrowser.js'
 import {
 	RESIZER_REFUSALS,
 	ShowcaseMount,
@@ -6674,5 +6691,364 @@ describe('browser setup', () => {
 			host.remove()
 			sheet.release()
 		}
+	})
+})
+
+describe('section standard readers', () => {
+	const section: Section = {
+		id: 'planted',
+		title: 'Planted',
+		group: 'samples',
+		lead: 'A panel that shows its parts, such as a list and a chart.',
+		kind: 'bootstrap-class',
+	}
+	const targets = ['alpha', 'beta', 'gamma'].map((id) => ({ ...section, id }))
+	const held = [
+		'<svg class="d-none"><symbol id="glyph"></symbol></svg>',
+		'<div class="row row-cols-1 row-cols-xl-2 g-4" data-planted>',
+		'<div class="col d-flex"><figure class="card flex-fill mb-0" aria-labelledby="parts-title">',
+		'<div class="card-body vstack gap-3"><p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">Dock notes</p>',
+		'<figure class="mb-0"><p>Signed on 2026-10-14 in October.</p><figcaption>Ines Duarte</figcaption></figure>',
+		'<button type="button" class="btn btn-primary" data-bs-toggle="modal">Book</button><template><i class="chip"></i></template></div>',
+		'<figcaption class="card-footer bg-transparent small"><span id="parts-title" class="d-block fw-semibold">Dock parts</span>',
+		'<span class="badge text-bg-secondary">Veneer</span>',
+		'<code class="text-body-secondary">btn btn-{color} data-bs-toggle="modal" type chip</code>',
+		'<span class="d-block text-body-secondary">The <code class="text-body-secondary">btn</code> books. It holds one word.</span>',
+		'</figcaption></figure></div>',
+		'<div class="col-xl-12 d-flex"><figure class="flex-fill min-w-0 mb-0" aria-labelledby="wide-title">',
+		'<div class="card"><div class="table-responsive"><table><tr><td>HB-2041</td></tr></table></div></div>',
+		'<figcaption class="small mt-3 px-1"><span id="wide-title" class="d-block fw-semibold">Wide card</span>',
+		'<span class="d-block text-body-secondary">The card scrolls.</span></figcaption></figure></div>',
+		'<div class="col d-flex"><figure class="card flex-fill mb-0" aria-labelledby="options-title">',
+		'<div class="card-body"><dl class="row small mb-0">',
+		'<dt class="col-12 col-md-4 font-monospace text-break">edges <span class="badge text-bg-secondary">Veneer</span></dt>',
+		'<dd class="col-12 col-md-8 text-body-secondary">Marks the <code>last</code> link.</dd>',
+		'<dt class="col-12 col-md-4 font-monospace text-break">target</dt>',
+		'<dd class="col-12 col-md-8 text-body-secondary mb-0">Names the list.</dd></dl></div>',
+		'<figcaption class="card-footer bg-transparent small"><span id="options-title" class="d-block fw-semibold">Options and events</span>',
+		'<span class="d-block text-body-secondary">Each row names one option.</span></figcaption></figure></div></div>',
+		'<p class="small text-body-secondary mt-4 mb-0">Related: <a href="#alpha">Alpha</a>, <a href="#beta">Beta</a>, and <a href="#gamma">Gamma</a>.</p>',
+	].join('')
+
+	it('reads each section with a file outside the areas, parses its markup without running it, and names every destination', () => {
+		const readings = readSectionMarkup(
+			[
+				{ area: true, sections: [{ ...section, id: 'screen' }] },
+				{ sections: [section, { ...section, id: 'matrix' }] },
+			],
+			{
+				screen: '<p>Screen</p>',
+				planted:
+					'<script>document.documentElement.dataset.planted = "ran"</script><img src="absent.png" onerror="document.documentElement.dataset.planted = \'ran\'" />',
+			},
+		)
+		expect(readings.map((reading) => reading.section.id)).toStrictEqual(['planted'])
+		expect(readings.map((reading) => [...reading.hashes])).toStrictEqual([
+			['#screen', '#planted', '#matrix'],
+		])
+		expect(readings[0]?.root.childElementCount).toBe(2)
+		expect(readings[0]?.root.ownerDocument.defaultView).toBeNull()
+		expect(document.documentElement.dataset['planted']).toBeUndefined()
+	})
+
+	it.each([
+		[
+			'scanSectionLayout',
+			scanSectionLayout,
+			[
+				'<figure aria-labelledby="loose-title"></figure><svg class="d-none"></svg>',
+				'<div class="row"></div><div class="row g-3" id="second"></div>',
+				'<p>Related: Alpha.</p><p>Closing note</p>',
+			].join(''),
+			[
+				'figure loose-title: figure stands at the top level, which holds an optional sprite, one root row, and one Related line alone',
+				'svg.d-none: svg.d-none stands at the top level, which holds an optional sprite, one root row, and one Related line alone',
+				'div#second: div.row.g-3 stands at the top level, which holds an optional sprite, one root row, and one Related line alone',
+				'p "Related: Alpha.": p stands at the top level, which holds an optional sprite, one root row, and one Related line alone',
+				'p "Closing note": p stands at the top level, which holds an optional sprite, one root row, and one Related line alone',
+				'section file: no Related line closes the top level, one Related line stands last',
+			],
+		],
+		[
+			'scanSectionLayout without a root row',
+			scanSectionLayout,
+			'<p>Related: Alpha.</p>',
+			['section file: no root row stands, one root row stands'],
+		],
+		[
+			'scanSectionRow',
+			scanSectionRow,
+			'<div class="row row-cols-1 row-cols-xl-2 g-4 mt-1"></div><div class="row row-cols-1 g-3"></div>',
+			[
+				'root row: div.row.row-cols-1.row-cols-xl-2.g-4.mt-1, the root row is div.row.row-cols-1.row-cols-xl-2.g-4',
+				'root row: div.row.row-cols-1.g-3, the root row is div.row.row-cols-1.row-cols-xl-2.g-4',
+			],
+		],
+		[
+			'scanSectionRow without a root row',
+			scanSectionRow,
+			'<figure></figure>',
+			['section file: no root row stands, the root row is div.row.row-cols-1.row-cols-xl-2.g-4'],
+		],
+		[
+			'scanSectionColumns',
+			scanSectionColumns,
+			[
+				'<figure aria-labelledby="loose-title"></figure><div class="row">',
+				'<div class="col"><figure aria-labelledby="thin-title"></figure></div>',
+				'<div class="col d-flex"><figure aria-labelledby="first-title"></figure><figure></figure></div>',
+				'<div class="col-xl-12 d-flex"></div></div>',
+			].join(''),
+			[
+				'figure loose-title: stands at the top level, a column of the root row holds each figure',
+				'figure thin-title: div.col stands as a child of the root row, a column is div.col.d-flex or div.col-xl-12.d-flex',
+				'figure first-title: the column holds figure and figure, a column holds one figure',
+				'div.col-xl-12.d-flex: the column holds nothing, a column holds one figure',
+			],
+		],
+		[
+			'scanRelatedLine',
+			scanRelatedLine,
+			'<p class="small mb-0">Related: <a href="#alpha">Alpha</a>, <a href="#delta">Delta</a>, <a>Beta</a>.</p>',
+			[
+				'Related line: p.small.mb-0, the line is p.small.text-body-secondary.mt-4.mb-0',
+				'Related line: "Related: Alpha, Delta, Beta.", the line reads "Related: Alpha, Delta, and Beta."',
+				'Related line a "Delta": href #delta, each link names the hash of a destination the registry holds',
+				'Related line a "Beta": href absent, each link names the hash of a destination the registry holds',
+			],
+		],
+		[
+			'scanRelatedLine with six links',
+			scanRelatedLine,
+			'<p class="small text-body-secondary mt-4 mb-0">Related: <a href="#alpha">A</a>, <a href="#alpha">B</a>, <a href="#alpha">C</a>, <a href="#alpha">D</a>, <a href="#alpha">E</a>, and <a href="#alpha">F</a>.</p>',
+			['Related line: 6 links, the line holds one to five'],
+		],
+		[
+			'scanRelatedLine without a line',
+			scanRelatedLine,
+			'<figure><p>Related: Alpha.</p></figure>',
+			[
+				'section file: no Related line stands, every section has one as p.small.text-body-secondary.mt-4.mb-0',
+			],
+		],
+		[
+			'scanFigureForms',
+			scanFigureForms,
+			[
+				'<figure class="card min-w-0 flex-fill mb-0" aria-labelledby="still-title"><div class="card-body"><p>Still</p></div><figcaption class="card-footer bg-transparent small"></figcaption></figure>',
+				'<figure class="card flex-fill mb-0" aria-labelledby="form-title"><form class="card-body"></form><figcaption class="card-footer small"></figcaption></figure>',
+				'<figure class="card flex-fill mb-0" aria-labelledby="nested-title"><div class="card-body"><div class="card"></div></div><figcaption class="card-footer bg-transparent small"></figcaption></figure>',
+				'<figure class="mb-0" aria-labelledby="bare-title"><div class="p-3"></div><p></p><figcaption class="small mt-3 px-1"></figcaption></figure>',
+				'<figure class="flex-fill mb-0" aria-labelledby="open-title"><div class="card"></div></figure>',
+				'<figure class="flex-fill mb-0 min-w-0" aria-labelledby="line-title"><div class="card"><p class="text-truncate">One line</p></div><figcaption class="small mt-3 px-1"></figcaption></figure>',
+				'<figure class="flex-fill mb-0 min-w-0" aria-labelledby="loose-title"><div class="card"><p>One line</p></div><figcaption class="small mt-3 px-1"></figcaption></figure>',
+			].join(''),
+			[
+				'figure still-title: figure.card.min-w-0.flex-fill.mb-0, the figure is figure.card.flex-fill.mb-0',
+				'figure form-title: form.card-body holds the specimen, the card form holds it in div.card-body',
+				'figure form-title: figcaption.card-footer.small, the caption of this form is figcaption.card-footer.bg-transparent.small',
+				'figure nested-title: the card form holds div.card, the bare form holds a specimen that is itself a card, a navbar, or a page frame',
+				'figure bare-title: figure.mb-0, the figure is figure.flex-fill.mb-0',
+				'figure bare-title: the figure holds div.p-3 and p and figcaption.small.mt-3.px-1, a figure holds one specimen and then its caption',
+				'figure bare-title: the bare form holds div.p-3 and p, the card form holds a specimen that is no card, navbar, or page frame',
+				'figure open-title: the figure holds div.card, a figure holds one specimen and then its caption',
+				'figure loose-title: figure.flex-fill.mb-0.min-w-0, the figure is figure.flex-fill.mb-0',
+			],
+		],
+		[
+			'scanFigureLabels',
+			scanFigureLabels,
+			[
+				'<figure><figcaption><span id="bare-title" class="fw-semibold">Bare</span></figcaption></figure>',
+				'<figure aria-labelledby="other"><figcaption><span class="fw-semibold">Other</span></figcaption></figure>',
+				'<figure aria-labelledby="whole"><figcaption id="whole">Whole</figcaption></figure>',
+			].join(''),
+			[
+				'figure figure: aria-labelledby is absent, it names the id of the title "Bare", bare-title',
+				'figure other: aria-labelledby names other, it names the id of the title "Other", which has none',
+				'figure whole: aria-labelledby names whole and the caption holds no title, it names the title',
+			],
+		],
+		[
+			'scanCaptions over the order of the parts',
+			scanCaptions,
+			[
+				'<figure aria-labelledby="order"><figcaption><span id="order-title" class="d-block fw-semibold">Order parts</span>',
+				'<span class="d-block text-body-secondary">First.</span><code class="text-body-secondary">fw-semibold</code>',
+				'<span class="d-block text-body-secondary">Second.</span><output></output> loose </figcaption></figure>',
+				'<figure aria-labelledby="empty"><figcaption></figcaption></figure><figure aria-labelledby="none"></figure>',
+			].join(''),
+			[
+				'figure order: bare text "loose", a caption holds its title, badge, class list, and description alone',
+				'figure order: the list stands after the description, the order is title, badge, list, description',
+				'figure order: a second description "Second.", a caption holds one description',
+				'figure order: output stands in the caption, a caption holds its title, badge, class list, and description alone',
+				"figure order: the class list names fw-semibold, which the specimen does not hold, each name stands in the specimen's markup",
+				'figure empty: the caption holds no title, a caption opens with one',
+				'figure empty: the caption holds no description, every caption has one',
+				'figure none: the figure holds no caption, a caption holds a title and a description',
+			],
+		],
+		[
+			'scanCaptions over the form of each part',
+			scanCaptions,
+			[
+				'<figure aria-labelledby="form"><div class="btn-close" data-bs-target="#here"></div><figcaption>',
+				'<span class="d-block"><span id="form-caption" class="fw-semibold">parts</span></span>',
+				'<span class="badge text-bg-primary">Added</span>',
+				'<code>btn-close btn-{color} btn-close-{color} data-bs-target="#there" data-bs-target="#here" data-bs-toggle</code>',
+				'<span class="text-body-secondary">One <code>btn</code>. Two. Three. Four.</span></figcaption></figure>',
+				'<figure aria-labelledby="long"><figcaption><span id="long-title" class="d-block fw-semibold">One two three four five six seven</span>',
+				'<span class="d-block text-body-secondary">Long.</span></figcaption></figure>',
+			].join(''),
+			[
+				'figure form: the title "parts" stands as span.d-block around span.fw-semibold, a title is span.d-block.fw-semibold',
+				'figure form: the title "parts" has the id form-caption, its id ends in -title',
+				'figure form: the title "parts" opens in lowercase, a title is in sentence case',
+				'figure form: the badge stands as span.badge.text-bg-primary, a badge is span.badge.text-bg-secondary',
+				'figure form: the badge reads "Added", a badge reads Veneer',
+				'figure form: the class list "btn-close btn-{color} btn-close-{color} data-bs-target="#there" data-bs-target="#here" data-bs-toggle" stands as code, a class list is code.text-body-secondary',
+				"figure form: the class list names btn-close-{color}, which the specimen does not hold, each name stands in the specimen's markup",
+				'figure form: the class list names data-bs-target="#there", which the specimen does not hold, each name stands in the specimen\'s markup',
+				"figure form: the class list names data-bs-toggle, which the specimen does not hold, each name stands in the specimen's markup",
+				'figure form: the description stands as span.text-body-secondary, a description is span.d-block.text-body-secondary',
+				'figure form: the description holds 4 sentences, a description holds one to three',
+				'figure form: code "btn" stands as code, each code element carries text-body-secondary',
+				'figure long: the title "One two three four five six seven" holds 7 words, a title holds one to six',
+			],
+		],
+		[
+			'scanReferenceTables',
+			scanReferenceTables,
+			[
+				'<figure class="mb-0" aria-labelledby="events-title"><div><p>Scroll</p><div class="table-responsive"><table></table></div></div>',
+				'<figcaption><span class="fw-semibold">Event names</span></figcaption></figure>',
+				'<figure class="card" aria-labelledby="names-title"><div class="card-body"><dl class="row small mb-0">',
+				'<dt class="col-sm-4 font-monospace"><code>edges</code></dt><dd class="col-12 col-md-8 text-body-secondary mb-0">Marks a link.</dd>',
+				'<dt class="col-12 col-md-4 font-monospace text-break">target</dt><dd class="col-sm-8">Names a list.</dd></dl></div>',
+				'<figcaption><span class="fw-semibold">Names in use</span></figcaption></figure>',
+				'<figure class="card" aria-labelledby="ports-title"><div class="card-body"><table></table></div>',
+				'<figcaption><span class="fw-semibold">Port arrivals</span></figcaption></figure>',
+				'<figure class="card min-w-0" aria-labelledby="index-title"><div class="card-body">',
+				'<p class="d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2">Scroll</p>',
+				'<div class="table-responsive"><table class="table table-sm align-middle mb-0"><tr><th>A</th><th>B</th><th>C</th></tr></table></div></div>',
+				'<figcaption><span class="fw-semibold">Option index</span></figcaption></figure>',
+				'<figure class="card" aria-labelledby="wide-title"><div class="card-body"><p>Scroll</p><p>Twice</p>',
+				'<div class="table-responsive mb-2"><table class="table"><tr><th>A</th><th>B</th><th>C</th></tr></table></div></div>',
+				'<figcaption><span class="fw-semibold">Event index</span></figcaption></figure>',
+			].join(''),
+			[
+				'figure events-title: figure.mb-0 holds a reference table, a reference table takes the card form',
+				'figure events-title: p stands in the body, the body is dl.row.small.mb-0 alone',
+				'figure events-title: div.table-responsive stands in the body, the body is dl.row.small.mb-0 alone',
+				'figure names-title: "edges" stands as dt.col-sm-4.font-monospace, the row is dt.col-12.col-md-4.font-monospace.text-break',
+				'figure names-title: the name "edges" stands in code, a name stands as text with a Veneer badge after it at most',
+				'figure names-title: "Marks a link." stands as dd.col-12.col-md-8.text-body-secondary.mb-0, the row is dd.col-12.col-md-8.text-body-secondary',
+				'figure names-title: "Names a list." stands as dd.col-sm-8, the row is dd.col-12.col-md-8.text-body-secondary',
+				'figure wide-title: figure.card holds a comparison table, the figure takes the card form with min-w-0',
+				'figure wide-title: p stands before the table, one hint p.d-flex.d-xl-none.align-items-center.gap-2.small.text-body-secondary.mb-2 can stand there',
+				'figure wide-title: p stands before the table, one hint p.d-flex.d-xl-none.align-items-center.gap-2.small.text-body-secondary.mb-2 can stand there',
+				'figure wide-title: the table stands in div.table-responsive.mb-2, it stands in div.table-responsive',
+				'figure wide-title: the table stands as table.table, a comparison table is table.table.table-sm.align-middle.mb-0',
+			],
+		],
+		[
+			'scanStructuralLabels',
+			scanStructuralLabels,
+			[
+				'<p class="text-uppercase">istanbul</p>',
+				'<p class="small fw-semibold text-uppercase font-monospace text-body-secondary mb-2">Order</p>',
+				'<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3">Margin</p>',
+				'<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2 mt-1">Pair</p>',
+				'<template><div class="small text-uppercase fw-semibold font-monospace text-body-secondary px-2 mb-2">Tag</div></template>',
+				'<table><tr><th class="small text-uppercase fw-semibold font-monospace text-body-secondary">Cell</th><th class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">Wide</th></tr></table>',
+				'<time><span class="small text-uppercase">Jan</span></time>',
+			].join(''),
+			[
+				'p "Order": the classes stand as "small fw-semibold text-uppercase font-monospace text-body-secondary", the order is "small text-uppercase fw-semibold font-monospace text-body-secondary"',
+				'p "Margin": mb-3 stands on the label and mb-3 follows its run, mb-2 or mb-0 follows it as the one margin class',
+				'p "Pair": mb-2 and mt-1 stands on the label and mb-2 follows its run, mb-2 or mb-0 follows it as the one margin class',
+				'div "Tag": div carries the label, a label is a p, a legend, a heading, a th, or a dt',
+				'div "Tag": mb-2 stands on the label and px-2 follows its run, mb-2 or mb-0 follows it as the one margin class',
+				'th "Wide": mb-2 stands on the label, a th or a dt takes no margin class',
+			],
+		],
+		[
+			'scanStyleAttributes',
+			scanStyleAttributes,
+			'<p style="color: red">Red</p><template><i style=""></i></template>',
+			[
+				'p "Red": style="color: red", no element carries a style attribute',
+				'i: style="", no element carries a style attribute',
+			],
+		],
+		[
+			'scanMonthDates',
+			scanMonthDates,
+			[
+				'<p>Booked on Oct 9, 2026, and in May 2027.</p><p>It may close in January at 2 marks.</p>',
+				'<time><span>Jan</span> <span>14</span></time><div>On 8 October 2026 <b>14th of March</b></div>',
+				'<button title="Due 3 Sept 2026">Pay</button>',
+				'<time datetime="2027-01-14"><span>Jan</span> <span>14</span></time><time datetime="2027-01">January 2027</time>',
+			].join(''),
+			[
+				'p "Booked on Oct 9, 2026, and in May 2027.": "Oct 9, 2026" in its text, a date reads YYYY-MM-DD',
+				'p "Booked on Oct 9, 2026, and in May 2027.": "May 2027" in its text, a date reads YYYY-MM-DD',
+				'time "Jan 14": "Jan 14" in its text, a date reads YYYY-MM-DD',
+				'div "On 8 October 2026 14th of March": "8 October 2026" in its text, a date reads YYYY-MM-DD',
+				'b "14th of March": "14th of March" in its text, a date reads YYYY-MM-DD',
+				'button "Pay": "3 Sept 2026" in its title, a date reads YYYY-MM-DD',
+			],
+		],
+	] as const)(
+		'passes a fragment that holds the rule and names each planted departure through %s',
+		(_name, scan, markup, findings) => {
+			const groups = [{ sections: [section, ...targets] }]
+			expect(collectDepartures(readSectionMarkup(groups, { planted: held }), scan)).toStrictEqual(
+				[],
+			)
+			expect(collectDepartures(readSectionMarkup(groups, { planted: markup }), scan)).toStrictEqual(
+				findings.map((finding) => `planted: ${finding}`),
+			)
+		},
+	)
+
+	it('names a lead of two sentences and a lead with no closing period, and passes a lead of one sentence', () => {
+		const leads = [section.lead, 'A panel. It holds a list.', 'A panel that shows its parts']
+		expect(
+			leads.map((lead) =>
+				collectDepartures(
+					readSectionMarkup([{ sections: [{ ...section, lead }] }], { planted: held }),
+					scanSectionLead,
+				),
+			),
+		).toStrictEqual([
+			[],
+			['planted: lead "A panel. It holds a list.": 2 sentences, a lead is one sentence'],
+			[
+				'planted: lead "A panel that shows its parts": no closing period, a lead ends with a period',
+			],
+		])
+	})
+
+	it('names a badge in a section of each Veneer kind and passes it in each Bootstrap kind', () => {
+		const kinds = ['bootstrap-class', 'veneer-engine', 'veneer-class', 'native'] as const
+		expect(
+			kinds.map((kind) =>
+				collectDepartures(
+					readSectionMarkup([{ sections: [{ ...section, kind }] }], { planted: held }),
+					scanCaptions,
+				),
+			),
+		).toStrictEqual([
+			[],
+			[],
+			[
+				'planted: figure parts-title: a badge stands in a section of the veneer-class kind, a section of a Veneer kind carries none',
+			],
+			[
+				'planted: figure parts-title: a badge stands in a section of the native kind, a section of a Veneer kind carries none',
+			],
+		])
 	})
 })

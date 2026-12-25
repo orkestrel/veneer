@@ -4719,9 +4719,10 @@ the commit, the tap, and the overlays; see the
 
 A press moves the caret and opens nothing by default. Set `press: true`, or write `data-vn-press` on
 the host, and a press on the closed field opens the matches of its text, or every option over an empty
-field. On a remote host, a press asks the source for a text that the rows do not answer. The
+field. On a remote host, a press asks the source for a text that the rows do not answer. After the
+first query, that covers an empty field too. The
 `opens the matches of the text on a press where the host asks for it, and every option over an empty field`
-case pins the press.
+and `asks a source on a press of the listbox field as listbox.md rules` cases pin the press.
 
 Set `min`, or write `data-vn-min="2"` on the host, to hold back a text with fewer characters, with
 the spaces at its ends left out. The engine sends no query for a held text and lists no option for it
@@ -10174,17 +10175,23 @@ Stand the groups in a frame that is no card, and make each group's heading the b
 		<button type="button" class="btn btn-body flex-shrink-0">
 			Add<span class="visually-hidden"> driver</span>
 		</button>
-		<p class="small text-body-secondary min-lh-1 mt-2 mt-sm-0 mb-0" role="status">
-			1 driver listed.
-		</p>
+		<div class="d-flex align-items-center gap-2 rounded-2 small text-secondary-emphasis px-2 py-1 mt-2 mt-sm-0">
+			<span class="status-dot status-dot-secondary flex-shrink-0" aria-hidden="true"></span>
+			<span class="flex-grow-1 min-w-0 min-lh-1" role="status">1 driver listed.</span>
+		</div>
 	</div>
 </div>
 ```
 
-`FIELDS` stands for the fields of one group. Add gives the group ids that no earlier group used and
-moves the focus to its first field. Remove deletes answers, so it waits for a second press. Give the
-button the danger fill while it is armed, keep its word and its box, and say in the status line what
-the second press does:
+`FIELDS` stands for the fields of one group. The `text-truncate` line keeps a long summary to one
+line. Where the frame stands in a flex child, add `min-w-0` to that child, or a long summary widens it
+past its column. The
+`truncates the summary of a driver to one line inside its column at 390 and 1280 px, and scrolls no page sideways`
+case proves it.
+
+Add gives the group ids that no earlier group used and moves the focus to its first field. Remove
+deletes answers, so it waits for a second press. Give the button the danger fill while it is armed,
+keep its word and its box, and say in the status line what the second press does:
 
 ```ts
 createVeneerConfirm(remove, {
@@ -10421,7 +10428,7 @@ The `carries no style attribute and only registry classes in the search bar sect
 cases that the following patterns name run at 390 px in the default pack and One Half, light and
 dark; see the [search proofs](../tests/app/browser/sections/Search.test.ts).
 
-#### Search or ask
+#### Search and question bar
 
 Put the Compound field box inside the Autocomplete host, so the chip names the open record and the
 results open at the width of the whole box:
@@ -11390,7 +11397,9 @@ and the generated matrix grid before appending the section's retained HTML fragm
 `FRAGMENTS` glob includes `app/browser/sections/*.html` except `settings.html`, imported by
 `app/browser/Settings.ts`, and `workspace.html`, imported by `app/browser/Documents.ts`. Borders, Gutters, and Shadows therefore retain their fragment composition.
 Fragment caption class lists pass through `createClassList`, and caption code receives
-`text-body-secondary text-nowrap`. A `Section` entry has no caption field, and an `Owner` row
+`text-body-secondary text-nowrap`, in a card figure and in a bare `figure.flex-fill` alike. The
+`gives the caption of a bare figure the chips and the gaps of a card caption at 390 and 1280 px, on no surface of its own`
+case pins the parts. A `Section` entry has no caption field, and an `Owner` row
 has no note field; explanatory content belongs to the retained fragments. See the
 `app/browser/factories.ts`, `app/browser/constants.ts`, and `app/browser/types.ts`.
 

@@ -574,12 +574,33 @@ describe('writeTreeStatus', () => {
 			'<figure><div id="held" role="treeitem">Archive</div><output>No folder opened</output></figure>',
 		)
 		const held = requireValue(figure.querySelector<HTMLElement>('#held'))
-		writeTreeStatus(held, '2 folders opened')
+		writeTreeStatus(held, '2 folders opened', 'secondary')
 		expect(requireValue(figure.querySelector('output')).value).toBe('2 folders opened')
 		// Control: a row outside any figure leaves the output as it was.
 		const loose = render('<div role="treeitem">Loose</div>')
-		expect(() => writeTreeStatus(loose, 'ignored')).not.toThrow()
+		expect(() => writeTreeStatus(loose, 'ignored', 'danger')).not.toThrow()
 		expect(requireValue(figure.querySelector('output')).value).toBe('2 folders opened')
+	})
+
+	it('paints the tint and the glyph of the tone, and drops both when the next sentence is at rest', () => {
+		const figure = render(
+			'<figure><div id="held" role="treeitem">Archive</div><output class="text-secondary-emphasis">No folder opened</output></figure>',
+		)
+		const held = requireValue(figure.querySelector<HTMLElement>('#held'))
+		const output = requireValue(figure.querySelector('output'))
+		for (const [text, tone, classes] of [
+			['The archive is offline', 'danger', ['bg-danger-subtle', 'text-danger-emphasis']],
+			// The same failure two times keeps its words and its tint.
+			['The archive is offline', 'danger', ['bg-danger-subtle', 'text-danger-emphasis']],
+			['2 folders opened', 'secondary', ['text-secondary-emphasis']],
+		] as const) {
+			writeTreeStatus(held, text, tone)
+			expect(output.value).toBe(text)
+			expect([...output.classList].sort()).toStrictEqual([...classes])
+			const dots = [...output.querySelectorAll('.status-dot')]
+			expect(dots.map((dot) => dot.classList.contains(`status-dot-${tone}`))).toStrictEqual([true])
+			expect(dots[0]?.getAttribute('aria-hidden')).toBe('true')
+		}
 	})
 })
 

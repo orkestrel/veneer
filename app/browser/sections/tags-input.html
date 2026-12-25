@@ -17,8 +17,8 @@
 		/>
 	</symbol>
 </svg>
-<div class="row row-cols-1 g-3" data-options>
-	<div class="col d-flex">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-options>
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="tags-recipients-title">
 			<div class="card-body">
 				<form>
@@ -73,22 +73,32 @@
 						buttons.
 					</p>
 					<div class="d-flex flex-wrap align-items-center gap-2">
-						<button class="btn btn-outline-secondary" type="reset" data-vn-confirm data-tags-reset>
-							Reset
-						</button>
-						<output
-							class="small text-body-secondary"
-							aria-live="polite"
-							aria-label="Recipients status"
-							data-tags-warning
-						></output>
+						<button class="btn btn-body" type="reset" data-vn-confirm data-tags-reset>Reset</button>
+						<div
+							class="d-flex align-items-start gap-2 rounded-2 small text-secondary-emphasis px-2 py-1"
+							data-tone="secondary"
+						>
+							<span
+								class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+								aria-hidden="true"
+							></span>
+							<output
+								class="d-block flex-grow-1 min-w-0 min-lh-1"
+								aria-live="polite"
+								aria-atomic="true"
+								aria-label="Recipients status"
+								data-tags-warning
+								>Reset restores Harbor desk.</output
+							>
+						</div>
 					</div>
 				</form>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="tags-recipients-title" class="d-block fw-semibold">Several recipients</span>
 				<span class="d-block text-body-secondary"
-					>Each chip submits a separate recipient value. Reset restores Harbor desk.</span
+					>Each chip submits a separate recipient value. After a change, Reset asks for a second
+					press before it runs.</span
 				>
 			</figcaption>
 		</figure>
@@ -386,7 +396,8 @@
 				<div class="d-flex align-items-center gap-2">
 					<div
 						class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 bg-danger-subtle text-danger-emphasis"
-						data-options-state="danger"
+						data-tone="danger"
+						data-options-state
 					>
 						<span class="status-dot status-dot-danger flex-shrink-0 mt-1" aria-hidden="true"></span>
 						<span
@@ -560,7 +571,8 @@
 				<div class="d-flex align-items-center gap-2">
 					<div
 						class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 text-secondary-emphasis"
-						data-options-state="secondary"
+						data-tone="secondary"
+						data-options-state
 					>
 						<span
 							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
@@ -699,17 +711,17 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="tags-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
 					<dt class="col-12 col-md-4 font-monospace text-break">maximum</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						Limits committed tokens to a nonnegative integer. Refused text stays editable.
+						The most chips the field holds, as a nonnegative integer. Refused text stays editable.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">strict</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						Refuses a token whose value no listed option carries. Typed text that names an option's
+						Refuses a chip whose value no listed option carries. Typed text that names an option's
 						label commits that option's value in every mode.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-strict</dt>
@@ -740,3 +752,8 @@
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#suggestion-lists">Suggestion lists</a>,
+	<a href="#autocomplete">Autocomplete</a>, <a href="#combobox">Combobox</a>,
+	<a href="#select">Select</a>, and <a href="#mail">Mail</a>.
+</p>

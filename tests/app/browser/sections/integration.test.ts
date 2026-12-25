@@ -36,6 +36,23 @@ import {
 	resolveSpecimen,
 	waitForPaint,
 } from '../../../setupBrowser.js'
+import { GROUPS } from '../../../../app/browser/constants.js'
+import {
+	collectDepartures,
+	readSectionMarkup,
+	scanCaptions,
+	scanFigureForms,
+	scanFigureLabels,
+	scanMonthDates,
+	scanReferenceTables,
+	scanRelatedLine,
+	scanSectionColumns,
+	scanSectionLayout,
+	scanSectionLead,
+	scanSectionRow,
+	scanStructuralLabels,
+	scanStyleAttributes,
+} from '../../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES)
@@ -93,12 +110,15 @@ describe('section census', () => {
 			expect(owned.filter((name) => !tokens.has(name))).toStrictEqual([])
 			expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
 			expect(element.querySelectorAll('[style]')).toHaveLength(0)
-			// A figure that scrolls a table sideways can add min-w-0, which keeps it to its column.
+			// A figure that scrolls a table sideways or truncates one line can add min-w-0, which keeps
+			// it to its column.
 			expect(
 				[...element.querySelectorAll('figure.card')].filter(
 					(figure) =>
 						figure.className.replace(
-							figure.querySelector('.table-responsive') === null ? '' : / min-w-0$/u,
+							figure.querySelector('.table-responsive, .text-truncate') === null
+								? ''
+								: / min-w-0$/u,
 							'',
 						) !==
 						(figure.parentElement?.matches('.row > .col.d-flex, .row > .col-xl-12.d-flex') === true
@@ -435,6 +455,40 @@ describe('section specimens', () => {
 		},
 	)
 
+	it('stands the label and the value of each upright control over the middle of its bar at 390 and 1280 px', async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('Range')
+		const figure = resolveSpecimen('Upright controls')
+		const bars = [...figure.querySelectorAll('.range-vertical')]
+		const progress = requireValue(figure.querySelector('progress'))
+		expect(bars.map((bar) => bar.localName)).toStrictEqual(['input', 'progress', 'meter'])
+		for (const [width, centered, off] of [
+			[1280, true, []],
+			[390, true, []],
+			// Control: a progress bar is a block, so without its auto margins it stands at the start.
+			[1280, false, ['progress']],
+		] as const) {
+			progress.classList.toggle('mx-auto', centered)
+			await page.viewport(width, 844)
+			await waitForPaint()
+			const strays = bars
+				.filter((bar) => {
+					const box = bar.getBoundingClientRect()
+					return [bar.parentElement?.firstElementChild, bar.parentElement?.lastElementChild].some(
+						(part) => {
+							const range = document.createRange()
+							range.selectNodeContents(requireValue(part))
+							const words = range.getBoundingClientRect()
+							return Math.abs(words.left + words.width / 2 - box.left - box.width / 2) > 1
+						},
+					)
+				})
+				.map((bar) => bar.localName)
+			expect(strays, `${width}`).toStrictEqual([...off])
+		}
+	}, 60_000)
+
 	it('gives every row of each Theme colors lane of the Sortable list the role its drag class names', () => {
 		const element = renderCatalogSection('sortable-list', createSection, SECTIONS, FAMILIES)
 		const figure = requireValue(element.querySelector('[aria-labelledby="sortable-roles-title"]'))
@@ -453,5 +507,29 @@ describe('section specimens', () => {
 				(role) => [[role], [[role], [role]]],
 			),
 		)
+	})
+})
+
+describe('section standard', () => {
+	it.each([
+		[1, 'the top-level elements and their order', scanSectionLayout],
+		[2, 'the class list of the root row', scanSectionRow],
+		[3, 'the columns of the root row', scanSectionColumns],
+		[4, 'the Related line', scanRelatedLine],
+		[6, 'the registry lead', scanSectionLead],
+		[7, 'the form of each figure', scanFigureForms],
+		[8, 'the label of each figure', scanFigureLabels],
+		[9, 'the caption of each figure', scanCaptions],
+		[10, 'the form of each reference table', scanReferenceTables],
+		[11, 'the structural labels', scanStructuralLabels],
+		[14, 'the absence of a style attribute', scanStyleAttributes],
+		[17, 'the form of each date', scanMonthDates],
+	] as const)('holds rule %i, %s, in every reference section', (_rule, _subject, scan) => {
+		const readings = readSectionMarkup(GROUPS, FRAGMENTS)
+		expect(readings.map(({ section }) => section.id).toSorted()).toStrictEqual(
+			Object.keys(FRAGMENTS).toSorted(),
+		)
+		const departures = collectDepartures(readings, scan)
+		expect(departures, `departures:\n${departures.join('\n')}`).toStrictEqual([])
 	})
 })

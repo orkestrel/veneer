@@ -1178,9 +1178,92 @@ describe('createSection', () => {
 		}
 	})
 
+	it('gives the caption of a bare figure the chips and the gaps of a card caption at 390 and 1280 px, on no surface of its own', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const adopted = adoptSheet(sheet + appSheet)
+		const section = requireValue(SECTIONS.find((entry) => entry.id === 'stretched-link'))
+		const host = mount(createSection(document, section, FAMILIES))
+		try {
+			const [bare, card] = ['stretched-link-card', 'stretched-link-media'].map((id) =>
+				requireValue(host.querySelector(`#${id} > figcaption`)),
+			)
+			const captions = [requireValue(bare), requireValue(card)]
+			for (const width of [390, 1280]) {
+				await browserPage.viewport(width, 844)
+				const readings = captions.map((caption) => {
+					const parts = [...caption.children]
+					const boxes = parts.map((part) => part.getBoundingClientRect())
+					const chips = [...requireValue(parts[1]).children]
+					return {
+						parts: parts.map((part) => part.localName),
+						gaps: boxes
+							.slice(1)
+							.map((box, index) => Math.round(box.top - requireValue(boxes[index]).bottom)),
+						chips: [
+							...new Set(
+								chips.map((chip) =>
+									[
+										chip.localName,
+										chip.className,
+										chip.getBoundingClientRect().height,
+										readStyle(chip, 'background-color'),
+										readStyle(chip, 'border-top-width'),
+									].join(' '),
+								),
+							),
+						],
+					}
+				})
+				expect(readings[0], `${width}`).toStrictEqual(readings[1])
+				expect(readings[0]?.parts).toStrictEqual(['span', 'div', 'span'])
+				expect(readings[0]?.gaps).toStrictEqual([8, 8])
+				expect(readings[0]?.chips).toHaveLength(1)
+			}
+			expect(captions.map((caption) => caption.className)).toStrictEqual([
+				'small mt-3 px-1',
+				'card-footer small bg-body-tertiary py-3',
+			])
+			expect(
+				[...requireValue(bare).querySelectorAll('code')].map((code) => code.textContent),
+			).toEqual(['card', 'stretched-link'])
+		} finally {
+			host.remove()
+			adopted.release()
+			await browserPage.viewport(original.width, original.height)
+		}
+	})
+
+	it('pairs a bare figure with the card before it, and gives the grid to the one that an odd run leaves over', () => {
+		const strays = SECTIONS.flatMap((section) => {
+			const element = createSection(document, section, FAMILIES)
+			return [...element.querySelectorAll('.row')]
+				.filter((row) => row.closest('figure') === null)
+				.flatMap((row) => {
+					const wide = [...row.children].map((cell) => cell.classList.contains('col-xl-12'))
+					return [...row.children].filter(
+						(_cell, index) =>
+							wide[index] === false &&
+							wide[index + 1] !== false &&
+							(index - wide.lastIndexOf(true, index)) % 2 === 1,
+					)
+				})
+				.map((cell) => cell.querySelector('figure')?.id ?? section.id)
+		})
+		expect(strays).toStrictEqual([])
+		// Control: the compound field, a bare figure after an even run of cards, is authored with no span.
+		const section = requireValue(SECTIONS.find((entry) => entry.id === 'input-group'))
+		const compound = createSection(document, section, FAMILIES).querySelector(
+			'figure[aria-labelledby="input-group-compound-field-title"]',
+		)
+		expect(compound?.classList.contains('card')).toBe(false)
+		expect(compound?.parentElement?.className).toBe('col d-flex col-12 col-xl-12')
+	})
+
 	it('lists each caption class as its own unbreakable token in every figure', () => {
 		const captions = SECTIONS.flatMap((section) => [
-			...createSection(document, section, FAMILIES).querySelectorAll('figure.card > figcaption'),
+			...createSection(document, section, FAMILIES).querySelectorAll(
+				'figure.card > figcaption, figure > figcaption.mt-3',
+			),
 		])
 		expect(captions.length).toBeGreaterThan(SECTIONS.length)
 		expect(

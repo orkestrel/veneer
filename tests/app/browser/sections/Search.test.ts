@@ -107,7 +107,7 @@ describe('Search', () => {
 		})
 
 		it('opens a result as the one chip and the page under the field, closes it on Backspace, and keeps the focus in the field', async () => {
-			const figure = resolveSpecimen('Search or ask')
+			const figure = resolveSpecimen('Search and question bar')
 			const spoken = requireValue(words.get(figure.id))
 			const box = requireValue(figure.querySelector<HTMLElement>('.tags'))
 			const input = requireValue(box.querySelector('input'))
@@ -178,7 +178,7 @@ describe('Search', () => {
 		})
 
 		it('asks the typed question with the open record from Enter, the pinned row, and the button, and refuses a blank one', async () => {
-			const figure = resolveSpecimen('Search or ask')
+			const figure = resolveSpecimen('Search and question bar')
 			const spoken = requireValue(words.get(figure.id))
 			const input = requireValue(figure.querySelector('input'))
 			const line = requireValue(figure.querySelector<HTMLElement>('[data-search-state]'))
@@ -214,7 +214,7 @@ describe('Search', () => {
 		})
 
 		it('lists recent records and destinations from Browse, starts a record beside its destination, and returns the focus to Browse', async () => {
-			const figure = resolveSpecimen('Search or ask')
+			const figure = resolveSpecimen('Search and question bar')
 			const spoken = requireValue(words.get(figure.id))
 			const scope = page.elementLocator(figure)
 			const browse = requireValue(figure.querySelector<HTMLElement>('.dropdown-toggle'))
@@ -259,7 +259,7 @@ describe('Search', () => {
 		})
 
 		it('carries the text to the page of results, groups what matches, and keeps the page while the words change', async () => {
-			const bar = requireValue(resolveSpecimen('Search or ask').querySelector('input'))
+			const bar = requireValue(resolveSpecimen('Search and question bar').querySelector('input'))
 			const figure = resolveSpecimen('Page of results')
 			const spoken = requireValue(words.get(figure.id))
 			const input = requireValue(figure.querySelector('input'))

@@ -5,7 +5,7 @@ import type {
 } from '@src/browser'
 import type { FieldTone } from '../types.js'
 import { computeMatch, createVeneerAutocomplete, createVeneerPalette } from '@src/browser'
-import { describeFound } from '../helpers.js'
+import { describeFound, writeState } from '../helpers.js'
 
 /** Runs the search specimens from their own controls; nothing starts on load. */
 export class Search implements ComponentInterface {
@@ -58,20 +58,10 @@ export class Search implements ComponentInterface {
 		return [...this.#element.querySelectorAll<HTMLElement>(`[data-search-${name}]`)]
 	}
 
-	// Writes the state line of a specimen: its tint, its dot, and its words. Equal words stay
-	// unwritten, so the live region speaks each state one time.
+	// Writes the state line of a specimen.
 	#say(host: Element, text: string, tone: FieldTone = 'secondary'): void {
-		const state = host.querySelector<HTMLElement>('[data-search-state]')
-		const [dot, words] = state?.children ?? []
-		if (!state || !dot || !words) return
-		const held = state.dataset.searchState
-		state.classList.remove(`bg-${held}-subtle`, `text-${held}-emphasis`)
-		dot.classList.remove(`status-dot-${held}`)
-		state.classList.toggle(`bg-${tone}-subtle`, tone !== 'secondary')
-		state.classList.add(`text-${tone}-emphasis`)
-		dot.classList.add(`status-dot-${tone}`)
-		state.dataset.searchState = tone
-		if (words.textContent !== text) words.textContent = text
+		const line = host.querySelector<HTMLElement>('[data-search-state]')
+		if (line) writeState(line, text, tone)
 	}
 
 	// Shows one pane of a level swap, whose cell keeps the size of its largest pane.

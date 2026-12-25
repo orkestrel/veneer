@@ -18,6 +18,7 @@ import {
 import { page, userEvent } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
+	COMPONENT_WAIT,
 	readHighlightText,
 	readListboxOptions,
 	readListboxState,
@@ -1939,7 +1940,11 @@ describe('Listbox', () => {
 			await waitForDelay(100)
 			expect(readListboxState(fixture)).toEqual([true, 'true', true])
 			scrollBy(0, 40)
-			await waitForCondition('the list follows its field out of view', () => !listbox.expanded)
+			await waitForCondition(
+				'the list follows its field out of view',
+				() => !listbox.expanded,
+				COMPONENT_WAIT,
+			)
 			expect(readListboxState(fixture)).toEqual([false, 'false', false])
 		} finally {
 			listbox.destroy()
@@ -1979,6 +1984,64 @@ describe('Listbox', () => {
 			fixture.root.remove()
 		}
 	})
+
+	it.each([{ rows: ['loading'] as const }, { rows: [] as const }])(
+		'asks for the blank text on a press after its query was dismissed before it left, and never shows the rows of the text before it, with the state rows $rows',
+		async ({ rows }) => {
+			const fixture = renderListboxFixture({ rows })
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			const queries = createRecorder<readonly [string]>()
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				press: true,
+				query: ({ query }) => queries.handler(query),
+				// An Autocomplete keeps typed blank text closed, and a press opens past that gate.
+				show: (_count, query) => query.trim() !== '',
+				select: () => undefined,
+			})
+			try {
+				// Control: rows that no source wrote answer the blank text, so the press asks nothing.
+				await userEvent.click(fixture.input)
+				expect([listbox.expanded, queries.count]).toEqual([true, 0])
+				expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
+
+				await userEvent.keyboard('gd')
+				await waitForCondition('the typed text is asked', () => queries.calls.at(-1)?.[0] === 'gd')
+				fixture.listbox.replaceChildren(...fixture.options.slice(0, 2))
+				fixture.host.setAttribute('aria-busy', 'false')
+				await Promise.resolve()
+				expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
+
+				const asked = queries.count
+				fixture.host.setAttribute('data-vn-debounce', '60000')
+				await userEvent.keyboard('{Backspace}{Backspace}')
+				fixture.input.blur()
+				expect([queries.count, listbox.expanded]).toEqual([asked, false])
+
+				fixture.host.setAttribute('data-vn-debounce', '0')
+				await userEvent.click(fixture.input)
+				expect(readListboxOptions(fixture.listbox)).toEqual([])
+				expect(listbox.expanded).toBe(rows.length > 0)
+				await waitForCondition('the press asks', () => queries.count === asked + 1)
+				expect(queries.calls.at(-1)).toEqual([''])
+				fixture.listbox.replaceChildren(...fixture.options)
+				fixture.host.setAttribute('aria-busy', 'false')
+				await Promise.resolve()
+				expect(listbox.expanded).toBe(true)
+				expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
+
+				// The rows answer the blank text again, so the next press asks nothing.
+				await userEvent.keyboard('{Escape}')
+				await userEvent.click(fixture.input)
+				expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
+				// Absence window: a query with no delay leaves in the task after its press.
+				await waitForDelay(30)
+				expect(queries.count).toBe(asked + 1)
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
 
 	it('scrolls the label of a group into view with the first option that shows in it', async () => {
 		const fixture = renderListboxFixture({ groups: true })

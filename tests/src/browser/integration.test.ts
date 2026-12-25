@@ -2086,6 +2086,72 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it('asks a source on a press of the listbox field as listbox.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('listbox', listboxMatrix),
+			(row) => row.section === 'Field presses',
+		)
+		const cases = await Promise.all(
+			buildMatrixSubjects({
+				field: ['blank', 'typed'],
+				past: ['nothing', 'same', 'other', 'dismissed'],
+			}).map(async (subject): Promise<MatrixCase> => {
+				const fixture = renderListboxFixture({ rows: ['loading'] })
+				const queries = createRecorder<readonly [string]>()
+				const option = requireValue(fixture.options[0])
+				const text = subject.field === 'blank' ? '' : 'gd'
+				const typed: Readonly<Record<string, readonly string[]>> = {
+					nothing: [],
+					same: [text],
+					other: ['gdy'],
+					dismissed: ['gdy', text],
+				}
+				fixture.host.setAttribute('data-vn-filter', 'none')
+				const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+					press: true,
+					query: ({ query }) => queries.handler(query),
+					select: () => undefined,
+				})
+				try {
+					for (const [index, value] of requireValue(typed[String(subject.past)]).entries()) {
+						// The second text of a dismissed query waits for a debounce that the collapse ends.
+						fixture.host.setAttribute('data-vn-debounce', index === 0 ? '0' : '60000')
+						fixture.input.value = value
+						fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+						// Absence window: a query with no delay leaves in the task after its text.
+						await waitForDelay(10)
+						expect(queries.count).toBe(1)
+						if (index === 0) fixture.host.setAttribute('aria-busy', 'false')
+						await Promise.resolve()
+					}
+					listbox.collapse()
+					fixture.host.setAttribute('data-vn-debounce', '0')
+					fixture.input.value = text
+					const count = queries.count
+					fixture.input.click()
+					const opens = option.hidden ? 'loading' : 'rows'
+					expect(listbox.expanded).toBe(true)
+					expect(fixture.frame.querySelector('[data-vn-loading]:not([hidden])') !== null).toBe(
+						option.hidden,
+					)
+					await waitForDelay(10)
+					const asked = queries.calls.slice(count).map(([query]) => query)
+					return {
+						subject,
+						observed: {
+							asked: asked.length === 0 ? 'nothing' : asked.join() === text ? 'text' : 'another',
+							opens,
+						},
+					}
+				} finally {
+					listbox.destroy()
+					fixture.root.remove()
+				}
+			}),
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
 	it('words the counting sentence of the listbox as listbox.md rules', () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('listbox', listboxMatrix),

@@ -259,6 +259,16 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			silenced: 'status',
 		},
 		{
+			section: 'Field presses',
+			axes: {
+				field: ['blank', 'typed'],
+				past: ['nothing', 'same', 'other', 'dismissed'],
+			},
+			outcomes: ['asked', 'opens'],
+			dropped: 'listbox-131',
+			silenced: 'asked',
+		},
+		{
 			section: 'Status',
 			axes: { matches: ['some', 'zero'], disabled: ['some', 'zero'] },
 			outcomes: ['sentence'],

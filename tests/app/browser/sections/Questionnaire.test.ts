@@ -693,6 +693,48 @@ describe('Questionnaire', () => {
 		},
 	)
 
+	it('truncates the summary of a driver to one line inside its column at 390 and 1280 px, and scrolls no page sideways', async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		try {
+			await enterShowcaseRegion('Questionnaire')
+			const figure = resolveSpecimen('Repeating group')
+			const first = requireValue(figure.querySelector('[data-questionnaire-driver]'))
+			const summary = requireValue(first.querySelector<HTMLElement>('[data-questionnaire-line]'))
+			// The line stands plain under its heading, with no frame that holds its height.
+			expect(summary.className).toBe('small text-body-secondary text-truncate mb-0')
+			expect(summary.previousElementSibling?.localName).toBe('h2')
+			expect(
+				[...figure.querySelectorAll('[data-questionnaire-line]')].map(
+					(line) => line.parentElement?.childElementCount,
+				),
+			).toStrictEqual([2, 2])
+			const height = summary.getBoundingClientRect().height
+			const name = requireValue(first.querySelector('input'))
+			commitInput(name, 'Maximiliane von Hohenberg-Lindenau '.repeat(4).trim())
+			for (const width of [1280, 390]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				expect(document.documentElement.scrollWidth, `${width}`).toBe(
+					document.documentElement.clientWidth,
+				)
+				expect(figure.getBoundingClientRect().width).toBeLessThanOrEqual(
+					requireValue(figure.parentElement).clientWidth,
+				)
+				expect(summary.getBoundingClientRect().height).toBe(height)
+			}
+			expect(summary.scrollWidth).toBeGreaterThan(summary.clientWidth)
+			// Control: without its min-w-0 the figure grows with the line and the page scrolls sideways.
+			figure.classList.remove('min-w-0')
+			await waitForPaint()
+			expect(document.documentElement.scrollWidth).toBeGreaterThan(
+				document.documentElement.clientWidth,
+			)
+		} finally {
+			await resetShowcase(VIEWPORT)
+		}
+	}, 60_000)
+
 	it('carries no style attribute and only registry classes in the questionnaire section', () => {
 		const template = document.createElement('template')
 		template.innerHTML = markup

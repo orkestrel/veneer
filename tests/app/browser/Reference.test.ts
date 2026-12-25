@@ -443,7 +443,7 @@ describe('Reference', () => {
 				'Tags input',
 				'#tags-input form:has([data-tags-reset])',
 				'Press Reset again to return the recipients to Harbor desk.',
-				'btn-outline-secondary',
+				'btn-body',
 			],
 			[
 				'File drop',
@@ -829,6 +829,41 @@ describe('Phone specimens', () => {
 		expect(splitter.collapse()).toBe(true)
 		expect(output.textContent).toBe('change.vn.splitter {"from":63.4,"to":0,"by":"api"}')
 	})
+
+	it('states an archive that fails in the danger tint, its glyph, and the word, and drops the tint when another folder opens', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('Tree')
+		const figure = resolveSpecimen('Lazy children')
+		const status = requireValue(figure.querySelector('output'))
+		expect(status.value).toBe('No folder opened')
+		expect(status.className).not.toMatch(/\bbg-/u)
+		const height = status.getBoundingClientRect().height
+		for (const [name, text, tone, classes] of [
+			[
+				'Offline archive',
+				'The archive is offline. Open it to retry.',
+				'danger',
+				['bg-danger-subtle', 'text-danger-emphasis'],
+			],
+			['Sailing archive', '2 folders opened', 'secondary', ['text-secondary-emphasis']],
+		] as const) {
+			await page.elementLocator(figure).getByRole('treeitem', { name, exact: true }).click()
+			await waitForCondition(`the ${name} answers`, () => status.value === text, COMPONENT_WAIT)
+			await waitForPaint()
+			expect(
+				[...status.classList]
+					.filter((entry) => /^(?:bg|text)-\w+-(?:subtle|emphasis)$/u.test(entry))
+					.toSorted(),
+			).toStrictEqual([...classes])
+			const dot = requireValue(status.querySelector('.status-dot'))
+			expect(dot.classList.contains(`status-dot-${tone}`)).toBe(true)
+			expect(dot.checkVisibility({ visibilityProperty: true })).toBe(true)
+			expect(readContrast(status)).toBeGreaterThan(4.5)
+			expect(status.getBoundingClientRect().height).toBe(height)
+		}
+		expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
+	}, 60_000)
 
 	it('keeps the refused screen lock to one sentence, with its facts in a closed Reading disclosure under it', async () => {
 		await buildShowcase()

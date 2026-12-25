@@ -893,13 +893,15 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * The engine section's table sits in a `div.card` with its sideways hint, which shows only below
  * the `xl` breakpoint where the table scrolls.
  * The section's fragment markup from `FRAGMENTS` follows when it exists; a fragment section whose
- * file is absent renders its heading and lead alone. Each fragment `figcaption.card-footer` outside
- * a card body takes the figure chrome `createFigure` draws: the tertiary surface in place of
- * `bg-transparent`, `mb-1` on its title span, and each class list it holds as a direct `code` child
- * rendered through `createClassList`. Each top-level figure, as `collectFigures` reads it, that has
- * no id takes its `aria-labelledby` id without the `-title` suffix, with `-figure` appended while
- * another element of the section holds that id. The `createStrip` navigation follows the lead when the section holds two or
- * more top-level figures. Nothing inside a card body changes.
+ * file is absent renders its heading and lead alone. The caption of each fragment figure outside a
+ * card body, a card or a bare `figure.flex-fill`, takes the parts `createFigure` draws: each class
+ * list it holds as a direct `code` child rendered through `createClassList`, and `mt-2` on each part
+ * after the first. A `figcaption.card-footer` also takes the tertiary surface in place of
+ * `bg-transparent`, and a bare caption keeps its own surface. Each top-level figure, as
+ * `collectFigures` reads it, that has no id takes its `aria-labelledby` id without the `-title`
+ * suffix, with `-figure` appended while another element of the section holds that id. The
+ * `createStrip` navigation follows the lead when the section holds two or more top-level figures.
+ * Nothing inside a card body changes.
  *
  * @example
  * ```ts
@@ -1020,11 +1022,15 @@ export function createSection(
 	if (markup !== undefined) {
 		const template = document.createElement('template')
 		template.innerHTML = markup
-		const captions = template.content.querySelectorAll('figure.card > figcaption.card-footer')
+		const captions = template.content.querySelectorAll(
+			'figure.card > figcaption.card-footer, figure.flex-fill:not(.card) > figcaption',
+		)
 		for (const caption of captions) {
 			if (caption.closest('.card-body') !== null) continue
-			caption.classList.remove('bg-transparent')
-			caption.classList.add('bg-body-tertiary', 'py-3')
+			if (caption.classList.contains('card-footer')) {
+				caption.classList.remove('bg-transparent')
+				caption.classList.add('bg-body-tertiary', 'py-3')
+			}
 			for (const code of caption.querySelectorAll('code')) {
 				if (code.parentElement === caption)
 					code.replaceWith(createClassList(document, code.textContent))
@@ -1037,10 +1043,8 @@ export function createSection(
 	}
 	// Specimen frames share one content-height policy, including authored fragments.
 	for (const row of element.querySelectorAll('.row')) {
-		const cells = [...row.children].filter(
-			(cell) => cell.querySelector(':scope > figure.card') !== null,
-		)
-		if (cells.length === 0 || row.closest('.card-body') !== null) continue
+		const cells = [...row.children].filter((cell) => cell.querySelector(':scope > figure') !== null)
+		if (cells.length === 0 || row.closest('.card-body, figure') !== null) continue
 		row.classList.add('align-items-start')
 		widenStrayCells(cells)
 	}

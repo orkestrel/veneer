@@ -39,6 +39,8 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 | phase     | condition | compose for a changed composing text, or commit for the end of the composition on the same text                                                             |
 | query     | condition | whether the host sends queries for its text: sent or unsent                                                                                                 |
 | change    | condition | expansion, active, count, reverted, or destroyed: what one task changes                                                                                     |
+| field     | condition | whether the pressed field is blank or holds typed text                                                                                                      |
+| past      | condition | what the last query asked: nothing, the same text, or other text, or dismissed where the field's own query waited and never left                            |
 | display   | outcome   | shown or hidden                                                                                                                                             |
 | paint     | outcome   | painted or plain                                                                                                                                            |
 | tally     | outcome   | counted or omitted                                                                                                                                          |
@@ -55,6 +57,8 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 | status    | outcome   | the kind of sentence the engine announces: count, failure, least, or nothing                                                                                |
 | sentence  | outcome   | the counting sentence: count, unavailable, or empty                                                                                                         |
 | pressed   | outcome   | what a press on a plain row commits: pointer or nothing                                                                                                     |
+| asked     | outcome   | what a press on the closed field of a remote host asks its source for: the field's text or nothing                                                          |
+| opens     | outcome   | what that press shows at once: the plain rows, or the loading row alone                                                                                     |
 
 ## Lifecycle transitions
 
@@ -205,6 +209,15 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 | listbox-111 | running  | false  | hidden | loading | nothing | nothing | The loading row stands alone where no row was listed.                              | holds |       |
 | listbox-112 | failed   |        | hidden | failed  | failure | nothing | A failed query lists no row and says that it failed.                               | holds |       |
 | listbox-113 | short    |        | hidden | short   | least   | nothing | A text under the least sends no query and lists no row.                            | holds |       |
+
+## Field presses
+
+| id          | field | past               | asked   | opens   | why                                                                                           | state | today |
+| ----------- | ----- | ------------------ | ------- | ------- | --------------------------------------------------------------------------------------------- | ----- | ----- |
+| listbox-128 | blank | nothing            | nothing | rows    | Rows that no source wrote answer a blank field.                                               | holds |       |
+| listbox-129 | typed | nothing            | text    | loading | Rows that no source wrote answer no typed text, so the press asks for it.                     | holds |       |
+| listbox-130 |       | same               | nothing | rows    | Rows that answer the text in the field show at once.                                          | holds |       |
+| listbox-131 |       | other \| dismissed | text    | loading | Rows that answer another text never show, over a blank field too, and the press asks instead. | holds |       |
 
 ## Status
 
