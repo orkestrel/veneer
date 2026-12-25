@@ -111,9 +111,12 @@ describe('Buttons', () => {
 			expect(actions.element).toBe(host)
 			expect(host.innerHTML).toBe(before)
 			const buttons = [...host.querySelectorAll<HTMLElement>('[data-buttons-say]')]
-			const line = requireValue(host.querySelector('[data-buttons-line]'))
+			const line = requireValue(host.querySelector('[role="status"]'))
+			const tint = requireValue(line.parentElement).classList
+			expect(tint.contains('bg-success-subtle')).toBe(false)
 			requireValue(buttons[0]).click()
 			expect(line.textContent).toBe('Pickup booked.')
+			expect(tint.contains('bg-success-subtle')).toBe(true)
 			actions.destroy()
 			actions.destroy()
 			expect(actions.destroyed).toBe(true)

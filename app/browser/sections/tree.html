@@ -1,4 +1,4 @@
-<div class="row row-cols-1 g-3">
+<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="tree-folders-title">
 			<div class="card-body">
@@ -101,8 +101,8 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="tree-folders-title" class="d-block fw-semibold">Folder outline</span>
 				<span class="d-block text-body-secondary"
-					>Sample folders. Right opens a branch; Left closes it. Home and End reach the ends; *
-					opens sibling folders. Moving focus does not select a folder.</span
+					>Right opens a branch, Left closes it, Home and End reach the ends, and * opens every
+					sibling folder. The focus moves without selecting a folder.</span
 				>
 			</figcaption>
 		</figure>
@@ -137,7 +137,7 @@
 					</div>
 				</div>
 				<output
-					class="d-block small text-body-secondary mt-2"
+					class="d-block rounded-2 small px-2 py-1 mt-2 text-secondary-emphasis"
 					aria-live="polite"
 					aria-label="Archive status"
 					>No folder opened</output
@@ -145,6 +145,7 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="tree-lazy-title" class="d-block fw-semibold">Lazy children</span>
+				<code class="text-body-secondary">data-vn-lazy</code>
 				<span class="d-block text-body-secondary"
 					>Opening a folder requests its children. The Sailing archive answers with two folders. The
 					Offline archive fails and stays closed, so opening it again retries.</span
@@ -211,7 +212,7 @@
 				<div class="btn-toolbar gap-1" role="toolbar" aria-label="Move section">
 					<button
 						type="button"
-						class="btn btn-sm btn-outline-secondary"
+						class="btn btn-sm btn-body"
 						command="--previous"
 						commandfor="tree-reorder"
 					>
@@ -219,7 +220,7 @@
 					</button>
 					<button
 						type="button"
-						class="btn btn-sm btn-outline-secondary"
+						class="btn btn-sm btn-body"
 						command="--next"
 						commandfor="tree-reorder"
 					>
@@ -227,7 +228,7 @@
 					</button>
 					<button
 						type="button"
-						class="btn btn-sm btn-outline-secondary"
+						class="btn btn-sm btn-body"
 						command="--indent"
 						commandfor="tree-reorder"
 					>
@@ -235,7 +236,7 @@
 					</button>
 					<button
 						type="button"
-						class="btn btn-sm btn-outline-secondary"
+						class="btn btn-sm btn-body"
 						command="--outdent"
 						commandfor="tree-reorder"
 					>
@@ -397,14 +398,14 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="tree-reorder-title" class="d-block fw-semibold">Reorderable outline</span>
 				<span class="d-block text-body-secondary"
-					>Sample voyage plan. Each row ends with its grip, in one column whatever the row's level.
-					A section moves with every section inside it. The buttons move the section that holds the
-					outline's focus, and the line under the outline reports where it landed.</span
+					>The grips stand in one column at every level, and a section moves with every section
+					inside it. The buttons move the section that holds the focus of the outline. The line
+					under the outline reports where the section landed.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="tree-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
@@ -476,3 +477,7 @@
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#sortable-list">Sortable list</a>, <a href="#list-group">List group</a>,
+	<a href="#splitter">Splitter</a>, and <a href="#environments">Environments</a>.
+</p>

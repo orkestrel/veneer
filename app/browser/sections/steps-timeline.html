@@ -1,94 +1,122 @@
-<div class="vstack gap-4">
-	<figure class="card mb-0" aria-labelledby="sequence-steps-caption">
-		<div class="card-body vstack gap-3">
-			<ol
-				class="list-group list-group-numbered list-group-horizontal-sm steps"
-				aria-label="Shipment steps"
-			>
-				<li class="list-group-item">Booked<span class="visually-hidden"> Completed</span></li>
-				<li class="list-group-item" aria-current="step">Loading</li>
-				<li class="list-group-item">Delivered</li>
-			</ol>
-			<ol
-				class="list-group list-group-numbered list-group-horizontal-sm steps"
-				aria-label="Active control"
-			>
-				<li class="list-group-item">Booked</li>
-				<li class="list-group-item active">Loading</li>
-				<li class="list-group-item">Delivered</li>
-			</ol>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="sequence-steps-caption" class="d-block fw-semibold">Steps</span>
-			<span class="text-body-secondary"
-				>The current step takes Bootstrap's solid active fill. The second list is the control: its
-				middle step carries Bootstrap's <code>active</code> class and no current step, and the two
-				middle steps read the same. Earlier steps end in a check and carry a completed label for
-				assistive technology; later steps read quieter.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="sequence-timeline-caption">
-		<div class="card-body">
-			<ol class="list-group list-group-flush timeline" aria-label="Shipment history">
-				<li class="list-group-item">
-					<strong>Booking confirmed</strong>
-					<p class="small text-body-secondary mb-0">Oct 14, 2026, 09:00 UTC</p>
-				</li>
-				<li class="list-group-item">
-					<strong>Seal checked</strong>
-					<p class="small text-body-secondary mb-0">Oct 14, 2026, 10:00 UTC</p>
-				</li>
-				<li class="list-group-item" aria-current="step">
-					<strong>Loading started</strong>
-					<p class="small mb-0">Oct 14, 2026, 11:00 UTC</p>
-				</li>
-			</ol>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="sequence-timeline-caption" class="d-block fw-semibold">Timeline</span>
-			<span class="text-body-secondary"
-				>The connector takes the border color, each marker a secondary outline, and the current row
-				fills its marker. The current row's time takes the row's own ink, because a quieter tier
-				reads under 4.5:1 on the solid fill.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="sequence-grouped-caption">
-		<div class="card-body vstack gap-3">
-			<div>
-				<p id="sequence-grouped-first" class="fw-semibold mb-1">Oct 14, 2026</p>
-				<ol class="list-group list-group-flush timeline" aria-labelledby="sequence-grouped-first">
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="sequence-steps-title">
+			<div class="card-body vstack gap-3">
+				<ol
+					class="list-group list-group-numbered list-group-horizontal-sm steps"
+					aria-label="Shipment steps"
+				>
+					<li class="list-group-item">Booked<span class="visually-hidden"> Completed</span></li>
+					<li class="list-group-item" aria-current="step">Loading</li>
+					<li class="list-group-item">Delivered</li>
+				</ol>
+				<ol
+					class="list-group list-group-numbered list-group-horizontal-sm steps"
+					aria-label="Shipment steps by class"
+				>
+					<li class="list-group-item">Booked</li>
+					<li class="list-group-item active">Loading</li>
+					<li class="list-group-item">Delivered</li>
+				</ol>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sequence-steps-title" class="d-block fw-semibold">Steps</span>
+				<code class="text-body-secondary"
+					>list-group list-group-numbered list-group-horizontal-sm steps aria-current="step"</code
+				>
+				<span class="d-block text-body-secondary"
+					>In the first list the current step takes Bootstrap's solid active fill, and the earlier
+					step ends in a check with a hidden word, Completed, for a screen reader. The second list
+					marks its middle step with the <code class="text-body-secondary">active</code> class
+					alone, so the step takes the same fill and no check stands before it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="sequence-timeline-title">
+			<div class="card-body">
+				<ol class="list-group list-group-flush timeline" aria-label="Shipment history">
 					<li class="list-group-item">
 						<strong>Booking confirmed</strong>
-						<p class="small text-body-secondary mb-0">09:00 UTC</p>
+						<p class="small text-body-secondary mb-0">2026-10-14, 09:00 UTC</p>
 					</li>
 					<li class="list-group-item">
 						<strong>Seal checked</strong>
-						<p class="small text-body-secondary mb-0">10:00 UTC</p>
-					</li>
-				</ol>
-			</div>
-			<div>
-				<p id="sequence-grouped-second" class="fw-semibold mb-1">Oct 15, 2026</p>
-				<ol class="list-group list-group-flush timeline" aria-labelledby="sequence-grouped-second">
-					<li class="list-group-item">
-						<strong>Customs cleared</strong>
-						<p class="small text-body-secondary mb-0">08:30 UTC</p>
+						<p class="small text-body-secondary mb-0">2026-10-14, 10:00 UTC</p>
 					</li>
 					<li class="list-group-item" aria-current="step">
-						<strong>Vessel departed</strong>
-						<p class="small mb-0">14:00 UTC</p>
+						<strong>Loading started</strong>
+						<p class="small mb-0">2026-10-14, 11:00 UTC</p>
 					</li>
 				</ol>
 			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="sequence-grouped-caption" class="d-block fw-semibold">Grouped history</span>
-			<span class="text-body-secondary"
-				>Each day is a label above its own timeline, named by that label, so its rows carry their
-				times alone. The current row sits in the later day.</span
-			>
-		</figcaption>
-	</figure>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sequence-timeline-title" class="d-block fw-semibold">Timeline</span>
+				<code class="text-body-secondary">list-group list-group-flush timeline</code>
+				<span class="d-block text-body-secondary"
+					>A line in the border color joins the markers, and the current row fills its marker. The
+					time of the current row takes the row's own ink, because a quieter tier reads under 4.5:1
+					on the solid fill.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="sequence-grouped-title">
+			<div class="card-body vstack gap-3">
+				<div>
+					<p
+						id="sequence-grouped-first"
+						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+					>
+						2026-10-14
+					</p>
+					<ol class="list-group list-group-flush timeline" aria-labelledby="sequence-grouped-first">
+						<li class="list-group-item">
+							<strong>Booking confirmed</strong>
+							<p class="small text-body-secondary mb-0">09:00 UTC</p>
+						</li>
+						<li class="list-group-item">
+							<strong>Seal checked</strong>
+							<p class="small text-body-secondary mb-0">10:00 UTC</p>
+						</li>
+					</ol>
+				</div>
+				<div>
+					<p
+						id="sequence-grouped-second"
+						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+					>
+						2026-10-15
+					</p>
+					<ol
+						class="list-group list-group-flush timeline"
+						aria-labelledby="sequence-grouped-second"
+					>
+						<li class="list-group-item">
+							<strong>Customs cleared</strong>
+							<p class="small text-body-secondary mb-0">08:30 UTC</p>
+						</li>
+						<li class="list-group-item" aria-current="step">
+							<strong>Vessel departed</strong>
+							<p class="small mb-0">14:00 UTC</p>
+						</li>
+					</ol>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sequence-grouped-title" class="d-block fw-semibold">Grouped history</span>
+				<code class="text-body-secondary">list-group list-group-flush timeline</code>
+				<span class="d-block text-body-secondary"
+					>Each day labels its own timeline and names it, so the rows carry their times alone. The
+					current row sits in the later day.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#list-group">List group</a>, <a href="#status-dots">Status dots</a>,
+	<a href="#badge">Badge</a>, and <a href="#questionnaire">Questionnaire</a>.
+</p>

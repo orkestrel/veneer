@@ -1,4 +1,5 @@
 import type { ComponentInterface } from '@src/browser'
+import { writeState } from '../helpers.js'
 
 /** Runs the phone actions from their own controls; nothing starts on load. */
 export class Buttons implements ComponentInterface {
@@ -30,13 +31,14 @@ export class Buttons implements ComponentInterface {
 
 	#say(): void {
 		for (const button of this.#element.querySelectorAll<HTMLElement>('[data-buttons-say]')) {
-			const line = button.closest('.card')?.querySelector('[data-buttons-line]')
+			const line = button.closest('.card')?.querySelector<HTMLElement>('[data-tone]')
 			if (!line) continue
+			const tone = (['success', 'warning'] as const).find(
+				(name) => name === button.dataset.buttonsTone,
+			)
 			button.addEventListener(
 				'click',
-				() => {
-					line.textContent = button.dataset.buttonsSay ?? ''
-				},
+				() => writeState(line, button.dataset.buttonsSay ?? '', tone ?? 'secondary'),
 				{ signal: this.#lifetime.signal },
 			)
 		}

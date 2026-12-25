@@ -65,48 +65,6 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="buttons-neutral-title">
-			<div class="card-body vstack row-gap-3">
-				<div class="d-flex flex-wrap align-items-center gap-2">
-					<button type="button" class="btn btn-body">Edit</button>
-					<button type="button" class="btn btn-body btn-sm">Log</button>
-					<button type="button" class="btn btn-body d-inline-flex align-items-center gap-2">
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							width="1em"
-							height="1em"
-							aria-hidden="true"
-							focusable="false"
-							fill="currentColor"
-							class="bi bi-plus-lg"
-							viewBox="0 0 16 16"
-						>
-							<path
-								fill-rule="evenodd"
-								d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"
-							/></svg
-						>Add
-					</button>
-					<button type="button" class="btn btn-body" disabled>Reopen</button>
-				</div>
-				<div class="d-flex flex-wrap align-items-center gap-2">
-					<button type="button" class="btn btn-primary">Save</button>
-					<button type="button" class="btn btn-body">Preview</button>
-					<button type="button" class="btn btn-body">Cancel</button>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="buttons-neutral-title" class="d-block fw-semibold">Neutral button</span>
-				<span class="badge text-bg-secondary">Veneer</span>
-				<code class="d-block text-body-secondary">btn btn-body</code>
-				<span class="d-block text-body-secondary"
-					>Use one <code>btn-primary</code> per bar or card, and <code>btn-body</code> for every
-					secondary action.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="buttons-sizes-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-2">
 				<button type="button" class="btn btn-primary btn-lg">Large</button>
@@ -116,6 +74,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="buttons-sizes-title" class="d-block fw-semibold">Sizes</span>
 				<code class="text-body-secondary">btn btn-lg btn-sm</code>
+				<span class="d-block text-body-secondary"
+					>Each size class changes the padding, the text size, and the corners of its button.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -181,6 +142,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="buttons-icons-title" class="d-block fw-semibold">Buttons with icons</span>
 				<code class="text-body-secondary">btn d-inline-flex align-items-center gap-2 bi</code>
+				<span class="d-block text-body-secondary"
+					>A glyph stands before the word of two buttons. The third shows a glyph alone and takes
+					its name from <code class="text-body-secondary">aria-label</code>.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -196,6 +161,12 @@
 					>Disabled buttons and links</span
 				>
 				<code class="text-body-secondary">btn disabled</code>
+				<span class="d-block text-body-secondary"
+					>A button takes the <code class="text-body-secondary">disabled</code> attribute. A link
+					takes the class of the same name with
+					<code class="text-body-secondary">aria-disabled</code> and holds no address, so it takes
+					no focus.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -223,9 +194,54 @@
 				<span id="buttons-toggle-title" class="d-block fw-semibold"
 					>Toggle buttons, pressed and not pressed</span
 				>
-				<code class="text-body-secondary">btn active</code>
+				<code class="text-body-secondary">btn active data-bs-toggle="button"</code>
 				<span class="d-block text-body-secondary"
-					>Each press toggles <code>active</code> and <code>aria-pressed</code> together.</span
+					>Each press toggles <code class="text-body-secondary">active</code> and
+					<code class="text-body-secondary">aria-pressed</code> together.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="buttons-neutral-title">
+			<div class="card-body vstack row-gap-3">
+				<div class="d-flex flex-wrap align-items-center gap-2">
+					<button type="button" class="btn btn-body">Edit</button>
+					<button type="button" class="btn btn-body btn-sm">Log</button>
+					<button type="button" class="btn btn-body d-inline-flex align-items-center gap-2">
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-plus-lg"
+							viewBox="0 0 16 16"
+						>
+							<path
+								fill-rule="evenodd"
+								d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"
+							/></svg
+						>Add
+					</button>
+					<button type="button" class="btn btn-body" disabled>Reopen</button>
+				</div>
+				<div class="d-flex flex-wrap align-items-center gap-2">
+					<button type="button" class="btn btn-primary">Save</button>
+					<button type="button" class="btn btn-body">Preview</button>
+					<button type="button" class="btn btn-body">Cancel</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="buttons-neutral-title" class="d-block fw-semibold">Neutral buttons</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">btn btn-body</code>
+				<span class="d-block text-body-secondary"
+					>A neutral button takes the surface of the page, and it can be small, hold a glyph, or be
+					disabled. In the second row, one
+					<code class="text-body-secondary">btn-primary</code> marks the main action, and every
+					other action is neutral.</span
 				>
 			</figcaption>
 		</figure>
@@ -242,16 +258,38 @@
 						<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
 							Parcel <span>HB-2063</span>
 						</p>
-						<p class="min-lh-1 mb-0" role="status" aria-label="Parcel state" data-buttons-line>
-							Waiting for a pickup.
-						</p>
+						<div
+							class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+							data-tone="secondary"
+						>
+							<span
+								class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+								aria-hidden="true"
+							></span>
+							<span
+								class="d-block flex-grow-1 min-w-0 min-lh-1"
+								role="status"
+								aria-label="Parcel state"
+								>Waiting for a pickup.</span
+							>
+						</div>
 					</div>
 					<div class="card-footer">
 						<div class="d-grid gap-2 d-sm-flex" role="group" aria-label="Parcel actions">
-							<button type="button" class="btn btn-primary" data-buttons-say="Pickup booked.">
+							<button
+								type="button"
+								class="btn btn-primary"
+								data-buttons-say="Pickup booked."
+								data-buttons-tone="success"
+							>
 								<span class="d-block py-1 py-md-0">Book</span>
 							</button>
-							<button type="button" class="btn btn-body" data-buttons-say="Held at the dock.">
+							<button
+								type="button"
+								class="btn btn-body"
+								data-buttons-say="Held at the dock."
+								data-buttons-tone="warning"
+							>
 								<span class="d-block py-1 py-md-0">Hold</span>
 							</button>
 							<button type="button" class="btn btn-body" data-buttons-say="Sent to the yard.">
@@ -263,11 +301,17 @@
 			</div>
 			<figcaption class="small mt-3 px-1">
 				<span id="buttons-phone-actions-title" class="d-block fw-semibold">Phone actions</span>
+				<span class="badge text-bg-secondary">Veneer</span>
 				<span class="d-block text-body-secondary"
 					>The actions stack at full width on a phone with the primary first, and stand in one row
-					on a wider page.</span
+					on a wider page. Each press writes the state of the parcel in the line over them.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#button-states">Button states</a>, <a href="#button-group">Button group</a>,
+	<a href="#close-button">Close button</a>, <a href="#spinners">Spinners</a>, and
+	<a href="#dispatch">Dispatch</a>.
+</p>

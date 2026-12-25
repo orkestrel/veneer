@@ -16,8 +16,9 @@
 				>
 				<code class="text-body-secondary">btn-group btn active</code>
 				<span class="d-block text-body-secondary"
-					><code>active</code> marks the pressed button in the markup; the toggle buttons of the
-					Buttons section write it through the engine.</span
+					>The buttons share their borders in one bar, and
+					<code class="text-body-secondary">active</code> marks Week as the pressed one. The markup
+					writes the class, so a press moves nothing here.</span
 				>
 			</figcaption>
 		</figure>
@@ -28,24 +29,27 @@
 				class="card-body d-flex flex-wrap align-content-start align-items-center row-gap-3 column-gap-3"
 			>
 				<div class="btn-group btn-group-lg" role="group" aria-label="Large file actions">
-					<button type="button" class="btn btn-outline-secondary">Copy</button>
-					<button type="button" class="btn btn-outline-secondary">Move</button>
-					<button type="button" class="btn btn-outline-secondary">Archive</button>
+					<button type="button" class="btn btn-body">Copy</button>
+					<button type="button" class="btn btn-body">Move</button>
+					<button type="button" class="btn btn-body">Archive</button>
 				</div>
 				<div class="btn-group" role="group" aria-label="File actions">
-					<button type="button" class="btn btn-outline-secondary">Copy</button>
-					<button type="button" class="btn btn-outline-secondary">Move</button>
-					<button type="button" class="btn btn-outline-secondary">Archive</button>
+					<button type="button" class="btn btn-body">Copy</button>
+					<button type="button" class="btn btn-body">Move</button>
+					<button type="button" class="btn btn-body">Archive</button>
 				</div>
 				<div class="btn-group btn-group-sm" role="group" aria-label="Small file actions">
-					<button type="button" class="btn btn-outline-secondary">Copy</button>
-					<button type="button" class="btn btn-outline-secondary">Move</button>
-					<button type="button" class="btn btn-outline-secondary">Archive</button>
+					<button type="button" class="btn btn-body">Copy</button>
+					<button type="button" class="btn btn-body">Move</button>
+					<button type="button" class="btn btn-body">Archive</button>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="button-group-sizes-title" class="d-block fw-semibold">Group sizes</span>
 				<code class="text-body-secondary">btn-group btn-group-lg btn-group-sm</code>
+				<span class="d-block text-body-secondary"
+					>One size class on the group sizes every button inside it.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -56,12 +60,12 @@
 			>
 				<div class="btn-toolbar gap-2" role="toolbar" aria-label="Editor toolbar">
 					<div class="btn-group" role="group" aria-label="History">
-						<button type="button" class="btn btn-outline-secondary">Undo</button>
-						<button type="button" class="btn btn-outline-secondary">Redo</button>
+						<button type="button" class="btn btn-body">Undo</button>
+						<button type="button" class="btn btn-body">Redo</button>
 					</div>
 					<div class="btn-group" role="group" aria-label="Text style">
-						<button type="button" class="btn btn-outline-secondary">Bold</button>
-						<button type="button" class="btn btn-outline-secondary">Italic</button>
+						<button type="button" class="btn btn-body">Bold</button>
+						<button type="button" class="btn btn-body">Italic</button>
 					</div>
 					<div class="btn-group" role="group" aria-label="Publishing">
 						<button type="button" class="btn btn-primary">Publish</button>
@@ -71,6 +75,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="button-group-toolbar-title" class="d-block fw-semibold">Toolbar of groups</span>
 				<code class="text-body-secondary">btn-toolbar btn-group</code>
+				<span class="d-block text-body-secondary"
+					>One toolbar holds a group for the history, a group for the text style, and a group for
+					publishing, with a gap between them.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -80,15 +88,22 @@
 				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
 			>
 				<div class="btn-group-vertical" role="group" aria-label="Mailbox folders">
-					<button type="button" class="btn btn-outline-secondary">Inbox</button>
-					<button type="button" class="btn btn-outline-secondary">Drafts</button>
-					<button type="button" class="btn btn-outline-secondary">Archive</button>
+					<button type="button" class="btn btn-body">Inbox</button>
+					<button type="button" class="btn btn-body">Drafts</button>
+					<button type="button" class="btn btn-body">Archive</button>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="button-group-vertical-title" class="d-block fw-semibold">Vertical group</span>
 				<code class="text-body-secondary">btn-group-vertical</code>
+				<span class="d-block text-body-secondary"
+					>The buttons stack in one column, each as wide as the widest.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#buttons">Buttons</a>, <a href="#checks-radios">Checks and radios</a>,
+	<a href="#dropdowns">Dropdowns</a>, and <a href="#workspace">Workspace</a>.
+</p>

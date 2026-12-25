@@ -11,6 +11,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="badge-headings-title" class="d-block fw-semibold">Badges in headings</span>
 				<code class="text-body-secondary">badge text-bg-secondary</code>
+				<span class="d-block text-body-secondary"
+					>Each badge takes its size from the heading around it.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -20,7 +23,7 @@
 				<button type="button" class="btn btn-primary">
 					Messages <span class="badge text-bg-light">4</span>
 				</button>
-				<button type="button" class="btn btn-secondary position-relative">
+				<button type="button" class="btn btn-body position-relative">
 					Notifications
 					<span class="position-absolute top-0 end-0">
 						<span
@@ -36,9 +39,10 @@
 					>badge rounded-pill position-absolute top-0 end-0 start-0 translate-middle</code
 				>
 				<span class="d-block text-body-secondary"
-					>A zero-size anchor at <code>top-0</code> and <code>end-0</code> marks the button's
-					corner, and <code>translate-middle</code> centers the badge on it; the Position utilities
-					section shows Bootstrap's percentage-inset spelling.</span
+					>One count stands in the text of its button. The other centers on the corner of its
+					button: an anchor of no size stands at <code class="text-body-secondary">top-0</code> and
+					<code class="text-body-secondary">end-0</code>, and
+					<code class="text-body-secondary">translate-middle</code> moves the badge onto it.</span
 				>
 			</figcaption>
 		</figure>
@@ -66,7 +70,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="badge-colors-title" class="d-block fw-semibold">Background colors</span>
 				<code class="text-body-secondary">badge text-bg-{color}</code>
-				<span class="d-block text-body-secondary">Fixed colors on contrasting surfaces.</span>
+				<span class="d-block text-body-secondary"
+					>Each badge takes a theme color as its fill, with a text color that contrasts with it.
+					Light and Dark stand on surfaces that show their edges.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -82,10 +89,11 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="badge-pills-title" class="d-block fw-semibold">Pill badges</span>
 				<code class="text-body-secondary">badge rounded-pill text-bg-{color}</code>
+				<span class="d-block text-body-secondary">Both ends of each badge are fully round.</span>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="badge-button-count"
 			class="flex-fill mb-0"
@@ -132,3 +140,7 @@
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#status-dots">Status dots</a>, <a href="#buttons">Buttons</a>,
+	<a href="#position-utilities">Position utilities</a>, and <a href="#accounts">Accounts</a>.
+</p>

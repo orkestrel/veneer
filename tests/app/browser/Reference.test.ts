@@ -602,9 +602,9 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 			...resolveSpecimen(title).querySelectorAll<HTMLElement>('.timeline > .list-group-item > p'),
 		])
 		expect(stamps.map((stamp) => stamp.innerText)).toStrictEqual([
-			'Oct 14, 2026, 09:00 UTC',
-			'Oct 14, 2026, 10:00 UTC',
-			'Oct 14, 2026, 11:00 UTC',
+			'2026-10-14, 09:00 UTC',
+			'2026-10-14, 10:00 UTC',
+			'2026-10-14, 11:00 UTC',
 			'09:00 UTC',
 			'10:00 UTC',
 			'08:30 UTC',
@@ -614,7 +614,7 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 			(stamp) => stamp.parentElement?.hasAttribute('aria-current') === true,
 		)
 		expect(current.map((stamp) => stamp.innerText)).toStrictEqual([
-			'Oct 14, 2026, 11:00 UTC',
+			'2026-10-14, 11:00 UTC',
 			'14:00 UTC',
 		])
 		for (const [pack, mode] of [

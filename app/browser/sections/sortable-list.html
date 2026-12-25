@@ -1,4 +1,4 @@
-<div class="row row-cols-1 g-3">
+<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="native-priorities-title">
 			<div class="card-body">
@@ -40,7 +40,7 @@
 						<div class="btn-group btn-group-sm" role="group" aria-label="Move Review orders">
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--previous"
 								commandfor="dispatch-priorities"
 								aria-label="Move Review orders up"
@@ -63,7 +63,7 @@
 							</button>
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--next"
 								commandfor="dispatch-priorities"
 								aria-label="Move Review orders down"
@@ -117,7 +117,7 @@
 						<div class="btn-group btn-group-sm" role="group" aria-label="Move Prepare labels">
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--previous"
 								commandfor="dispatch-priorities"
 								aria-label="Move Prepare labels up"
@@ -140,7 +140,7 @@
 							</button>
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--next"
 								commandfor="dispatch-priorities"
 								aria-label="Move Prepare labels down"
@@ -194,7 +194,7 @@
 						<div class="btn-group btn-group-sm" role="group" aria-label="Move Pack parcels">
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--previous"
 								commandfor="dispatch-priorities"
 								aria-label="Move Pack parcels up"
@@ -217,7 +217,7 @@
 							</button>
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--next"
 								commandfor="dispatch-priorities"
 								aria-label="Move Pack parcels down"
@@ -271,7 +271,7 @@
 						<div class="btn-group btn-group-sm" role="group" aria-label="Move Book collection">
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--previous"
 								commandfor="dispatch-priorities"
 								aria-label="Move Book collection up"
@@ -294,7 +294,7 @@
 							</button>
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--next"
 								commandfor="dispatch-priorities"
 								aria-label="Move Book collection down"
@@ -348,7 +348,7 @@
 						<div class="btn-group btn-group-sm" role="group" aria-label="Move Confirm dispatch">
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--previous"
 								commandfor="dispatch-priorities"
 								aria-label="Move Confirm dispatch up"
@@ -371,7 +371,7 @@
 							</button>
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--next"
 								commandfor="dispatch-priorities"
 								aria-label="Move Confirm dispatch down"
@@ -399,18 +399,71 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="native-priorities-title" class="d-block fw-semibold">Dispatch priorities</span>
 				<span class="d-block text-body-secondary"
-					>Use the arrow buttons or drag a grip to reorder. Focus a grip and use Alt + Arrow Up or
-					Down; the position is announced after each move.</span
+					>Drag a grip or press an arrow button to move a row. On a focused grip, Alt with the up or
+					down arrow key moves it too. Each move announces the position the row took.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="sortable-hint-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-sm-2 g-3">
+					<div class="col">
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							aria-hidden="true"
+						>
+							Open orders
+						</p>
+						<ul
+							class="list-group"
+							data-vn-drag="orders"
+							data-vn-hint="Drop an order here"
+							aria-label="Open orders"
+						>
+							<li class="list-group-item" draggable="true" tabindex="0">Order 1042</li>
+							<li class="list-group-item" draggable="true" tabindex="-1">Order 1043</li>
+						</ul>
+					</div>
+					<div class="col">
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							aria-hidden="true"
+						>
+							Shipped
+						</p>
+						<ul
+							class="list-group"
+							data-vn-drag="orders"
+							data-vn-hint="Drop an order here"
+							aria-label="Shipped"
+						></ul>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sortable-hint-title" class="d-block fw-semibold">Empty drop target</span>
+				<code class="text-body-secondary">data-vn-hint</code>
+				<span class="d-block text-body-secondary"
+					>An empty list in a group shows its hint inside a dashed outline and keeps one row's
+					height as its drop area. Drag an order into Shipped, or focus it and press Alt with the
+					right arrow key. Open orders shows the same hint after its last order leaves.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="native-board-title">
 			<div class="card-body">
 				<div class="row row-cols-1 row-cols-md-2 g-3">
 					<div class="col">
-						<span class="d-block small fw-semibold mb-2" aria-hidden="true">Packing queue</span>
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							aria-hidden="true"
+						>
+							Packing queue
+						</p>
 						<ul
 							id="packing-queue"
 							class="list-group"
@@ -449,7 +502,7 @@
 								<div class="btn-group btn-group-sm" role="group" aria-label="Move Desk lamp">
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--previous"
 										commandfor="packing-queue"
 										aria-label="Move Desk lamp up"
@@ -472,7 +525,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--next"
 										commandfor="packing-queue"
 										aria-label="Move Desk lamp down"
@@ -495,7 +548,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--backward"
 										commandfor="packing-queue"
 										aria-label="Move Desk lamp back"
@@ -518,7 +571,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--forward"
 										commandfor="packing-queue"
 										aria-label="Move Desk lamp forward"
@@ -572,7 +625,7 @@
 								<div class="btn-group btn-group-sm" role="group" aria-label="Move Trail boots">
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--previous"
 										commandfor="packing-queue"
 										aria-label="Move Trail boots up"
@@ -595,7 +648,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--next"
 										commandfor="packing-queue"
 										aria-label="Move Trail boots down"
@@ -618,7 +671,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--backward"
 										commandfor="packing-queue"
 										aria-label="Move Trail boots back"
@@ -641,7 +694,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--forward"
 										commandfor="packing-queue"
 										aria-label="Move Trail boots forward"
@@ -695,7 +748,7 @@
 								<div class="btn-group btn-group-sm" role="group" aria-label="Move Gift wrap">
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--previous"
 										commandfor="packing-queue"
 										aria-label="Move Gift wrap up"
@@ -718,7 +771,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--next"
 										commandfor="packing-queue"
 										aria-label="Move Gift wrap down"
@@ -741,7 +794,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--backward"
 										commandfor="packing-queue"
 										aria-label="Move Gift wrap back"
@@ -764,7 +817,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--forward"
 										commandfor="packing-queue"
 										aria-label="Move Gift wrap forward"
@@ -790,7 +843,12 @@
 						</ul>
 					</div>
 					<div class="col">
-						<span class="d-block small fw-semibold mb-2" aria-hidden="true">Loading dock</span>
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							aria-hidden="true"
+						>
+							Loading dock
+						</p>
 						<ul
 							id="loading-dock"
 							class="list-group"
@@ -829,7 +887,7 @@
 								<div class="btn-group btn-group-sm" role="group" aria-label="Move Garden hose">
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--previous"
 										commandfor="loading-dock"
 										aria-label="Move Garden hose up"
@@ -852,7 +910,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--next"
 										commandfor="loading-dock"
 										aria-label="Move Garden hose down"
@@ -875,7 +933,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--backward"
 										commandfor="loading-dock"
 										aria-label="Move Garden hose back"
@@ -898,7 +956,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--forward"
 										commandfor="loading-dock"
 										aria-label="Move Garden hose forward"
@@ -952,7 +1010,7 @@
 								<div class="btn-group btn-group-sm" role="group" aria-label="Move Book bundle">
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--previous"
 										commandfor="loading-dock"
 										aria-label="Move Book bundle up"
@@ -975,7 +1033,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--next"
 										commandfor="loading-dock"
 										aria-label="Move Book bundle down"
@@ -998,7 +1056,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--backward"
 										commandfor="loading-dock"
 										aria-label="Move Book bundle back"
@@ -1021,7 +1079,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										command="--forward"
 										commandfor="loading-dock"
 										aria-label="Move Book bundle forward"
@@ -1051,52 +1109,14 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="native-board-title" class="d-block fw-semibold">Parcel board</span>
 				<span class="d-block text-body-secondary"
-					>Drag a grip into the other list, or use the left and right chevron buttons. Focus a grip
-					and use Alt + Arrow Left or Right to move a parcel to the other list at the same
+					>Drag a grip into the other list, or press the left or right chevron button. On a focused
+					grip, Alt with the left or right arrow key moves the parcel to the other list at the same
 					position.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="sortable-hint-title">
-			<div class="card-body">
-				<div class="row row-cols-1 row-cols-sm-2 g-3">
-					<div class="col">
-						<span class="d-block small fw-semibold mb-2" aria-hidden="true">Open orders</span>
-						<ul
-							class="list-group"
-							data-vn-drag="orders"
-							data-vn-hint="Drop an order here"
-							aria-label="Open orders"
-						>
-							<li class="list-group-item" draggable="true" tabindex="0">Order 1042</li>
-							<li class="list-group-item" draggable="true" tabindex="-1">Order 1043</li>
-						</ul>
-					</div>
-					<div class="col">
-						<span class="d-block small fw-semibold mb-2" aria-hidden="true">Shipped</span>
-						<ul
-							class="list-group"
-							data-vn-drag="orders"
-							data-vn-hint="Drop an order here"
-							aria-label="Shipped"
-						></ul>
-					</div>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="sortable-hint-title" class="d-block fw-semibold">Empty drop target</span>
-				<code class="text-body-secondary">data-vn-hint</code>
-				<span class="d-block text-body-secondary"
-					>An empty list in a group shows its hint inside a dashed outline and keeps one row's
-					height as its drop area. Drag an order into Shipped, or focus it and press Alt with the
-					right arrow key; an emptied Open orders shows the same hint.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="sortable-grid-title">
 			<div class="card-body">
 				<ul
@@ -1293,9 +1313,9 @@
 				<span id="sortable-grid-title" class="d-block fw-semibold">Tile grid</span>
 				<code class="text-body-secondary">data-vn-layout="grid"</code>
 				<span class="d-block text-body-secondary"
-					>Seven document tiles wrap two, three, or four to a row, and a drop lands by the row under
-					the pointer. Focus a grip and press Alt with the left or right arrow key to step one tile,
-					or with the up or down arrow key to move to the row above or below.</span
+					>The document tiles wrap two, three, or four to a row, and a drop lands by the row under
+					the pointer. On a focused grip, Alt with the left or right arrow key steps one tile, and
+					Alt with the up or down arrow key moves the tile one row.</span
 				>
 			</figcaption>
 		</figure>
@@ -1341,7 +1361,7 @@
 						<div class="btn-group btn-group-sm" role="group" aria-label="Move Inspect kettle">
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--previous"
 								commandfor="returns-queue"
 								aria-label="Move Inspect kettle up"
@@ -1364,7 +1384,7 @@
 							</button>
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--next"
 								commandfor="returns-queue"
 								aria-label="Move Inspect kettle down"
@@ -1418,7 +1438,7 @@
 						<div class="btn-group btn-group-sm" role="group" aria-label="Move Refund order">
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--previous"
 								commandfor="returns-queue"
 								aria-label="Move Refund order up"
@@ -1441,7 +1461,7 @@
 							</button>
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--next"
 								commandfor="returns-queue"
 								aria-label="Move Refund order down"
@@ -1495,7 +1515,7 @@
 						<div class="btn-group btn-group-sm" role="group" aria-label="Move Restock shelf">
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--previous"
 								commandfor="returns-queue"
 								aria-label="Move Restock shelf up"
@@ -1518,7 +1538,7 @@
 							</button>
 							<button
 								type="button"
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								command="--next"
 								commandfor="returns-queue"
 								aria-label="Move Restock shelf down"
@@ -1545,10 +1565,11 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="native-returns-title" class="d-block fw-semibold">Returns queue</span>
+				<code class="text-body-secondary">drag-success</code>
 				<span class="d-block text-body-secondary"
-					>The drag-success class draws the insertion line in Bootstrap's success emphasis color,
-					over the warning row too, and tints the plain rows with Bootstrap's success fill during a
-					drag. The warning row keeps its own fill.</span
+					>During a drag, the class draws the insertion line in Bootstrap's success emphasis color
+					and tints the plain rows with its success fill. The warning row keeps its own fill, and
+					the line crosses it in the same color.</span
 				>
 			</figcaption>
 		</figure>
@@ -1643,14 +1664,14 @@
 				<span id="sortable-roles-title" class="d-block fw-semibold">Theme colors</span>
 				<span class="d-block text-body-secondary"
 					>Each lane takes one drag class from primary to dark, and its parcels take the list group
-					class of the same role, so a lane shows its color at rest. Drag a parcel to see the
-					insertion line in the role's emphasis color, or focus one and press Alt with an arrow key
-					to move it. Forced colors draw every line in the system highlight.</span
+					class of the same role, so a lane shows its color at rest. The insertion line takes the
+					role's emphasis color during a drag. Forced colors draw every line in the system
+					highlight.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="sortable-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
@@ -1712,3 +1733,7 @@
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#list-group">List group</a>, <a href="#tree">Tree</a>,
+	<a href="#file-drop">File drop</a>, and <a href="#board">Board</a>.
+</p>

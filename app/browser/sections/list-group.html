@@ -77,6 +77,10 @@
 					>Items with icons, active and disabled</span
 				>
 				<code class="text-body-secondary">list-group list-group-item active disabled bi</code>
+				<span class="d-block text-body-secondary"
+					>A glyph stands before each word, and a pill at the end of the row counts the messages.
+					Inbox is the active row, and Mailbox rules is disabled.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -90,7 +94,7 @@
 					<a href="#" class="list-group-item list-group-item-action">Security</a>
 					<a href="#" class="list-group-item list-group-item-action">Connected apps</a>
 					<button type="button" class="list-group-item list-group-item-action">
-						Download my data
+						Download data
 					</button>
 				</div>
 			</div>
@@ -114,6 +118,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="list-group-flush-title" class="d-block fw-semibold">Flush list</span>
 				<code class="text-body-secondary">list-group list-group-flush</code>
+				<span class="d-block text-body-secondary"
+					>The list drops its outer border and its round corners, and the lines between its rows
+					stay.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -148,6 +156,10 @@
 					>Numbered list with custom content</span
 				>
 				<code class="text-body-secondary">list-group list-group-numbered</code>
+				<span class="d-block text-body-secondary"
+					>The sheet writes the numbers. Each row holds a heading, a sentence, and, where work has
+					begun, a pill with its progress.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -174,6 +186,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="list-group-colors-title" class="d-block fw-semibold">Contextual variants</span>
 				<code class="text-body-secondary">list-group-item-{color}</code>
+				<span class="d-block text-body-secondary"
+					>Each row takes the fill and the ink of one theme color, and its first word names that
+					color.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -203,6 +219,10 @@
 				<span id="list-group-content-title" class="d-block fw-semibold">Custom content</span>
 				<code class="text-body-secondary"
 					>list-group-item list-group-item-action d-flex justify-content-between</code
+				>
+				<span class="d-block text-body-secondary"
+					>Each link holds a title with the time left, a sentence, and the team that owns the
+					work.</span
 				>
 			</figcaption>
 		</figure>
@@ -269,6 +289,10 @@
 				>
 				<code class="text-body-secondary"
 					>list-group-horizontal list-group-horizontal-{breakpoint}</code
+				>
+				<span class="d-block text-body-secondary"
+					>The first list stands in one row at every width. Each other list stacks on a narrow page
+					and turns into a row from its breakpoint.</span
 				>
 			</figcaption>
 		</figure>
@@ -420,8 +444,8 @@
 				><code class="text-body-secondary"
 					>list-group list-group-item list-group-item-action disabled tab-pane</code
 				><span class="d-block text-body-secondary"
-					>The <code>disabled</code> selection remains focusable; the engine leaves the selected
-					pane unchanged.</span
+					>The <code class="text-body-secondary">disabled</code> item can take focus, and a press on
+					it leaves the selected pane as it stands.</span
 				>
 			</figcaption>
 		</figure>
@@ -450,11 +474,13 @@
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="list-group-current-title" class="d-block fw-semibold">Current</span>
-				<code class="text-body-secondary">list-group list-group-item list-group-item-action</code>
+				<span id="list-group-current-title" class="d-block fw-semibold">Current items</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">list-group-item aria-current="true"</code>
 				<span class="d-block text-body-secondary"
-					>Booked and Shipments carry <code>aria-current="true"</code> and no
-					<code>active</code> class, and the sheet paints each as the current item.</span
+					>Booked and Shipments carry the attribute and no
+					<code class="text-body-secondary">active</code> class, and the sheet paints each as the
+					current item.</span
 				>
 			</figcaption>
 		</figure>
@@ -532,14 +558,14 @@
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">list-group list-group-rows</code>
 				<span class="d-block text-body-secondary"
-					>Each <code>li</code> wraps one toggle button, so each list keeps its items and still
-					draws the group's borders, corners, and active edge. Press a row to toggle it; a pressed
-					row reads active.</span
+					>Each <code class="text-body-secondary">li</code> wraps one toggle button, and the list
+					still draws the borders, the corners, and the active edge of the group. A press toggles a
+					row between active and at rest.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="list-group-row-list"
 			class="flex-fill mb-0"
@@ -609,7 +635,7 @@
 							Open parcel
 						</p>
 						<p
-							class="small min-lh-1 mb-0"
+							class="rounded-2 small px-2 py-1 min-lh-1 text-secondary-emphasis mb-0"
 							role="status"
 							aria-label="Open parcel"
 							data-list-group-line
@@ -631,3 +657,8 @@
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#sortable-list">Sortable list</a>, <a href="#tree">Tree</a>,
+	<a href="#navs-tabs">Navs and tabs</a>, <a href="#steps-timeline">Steps and timeline</a>, and
+	<a href="#mail">Mail</a>.
+</p>

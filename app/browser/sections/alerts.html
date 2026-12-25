@@ -49,6 +49,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="alerts-colors-title" class="d-block fw-semibold">Theme colors with links</span>
 				<code class="text-body-secondary">alert alert-{color} alert-link</code>
+				<span class="d-block text-body-secondary"
+					>Each theme color sets the fill, the border, and the text of its alert, and the link
+					stands in bold in a matching color.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -127,6 +131,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="alerts-icons-title" class="d-block fw-semibold">Alerts with icons</span>
 				<code class="text-body-secondary">alert d-flex align-items-center bi flex-shrink-0</code>
+				<span class="d-block text-body-secondary"
+					>Each icon carries a visually hidden word, such as Warning, so the state does not rest on
+					color alone.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -149,6 +157,9 @@
 					>Heading and additional content</span
 				>
 				<code class="text-body-secondary">alert alert-success alert-heading</code>
+				<span class="d-block text-body-secondary"
+					>A heading, a paragraph, a rule, and a closing line stand in one alert.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -174,7 +185,10 @@
 					>Alert heading in Bootstrap's markup</span
 				>
 				<code class="text-body-secondary">alert alert-success alert-heading</code>
-				<span class="d-block text-body-secondary">Bootstrap's example markup.</span>
+				<span class="d-block text-body-secondary"
+					>The heading, the rule, and the closing line stand in the markup of Bootstrap's
+					example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -225,8 +239,8 @@
 				<span id="alerts-frozen-title" class="d-block fw-semibold">Static dismissible alert</span
 				><code class="text-body-secondary">alert alert-dismissible btn-close</code
 				><span class="d-block text-body-secondary"
-					>Static markup: this close preview has no dismissal route. The Unsaved changes alert is
-					live.</span
+					>The close button carries no <code class="text-body-secondary">data-bs-dismiss</code>, so
+					a press leaves the alert in place.</span
 				>
 			</figcaption>
 		</figure>
@@ -249,10 +263,14 @@
 				<span id="alerts-refusal-title" class="d-block fw-semibold">Disabled alert dismissal</span
 				><code class="text-body-secondary">alert alert-dismissible btn-close disabled</code
 				><span class="d-block text-body-secondary"
-					>The close button remains focusable; the engine refuses its
-					<code>disabled</code> dismissal route.</span
+					>The close button can take focus, and the engine refuses its press while it carries
+					<code class="text-body-secondary">disabled</code>.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#close-button">Close button</a>, <a href="#toasts">Toasts</a>,
+	<a href="#status-dots">Status dots</a>, and <a href="#accounts">Accounts</a>.
+</p>

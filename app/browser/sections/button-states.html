@@ -1,6 +1,6 @@
 <div class="row row-cols-1 row-cols-xl-2 g-4" data-button-states>
 	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="pending-buttons-caption">
+		<figure class="card flex-fill mb-0" aria-labelledby="pending-buttons-title">
 			<div class="card-body vstack gap-3">
 				<div class="d-flex flex-wrap gap-2">
 					<button
@@ -22,23 +22,28 @@
 						Export
 					</button>
 				</div>
-				<div id="pending-save-reason" class="form-text mt-0">
-					Busy paint specimen. The label stays beside Bootstrap's small spinner while a save runs.
-				</div>
+				<div id="pending-save-reason" class="form-text mt-0">Save is busy with the rate card.</div>
 				<div id="pending-export-reason" class="form-text mt-0">
-					Unavailable paint specimen. Focus and pointer access keep this explanation reachable.
+					Export waits until the rate card is saved.
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="pending-buttons-caption" class="d-block fw-semibold"
+				<span id="pending-buttons-title" class="d-block fw-semibold"
 					>Busy and unavailable buttons</span
 				>
-				These samples have no action. Applications must refuse unavailable actions; paint alone does
-				not disable a button.
+				<code class="text-body-secondary"
+					>aria-disabled="true" aria-busy="true" aria-describedby spinner-border-sm</code
+				>
+				<span class="d-block text-body-secondary"
+					>Each button can take focus and names its reason in the text under it, and the busy one
+					keeps its label beside a small spinner. The two hold no action:
+					<code class="text-body-secondary">aria-disabled</code> changes the paint alone, so an
+					application refuses the press itself.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="button-states-save-receipt"
 			class="flex-fill mb-0"
@@ -63,15 +68,19 @@
 						<div id="button-states-rate-help" class="form-text">The contract limit is 200.00.</div>
 						<div class="d-flex align-items-center gap-2 mt-2">
 							<div
-								class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1"
-								data-tone
+								class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 text-secondary-emphasis"
+								data-tone="secondary"
 							>
-								<span class="status-dot flex-shrink-0 mt-1 invisible" aria-hidden="true"></span>
+								<span
+									class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+									aria-hidden="true"
+								></span>
 								<span
 									class="d-block flex-grow-1 min-w-0 min-lh-1"
 									role="status"
 									aria-label="Rate result"
-								></span>
+									>The rate is 148.00.</span
+								>
 							</div>
 							<button
 								type="button"
@@ -107,3 +116,7 @@
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#buttons">Buttons</a>, <a href="#spinners">Spinners</a>,
+	<a href="#form-state">Form state</a>, and <a href="#settings">Settings</a>.
+</p>

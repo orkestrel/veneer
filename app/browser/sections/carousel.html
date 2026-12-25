@@ -145,6 +145,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="carousel-fade-title" class="d-block fw-semibold">Crossfade</span>
 				<code class="text-body-secondary">carousel slide carousel-fade</code>
+				<span class="d-block text-body-secondary"
+					>One photo fades into the next in place, with no sideways movement.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -214,80 +217,9 @@
 				>
 				<code class="text-body-secondary">carousel slide carousel-dark</code>
 				<span class="d-block text-body-secondary"
-					>Bootstrap 5.3 deprecates <code>carousel-dark</code>; <code>data-bs-theme="dark"</code> on
-					the carousel replaces it.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col-xl-12 d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="carousel-emphasis-title">
-			<div class="card-body vstack row-gap-3">
-				<div id="carousel-emphasis" class="carousel slide carousel-body-emphasis">
-					<div class="carousel-indicators">
-						<button
-							type="button"
-							data-bs-target="#carousel-emphasis"
-							data-bs-slide-to="0"
-							class="active"
-							aria-current="true"
-							aria-label="Quote 1"
-							title="Quote 1"
-						></button>
-						<button
-							type="button"
-							data-bs-target="#carousel-emphasis"
-							data-bs-slide-to="1"
-							aria-label="Quote 2"
-							title="Quote 2"
-						></button>
-					</div>
-					<div class="carousel-inner rounded border">
-						<div class="carousel-item active bg-body">
-							<div class="carousel-caption position-static px-5 pb-5">
-								<p class="fs-5 mb-2">Every pallet reached the dock on the hour.</p>
-								<p class="small mb-0">Ana Ruiz, North Pier Freight</p>
-							</div>
-						</div>
-						<div class="carousel-item bg-body-tertiary">
-							<div class="carousel-caption position-static px-5 pb-5">
-								<p class="fs-5 mb-2">The manifests match the cargo, every time.</p>
-								<p class="small mb-0">Jonas Berg, Harbor Bridge Logistics</p>
-							</div>
-						</div>
-					</div>
-					<button
-						class="carousel-control-prev"
-						type="button"
-						data-bs-target="#carousel-emphasis"
-						data-bs-slide="prev"
-						title="Previous quote"
-					>
-						<span class="carousel-control-prev-icon" aria-hidden="true"></span>
-						<span class="visually-hidden">Previous quote</span>
-					</button>
-					<button
-						class="carousel-control-next"
-						type="button"
-						data-bs-target="#carousel-emphasis"
-						data-bs-slide="next"
-						title="Next quote"
-					>
-						<span class="carousel-control-next-icon" aria-hidden="true"></span>
-						<span class="visually-hidden">Next quote</span>
-					</button>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="carousel-emphasis-title" class="d-block fw-semibold"
-					>Emphasis controls on body-colored slides</span
-				>
-				<span class="badge text-bg-secondary">Veneer</span>
-				<code class="text-body-secondary">carousel-body-emphasis</code>
-				<span class="d-block text-body-secondary"
-					>The chevrons, the indicators, and the caption take the emphasis color, so they read on a
-					slide in the page's own surface in either mode. The controls rest at
-					<code>--vn-carousel-opacity</code>.</span
+					>Bootstrap 5.3 deprecates <code class="text-body-secondary">carousel-dark</code>, and
+					<code class="text-body-secondary">data-bs-theme="dark"</code> on the carousel replaces
+					it.</span
 				>
 			</figcaption>
 		</figure>
@@ -315,10 +247,11 @@
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="carousel-next-title" class="d-block fw-semibold">Moving to the next slide</span>
+				<span id="carousel-next-title" class="d-block fw-semibold">Forward transition</span>
 				<code class="text-body-secondary">carousel-item-next carousel-item-start</code>
 				<span class="d-block text-body-secondary"
-					>Static transition preview. Use the live carousel controls in this section.</span
+					>Two slides stand still with the classes the engine writes while it moves to the next
+					slide.</span
 				>
 			</figcaption>
 		</figure>
@@ -346,12 +279,11 @@
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="carousel-prev-title" class="d-block fw-semibold"
-					>Moving to the previous slide</span
-				>
+				<span id="carousel-prev-title" class="d-block fw-semibold">Backward transition</span>
 				<code class="text-body-secondary">carousel-item-prev carousel-item-end</code>
 				<span class="d-block text-body-secondary"
-					>Static transition preview. Use the live carousel controls in this section.</span
+					>Two slides stand still with the classes the engine writes while it moves to the previous
+					slide.</span
 				>
 			</figcaption>
 		</figure>
@@ -383,7 +315,8 @@
 					>carousel slide carousel-inner carousel-item active carousel-caption</code
 				>
 				<span class="d-block text-body-secondary"
-					>Bootstrap's example markup. Captions appear from the md breakpoint.</span
+					>One slide in the markup of Bootstrap's example, with a caption that appears from the md
+					breakpoint.</span
 				>
 			</figcaption>
 		</figure>
@@ -511,4 +444,80 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="carousel-emphasis-title">
+			<div class="card-body vstack row-gap-3">
+				<div id="carousel-emphasis" class="carousel slide carousel-body-emphasis">
+					<div class="carousel-indicators">
+						<button
+							type="button"
+							data-bs-target="#carousel-emphasis"
+							data-bs-slide-to="0"
+							class="active"
+							aria-current="true"
+							aria-label="Quote 1"
+							title="Quote 1"
+						></button>
+						<button
+							type="button"
+							data-bs-target="#carousel-emphasis"
+							data-bs-slide-to="1"
+							aria-label="Quote 2"
+							title="Quote 2"
+						></button>
+					</div>
+					<div class="carousel-inner rounded border">
+						<div class="carousel-item active bg-body">
+							<div class="carousel-caption position-static px-5 pb-5">
+								<p class="fs-5 mb-2">Every pallet reached the dock on the hour.</p>
+								<p class="small mb-0">Ana Ruiz, North Pier Freight</p>
+							</div>
+						</div>
+						<div class="carousel-item bg-body-tertiary">
+							<div class="carousel-caption position-static px-5 pb-5">
+								<p class="fs-5 mb-2">The manifests match the cargo, every time.</p>
+								<p class="small mb-0">Jonas Berg, Harbor Bridge Logistics</p>
+							</div>
+						</div>
+					</div>
+					<button
+						class="carousel-control-prev"
+						type="button"
+						data-bs-target="#carousel-emphasis"
+						data-bs-slide="prev"
+						title="Previous quote"
+					>
+						<span class="carousel-control-prev-icon" aria-hidden="true"></span>
+						<span class="visually-hidden">Previous quote</span>
+					</button>
+					<button
+						class="carousel-control-next"
+						type="button"
+						data-bs-target="#carousel-emphasis"
+						data-bs-slide="next"
+						title="Next quote"
+					>
+						<span class="carousel-control-next-icon" aria-hidden="true"></span>
+						<span class="visually-hidden">Next quote</span>
+					</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="carousel-emphasis-title" class="d-block fw-semibold"
+					>Emphasis controls on body-colored slides</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">carousel-body-emphasis</code>
+				<span class="d-block text-body-secondary"
+					>The chevrons, the indicators, and the caption take the emphasis color, so they read on a
+					slide in the page's own surface in either mode. The controls rest at
+					<code class="text-body-secondary">--vn-carousel-opacity</code>.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#card">Card</a>, <a href="#images">Images</a>, <a href="#ratio">Ratio</a>, and
+	<a href="#launch">Launch</a>.
+</p>

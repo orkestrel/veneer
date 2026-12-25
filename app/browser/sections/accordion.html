@@ -22,7 +22,7 @@
 							data-bs-parent="#accordion-default"
 						>
 							<div class="accordion-body">
-								Orders placed before 2 p.m. leave the Leeds warehouse the same business day and
+								Orders placed before 14:00 leave the Leeds warehouse the same business day and
 								arrive within three working days.
 							</div>
 						</div>
@@ -85,7 +85,7 @@
 				>
 				<span class="d-block text-body-secondary"
 					>Opening an item closes the open one, because each panel names its accordion in
-					<code>data-bs-parent</code>.</span
+					<code class="text-body-secondary">data-bs-parent</code>.</span
 				>
 			</figcaption>
 		</figure>
@@ -132,7 +132,9 @@
 					>accordion accordion-item accordion-header accordion-button accordion-collapse collapse
 					show accordion-body</code
 				>
-				<span class="d-block text-body-secondary">Bootstrap's example markup.</span>
+				<span class="d-block text-body-secondary"
+					>One item in the markup of Bootstrap's example, open at rest.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -212,6 +214,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="accordion-flush-title" class="d-block fw-semibold">Flush accordion</span>
 				<code class="text-body-secondary">accordion accordion-flush</code>
+				<span class="d-block text-body-secondary"
+					>The items run edge to edge, with no outer border and no rounded corners.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -320,10 +325,15 @@
 					>accordion accordion-item accordion-body data-bs-parent</code
 				>
 				<span class="d-block text-body-secondary"
-					>The inner accordion names its own container in <code>data-bs-parent</code>, so opening an
-					inner item closes its inner sibling and leaves the outer item open.</span
+					>The inner accordion names its own container in
+					<code class="text-body-secondary">data-bs-parent</code>, so opening an inner item closes
+					its inner sibling and leaves the outer item open.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#collapse">Collapse</a>, <a href="#details">Details</a>, and
+	<a href="#launch">Launch</a>.
+</p>

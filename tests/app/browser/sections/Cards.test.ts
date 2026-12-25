@@ -223,7 +223,7 @@ describe('Cards', () => {
 			const tally = requireValue(figure.querySelector('[data-cards-tally]'))
 			const tile = requireValue(figure.querySelector('time'))
 			expect(tile.dateTime).toBe('2027-01-14')
-			expect(tile.innerText.replaceAll(/\s+/gu, ' ')).toBe('JAN 14')
+			expect(tile.innerText.replaceAll(/\s+/gu, ' ')).toBe('Jan 14')
 			expect(figure.innerText).toContain('2027-01-14, 09:30 to 11:00, Gdańsk office')
 			expect(tally.textContent).toBe('18')
 			button.focus()
@@ -524,13 +524,16 @@ describe('Cards', () => {
 			)
 			expect(approve?.width).toBe(back?.width)
 			expect(approve?.width).toBe(
-				requireValue(footer.querySelector('[role="status"]')).getBoundingClientRect().width,
+				requireValue(footer.querySelector('[data-tone]')).getBoundingClientRect().width,
 			)
 			expect(approve?.bottom).toBeLessThan(requireValue(back).top)
 			expect(footer.querySelectorAll('.btn-primary')).toHaveLength(1)
 			await clickAccessible('button', 'Return')
 			expect(words.get(title)).toStrictEqual(['Returned to Tern Haulage.'])
+			const tint = requireValue(footer.querySelector('[data-tone]')).classList
+			expect(tint.contains('bg-warning-subtle')).toBe(true)
 			await clickAccessible('button', 'Approve')
+			expect(tint.contains('bg-success-subtle')).toBe(true)
 			expect(words.get(title)?.at(-1)).toBe('Approved for payment.')
 			expect([...requireValue(boxes.get(title))]).toHaveLength(1)
 		})
@@ -539,11 +542,17 @@ describe('Cards', () => {
 	it('carries no style attribute and only registry classes in the added card specimens', () => {
 		const template = document.createElement('template')
 		template.innerHTML = markup
-		const added = requireValue(template.content.querySelector('[data-cards]'))
+		const added = [
+			...template.content.querySelectorAll(
+				'[data-cards] > div > figure:is([id^="cards-"], #card-footer-band)',
+			),
+		]
 		expect(template.content.querySelectorAll('[style]')).toHaveLength(0)
-		expect(added.querySelectorAll(':scope > div > figure')).toHaveLength(TITLES.length)
+		expect(added).toHaveLength(TITLES.length)
 		const registry = new Set(collectNames(CLASS_NAMES))
-		expect([...readClasses(added)].filter((name) => !registry.has(name))).toStrictEqual([])
+		expect(
+			added.flatMap((figure) => [...readClasses(figure)]).filter((name) => !registry.has(name)),
+		).toStrictEqual([])
 	})
 
 	it('leaves no blank status line in sight at rest and writes every date as year, month, and day', () => {
@@ -564,12 +573,12 @@ describe('Cards', () => {
 			['Checklist result', 'visually-hidden', ''],
 			['Period result', 'visually-hidden', ''],
 			['Lanes result', 'visually-hidden', ''],
-			['Rows result', 'small min-lh-1 mt-3 mb-0', 'The cards share their rows.'],
 			[
-				'Invoice state',
-				'small text-body-secondary min-lh-1 mb-2 mb-sm-0',
-				'Payment waits for your approval.',
+				'Rows result',
+				'rounded-2 small px-2 py-1 min-lh-1 text-secondary-emphasis mt-3 mb-0',
+				'The cards share their rows.',
 			],
+			['Invoice state', 'd-block flex-grow-1 min-w-0 min-lh-1', 'Payment waits for your approval.'],
 		])
 		expect(
 			[...template.content.querySelectorAll<HTMLTimeElement>('.card-footer time')].map((time) => [

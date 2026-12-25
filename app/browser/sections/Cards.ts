@@ -1,4 +1,5 @@
 import type { ComponentInterface } from '@src/browser'
+import { writeState } from '../helpers.js'
 
 /** Runs the card specimens from their own controls; nothing starts on load. */
 export class Cards implements ComponentInterface {
@@ -151,9 +152,17 @@ export class Cards implements ComponentInterface {
 		}
 	}
 
-	// Writes the outcome of a closing action into the quiet sentence of the footer.
+	// Writes the outcome of a closing action into the state line of the footer.
 	#close(): void {
-		for (const button of this.#element.querySelectorAll<HTMLElement>('[data-cards-say]'))
-			this.#listen(button, 'click', () => this.#say(button, button.dataset.cardsSay))
+		for (const button of this.#element.querySelectorAll<HTMLElement>('[data-cards-say]')) {
+			const line = button.closest('.card')?.querySelector<HTMLElement>('[data-tone]')
+			if (!line) continue
+			const tone = (['success', 'warning'] as const).find(
+				(name) => name === button.dataset.cardsTone,
+			)
+			this.#listen(button, 'click', () =>
+				writeState(line, button.dataset.cardsSay ?? '', tone ?? 'secondary'),
+			)
+		}
 	}
 }

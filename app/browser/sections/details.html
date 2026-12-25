@@ -1,42 +1,51 @@
-<figure class="card mb-0" aria-labelledby="details-exclusive-title">
-	<div class="card-body vstack gap-3">
-		<details name="shipment-notes">
-			<summary class="fw-semibold">Collection instructions</summary>
-			<p class="mt-2 mb-0">Use gate 4. Bring the booking reference to the loading desk.</p>
-		</details>
-		<details name="shipment-notes">
-			<summary class="fw-semibold">Delivery instructions</summary>
-			<p class="mt-2 mb-0">Check the seal with the receiving team before unloading.</p>
-		</details>
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="details-exclusive-title">
+			<div class="card-body vstack gap-3">
+				<details name="shipment-notes">
+					<summary class="fw-semibold">Collection instructions</summary>
+					<p class="mt-2 mb-0">Use gate 4. Bring the booking reference to the loading desk.</p>
+				</details>
+				<details name="shipment-notes">
+					<summary class="fw-semibold">Delivery instructions</summary>
+					<p class="mt-2 mb-0">Check the seal with the receiving team before unloading.</p>
+				</details>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="details-exclusive-title" class="d-block fw-semibold">Exclusive details</span>
+				<code class="text-body-secondary">name</code>
+				<span class="d-block text-body-secondary"
+					>Both disclosures share one <code class="text-body-secondary">name</code>, so opening one
+					closes the other. The browser does this with no engine.</span
+				>
+			</figcaption>
+		</figure>
 	</div>
-	<figcaption class="card-footer bg-transparent small">
-		<span id="details-exclusive-title" class="d-block fw-semibold">Exclusive details</span>
-		<span class="d-block text-body-secondary"
-			>Native details sharing a name open exclusively. Use these for document disclosures; Bootstrap
-			Collapse keeps its own behavior.</span
-		>
-	</figcaption>
-</figure>
-<div class="mt-4">
-	<figure class="card mb-0" aria-labelledby="details-nested-title">
-		<div class="card-body vstack gap-3">
-			<details>
-				<summary class="fw-semibold">Customs documents</summary>
-				<div class="vstack gap-2 mt-2">
-					<p class="mb-0">Carry the commercial invoice and the packing list with the load.</p>
-					<details>
-						<summary class="fw-semibold">Export declaration</summary>
-						<p class="mt-2 mb-0">File the declaration with the harbor broker before 16:00.</p>
-					</details>
-				</div>
-			</details>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="details-nested-title" class="d-block fw-semibold">Nested details</span>
-			<span class="d-block text-body-secondary"
-				>A summary turns its chevron only while its own details is open, so the inner chevron stays
-				closed inside an open outer one.</span
-			>
-		</figcaption>
-	</figure>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="details-nested-title">
+			<div class="card-body vstack gap-3">
+				<details>
+					<summary class="fw-semibold">Customs documents</summary>
+					<div class="vstack gap-2 mt-2">
+						<p class="mb-0">Carry the commercial invoice and the packing list with the load.</p>
+						<details>
+							<summary class="fw-semibold">Export declaration</summary>
+							<p class="mt-2 mb-0">File the declaration with the harbor broker before 16:00.</p>
+						</details>
+					</div>
+				</details>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="details-nested-title" class="d-block fw-semibold">Nested details</span>
+				<span class="d-block text-body-secondary"
+					>A summary turns its chevron only while its own details is open, so the inner chevron
+					stays closed inside an open outer one.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#accordion">Accordion</a>, <a href="#collapse">Collapse</a>, and
+	<a href="#questionnaire">Questionnaire</a>.
+</p>
