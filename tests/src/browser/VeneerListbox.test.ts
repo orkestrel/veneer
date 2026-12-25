@@ -1578,6 +1578,53 @@ describe('Listbox', () => {
 		}
 	})
 
+	it.each([
+		{ step: 'a Retry', late: false },
+		{ step: 'a Retry whose loading row showed', late: true },
+	])(
+		'makes the first match active on the answer after a failure and $step, and the pinned row where the answer holds none',
+		async ({ late }) => {
+			const fixture = renderListboxFixture({ rows: ['loading', 'failed'] })
+			const pinned = requireValue(fixture.options[0])
+			const loading = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-loading]'))
+			pinned.setAttribute('data-vn-pinned', '')
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			const queries = createRecorder<readonly [string]>()
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				automatic: true,
+				late: late ? 0 : 60_000,
+				query: ({ query }) => queries.handler(query),
+				select: () => undefined,
+			})
+			const answers = [
+				{ rows: fixture.options, lead: fixture.options[1], keys: [] },
+				{ rows: [pinned], lead: pinned, keys: [] },
+				// A row the person chose while the answer was on its way stays theirs.
+				{ rows: fixture.options, lead: pinned, keys: ['{ArrowDown}'] },
+			]
+			try {
+				fixture.input.focus()
+				for (const { rows, lead, keys } of answers) {
+					queries.clear()
+					await userEvent.keyboard('g')
+					await waitForCondition('the query is asked', () => queries.count === 1)
+					expect(listbox.fail()).toBe(true)
+					expect(listbox.active).toBe(pinned)
+					expect(listbox.retry()).toBe(true)
+					await waitForCondition('the wait reads as it stands', () => loading.hidden !== late)
+					for (const key of keys) await userEvent.keyboard(key)
+					fixture.listbox.replaceChildren(...rows)
+					fixture.host.setAttribute('aria-busy', 'false')
+					await Promise.resolve()
+					expect(listbox.active).toBe(lead)
+				}
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
 	it('fails the query whose promise rejects and leaves the query that replaced it running', async () => {
 		const fixture = renderListboxFixture({ rows: ['failed'] })
 		fixture.host.setAttribute('data-vn-filter', 'none')

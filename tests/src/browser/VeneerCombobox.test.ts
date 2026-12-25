@@ -440,7 +440,7 @@ describe('Combobox', () => {
 					sea,
 					'presentation',
 					true,
-					'small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1',
+					'small text-uppercase fw-semibold font-monospace text-body-secondary px-3 pt-2 pb-1',
 				]),
 			)
 			expect(fixture.input.hidden).toBe(false)

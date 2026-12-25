@@ -4454,7 +4454,7 @@ export interface VeneerPaletteSelection extends VeneerListboxSelection {
  * ```
  */
 export interface VeneerPaletteEventMap {
-	/** Requests options for the typed text of a host that carries `data-vn-filter="none"`, after the host's debounce; the next input, a page change, a close, or teardown aborts the signal. A hook that returns a promise fails the query when the promise rejects. */
+	/** Requests options for the text of a host that carries `data-vn-filter="none"`, after the host's debounce for typed text and at once for the text a page opens on; the next input, a page change, a close, or teardown aborts the signal. A hook that returns a promise fails the query when the promise rejects. */
 	readonly query: ComponentEvent<VeneerListboxQuery>
 	/** Proposes an activation before the modal hides, the option runs in place, or its page opens; prevention keeps the palette as it stands. The detail names the source option, never a recent copy. */
 	readonly select: ComponentEvent<VeneerPaletteSelection>

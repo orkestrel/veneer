@@ -50,6 +50,7 @@ import {
 	readProtocolPoint,
 	render,
 	sendProtocol,
+	waitForFrame,
 } from '@orkestrel/test/browser'
 import {
 	VENEER_AUTOCOMPLETE_EVENTS,
@@ -525,6 +526,15 @@ const PALETTE_CHANGES: Readonly<Record<string, (palette: VeneerPaletteInterface)
 	turn: (palette) => palette.open({ page: 'status' }),
 	close: (palette) => palette.modal.hide(),
 	return: ({ element }) => element.querySelector<HTMLElement>('.chip button')?.click(),
+}
+
+const PALETTE_WRITERS: Readonly<Record<string, (palette: VeneerPaletteInterface) => unknown>> = {
+	show: (palette) => palette.modal.show(),
+	shortcut: () =>
+		document.dispatchEvent(createKeyboardEvent('keydown', { key: 'k', ctrlKey: true })),
+	open: (palette) => palette.open({ page: 'status' }),
+	comeback: requireValue(PALETTE_CHANGES.return),
+	person: requireValue(PALETTE_CHANGES.type),
 }
 
 const PALETTE_KINDS: Readonly<Record<string, readonly [name: string, value: string] | undefined>> =
@@ -2774,6 +2784,35 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it('writes the classes combobox.md rules on each element the combobox renders', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('combobox', comboboxMatrix),
+			(row) => row.section === 'Rendered elements',
+		)
+		const forms: Readonly<Record<string, string>> = {
+			'small text-uppercase fw-semibold font-monospace text-body-secondary px-3 pt-2 pb-1':
+				'capitals',
+			'dropdown-item ps-4': 'indent',
+			'dropdown-item': 'nothing',
+		}
+		const fixture = renderComboboxFixture({ groups: true })
+		const field = createVeneerCombobox(fixture.host)
+		try {
+			const cases = Object.entries({
+				label: '[role="group"] > [role="presentation"]',
+				member: '[role="group"] > [role="option"]',
+				single: '[role="listbox"] > [role="option"]',
+			}).map(([element, selector]): MatrixCase => {
+				const { className } = requireValue(fixture.host.querySelector(selector))
+				return { subject: { element }, observed: { form: forms[className] ?? className } }
+			})
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		} finally {
+			field.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('reflects the select into the combobox as combobox.md rules for every cause and written value', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('combobox', comboboxMatrix),
@@ -3324,6 +3363,109 @@ describe('decision matrix parity', () => {
 				changes,
 			),
 		).toStrictEqual([])
+	})
+
+	it('asks a source for the text of a page as soon as palette.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('palette', paletteMatrix),
+			(row) => row.section === 'Asked text',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({ writer: Object.keys(PALETTE_WRITERS) })) {
+			const fixture = renderPaletteFixture()
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			fixture.listbox.insertAdjacentHTML('beforeend', PALETTE_PAGE)
+			const queries = createRecorder<readonly [string]>()
+			const palette = createVeneerPalette(fixture.host, {
+				key: 'k',
+				on: { query: ({ detail }) => queries.handler(detail.query) },
+			})
+			try {
+				palette.modal.show()
+				for (const target of subject.writer === 'open' ? [palette] : [])
+					target.open({ page: 'status' })
+				// No answer comes, so the next text of this page has no rows that answer it.
+				fixture.input.value = 'z'
+				fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+				await waitForCondition('the source is asked', () => queries.count === 1)
+				for (const target of subject.writer === 'comeback' ? [palette] : [])
+					target.open({ page: 'status' })
+				for (const target of ['show', 'shortcut', 'open'].includes(String(subject.writer))
+					? [palette]
+					: [])
+					target.modal.hide()
+				fixture.host.setAttribute('data-vn-debounce', '60000')
+				queries.clear()
+				requireValue(PALETTE_WRITERS[String(subject.writer)])(palette)
+				await waitForFrame()
+				cases.push({
+					subject,
+					observed: { sent: ['delayed', 'instant'][queries.count] ?? 'repeated' },
+				})
+			} finally {
+				palette.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('leads the answer of a source with the row palette.md rules, whatever stood before it', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('palette', paletteMatrix),
+			(row) => row.section === 'Answer lead',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			before: ['loading', 'failed', 'retry', 'choice'],
+			found: ['some', 'zero'],
+		})) {
+			const fixture = renderPaletteFixture({ recent: false })
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			fixture.frame.insertAdjacentHTML(
+				'beforeend',
+				'<p data-vn-loading hidden>Searching</p><p data-vn-failed hidden>The search failed.</p>',
+			)
+			const pinned = requireValue(fixture.options[0])
+			const match = requireValue(fixture.options[1])
+			pinned.setAttribute('data-vn-pinned', '')
+			const queries = createRecorder<readonly [string]>()
+			const palette = createVeneerPalette(fixture.host, {
+				late: 0,
+				on: { query: ({ detail }) => queries.handler(detail.query) },
+			})
+			try {
+				palette.modal.show()
+				const texts = subject.before === 'failed' ? ['z', 'zq'] : ['z']
+				for (const [index, text] of texts.entries()) {
+					fixture.input.value = text
+					fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+					await waitForCondition('the source is asked', () => queries.count === index + 1)
+					const fails = index === 0 && ['failed', 'retry'].includes(String(subject.before))
+					for (const listbox of fails ? [palette.choices] : []) listbox?.fail()
+				}
+				for (const listbox of subject.before === 'retry' ? [palette.choices] : []) listbox?.retry()
+				await waitForCondition('the wait shows', () => fixture.host.hasAttribute('data-vn-loading'))
+				for (const listbox of subject.before === 'choice' ? [palette.choices] : []) listbox?.next()
+				fixture.listbox.replaceChildren(pinned, ...(subject.found === 'some' ? [match] : []))
+				fixture.host.setAttribute('aria-busy', 'false')
+				await Promise.resolve()
+				cases.push({
+					subject,
+					observed: {
+						leads:
+							[
+								{ name: 'match', option: match },
+								{ name: 'pinned', option: pinned },
+							].find(({ option }) => option === palette.active)?.name ?? 'another',
+					},
+				})
+			} finally {
+				palette.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
 	it('marks the option under a pointer and passes the options by Tab as palette.md rules', async () => {

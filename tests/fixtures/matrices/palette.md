@@ -11,65 +11,70 @@ When the `VeneerPalette` shortcut acts, when an option the person or a script ch
 
 ## Axes
 
-| column  | part      | from                                                                                |
-| ------- | --------- | ----------------------------------------------------------------------------------- |
-| held    | condition | control, meta, nothing, alt, or shift; alt and shift join control                   |
-| key     | condition | the claimed key by its text, by its physical code alone, or another key             |
-| fault   | condition | nothing, repeat, composing, or prevented, read from the event                       |
-| other   | condition | whether another dialog or drawer is open                                            |
-| phase   | condition | the modal's `VisibilityPhase` when the shortcut or choice arrives                   |
-| target  | condition | source, copy, stale, disabled, or foreign, against the listbox and the Recent group |
-| verdict | condition | allowed, vetoed through `select.vn.palette`, or blocked through `hide.bs.modal`     |
-| by      | condition | `select`, a press, or a script's own `click()`                                      |
-| source  | condition | what the author did to a chosen option: kept, hidden, disabled, renamed, or checked |
-| moment  | condition | whether the author writes while the modal is closed or shown                        |
-| show    | condition | prevented, when another listener prevents `show.bs.modal`                           |
-| screen  | condition | the full-screen element: absent, host for one that holds it, or foreign             |
-| step    | condition | what asks to go back: escape, backspace, or the button beside the page's label      |
-| armed   | condition | whether the option has taken the first of its two presses                           |
-| text    | condition | whether the field is blank or holds typed text                                      |
-| page    | condition | whether the first page or an opened one shows                                       |
-| event   | condition | what happens to an armed option: move, type, time, turn, close, or filter           |
-| kind    | condition | the option: plain, a link, confirm, stay, or one that opens a page                  |
-| join    | condition | the modifier a press holds: nothing, control, meta, or shift                        |
-| words   | condition | whether the option holds a `data-vn-query` element                                  |
-| matches | condition | whether the matches stand within the limit or beyond it                             |
-| work    | condition | the source: resting, early, late, or failed                                         |
-| change  | condition | what overtakes a running query: type, turn, close, or return to a page              |
-| origin  | condition | whether an option carries the starting value: known, or unknown                     |
-| pointer | condition | mouse, touch, or pen                                                                |
-| moved   | condition | whether the pointer itself moved, or rests while the rows scroll                    |
-| door    | condition | whether a plugin boots the host or the factory constructs it                        |
-| claim   | condition | whether another live palette of the document holds the key: free or taken           |
-| view    | condition | whether the view is shorter than 36rem: short or tall                               |
-| stop    | condition | the element the Tab key could reach: option, field, or close                        |
-| act     | outcome   | what the shortcut does: opens, closes, or nothing                                   |
-| goes    | outcome   | the one step a key or the button takes: disarms, clears, back, closes, or nothing   |
-| default | outcome   | prevented or kept                                                                   |
-| runs    | outcome   | how often the option's own click runs: once or never                                |
-| shown   | outcome   | whether the modal ends shown or hidden                                              |
-| fires   | outcome   | how often the click of an option of that kind runs: once or never                   |
-| ends    | outcome   | whether the modal ends shown or hidden after that press                             |
-| starts  | outcome   | whether the first opening lists the option in Recent: yes or no                     |
-| copy    | outcome   | how the Recent group draws the option: enabled, disabled, renewed, or absent        |
-| active  | outcome   | the active option: first, another, or nothing                                       |
-| marks   | outcome   | whether the option under the pointer becomes active: yes or no                      |
-| reports | outcome   | whether the show reports a state through `state.vn.palette`: yes or no              |
-| gate    | outcome   | whether the option stays armed: kept or dropped                                     |
-| second  | outcome   | the `secondary` key of the `select` detail: yes or no                               |
-| carries | outcome   | whether the `select` detail carries the typed text: yes or no                       |
-| more    | outcome   | whether the `data-vn-more` option shows or hides                                    |
-| status  | outcome   | whether the sentence is whole or adds "and more"                                    |
-| loading | outcome   | whether the loading row and the host's `data-vn-loading` show or hide               |
-| failure | outcome   | whether the failed row shows or hides                                               |
-| request | outcome   | whether the query ends aborted, or a new one is asked                               |
-| boots   | outcome   | whether the palette comes to life: yes or no                                        |
-| chord   | outcome   | whether that palette answers the key: yes or no                                     |
-| margin  | outcome   | whether the dialog keeps its margin or has a zero one                               |
-| footer  | outcome   | whether the footer shows or hides                                                   |
-| height  | outcome   | whether the host carries `--vn-palette-height`: written or absent                   |
-| menu    | outcome   | whether an open Dropdown menu closes or stays                                       |
-| tab     | outcome   | whether the Tab key stops at the element: yes or no                                 |
+| column  | part      | from                                                                                 |
+| ------- | --------- | ------------------------------------------------------------------------------------ |
+| held    | condition | control, meta, nothing, alt, or shift; alt and shift join control                    |
+| key     | condition | the claimed key by its text, by its physical code alone, or another key              |
+| fault   | condition | nothing, repeat, composing, or prevented, read from the event                        |
+| other   | condition | whether another dialog or drawer is open                                             |
+| phase   | condition | the modal's `VisibilityPhase` when the shortcut or choice arrives                    |
+| target  | condition | source, copy, stale, disabled, or foreign, against the listbox and the Recent group  |
+| verdict | condition | allowed, vetoed through `select.vn.palette`, or blocked through `hide.bs.modal`      |
+| by      | condition | `select`, a press, or a script's own `click()`                                       |
+| source  | condition | what the author did to a chosen option: kept, hidden, disabled, renamed, or checked  |
+| moment  | condition | whether the author writes while the modal is closed or shown                         |
+| show    | condition | prevented, when another listener prevents `show.bs.modal`                            |
+| screen  | condition | the full-screen element: absent, host for one that holds it, or foreign              |
+| step    | condition | what asks to go back: escape, backspace, or the button beside the page's label       |
+| armed   | condition | whether the option has taken the first of its two presses                            |
+| text    | condition | whether the field is blank or holds typed text                                       |
+| page    | condition | whether the first page or an opened one shows                                        |
+| event   | condition | what happens to an armed option: move, type, time, turn, close, or filter            |
+| kind    | condition | the option: plain, a link, confirm, stay, or one that opens a page                   |
+| join    | condition | the modifier a press holds: nothing, control, meta, or shift                         |
+| words   | condition | whether the option holds a `data-vn-query` element                                   |
+| matches | condition | whether the matches stand within the limit or beyond it                              |
+| work    | condition | the source: resting, early, late, or failed                                          |
+| change  | condition | what overtakes a running query: type, turn, close, or return to a page               |
+| writer  | condition | what writes the text: show, shortcut, open, comeback to the first page, or person    |
+| before  | condition | loading, failed before typed text, retry, or choice: a pinned row moved to meanwhile |
+| found   | condition | whether the answer holds a match: some or zero                                       |
+| origin  | condition | whether an option carries the starting value: known, or unknown                      |
+| pointer | condition | mouse, touch, or pen                                                                 |
+| moved   | condition | whether the pointer itself moved, or rests while the rows scroll                     |
+| door    | condition | whether a plugin boots the host or the factory constructs it                         |
+| claim   | condition | whether another live palette of the document holds the key: free or taken            |
+| view    | condition | whether the view is shorter than 36rem: short or tall                                |
+| stop    | condition | the element the Tab key could reach: option, field, or close                         |
+| act     | outcome   | what the shortcut does: opens, closes, or nothing                                    |
+| goes    | outcome   | the one step a key or the button takes: disarms, clears, back, closes, or nothing    |
+| default | outcome   | prevented or kept                                                                    |
+| runs    | outcome   | how often the option's own click runs: once or never                                 |
+| shown   | outcome   | whether the modal ends shown or hidden                                               |
+| fires   | outcome   | how often the click of an option of that kind runs: once or never                    |
+| ends    | outcome   | whether the modal ends shown or hidden after that press                              |
+| starts  | outcome   | whether the first opening lists the option in Recent: yes or no                      |
+| copy    | outcome   | how the Recent group draws the option: enabled, disabled, renewed, or absent         |
+| active  | outcome   | the active option: first, another, or nothing                                        |
+| marks   | outcome   | whether the option under the pointer becomes active: yes or no                       |
+| reports | outcome   | whether the show reports a state through `state.vn.palette`: yes or no               |
+| gate    | outcome   | whether the option stays armed: kept or dropped                                      |
+| second  | outcome   | the `secondary` key of the `select` detail: yes or no                                |
+| carries | outcome   | whether the `select` detail carries the typed text: yes or no                        |
+| more    | outcome   | whether the `data-vn-more` option shows or hides                                     |
+| status  | outcome   | whether the sentence is whole or adds "and more"                                     |
+| loading | outcome   | whether the loading row and the host's `data-vn-loading` show or hide                |
+| failure | outcome   | whether the failed row shows or hides                                                |
+| request | outcome   | whether the query ends aborted, or a new one is asked                                |
+| sent    | outcome   | whether the query for the text is instant or delayed by `data-vn-debounce`           |
+| leads   | outcome   | the row the answer makes active: match or pinned                                     |
+| boots   | outcome   | whether the palette comes to life: yes or no                                         |
+| chord   | outcome   | whether that palette answers the key: yes or no                                      |
+| margin  | outcome   | whether the dialog keeps its margin or has a zero one                                |
+| footer  | outcome   | whether the footer shows or hides                                                    |
+| height  | outcome   | whether the host carries `--vn-palette-height`: written or absent                    |
+| menu    | outcome   | whether an open Dropdown menu closes or stays                                        |
+| tab     | outcome   | whether the Tab key stops at the element: yes or no                                  |
 
 ## Shortcut
 
@@ -184,6 +189,21 @@ When the `VeneerPalette` shortcut acts, when an option the person or a script ch
 | ---------- | --------------------- | ------- | --------------------------------------------------------------------------------- | ----- | ----- |
 | palette-54 | type \| turn \| close | aborted | An answer to the text or the page before would be a false answer to this one.     | holds |       |
 | palette-55 | return                | asked   | The text that comes back with its page asks again, because its answer never came. | holds |       |
+
+## Asked text
+
+| id         | writer                               | sent    | why                                                                                   | state | today |
+| ---------- | ------------------------------------ | ------- | ------------------------------------------------------------------------------------- | ----- | ----- |
+| palette-69 | show \| shortcut \| open \| comeback | instant | Nobody types the text a page starts on, so its rows can stand in the first frame.     | holds |       |
+| palette-70 | person                               | delayed | The next key can still change typed text, so its query waits for the host's debounce. | holds |       |
+
+## Answer lead
+
+| id         | before                     | found | leads  | why                                                                  | state | today |
+| ---------- | -------------------------- | ----- | ------ | -------------------------------------------------------------------- | ----- | ----- |
+| palette-71 | loading \| failed \| retry | some  | match  | The first match leads an answer, whatever stood before it.           | holds |       |
+| palette-72 | loading \| failed \| retry | zero  | pinned | A pinned row leads an answer that holds no match.                    | holds |       |
+| palette-73 | choice                     |       | pinned | The row the person moved to while the query ran stays active for it. | holds |       |
 
 ## Pointer
 

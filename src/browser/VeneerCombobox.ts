@@ -399,8 +399,9 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				label.setAttribute('role', 'presentation')
 				label.className = [
 					CLASS_NAMES.bootstrap.components.small,
-					utilities.fw.semibold,
 					utilities.text.uppercase,
+					utilities.fw.semibold,
+					utilities.font.monospace,
 					utilities.text.body.secondary,
 					utilities.px['3'],
 					utilities.pt['2'],

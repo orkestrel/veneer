@@ -579,7 +579,9 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		input.value = text
 		this.#spell()
 		this.#arrange()
-		if (!this.#resume(failed)) listbox?.filter(text)
+		// Nobody is typing, so the source is asked with no debounce and can answer before the next frame.
+		if (this.#resume(failed)) listbox?.retry()
+		else listbox?.filter(text)
 		if (this.destroyed || this.#modal.phase !== 'shown') return
 		listbox?.expand()
 		input.focus()

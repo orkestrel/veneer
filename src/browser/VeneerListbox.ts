@@ -404,6 +404,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 		if (frame.contains(input.ownerDocument.activeElement)) input.focus()
 		const request = this.#begin(query)
 		if (!request) return false
+		// The pinned row that led the failure gives way, so the answer leads as the answer to typed text does.
+		if (this.#options.automatic === true) this.#activate(undefined)
 		this.#refresh()
 		this.#send(query, request)
 		return true

@@ -5,6 +5,7 @@ import {
 	readClasses,
 	readContrast,
 	render,
+	waitForFrame,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { VENEER_PALETTE_EVENTS, createVeneerPalette } from '@src/browser'
@@ -451,15 +452,17 @@ describe('CommandPalette', () => {
 			expect(document.activeElement).toBe(input)
 			expect(readPalette(host).options).toStrictEqual(['Customs hours', 'Customs refusals', kept])
 			expect(readPalette(host).rows).toStrictEqual([])
-			// The row that stood alone in the failure stays active, so one press down reaches the report.
-			await pressKeys('{ArrowDown}{Enter}')
+			await pressKeys('{Enter}')
 			await waitForCondition(
 				'the report runs',
 				() => line?.textContent === 'Ran: Customs hours',
 				COMPONENT_WAIT,
 			)
+			const reopened = openPalette('command-palette-source-dialog')
+			while (!host.checkVisibility()) await waitForFrame()
+			expect(readPalette(host).options).toStrictEqual(['Weekly volume', 'Late parcels', kept])
 			// Each opening starts the schedule again, and the search after the failed one answers.
-			await openPalette('command-palette-source-dialog')
+			await reopened
 			await pressKeys('fuel')
 			await waitForCondition(
 				'the first search fails again',

@@ -460,6 +460,11 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 				['aside'],
 			],
 			[
+				'Rendered elements',
+				buildMatrixSubjects({ element: ['label', 'member', 'single'] }),
+				['form'],
+			],
+			[
 				'Reflection',
 				buildMatrixSubjects({
 					cause: ['refresh', 'reset', 'change', 'pageshow'],
@@ -657,6 +662,21 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 				name: 'Overtaken query',
 				outcomes: ['request'],
 				cells: buildMatrixSubjects({ change: ['type', 'turn', 'close', 'return'] }),
+			},
+			{
+				name: 'Asked text',
+				outcomes: ['sent'],
+				cells: buildMatrixSubjects({
+					writer: ['show', 'shortcut', 'open', 'comeback', 'person'],
+				}),
+			},
+			{
+				name: 'Answer lead',
+				outcomes: ['leads'],
+				cells: buildMatrixSubjects({
+					before: ['loading', 'failed', 'retry', 'choice'],
+					found: ['some', 'zero'],
+				}),
 			},
 			{
 				name: 'Pointer',

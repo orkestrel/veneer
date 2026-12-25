@@ -15,6 +15,7 @@ import {
 	releaseTouch,
 	sendProtocol,
 	tapTouch,
+	waitForFrame,
 } from '@orkestrel/test/browser'
 import {
 	VENEER_CONFIRM_DURATION,
@@ -1883,6 +1884,53 @@ describe('Palette', () => {
 			fixture.root.remove()
 		}
 	})
+
+	it.each([
+		{ answer: 'in the same task', later: false, fade: false },
+		{ answer: 'in the same task', later: false, fade: true },
+		{ answer: 'in a microtask', later: true, fade: false },
+		{ answer: 'in a microtask', later: true, fade: true },
+	])(
+		'lists the starting rows in the first frame of a palette whose source answers $answer, whatever the debounce: fade=$fade',
+		async ({ later, fade }) => {
+			const fixture = renderPaletteFixture({ fade, recent: false })
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			const queries = createRecorder<readonly [string]>()
+			const palette = createVeneerPalette(fixture.host, {
+				on: {
+					query: async ({ detail: { query } }) => {
+						queries.handler(query)
+						if (later) await Promise.resolve()
+						fixture.listbox.replaceChildren(...(query === '' ? fixture.options : []))
+						fixture.host.setAttribute('aria-busy', 'false')
+					},
+				},
+			})
+			const labels = fixture.options.map(({ textContent }) => textContent)
+			try {
+				palette.modal.show()
+				await waitForCondition('the palette opens', () => palette.modal.phase === 'shown')
+				await userEvent.keyboard('z')
+				await waitForCondition('no row answers the text', () => fixture.empty?.hidden === false)
+				palette.modal.hide()
+				await waitForCondition('the palette closes', () => palette.modal.phase === 'hidden')
+				fixture.host.setAttribute('data-vn-debounce', '60000')
+				palette.modal.show()
+				await waitForFrame()
+				expect(readListboxOptions(fixture.listbox, SHOWN)).toEqual(labels)
+				expect(fixture.host.hasAttribute('data-vn-loading')).toBe(false)
+				await waitForCondition('the palette opens again', () => palette.modal.phase === 'shown')
+				expect([palette.active, queries.calls]).toEqual([fixture.options[0], [['z'], ['']]])
+				await userEvent.keyboard('q')
+				// Absence window: typed text waits for the debounce, which outlasts this case.
+				await waitForDelay(30)
+				expect(queries.count).toBe(2)
+			} finally {
+				palette.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
 
 	it('aborts a query on a page change and on a close, and asks again for the text that comes back', async () => {
 		const fixture = renderPaletteFixture()

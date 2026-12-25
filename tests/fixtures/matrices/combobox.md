@@ -45,6 +45,8 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | key       | condition | Enter, Escape, ArrowDown, or ArrowUp, pressed over typed text in a closed field                                         |
 | guard     | condition | nothing, prevented, composing, or held, read from the event                                                             |
 | response  | outcome   | whether the key settles or undoes the text or opens the popup: acts or nothing                                          |
+| element   | condition | what the engine renders: label of an `optgroup`, member of one, or single outside any                                   |
+| form      | outcome   | the classes it adds: capitals for the label form of every list, indent for `ps-4`, or nothing                           |
 
 ## Settlement
 
@@ -104,6 +106,14 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | combobox-37 | kept \| blank |        | listed | The whole list shows the option that chooses nothing.                   | holds |       |
 | combobox-38 | typed         | local  | hidden | An option that chooses nothing is no search result.                     | holds |       |
 | combobox-39 | typed         | remote | listed | The source of a remote list decides its rows, so the filter hides none. | holds |       |
+
+## Rendered elements
+
+| id          | element | form     | why                                                                        | state | today |
+| ----------- | ------- | -------- | -------------------------------------------------------------------------- | ----- | ----- |
+| combobox-48 | label   | capitals | A group label takes the one form every list of the showcase uses.          | holds |       |
+| combobox-49 | member  | indent   | An option inside a group starts further in than its group label.           | holds |       |
+| combobox-50 | single  | nothing  | An option outside a group stays the `dropdown-item` that Bootstrap writes. | holds |       |
 
 ## Reflection
 

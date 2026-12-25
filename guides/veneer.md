@@ -4802,7 +4802,10 @@ that rejects. The engine clears `aria-busy` and shows a hidden `[data-vn-failed]
 the listbox, in place of the options. The status sentence reads that row's words and leaves out the
 text of its buttons and links; without a row it reads `The search failed`. `retry()` sends the last text again with no
 debounce, so give the row a Retry button whose click calls it: the focus returns to the field and the
-list stays open. The next query clears the failure. The
+list stays open. In a palette and a Combobox, the answer to a Retry makes its first match active, and
+a pinned row that led during the failure leads on only where the answer holds no match, as the
+`makes the first match active on the answer after a failure and $step, and the pinned row where the answer holds none`
+case pins. The next query clears the failure. The
 `shows and announces the failed row in place of the options and the empty row, and clears it on the next query`,
 `sends the last text again on retry from a control of the failed row and keeps the list open`, and
 `fails the query whose hook rejects and sends its text again on retry` cases pin the failure.
@@ -5034,7 +5037,11 @@ only while the limit holds matches back. The
 case pins the limit.
 
 A host with `data-vn-filter="none"` asks a source through `query.vn.palette`, or `on.query`, as
-[remote queries](#remote-queries) describes. A palette waits `late` milliseconds, 150 by default,
+[remote queries](#remote-queries) describes. An opening, an `open` call,
+and a step back to an earlier page ask for a text the rows do not answer without `data-vn-debounce`,
+so a source that answers in the same task or in a microtask fills the list before its first frame, as the
+`lists the starting rows in the first frame of a palette whose source answers $answer, whatever the debounce: fade=$fade`
+case pins. A palette waits `late` milliseconds, 150 by default,
 before it says that the source works: it then shows the `data-vn-loading` row and writes
 `data-vn-loading` on the host. A `spinner-border` in the header shows only while the host carries the
 attribute, in the place of the glyph directly before it. Report a failure through
@@ -5269,8 +5276,8 @@ listbox that holds authored options each throw `COMBOBOX_PRESENTATION`. Anatomy 
 
 The engine renders one `div.dropdown-item[role="option"]` per option of the select, with the
 option's value in `data-vn-value`, and one `[role="group"]` per `optgroup`, labelled by a
-`role="presentation"` element that wears `small fw-semibold text-uppercase text-body-secondary`
-with `px-3 pt-2 pb-1`. The engine writes `ps-4` on each option inside a group, so its text
+`role="presentation"` element that wears the label form of every list of the showcase,
+`small text-uppercase fw-semibold font-monospace text-body-secondary`, with `px-3 pt-2 pb-1`. The engine writes `ps-4` on each option inside a group, so its text
 starts further in than its group label's text, and it leaves a top-level option as it is. An option with `hidden` is left out, an option
 with `data-vn-pinned` renders as a pinned row, and a disabled option or an option of a disabled group renders with `aria-disabled="true"`.
 
