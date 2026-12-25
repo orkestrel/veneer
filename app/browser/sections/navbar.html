@@ -1,6 +1,6 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-navbar>
 	<div class="col-xl-12 d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="navbar-full-title">
+		<figure id="navbar-full" class="card flex-fill mb-0" aria-labelledby="navbar-full-title">
 			<div class="card-body vstack row-gap-3">
 				<nav class="navbar navbar-expand-lg bg-body-tertiary rounded" aria-label="Harborline">
 					<div class="container-fluid">
@@ -43,23 +43,26 @@
 									<a class="nav-link disabled" aria-disabled="true">Billing</a>
 								</li>
 							</ul>
-							<form class="d-flex gap-2" role="search">
-								<input
-									class="form-control"
-									type="search"
-									autocomplete="off"
-									data-1p-ignore
-									data-lpignore="true"
-									data-bwignore
-									data-form-type="other"
-									placeholder="Tracking number"
-									aria-label="Tracking number"
-								/>
-								<button class="btn btn-secondary" type="button">Search</button>
-							</form>
+							<search aria-label="Parcels">
+								<form class="d-flex gap-2" data-navbar-search="HB-2041 HB-2057 HB-2063">
+									<input
+										class="form-control"
+										type="search"
+										autocomplete="off"
+										data-1p-ignore
+										data-lpignore="true"
+										data-bwignore
+										data-form-type="other"
+										placeholder="Tracking number"
+										aria-label="Tracking number"
+									/>
+									<button class="btn btn-secondary" type="submit">Search</button>
+								</form>
+							</search>
 						</div>
 					</div>
 				</nav>
+				<p class="small mb-0" role="status" data-navbar-line>3 parcels are on the road.</p>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="navbar-full-title" class="d-block fw-semibold"
@@ -69,7 +72,10 @@
 					>navbar navbar-expand-lg navbar-brand navbar-toggler navbar-toggler-icon navbar-collapse
 					collapse navbar-nav nav-link</code
 				>
-				<span class="d-block text-body-secondary">Below lg the links fold behind the toggler.</span>
+				<span class="d-block text-body-secondary"
+					>Below lg the links fold behind the toggler. The <code>search</code> element around the
+					form is the search landmark, so the form takes no role.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -414,6 +420,465 @@
 				<span class="d-block text-body-secondary"
 					>Orders carries <code>aria-current="page"</code> and no <code>active</code> class, and the
 					sheet paints it as the current link.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure id="navbar-mega" class="card flex-fill mb-0" aria-labelledby="navbar-mega-title">
+			<div class="card-body vstack row-gap-3">
+				<nav class="navbar navbar-expand-lg bg-body-tertiary rounded" aria-label="Tern Haulage">
+					<div class="container-fluid">
+						<span class="navbar-brand">Tern Haulage</span>
+						<button
+							class="navbar-toggler"
+							type="button"
+							data-bs-toggle="collapse"
+							data-bs-target="#navbar-mega-menu"
+							aria-controls="navbar-mega-menu"
+							aria-expanded="false"
+							aria-label="Toggle navigation"
+							title="Toggle navigation"
+						>
+							<span class="navbar-toggler-icon"></span>
+						</button>
+						<div class="collapse navbar-collapse" id="navbar-mega-menu">
+							<ul class="navbar-nav" data-navbar-links>
+								<li class="nav-item">
+									<a class="nav-link active" aria-current="page" href="#">Home</a>
+								</li>
+								<li class="nav-item dropdown position-static">
+									<button
+										class="nav-link dropdown-toggle"
+										type="button"
+										data-bs-toggle="dropdown"
+										aria-expanded="false"
+									>
+										Services
+									</button>
+									<div class="dropdown-menu w-100 p-3">
+										<div class="row row-cols-1 row-cols-lg-3 g-3">
+											<div class="col">
+												<p
+													id="navbar-mega-ship"
+													class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1"
+												>
+													Ship
+												</p>
+												<ul class="navbar-nav flex-column" aria-labelledby="navbar-mega-ship">
+													<li>
+														<a class="nav-link px-0" href="#"
+															><span class="d-block fw-semibold" data-navbar-name>Parcels</span
+															><span class="d-block small">Cartons under 30 kg.</span></a
+														>
+													</li>
+													<li>
+														<a class="nav-link px-0" href="#"
+															><span class="d-block fw-semibold" data-navbar-name>Pallets</span
+															><span class="d-block small">Part and full truck loads.</span></a
+														>
+													</li>
+												</ul>
+											</div>
+											<div class="col">
+												<p
+													id="navbar-mega-track"
+													class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1"
+												>
+													Track
+												</p>
+												<ul class="navbar-nav flex-column" aria-labelledby="navbar-mega-track">
+													<li>
+														<a class="nav-link px-0" href="#"
+															><span class="d-block fw-semibold" data-navbar-name>Drivers</span
+															><span class="d-block small">The position of every truck.</span></a
+														>
+													</li>
+													<li>
+														<a class="nav-link px-0" href="#"
+															><span class="d-block fw-semibold" data-navbar-name>Customs</span
+															><span class="d-block small">Papers held at the border.</span></a
+														>
+													</li>
+												</ul>
+											</div>
+											<div class="col">
+												<p
+													id="navbar-mega-pay"
+													class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1"
+												>
+													Pay
+												</p>
+												<ul class="navbar-nav flex-column" aria-labelledby="navbar-mega-pay">
+													<li>
+														<a class="nav-link px-0" href="#"
+															><span class="d-block fw-semibold" data-navbar-name>Rates</span
+															><span class="d-block small">The price of each lane.</span></a
+														>
+													</li>
+													<li>
+														<a class="nav-link px-0" href="#"
+															><span class="d-block fw-semibold" data-navbar-name>Invoices</span
+															><span class="d-block small">Open and paid, by month.</span></a
+														>
+													</li>
+												</ul>
+											</div>
+										</div>
+									</div>
+								</li>
+								<li class="nav-item"><a class="nav-link" href="#">Depots</a></li>
+							</ul>
+						</div>
+					</div>
+				</nav>
+				<p class="small mb-0" role="status" data-navbar-line>Page: Home</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navbar-mega-title" class="d-block fw-semibold"
+					>Item that opens headed columns</span
+				>
+				<code class="text-body-secondary"
+					>nav-item dropdown position-static dropdown-menu w-100 row row-cols-1 row-cols-lg-3</code
+				>
+				<span class="d-block text-body-secondary"
+					><code>position-static</code> on the item lets the menu take the width of the whole bar
+					from lg; below it the columns stack inside the open bar.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure id="navbar-drawer" class="card flex-fill mb-0" aria-labelledby="navbar-drawer-title">
+			<div class="card-body vstack row-gap-3">
+				<nav class="navbar navbar-expand-lg bg-body-tertiary rounded" aria-label="Fjord Lines">
+					<div class="container-fluid">
+						<span class="navbar-brand">Fjord Lines</span>
+						<button
+							class="navbar-toggler"
+							type="button"
+							data-bs-toggle="offcanvas"
+							data-bs-target="#navbar-drawer-panel"
+							aria-controls="navbar-drawer-panel"
+							aria-label="Open menu"
+							title="Open menu"
+						>
+							<span class="navbar-toggler-icon"></span>
+						</button>
+						<div
+							id="navbar-drawer-panel"
+							class="offcanvas offcanvas-end"
+							tabindex="-1"
+							aria-labelledby="navbar-drawer-heading"
+						>
+							<div class="offcanvas-header">
+								<h2 id="navbar-drawer-heading" class="offcanvas-title h5">Fjord Lines</h2>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="offcanvas"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="offcanvas-body">
+								<ul class="navbar-nav" data-navbar-links>
+									<li class="nav-item">
+										<a class="nav-link active" aria-current="page" href="#">Parcels</a>
+									</li>
+									<li class="nav-item"><a class="nav-link" href="#">Lanes</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Invoices</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Drivers</a></li>
+								</ul>
+							</div>
+						</div>
+					</div>
+				</nav>
+				<p class="small mb-0" role="status" data-navbar-line>Page: Parcels</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navbar-drawer-title" class="d-block fw-semibold">Links in a drawer</span>
+				<code class="text-body-secondary"
+					>navbar navbar-expand-lg offcanvas offcanvas-end offcanvas-header offcanvas-title
+					offcanvas-body</code
+				>
+				<span class="d-block text-body-secondary"
+					>Below lg the toggler opens the links in a drawer at the end edge; from lg the same links
+					stand in the bar.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure id="navbar-overlay" class="card flex-fill mb-0" aria-labelledby="navbar-overlay-title">
+			<div class="card-body vstack row-gap-3">
+				<nav class="navbar bg-body-tertiary rounded" aria-label="Northline Freight">
+					<div class="container-fluid">
+						<span class="navbar-brand">Northline Freight</span>
+						<button
+							class="navbar-toggler"
+							type="button"
+							data-bs-toggle="offcanvas"
+							data-bs-target="#navbar-overlay-panel"
+							aria-controls="navbar-overlay-panel"
+							aria-label="Open menu"
+							title="Open menu"
+						>
+							<span class="navbar-toggler-icon"></span>
+						</button>
+						<div
+							id="navbar-overlay-panel"
+							class="offcanvas offcanvas-top h-100"
+							tabindex="-1"
+							aria-labelledby="navbar-overlay-heading"
+						>
+							<div class="offcanvas-header">
+								<h2 id="navbar-overlay-heading" class="offcanvas-title h5">Northline Freight</h2>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="offcanvas"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="offcanvas-body d-flex flex-column justify-content-between gap-4">
+								<ul class="navbar-nav fs-1 fw-semibold" data-navbar-links>
+									<li class="nav-item">
+										<a class="nav-link active" aria-current="page" href="#">Lanes</a>
+									</li>
+									<li class="nav-item"><a class="nav-link" href="#">Carriers</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Rates</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Contact</a></li>
+								</ul>
+								<p class="text-body-secondary mb-0">
+									Dispatch desk <span class="font-monospace text-nowrap">+1 202 555 0148</span>
+								</p>
+							</div>
+						</div>
+					</div>
+				</nav>
+				<p class="small mb-0" role="status" data-navbar-line>Page: Lanes</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navbar-overlay-title" class="d-block fw-semibold"
+					>Menu over the whole screen</span
+				>
+				<code class="text-body-secondary"
+					>navbar offcanvas offcanvas-top h-100 navbar-nav fs-1</code
+				>
+				<span class="d-block text-body-secondary"
+					><code>h-100</code> gives the top panel the height of the screen, at every width.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="navbar-bottom" class="card flex-fill mb-0" aria-labelledby="navbar-bottom-title">
+			<div class="card-body vstack row-gap-3 z-0">
+				<div class="position-relative border rounded-3 overflow-hidden">
+					<p class="fw-semibold px-3 pt-3 mb-2" role="status" data-navbar-line>Page: Parcels</p>
+					<ul class="list-group list-group-flush" aria-label="Parcels at the dock">
+						<li class="list-group-item d-flex justify-content-between gap-3">
+							<span class="font-monospace">HB-2041</span><span>Gdańsk</span>
+						</li>
+						<li class="list-group-item d-flex justify-content-between gap-3">
+							<span class="font-monospace">HB-2057</span><span>Lisbon</span>
+						</li>
+						<li class="list-group-item d-flex justify-content-between gap-3">
+							<span class="font-monospace">HB-2063</span><span>Bergen</span>
+						</li>
+					</ul>
+					<nav class="navbar sticky-bottom bg-body border-top p-1" aria-label="Driver app">
+						<ul class="nav nav-pills nav-justified flex-nowrap w-100" data-navbar-links>
+							<li class="nav-item">
+								<a
+									class="nav-link active d-flex flex-column align-items-center gap-1 small px-1"
+									aria-current="page"
+									href="#"
+									><svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1.25em"
+										height="1.25em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5l2.404.961L10.404 2zm3.564 1.426L5.596 5 8 5.961 14.154 3.5zm3.25 1.7-6.5 2.6v7.922l6.5-2.6V4.24zM7.5 14.762V6.838L1 4.239v7.923zM7.443.184a1.5 1.5 0 0 1 1.114 0l7.129 2.852A.5.5 0 0 1 16 3.5v8.662a1 1 0 0 1-.629.928l-7.185 2.874a.5.5 0 0 1-.372 0L.63 13.09a1 1 0 0 1-.63-.928V3.5a.5.5 0 0 1 .314-.464z"
+										/></svg
+									><span>Parcels</span></a
+								>
+							</li>
+							<li class="nav-item">
+								<a class="nav-link d-flex flex-column align-items-center gap-1 small px-1" href="#"
+									><svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1.25em"
+										height="1.25em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M7 7V1.414a1 1 0 0 1 2 0V2h5a1 1 0 0 1 .8.4l.975 1.3a.5.5 0 0 1 0 .6L14.8 5.6a1 1 0 0 1-.8.4H9v10H7v-5H2a1 1 0 0 1-.8-.4L.225 9.3a.5.5 0 0 1 0-.6L1.2 7.4A1 1 0 0 1 2 7zm1 3V8H2l-.75 1L2 10zm0-5h6l.75-1L14 3H8z"
+										/></svg
+									><span>Lanes</span></a
+								>
+							</li>
+							<li class="nav-item">
+								<a class="nav-link d-flex flex-column align-items-center gap-1 small px-1" href="#"
+									><span class="d-flex position-relative"
+										><svg
+											xmlns="http://www.w3.org/2000/svg"
+											width="1.25em"
+											height="1.25em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+											viewBox="0 0 16 16"
+										>
+											<path
+												d="M5.5 7a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1zM5 9.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0 2a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"
+											/>
+											<path
+												d="M9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.5zm0 1v2A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z"
+											/></svg
+										><span
+											class="badge rounded-pill text-bg-danger font-monospace position-absolute top-0 start-100 translate-middle"
+											>3<span class="visually-hidden"> due</span></span
+										></span
+									><span data-navbar-name>Invoices</span></a
+								>
+							</li>
+							<li class="nav-item">
+								<a class="nav-link d-flex flex-column align-items-center gap-1 small px-1" href="#"
+									><svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1.25em"
+										height="1.25em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z"
+										/></svg
+									><span>Account</span></a
+								>
+							</li>
+						</ul>
+					</nav>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navbar-bottom-title" class="d-block fw-semibold"
+					>Tabs at the foot of a phone screen</span
+				>
+				<code class="text-body-secondary"
+					>navbar sticky-bottom nav nav-pills nav-justified nav-link flex-column</code
+				>
+				<span class="d-block text-body-secondary"
+					>The bar sits at the foot of its own frame; on a page of its own,
+					<code>fixed-bottom</code> holds it to the screen.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="navbar-floating"
+			class="card flex-fill mb-0"
+			aria-labelledby="navbar-floating-title"
+		>
+			<div class="card-body vstack row-gap-3">
+				<div class="position-relative border rounded-3">
+					<p class="fw-semibold px-3 pt-3 mb-2">Parcels</p>
+					<ul class="list-group list-group-flush border-bottom" aria-label="Parcels to load">
+						<li class="list-group-item d-flex justify-content-between gap-3">
+							<span class="font-monospace">HB-2041</span><span>Gdańsk</span>
+						</li>
+						<li class="list-group-item d-flex justify-content-between gap-3">
+							<span class="font-monospace">HB-2057</span><span>Lisbon</span>
+						</li>
+						<li class="list-group-item d-flex justify-content-between gap-3">
+							<span class="font-monospace">HB-2063</span><span>Bergen</span>
+						</li>
+					</ul>
+					<div class="d-flex align-items-center py-4 ps-3 pe-5">
+						<p class="small min-lh-2 flex-grow-1 me-5 mb-0" role="status" data-navbar-line>
+							3 parcels to load.
+						</p>
+					</div>
+					<div class="dropup position-absolute bottom-0 end-0 m-3">
+						<button
+							type="button"
+							class="btn btn-primary d-flex rounded-circle shadow p-3"
+							data-bs-toggle="dropdown"
+							aria-expanded="false"
+							aria-label="Add"
+							title="Add"
+						>
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+								viewBox="0 0 16 16"
+							>
+								<path
+									fill-rule="evenodd"
+									d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"
+								/>
+							</svg>
+						</button>
+						<ul class="dropdown-menu dropdown-menu-end shadow">
+							<li>
+								<button
+									type="button"
+									class="dropdown-item"
+									data-navbar-say="Parcel HB-2071 started."
+								>
+									Parcel
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									class="dropdown-item"
+									data-navbar-say="Carrier search started."
+								>
+									Carrier
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									class="dropdown-item"
+									data-navbar-say="Papers requested from the driver."
+								>
+									Papers
+								</button>
+							</li>
+						</ul>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navbar-floating-title" class="d-block fw-semibold"
+					>Round button with a set of actions</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>dropup position-absolute btn btn-primary rounded-circle dropdown-menu
+					dropdown-menu-end</code
+				>
+				<span class="d-block text-body-secondary"
+					>The button sits in the corner of its own frame, clear of the rows, and opens its actions
+					over them.</span
 				>
 			</figcaption>
 		</figure>

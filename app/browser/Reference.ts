@@ -1,8 +1,11 @@
 import type { WakeReading } from './types.js'
+import { Cards } from './sections/Cards.js'
 import { Conversation } from './sections/Conversation.js'
+import { Fields } from './sections/Fields.js'
+import { Navbar } from './sections/Navbar.js'
 import { Questionnaire } from './sections/Questionnaire.js'
 import { Recipes } from './sections/Recipes.js'
-import { Text } from './sections/Text.js'
+import { Typography } from './sections/Typography.js'
 import { createRemotePlugin } from './sections/plugins.js'
 import type {
 	BootstrapCarouselInterface,
@@ -853,9 +856,13 @@ export class Reference {
 			const recipes = new Recipes(host)
 			lifetime.signal.addEventListener('abort', () => recipes.destroy(), { once: true })
 		}
-		for (const host of root.querySelectorAll<HTMLElement>('[data-text]')) {
-			const text = new Text(host)
-			lifetime.signal.addEventListener('abort', () => text.destroy(), { once: true })
+		for (const host of root.querySelectorAll<HTMLElement>('[data-cards]')) {
+			const cards = new Cards(host)
+			lifetime.signal.addEventListener('abort', () => cards.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-typography]')) {
+			const typography = new Typography(host)
+			lifetime.signal.addEventListener('abort', () => typography.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-questionnaire]')) {
 			const questionnaire = new Questionnaire(host)
@@ -864,6 +871,14 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-conversation]')) {
 			const conversation = new Conversation(host)
 			lifetime.signal.addEventListener('abort', () => conversation.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-fields]')) {
+			const fields = new Fields(host)
+			lifetime.signal.addEventListener('abort', () => fields.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-navbar]')) {
+			const navbar = new Navbar(host)
+			lifetime.signal.addEventListener('abort', () => navbar.destroy(), { once: true })
 		}
 		lifetime.signal.addEventListener('abort', () => createVeneer(root).destroy(), {
 			once: true,

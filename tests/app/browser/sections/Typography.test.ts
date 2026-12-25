@@ -7,7 +7,7 @@ import {
 	readToken,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
-import { Text, collectNames } from '@app/browser'
+import { Typography, collectNames } from '@app/browser'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
@@ -43,24 +43,24 @@ const SPECIMENS = [
 			'Font settings',
 			'Figures of one width',
 			'Line breaks',
-			'Opening lines',
+			'Hanging indent',
 			'Text in columns',
 			'Columns from a breakpoint',
 			'Passages and highlights',
 			'Trimmed label',
 			'Fitted headline',
 			'Quotes set apart',
-			'Rules with a word or an icon',
+			'Rules with a word',
 		],
 	],
 	[
 		'Reboot',
 		['Inline elements', 'Bare controls', 'Disabled bare controls', 'Read-only bare controls'],
 	],
-	['Writing systems', ['Ruby notes', 'Upright text', 'Emphasis marks', 'Rules of one language']],
+	['Writing systems', ['Ruby notes', 'Upright text', 'Emphasis marks', 'Language rules']],
 ] as const
 
-describe('Text', () => {
+describe('Typography', () => {
 	describe.each(LOOKS)(
 		'text specimens in the %s pack and %s mode at 390 px',
 		(_pack, mode, packed) => {
@@ -197,7 +197,7 @@ describe('Text', () => {
 				expect(widths[1]).toBe(1)
 			})
 
-			it('evens the balanced heading, breaks long words by hyphens alone in the column that takes them, and says that no class justifies text', async () => {
+			it('evens the balanced heading and breaks long words by hyphens alone in the column that takes them', async () => {
 				await enterShowcaseRegion('Typography')
 				await page.viewport(390, 844)
 				await waitForPaint()
@@ -213,25 +213,17 @@ describe('Text', () => {
 				expect(auto?.textContent).toBe(none?.textContent)
 				// Hyphens fill each line, so the same words take fewer of them.
 				expect(countLineRows(requireValue(auto))).toBeLessThan(countLineRows(requireValue(none)))
-				expect(figure.querySelector('figcaption')?.textContent).toContain(
-					'Bootstrap 5 removed its justify class',
-				)
 			})
 
-			it('stands the first letter over three lines and sets the later lines of a hanging entry in from the first', async () => {
+			it('sets the later lines of a hanging entry in from the first', async () => {
 				await enterShowcaseRegion('Typography')
 				await page.viewport(390, 844)
 				await waitForPaint()
-				const figure = resolveSpecimen('Opening lines')
-				const [cap, ...entries] = [...figure.querySelectorAll('.drop-cap, .text-hanging')].map(
-					(element) => {
-						const edge = element.getBoundingClientRect().left
-						return readLineBoxes(element).map((line) => Math.round(line.left - edge))
-					},
-				)
-				const [, first, second, third, fourth] = requireValue(cap)
-				expect(first).toBeGreaterThan(16)
-				expect([second, third, fourth]).toStrictEqual([first, first, 0])
+				const figure = resolveSpecimen('Hanging indent')
+				const entries = [...figure.querySelectorAll('.text-hanging')].map((element) => {
+					const edge = element.getBoundingClientRect().left
+					return readLineBoxes(element).map((line) => Math.round(line.left - edge))
+				})
 				expect(entries).toHaveLength(2)
 				for (const lines of entries) {
 					expect(lines.length).toBeGreaterThan(1)
@@ -349,27 +341,25 @@ describe('Text', () => {
 				}
 			})
 
-			it('sets a pull quote larger behind a start border, puts each source under its words, and centers a word and an icon between two equal rules', async () => {
+			it('sets a pull quote larger behind a start border, puts each source under its words, and centers a word between two equal rules', async () => {
 				await enterShowcaseRegion('Typography')
 				await page.viewport(390, 844)
 				await waitForPaint()
 				const quotes = resolveSpecimen('Quotes set apart')
-				const [pull, portrait, framed] = [...quotes.querySelectorAll('blockquote')]
+				const [pull, signed, framed] = [...quotes.querySelectorAll('blockquote')]
 				expect(readStyle(requireValue(pull), 'border-inline-start-width')).toBe('3px')
 				expect(Number.parseFloat(readStyle(requireValue(pull), 'font-size'))).toBeGreaterThan(
-					Number.parseFloat(readStyle(requireValue(portrait), 'font-size')),
+					Number.parseFloat(readStyle(requireValue(signed), 'font-size')),
 				)
-				for (const quote of [portrait, framed]) {
+				for (const quote of [signed, framed]) {
 					const source = requireValue(quote?.nextElementSibling)
 					expect(source.localName).toBe('figcaption')
 					expect(source.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 						requireValue(quote).getBoundingClientRect().bottom,
 					)
 				}
-				const rows = [
-					...resolveSpecimen('Rules with a word or an icon').querySelectorAll('.d-flex.gap-3'),
-				]
-				expect(rows).toHaveLength(2)
+				const rows = [...resolveSpecimen('Rules with a word').querySelectorAll('.d-flex.gap-3')]
+				expect(rows).toHaveLength(1)
 				for (const row of rows) {
 					const [start, middle, end] = [...row.children].map((child) =>
 						child.getBoundingClientRect(),
@@ -398,9 +388,9 @@ describe('Text', () => {
 				expect(readStyle(requireValue(figure.querySelector('s')), 'text-decoration-line')).toBe(
 					'line-through',
 				)
-				const mirrored = requireValue(figure.querySelector('bdo'))
-				const node = requireValue(mirrored.firstChild)
-				const [first, last] = [0, mirrored.textContent.length - 1].map((offset) => {
+				const reversed = requireValue(figure.querySelector('bdo'))
+				const node = requireValue(reversed.firstChild)
+				const [first, last] = [0, reversed.textContent.length - 1].map((offset) => {
 					const range = document.createRange()
 					range.setStart(node, offset)
 					range.setEnd(node, offset + 1)
@@ -441,7 +431,7 @@ describe('Text', () => {
 				)
 			})
 
-			it('sets ruby over its base, stands vertical text on its end or upright, dots the stressed words, and follows the language of each row', async () => {
+			it('sets ruby over its base, stands vertical text on its end or upright, dots the stressed word, and follows the language of each row', async () => {
 				await enterShowcaseRegion('Writing systems')
 				await page.viewport(390, 844)
 				await waitForPaint()
@@ -469,9 +459,8 @@ describe('Text', () => {
 				]
 				expect(stressed.map((text) => readStyle(text, 'text-emphasis-style'))).toStrictEqual([
 					'dot',
-					'dot',
 				])
-				const rows = [...resolveSpecimen('Rules of one language').querySelectorAll('tbody tr')]
+				const rows = [...resolveSpecimen('Language rules').querySelectorAll('tbody tr')]
 				expect(rows.map((row) => row.getAttribute('lang'))).toStrictEqual(['en', 'de', 'fr', 'tr'])
 				// The Turkish capital of i keeps its dot, so the same letters draw another word.
 				const capitals = rows.map((row) => row.querySelector('.text-uppercase'))
@@ -508,22 +497,22 @@ describe('Text', () => {
 		host.innerHTML = typography
 		document.body.append(host)
 		const before = host.innerHTML
-		const text = new Text(host)
+		const specimens = new Typography(host)
 		try {
-			expect(text.element).toBe(host)
-			expect(text.destroyed).toBe(false)
+			expect(specimens.element).toBe(host)
+			expect(specimens.destroyed).toBe(false)
 			expect(host.innerHTML).toBe(before)
 			const field = requireValue(host.querySelector('input'))
 			const list = requireValue(host.querySelector('ol'))
 			await userEvent.fill(field, '9')
 			expect(list.start).toBe(9)
-			text.destroy()
-			text.destroy()
-			expect(text.destroyed).toBe(true)
+			specimens.destroy()
+			specimens.destroy()
+			expect(specimens.destroyed).toBe(true)
 			await userEvent.fill(field, '12')
 			expect(list.start).toBe(9)
 		} finally {
-			text.destroy()
+			specimens.destroy()
 			host.remove()
 		}
 	})

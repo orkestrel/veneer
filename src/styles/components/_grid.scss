@@ -1,0 +1,13 @@
+// A row that fits its own number of columns needs no breakpoint class. Bootstrap's `row > *` rule
+// keeps drawing the gutters as the padding and the top margin of each column, so the tracks carry no
+// gap and the minimum counts one gutter. The `min()` keeps one column inside a narrower container.
+@layer components {
+	.row-cols-fit {
+		--vn-row-cols-min: 16rem;
+		display: grid;
+		grid-template-columns: repeat(
+			auto-fit,
+			minmax(min(100%, calc(var(--vn-row-cols-min) + var(--bs-gutter-x))), 1fr)
+		);
+	}
+}

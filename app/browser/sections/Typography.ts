@@ -1,19 +1,19 @@
 import type { ComponentInterface } from '@src/browser'
 
-/** Runs the text specimens from their own controls; nothing starts on load. */
-export class Text implements ComponentInterface {
+/** Runs the typography specimens from their own controls; nothing starts on load. */
+export class Typography implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 
-	/** Binds every text specimen inside the host.
-	 * @param element - The element that holds the text specimens.
+	/** Binds every typography specimen inside the host.
+	 * @param element - The element that holds the typography specimens.
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
 		this.#number()
 	}
 
-	/** Returns the element that holds the text specimens. */
+	/** Returns the element that holds the typography specimens. */
 	get element(): HTMLElement {
 		return this.#element
 	}
@@ -30,7 +30,9 @@ export class Text implements ComponentInterface {
 
 	// Counts the clauses from the number a person types. A refused number leaves the last count.
 	#number(): void {
-		for (const list of this.#element.querySelectorAll<HTMLOListElement>('ol.list-legal[start]')) {
+		for (const list of this.#element.querySelectorAll<HTMLOListElement>(
+			'ol.list-multilevel[start]',
+		)) {
 			const figure = list.closest('figure')
 			const field = figure?.querySelector<HTMLInputElement>('input[type="number"]')
 			const line = figure?.querySelector('[role="status"]')

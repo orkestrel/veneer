@@ -1,0 +1,32 @@
+// An upright `form-range`, `progress`, or `meter` takes the length a browser gives a slider, and a
+// height utility on it replaces that length. The vertical writing mode with a right-to-left
+// direction puts the lowest value at the foot, so the up arrow raises it.
+@layer components {
+	.range-vertical {
+		flex-shrink: 0;
+		width: 1rem;
+		height: 8rem;
+		writing-mode: vertical-lr;
+		direction: rtl;
+
+		&:where(input) {
+			width: 1.5rem;
+		}
+
+		&::-webkit-slider-runnable-track {
+			width: 0.5rem;
+			height: 100%;
+		}
+
+		// Bootstrap centers the thumb over a level track by its top margin.
+		&::-webkit-slider-thumb {
+			margin-top: 0;
+			margin-left: -0.25rem;
+		}
+
+		&::-moz-range-track {
+			width: 0.5rem;
+			height: 100%;
+		}
+	}
+}

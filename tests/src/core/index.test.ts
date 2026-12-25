@@ -107,6 +107,8 @@ describe('src core entry', () => {
 		expect(TOKEN_NAMES.veneer.tree).toStrictEqual({ indent: '--vn-tree-indent' })
 		expect(TOKEN_NAMES.veneer.avatar).toStrictEqual({ size: '--vn-avatar-size' })
 		expectTypeOf(TOKEN_NAMES.veneer.avatar.size).toEqualTypeOf<'--vn-avatar-size'>()
+		expect(TOKEN_NAMES.veneer.row).toStrictEqual({ cols: { min: '--vn-row-cols-min' } })
+		expectTypeOf(TOKEN_NAMES.veneer.row.cols.min).toEqualTypeOf<'--vn-row-cols-min'>()
 		expect(
 			collectLeaves(TOKEN_NAMES.veneer)
 				.map(([, name]) => name)
@@ -187,6 +189,7 @@ describe('src core entry', () => {
 			'--vn-purple-bg-subtle',
 			'--vn-purple-border-subtle',
 			'--vn-purple-text-emphasis',
+			'--vn-row-cols-min',
 			'--vn-splitter-handle',
 			'--vn-splitter-size',
 			'--vn-status-color',
@@ -285,7 +288,6 @@ describe('src core entry', () => {
 				ligatures: { none: 'font-ligatures-none' },
 			},
 			hyphens: { auto: 'hyphens-auto', none: 'hyphens-none' },
-			drop: { cap: 'drop-cap' },
 			columns: {
 				'2': 'columns-2',
 				'3': 'columns-3',
@@ -298,7 +300,7 @@ describe('src core entry', () => {
 			},
 			column: { span: { all: 'column-span-all' } },
 			box: { decoration: { clone: 'box-decoration-clone' } },
-			list: { check: 'list-check', dash: 'list-dash', legal: 'list-legal' },
+			list: { check: 'list-check', dash: 'list-dash', multilevel: 'list-multilevel' },
 			writing: { vertical: 'writing-vertical' },
 			border: {
 				purple: { subtle: 'border-purple-subtle' },
@@ -411,9 +413,12 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(102)
+		expect(leaves).toHaveLength(108)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['avatar'], 'avatar'],
+			[['range', 'vertical'], 'range-vertical'],
+			[['card', 'subgrid'], 'card-subgrid'],
+			[['row', 'cols', 'fit'], 'row-cols-fit'],
 			[['keycap'], 'keycap'],
 			[['steps'], 'steps'],
 			[['timeline'], 'timeline'],

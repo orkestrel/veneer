@@ -1,4 +1,82 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<svg class="d-none" aria-hidden="true" focusable="false">
+	<symbol id="form-controls-glyph-secondary" viewBox="0 0 16 16">
+		<path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16" />
+	</symbol>
+	<symbol id="form-controls-glyph-success" viewBox="0 0 16 16">
+		<path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16" />
+		<path
+			d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"
+		/>
+	</symbol>
+	<symbol id="form-controls-glyph-warning" viewBox="0 0 16 16">
+		<path
+			d="M7.938 2.016A.13.13 0 0 1 8.002 2a.13.13 0 0 1 .063.016.15.15 0 0 1 .054.057l6.857 11.667c.036.06.035.124.002.183a.2.2 0 0 1-.054.06.1.1 0 0 1-.066.017H1.146a.1.1 0 0 1-.066-.017.2.2 0 0 1-.054-.06.18.18 0 0 1 .002-.183L7.884 2.073a.15.15 0 0 1 .054-.057m1.044-.45a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767z"
+		/>
+		<path
+			d="M7.002 12a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 5.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z"
+		/>
+	</symbol>
+	<symbol id="form-controls-glyph-danger" viewBox="0 0 16 16">
+		<path
+			d="M4.54.146A.5.5 0 0 1 4.893 0h6.214a.5.5 0 0 1 .353.146l4.394 4.394a.5.5 0 0 1 .146.353v6.214a.5.5 0 0 1-.146.353l-4.394 4.394a.5.5 0 0 1-.353.146H4.893a.5.5 0 0 1-.353-.146L.146 11.46A.5.5 0 0 1 0 11.107V4.893a.5.5 0 0 1 .146-.353zM5.1 1 1 5.1v5.8L5.1 15h5.8l4.1-4.1V5.1L10.9 1z"
+		/>
+		<path
+			d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z"
+		/>
+	</symbol>
+	<symbol id="form-controls-glyph-upload" viewBox="0 0 16 16">
+		<path
+			d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"
+		/>
+		<path
+			d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708z"
+		/>
+	</symbol>
+	<symbol id="form-controls-glyph-dash-lg" viewBox="0 0 16 16">
+		<path fill-rule="evenodd" d="M2 8a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11A.5.5 0 0 1 2 8" />
+	</symbol>
+	<symbol id="form-controls-glyph-plus-lg" viewBox="0 0 16 16">
+		<path
+			fill-rule="evenodd"
+			d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"
+		/>
+	</symbol>
+	<symbol id="form-controls-glyph-type-bold" viewBox="0 0 16 16">
+		<path
+			d="M8.21 13c2.106 0 3.412-1.087 3.412-2.823 0-1.306-.984-2.283-2.324-2.386v-.055a2.176 2.176 0 0 0 1.852-2.14c0-1.51-1.162-2.46-3.014-2.46H3.843V13zM5.908 4.674h1.696c.963 0 1.517.451 1.517 1.244 0 .834-.629 1.32-1.73 1.32H5.908V4.673zm0 6.788V8.598h1.73c1.217 0 1.88.492 1.88 1.415 0 .943-.643 1.449-1.832 1.449H5.907z"
+		/>
+	</symbol>
+	<symbol id="form-controls-glyph-list-ul" viewBox="0 0 16 16">
+		<path
+			fill-rule="evenodd"
+			d="M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m-3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2"
+		/>
+	</symbol>
+	<symbol id="form-controls-glyph-quote" viewBox="0 0 16 16">
+		<path
+			d="M12 12a1 1 0 0 0 1-1V8.558a1 1 0 0 0-1-1h-1.388q0-.527.062-1.054.093-.558.31-.992t.559-.683q.34-.279.868-.279V3q-.868 0-1.52.372a3.3 3.3 0 0 0-1.085.992 4.9 4.9 0 0 0-.62 1.458A7.7 7.7 0 0 0 9 7.558V11a1 1 0 0 0 1 1zm-6 0a1 1 0 0 0 1-1V8.558a1 1 0 0 0-1-1H4.612q0-.527.062-1.054.094-.558.31-.992.217-.434.559-.683.34-.279.868-.279V3q-.868 0-1.52.372a3.3 3.3 0 0 0-1.085.992 4.9 4.9 0 0 0-.62 1.458A7.7 7.7 0 0 0 3 7.558V11a1 1 0 0 0 1 1z"
+		/>
+	</symbol>
+	<symbol id="form-controls-glyph-send" viewBox="0 0 16 16">
+		<path
+			d="M15.854.146a.5.5 0 0 1 .11.54l-5.819 14.547a.75.75 0 0 1-1.329.124l-3.178-4.995L.643 7.184a.75.75 0 0 1 .124-1.33L15.314.037a.5.5 0 0 1 .54.11ZM6.636 10.07l2.761 4.338L14.13 2.576zm6.787-8.201L1.591 6.602l4.339 2.76z"
+		/>
+	</symbol>
+	<symbol id="form-controls-glyph-calendar" viewBox="0 0 16 16">
+		<path
+			d="M14 0H2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2M1 3.857C1 3.384 1.448 3 2 3h12c.552 0 1 .384 1 .857v10.286c0 .473-.448.857-1 .857H2c-.552 0-1-.384-1-.857z"
+		/>
+		<path
+			d="M6.5 7a1 1 0 1 0 0-2 1 1 0 0 0 0 2m3 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2m3 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2m-9 3a1 1 0 1 0 0-2 1 1 0 0 0 0 2m3 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2m3 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2m3 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2m-9 3a1 1 0 1 0 0-2 1 1 0 0 0 0 2m3 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2m3 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2"
+		/>
+	</symbol>
+	<symbol id="form-controls-glyph-pencil" viewBox="0 0 16 16">
+		<path
+			d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"
+		/>
+	</symbol>
+</svg>
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-fields>
 	<div class="col d-flex">
 		<figure
 			id="form-controls-text"
@@ -180,6 +258,879 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="form-controls-file-title" class="d-block fw-semibold">File input</span>
 				<code class="text-body-secondary">form-control</code>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="form-controls-upload"
+			class="card flex-fill mb-0"
+			aria-labelledby="form-controls-upload-title"
+		>
+			<div class="card-body vstack row-gap-3" data-fields-files>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Customs papers
+				</p>
+				<ul class="list-unstyled vstack row-gap-3 mb-0">
+					<li
+						class="position-relative d-flex align-items-center gap-3"
+						data-fields-file="Bill of lading"
+					>
+						<div class="flex-grow-1 min-w-0">
+							<span class="d-block fw-semibold">Bill of lading</span>
+							<span class="d-flex align-items-center gap-2 small">
+								<span
+									class="badge d-inline-flex align-items-center gap-1 bg-secondary-subtle text-secondary-emphasis"
+									data-fields-state="secondary"
+								>
+									<svg
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+									>
+										<use href="#form-controls-glyph-secondary" />
+									</svg>
+									<span data-fields-word>Missing</span>
+								</span>
+								<span class="font-monospace text-truncate" data-fields-name>No file</span>
+							</span>
+						</div>
+						<input
+							type="file"
+							class="btn-check"
+							id="form-controls-upload-lading"
+							accept=".pdf"
+							required
+						/>
+						<label
+							class="btn btn-body d-inline-flex align-items-center gap-2 flex-shrink-0"
+							for="form-controls-upload-lading"
+						>
+							<svg
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<use href="#form-controls-glyph-upload" />
+							</svg>
+							<span>Choose<span class="visually-hidden"> bill of lading</span></span>
+						</label>
+					</li>
+					<li
+						class="position-relative d-flex align-items-center gap-3"
+						data-fields-file="Commercial invoice"
+					>
+						<div class="flex-grow-1 min-w-0">
+							<span class="d-block fw-semibold">Commercial invoice</span>
+							<span class="d-flex align-items-center gap-2 small">
+								<span
+									class="badge d-inline-flex align-items-center gap-1 bg-secondary-subtle text-secondary-emphasis"
+									data-fields-state="secondary"
+								>
+									<svg
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+									>
+										<use href="#form-controls-glyph-secondary" />
+									</svg>
+									<span data-fields-word>Missing</span>
+								</span>
+								<span class="font-monospace text-truncate" data-fields-name>No file</span>
+							</span>
+						</div>
+						<input
+							type="file"
+							class="btn-check"
+							id="form-controls-upload-invoice"
+							accept=".pdf"
+							required
+						/>
+						<label
+							class="btn btn-body d-inline-flex align-items-center gap-2 flex-shrink-0"
+							for="form-controls-upload-invoice"
+						>
+							<svg
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<use href="#form-controls-glyph-upload" />
+							</svg>
+							<span>Choose<span class="visually-hidden"> commercial invoice</span></span>
+						</label>
+					</li>
+				</ul>
+				<div
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+					data-fields-state="secondary"
+				>
+					<svg
+						class="flex-shrink-0"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+					>
+						<use href="#form-controls-glyph-secondary" />
+					</svg>
+					<span
+						class="flex-grow-1 min-w-0 min-lh-1 text-truncate"
+						role="status"
+						aria-label="Customs papers"
+						>0 of 2 files attached.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-controls-upload-title" class="d-block fw-semibold"
+					>File button and checklist</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">btn-check btn btn-body badge</code>
+				<span class="d-block text-body-secondary"
+					>Each required file has its own button, its state, and the name of the file it
+					holds.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="form-controls-looks"
+			class="card flex-fill mb-0"
+			aria-labelledby="form-controls-looks-title"
+		>
+			<div class="card-body vstack row-gap-4">
+				<fieldset>
+					<legend class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Booking
+					</legend>
+					<div class="vstack gap-3">
+						<div>
+							<label for="form-controls-looks-filled" class="form-label">Carrier</label>
+							<input
+								type="text"
+								class="form-control bg-body-tertiary border-0 border-bottom border-secondary rounded-bottom-0"
+								id="form-controls-looks-filled"
+								value="Northline Freight"
+								autocomplete="off"
+							/>
+						</div>
+						<div>
+							<label for="form-controls-looks-underlined" class="form-label">Driver</label>
+							<input
+								type="text"
+								class="form-control form-control-flush"
+								id="form-controls-looks-underlined"
+								value="Ingrid Solberg"
+								autocomplete="off"
+							/>
+						</div>
+						<div class="position-relative mt-2">
+							<label
+								for="form-controls-looks-notched"
+								class="position-absolute top-0 start-0 translate-middle-y small lh-1 bg-body ms-2 px-1"
+								>Seal number</label
+							>
+							<input
+								type="text"
+								class="form-control font-monospace"
+								id="form-controls-looks-notched"
+								value="SL-40718"
+								autocomplete="off"
+							/>
+						</div>
+					</div>
+				</fieldset>
+				<div data-fields-weight>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Lane limit
+					</p>
+					<label for="form-controls-looks-weight" class="form-label">Gross weight</label>
+					<div class="input-group mb-2">
+						<input
+							type="number"
+							class="form-control font-monospace"
+							id="form-controls-looks-weight"
+							min="1"
+							max="24000"
+							data-fields-limit="20000"
+							aria-describedby="form-controls-looks-verdict"
+							autocomplete="off"
+						/>
+						<span class="input-group-text">kg</span>
+						<span
+							class="input-group-text bg-secondary-subtle text-secondary-emphasis"
+							data-fields-state="secondary"
+						>
+							<svg
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<use href="#form-controls-glyph-secondary" />
+							</svg>
+						</span>
+					</div>
+					<div
+						class="small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+						data-fields-state="secondary"
+					>
+						<span
+							id="form-controls-looks-verdict"
+							class="d-block min-lh-1"
+							role="status"
+							aria-label="Weight check"
+							>No weight written.</span
+						>
+					</div>
+				</div>
+				<fieldset>
+					<legend class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Lane and load
+					</legend>
+					<div class="vstack gap-3">
+						<div class="input-group">
+							<span class="input-group-text" id="form-controls-looks-from">From</span>
+							<input
+								type="text"
+								class="form-control"
+								value="Lisbon"
+								aria-labelledby="form-controls-looks-from"
+								autocomplete="off"
+							/>
+							<span class="input-group-text" id="form-controls-looks-to">To</span>
+							<input
+								type="text"
+								class="form-control"
+								value="Bergen"
+								aria-labelledby="form-controls-looks-to"
+								autocomplete="off"
+							/>
+						</div>
+						<div class="input-group">
+							<input
+								type="number"
+								class="form-control font-monospace"
+								value="14"
+								min="1"
+								aria-label="Load"
+								autocomplete="off"
+							/>
+							<select class="form-select" aria-label="Load unit" autocomplete="off">
+								<option selected>pallets</option>
+								<option>crates</option>
+								<option>drums</option>
+							</select>
+						</div>
+					</div>
+				</fieldset>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-controls-looks-title" class="d-block fw-semibold"
+					>Field looks, live check, and joined fields</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>bg-body-tertiary form-control-flush translate-middle-y input-group input-group-text</code
+				>
+				<span class="d-block text-body-secondary"
+					>Utilities fill, underline, or notch a field, a glyph follows the weight against the lane
+					limit, and one group joins two fields.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="form-controls-format"
+			class="card flex-fill mb-0"
+			aria-labelledby="form-controls-format-title"
+		>
+			<div class="card-body vstack row-gap-3" data-fields-formats>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Fuel payment
+				</p>
+				<div>
+					<label for="form-controls-format-card" class="form-label">Card number</label>
+					<input
+						type="text"
+						class="form-control font-monospace"
+						id="form-controls-format-card"
+						inputmode="numeric"
+						placeholder="0000 0000 0000 0000"
+						autocomplete="off"
+						data-fields-format="card"
+						data-fields-need="16 digits"
+					/>
+				</div>
+				<div>
+					<label for="form-controls-format-date" class="form-label">Fueling date</label>
+					<input
+						type="text"
+						class="form-control font-monospace"
+						id="form-controls-format-date"
+						inputmode="numeric"
+						placeholder="DD/MM/YYYY"
+						autocomplete="off"
+						data-fields-format="date"
+						data-fields-need="a real day"
+					/>
+				</div>
+				<div>
+					<label for="form-controls-format-amount" class="form-label">Amount</label>
+					<div class="input-group">
+						<input
+							type="text"
+							class="form-control font-monospace"
+							id="form-controls-format-amount"
+							inputmode="decimal"
+							placeholder="0,000.00"
+							autocomplete="off"
+							data-fields-format="amount"
+							data-fields-need="a sum in euros"
+						/>
+						<span class="input-group-text">EUR</span>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+					data-fields-state="secondary"
+				>
+					<svg
+						class="flex-shrink-0"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+					>
+						<use href="#form-controls-glyph-secondary" />
+					</svg>
+					<span class="flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Fuel payment"
+						>No payment written.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-controls-format-title" class="d-block fw-semibold"
+					>Formatted on leaving</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">form-control font-monospace min-lh-1</code>
+				<span class="d-block text-body-secondary"
+					>A card number, a date, and an amount take their spaces, slashes, and commas when the
+					reader leaves the field.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="form-controls-stepper"
+			class="card flex-fill mb-0"
+			aria-labelledby="form-controls-stepper-title"
+		>
+			<div class="card-body vstack row-gap-3" data-fields-stepper>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Trailer space
+				</p>
+				<div>
+					<label for="form-controls-stepper-count" class="form-label">Pallets</label>
+					<div class="input-group">
+						<button
+							type="button"
+							class="btn btn-body d-inline-flex align-items-center"
+							aria-label="Fewer pallets"
+							title="Fewer pallets"
+							data-fields-step="down"
+						>
+							<svg
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<use href="#form-controls-glyph-dash-lg" />
+							</svg>
+						</button>
+						<input
+							type="number"
+							class="form-control font-monospace text-center"
+							id="form-controls-stepper-count"
+							min="1"
+							max="24"
+							value="12"
+							autocomplete="off"
+						/>
+						<button
+							type="button"
+							class="btn btn-body d-inline-flex align-items-center"
+							aria-label="More pallets"
+							title="More pallets"
+							data-fields-step="up"
+						>
+							<svg
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<use href="#form-controls-glyph-plus-lg" />
+							</svg>
+						</button>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+					data-fields-state="secondary"
+				>
+					<svg
+						class="flex-shrink-0"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+					>
+						<use href="#form-controls-glyph-secondary" />
+					</svg>
+					<span class="flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Trailer space"
+						>12 of 24 pallets booked.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-controls-stepper-title" class="d-block fw-semibold">Number stepper</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">input-group btn btn-body form-control text-center</code>
+				<span class="d-block text-body-secondary"
+					>A minus and a plus button step the number between its two limits.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="form-controls-message"
+			class="card flex-fill mb-0"
+			aria-labelledby="form-controls-message-title"
+		>
+			<form class="card-body vstack row-gap-3" novalidate data-fields-message>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Northline Freight
+				</p>
+				<div>
+					<label for="form-controls-message-text" class="form-label">Message</label>
+					<div class="border rounded">
+						<div
+							class="btn-toolbar gap-1 border-bottom p-1"
+							role="toolbar"
+							aria-label="Message marks"
+						>
+							<button
+								type="button"
+								class="btn btn-body btn-sm d-inline-flex align-items-center"
+								aria-label="Bold"
+								title="Bold"
+								data-fields-wrap="**"
+							>
+								<svg
+									width="1.25em"
+									height="1.25em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+								>
+									<use href="#form-controls-glyph-type-bold" />
+								</svg>
+							</button>
+							<button
+								type="button"
+								class="btn btn-body btn-sm d-inline-flex align-items-center"
+								aria-label="List"
+								title="List"
+								data-fields-prefix="- "
+							>
+								<svg
+									width="1.25em"
+									height="1.25em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+								>
+									<use href="#form-controls-glyph-list-ul" />
+								</svg>
+							</button>
+							<button
+								type="button"
+								class="btn btn-body btn-sm d-inline-flex align-items-center"
+								aria-label="Quote"
+								title="Quote"
+								data-fields-prefix="> "
+							>
+								<svg
+									width="1.25em"
+									height="1.25em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+								>
+									<use href="#form-controls-glyph-quote" />
+								</svg>
+							</button>
+						</div>
+						<textarea
+							class="form-control border-0 rounded-0 resize-none"
+							id="form-controls-message-text"
+							rows="4"
+							maxlength="80"
+							autocomplete="off"
+							aria-describedby="form-controls-message-count"
+						></textarea>
+						<div class="d-flex align-items-center justify-content-between gap-3 border-top p-2">
+							<span id="form-controls-message-count" class="form-text font-monospace mt-0"
+								><span data-fields-count>0</span> of 80</span
+							>
+							<button
+								type="submit"
+								class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2"
+							>
+								<svg
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+								>
+									<use href="#form-controls-glyph-send" />
+								</svg>
+								Send
+							</button>
+						</div>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+					data-fields-state="secondary"
+				>
+					<svg
+						class="flex-shrink-0"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+					>
+						<use href="#form-controls-glyph-secondary" />
+					</svg>
+					<span class="flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Message state"
+						>Nothing sent.</span
+					>
+				</div>
+			</form>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-controls-message-title" class="d-block fw-semibold"
+					>Message with a toolbar</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>btn-toolbar form-control border-0 resize-none form-text</code
+				>
+				<span class="d-block text-body-secondary"
+					>One frame holds the marks, the text, its character count, and the Send button.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="form-controls-suggestions"
+			class="card flex-fill mb-0"
+			aria-labelledby="form-controls-suggestions-title"
+		>
+			<div class="card-body vstack row-gap-3" data-fields-carrier>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Lane to Bergen
+				</p>
+				<div>
+					<label for="form-controls-suggestions-carrier" class="form-label">Carrier</label>
+					<input
+						type="text"
+						class="form-control"
+						id="form-controls-suggestions-carrier"
+						list="form-controls-suggestions-list"
+						maxlength="24"
+						autocomplete="off"
+					/>
+					<datalist id="form-controls-suggestions-list">
+						<option value="Fjord Lines Cargo"></option>
+						<option value="Harbor and Pine"></option>
+						<option value="Northline Freight"></option>
+						<option value="Tern Haulage"></option>
+					</datalist>
+				</div>
+				<div
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+					data-fields-state="secondary"
+				>
+					<svg
+						class="flex-shrink-0"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+					>
+						<use href="#form-controls-glyph-secondary" />
+					</svg>
+					<span class="flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Carrier check"
+						>No carrier chosen.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-controls-suggestions-title" class="d-block fw-semibold"
+					>Suggested carriers</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">form-control min-lh-1</code>
+				<span class="d-block text-body-secondary"
+					>The browser suggests the carriers of a <code>datalist</code>, and the field takes any
+					other name too.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="form-controls-typing"
+			class="card flex-fill mb-0"
+			aria-labelledby="form-controls-typing-title"
+		>
+			<div class="card-body vstack row-gap-3">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Gate check
+				</p>
+				<div>
+					<label for="form-controls-typing-code" class="form-label">Container code</label>
+					<input
+						type="text"
+						class="form-control font-monospace"
+						id="form-controls-typing-code"
+						value="MSCU 305438 3"
+						autocapitalize="characters"
+						autocomplete="off"
+						autocorrect="off"
+						enterkeyhint="done"
+						spellcheck="false"
+						writingsuggestions="false"
+					/>
+				</div>
+				<div>
+					<label for="form-controls-typing-remark" class="form-label">Remark</label>
+					<input
+						type="text"
+						class="form-control"
+						id="form-controls-typing-remark"
+						value="The left door sticks."
+						autocapitalize="sentences"
+						autocomplete="off"
+						autocorrect="on"
+						enterkeyhint="done"
+						spellcheck="true"
+						writingsuggestions="true"
+					/>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-controls-typing-title" class="d-block fw-semibold">Code field</span>
+				<code class="text-body-secondary">form-control font-monospace</code>
+				<span class="d-block text-body-secondary"
+					>The code field turns the browser's corrections and suggestions off, and the remark keeps
+					them.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="form-controls-picker"
+			class="card flex-fill mb-0"
+			aria-labelledby="form-controls-picker-title"
+		>
+			<div class="card-body vstack row-gap-3" data-fields-pickers>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Pickup
+				</p>
+				<div>
+					<label for="form-controls-picker-date" class="form-label">Pickup date</label>
+					<div class="input-group">
+						<input
+							type="date"
+							class="form-control font-monospace"
+							id="form-controls-picker-date"
+							autocomplete="off"
+						/>
+						<button
+							type="button"
+							class="btn btn-body d-inline-flex align-items-center"
+							aria-label="Open calendar"
+							title="Open calendar"
+							data-fields-picker="form-controls-picker-date"
+						>
+							<svg
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<use href="#form-controls-glyph-calendar" />
+							</svg>
+						</button>
+					</div>
+				</div>
+				<div>
+					<label for="form-controls-picker-door" class="form-label">Dock door</label>
+					<div class="input-group">
+						<select class="form-select" id="form-controls-picker-door" autocomplete="off">
+							<option value="">Unassigned</option>
+							<option>Door 4</option>
+							<option>Door 7</option>
+							<option>Door 12</option>
+						</select>
+						<button
+							type="button"
+							class="btn btn-body d-inline-flex align-items-center"
+							aria-label="Open doors"
+							title="Open doors"
+							data-fields-picker="form-controls-picker-door"
+						>
+							<svg
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<use href="#form-controls-glyph-list-ul" />
+							</svg>
+						</button>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+					data-fields-state="secondary"
+				>
+					<svg
+						class="flex-shrink-0"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+					>
+						<use href="#form-controls-glyph-secondary" />
+					</svg>
+					<span class="flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Pickup"
+						>No pickup set.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-controls-picker-title" class="d-block fw-semibold">Picker buttons</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">input-group form-control form-select btn btn-body</code>
+				<span class="d-block text-body-secondary"
+					>Each button opens the picker the browser gives its field.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="form-controls-inline"
+			class="card flex-fill mb-0"
+			aria-labelledby="form-controls-inline-title"
+		>
+			<form class="card-body vstack row-gap-3" novalidate data-fields-edit>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Dock instruction
+				</p>
+				<div>
+					<p class="form-control-plaintext text-truncate px-2 mb-2" data-fields-text>
+						Ring at gate 4 before reversing.
+					</p>
+					<input
+						type="text"
+						class="form-control px-2 mb-2 d-none"
+						aria-label="Dock instruction"
+						maxlength="40"
+						autocomplete="off"
+					/>
+					<div class="d-flex gap-2">
+						<button
+							type="button"
+							class="btn btn-body d-inline-flex align-items-center gap-2"
+							data-fields-open
+						>
+							<svg
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<use href="#form-controls-glyph-pencil" />
+							</svg>
+							Edit
+						</button>
+						<button type="submit" class="btn btn-primary d-none">Save</button>
+						<button type="button" class="btn btn-body d-none" data-fields-cancel>Cancel</button>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+					data-fields-state="secondary"
+				>
+					<svg
+						class="flex-shrink-0"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+					>
+						<use href="#form-controls-glyph-secondary" />
+					</svg>
+					<span class="flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Instruction state"
+						>No change made.</span
+					>
+				</div>
+			</form>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-controls-inline-title" class="d-block fw-semibold">Edit in place</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">form-control-plaintext form-control btn btn-body</code>
+				<span class="d-block text-body-secondary"
+					>A line of text turns into a field in the same box, and back into text on Save or
+					Cancel.</span
+				>
 			</figcaption>
 		</figure>
 	</div>

@@ -1227,6 +1227,11 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 		avatar: /* @__PURE__ */ Object.freeze({
 			size: '--vn-avatar-size' as const,
 		} as const),
+		row: /* @__PURE__ */ Object.freeze({
+			cols: /* @__PURE__ */ Object.freeze({
+				min: '--vn-row-cols-min' as const,
+			} as const),
+		} as const),
 		drag: /* @__PURE__ */ Object.freeze({
 			color: '--vn-drag-color' as const,
 			size: '--vn-drag-size' as const,
@@ -4355,6 +4360,22 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 		components: /* @__PURE__ */ Object.freeze({
 			disabled: 'disabled' as const,
 			avatar: 'avatar' as const,
+			range: /* @__PURE__ */ Object.freeze({
+				vertical: 'range-vertical' as const,
+			}),
+			card: /* @__PURE__ */ Object.freeze({
+				body: 'card-body' as const,
+				footer: 'card-footer' as const,
+				header: /* @__PURE__ */ Object.freeze({
+					base: 'card-header' as const,
+				}),
+				subgrid: 'card-subgrid' as const,
+			}),
+			row: /* @__PURE__ */ Object.freeze({
+				cols: /* @__PURE__ */ Object.freeze({
+					fit: 'row-cols-fit' as const,
+				}),
+			}),
 			keycap: 'keycap' as const,
 			steps: 'steps' as const,
 			timeline: 'timeline' as const,
@@ -4673,7 +4694,6 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				auto: 'hyphens-auto' as const,
 				none: 'hyphens-none' as const,
 			}),
-			drop: /* @__PURE__ */ Object.freeze({ cap: 'drop-cap' as const }),
 			columns: /* @__PURE__ */ Object.freeze({
 				'2': 'columns-2' as const,
 				'3': 'columns-3' as const,
@@ -4707,7 +4727,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			list: /* @__PURE__ */ Object.freeze({
 				check: 'list-check' as const,
 				dash: 'list-dash' as const,
-				legal: 'list-legal' as const,
+				multilevel: 'list-multilevel' as const,
 			}),
 			writing: /* @__PURE__ */ Object.freeze({ vertical: 'writing-vertical' as const }),
 			overflow: /* @__PURE__ */ Object.freeze({

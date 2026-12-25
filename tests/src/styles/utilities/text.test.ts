@@ -72,7 +72,6 @@ describe('text utilities', () => {
 			['', '.text-trim', 'text-box', 'cap alphabetic'],
 			['', '.text-fit', 'text-fit', 'grow'],
 			['', '.text-hanging', 'text-indent', '2rem hanging'],
-			['', '.drop-cap::first-letter', 'initial-letter', '3', 'margin-inline-end', '0.25em'],
 			['', '.columns-2', 'column-count', '2'],
 			['', '.columns-3', 'column-count', '3'],
 			...BREAKPOINTS.flatMap(([breakpoint, width]) =>
@@ -89,7 +88,7 @@ describe('text utilities', () => {
 			['', '.list-dash', 'list-style-type', 'vn-dash'],
 			[
 				'',
-				'.list-legal > li::marker, .list-legal ol > li::marker',
+				'.list-multilevel > li::marker, .list-multilevel ol > li::marker',
 				'content',
 				'counters(list-item, ".") " "',
 			],
@@ -349,31 +348,25 @@ describe('text utilities', () => {
 		}
 	})
 
-	it('hangs every line but the first with text-hanging and stands a first letter over three lines with drop-cap, beside an unclassed paragraph', () => {
+	it('hangs every line but the first with text-hanging, beside an unclassed paragraph', () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
 		}
-		expect(utilities.drop).toEqual({ cap: 'drop-cap' })
 		const words = Array.from({ length: 40 }, () => 'freight').join(' ')
 		const fixture = render(
-			`<div style="inline-size: 300px">${['', utilities.text.hanging, utilities.drop.cap]
+			`<div style="inline-size: 300px">${['', utilities.text.hanging]
 				.map((name) => `<p class="${name}">T${words}</p>`)
 				.join('')}</div>`,
 		)
 		teardown.add(() => fixture.remove())
 		const edge = requireValue(fixture.querySelector('p')).getBoundingClientRect().left
-		const [plain, hanging, cap] = Array.from(fixture.querySelectorAll('p'), (element) =>
+		const [plain, hanging] = Array.from(fixture.querySelectorAll('p'), (element) =>
 			readLineBoxes(element).map((line) => Math.round(line.left - edge)),
 		)
 		expect(new Set(plain)).toEqual(new Set([0]))
 		expect(requireValue(hanging)[0]).toBe(0)
 		expect(new Set(requireValue(hanging).slice(1))).toEqual(new Set([32]))
-		// The letter is the first box; the three lines beside it start past it, and the fourth returns.
-		const [letter, first, second, third, fourth] = requireValue(cap)
-		expect(letter).toBeLessThan(requireValue(first))
-		expect(first).toBeGreaterThan(16)
-		expect([second, third, fourth]).toEqual([first, first, 0])
 	})
 
 	it('flows a text through two or three columns from each breakpoint up and through one below it, and sets a heading across them all with column-span-all', async () => {
@@ -454,7 +447,11 @@ describe('text utilities', () => {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
 		}
-		expect(utilities.list).toEqual({ check: 'list-check', dash: 'list-dash', legal: 'list-legal' })
+		expect(utilities.list).toEqual({
+			check: 'list-check',
+			dash: 'list-dash',
+			multilevel: 'list-multilevel',
+		})
 		// A marker inside its item moves the item's text by its own width, which a literal of the mark
 		// measures in the figures of one width that the browser gives every marker. A bullet list
 		// inside a numbered one keeps its bullets.
@@ -470,7 +467,7 @@ describe('text utilities', () => {
 			`<div style="list-style-position: inside">` +
 				'<ul class="list-check"><li data-mark="check">Seal</li></ul>' +
 				'<ul class="list-dash"><li data-mark="dash">Seal</li></ul>' +
-				'<ol class="list-legal" start="4"><li data-mark="four">Seal<ol><li data-mark="five">Seal<ol><li data-mark="deep">Seal</li></ol></li></ol><ul><li data-mark="bullet">Seal</li></ul></li><li data-mark="next">Seal</li></ol>' +
+				'<ol class="list-multilevel" start="4"><li data-mark="four">Seal<ol><li data-mark="five">Seal<ol><li data-mark="deep">Seal</li></ol></li></ol><ul><li data-mark="bullet">Seal</li></ul></li><li data-mark="next">Seal</li></ol>' +
 				`${marks.map(([key, mark]) => `<p><span class="font-tabular" data-literal="${key}" style="white-space: pre">${mark}</span></p>`).join('')}</div>`,
 		)
 		teardown.add(() => fixture.remove())

@@ -193,6 +193,8 @@ describe('run labels', () => {
 				'toast-queue',
 				'tooltips',
 				'conversation',
+				'page-headers',
+				'sidebars',
 			],
 			helpers: [
 				'clearfix',
@@ -371,7 +373,6 @@ describe('OWNERSHIP', () => {
 			'font-ligatures-none',
 			'hyphens-auto',
 			'hyphens-none',
-			'drop-cap',
 			...['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((breakpoint) =>
 				[2, 3].map((count) => `columns-${breakpoint}${count}`),
 			),
@@ -379,7 +380,7 @@ describe('OWNERSHIP', () => {
 			'box-decoration-clone',
 			'list-check',
 			'list-dash',
-			'list-legal',
+			'list-multilevel',
 			'writing-vertical',
 			...['sm', 'md', 'lg', 'xl', 'xxl'].flatMap((breakpoint) => [
 				...['auto', 'hidden', 'scroll', 'visible'].map(

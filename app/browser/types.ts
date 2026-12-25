@@ -743,6 +743,9 @@ export interface WakeReading {
 /** Names a theme color whose tint and glyph a recipe's state wears. */
 export type RecipeTone = 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'light'
 
+/** Names the theme color whose tint and glyph a field's state wears. */
+export type FieldTone = 'secondary' | 'success' | 'warning' | 'danger'
+
 /** Names the state of an answer, in the words its chip or tag shows. */
 export type AnswerState = 'Unanswered' | 'Answered' | 'To check'
 

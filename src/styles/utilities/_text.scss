@@ -1,6 +1,6 @@
 @use '../../bootstrap/maps';
 
-// A status whose sentence changes length reserves the lines it may fill, in its own line height, so
+// A status whose sentence changes length reserves the lines it can fill, in its own line height, so
 // the content after it keeps its place. A longer text grows past the reservation.
 $line-reservations: (1, 2, 3);
 
@@ -84,11 +84,6 @@ $column-counts: (2, 3);
 		text-indent: 2rem hanging;
 	}
 
-	.drop-cap::first-letter {
-		initial-letter: 3;
-		margin-inline-end: 0.25em;
-	}
-
 	@each $count in $column-counts {
 		.columns-#{$count} {
 			column-count: $count;
@@ -124,8 +119,8 @@ $column-counts: (2, 3);
 	}
 
 	// The counter every list item keeps follows `start` and `value`, so the numbers do too.
-	.list-legal > li::marker,
-	.list-legal ol > li::marker {
+	.list-multilevel > li::marker,
+	.list-multilevel ol > li::marker {
 		content: counters(list-item, '.') ' ';
 	}
 

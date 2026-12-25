@@ -106,6 +106,8 @@ const OWNERS: readonly string[] = Object.freeze([
 	'reference:components:toast-queue',
 	'reference:components:tooltips',
 	'reference:components:conversation',
+	'reference:components:page-headers',
+	'reference:components:sidebars',
 	'reference:helpers:clearfix',
 	'reference:helpers:color-background',
 	'reference:helpers:colored-links',

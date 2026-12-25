@@ -1,0 +1,24 @@
+// The cards of one line share three row tracks, so their headers, bodies, and footers line up. The
+// tracks belong to the `row-cols-fit` row, and the column between the row and the card passes them
+// on. Each part names its own track, so a card with no footer leaves that track empty.
+@layer components {
+	.card-subgrid,
+	.row-cols-fit > :has(> .card-subgrid) {
+		display: grid;
+		grid-row: span 3;
+		grid-template-rows: subgrid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.card-subgrid > .card-header {
+		grid-row: 1;
+	}
+
+	.card-subgrid > .card-body {
+		grid-row: 2;
+	}
+
+	.card-subgrid > .card-footer {
+		grid-row: 3;
+	}
+}

@@ -1,4 +1,31 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<svg class="d-none" aria-hidden="true" focusable="false">
+	<symbol id="range-glyph-secondary" viewBox="0 0 16 16">
+		<path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16" />
+	</symbol>
+	<symbol id="range-glyph-success" viewBox="0 0 16 16">
+		<path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16" />
+		<path
+			d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"
+		/>
+	</symbol>
+	<symbol id="range-glyph-warning" viewBox="0 0 16 16">
+		<path
+			d="M7.938 2.016A.13.13 0 0 1 8.002 2a.13.13 0 0 1 .063.016.15.15 0 0 1 .054.057l6.857 11.667c.036.06.035.124.002.183a.2.2 0 0 1-.054.06.1.1 0 0 1-.066.017H1.146a.1.1 0 0 1-.066-.017.2.2 0 0 1-.054-.06.18.18 0 0 1 .002-.183L7.884 2.073a.15.15 0 0 1 .054-.057m1.044-.45a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767z"
+		/>
+		<path
+			d="M7.002 12a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 5.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z"
+		/>
+	</symbol>
+	<symbol id="range-glyph-danger" viewBox="0 0 16 16">
+		<path
+			d="M4.54.146A.5.5 0 0 1 4.893 0h6.214a.5.5 0 0 1 .353.146l4.394 4.394a.5.5 0 0 1 .146.353v6.214a.5.5 0 0 1-.146.353l-4.394 4.394a.5.5 0 0 1-.353.146H4.893a.5.5 0 0 1-.353-.146L.146 11.46A.5.5 0 0 1 0 11.107V4.893a.5.5 0 0 1 .146-.353zM5.1 1 1 5.1v5.8L5.1 15h5.8l4.1-4.1V5.1L10.9 1z"
+		/>
+		<path
+			d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z"
+		/>
+	</symbol>
+</svg>
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-fields>
 	<div class="col d-flex">
 		<figure id="range-default" class="card flex-fill mb-0" aria-labelledby="range-default-title">
 			<div class="card-body vstack row-gap-3">
@@ -70,6 +97,275 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="range-steps-title" class="d-block fw-semibold">Steps and disabled</span>
 				<code class="text-body-secondary">form-range</code>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="range-quote" class="card flex-fill mb-0" aria-labelledby="range-quote-title">
+			<div class="card-body vstack row-gap-4">
+				<div>
+					<label
+						for="range-quote-hold"
+						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						>Dock hold in minutes</label
+					>
+					<div class="row g-2 align-items-center" data-fields-value>
+						<div class="col">
+							<input
+								type="range"
+								class="d-block w-100 m-0"
+								id="range-quote-hold"
+								min="0"
+								max="60"
+								step="15"
+								value="30"
+								list="range-quote-marks"
+								autocomplete="off"
+							/>
+							<div
+								class="d-flex justify-content-between small font-monospace text-body-secondary px-1"
+								aria-hidden="true"
+							>
+								<span>0</span><span>15</span><span>30</span><span>45</span><span>60</span>
+							</div>
+						</div>
+						<output
+							for="range-quote-hold"
+							class="col-2 align-self-start font-monospace text-end"
+							aria-label="Dock hold value"
+							>30</output
+						>
+					</div>
+					<datalist id="range-quote-marks">
+						<option value="0"></option>
+						<option value="15"></option>
+						<option value="30"></option>
+						<option value="45"></option>
+						<option value="60"></option>
+					</datalist>
+				</div>
+				<div data-fields-price>
+					<label
+						for="range-quote-pallets"
+						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						>Pallets to Bergen</label
+					>
+					<div class="row g-2 align-items-center mb-2" data-fields-value>
+						<div class="col">
+							<input
+								type="range"
+								class="form-range d-block"
+								id="range-quote-pallets"
+								min="1"
+								max="24"
+								value="6"
+								autocomplete="off"
+							/>
+						</div>
+						<output
+							for="range-quote-pallets"
+							class="col-2 font-monospace text-end"
+							aria-label="Pallets to Bergen value"
+							>6</output
+						>
+					</div>
+					<table class="table table-sm mb-2">
+						<thead>
+							<tr>
+								<th scope="col">Pallets</th>
+								<th scope="col" class="text-end">Rate in EUR</th>
+							</tr>
+						</thead>
+						<tbody class="font-monospace">
+							<tr
+								class="table-active"
+								aria-current="true"
+								data-fields-floor="1"
+								data-fields-rate="64"
+							>
+								<td>1 to 8</td>
+								<td class="text-end">64.00</td>
+							</tr>
+							<tr data-fields-floor="9" data-fields-rate="58">
+								<td>9 to 16</td>
+								<td class="text-end">58.00</td>
+							</tr>
+							<tr data-fields-floor="17" data-fields-rate="52">
+								<td>17 to 24</td>
+								<td class="text-end">52.00</td>
+							</tr>
+						</tbody>
+					</table>
+					<div class="d-flex align-items-baseline justify-content-between gap-3">
+						<span>Price</span>
+						<span class="fs-4 font-monospace"
+							><span data-fields-total>384.00</span> <span class="fs-6">EUR</span></span
+						>
+					</div>
+				</div>
+				<fieldset data-fields-span="48 55 61 64 72 90">
+					<legend class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Rate per pallet in EUR
+					</legend>
+					<div class="vstack gap-2">
+						<div class="row g-2 align-items-center">
+							<span class="col-2" id="range-quote-low">From</span>
+							<div class="col">
+								<input
+									type="range"
+									class="form-range d-block"
+									min="40"
+									max="100"
+									value="50"
+									aria-labelledby="range-quote-low"
+									data-fields-bound="low"
+									autocomplete="off"
+								/>
+							</div>
+							<div class="col-4">
+								<input
+									type="number"
+									class="form-control font-monospace"
+									min="40"
+									max="100"
+									value="50"
+									aria-labelledby="range-quote-low"
+									data-fields-bound="low"
+									autocomplete="off"
+								/>
+							</div>
+						</div>
+						<div class="row g-2 align-items-center">
+							<span class="col-2" id="range-quote-high">To</span>
+							<div class="col">
+								<input
+									type="range"
+									class="form-range d-block"
+									min="40"
+									max="100"
+									value="80"
+									aria-labelledby="range-quote-high"
+									data-fields-bound="high"
+									autocomplete="off"
+								/>
+							</div>
+							<div class="col-4">
+								<input
+									type="number"
+									class="form-control font-monospace"
+									min="40"
+									max="100"
+									value="80"
+									aria-labelledby="range-quote-high"
+									data-fields-bound="high"
+									autocomplete="off"
+								/>
+							</div>
+						</div>
+					</div>
+				</fieldset>
+				<div
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+					data-fields-state="secondary"
+				>
+					<svg
+						class="flex-shrink-0"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+					>
+						<use href="#range-glyph-secondary" />
+					</svg>
+					<span class="flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Quote"
+						>6 pallets cost 384.00 EUR.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="range-quote-title" class="d-block fw-semibold">Ticks, price, and span</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">form-range form-control table table-active min-lh-1</code>
+				<span class="d-block text-body-secondary"
+					>The browser fills and ticks a track with no class, a price follows the pallets, and two
+					ranges hold one span.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="range-upright" class="card flex-fill mb-0" aria-labelledby="range-upright-title">
+			<div class="card-body vstack row-gap-3" data-fields-load="0.9">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Trailer load
+				</p>
+				<div class="row row-cols-3 gx-2 text-center">
+					<div class="col">
+						<output
+							for="range-upright-pallets"
+							class="d-block font-monospace mb-2"
+							aria-label="Pallets value"
+							data-fields-pallets
+							>8</output
+						>
+						<input
+							type="range"
+							class="form-range range-vertical"
+							id="range-upright-pallets"
+							min="0"
+							max="24"
+							value="8"
+							autocomplete="off"
+						/>
+						<label for="range-upright-pallets" class="d-block small mt-2">Pallets</label>
+					</div>
+					<div class="col">
+						<span class="d-block font-monospace mb-2" data-fields-share>33%</span>
+						<progress class="range-vertical" id="range-upright-space" max="24" value="8"></progress>
+						<label for="range-upright-space" class="d-block small mt-2">Space</label>
+					</div>
+					<div class="col">
+						<span class="d-block font-monospace mb-2"><span data-fields-tonnes>7.2</span> t</span>
+						<meter
+							class="range-vertical"
+							id="range-upright-weight"
+							min="0"
+							max="21.6"
+							low="14"
+							high="18"
+							optimum="0"
+							value="7.2"
+						></meter>
+						<label for="range-upright-weight" class="d-block small mt-2">Weight</label>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 bg-success-subtle text-success-emphasis"
+					data-fields-state="success"
+				>
+					<svg
+						class="flex-shrink-0"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+					>
+						<use href="#range-glyph-success" />
+					</svg>
+					<span class="flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Axle limit"
+						>Inside the axle limit.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="range-upright-title" class="d-block fw-semibold">Upright controls</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">form-range range-vertical</code>
+				<span class="d-block text-body-secondary"
+					>One class stands a slider, a progress bar, and a meter upright.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
