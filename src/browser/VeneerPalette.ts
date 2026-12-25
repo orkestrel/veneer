@@ -59,6 +59,8 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#recent: ReadonlyArray<readonly [HTMLElement, HTMLElement]> = []
 	#opener: HTMLElement | undefined
 	#pending: HTMLElement | undefined
+	// Holds the modal's show event until the list fills for it.
+	#opening: Event | undefined
 	#observer: MutationObserver | undefined
 	#blank = true
 	#busy = false
@@ -251,6 +253,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			() => {
 				this.#pending = undefined
 				this.#opener = undefined
+				this.#opening = undefined
 			},
 			...this.#recent.map(
 				([, copy]) =>
@@ -287,18 +290,28 @@ export class VeneerPalette implements VeneerPaletteInterface {
 
 	#prepare(event: Event): void {
 		const element = this.#element
-		const listbox = this.#listbox
-		if (this.destroyed || this.#modal.destroyed || event.target !== element || !listbox) return
+		if (this.destroyed || this.#modal.destroyed || event.target !== element) return
 		const related: unknown = Reflect.get(event, 'relatedTarget')
 		this.#opener = findOpener(element, isBrowserElement(related) ? related : undefined)
 		this.#pending = undefined
 		this.#anatomy.input.value = ''
+		this.#opening = event
+		// A later listener can still prevent the show. This microtask runs after every listener and
+		// before the browser paints the modal; a modal without a fade opens earlier and fills in `#reveal`.
+		queueMicrotask(() => this.#fill())
+	}
+
+	#fill(): void {
+		const opening = this.#opening
+		this.#opening = undefined
+		if (!opening || opening.defaultPrevented || this.destroyed || this.#modal.destroyed) return
 		this.#arrange('')
-		listbox.filter('')
+		this.#listbox?.filter('')
 	}
 
 	#reveal(): void {
 		if (this.destroyed || this.#modal.destroyed || this.#modal.phase !== 'shown') return
+		this.#fill()
 		this.#anatomy.input.focus()
 		this.#listbox?.expand()
 	}

@@ -439,6 +439,102 @@ describe('Menu', () => {
 		}
 	})
 
+	it.each([
+		{ door: 'its own destroy', display: 'dynamic' },
+		{ door: 'its own destroy', display: 'static' },
+		{ door: 'its scope', display: 'dynamic' },
+		{ door: 'its scope', display: 'static' },
+	])(
+		'closes the open menu of a Dropdown it constructed with no event on teardown through $door: display=$display',
+		async ({ door, display }) => {
+			const root = render(MARKUP)
+			const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
+			toggle.setAttribute('data-bs-display', display)
+			const scope = createVeneer(root, {
+				plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+			})
+			const events = createRecorder<[Event]>()
+			const controller = new AbortController()
+			try {
+				const menu = requireValue(
+					new VeneerRegistry(document).component(createVeneerMenuPlugin(), toggle),
+				)
+				const list = requireValue(menu.dropdown.menu)
+				menu.dropdown.show()
+				await waitForFrame()
+				expect(list.classList.contains('show')).toBe(true)
+				expect(list.getAttribute('data-bs-popper')).toBe(display === 'static' ? 'static' : null)
+				expect(list.hasAttribute('data-popper-placement')).toBe(display === 'dynamic')
+				for (const name of ['show', 'shown', 'hide', 'hidden'])
+					root.addEventListener(`${name}.bs.dropdown`, events.handler, {
+						signal: controller.signal,
+					})
+				requireValue(
+					new Map([
+						['its own destroy', () => menu.destroy()],
+						['its scope', () => scope.destroy()],
+					]).get(door),
+				)()
+				// A placement correction waits one frame, so a late write would land in this one.
+				await waitForFrame()
+				expect(menu.destroyed).toBe(true)
+				expect(list.className).toBe('dropdown-menu')
+				expect(toggle.className).toBe('btn btn-secondary dropdown-toggle')
+				expect(toggle.getAttribute('aria-expanded')).toBe('false')
+				expect(list.hasAttribute('data-bs-popper')).toBe(false)
+				expect(list.hasAttribute('data-popper-placement')).toBe(false)
+				expect([list.style.cssText, toggle.style.cssText]).toEqual(['', ''])
+				expect(events.count).toBe(0)
+			} finally {
+				controller.abort()
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('leaves the menu open on destroy while a borrowed or a replacement Dropdown shows it', () => {
+		const root = render(MARKUP)
+		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
+		const registry = new VeneerRegistry(document)
+		const menus = registry.context(createVeneerMenuPlugin())
+		const dropdowns = registry.context(createBootstrapDropdownPlugin())
+		const readings = createRecorder<[string, boolean, boolean, string | null]>()
+		try {
+			const borrowed = createBootstrapDropdown(toggle)
+			const first = new VeneerMenu(toggle, menus, dropdowns)
+			first.dropdown.show()
+			first.destroy()
+			readings.handler(
+				'borrowed',
+				borrowed.destroyed,
+				borrowed.visible,
+				toggle.getAttribute('aria-expanded'),
+			)
+			borrowed.hide()
+			borrowed.destroy()
+			const second = new VeneerMenu(toggle, menus, dropdowns)
+			second.dropdown.show()
+			const replacement = createBootstrapDropdown(toggle, { returnFocus: true })
+			expect(second.dropdown.destroyed).toBe(true)
+			second.destroy()
+			readings.handler(
+				'replacement',
+				replacement.destroyed,
+				replacement.visible,
+				toggle.getAttribute('aria-expanded'),
+			)
+			expect(readings.calls).toEqual([
+				['borrowed', false, true, 'true'],
+				['replacement', false, true, 'true'],
+			])
+		} finally {
+			registry.component(createVeneerMenuPlugin(), toggle)?.destroy()
+			registry.component(createBootstrapDropdownPlugin(), toggle)?.destroy()
+			root.remove()
+		}
+	})
+
 	it('resolves its targets from the default, the plugin option, the host markup, then the constructor option', () => {
 		const root = render(MARKUP)
 		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))

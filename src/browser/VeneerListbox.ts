@@ -584,12 +584,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 		)
 			return false
 		if (this.#expanded) return true
-		if (
-			hasListboxPopover(this.#anatomy) &&
-			!frame.matches(':popover-open') &&
-			!attempt(() => frame.showPopover()).success
-		)
-			return false
+		if (hasListboxPopover(this.#anatomy) && !frame.matches(':popover-open')) {
+			if (!attempt(() => frame.showPopover()).success) return false
+			// A `beforetoggle` listener can destroy the engine before the browser shows the frame.
+			if (this.destroyed) {
+				attempt(() => frame.hidePopover())
+				return false
+			}
+		}
 		this.#expanded = true
 		this.#report()
 		this.#set(input, 'aria-expanded', 'true')

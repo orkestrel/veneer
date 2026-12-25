@@ -1119,6 +1119,54 @@ describe('offcanvas', () => {
 		}
 	})
 
+	it('adds no show class and emits no shown event when a focusin listener destroys the panel as its trap activates', async () => {
+		const host = build('div', {
+			classes: 'offcanvas offcanvas-start',
+			attributes: { tabindex: '-1' },
+		})
+		document.body.append(host)
+		const original = document.body.getAttribute('style')
+		const panel = createBootstrapOffcanvas(host)
+		const opens = createRecorder<readonly [Event]>()
+		host.addEventListener('shown.bs.offcanvas', opens.handler)
+		host.addEventListener('focusin', () => panel.destroy(), { once: true })
+		try {
+			panel.show()
+			await waitForCondition('the listener destroys the panel', () => panel.destroyed)
+			expect.soft(host.className).toBe('offcanvas offcanvas-start')
+			expect.soft(opens.count).toBe(0)
+		} finally {
+			panel.destroy()
+			host.remove()
+			document.body.setAttribute('style', original ?? '')
+			document.body.toggleAttribute('style', original !== null)
+		}
+	})
+
+	it('leaves no hiding class when a focusout listener destroys the panel as hide blurs it', async () => {
+		const host = build('div', {
+			classes: 'offcanvas offcanvas-start',
+			attributes: { tabindex: '-1' },
+		})
+		document.body.append(host)
+		const original = document.body.getAttribute('style')
+		const panel = createBootstrapOffcanvas(host)
+		try {
+			panel.show()
+			await waitForCondition('panel shown', () => panel.phase === 'shown')
+			expect(document.activeElement).toBe(host)
+			host.addEventListener('focusout', () => panel.destroy(), { once: true })
+			panel.hide()
+			expect(panel.destroyed).toBe(true)
+			expect(host.className).toBe('offcanvas offcanvas-start')
+		} finally {
+			panel.destroy()
+			host.remove()
+			document.body.setAttribute('style', original ?? '')
+			document.body.toggleAttribute('style', original !== null)
+		}
+	})
+
 	it('reports hiding until the newest hide completes after a reopen in the same task', async () => {
 		const host = build('div', {
 			classes: 'offcanvas offcanvas-start',

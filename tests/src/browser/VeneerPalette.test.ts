@@ -87,6 +87,45 @@ describe('Palette', () => {
 		}
 	})
 
+	it.each([false, true])(
+		'holds no active option and reports no state after another listener prevents its show: fade=%s',
+		async (fade) => {
+			const fixture = renderPaletteFixture({ fade })
+			const states = createRecorder<readonly [VeneerPaletteEventMap['state']]>()
+			const palette = createVeneerPalette(fixture.host, { on: { state: states.handler } })
+			const stop = new AbortController()
+			try {
+				palette.modal.show()
+				await waitForCondition('the palette shows', () => palette.modal.phase === 'shown')
+				// The narrowed list outlives the close, so an attempt that filters changes the count.
+				await userEvent.keyboard('print')
+				expect(palette.choices?.count).toBe(1)
+				palette.modal.hide()
+				await waitForCondition('the palette hides', () => palette.modal.phase === 'hidden')
+				// Absence window: a report waits one task, and this covers several.
+				await waitForDelay(30)
+				states.clear()
+				fixture.host.addEventListener('show.bs.modal', (event) => event.preventDefault(), {
+					signal: stop.signal,
+				})
+				palette.modal.show()
+				await waitForDelay(30)
+				expect(palette.modal.phase).toBe('hidden')
+				expect(states.calls.map(([event]) => event.detail.count)).toEqual([])
+				expect(palette.active).toBeUndefined()
+				stop.abort()
+				palette.modal.show()
+				await waitForCondition('the palette shows again', () => palette.modal.phase === 'shown')
+				expect(palette.active).toBe(fixture.options[0])
+				expect(fixture.input.value).toBe('')
+			} finally {
+				stop.abort()
+				palette.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
 	it('hides the Recent group and filters while the query composes', async () => {
 		const fixture = renderPaletteFixture()
 		const palette = createVeneerPalette(fixture.host)

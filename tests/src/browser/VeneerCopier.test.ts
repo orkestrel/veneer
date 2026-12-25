@@ -1402,6 +1402,43 @@ describe('Copier', () => {
 		}
 	})
 
+	it.each([
+		{ words: 'an output', call: 1, value: '' },
+		{ words: 'the button', call: 2, value: 'Copied' },
+	])(
+		'leaves the button at rest when the describe call that words $words destroys the copier',
+		async ({ call, value }) => {
+			const root = render(
+				'<pre id="ended-host">Dispatch note</pre><button id="ended-copy" class="btn btn-outline-secondary" command="--copy" commandfor="ended-host">Copy note</button><output for="ended-copy"></output>',
+			)
+			document.body.append(root)
+			const host = requireValue(root.querySelector('pre'))
+			const button = requireValue(root.querySelector('button'))
+			const resting = button.outerHTML
+			const described = createRecorder<readonly []>()
+			const copier = createVeneerCopier(host, {
+				describe: () => {
+					described.handler()
+					if (described.count === call) copier.destroy()
+					return 'Copied'
+				},
+			})
+			try {
+				await userEvent.click(button)
+				await copier.copy(button)
+				expect(copier.destroyed).toBe(true)
+				expect(copier.buttons.size).toBe(0)
+				expect(button.outerHTML).toBe(resting)
+				expect(described.count).toBe(call)
+				expect(root.querySelector('output')?.value).toBe(value)
+			} finally {
+				copier.destroy()
+				root.remove()
+				await parkPointer()
+			}
+		},
+	)
+
 	it('suppresses the result of an in-flight write after destroy', async () => {
 		const host = document.createElement('pre')
 		host.textContent = 'pending copy'

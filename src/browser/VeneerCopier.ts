@@ -179,7 +179,12 @@ export class VeneerCopier implements VeneerCopierInterface {
 			if (outputs.length) await new Promise<void>((resolve) => setTimeout(resolve, 0))
 			if (this.destroyed || revision !== this.#revision) return
 			const describe = this.#options.describe ?? describeCopyResult
-			for (const output of outputs) output.value = describe(error)
+			for (const output of outputs) {
+				const word = describe(error)
+				// A `describe` callback can destroy the copier, here and at the button's own word.
+				if (this.destroyed) return
+				output.value = word
+			}
 			for (const button of buttons) {
 				this.#rest(button)
 				const duration = this.#options.duration ?? VENEER_COPIER_DEFAULTS.duration
@@ -190,6 +195,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 					const word = error
 						? (this.#options.failure ?? VENEER_COPIER_DEFAULTS.failure)
 						: describe(undefined)
+					if (this.destroyed) return
 					const holder = VeneerCopier.#holders.get(button)
 					if (holder) holder.#rest(button)
 					const hold = new VeneerHold()

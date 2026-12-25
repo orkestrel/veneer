@@ -89,11 +89,12 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	 * Gates one click or Escape key press that reaches the button; an event the gate already read passes untouched.
 	 * @remarks
 	 * A press while resting arms the button and holds the press back. A press while armed disarms
-	 * the button and lets the press act, unless it belongs to a multi-click run. Escape while armed
-	 * disarms without acting and stops there, so an enclosing dialog stays open. A disabled button
-	 * and every other event pass untouched. The `when` option decides whether a press of the resting
-	 * button arms it; a press it declines passes untouched and acts at once. A `when` that throws holds
-	 * the press back like an armed press and rethrows, so the error still reaches the error channel.
+	 * the button and lets the press act, unless it belongs to a multi-click run. Each repeat of a held
+	 * Enter is prevented, so it neither arms the button nor acts. Escape while armed disarms without
+	 * acting and stops there, so an enclosing dialog stays open. A disabled button and every other
+	 * event pass untouched. The `when` option decides whether a press of the resting button arms it;
+	 * a press it declines passes untouched and acts at once. A `when` that throws holds the press back
+	 * like an armed press and rethrows, so the error still reaches the error channel.
 	 * Arming moves focus to the button. Without the `keep` option it also sets the armed word as the
 	 * name of a host that carries `aria-label` or `aria-labelledby`.
 	 * @param event - Event whose path the button may lie on.
@@ -103,14 +104,10 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		if (this.destroyed || this.#read.has(event) || !event.composedPath().includes(element)) return
 		this.#read.add(event)
 		if (event.type === 'keydown') {
-			if (
-				!isRealmKeyboardEvent(event) ||
-				event.key !== 'Escape' ||
-				event.defaultPrevented ||
-				event.isComposing ||
-				!this.armed ||
-				isDisabled(element, true)
-			)
+			if (!isRealmKeyboardEvent(event) || isDisabled(element, true)) return
+			// Chromium clicks a button for each repeat of a held Enter, which would confirm its own arming.
+			if (event.key === 'Enter' && event.repeat) event.preventDefault()
+			if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || !this.armed)
 				return
 			event.preventDefault()
 			event.stopImmediatePropagation()

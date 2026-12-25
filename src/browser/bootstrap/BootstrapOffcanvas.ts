@@ -173,6 +173,8 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 			return
 		this.#trap.deactivate()
 		this.#element.blur()
+		// A focus listener can destroy the panel.
+		if (this.destroyed) return
 		this.#visible = false
 		this.#epoch += 1
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.hiding)
@@ -214,6 +216,8 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		if (!this.#options.scroll || this.#options.dismiss?.backdrop !== false) {
 			if (this.visible) this.#trap.activate()
 			else this.#element.focus()
+			// A focus listener can destroy the panel.
+			if (this.destroyed) return
 		}
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.show)
 		this.#element.classList.remove(

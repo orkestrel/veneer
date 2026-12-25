@@ -554,6 +554,17 @@ describe('VeneerMode', () => {
 		])
 	})
 
+	it('paints the mode of the choice on the one afterprint that follows a repeated beforeprint', () => {
+		const host = document.createElement('section')
+		const engine = createVeneerMode(host, { choice: 'dark', print: 'light' })
+		teardown.add(() => engine.destroy())
+		dispatchEvent(new Event('beforeprint'))
+		dispatchEvent(new Event('beforeprint'))
+		expect(host.getAttribute('data-bs-theme')).toBe('light')
+		dispatchEvent(new Event('afterprint'))
+		expect(host.getAttribute('data-bs-theme')).toBe('dark')
+	})
+
 	it('restores the authored mode on destroy during a print only while the host carries the print mode', () => {
 		const root = render(
 			'<section></section><section data-bs-theme="harbor"></section><section data-bs-theme="harbor"></section>',

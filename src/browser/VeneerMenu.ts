@@ -4,7 +4,7 @@ import type {
 	VeneerMenuInterface,
 	VeneerMenuOptions,
 } from './types.js'
-import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { attempt } from '@orkestrel/contract'
 import { BOOTSTRAP_DROPDOWN_EVENTS } from './constants.js'
 import {
@@ -27,6 +27,7 @@ import { BootstrapDropdown } from './bootstrap/BootstrapDropdown.js'
 export class VeneerMenu implements VeneerMenuInterface {
 	#element: HTMLElement
 	#context: ComponentContext<VeneerMenuInterface>
+	#dropdowns: ComponentContext<BootstrapDropdownInterface>
 	#dropdown: BootstrapDropdownInterface
 	#owned: boolean
 	#lifetime = new AbortController()
@@ -62,6 +63,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 		const resolved = Object.freeze({ ...markup, ...options })
 		this.#element = element
 		this.#context = context
+		this.#dropdowns = dropdowns
 		const dropdown = resolveCollaborator(
 			element,
 			dropdowns,
@@ -113,7 +115,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 		return this.#dropdown
 	}
 
-	/** Removes every listener, destroys a Dropdown the menu constructed, and releases the registry entry. */
+	/** Removes every listener, destroys a Dropdown the menu constructed and closes its open menu with no event, and releases the registry entry. A borrowed Dropdown, and one that replaced the constructed one, keep their state. */
 	destroy(): void {
 		if (this.destroyed) return
 		executeCleanup([
@@ -125,8 +127,20 @@ export class VeneerMenu implements VeneerMenuInterface {
 			() => {
 				if (this.#owned && !this.#dropdown.destroyed) this.#dropdown.destroy()
 			},
+			() => this.#close(),
 			() => this.#context.release(this),
 		])
+	}
+
+	// Bootstrap's dispose leaves an open menu shown, and a scope destroys the constructed Dropdown
+	// before this menu, so the close runs whoever destroyed it. A live Dropdown here is a replacement.
+	#close(): void {
+		const { menu, visible } = this.#dropdown
+		if (!this.#owned || !menu || !visible || this.#dropdowns.component(this.#element)) return
+		menu.classList.remove(CLASS_NAMES.bootstrap.composables.show)
+		menu.removeAttribute('data-bs-popper')
+		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
+		this.#element.setAttribute('aria-expanded', 'false')
 	}
 
 	// An open menu holds the session's origin; a closed menu with an origin is the armed forward.

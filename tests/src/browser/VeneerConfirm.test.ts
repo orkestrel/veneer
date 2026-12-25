@@ -211,6 +211,52 @@ describe('Confirm', () => {
 		}
 	})
 
+	it('arms one time on a held Enter and never acts on its repeats, each of which clicks a plain button', async () => {
+		const root = render(
+			'<button type="button">Refresh list</button><button type="button">Discard draft</button>',
+		)
+		document.body.append(root)
+		const [plain, button] = Array.from(root.querySelectorAll('button'))
+		const refreshes = createRecorder<readonly [Event]>()
+		const clicks = createRecorder<readonly [Event]>()
+		const arms = createRecorder<readonly [Event]>()
+		const readings = createRecorder<readonly [string, number, number, number]>()
+		const enter = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }
+		requireValue(plain).addEventListener('click', refreshes.handler)
+		requireValue(button).addEventListener('click', clicks.handler)
+		const confirm = createVeneerConfirm(requireValue(button), { on: { arm: arms.handler } })
+		try {
+			for (const [press, target, repeats] of [
+				['a held key on a plain button', requireValue(plain), [false, true, true, true]],
+				['a key held before focus reached the gate', requireValue(button), [true, true]],
+				['a held key on the gate', requireValue(button), [false, true, true, true]],
+			] as const) {
+				target.focus()
+				for (const autoRepeat of repeats)
+					await sendProtocol('Input.dispatchKeyEvent', {
+						...enter,
+						type: 'keyDown',
+						text: '\r',
+						autoRepeat,
+					})
+				await sendProtocol('Input.dispatchKeyEvent', { ...enter, type: 'keyUp' })
+				readings.handler(press, refreshes.count, arms.count, clicks.count)
+			}
+			expect(readings.calls).toEqual([
+				['a held key on a plain button', 4, 0, 0],
+				['a key held before focus reached the gate', 4, 0, 0],
+				['a held key on the gate', 4, 1, 0],
+			])
+			expect(confirm.armed).toBe(true)
+			await userEvent.keyboard('{Enter}')
+			expect(clicks.count).toBe(1)
+			expect(confirm.armed).toBe(false)
+		} finally {
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
 	it('disarms on Escape without acting or reaching an enclosing listener', async () => {
 		const root = render('<div><button type="button">Remove</button></div>')
 		document.body.append(root)

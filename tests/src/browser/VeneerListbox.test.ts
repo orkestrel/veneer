@@ -1465,6 +1465,24 @@ describe('Listbox', () => {
 		}
 	})
 
+	it('hides the frame again and reports no expansion when a beforetoggle listener destroys the listbox', () => {
+		const fixture = renderListboxFixture()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			select: () => undefined,
+		})
+		try {
+			fixture.frame.addEventListener('beforetoggle', () => listbox.destroy(), { once: true })
+			expect.soft(listbox.expand()).toBe(false)
+			expect(listbox.destroyed).toBe(true)
+			expect.soft(fixture.frame.matches(':popover-open')).toBe(false)
+			expect.soft(listbox.expanded).toBe(false)
+			expect(fixture.input.hasAttribute('aria-expanded')).toBe(false)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('preserves a listbox construction error when partial cleanup also throws', () => {
 		const fixture = renderListboxFixture()
 		const anatomy = readListboxAnatomy(fixture.host)
