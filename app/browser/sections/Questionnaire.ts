@@ -6,6 +6,7 @@ import {
 	createBootstrapCollapsePlugin,
 	createVeneerConfirm,
 } from '@src/browser'
+import { writeState } from '../helpers.js'
 
 /** Runs the questionnaire specimens from their own controls; nothing starts on load. */
 export class Questionnaire implements ComponentInterface {
@@ -118,7 +119,7 @@ export class Questionnaire implements ComponentInterface {
 		const host = this.#element.querySelector<HTMLElement>('[data-questionnaire-drivers]')
 		const list = host?.querySelector<HTMLElement>('[data-questionnaire-list]')
 		const add = host?.querySelector<HTMLElement>('[data-questionnaire-add]')
-		const line = host?.querySelector('[data-questionnaire-count]')
+		const line = host?.querySelector<HTMLElement>('[data-questionnaire-count]')
 		const first = list?.firstElementChild
 		if (!list || !add || !line || !first) return
 		const model = first.outerHTML
@@ -164,7 +165,7 @@ export class Questionnaire implements ComponentInterface {
 
 	// Holds Remove back until a second press. The button keeps its word and its box, and the line that
 	// counts the drivers says what the second press does.
-	#confirm(card: Element, list: HTMLElement, line: Element): void {
+	#confirm(card: Element, list: HTMLElement, line: HTMLElement): void {
 		const remove = card.querySelector<HTMLButtonElement>('[data-questionnaire-remove]')
 		if (!remove) return
 		this.#confirms.set(
@@ -175,7 +176,7 @@ export class Questionnaire implements ComponentInterface {
 					arm: () => {
 						remove.classList.replace('btn-body', 'btn-danger')
 						const number = remove.querySelector('[data-questionnaire-number]')?.textContent
-						line.textContent = `Press Remove again to delete driver ${number}.`
+						writeState(line, `Press Remove again to delete driver ${number}.`, 'warning')
 					},
 					disarm: () => {
 						remove.classList.replace('btn-danger', 'btn-body')
@@ -222,12 +223,16 @@ export class Questionnaire implements ComponentInterface {
 	}
 
 	// Numbers every driver by its place and says how many stand.
-	#number(list: HTMLElement, line: Element): void {
+	#number(list: HTMLElement, line: HTMLElement): void {
 		const count = list.children.length
 		for (const [index, card] of [...list.children].entries())
 			for (const number of card.querySelectorAll('[data-questionnaire-number]'))
 				number.textContent = String(index + 1)
-		line.textContent = `${count === 0 ? 'No' : count} ${count === 1 ? 'driver' : 'drivers'} listed.`
+		writeState(
+			line,
+			`${count === 0 ? 'No' : count} ${count === 1 ? 'driver' : 'drivers'} listed.`,
+			'secondary',
+		)
 	}
 
 	#total(): void {
@@ -243,7 +248,7 @@ export class Questionnaire implements ComponentInterface {
 			// Rounds to hundredths, so shares such as 33.3, 33.3, and 33.4 meet the target exactly.
 			const total = Math.round(amounts.reduce((held, amount) => held + amount, 0) * 100) / 100
 			const left = Math.round((target - total) * 100) / 100
-			verdict.classList.toggle('text-body-secondary', left > 0)
+			verdict.classList.toggle('text-secondary-emphasis', left > 0)
 			verdict.classList.toggle('bg-success-subtle', left === 0)
 			verdict.classList.toggle('text-success-emphasis', left === 0)
 			verdict.classList.toggle('bg-danger-subtle', left < 0)

@@ -1,4 +1,4 @@
-<div class="row row-cols-1 g-3" data-form-state>
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-form-state>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="form-state-guard-title">
 			<div class="card-body">
@@ -32,14 +32,23 @@
 					</div>
 					<div class="d-flex flex-wrap align-items-center gap-2">
 						<button class="btn btn-primary" type="submit">Save</button>
-						<button class="btn btn-outline-secondary" type="reset" data-vn-confirm>Reset</button>
-						<output
-							class="small text-body-secondary"
-							aria-live="polite"
-							aria-atomic="true"
-							aria-label="Save status"
-							>All changes saved</output
+						<button class="btn btn-body" type="reset" data-vn-confirm>Reset</button>
+						<div
+							class="d-flex align-items-start gap-2 rounded-2 small text-secondary-emphasis px-2 py-1"
+							data-tone="secondary"
 						>
+							<span
+								class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+								aria-hidden="true"
+							></span>
+							<output
+								class="d-block flex-grow-1 min-w-0 min-lh-1"
+								aria-live="polite"
+								aria-atomic="true"
+								aria-label="Save status"
+								>All changes saved</output
+							>
+						</div>
 					</div>
 				</form>
 			</div>
@@ -69,7 +78,7 @@
 						<div data-form-feedback="email"></div>
 					</div>
 					<output
-						class="d-block small text-body-secondary"
+						class="d-block rounded-2 small px-2 py-1 text-secondary-emphasis"
 						aria-live="polite"
 						aria-label="Form renders"
 						>Rendered 0 times</output
@@ -79,14 +88,15 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="form-state-feedback-title" class="d-block fw-semibold">Validation feedback</span>
 				<span class="d-block text-body-secondary"
-					>Leave the field empty or enter a malformed address. After the field is touched, it takes
-					is-invalid and shows its message. A valid address clears both. The feedback line is
-					reserved, so the render count under the field keeps its place.</span
+					>Leave the field empty or enter a malformed address, and it takes
+					<code class="text-body-secondary">is-invalid</code> and shows its message. A valid address
+					clears both. The form holds one line for the message, so the render count under the field
+					keeps its place.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="form-state-save-state"
 			class="flex-fill mb-0"
@@ -96,9 +106,11 @@
 				<form class="card shadow-sm" novalidate data-form-state-address>
 					<div class="card-body">
 						<div class="d-sm-flex align-items-center justify-content-between gap-3 mb-3">
-							<h2 class="h5 mb-2 mb-sm-0">Delivery address</h2>
+							<h2 class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+								Delivery address
+							</h2>
 							<div
-								class="d-flex align-items-center gap-2 rounded-2 small bg-success-subtle text-success-emphasis px-2 py-1"
+								class="d-flex align-items-center gap-2 rounded-2 small bg-success-subtle text-success-emphasis px-2 py-1 mt-2 mt-sm-0"
 								data-tone="success"
 							>
 								<span class="status-dot status-dot-success flex-shrink-0" aria-hidden="true"></span>
@@ -138,7 +150,7 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="form-state-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
@@ -181,3 +193,7 @@
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#form-controls">Form controls</a>, <a href="#validation">Validation</a>,
+	<a href="#button-states">Button states</a>, and <a href="#settings">Settings</a>.
+</p>

@@ -1,4 +1,4 @@
-import type { WakeReading } from './types.js'
+import type { SpecimenTone, WakeReading } from './types.js'
 import { Badge } from './sections/Badge.js'
 import { ButtonStates } from './sections/ButtonStates.js'
 import { Buttons } from './sections/Buttons.js'
@@ -95,6 +95,7 @@ import {
 	describeWakeRefusal,
 	holdButton,
 	renderWakeReading,
+	writeState,
 	writeTreeStatus,
 } from './helpers.js'
 
@@ -248,10 +249,13 @@ export class Reference {
 							const host = event.target instanceof HTMLElement ? event.target : undefined
 							const output = host?.closest('form')?.querySelector('output')
 							if (host === undefined || output === null || output === undefined) return
-							output.value =
+							this.#say(
+								output,
 								event.detail.reason === 'limit'
 									? `Nothing attached. This form holds up to ${readAttachMarkup(host).limit} files; remove one to attach another.`
-									: 'Nothing changed. The browser refused the new file list.'
+									: 'Nothing changed. The browser refused the new file list.',
+								'danger',
+							)
 						},
 					},
 				}),
@@ -287,11 +291,11 @@ export class Reference {
 					),
 				on: {
 					arm: () => {
-						this.#fill(reset, true)
+						this.#fill(reset, true, 'btn-outline-secondary')
 						output.value = warning
 					},
 					disarm: () => {
-						this.#fill(reset, false)
+						this.#fill(reset, false, 'btn-outline-secondary')
 						output.value = ''
 					},
 				},
@@ -486,22 +490,23 @@ export class Reference {
 							on: {
 								arm: () => {
 									this.#fill(reset, true)
-									if (output !== null) output.value = warning
+									if (output !== null) this.#say(output, warning, 'warning')
 								},
 								disarm: () => {
 									this.#fill(reset, false)
-									if (output !== null && output.value === warning) output.value = 'Unsaved changes'
+									if (output !== null && output.value === warning)
+										this.#say(output, 'Unsaved changes', 'warning')
 								},
 							},
 						})
 			const form = createVeneerForm(host, model, {
 				on: {
 					dirty: () => {
-						if (output !== null) output.value = 'Unsaved changes'
+						if (output !== null) this.#say(output, 'Unsaved changes', 'warning')
 						for (const action of actions) holdButton(action, false)
 					},
 					clean: () => {
-						if (output !== null) output.value = 'All changes saved'
+						if (output !== null) this.#say(output, 'All changes saved', 'success')
 						const heir =
 							this.#editing.get(host) ?? host.querySelector<HTMLElement>('input, select, textarea')
 						for (const action of actions) holdButton(action, true, heir)
@@ -724,13 +729,18 @@ export class Reference {
 					const names = new FormData(form)
 						.getAll(input.name)
 						.flatMap((entry) => (entry instanceof File && entry.name !== '' ? [entry.name] : []))
-					output.value =
-						names.length === 0
-							? 'Submitted no files.'
-							: `Submitted ${names.length} ${names.length === 1 ? 'file' : 'files'}: ${names.join(', ')}.`
+					if (names.length === 0) this.#say(output, 'Submitted no files.', 'secondary')
+					else
+						this.#say(
+							output,
+							`Submitted ${names.length} ${names.length === 1 ? 'file' : 'files'}: ${names.join(', ')}.`,
+							'success',
+						)
 				},
 				{ signal: lifetime.signal },
 			)
+			// A reset of an empty form changes no list, so no attach event reports it.
+			form.addEventListener('reset', () => this.#attached(output, 0), { signal: lifetime.signal })
 			// Reset drops every attached file, so it arms while the input holds one.
 			const warning = 'Press Reset again to remove every attached file.'
 			const confirm = createVeneerConfirm(reset, {
@@ -739,7 +749,7 @@ export class Reference {
 				on: {
 					arm: () => {
 						this.#fill(reset, true)
-						output.value = warning
+						this.#say(output, warning, 'warning')
 					},
 					disarm: () => {
 						this.#fill(reset, false)
@@ -872,10 +882,14 @@ export class Reference {
 		if (form !== null) {
 			const output = form.querySelector('output')
 			if (output !== null && issues !== undefined)
-				output.value = [
-					'Nothing attached.',
-					...issues.map((issue) => describeFileRefusal(issue, files, 'Attach files')),
-				].join(' ')
+				this.#say(
+					output,
+					[
+						'Nothing attached.',
+						...issues.map((issue) => describeFileRefusal(issue, files, 'Attach files')),
+					].join(' '),
+					'danger',
+				)
 			return
 		}
 		const status = host.querySelector('output')
@@ -884,10 +898,13 @@ export class Reference {
 		if (status === null || accepted === null || refused === null) return
 		const source = batch.by === 'drop' ? 'the drop' : 'the file picker'
 		const count = batch.files.length
-		status.value =
-			issues === undefined
-				? `${count} ${count === 1 ? 'file' : 'files'} accepted from ${source}.`
-				: `No files accepted from ${source}.`
+		if (issues === undefined)
+			this.#say(
+				status,
+				`${count} ${count === 1 ? 'file' : 'files'} accepted from ${source}.`,
+				'success',
+			)
+		else this.#say(status, `No files accepted from ${source}.`, 'danger')
 		const rows =
 			issues === undefined
 				? batch.files.map((file) => {
@@ -1001,15 +1018,20 @@ export class Reference {
 	}
 
 	// Swaps a gated Reset between its resting class and the danger fill.
-	#fill(reset: HTMLButtonElement, armed: boolean): void {
+	#fill(reset: HTMLButtonElement, armed: boolean, rest = 'btn-body'): void {
 		reset.classList.toggle('btn-danger', armed)
-		reset.classList.toggle('btn-outline-secondary', !armed)
+		reset.classList.toggle(rest, !armed)
+	}
+
+	// Writes the words of an output and paints the state line that holds it.
+	#say(output: HTMLOutputElement, text: string, tone: SpecimenTone): void {
+		if (output.parentElement !== null) writeState(output.parentElement, text, tone)
 	}
 
 	// Writes the Attachments form's count sentence: how many files its list and its input hold.
 	#attached(output: HTMLOutputElement, count: number): void {
-		output.value =
-			count === 0 ? 'No files attached.' : `${count} ${count === 1 ? 'file' : 'files'} attached.`
+		if (count === 0) this.#say(output, 'No files attached.', 'secondary')
+		else this.#say(output, `${count} ${count === 1 ? 'file' : 'files'} attached.`, 'success')
 	}
 
 	// Counts one more event for the host and answers how many it has now seen.

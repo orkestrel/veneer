@@ -1,5 +1,5 @@
 <div class="row row-cols-1 row-cols-xl-2 g-4" data-file-drop>
-	<div class="col-12 col-xl-12 d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-area-title">
 			<div class="card-body">
 				<div
@@ -45,12 +45,28 @@
 						multiple
 						aria-describedby="file-drop-help"
 					/>
-					<output class="d-block small text-body-secondary mt-3" aria-label="Intake status"
-						>No files accepted.</output
+					<div
+						class="d-flex align-items-start gap-2 rounded-2 small text-secondary-emphasis px-2 py-1 mt-3"
+						data-tone="secondary"
 					>
+						<span
+							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<output
+							class="d-block flex-grow-1 min-w-0 min-lh-1 text-break"
+							aria-label="Intake status"
+							>No files accepted.</output
+						>
+					</div>
 					<div class="row row-cols-1 row-cols-md-2 g-3 mt-0">
 						<div class="col">
-							<p id="file-drop-accepted-title" class="small fw-semibold mb-2">Accepted files</p>
+							<p
+								id="file-drop-accepted-title"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Accepted files
+							</p>
 							<ul
 								id="file-drop-accepted"
 								class="list-group"
@@ -60,7 +76,12 @@
 							</ul>
 						</div>
 						<div class="col">
-							<p id="file-drop-refused-title" class="small fw-semibold mb-2">Refused files</p>
+							<p
+								id="file-drop-refused-title"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Refused files
+							</p>
 							<ul
 								id="file-drop-refused"
 								class="list-group"
@@ -74,7 +95,9 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="file-drop-area-title" class="d-block fw-semibold">Drop area</span>
-				<code>drop-zone rounded-3</code>
+				<code class="text-body-secondary"
+					>drop-zone rounded-3 data-vn-intake data-vn-size data-vn-count</code
+				>
 				<span class="d-block text-body-secondary"
 					>Drag files over the area to tint it, or reach Add files here with Tab and press Enter to
 					choose them. Each batch is admitted whole or refused whole, and every refused file lists
@@ -149,13 +172,13 @@
 				<span id="file-drop-page-drop-title" class="d-block fw-semibold">Page-wide drop</span>
 				<span class="d-block text-body-secondary"
 					>The frame stands for a page. Drag files over any point of it to tint it, and drop them to
-					add them. The page draws no drop boundary at rest, because a dashed line around every part
-					of a page reads as a second frame.</span
+					add them. The page draws no drop boundary at rest, and the line in the card says what each
+					batch did.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col-12 col-xl-12 d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-attach-title">
 			<div class="card-body">
 				<form method="dialog">
@@ -176,30 +199,44 @@
 						</p>
 						<input
 							id="file-drop-attach-input"
-							class="form-control"
+							class="form-control mb-3"
 							type="file"
 							name="attachments"
 							accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain"
 							multiple
 							aria-describedby="file-drop-attach-help"
 						/>
-						<p id="file-drop-attach-list-title" class="small fw-semibold mt-3 mb-2">
+						<p
+							id="file-drop-attach-list-title"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						>
 							Attached files
 						</p>
 						<ul class="list-group" data-vn-files aria-labelledby="file-drop-attach-list-title"></ul>
 					</div>
-					<output class="d-block small text-body-secondary mt-3" aria-label="Attachment status"
-						>No files attached.</output
+					<div
+						class="d-flex align-items-start gap-2 rounded-2 small text-secondary-emphasis px-2 py-1 mt-3"
+						data-tone="secondary"
 					>
+						<span
+							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<output
+							class="d-block flex-grow-1 min-w-0 min-lh-1 text-break"
+							aria-label="Attachment status"
+							>No files attached.</output
+						>
+					</div>
 					<div class="d-flex flex-wrap gap-2 mt-3">
 						<button class="btn btn-primary" type="submit">Submit</button>
-						<button class="btn btn-outline-secondary" type="reset" data-vn-confirm>Reset</button>
+						<button class="btn btn-body" type="reset" data-vn-confirm>Reset</button>
 					</div>
 				</form>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="file-drop-attach-title" class="d-block fw-semibold">Attachments form</span>
-				<code>data-vn-attach</code>
+				<code class="text-body-secondary">data-vn-attach data-vn-files data-vn-limit</code>
 				<span class="d-block text-body-secondary"
 					>Choose files twice and both visits stay in the list. The list always names the files the
 					form sends: remove one with its button, and Submit reads the form's own data. An intake
@@ -209,102 +246,78 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-events-title">
 			<div class="card-body">
-				<table class="table table-sm mb-0">
-					<thead>
-						<tr>
-							<th scope="col">Event</th>
-							<th scope="col">Detail</th>
-							<th scope="col">Cancelable</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr>
-							<td><code>intake.vn.intake</code></td>
-							<td><code>files</code>, <code>by</code></td>
-							<td>Yes</td>
-						</tr>
-						<tr>
-							<td><code>accept.vn.intake</code></td>
-							<td><code>files</code>, <code>by</code></td>
-							<td>No</td>
-						</tr>
-						<tr>
-							<td><code>refuse.vn.intake</code></td>
-							<td><code>files</code>, <code>by</code>, <code>issues</code></td>
-							<td>No</td>
-						</tr>
-						<tr>
-							<td><code>change.vn.attach</code></td>
-							<td><code>files</code></td>
-							<td>No</td>
-						</tr>
-						<tr>
-							<td><code>error.vn.attach</code></td>
-							<td><code>reason</code>, <code>files</code>, <code>error</code></td>
-							<td>No</td>
-						</tr>
-					</tbody>
-				</table>
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">intake.vn.intake</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires for a valid batch before the page takes it. Detail: files, by. Cancelable, and a
+						canceled batch fires no accept event.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">accept.vn.intake</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires after a valid batch passes. Detail: files, by. Not cancelable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">refuse.vn.intake</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires alone for a batch the area refuses. Detail: files, by, issues. Not cancelable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.attach</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires after a batch, a removal, or a reset changes the attached files. Detail: files.
+						Not cancelable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">error.vn.attach</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Fires when the form or the browser refuses a file list. Detail: reason, files, error.
+						Not cancelable.
+					</dd>
+				</dl>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="file-drop-events-title" class="d-block fw-semibold">Events</span>
 				<span class="d-block text-body-secondary"
-					>A valid batch reports intake, which a handler can prevent, and then accept. A refused
-					batch reports refuse alone. The <code>by</code> value names the picker or the drop. The
-					attachments form reports change after each committed list and error for a refused
-					one.</span
+					>Each area fires the intake events, and the Attachments form fires the attach events too.
+					The <code class="text-body-secondary">by</code> value names the file picker or the
+					drop.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-reasons-title">
 			<div class="card-body">
-				<table class="table table-sm mb-0">
-					<thead>
-						<tr>
-							<th scope="col">Reason</th>
-							<th scope="col">Message</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr>
-							<td><code>format</code></td>
-							<td>NAME must be PDF, PNG, JPEG, or plain text.</td>
-						</tr>
-						<tr>
-							<td><code>size</code></td>
-							<td>NAME exceeds 5 MiB.</td>
-						</tr>
-						<tr>
-							<td><code>count</code></td>
-							<td>Choose up to 5 files per batch.</td>
-						</tr>
-						<tr>
-							<td><code>payload</code></td>
-							<td>
-								A dropped entry could not be read as a file. Choose files with CONTROL instead.
-							</td>
-						</tr>
-					</tbody>
-				</table>
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">format</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						NAME must be PDF, PNG, JPEG, or plain text.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">size</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">NAME exceeds 5 MiB.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">count</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Choose up to 5 files per batch.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">payload</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						A dropped entry could not be read as a file. Choose files with CONTROL instead.
+					</dd>
+				</dl>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="file-drop-reasons-title" class="d-block fw-semibold">Refusal reasons</span>
 				<span class="d-block text-body-secondary"
-					>The input's <code>accept</code> list decides the format; a family token such as
-					<code>image/*</code> admits only a well-formed declared type. The size and count limits
-					come from the intake's options, and <code>multiple</code> left off allows one file.
-					CONTROL names the host's file control: Add files in the Drop area and Attach files in the
-					Attachments form.</span
+					>Each reason stands beside the message it gives, where NAME is the name of the file and
+					CONTROL the label of the area's file field. The
+					<code class="text-body-secondary">accept</code> list of the input decides the format. The
+					area's <code class="text-body-secondary">data-vn-size</code> and
+					<code class="text-body-secondary">data-vn-count</code> set the limits, and an input
+					without <code class="text-body-secondary">multiple</code> takes one file.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
-	Related: <a href="#files">Files</a> and <a href="#form-controls">Form controls</a>.
+	Related: <a href="#form-controls">Form controls</a>, <a href="#form-state">Form state</a>,
+	<a href="#conversation">Conversation</a>, and <a href="#files">Files</a>.
 </p>

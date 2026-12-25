@@ -76,6 +76,9 @@
 				<code class="text-body-secondary"
 					>input-group input-group-text bi bi-search bi-envelope</code
 				>
+				<span class="d-block text-body-secondary"
+					>An icon or a character joins the start of each field and shares its border.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -114,6 +117,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="input-group-sides-title" class="d-block fw-semibold">Addons on both sides</span>
 				<code class="text-body-secondary">input-group input-group-text</code>
+				<span class="d-block text-body-secondary"
+					>An addon can stand at the start, at the end, or at both ends of a field.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -133,10 +139,10 @@
 							aria-label="Tracking code"
 							autocomplete="off"
 						/>
-						<button class="btn btn-secondary" type="button">Track</button>
+						<button class="btn btn-body" type="button">Track</button>
 					</div>
 					<div class="input-group">
-						<button class="btn btn-secondary" type="button">Copy</button>
+						<button class="btn btn-body" type="button">Copy</button>
 						<input
 							type="text"
 							class="form-control"
@@ -150,7 +156,10 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="input-group-buttons-title" class="d-block fw-semibold">Button addons</span>
-				<code class="text-body-secondary">input-group btn btn-secondary</code>
+				<code class="text-body-secondary">input-group btn btn-body</code>
+				<span class="d-block text-body-secondary"
+					>A button joins the start or the end of a field, and the two share one height.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -189,6 +198,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="input-group-sizes-title" class="d-block fw-semibold">Group sizes</span>
 				<code class="text-body-secondary">input-group-sm input-group input-group-lg</code>
+				<span class="d-block text-body-secondary"
+					>One class on the group sizes the addon and the field together.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -256,12 +268,19 @@
 					<div
 						class="card-footer d-sm-flex align-items-center justify-content-between gap-3 text-body-secondary"
 					>
-						<p
-							class="small min-lh-1 mb-2 mb-sm-0"
-							role="status"
-							aria-label="Note result"
+						<div
+							class="d-flex align-items-center gap-2 rounded-2 small text-secondary-emphasis px-2 py-1 mb-2 mb-sm-0"
+							data-tone="secondary"
 							data-input-group-line
-						></p>
+						>
+							<span class="status-dot status-dot-secondary flex-shrink-0" aria-hidden="true"></span>
+							<span
+								class="d-block flex-grow-1 min-w-0 min-lh-1"
+								role="status"
+								aria-label="Note result"
+								>No note added.</span
+							>
+						</div>
 						<div class="d-grid gap-2 d-sm-flex flex-shrink-0">
 							<button type="submit" class="btn btn-primary">Add</button>
 						</div>
@@ -281,3 +300,8 @@
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#form-controls">Form controls</a>, <a href="#clear-button">Clear button</a>,
+	<a href="#search-bar">Search bar</a>, <a href="#tags-input">Tags input</a>, and
+	<a href="#sign-in">Sign in</a>.
+</p>

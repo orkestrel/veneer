@@ -1,6 +1,6 @@
-<div class="row row-cols-1 g-3">
+<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="clear-button-caption">
+		<figure class="card flex-fill mb-0" aria-labelledby="clear-button-autocomplete-title">
 			<div class="card-body">
 				<label class="form-label" for="clear-destination">Find a destination</label>
 				<div data-vn-autocomplete>
@@ -11,7 +11,10 @@
 							type="search"
 							class="form-control"
 							autocomplete="off"
+							autocapitalize="none"
+							autocorrect="off"
 							spellcheck="false"
+							enterkeyhint="done"
 							data-1p-ignore
 							data-lpignore="true"
 							data-bwignore
@@ -20,7 +23,7 @@
 						/>
 						<button
 							type="button"
-							class="btn btn-outline-secondary"
+							class="btn btn-body"
 							command="--clear"
 							commandfor="clear-destination"
 							aria-label="Clear destination"
@@ -38,7 +41,9 @@
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="clear-button-caption" class="d-block fw-semibold">Autocomplete field</span>
+				<span id="clear-button-autocomplete-title" class="d-block fw-semibold"
+					>Autocomplete field</span
+				>
 				<span class="d-block text-body-secondary"
 					>Clear empties the field, closes suggestions, and returns focus to the field. The search
 					field shows no native clear control beside it.</span
@@ -66,6 +71,7 @@
 							placeholder="For example, Hamburg"
 							autocomplete="off"
 							autocapitalize="none"
+							autocorrect="off"
 							spellcheck="false"
 							enterkeyhint="done"
 							hidden
@@ -77,7 +83,7 @@
 					</div>
 					<button
 						type="button"
-						class="btn btn-outline-secondary"
+						class="btn btn-body"
 						command="--clear"
 						commandfor="clear-harbor-input"
 						aria-label="Clear harbor"
@@ -89,8 +95,8 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="clear-button-combobox-title" class="d-block fw-semibold">Combobox field</span>
 				<span class="d-block text-body-secondary"
-					>Clear resets the borrowed select to its empty option and keeps the field the person sees
-					aligned with it.</span
+					>Clear sets the select behind the field to its empty option and empties the field you
+					see.</span
 				>
 			</figcaption>
 		</figure>
@@ -111,7 +117,7 @@
 						/>
 						<button
 							type="button"
-							class="btn btn-outline-secondary"
+							class="btn btn-body"
 							command="--clear"
 							commandfor="clear-note"
 							aria-label="Clear note"
@@ -137,7 +143,7 @@
 						/>
 						<button
 							type="button"
-							class="btn btn-outline-secondary"
+							class="btn btn-body"
 							command="--clear"
 							commandfor="clear-lookup"
 							aria-label="Clear lookup"
@@ -150,8 +156,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="clear-button-plain-title" class="d-block fw-semibold">Plain inputs</span>
 				<span class="d-block text-body-secondary"
-					>A text or search input needs no suggestion list. Clear dispatches input, then search for
-					a search input, and returns focus.</span
+					>A text or search input needs no suggestion list. Clear fires
+					<code class="text-body-secondary">input</code>, then
+					<code class="text-body-secondary">search</code> on a search input, and returns focus to
+					the field.</span
 				>
 			</figcaption>
 		</figure>
@@ -172,7 +180,7 @@
 						/>
 						<button
 							type="button"
-							class="btn btn-outline-secondary"
+							class="btn btn-body"
 							command="--clear"
 							commandfor="clear-locked"
 							aria-label="Clear locked reference"
@@ -194,7 +202,7 @@
 						/>
 						<button
 							type="button"
-							class="btn btn-outline-secondary"
+							class="btn btn-body"
 							command="--clear"
 							commandfor="clear-closed"
 							aria-label="Clear closed reference"
@@ -206,13 +214,17 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="clear-button-guard-title" class="d-block fw-semibold"
-					>Read-only and disabled</span
+					>Read-only and disabled inputs</span
 				>
 				<span class="d-block text-body-secondary"
-					>Clear ignores a read-only or disabled input, including one in a disabled fieldset, and
-					leaves its value in place.</span
+					>Clear leaves the value of a read-only or a disabled input in place.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#input-group">Input group</a>, <a href="#autocomplete">Autocomplete</a>,
+	<a href="#combobox">Combobox</a>, <a href="#commands">Commands</a>, and
+	<a href="#search-bar">Search bar</a>.
+</p>

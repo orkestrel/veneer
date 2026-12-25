@@ -425,21 +425,24 @@ describe('Reference', () => {
 			requireValue(document.querySelector<HTMLInputElement>('#file-drop-attach-input')),
 			[new File(['berth'], 'berth.txt', { type: 'text/plain' })],
 		)
-		for (const [title, selector, sentence] of [
+		for (const [title, selector, sentence, rest] of [
 			[
 				'Form state',
 				'#form-state form[data-vn-form]',
 				'Press Reset again to return the dispatch preferences to their last saved values.',
+				'btn-body',
 			],
 			[
 				'Tags input',
 				'#tags-input form:has([data-tags-reset])',
 				'Press Reset again to return the recipients to Harbor desk.',
+				'btn-outline-secondary',
 			],
 			[
 				'File drop',
 				'#file-drop form:has(button[type="reset"])',
 				'Press Reset again to remove every attached file.',
+				'btn-body',
 			],
 		] as const) {
 			await enterShowcaseRegion(title)
@@ -455,7 +458,7 @@ describe('Reference', () => {
 			expect(reset.getBoundingClientRect().width, `${title}`).toBe(width)
 			expect([...reset.classList], `${title}`).toStrictEqual(['btn', 'btn-danger'])
 			await userEvent.keyboard('{Escape}')
-			expect([...reset.classList], `${title}`).toStrictEqual(['btn', 'btn-outline-secondary'])
+			expect([...reset.classList], `${title}`).toStrictEqual(['btn', rest])
 			expect(status.value, `${title}`).not.toBe(sentence)
 		}
 	}, 60_000)

@@ -408,7 +408,7 @@ describe('Questionnaire', () => {
 					seen.push([
 						words.textContent,
 						sum.textContent,
-						['text-body-secondary', 'text-success-emphasis', 'text-danger-emphasis'].filter(
+						['text-secondary-emphasis', 'text-success-emphasis', 'text-danger-emphasis'].filter(
 							(name) => verdict.classList.contains(name),
 						),
 						[...verdict.querySelectorAll('svg')]
@@ -419,7 +419,7 @@ describe('Questionnaire', () => {
 					expect(readContrast(sum)).toBeGreaterThan(4.5)
 				}
 				expect(seen).toStrictEqual([
-					['25% left', '75%', ['text-body-secondary'], []],
+					['25% left', '75%', ['text-secondary-emphasis'], []],
 					['On target', '100%', ['text-success-emphasis'], ['#questionnaire-glyph-check-lg']],
 					[
 						'12% over',
@@ -428,7 +428,7 @@ describe('Questionnaire', () => {
 						['#questionnaire-glyph-exclamation-circle'],
 					],
 					['On target', '100%', ['text-success-emphasis'], ['#questionnaire-glyph-check-lg']],
-					['0.1% left', '99.9%', ['text-body-secondary'], []],
+					['0.1% left', '99.9%', ['text-secondary-emphasis'], []],
 				])
 				for (const input of inputs) {
 					expect(readStyle(input, 'text-align')).toBe('right')

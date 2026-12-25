@@ -21,6 +21,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="select-default-title" class="d-block fw-semibold">Select menu</span>
 				<code class="text-body-secondary">form-select</code>
+				<span class="d-block text-body-secondary"
+					>The browser draws the list of ports, and the class draws the field and its arrow.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -53,6 +56,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="select-sizes-title" class="d-block fw-semibold">Select sizes</span>
 				<code class="text-body-secondary">form-select-lg form-select form-select-sm</code>
+				<span class="d-block text-body-secondary"
+					>Each size class changes the padding, the text size, and the corners of its field. The
+					middle field takes no size class.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -66,16 +73,20 @@
 				<div>
 					<label for="select-carriers" class="form-label">Preferred carriers</label>
 					<select class="form-select" id="select-carriers" multiple size="4" autocomplete="off">
-						<option selected>Northgate Haulage</option>
-						<option>Brightwater Lines</option>
-						<option selected>Coastline Cargo</option>
-						<option>Fenwick Transport</option>
+						<option>Harborline</option>
+						<option selected>Northline Freight</option>
+						<option selected>Skagen Cargo</option>
+						<option>Tern Haulage</option>
 					</select>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="select-multiple-title" class="d-block fw-semibold">Multiple selection</span>
-				<code class="text-body-secondary">form-select</code>
+				<code class="text-body-secondary">form-select multiple size</code>
+				<span class="d-block text-body-secondary"
+					>The field stands open as a list and holds more than one carrier. The
+					<code class="text-body-secondary">size</code> attribute sets how many rows show.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -95,7 +106,10 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="select-disabled-title" class="d-block fw-semibold">Disabled select</span>
-				<code class="text-body-secondary">form-select</code>
+				<code class="text-body-secondary">form-select disabled</code>
+				<span class="d-block text-body-secondary"
+					>The field shows its value in a muted fill. It takes no focus and opens no list.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -147,7 +161,16 @@
 				<code class="text-body-secondary"
 					>form-select ps-5 position-absolute translate-middle-y pe-none</code
 				>
+				<span class="d-block text-body-secondary"
+					>The icon lies over the start padding of the select. A press on it reaches the select
+					under it.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#form-controls">Form controls</a>, <a href="#combobox">Combobox</a>,
+	<a href="#floating-labels">Floating labels</a>, <a href="#validation">Validation</a>, and
+	<a href="#dispatch">Dispatch</a>.
+</p>

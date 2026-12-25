@@ -1,4 +1,5 @@
 import type { ComponentInterface } from '@src/browser'
+import { writeState } from '../helpers.js'
 
 /** Runs the input group specimens from their own controls; nothing starts on load. */
 export class InputGroup implements ComponentInterface {
@@ -39,7 +40,7 @@ export class InputGroup implements ComponentInterface {
 			const name = chip?.querySelector('span')
 			const remove = chip?.querySelector('button')
 			const input = box?.querySelector('input')
-			const line = form.querySelector('[data-input-group-line]')
+			const line = form.querySelector<HTMLElement>('[data-input-group-line]')
 			if (!box || !chip || !name || !remove || !input || !line) continue
 			for (const button of form.querySelectorAll<HTMLButtonElement>('[data-input-group-pick]'))
 				this.#listen(button, 'click', () => {
@@ -47,7 +48,7 @@ export class InputGroup implements ComponentInterface {
 					name.textContent = code
 					remove.setAttribute('aria-label', `Remove ${code}`)
 					if (!chip.isConnected) box.prepend(chip)
-					line.textContent = ''
+					writeState(line, 'No note added.', 'secondary')
 					input.focus()
 				})
 			// The box wears its ring while it holds focus, so a press inside it leaves focus in the input.
@@ -67,13 +68,13 @@ export class InputGroup implements ComponentInterface {
 				event.preventDefault()
 				const open = chip.isConnected
 				const written = input.value.trim() !== ''
-				line.textContent = !open
-					? 'Open a parcel first.'
-					: written
-						? `Added to ${name.textContent}.`
-						: 'Enter a note first.'
-				if (open && written) input.value = ''
-				else input.focus()
+				if (open && written) {
+					writeState(line, `Added to ${name.textContent}.`, 'success')
+					input.value = ''
+				} else {
+					writeState(line, open ? 'Enter a note first.' : 'Open a parcel first.', 'danger')
+					input.focus()
+				}
 			})
 		}
 	}

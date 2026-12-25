@@ -30,7 +30,6 @@ import {
 	buildShowcase,
 	enterShowcaseRegion,
 	readRingWidth,
-	readTableCells,
 	renderCatalogSection,
 	resetShowcase,
 	resolveSpecimen,
@@ -177,9 +176,15 @@ describe('section census', () => {
 		],
 	] as const)('lists every %s event in the order of its map', (_title, id, selector, events) => {
 		const element = renderCatalogSection(id, createSection, SECTIONS, FAMILIES)
-		const rows = readTableCells(element, selector)
-		expect(rows.map((row) => row[0])).toStrictEqual(Object.values(events))
-		expect(rows.every((row) => row[2] === 'Yes' || row[2] === 'No')).toBe(true)
+		const names = [...element.querySelectorAll(`${selector} dt`)]
+		expect(names.map((name) => name.textContent.trim())).toStrictEqual(Object.values(events))
+		// Each meaning closes on whether a handler can cancel the event.
+		expect(
+			names.filter(
+				(name) =>
+					!/\.\s+(?:Cancelable|Not cancelable)\b/u.test(name.nextElementSibling?.textContent ?? ''),
+			),
+		).toStrictEqual([])
 	})
 })
 

@@ -51,6 +51,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="range-default-title" class="d-block fw-semibold">Range input</span>
 				<code class="text-body-secondary">form-range</code>
+				<span class="d-block text-body-secondary"
+					>Drag the knob, or press the arrow keys. The number under the track follows it.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -95,8 +98,12 @@
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="range-steps-title" class="d-block fw-semibold">Steps and disabled</span>
-				<code class="text-body-secondary">form-range</code>
+				<span id="range-steps-title" class="d-block fw-semibold">Stepped and disabled ranges</span>
+				<code class="text-body-secondary">form-range step disabled</code>
+				<span class="d-block text-body-secondary"
+					>The tolerance moves in steps of 0.5 tonnes. The disabled temperature limit mutes its knob
+					and holds its value.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -104,11 +111,10 @@
 		<figure id="range-quote" class="card flex-fill mb-0" aria-labelledby="range-quote-title">
 			<div class="card-body vstack row-gap-4">
 				<div>
-					<label
-						for="range-quote-hold"
-						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
-						>Dock hold in minutes</label
-					>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Dock
+					</p>
+					<label for="range-quote-hold" class="form-label">Dock hold in minutes</label>
 					<div class="row g-2 align-items-center" data-fields-value>
 						<div class="col">
 							<input
@@ -145,11 +151,10 @@
 					</datalist>
 				</div>
 				<div data-fields-price>
-					<label
-						for="range-quote-pallets"
-						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
-						>Pallets to Bergen</label
-					>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Freight price
+					</p>
+					<label for="range-quote-pallets" class="form-label">Pallets to Bergen</label>
 					<div class="row g-2 align-items-center mb-2" data-fields-value>
 						<div class="col">
 							<input
@@ -364,9 +369,14 @@
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">form-range range-vertical</code>
 				<span class="d-block text-body-secondary"
-					>One class stands a slider, a progress bar, and a meter upright.</span
+					>One class stands a slider, a progress bar, and a meter upright. Move the slider, and the
+					space, the weight, and the axle limit follow the pallets.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#form-controls">Form controls</a>, <a href="#input-group">Input group</a>,
+	<a href="#progress">Progress</a>, and <a href="#meters">Meters</a>.
+</p>

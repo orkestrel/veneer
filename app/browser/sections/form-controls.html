@@ -113,6 +113,11 @@
 					>Input, textarea, and help text</span
 				>
 				<code class="text-body-secondary">form-label form-control form-text</code>
+				<span class="d-block text-body-secondary"
+					>A label names each field. The email field names its help text in
+					<code class="text-body-secondary">aria-describedby</code>, so a screen reader reads both
+					together.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -150,6 +155,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="form-controls-sizes-title" class="d-block fw-semibold">Control sizes</span>
 				<code class="text-body-secondary">form-control-lg form-control form-control-sm</code>
+				<span class="d-block text-body-secondary"
+					>Each size class changes the padding, the text size, and the corners of its field. The
+					middle field takes no size class.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -185,9 +194,13 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="form-controls-states-title" class="d-block fw-semibold"
-					>Disabled and read-only</span
+					>Disabled and read-only fields</span
 				>
-				<code class="text-body-secondary">form-control</code>
+				<code class="text-body-secondary">form-control disabled readonly</code>
+				<span class="d-block text-body-secondary"
+					>The disabled field takes no focus. The read-only field takes focus, and you can select
+					its text but not change it.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -214,7 +227,11 @@
 				<span id="form-controls-plaintext-title" class="d-block fw-semibold"
 					>Read-only plain text</span
 				>
-				<code class="text-body-secondary">form-control-plaintext</code>
+				<code class="text-body-secondary">form-control-plaintext readonly</code>
+				<span class="d-block text-body-secondary"
+					>The read-only value stands as plain text under its label, with no border and no
+					fill.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -240,6 +257,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="form-controls-color-title" class="d-block fw-semibold">Color picker</span>
 				<code class="text-body-secondary">form-control form-control-color</code>
+				<span class="d-block text-body-secondary"
+					>The field shows the chosen color as a swatch. Press it to open the browser's own
+					picker.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -258,6 +279,63 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="form-controls-file-title" class="d-block fw-semibold">File input</span>
 				<code class="text-body-secondary">form-control</code>
+				<span class="d-block text-body-secondary"
+					>The browser draws its own button and the name of the chosen file inside one field.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="form-controls-typing"
+			class="card flex-fill mb-0"
+			aria-labelledby="form-controls-typing-title"
+		>
+			<div class="card-body vstack row-gap-3">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Gate check
+				</p>
+				<div>
+					<label for="form-controls-typing-code" class="form-label">Container code</label>
+					<input
+						type="text"
+						class="form-control font-monospace"
+						id="form-controls-typing-code"
+						value="HBXU 305438 3"
+						autocapitalize="characters"
+						autocomplete="off"
+						autocorrect="off"
+						enterkeyhint="done"
+						spellcheck="false"
+						writingsuggestions="false"
+					/>
+				</div>
+				<div>
+					<label for="form-controls-typing-remark" class="form-label">Remark</label>
+					<input
+						type="text"
+						class="form-control"
+						id="form-controls-typing-remark"
+						value="The left door sticks."
+						autocapitalize="sentences"
+						autocomplete="off"
+						autocorrect="on"
+						enterkeyhint="done"
+						spellcheck="true"
+						writingsuggestions="true"
+					/>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-controls-typing-title" class="d-block fw-semibold">Code field</span>
+				<code class="text-body-secondary"
+					>form-control font-monospace autocapitalize autocorrect spellcheck
+					writingsuggestions</code
+				>
+				<span class="d-block text-body-secondary"
+					>The code field turns the browser's corrections and suggestions off, and the remark keeps
+					them.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -398,8 +476,8 @@
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">btn-check btn btn-body badge</code>
 				<span class="d-block text-body-secondary"
-					>Each required file has its own button, its state, and the name of the file it
-					holds.</span
+					>Each required file has its own button, its state, and the name of the file it holds. The
+					line under the list counts the files attached.</span
 				>
 			</figcaption>
 		</figure>
@@ -550,15 +628,16 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="form-controls-looks-title" class="d-block fw-semibold"
-					>Field looks, live check, and joined fields</span
+					>Filled, checked, and joined fields</span
 				>
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary"
 					>bg-body-tertiary form-control-flush translate-middle-y input-group input-group-text</code
 				>
 				<span class="d-block text-body-secondary"
-					>Utilities fill, underline, or notch a field, a glyph follows the weight against the lane
-					limit, and one group joins two fields.</span
+					>The booking fields stand filled, underlined, and with a label in the border. A glyph and
+					a line follow the gross weight against the lane limit. Each group of the last block joins
+					two fields.</span
 				>
 			</figcaption>
 		</figure>
@@ -636,13 +715,13 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="form-controls-format-title" class="d-block fw-semibold"
-					>Formatted on leaving</span
+					>Self-formatting fields</span
 				>
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">form-control font-monospace min-lh-1</code>
 				<span class="d-block text-body-secondary"
-					>A card number, a date, and an amount take their spaces, hyphens, and commas when the
-					reader leaves the field.</span
+					>A card number, a date, and an amount take their spaces, hyphens, and commas when you
+					leave the field.</span
 				>
 			</figcaption>
 		</figure>
@@ -742,119 +821,121 @@
 			class="card flex-fill mb-0"
 			aria-labelledby="form-controls-message-title"
 		>
-			<form class="card-body vstack row-gap-3" novalidate data-fields-message>
-				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
-					Northline Freight
-				</p>
-				<div>
-					<label for="form-controls-message-text" class="form-label">Message</label>
-					<div class="border rounded">
-						<div
-							class="btn-toolbar gap-1 border-bottom p-1"
-							role="toolbar"
-							aria-label="Message marks"
-						>
-							<button
-								type="button"
-								class="btn btn-body btn-sm d-inline-flex align-items-center"
-								aria-label="Bold"
-								title="Bold"
-								data-fields-wrap="**"
+			<div class="card-body">
+				<form class="vstack row-gap-3" novalidate data-fields-message>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+						Northline Freight
+					</p>
+					<div>
+						<label for="form-controls-message-text" class="form-label">Message</label>
+						<div class="border rounded">
+							<div
+								class="btn-toolbar gap-1 border-bottom p-1"
+								role="toolbar"
+								aria-label="Message marks"
 							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
+								<button
+									type="button"
+									class="btn btn-body btn-sm d-inline-flex align-items-center"
+									aria-label="Bold"
+									title="Bold"
+									data-fields-wrap="**"
 								>
-									<use href="#form-controls-glyph-type-bold" />
-								</svg>
-							</button>
-							<button
-								type="button"
-								class="btn btn-body btn-sm d-inline-flex align-items-center"
-								aria-label="List"
-								title="List"
-								data-fields-prefix="- "
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
+									<svg
+										width="1.25em"
+										height="1.25em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+									>
+										<use href="#form-controls-glyph-type-bold" />
+									</svg>
+								</button>
+								<button
+									type="button"
+									class="btn btn-body btn-sm d-inline-flex align-items-center"
+									aria-label="List"
+									title="List"
+									data-fields-prefix="- "
 								>
-									<use href="#form-controls-glyph-list-ul" />
-								</svg>
-							</button>
-							<button
-								type="button"
-								class="btn btn-body btn-sm d-inline-flex align-items-center"
-								aria-label="Quote"
-								title="Quote"
-								data-fields-prefix="> "
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
+									<svg
+										width="1.25em"
+										height="1.25em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+									>
+										<use href="#form-controls-glyph-list-ul" />
+									</svg>
+								</button>
+								<button
+									type="button"
+									class="btn btn-body btn-sm d-inline-flex align-items-center"
+									aria-label="Quote"
+									title="Quote"
+									data-fields-prefix="> "
 								>
-									<use href="#form-controls-glyph-quote" />
-								</svg>
-							</button>
-						</div>
-						<textarea
-							class="form-control border-0 rounded-0 resize-none"
-							id="form-controls-message-text"
-							rows="4"
-							maxlength="80"
-							autocomplete="off"
-							aria-describedby="form-controls-message-count"
-						></textarea>
-						<div class="d-flex align-items-center justify-content-between gap-3 border-top p-2">
-							<span id="form-controls-message-count" class="form-text font-monospace mt-0"
-								><span data-fields-count>0</span> of 80</span
-							>
-							<button
-								type="submit"
-								class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2"
-							>
-								<svg
-									width="1em"
-									height="1em"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
+									<svg
+										width="1.25em"
+										height="1.25em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+									>
+										<use href="#form-controls-glyph-quote" />
+									</svg>
+								</button>
+							</div>
+							<textarea
+								class="form-control border-0 rounded-0 resize-none"
+								id="form-controls-message-text"
+								rows="4"
+								maxlength="80"
+								autocomplete="off"
+								aria-describedby="form-controls-message-count"
+							></textarea>
+							<div class="d-flex align-items-center justify-content-between gap-3 border-top p-2">
+								<span id="form-controls-message-count" class="form-text font-monospace mt-0"
+									><span data-fields-count>0</span> of 80</span
 								>
-									<use href="#form-controls-glyph-send" />
-								</svg>
-								Send
-							</button>
+								<button
+									type="submit"
+									class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2"
+								>
+									<svg
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+									>
+										<use href="#form-controls-glyph-send" />
+									</svg>
+									Send
+								</button>
+							</div>
 						</div>
 					</div>
-				</div>
-				<div
-					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 text-secondary-emphasis"
-					data-fields-state="secondary"
-				>
-					<svg
-						class="flex-shrink-0"
-						width="1em"
-						height="1em"
-						aria-hidden="true"
-						focusable="false"
-						fill="currentColor"
+					<div
+						class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 text-secondary-emphasis"
+						data-fields-state="secondary"
 					>
-						<use href="#form-controls-glyph-secondary" />
-					</svg>
-					<span class="flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Message state"
-						>Nothing sent.</span
-					>
-				</div>
-			</form>
+						<svg
+							class="flex-shrink-0"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+						>
+							<use href="#form-controls-glyph-secondary" />
+						</svg>
+						<span class="flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Message state"
+							>Nothing sent.</span
+						>
+					</div>
+				</form>
+			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="form-controls-message-title" class="d-block fw-semibold"
 					>Message with a toolbar</span
@@ -920,61 +1001,10 @@
 					>Suggested carriers</span
 				>
 				<span class="badge text-bg-secondary">Veneer</span>
-				<code class="text-body-secondary">form-control min-lh-1</code>
+				<code class="text-body-secondary">form-control list</code>
 				<span class="d-block text-body-secondary"
 					>The browser suggests the carriers of a <code class="text-body-secondary">datalist</code>,
 					and the field takes any other name too.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col d-flex">
-		<figure
-			id="form-controls-typing"
-			class="card flex-fill mb-0"
-			aria-labelledby="form-controls-typing-title"
-		>
-			<div class="card-body vstack row-gap-3">
-				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
-					Gate check
-				</p>
-				<div>
-					<label for="form-controls-typing-code" class="form-label">Container code</label>
-					<input
-						type="text"
-						class="form-control font-monospace"
-						id="form-controls-typing-code"
-						value="MSCU 305438 3"
-						autocapitalize="characters"
-						autocomplete="off"
-						autocorrect="off"
-						enterkeyhint="done"
-						spellcheck="false"
-						writingsuggestions="false"
-					/>
-				</div>
-				<div>
-					<label for="form-controls-typing-remark" class="form-label">Remark</label>
-					<input
-						type="text"
-						class="form-control"
-						id="form-controls-typing-remark"
-						value="The left door sticks."
-						autocapitalize="sentences"
-						autocomplete="off"
-						autocorrect="on"
-						enterkeyhint="done"
-						spellcheck="true"
-						writingsuggestions="true"
-					/>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="form-controls-typing-title" class="d-block fw-semibold">Code field</span>
-				<code class="text-body-secondary">form-control font-monospace</code>
-				<span class="d-block text-body-secondary"
-					>The code field turns the browser's corrections and suggestions off, and the remark keeps
-					them.</span
 				>
 			</figcaption>
 		</figure>
@@ -1080,63 +1110,65 @@
 			class="card flex-fill mb-0"
 			aria-labelledby="form-controls-inline-title"
 		>
-			<form class="card-body vstack row-gap-3" novalidate data-fields-edit>
-				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
-					Dock instruction
-				</p>
-				<div>
-					<p class="form-control-plaintext text-truncate px-2 mb-2" data-fields-text>
-						Ring at gate 4 before reversing.
+			<div class="card-body">
+				<form class="vstack row-gap-3" novalidate data-fields-edit>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+						Dock instruction
 					</p>
-					<input
-						type="text"
-						class="form-control px-2 mb-2 d-none"
-						aria-label="Dock instruction"
-						maxlength="40"
-						autocomplete="off"
-					/>
-					<div class="d-flex gap-2">
-						<button
-							type="button"
-							class="btn btn-body d-inline-flex align-items-center gap-2"
-							data-fields-open
-						>
-							<svg
-								width="1em"
-								height="1em"
-								aria-hidden="true"
-								focusable="false"
-								fill="currentColor"
+					<div>
+						<p class="form-control-plaintext text-truncate px-2 mb-2" data-fields-text>
+							Ring at gate 4 before reversing.
+						</p>
+						<input
+							type="text"
+							class="form-control px-2 mb-2 d-none"
+							aria-label="Dock instruction"
+							maxlength="40"
+							autocomplete="off"
+						/>
+						<div class="d-flex gap-2">
+							<button
+								type="button"
+								class="btn btn-body d-inline-flex align-items-center gap-2"
+								data-fields-open
 							>
-								<use href="#form-controls-glyph-pencil" />
-							</svg>
-							Edit
-						</button>
-						<button type="submit" class="btn btn-primary d-none">Save</button>
-						<button type="button" class="btn btn-body d-none" data-fields-cancel>Cancel</button>
+								<svg
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+								>
+									<use href="#form-controls-glyph-pencil" />
+								</svg>
+								Edit
+							</button>
+							<button type="submit" class="btn btn-primary d-none">Save</button>
+							<button type="button" class="btn btn-body d-none" data-fields-cancel>Cancel</button>
+						</div>
 					</div>
-				</div>
-				<div
-					class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 text-secondary-emphasis"
-					data-fields-state="secondary"
-				>
-					<svg
-						class="flex-shrink-0"
-						width="1em"
-						height="1em"
-						aria-hidden="true"
-						focusable="false"
-						fill="currentColor"
+					<div
+						class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 text-secondary-emphasis"
+						data-fields-state="secondary"
 					>
-						<use href="#form-controls-glyph-secondary" />
-					</svg>
-					<span class="flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Instruction state"
-						>No change made.</span
-					>
-				</div>
-			</form>
+						<svg
+							class="flex-shrink-0"
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+						>
+							<use href="#form-controls-glyph-secondary" />
+						</svg>
+						<span class="flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Instruction state"
+							>No change made.</span
+						>
+					</div>
+				</form>
+			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="form-controls-inline-title" class="d-block fw-semibold">Edit in place</span>
+				<span id="form-controls-inline-title" class="d-block fw-semibold">In-place editor</span>
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">form-control-plaintext form-control btn btn-body</code>
 				<span class="d-block text-body-secondary"
@@ -1147,3 +1179,8 @@
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#flush-controls">Flush controls</a>, <a href="#input-group">Input group</a>,
+	<a href="#select">Select</a>, <a href="#validation">Validation</a>, and
+	<a href="#settings">Settings</a>.
+</p>

@@ -54,11 +54,11 @@
 		<path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0M1 8a7 7 0 1 0 14 0A7 7 0 0 0 1 8" />
 	</symbol>
 </svg>
-<div class="row row-cols-1 row-cols-xl-2 gx-4 gy-5" data-questionnaire>
-	<div class="col-12 col-xl-12">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-questionnaire>
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="questionnaire-question-row"
-			class="mb-0"
+			class="flex-fill mb-0"
 			aria-labelledby="questionnaire-question-row-title"
 		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
@@ -66,7 +66,7 @@
 					<div class="card-body">
 						<p
 							id="questionnaire-fleet"
-							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 						>
 							Fleet
 						</p>
@@ -462,9 +462,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span id="questionnaire-question-row-title" class="d-block fw-semibold mb-1"
-					>Question row</span
-				>
+				<span id="questionnaire-question-row-title" class="d-block fw-semibold">Question row</span>
 				<span class="d-block text-body-secondary"
 					>The chip beside each prompt shows whether its answer is missing, given, or due a check,
 					and a refrigerated fleet asks one question more.</span
@@ -472,10 +470,10 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
+	<div class="col d-flex">
 		<figure
 			id="questionnaire-choice-tiles"
-			class="mb-0"
+			class="flex-fill mb-0"
 			aria-labelledby="questionnaire-choice-tiles-title"
 		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
@@ -483,7 +481,7 @@
 					<div class="card-body">
 						<p
 							id="questionnaire-lanes"
-							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 						>
 							Lanes
 						</p>
@@ -697,9 +695,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span id="questionnaire-choice-tiles-title" class="d-block fw-semibold mb-1"
-					>Choice tiles</span
-				>
+				<span id="questionnaire-choice-tiles-title" class="d-block fw-semibold">Choice tiles</span>
 				<span class="d-block text-body-secondary"
 					>Each tile spans its share of the line, and the chosen one takes a tint, a check, and a
 					heavier weight in the same box.</span
@@ -707,10 +703,10 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
+	<div class="col d-flex">
 		<figure
 			id="questionnaire-running-total"
-			class="mb-0"
+			class="flex-fill mb-0"
 			aria-labelledby="questionnaire-running-total-title"
 		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
@@ -724,7 +720,7 @@
 					<div class="card-body">
 						<p
 							id="questionnaire-share"
-							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 						>
 							Share of trips by lane
 						</p>
@@ -781,7 +777,7 @@
 							</div>
 						</div>
 						<div
-							class="d-flex align-items-center gap-2 rounded-2 px-3 py-2 text-body-secondary"
+							class="d-flex align-items-center gap-2 rounded-2 px-2 py-1 text-secondary-emphasis"
 							data-questionnaire-verdict
 						>
 							<span class="fw-semibold me-auto">Total</span>
@@ -817,7 +813,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span id="questionnaire-running-total-title" class="d-block fw-semibold mb-1"
+				<span id="questionnaire-running-total-title" class="d-block fw-semibold"
 					>Running total</span
 				>
 				<span class="d-block text-body-secondary"
@@ -827,10 +823,10 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col-12 col-xl-12">
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="questionnaire-repeating-group"
-			class="mb-0"
+			class="flex-fill mb-0"
 			aria-labelledby="questionnaire-repeating-group-title"
 		>
 			<div
@@ -841,7 +837,7 @@
 			>
 				<p
 					id="questionnaire-drivers"
-					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3"
+					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 				>
 					Drivers
 				</p>
@@ -893,9 +889,15 @@
 										>
 									</button>
 								</h2>
-								<p class="small text-body-secondary text-truncate mb-0" data-questionnaire-line>
-									Ines Duarte, licence CE, medical to 2028-03-31
-								</p>
+								<div class="position-relative small">
+									<span class="invisible" aria-hidden="true">0</span>
+									<p
+										class="position-absolute top-0 start-0 w-100 text-body-secondary text-truncate mb-0"
+										data-questionnaire-line
+									>
+										Ines Duarte, licence CE, medical to 2028-03-31
+									</p>
+								</div>
 							</div>
 							<span
 								class="badge flex-shrink-0 bg-success-subtle text-success-emphasis"
@@ -1034,9 +1036,15 @@
 										>
 									</button>
 								</h2>
-								<p class="small text-body-secondary text-truncate mb-0" data-questionnaire-line>
-									Marek Zielny, licence C, medical to 2026-11-30
-								</p>
+								<div class="position-relative small">
+									<span class="invisible" aria-hidden="true">0</span>
+									<p
+										class="position-absolute top-0 start-0 w-100 text-body-secondary text-truncate mb-0"
+										data-questionnaire-line
+									>
+										Marek Zielny, licence C, medical to 2026-11-30
+									</p>
+								</div>
 							</div>
 							<span
 								class="badge flex-shrink-0 bg-danger-subtle text-danger-emphasis"
@@ -1143,18 +1151,23 @@
 							<use href="#questionnaire-glyph-plus-lg" /></svg
 						>Add<span class="visually-hidden"> driver</span>
 					</button>
-					<p
-						class="small text-body-secondary min-lh-1 mt-2 mt-sm-0 mb-0"
-						role="status"
-						aria-label="Driver count"
+					<div
+						class="d-flex align-items-center gap-2 rounded-2 small text-secondary-emphasis px-2 py-1 mt-2 mt-sm-0"
+						data-tone="secondary"
 						data-questionnaire-count
 					>
-						2 drivers listed.
-					</p>
+						<span class="status-dot status-dot-secondary flex-shrink-0" aria-hidden="true"></span>
+						<span
+							class="d-block flex-grow-1 min-w-0 min-lh-1"
+							role="status"
+							aria-label="Driver count"
+							>2 drivers listed.</span
+						>
+					</div>
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span id="questionnaire-repeating-group-title" class="d-block fw-semibold mb-1"
+				<span id="questionnaire-repeating-group-title" class="d-block fw-semibold"
 					>Repeating group</span
 				>
 				<span class="d-block text-body-secondary"
@@ -1164,10 +1177,10 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
+	<div class="col d-flex">
 		<figure
 			id="questionnaire-offer-line"
-			class="mb-0"
+			class="flex-fill mb-0"
 			aria-labelledby="questionnaire-offer-line-title"
 		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
@@ -1175,7 +1188,7 @@
 					<div class="card-body">
 						<p
 							id="questionnaire-papers"
-							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 						>
 							Papers in the file
 						</p>
@@ -1217,7 +1230,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span id="questionnaire-offer-line-title" class="d-block fw-semibold mb-1">Offer line</span>
+				<span id="questionnaire-offer-line-title" class="d-block fw-semibold">Offer line</span>
 				<span class="d-block text-body-secondary"
 					>The line gives a reason and one button, then a link to the paper that the press
 					added.</span
@@ -1225,10 +1238,10 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
+	<div class="col d-flex">
 		<figure
 			id="questionnaire-count-tiles"
-			class="mb-0"
+			class="flex-fill mb-0"
 			aria-labelledby="questionnaire-count-tiles-title"
 		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
@@ -1236,7 +1249,7 @@
 					<div class="card-body">
 						<p
 							id="questionnaire-record"
-							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 						>
 							Carrier record
 						</p>
@@ -1323,9 +1336,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span id="questionnaire-count-tiles-title" class="d-block fw-semibold mb-1"
-					>Count tiles</span
-				>
+				<span id="questionnaire-count-tiles-title" class="d-block fw-semibold">Count tiles</span>
 				<span class="d-block text-body-secondary"
 					>Each tile counts one part of the record and leads to it, and a part with nothing in it
 					keeps one line.</span
@@ -1333,10 +1344,10 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col-12 col-xl-12">
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="questionnaire-stage-rail"
-			class="mb-0"
+			class="flex-fill mb-0"
 			aria-labelledby="questionnaire-stage-rail-title"
 		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
@@ -1344,7 +1355,7 @@
 					<div class="card-body">
 						<p
 							id="questionnaire-stages"
-							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 						>
 							Stages
 						</p>
@@ -1477,7 +1488,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span id="questionnaire-stage-rail-title" class="d-block fw-semibold mb-1">Stage rail</span>
+				<span id="questionnaire-stage-rail-title" class="d-block fw-semibold">Stage rail</span>
 				<span class="d-block text-body-secondary"
 					>Each stage counts the parts left in it and draws one segment for each part, filled when
 					the part is done or in hand.</span
@@ -1485,10 +1496,10 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col-12 col-xl-12">
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="questionnaire-answer-list"
-			class="mb-0"
+			class="flex-fill mb-0"
 			aria-labelledby="questionnaire-answer-list-title"
 		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
@@ -1501,7 +1512,7 @@
 					<div class="card-body">
 						<p
 							id="questionnaire-answers"
-							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3"
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 						>
 							Answers
 						</p>
@@ -1526,7 +1537,7 @@
 							</div>
 						</div>
 						<p
-							class="small text-body-secondary min-lh-1 mb-3"
+							class="small rounded-2 px-2 py-1 text-secondary-emphasis min-lh-1 mb-3"
 							role="status"
 							aria-label="Matches"
 							data-questionnaire-matches
@@ -1777,9 +1788,7 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span id="questionnaire-answer-list-title" class="d-block fw-semibold mb-1"
-					>Answer list</span
-				>
+				<span id="questionnaire-answer-list-title" class="d-block fw-semibold">Answer list</span>
 				<span class="d-block text-body-secondary"
 					>The answers fold under their sections, and a search or a state opens each section that
 					holds a match.</span
@@ -1787,10 +1796,10 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col-12 col-xl-12">
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="questionnaire-side-summary"
-			class="mb-0"
+			class="flex-fill mb-0"
 			aria-labelledby="questionnaire-side-summary-title"
 		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
@@ -1837,7 +1846,7 @@
 							<div class="card-body">
 								<p
 									id="questionnaire-summary-label"
-									class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3"
+									class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 								>
 									Answers so far
 								</p>
@@ -1909,7 +1918,7 @@
 							<div class="card-body">
 								<p
 									id="questionnaire-office"
-									class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3"
+									class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 								>
 									Office
 								</p>
@@ -2011,12 +2020,10 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span id="questionnaire-side-summary-title" class="d-block fw-semibold mb-1"
-					>Side summary</span
-				>
+				<span id="questionnaire-side-summary-title" class="d-block fw-semibold">Side summary</span>
 				<span class="d-block text-body-secondary"
-					>From <code>lg</code>, the answers so far stay in view beside the work; at a narrower
-					width, they fold behind a button that counts them.</span
+					>From the large breakpoint the answers so far stay in view beside the work. At a narrower
+					width they fold behind a button that counts them.</span
 				>
 			</figcaption>
 		</figure>
@@ -2025,6 +2032,5 @@
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a href="#form-controls">Form controls</a>,
 	<a href="#checks-radios">Checks and radios</a>, <a href="#validation">Validation</a>,
-	<a href="#collapse">Collapse</a>, <a href="#details">Details</a>,
-	<a href="#sticky-offset">Sticky offset</a>, and <a href="#card">Card</a>.
+	<a href="#collapse">Collapse</a>, and <a href="#steps-timeline">Steps and timeline</a>.
 </p>

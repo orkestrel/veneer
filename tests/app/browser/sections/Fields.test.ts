@@ -34,15 +34,15 @@ const LOOKS = [
 	['One Half', 'dark', true],
 ] as const
 const SPECIMENS = [
+	'Code field',
 	'File button and checklist',
-	'Field looks, live check, and joined fields',
-	'Formatted on leaving',
+	'Filled, checked, and joined fields',
+	'Self-formatting fields',
 	'Number stepper',
 	'Message with a toolbar',
 	'Suggested carriers',
-	'Code field',
 	'Picker buttons',
-	'Edit in place',
+	'In-place editor',
 	'Ticks, price, and span',
 	'Upright controls',
 ]
@@ -170,7 +170,7 @@ describe('Fields', () => {
 		})
 
 		it('draws the filled, underlined, and notched looks apart and moves the glyph, the tint, and the words of a weight through its four states', async () => {
-			const figure = resolveSpecimen('Field looks, live check, and joined fields')
+			const figure = resolveSpecimen('Filled, checked, and joined fields')
 			figure.setAttribute('data-observed', '')
 			const [filled, underlined, notched] = ['filled', 'underlined', 'notched'].map((look) =>
 				requireValue(figure.querySelector<HTMLInputElement>(`#form-controls-looks-${look}`)),
@@ -230,7 +230,7 @@ describe('Fields', () => {
 		})
 
 		it('formats a card number, a date, and an amount when the reader leaves each field, and leaves the caret alone while the reader types', async () => {
-			const figure = resolveSpecimen('Formatted on leaving')
+			const figure = resolveSpecimen('Self-formatting fields')
 			figure.setAttribute('data-observed', '')
 			const fields = [...figure.querySelectorAll('input')]
 			for (const [index, keys, written, text] of [
@@ -435,7 +435,7 @@ describe('Fields', () => {
 		})
 
 		it('turns the dock instruction into a field in the same box and back, on Save, on Cancel, and on Escape', async () => {
-			const figure = resolveSpecimen('Edit in place')
+			const figure = resolveSpecimen('In-place editor')
 			figure.setAttribute('data-observed', '')
 			const text = requireValue(figure.querySelector<HTMLElement>('[data-fields-text]'))
 			const input = requireValue(figure.querySelector('input'))

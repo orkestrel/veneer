@@ -64,6 +64,10 @@
 					>Horizontal shipment form</span
 				>
 				<code class="text-body-secondary">row col-sm-4 col-sm-8 offset-sm-4 col-form-label</code>
+				<span class="d-block text-body-secondary"
+					>From the small breakpoint each label stands beside its field, and the button lines up
+					with the fields. On a narrower screen each label stands over its field.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -120,6 +124,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="form-layout-sizes-title" class="d-block fw-semibold">Label sizes</span>
 				<code class="text-body-secondary">col-form-label-sm col-form-label col-form-label-lg</code>
+				<span class="d-block text-body-secondary"
+					>Each label takes the size of its field, so both texts share one line.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -132,7 +139,11 @@
 			<div class="card-body vstack row-gap-3">
 				<form>
 					<fieldset disabled>
-						<legend class="fs-6 fw-semibold">Berth request</legend>
+						<legend
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						>
+							Berth request
+						</legend>
 						<div class="mb-3">
 							<label for="form-layout-vessel" class="form-label">Ship name</label>
 							<input
@@ -156,12 +167,17 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="form-layout-disabled-title" class="d-block fw-semibold">Disabled fieldset</span>
-				<code class="text-body-secondary">form-control form-select btn</code>
+				<code class="text-body-secondary">form-control form-select btn disabled</code>
 				<span class="d-block text-body-secondary"
-					>The <code>disabled</code> attribute on the fieldset disables every control inside
-					it.</span
+					>The <code class="text-body-secondary">disabled</code> attribute on the fieldset disables
+					every control inside it.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#form-controls">Form controls</a>, <a href="#validation">Validation</a>,
+	<a href="#questionnaire">Questionnaire</a>, <a href="#grid">Grid</a>, and
+	<a href="#settings">Settings</a>.
+</p>
