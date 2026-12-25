@@ -1,4 +1,63 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<svg class="d-none" aria-hidden="true" focusable="false">
+	<symbol id="checks-radios-glyph-check-lg" viewBox="0 0 16 16">
+		<path
+			d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
+		/>
+	</symbol>
+	<symbol id="checks-radios-glyph-star" viewBox="0 0 16 16">
+		<path
+			d="M2.866 14.85c-.078.444.36.791.746.593l4.39-2.256 4.389 2.256c.386.198.824-.149.746-.592l-.83-4.73 3.522-3.356c.33-.314.16-.888-.282-.95l-4.898-.696L8.465.792a.513.513 0 0 0-.927 0L5.354 5.12l-4.898.696c-.441.062-.612.636-.283.95l3.523 3.356-.83 4.73zm4.905-2.767-3.686 1.894.694-3.957a.56.56 0 0 0-.163-.505L1.71 6.745l4.052-.576a.53.53 0 0 0 .393-.288L8 2.223l1.847 3.658a.53.53 0 0 0 .393.288l4.052.575-2.906 2.77a.56.56 0 0 0-.163.506l.694 3.957-3.686-1.894a.5.5 0 0 0-.461 0z"
+		/>
+	</symbol>
+	<symbol id="checks-radios-glyph-star-fill" viewBox="0 0 16 16">
+		<path
+			d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z"
+		/>
+	</symbol>
+	<symbol id="checks-radios-glyph-heart" viewBox="0 0 16 16">
+		<path
+			d="m8 2.748-.717-.737C5.6.281 2.514.878 1.4 3.053c-.523 1.023-.641 2.5.314 4.385.92 1.815 2.834 3.989 6.286 6.357 3.452-2.368 5.365-4.542 6.286-6.357.955-1.886.838-3.362.314-4.385C13.486.878 10.4.28 8.717 2.01zM8 15C-7.333 4.868 3.279-3.04 7.824 1.143q.09.083.176.171a3 3 0 0 1 .176-.17C12.72-3.042 23.333 4.867 8 15"
+		/>
+	</symbol>
+	<symbol id="checks-radios-glyph-heart-fill" viewBox="0 0 16 16">
+		<path
+			fill-rule="evenodd"
+			d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"
+		/>
+	</symbol>
+	<symbol id="checks-radios-glyph-hand-thumbs-up" viewBox="0 0 16 16">
+		<path
+			d="M8.864.046C7.908-.193 7.02.53 6.956 1.466c-.072 1.051-.23 2.016-.428 2.59-.125.36-.479 1.013-1.04 1.639-.557.623-1.282 1.178-2.131 1.41C2.685 7.288 2 7.87 2 8.72v4.001c0 .845.682 1.464 1.448 1.545 1.07.114 1.564.415 2.068.723l.048.03c.272.165.578.348.97.484.397.136.861.217 1.466.217h3.5c.937 0 1.599-.477 1.934-1.064a1.86 1.86 0 0 0 .254-.912c0-.152-.023-.312-.077-.464.201-.263.38-.578.488-.901.11-.33.172-.762.004-1.149.069-.13.12-.269.159-.403.077-.27.113-.568.113-.857 0-.288-.036-.585-.113-.856a2 2 0 0 0-.138-.362 1.9 1.9 0 0 0 .234-1.734c-.206-.592-.682-1.1-1.2-1.272-.847-.282-1.803-.276-2.516-.211a10 10 0 0 0-.443.05 9.4 9.4 0 0 0-.062-4.509A1.38 1.38 0 0 0 9.125.111zM11.5 14.721H8c-.51 0-.863-.069-1.14-.164-.281-.097-.506-.228-.776-.393l-.04-.024c-.555-.339-1.198-.731-2.49-.868-.333-.036-.554-.29-.554-.55V8.72c0-.254.226-.543.62-.65 1.095-.3 1.977-.996 2.614-1.708.635-.71 1.064-1.475 1.238-1.978.243-.7.407-1.768.482-2.85.025-.362.36-.594.667-.518l.262.066c.16.04.258.143.288.255a8.34 8.34 0 0 1-.145 4.725.5.5 0 0 0 .595.644l.003-.001.014-.003.058-.014a9 9 0 0 1 1.036-.157c.663-.06 1.457-.054 2.11.164.175.058.45.3.57.65.107.308.087.67-.266 1.022l-.353.353.353.354c.043.043.105.141.154.315.048.167.075.37.075.581 0 .212-.027.414-.075.582-.05.174-.111.272-.154.315l-.353.353.353.354c.047.047.109.177.005.488a2.2 2.2 0 0 1-.505.805l-.353.353.353.354c.006.005.041.05.041.17a.9.9 0 0 1-.121.416c-.165.288-.503.56-1.066.56z"
+		/>
+	</symbol>
+	<symbol id="checks-radios-glyph-hand-thumbs-up-fill" viewBox="0 0 16 16">
+		<path
+			d="M6.956 1.745C7.021.81 7.908.087 8.864.325l.261.066c.463.116.874.456 1.012.965.22.816.533 2.511.062 4.51a10 10 0 0 1 .443-.051c.713-.065 1.669-.072 2.516.21.518.173.994.681 1.2 1.273.184.532.16 1.162-.234 1.733q.086.18.138.363c.077.27.113.567.113.856s-.036.586-.113.856c-.039.135-.09.273-.16.404.169.387.107.819-.003 1.148a3.2 3.2 0 0 1-.488.901c.054.152.076.312.076.465 0 .305-.089.625-.253.912C13.1 15.522 12.437 16 11.5 16H8c-.605 0-1.07-.081-1.466-.218a4.8 4.8 0 0 1-.97-.484l-.048-.03c-.504-.307-.999-.609-2.068-.722C2.682 14.464 2 13.846 2 13V9c0-.85.685-1.432 1.357-1.615.849-.232 1.574-.787 2.132-1.41.56-.627.914-1.28 1.039-1.639.199-.575.356-1.539.428-2.59z"
+		/>
+	</symbol>
+	<symbol id="checks-radios-glyph-bell" viewBox="0 0 16 16">
+		<path
+			d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2M8 1.918l-.797.161A4 4 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4 4 0 0 0-3.203-3.92zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5 5 0 0 1 13 6c0 .88.32 4.2 1.22 6"
+		/>
+	</symbol>
+	<symbol id="checks-radios-glyph-lock-fill" viewBox="0 0 16 16">
+		<path
+			fill-rule="evenodd"
+			d="M8 0a4 4 0 0 1 4 4v2.05a2.5 2.5 0 0 1 2 2.45v5a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 2 13.5v-5a2.5 2.5 0 0 1 2-2.45V4a4 4 0 0 1 4-4m0 1a3 3 0 0 0-3 3v2h6V4a3 3 0 0 0-3-3"
+		/>
+	</symbol>
+	<symbol id="checks-radios-glyph-snow" viewBox="0 0 16 16">
+		<path
+			d="M8 16a.5.5 0 0 1-.5-.5v-1.293l-.646.647a.5.5 0 0 1-.707-.708L7.5 12.793V8.866l-3.4 1.963-.496 1.85a.5.5 0 1 1-.966-.26l.237-.882-1.12.646a.5.5 0 0 1-.5-.866l1.12-.646-.884-.237a.5.5 0 1 1 .26-.966l1.848.495L7 8 3.6 6.037l-1.85.495a.5.5 0 0 1-.258-.966l.883-.237-1.12-.646a.5.5 0 1 1 .5-.866l1.12.646-.237-.883a.5.5 0 1 1 .966-.258l.495 1.849L7.5 7.134V3.207L6.147 1.854a.5.5 0 1 1 .707-.708l.646.647V.5a.5.5 0 1 1 1 0v1.293l.647-.647a.5.5 0 1 1 .707.708L8.5 3.207v3.927l3.4-1.963.496-1.85a.5.5 0 1 1 .966.26l-.236.882 1.12-.646a.5.5 0 0 1 .5.866l-1.12.646.883.237a.5.5 0 1 1-.26.966l-1.848-.495L9 8l3.4 1.963 1.849-.495a.5.5 0 0 1 .259.966l-.883.237 1.12.646a.5.5 0 0 1-.5.866l-1.12-.646.236.883a.5.5 0 1 1-.966.258l-.495-1.849-3.4-1.963v3.927l1.353 1.353a.5.5 0 0 1-.707.708l-.647-.647V15.5a.5.5 0 0 1-.5.5z"
+		/>
+	</symbol>
+	<symbol id="checks-radios-glyph-truck" viewBox="0 0 16 16">
+		<path
+			d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5zm1.294 7.456A2 2 0 0 1 4.732 11h5.536a2 2 0 0 1 .732-.732V3.5a.5.5 0 0 0-.5-.5h-9a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .294.456M12 10a2 2 0 0 1 1.732 1h.768a.5.5 0 0 0 .5-.5V8.35a.5.5 0 0 0-.11-.312l-1.48-1.85A.5.5 0 0 0 13.02 6H12zm-9 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2m9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2"
+		/>
+	</symbol>
+</svg>
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-choices>
 	<div class="col d-flex">
 		<figure
 			id="checks-radios-checkboxes"
@@ -262,6 +321,750 @@
 					>Each button is the label of a hidden checkbox or radio, and a chosen button takes the
 					solid fill. The handling group takes any number of answers, and the packing unit takes
 					one.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="checks-radios-select-all"
+			class="card flex-fill mb-0"
+			aria-labelledby="checks-radios-select-all-title"
+		>
+			<div class="card-body vstack row-gap-3">
+				<fieldset data-choices-all>
+					<legend class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Invoices to approve
+					</legend>
+					<div class="form-check border-bottom pb-2 mb-2">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							id="checks-radios-all"
+							autocomplete="off"
+							aria-controls="checks-radios-invoice-1 checks-radios-invoice-2 checks-radios-invoice-3 checks-radios-invoice-4"
+						/>
+						<label class="form-check-label" for="checks-radios-all">All invoices</label>
+					</div>
+					<div class="form-check">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							id="checks-radios-invoice-1"
+							autocomplete="off"
+						/>
+						<label class="form-check-label" for="checks-radios-invoice-1"
+							><span class="font-monospace">INV-3081</span> Tern Haulage</label
+						>
+					</div>
+					<div class="form-check">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							id="checks-radios-invoice-2"
+							autocomplete="off"
+						/>
+						<label class="form-check-label" for="checks-radios-invoice-2"
+							><span class="font-monospace">INV-3084</span> Baltic Haul</label
+						>
+					</div>
+					<div class="form-check">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							id="checks-radios-invoice-3"
+							autocomplete="off"
+						/>
+						<label class="form-check-label" for="checks-radios-invoice-3"
+							><span class="font-monospace">INV-3090</span> Quayside Carriers</label
+						>
+					</div>
+					<div class="form-check">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							id="checks-radios-invoice-4"
+							autocomplete="off"
+						/>
+						<label class="form-check-label" for="checks-radios-invoice-4"
+							><span class="font-monospace">INV-3092</span> Larkspur Lines</label
+						>
+					</div>
+				</fieldset>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Invoice selection"
+						>0 of 4 invoices selected.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="checks-radios-select-all-title" class="d-block fw-semibold"
+					>Select all with a dash</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">form-check form-check-input form-check-label</code>
+				<span class="d-block text-body-secondary"
+					>The first box checks or clears the whole list. It shows a dash while a part of the list
+					is checked, which the <code class="text-body-secondary">indeterminate</code> property of
+					the box draws.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="checks-radios-cards"
+			class="card flex-fill mb-0"
+			aria-labelledby="checks-radios-cards-title"
+		>
+			<div class="card-body vstack row-gap-3">
+				<fieldset data-choices-tiles>
+					<legend class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Trailer
+					</legend>
+					<div class="vstack gap-2">
+						<input
+							type="radio"
+							class="btn-check"
+							name="checks-radios-trailer"
+							id="checks-radios-dry"
+							autocomplete="off"
+							checked
+						/>
+						<label
+							class="btn btn-body text-start d-flex align-items-start gap-2 border-primary bg-primary-subtle"
+							for="checks-radios-dry"
+						>
+							<svg
+								class="flex-shrink-0 mt-1"
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+								data-choices-check
+							>
+								<use href="#checks-radios-glyph-check-lg" />
+							</svg>
+							<span class="min-w-0"
+								><span class="d-block fw-semibold">Dry van</span>
+								<span class="d-block small">Boxed goods, up to 26 pallets.</span></span
+							>
+						</label>
+						<input
+							type="radio"
+							class="btn-check"
+							name="checks-radios-trailer"
+							id="checks-radios-chilled"
+							autocomplete="off"
+						/>
+						<label
+							class="btn btn-body text-start d-flex align-items-start gap-2"
+							for="checks-radios-chilled"
+						>
+							<svg
+								class="flex-shrink-0 mt-1 invisible"
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+								data-choices-check
+							>
+								<use href="#checks-radios-glyph-check-lg" />
+							</svg>
+							<span class="min-w-0"
+								><span class="d-block fw-semibold">Refrigerated</span>
+								<span class="d-block small">Food and medicine, held at 4 °C.</span></span
+							>
+						</label>
+						<input
+							type="radio"
+							class="btn-check"
+							name="checks-radios-trailer"
+							id="checks-radios-flatbed"
+							autocomplete="off"
+						/>
+						<label
+							class="btn btn-body text-start d-flex align-items-start gap-2"
+							for="checks-radios-flatbed"
+						>
+							<svg
+								class="flex-shrink-0 mt-1 invisible"
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+								data-choices-check
+							>
+								<use href="#checks-radios-glyph-check-lg" />
+							</svg>
+							<span class="min-w-0"
+								><span class="d-block fw-semibold">Flatbed</span>
+								<span class="d-block small">Steel, timber, and machines.</span></span
+							>
+						</label>
+					</div>
+				</fieldset>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="checks-radios-cards-title" class="d-block fw-semibold">Choice cards</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>btn-check btn btn-body text-start border-primary bg-primary-subtle</code
+				>
+				<span class="d-block text-body-secondary"
+					>The whole card is the label of one hidden radio. The chosen card takes a tint, a border,
+					and a tick, and the tick keeps its room on the other cards.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="checks-radios-rows"
+			class="card flex-fill mb-0"
+			aria-labelledby="checks-radios-rows-title"
+		>
+			<div class="card-body vstack row-gap-3">
+				<fieldset>
+					<legend class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Papers to send
+					</legend>
+					<div class="list-group">
+						<label class="list-group-item list-group-item-action d-flex align-items-start gap-2">
+							<input
+								class="form-check-input flex-shrink-0"
+								type="checkbox"
+								autocomplete="off"
+								checked
+							/>
+							<span
+								><span class="d-block fw-semibold">Bill of lading</span>
+								<span class="d-block small text-body-secondary">Signed at pickup.</span></span
+							>
+						</label>
+						<label class="list-group-item list-group-item-action d-flex align-items-start gap-2">
+							<input class="form-check-input flex-shrink-0" type="checkbox" autocomplete="off" />
+							<span
+								><span class="d-block fw-semibold">Commercial invoice</span>
+								<span class="d-block small text-body-secondary"
+									>Names the value for customs.</span
+								></span
+							>
+						</label>
+						<label class="list-group-item list-group-item-action d-flex align-items-start gap-2">
+							<input class="form-check-input flex-shrink-0" type="checkbox" autocomplete="off" />
+							<span
+								><span class="d-block fw-semibold">Packing list</span>
+								<span class="d-block small text-body-secondary">Counts each pallet.</span></span
+							>
+						</label>
+					</div>
+				</fieldset>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="checks-radios-rows-title" class="d-block fw-semibold">Full-row checkboxes</span>
+				<code class="text-body-secondary"
+					>list-group list-group-item list-group-item-action form-check-input</code
+				>
+				<span class="d-block text-body-secondary"
+					>Each row of the list is the label of its checkbox, so a press anywhere on the row turns
+					it on or off.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="checks-radios-marks"
+			class="card flex-fill mb-0"
+			aria-labelledby="checks-radios-marks-title"
+		>
+			<div class="card-body vstack row-gap-3">
+				<fieldset data-choices-marks>
+					<legend class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Baltic Haul review
+					</legend>
+					<div class="d-flex flex-wrap gap-2">
+						<input
+							type="checkbox"
+							class="btn-check"
+							id="checks-radios-favorite"
+							autocomplete="off"
+							data-choices-on="Baltic Haul is a favorite."
+							data-choices-off="Baltic Haul is no favorite."
+						/>
+						<label
+							class="btn btn-body d-inline-flex align-items-center gap-2"
+							for="checks-radios-favorite"
+							><svg
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<use href="#checks-radios-glyph-star" /></svg
+							>Favorite</label
+						>
+						<input
+							type="checkbox"
+							class="btn-check"
+							id="checks-radios-like"
+							autocomplete="off"
+							data-choices-on="You like this review."
+							data-choices-off="Your like is gone."
+						/>
+						<label
+							class="btn btn-body d-inline-flex align-items-center gap-2"
+							for="checks-radios-like"
+							><svg
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<use href="#checks-radios-glyph-heart" /></svg
+							>Like</label
+						>
+						<input
+							type="checkbox"
+							class="btn-check"
+							id="checks-radios-helpful"
+							autocomplete="off"
+							data-choices-on="You marked this review as helpful."
+							data-choices-off="Your helpful mark is gone."
+						/>
+						<label
+							class="btn btn-body d-inline-flex align-items-center gap-2"
+							for="checks-radios-helpful"
+							><svg
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<use href="#checks-radios-glyph-hand-thumbs-up" /></svg
+							>Helpful</label
+						>
+					</div>
+				</fieldset>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Review marks"
+						>No mark set.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="checks-radios-marks-title" class="d-block fw-semibold">Marks that fill</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">btn-check btn btn-body</code>
+				<span class="d-block text-body-secondary"
+					>A star, a heart, and a thumb each stand in place of a checkbox. The glyph fills while its
+					box is checked, and the native checkbox carries the state.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="checks-radios-hints"
+			class="card flex-fill mb-0"
+			aria-labelledby="checks-radios-hints-title"
+		>
+			<div class="card-body vstack row-gap-3">
+				<fieldset>
+					<legend class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Shipment alerts
+					</legend>
+					<div class="vstack gap-3">
+						<div class="form-check form-switch mb-0">
+							<input
+								class="form-check-input"
+								type="checkbox"
+								role="switch"
+								id="checks-radios-late"
+								autocomplete="off"
+								aria-describedby="checks-radios-late-hint"
+								checked
+							/>
+							<label
+								class="form-check-label d-inline-flex align-items-center gap-2"
+								for="checks-radios-late"
+								><svg
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+								>
+									<use href="#checks-radios-glyph-bell" /></svg
+								>Late arrival</label
+							>
+							<div id="checks-radios-late-hint" class="form-text mt-0">
+								Sends a message after 30 minutes of delay.
+							</div>
+						</div>
+						<div class="form-check form-switch mb-0">
+							<input
+								class="form-check-input"
+								type="checkbox"
+								role="switch"
+								id="checks-radios-customs"
+								autocomplete="off"
+								aria-describedby="checks-radios-customs-hint"
+								checked
+								disabled
+							/>
+							<label
+								class="form-check-label d-inline-flex align-items-center gap-2"
+								for="checks-radios-customs"
+								><svg
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+								>
+									<use href="#checks-radios-glyph-lock-fill" /></svg
+								>Customs hold</label
+							>
+							<div id="checks-radios-customs-hint" class="form-text mt-0">
+								Locked by the terminal until
+								<time class="font-monospace" datetime="2027-01-20">2027-01-20</time>.
+							</div>
+						</div>
+					</div>
+				</fieldset>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="checks-radios-hints-title" class="d-block fw-semibold"
+					>Switches with hint and lock</span
+				>
+				<code class="text-body-secondary">form-check form-switch form-text</code>
+				<span class="d-block text-body-secondary"
+					>A line under each switch says what the switch does, or why it is locked. The
+					<code class="text-body-secondary">aria-describedby</code> attribute ties the line to its
+					switch.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="checks-radios-printed"
+			class="card flex-fill mb-0"
+			aria-labelledby="checks-radios-printed-title"
+		>
+			<div class="card-body vstack row-gap-3">
+				<fieldset data-choices-tiles>
+					<legend class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Trailer controls
+					</legend>
+					<div class="vstack gap-3">
+						<div
+							class="d-flex align-items-center justify-content-between gap-3"
+							data-choices-printed
+						>
+							<div class="form-check form-switch mb-0">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									role="switch"
+									id="checks-radios-position"
+									autocomplete="off"
+									checked
+								/>
+								<label class="form-check-label" for="checks-radios-position"
+									>Position reports</label
+								>
+							</div>
+							<span class="small text-body-secondary" aria-hidden="true" data-choices-word>On</span>
+						</div>
+						<div
+							class="d-flex align-items-center justify-content-between gap-3"
+							data-choices-printed
+						>
+							<div class="form-check form-switch mb-0">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									role="switch"
+									id="checks-radios-door"
+									autocomplete="off"
+								/>
+								<label class="form-check-label" for="checks-radios-door">Door sensor</label>
+							</div>
+							<span class="small text-body-secondary" aria-hidden="true" data-choices-word
+								>Off</span
+							>
+						</div>
+						<div class="row row-cols-1 row-cols-sm-2 g-2">
+							<div class="col" data-choices-printed>
+								<input
+									type="checkbox"
+									class="btn-check"
+									id="checks-radios-cooling"
+									autocomplete="off"
+									checked
+								/>
+								<label
+									class="btn btn-body w-100 d-flex align-items-center gap-2 text-start border-primary bg-primary-subtle"
+									for="checks-radios-cooling"
+								>
+									<svg
+										class="flex-shrink-0"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+									>
+										<use href="#checks-radios-glyph-snow" />
+									</svg>
+									Cooling
+									<span class="ms-auto small" aria-hidden="true" data-choices-word>On</span>
+								</label>
+							</div>
+							<div class="col" data-choices-printed>
+								<input
+									type="checkbox"
+									class="btn-check"
+									id="checks-radios-lift"
+									autocomplete="off"
+								/>
+								<label
+									class="btn btn-body w-100 d-flex align-items-center gap-2 text-start"
+									for="checks-radios-lift"
+								>
+									<svg
+										class="flex-shrink-0"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+									>
+										<use href="#checks-radios-glyph-truck" />
+									</svg>
+									Lift
+									<span class="ms-auto small" aria-hidden="true" data-choices-word>Off</span>
+								</label>
+							</div>
+						</div>
+					</div>
+				</fieldset>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="checks-radios-printed-title" class="d-block fw-semibold">Printed state</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">form-switch btn-check btn btn-body</code>
+				<span class="d-block text-body-secondary"
+					>Each switch and each tool button prints On or Off at the end of its line. The printed
+					word is hidden from a screen reader, which speaks the state of the box.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="checks-radios-saving"
+			class="card flex-fill mb-0"
+			aria-labelledby="checks-radios-saving-title"
+		>
+			<div class="card-body vstack row-gap-3">
+				<fieldset>
+					<legend class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Gate settings
+					</legend>
+					<div class="vstack gap-3">
+						<div
+							class="d-flex align-items-center justify-content-between gap-3"
+							aria-busy="false"
+							data-choices-saving
+						>
+							<div class="form-check form-switch mb-0">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									role="switch"
+									id="checks-radios-dock"
+									autocomplete="off"
+								/>
+								<label class="form-check-label" for="checks-radios-dock">Dock access</label>
+							</div>
+							<span
+								class="spinner-border spinner-border-sm invisible"
+								aria-hidden="true"
+								data-choices-spinner
+							></span>
+						</div>
+						<div
+							class="d-flex align-items-center justify-content-between gap-3"
+							aria-busy="false"
+							data-choices-saving="refused"
+						>
+							<div class="form-check form-switch mb-0">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									role="switch"
+									id="checks-radios-night"
+									autocomplete="off"
+								/>
+								<label class="form-check-label" for="checks-radios-night">Night delivery</label>
+							</div>
+							<span
+								class="spinner-border spinner-border-sm invisible"
+								aria-hidden="true"
+								data-choices-spinner
+							></span>
+						</div>
+					</div>
+				</fieldset>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-2"
+						role="status"
+						aria-label="Gate settings state"
+						>Each change saves on its own.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="checks-radios-saving-title" class="d-block fw-semibold">Switch that saves</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">form-switch spinner-border spinner-border-sm</code>
+				<span class="d-block text-body-secondary"
+					>A press disables the switch and shows a spinner while the change saves. Dock access keeps
+					its change. The sample gate refuses Night delivery, so that switch returns and the line
+					says so.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="checks-radios-default"
+			class="card flex-fill mb-0"
+			aria-labelledby="checks-radios-default-title"
+		>
+			<div class="card-body">
+				<form class="vstack row-gap-3" aria-label="Transit time" data-choices-start>
+					<fieldset>
+						<legend
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						>
+							Transit time
+						</legend>
+						<div class="form-check">
+							<input
+								class="form-check-input"
+								type="radio"
+								name="checks-radios-transit"
+								id="checks-radios-economy"
+								value="Economy"
+								autocomplete="off"
+							/>
+							<label class="form-check-label" for="checks-radios-economy"
+								>Economy, 5 days
+								<span
+									class="badge bg-secondary-subtle text-secondary-emphasis form-check-default ms-1"
+									>Default</span
+								></label
+							>
+						</div>
+						<div class="form-check">
+							<input
+								class="form-check-input"
+								type="radio"
+								name="checks-radios-transit"
+								id="checks-radios-regular"
+								value="Regular"
+								autocomplete="off"
+								checked
+							/>
+							<label class="form-check-label" for="checks-radios-regular"
+								>Regular, 3 days
+								<span
+									class="badge bg-secondary-subtle text-secondary-emphasis form-check-default ms-1"
+									>Default</span
+								></label
+							>
+						</div>
+						<div class="form-check mb-0">
+							<input
+								class="form-check-input"
+								type="radio"
+								name="checks-radios-transit"
+								id="checks-radios-priority"
+								value="Priority"
+								autocomplete="off"
+							/>
+							<label class="form-check-label" for="checks-radios-priority"
+								>Priority, 1 day
+								<span
+									class="badge bg-secondary-subtle text-secondary-emphasis form-check-default ms-1"
+									>Default</span
+								></label
+							>
+						</div>
+					</fieldset>
+					<div class="d-flex align-items-center gap-2">
+						<button type="reset" class="btn btn-body">Reset</button>
+						<div
+							class="d-flex flex-grow-1 align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+							data-tone="secondary"
+						>
+							<span
+								class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+								aria-hidden="true"
+							></span>
+							<span
+								class="d-block flex-grow-1 min-w-0 min-lh-1"
+								role="status"
+								aria-label="Transit time state"
+								>Regular is chosen.</span
+							>
+						</div>
+					</div>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="checks-radios-default-title" class="d-block fw-semibold">Default choice</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">form-check form-check-default</code>
+				<span class="d-block text-body-secondary"
+					>Every choice holds the mark, and the class shows it beside the one the form starts with.
+					The mark stays there after another choice, and Reset returns to it.</span
 				>
 			</figcaption>
 		</figure>

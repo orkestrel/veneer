@@ -27,6 +27,7 @@ describe('app browser entry', () => {
 			'CONTACT_MESSAGES',
 			'CONTACT_SCHEMA',
 			'Cards',
+			'Choices',
 			'CommandPalette',
 			'Conversation',
 			'DATE_FORMS',

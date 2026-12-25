@@ -1,0 +1,7 @@
+// A mark beside the choice a form starts with. `:default` keeps matching that choice after another one
+// is checked, so the mark stays where Reset returns.
+@layer components {
+	.form-check:not(:has(.form-check-input:default)) .form-check-default {
+		display: none;
+	}
+}

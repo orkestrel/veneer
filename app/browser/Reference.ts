@@ -3,6 +3,7 @@ import { Badge } from './sections/Badge.js'
 import { ButtonStates } from './sections/ButtonStates.js'
 import { Buttons } from './sections/Buttons.js'
 import { Cards } from './sections/Cards.js'
+import { Choices } from './sections/Choices.js'
 import { CommandPalette } from './sections/CommandPalette.js'
 import { Conversation } from './sections/Conversation.js'
 import { Fields } from './sections/Fields.js'
@@ -856,6 +857,10 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-buttons]')) {
 			const actions = new Buttons(host)
 			lifetime.signal.addEventListener('abort', () => actions.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-choices]')) {
+			const choices = new Choices(host)
+			lifetime.signal.addEventListener('abort', () => choices.destroy(), { once: true })
 		}
 		lifetime.signal.addEventListener('abort', () => createVeneer(root).destroy(), {
 			once: true,

@@ -2647,7 +2647,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'checks-radios',
 				title: 'Checks and radios',
 				group: 'forms',
-				lead: 'Checkboxes, radios, switches, and toggle buttons.',
+				lead: 'Checkboxes, radios, and switches, the cards, rows, and marks they become, and the mark of a starting choice.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
@@ -2675,7 +2675,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'form-layout',
 				title: 'Form layout',
 				group: 'forms',
-				lead: 'Horizontal form rows with column labels at each size.',
+				lead: 'Form rows with column labels, and whole forms for a message, a sign-up, settings, and a registration.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
@@ -2689,7 +2689,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'form-state',
 				title: 'Form state',
 				group: 'forms',
-				lead: 'Forms that track unsaved edits, project validation feedback, name their save state in words, and guard departure.',
+				lead: 'Forms that track unsaved edits, project validation feedback, name their save state in words, settle a colleague’s change, and guard departure.',
 				kind: 'native',
 			}),
 			Object.freeze({

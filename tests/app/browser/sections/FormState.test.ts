@@ -1,7 +1,15 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { clickAccessible, readContrast, typeInput } from '@orkestrel/test/browser'
-import { FormState } from '@app/browser'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import {
+	clickAccessible,
+	pressKeys,
+	readClasses,
+	readContrast,
+	render,
+	typeInput,
+} from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
+import { FormState, collectNames } from '@app/browser'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/form-state.html?raw'
@@ -97,6 +105,141 @@ describe('FormState', () => {
 			expect(readContrast(line)).toBeGreaterThan(4.5)
 			expect([...boxes]).toHaveLength(1)
 		})
+	})
+
+	describe.each([
+		['default', 'light', false],
+		['default', 'dark', false],
+		['One Half', 'light', true],
+		['One Half', 'dark', true],
+	] as const)('change by two people in the %s pack and %s mode', (_pack, mode, packed) => {
+		beforeEach(async () => {
+			await page.viewport(1280, 844)
+			await buildShowcase()
+			await enterShowcaseRegion('Form state')
+			await applyPack(packed)
+			await applyTheme(mode)
+			await page.viewport(390, 844)
+			await waitForPaint()
+		}, 60_000)
+
+		afterEach(async () => {
+			localStorage.removeItem(PACK_STORAGE)
+			await resetShowcase(VIEWPORT)
+		})
+
+		it('keeps or accepts a value a colleague set under the field, undoes the choice, holds the locked field, and moves nothing at 390 px', async () => {
+			const root = document.documentElement
+			const figure = resolveSpecimen('Change by two people')
+			const held = [
+				...figure.querySelectorAll('.card-body, .form-control, .btn, .level, [role="status"]'),
+			]
+			const [pallets, rate] = figure.querySelectorAll('input')
+			const [keep, accept, undo] = figure.querySelectorAll('button')
+			const line = requireValue(figure.querySelector('[role="status"]'))
+			if (!pallets || !rate || !keep || !accept || !undo) throw new Error('Missing clash control')
+			const boxes = new Set<string>()
+			const observer = new MutationObserver(() => {
+				const origin = figure.getBoundingClientRect()
+				if (innerWidth === 390)
+					boxes.add(
+						held
+							.map((node) => node.getBoundingClientRect())
+							.map((box) =>
+								[box.top - origin.top, box.left - origin.left, box.width, box.height]
+									.map((length) => length.toFixed(1))
+									.join(' '),
+							)
+							.join('\n'),
+					)
+			})
+			onTestFinished(() => observer.disconnect())
+			observer.observe(figure, { attributes: true, childList: true, subtree: true })
+			figure.setAttribute('data-observed', '')
+			await waitForPaint()
+			expect(root.scrollWidth).toBe(root.clientWidth)
+			const clash = requireValue(
+				document.getElementById(pallets.getAttribute('aria-describedby') ?? ''),
+			)
+			expect(clash.innerText.replaceAll(/\s+/gu, ' ').trim()).toBe(
+				'Mara Lindqvist set 22 at 09:52.',
+			)
+			expect(clash.getBoundingClientRect().top).toBeGreaterThan(
+				pallets.getBoundingClientRect().bottom,
+			)
+			expect(readContrast(clash)).toBeGreaterThan(4.5)
+			expect([keep, accept].map((button) => button.getAttribute('aria-label'))).toStrictEqual([
+				'Keep 24',
+				'Accept 22',
+			])
+			expect(undo.checkVisibility({ visibilityProperty: true })).toBe(false)
+
+			accept.focus({ preventScroll: true })
+			await pressKeys('{Enter}')
+			expect(pallets.value).toBe('22')
+			expect(document.activeElement).toBe(pallets)
+			expect(line.textContent).toBe('Accepted 22 pallets.')
+			expect(keep.checkVisibility({ visibilityProperty: true })).toBe(false)
+			expect(undo.checkVisibility({ visibilityProperty: true })).toBe(true)
+
+			undo.focus({ preventScroll: true })
+			await pressKeys('{Enter}')
+			expect(pallets.value).toBe('24')
+			expect(document.activeElement).toBe(keep)
+			expect(line.textContent).toBe('The pallet count waits for your choice.')
+
+			typeInput(pallets, '26')
+			expect(keep.getAttribute('aria-label')).toBe('Keep 26')
+			keep.focus({ preventScroll: true })
+			await pressKeys('{Enter}')
+			expect([pallets.value, line.textContent]).toStrictEqual(['26', 'Kept 26 pallets.'])
+			expect(document.activeElement).toBe(pallets)
+			await waitForPaint()
+			expect([...boxes]).toHaveLength(1)
+
+			expect(rate.readOnly).toBe(true)
+			expect(rate.labels?.[0]?.querySelector('use')?.getAttribute('href')).toBe(
+				'#form-state-glyph-lock-fill',
+			)
+			expect(
+				document.getElementById(rate.getAttribute('aria-describedby') ?? '')?.innerText.trim(),
+			).toBe('Locked: invoice INV-3081 holds this rate.')
+			await page.viewport(1280, 844)
+			await waitForPaint()
+			expect(root.scrollWidth).toBe(root.clientWidth)
+		}, 60_000)
+	})
+
+	it('keeps an edit that follows an accepted value when the choice is undone, and answers nothing after destroy', () => {
+		const fixture = render(markup)
+		const host = requireValue(fixture.querySelector<HTMLElement>('[data-form-state]'))
+		const forms = new FormState(host)
+		try {
+			const field = requireValue(host.querySelector('[data-form-state-clash]'))
+			const input = requireValue(field.querySelector('input'))
+			const [keep, accept, undo] = field.querySelectorAll('button')
+			if (!keep || !accept || !undo) throw new Error('Missing clash control')
+			accept.click()
+			typeInput(input, '30')
+			undo.click()
+			expect([input.value, keep.getAttribute('aria-label')]).toStrictEqual(['30', 'Keep 30'])
+			forms.destroy()
+			const after = host.innerHTML
+			for (const button of [keep, accept, undo]) button.click()
+			expect([host.innerHTML, input.value]).toStrictEqual([after, '30'])
+		} finally {
+			forms.destroy()
+			fixture.remove()
+		}
+	})
+
+	it('carries no style attribute and only registry classes in the form-state fragment', () => {
+		const host = document.createElement('div')
+		host.innerHTML = markup
+		const registry = new Set<string>(collectNames(CLASS_NAMES))
+		expect(host.querySelectorAll('figure').length).toBeGreaterThan(0)
+		expect(host.querySelectorAll('[style]')).toHaveLength(0)
+		expect([...readClasses(host)].filter((name) => !registry.has(name))).toStrictEqual([])
 	})
 
 	it('starts nothing until a press and drops the save in progress on destroy', async () => {

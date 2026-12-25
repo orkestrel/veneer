@@ -4476,6 +4476,8 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			form: /* @__PURE__ */ Object.freeze({
 				check: /* @__PURE__ */ Object.freeze({
+					base: 'form-check' as const,
+					default: 'form-check-default' as const,
 					input: 'form-check-input' as const,
 					label: 'form-check-label' as const,
 				}),

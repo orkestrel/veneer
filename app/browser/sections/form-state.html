@@ -1,3 +1,14 @@
+<svg class="d-none" aria-hidden="true" focusable="false">
+	<symbol id="form-state-glyph-person-fill" viewBox="0 0 16 16">
+		<path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6" />
+	</symbol>
+	<symbol id="form-state-glyph-lock-fill" viewBox="0 0 16 16">
+		<path
+			fill-rule="evenodd"
+			d="M8 0a4 4 0 0 1 4 4v2.05a2.5 2.5 0 0 1 2 2.45v5a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 2 13.5v-5a2.5 2.5 0 0 1 2-2.45V4a4 4 0 0 1 4-4m0 1a3 3 0 0 0-3 3v2h6V4a3 3 0 0 0-3-3"
+		/>
+	</symbol>
+</svg>
 <div class="row row-cols-1 row-cols-xl-2 g-4" data-form-state>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="form-state-guard-title">
@@ -146,6 +157,126 @@
 				<span class="d-block text-body-secondary"
 					>Edit the address and save it. The line beside the heading says what happened to the edit.
 					An empty address is not saved.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="form-state-clash"
+			class="card flex-fill mb-0"
+			aria-labelledby="form-state-clash-title"
+		>
+			<div class="card-body vstack row-gap-3">
+				<div class="row g-3">
+					<div class="col-md-6" data-form-state-clash="22">
+						<label class="form-label" for="form-state-pallets">Pallets</label>
+						<input
+							id="form-state-pallets"
+							class="form-control font-monospace"
+							type="number"
+							min="1"
+							max="33"
+							autocomplete="off"
+							aria-describedby="form-state-pallets-clash"
+							value="24"
+						/>
+						<div class="tab-content level mt-2">
+							<div class="tab-pane active" role="group" aria-label="Change by Mara Lindqvist">
+								<div
+									class="d-flex flex-wrap align-items-center gap-2 rounded-2 small bg-warning-subtle text-warning-emphasis p-2"
+								>
+									<svg
+										class="flex-shrink-0"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+									>
+										<use href="#form-state-glyph-person-fill" />
+									</svg>
+									<span id="form-state-pallets-clash" class="flex-grow-1"
+										>Mara Lindqvist set <span class="font-monospace">22</span> at
+										<time class="font-monospace">09:52</time>.</span
+									>
+									<div class="d-flex gap-2">
+										<button
+											type="button"
+											class="btn btn-body"
+											aria-label="Keep 24"
+											data-form-state-keep
+										>
+											Keep
+										</button>
+										<button
+											type="button"
+											class="btn btn-body"
+											aria-label="Accept 22"
+											data-form-state-accept
+										>
+											Accept
+										</button>
+									</div>
+								</div>
+							</div>
+							<div class="tab-pane">
+								<div class="d-flex flex-wrap align-items-center gap-2 small p-2">
+									<span class="flex-grow-1 text-body-secondary" data-form-state-settled
+										>Your value stands.</span
+									>
+									<button type="button" class="btn btn-body" data-form-state-undo>Undo</button>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col-md-6">
+						<label class="form-label d-inline-flex align-items-center gap-2" for="form-state-rate"
+							>Rate in euros<svg
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<use href="#form-state-glyph-lock-fill" /></svg
+						></label>
+						<input
+							id="form-state-rate"
+							class="form-control font-monospace bg-body-secondary"
+							type="text"
+							autocomplete="off"
+							aria-describedby="form-state-rate-lock"
+							readonly
+							value="1,840.00"
+						/>
+						<p id="form-state-rate-lock" class="small text-body-secondary mb-0 mt-2">
+							Locked: invoice <span class="font-monospace">INV-3081</span> holds this rate.
+						</p>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-2"
+						role="status"
+						aria-label="Pallet count state"
+						>The pallet count waits for your choice.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-state-clash-title" class="d-block fw-semibold">Change by two people</span>
+				<span class="d-block text-body-secondary"
+					>A colleague changed the pallets while this form was open, so the field shows both values.
+					Keep holds yours, Accept takes theirs, and Undo returns to the choice. The rate gives the
+					reason it is locked.</span
 				>
 			</figcaption>
 		</figure>

@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-choices>
 	<div class="col d-flex">
 		<figure
 			id="form-layout-horizontal"
@@ -171,6 +171,416 @@
 				<span class="d-block text-body-secondary"
 					>The <code class="text-body-secondary">disabled</code> attribute on the fieldset disables
 					every control inside it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="form-layout-contact"
+			class="card flex-fill mb-0"
+			aria-labelledby="form-layout-contact-title"
+		>
+			<div class="card-body">
+				<form
+					class="vstack row-gap-1"
+					novalidate
+					aria-labelledby="form-layout-contact-name"
+					data-choices-form="Message sent to the dispatch desk."
+				>
+					<h4
+						id="form-layout-contact-name"
+						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+					>
+						Contact Northline Freight
+					</h4>
+					<div>
+						<label for="form-layout-person" class="form-label">Name (required)</label>
+						<input
+							type="text"
+							class="form-control"
+							id="form-layout-person"
+							autocomplete="off"
+							required
+							data-choices-feedback="form-layout-person-feedback"
+						/>
+						<div id="form-layout-person-feedback" class="invalid-feedback d-block invisible">
+							Enter your name.
+						</div>
+					</div>
+					<div>
+						<label for="form-layout-email" class="form-label">Email (required)</label>
+						<input
+							type="email"
+							class="form-control"
+							id="form-layout-email"
+							autocomplete="off"
+							required
+							data-choices-feedback="form-layout-email-feedback"
+						/>
+						<div id="form-layout-email-feedback" class="invalid-feedback d-block invisible">
+							Enter an email address.
+						</div>
+					</div>
+					<div>
+						<label for="form-layout-message" class="form-label">Message (required)</label>
+						<textarea
+							class="form-control"
+							id="form-layout-message"
+							rows="3"
+							autocomplete="off"
+							required
+							data-choices-feedback="form-layout-message-feedback"
+						></textarea>
+						<div id="form-layout-message-feedback" class="invalid-feedback d-block invisible">
+							Enter your question.
+						</div>
+					</div>
+					<div class="form-check">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							id="form-layout-consent"
+							autocomplete="off"
+							required
+							data-choices-feedback="form-layout-consent-feedback"
+						/>
+						<label class="form-check-label" for="form-layout-consent"
+							>Northline Freight can store my message to answer it (required)</label
+						>
+						<div id="form-layout-consent-feedback" class="invalid-feedback d-block invisible">
+							Check this box to send the message.
+						</div>
+					</div>
+					<div class="d-grid d-sm-block mb-2">
+						<button type="submit" class="btn btn-primary">Send</button>
+					</div>
+					<div
+						class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+						data-tone="secondary"
+					>
+						<span
+							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<span
+							class="d-block flex-grow-1 min-w-0 min-lh-1"
+							role="status"
+							aria-label="Contact form state"
+							>An agent answers within one day.</span
+						>
+					</div>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-layout-contact-title" class="d-block fw-semibold"
+					>Contact form with consent</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>form-label form-control form-check invalid-feedback invisible</code
+				>
+				<span class="d-block text-body-secondary"
+					>The message goes out after the writer checks the consent box. Each field holds a line for
+					its error, so an error moves nothing.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="form-layout-signup"
+			class="card flex-fill mb-0"
+			aria-labelledby="form-layout-signup-title"
+		>
+			<div class="card-body">
+				<form
+					class="vstack row-gap-1"
+					novalidate
+					aria-label="Rate letter"
+					data-choices-form="A confirmation is on its way."
+				>
+					<div>
+						<label for="form-layout-letter" class="form-label">Weekly rates by email</label>
+						<div class="input-group has-validation">
+							<input
+								type="email"
+								class="form-control"
+								id="form-layout-letter"
+								autocomplete="off"
+								placeholder="ines@quayside.example"
+								required
+								data-choices-feedback="form-layout-letter-feedback"
+							/>
+							<button type="submit" class="btn btn-primary">Join</button>
+						</div>
+						<div id="form-layout-letter-feedback" class="invalid-feedback d-block invisible">
+							Enter an email address.
+						</div>
+					</div>
+					<div
+						class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+						data-tone="secondary"
+					>
+						<span
+							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<span
+							class="d-block flex-grow-1 min-w-0 min-lh-1"
+							role="status"
+							aria-label="Rate letter state"
+							>One email each Monday.</span
+						>
+					</div>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-layout-signup-title" class="d-block fw-semibold">One-line sign-up</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">input-group has-validation form-control</code>
+				<span class="d-block text-body-secondary"
+					>The field and its button share one line at every width. A refused address keeps the focus
+					in the field.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="form-layout-settings"
+			class="card flex-fill mb-0"
+			aria-labelledby="form-layout-settings-title"
+		>
+			<div class="card-body">
+				<form class="vstack row-gap-3" aria-label="Waybill settings" data-choices-settings>
+					<div class="d-flex align-items-center justify-content-between gap-3">
+						<div>
+							<label class="d-block fw-semibold" for="form-layout-alerts">Arrival alerts</label>
+							<span id="form-layout-alerts-hint" class="d-block small text-body-secondary"
+								>Sends a message at each terminal.</span
+							>
+						</div>
+						<div class="form-check form-switch flex-shrink-0 mb-0">
+							<input
+								class="form-check-input"
+								type="checkbox"
+								role="switch"
+								id="form-layout-alerts"
+								autocomplete="off"
+								aria-describedby="form-layout-alerts-hint"
+								checked
+							/>
+						</div>
+					</div>
+					<div class="d-sm-flex align-items-center justify-content-between gap-3 border-top pt-3">
+						<div class="mb-2 mb-sm-0">
+							<label class="d-block fw-semibold" for="form-layout-unit">Weight unit</label>
+							<span id="form-layout-unit-hint" class="d-block small text-body-secondary"
+								>Stands on each waybill.</span
+							>
+						</div>
+						<div class="flex-shrink-0">
+							<select
+								class="form-select"
+								id="form-layout-unit"
+								autocomplete="off"
+								aria-describedby="form-layout-unit-hint"
+							>
+								<option selected>Kilograms</option>
+								<option>Pounds</option>
+							</select>
+						</div>
+					</div>
+					<div class="d-sm-flex align-items-center justify-content-between gap-3 border-top pt-3">
+						<div class="mb-2 mb-sm-0">
+							<label class="d-block fw-semibold" for="form-layout-cutoff">Daily cutoff</label>
+							<span id="form-layout-cutoff-hint" class="d-block small text-body-secondary"
+								>Later orders leave the next day.</span
+							>
+						</div>
+						<div class="flex-shrink-0">
+							<select
+								class="form-select font-monospace"
+								id="form-layout-cutoff"
+								autocomplete="off"
+								aria-describedby="form-layout-cutoff-hint"
+							>
+								<option>14:00</option>
+								<option selected>16:00</option>
+								<option>18:00</option>
+							</select>
+						</div>
+					</div>
+					<div
+						class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+						data-tone="secondary"
+					>
+						<span
+							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<span
+							class="d-block flex-grow-1 min-w-0 min-lh-1"
+							role="status"
+							aria-label="Waybill settings state"
+							>Each change applies on its own.</span
+						>
+					</div>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-layout-settings-title" class="d-block fw-semibold">Settings rows</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>d-sm-flex justify-content-between form-switch form-select</code
+				>
+				<span class="d-block text-body-secondary"
+					>Each row holds a name and a line of help beside its control. On a phone each select
+					stands under its name, and the switch stays at the end of its row.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="form-layout-numbered"
+			class="card flex-fill mb-0"
+			aria-labelledby="form-layout-numbered-title"
+		>
+			<div class="card-body">
+				<form
+					class="vstack row-gap-3"
+					novalidate
+					aria-label="Carrier day registration"
+					data-choices-form="Registered for the carrier day."
+				>
+					<fieldset>
+						<legend
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						>
+							1. Company
+						</legend>
+						<div class="row gx-3 gy-2">
+							<div class="col-md-6">
+								<label for="form-layout-company" class="form-label">Company name (required)</label>
+								<input
+									type="text"
+									class="form-control"
+									id="form-layout-company"
+									autocomplete="off"
+									required
+									data-choices-feedback="form-layout-company-feedback"
+								/>
+								<div id="form-layout-company-feedback" class="invalid-feedback d-block invisible">
+									Enter the company name.
+								</div>
+							</div>
+							<div class="col-md-6">
+								<label for="form-layout-work" class="form-label">Work email (required)</label>
+								<input
+									type="email"
+									class="form-control"
+									id="form-layout-work"
+									autocomplete="off"
+									required
+									data-choices-feedback="form-layout-work-feedback"
+								/>
+								<div id="form-layout-work-feedback" class="invalid-feedback d-block invisible">
+									Enter an email address.
+								</div>
+							</div>
+						</div>
+					</fieldset>
+					<fieldset class="border-top pt-3">
+						<legend
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						>
+							2. Booth
+						</legend>
+						<div class="row gx-3 gy-2">
+							<div class="col-md-6">
+								<label for="form-layout-booth" class="form-label">Booth size</label>
+								<select class="form-select" id="form-layout-booth" autocomplete="off">
+									<option selected>3 m</option>
+									<option>6 m</option>
+								</select>
+							</div>
+							<div class="col-md-6">
+								<label for="form-layout-badges" class="form-label">Badges (required)</label>
+								<input
+									type="number"
+									class="form-control font-monospace"
+									id="form-layout-badges"
+									autocomplete="off"
+									min="1"
+									max="8"
+									value="2"
+									required
+									data-choices-feedback="form-layout-badges-feedback"
+								/>
+								<div id="form-layout-badges-feedback" class="invalid-feedback d-block invisible">
+									Enter 1 to 8 badges.
+								</div>
+							</div>
+						</div>
+					</fieldset>
+					<fieldset class="border-top pt-3">
+						<legend
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						>
+							3. Arrival
+						</legend>
+						<div class="row gx-3 gy-2 align-items-end">
+							<div class="col-md-6">
+								<label for="form-layout-day" class="form-label">Setup day</label>
+								<select class="form-select font-monospace" id="form-layout-day" autocomplete="off">
+									<option selected>2027-03-09</option>
+									<option>2027-03-10</option>
+								</select>
+							</div>
+							<div class="col-md-6">
+								<div class="form-check mb-md-2">
+									<input
+										class="form-check-input"
+										type="checkbox"
+										id="form-layout-trailer"
+										autocomplete="off"
+									/>
+									<label class="form-check-label" for="form-layout-trailer"
+										>We bring a trailer</label
+									>
+								</div>
+							</div>
+						</div>
+					</fieldset>
+					<div class="d-grid d-sm-block">
+						<button type="submit" class="btn btn-primary">Register</button>
+					</div>
+					<div
+						class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+						data-tone="secondary"
+					>
+						<span
+							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<span
+							class="d-block flex-grow-1 min-w-0 min-lh-1"
+							role="status"
+							aria-label="Registration state"
+							>Booths go out in order of arrival.</span
+						>
+					</div>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-layout-numbered-title" class="d-block fw-semibold">Numbered sections</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">border-top pt-3 row gx-3 gy-2 col-md-6</code>
+				<span class="d-block text-body-secondary"
+					>A long form stands in numbered fieldsets, and each legend names its section. A line
+					divides the sections, and the fields pair up from the medium breakpoint.</span
 				>
 			</figcaption>
 		</figure>
