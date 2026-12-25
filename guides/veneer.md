@@ -1391,7 +1391,7 @@ The options records group Bootstrap's config keys under one-word keys. `dismiss`
 
 The plugin families share these mechanics. `awaitTransition` waits on the element's own CSS transitions from `getAnimations()`, ignores descendant transitions, and resolves on the first own `transitionend`, on cancellation, at its bound of the first computed duration plus delay plus 5 ms, or on abort. Native completion follows `transitionend` ordering rather than `Animation.finished` fulfillment, so sibling lifecycle events follow Bootstrap's order. The helper waits for that padded bound when the element runs no transition (Bootstrap's sheet removes transitions under reduced motion), has no reduced-motion branch, and dispatches no synthetic `transitionend`. When your own code awaits it, check your abort signal before the next write, because an aborted wait still resolves. `BootstrapBackdrop` owns a backdrop node and its transitions. `BootstrapTrap` owns the document's focus wrapping exclusively: the last activation replaces the previous trap, release affects only that owner, and closing the last trap restores no earlier trap. `VeneerHold` counts owners of individual attributes, class tokens, and inline properties; the first acquisition records the value and the final release restores it. `BootstrapLock` owns a `VeneerHold` and retains only scrollbar measurements, compensation targets, and participating locks. Joining locks acquire the recorded footprint without measuring or writing. The tip title follows the last-tip rule and reads the live `data-bs-original-title` on restoration. The `aria-describedby` and `anchor-name` lists keep per-owner tokens. The sheet owns overlay stacking; the engine adds no overlay stack. `BootstrapModal` removes `body.modal-open` on close, while destroy removes it only when no shown modal remains. `renderTip(document,options)` returns a detached tip root with sanitized template and content, moves element content under HTML mode, reads it as text otherwise, and removes falsy slots. `BootstrapTip` supplies the tooltip and popover profiles. See the [input and transition proofs](../tests/src/browser/helpers.test.ts), [backdrop proofs](../tests/src/browser/bootstrap/BootstrapBackdrop.test.ts), [focus trap proofs](../tests/src/browser/bootstrap/BootstrapTrap.test.ts), [scroll-lock proofs](../tests/src/browser/bootstrap/BootstrapLock.test.ts), and [template proofs](../tests/src/browser/helpers.test.ts).
 
-The browser entry requires Chromium 153 or later, the floor that the user's ruling of 2026-10-06 on decision D-10 sets. It requires CSS anchor positioning, `Array.prototype.findLast`, event listeners bound to an `AbortSignal`, Invoker Commands, `Element.moveBefore`, and `Promise.withResolvers`. The copy button, fullscreen toggle, and keep-screen-on toggle resolve each button's host through the Invoker Commands `commandForElement` property, and the table column sort relocates its rows through `moveBefore`. The caller's `@orkestrel/form` document calls `Promise.withResolvers` when it is constructed. The engine carries no fallback for these readers. The sortable list reads `commandForElement` and calls `moveBefore` only when the platform provides each, with the fallbacks that § Sortable list states. Supported browsers provide `PointerEvent` and `scrollTo`; the engine omits the touch-event swipe branch and Bootstrap's `scrollTop` fallback for smooth scrolling.
+The browser entry requires Chromium 153 or later, the floor that the user's ruling of 2026-10-06 on decision D-10 sets. The proofs of the 0.0.1 tree run on Chromium 161.0.8219.4, the build that Playwright 1.66.1 installs; the readings this guide cites at Chromium 141 and 153 are dated readings of earlier trees, and a reading of the 0.0.1 tree at the floor is unverified. A page that enforces Trusted Types (`require-trusted-types-for 'script'`) can't show a Tooltip or a Popover: each writes its template from a string, as Bootstrap 5.3.8 does, and gap 92 holds the repair. No reading ran of the other engines under that policy. It requires CSS anchor positioning, `Array.prototype.findLast`, event listeners bound to an `AbortSignal`, Invoker Commands, `Element.moveBefore`, and `Promise.withResolvers`. The copy button, fullscreen toggle, and keep-screen-on toggle resolve each button's host through the Invoker Commands `commandForElement` property, and the table column sort relocates its rows through `moveBefore`. The caller's `@orkestrel/form` document calls `Promise.withResolvers` when it is constructed. The engine carries no fallback for these readers. The sortable list reads `commandForElement` and calls `moveBefore` only when the platform provides each, with the fallbacks that § Sortable list states. Supported browsers provide `PointerEvent` and `scrollTo`; the engine omits the touch-event swipe branch and Bootstrap's `scrollTop` fallback for smooth scrolling.
 
 Run one copy of the browser entry per document. Independent entry copies do not share registries, holds, or traps. Placement names avoid the names inline `anchor-name` declarations carry, in any property spelling, and read a computed style only for an inline declaration that uses a substitution function such as `var()`, so a name that only a stylesheet declares is not reserved. `VeneerRegistry.settle` writes a single tip's title back when it destroys that tip and migrates the title again when it constructs the replacement; the final state equals Bootstrap. See `avoids document anchor names allocated by another entry copy`, `reserves inline anchor names without scanning stylesheet names`, `reserves an inline anchor name supplied through a custom property`, and `reserves an inline anchor with CSS property spelling: %s` in the [placement proofs](../tests/src/browser/bootstrap/BootstrapPlacement.test.ts) and `restores and migrates a single replacement tip title with Bootstrap final state` in the [browser composition proofs](../tests/src/browser/integration.test.ts).
 
@@ -1797,6 +1797,24 @@ and Carousel engines keep Bootstrap's key handling, which reads neither.
 
 An overlapping request on one component departs from Bootstrap 5.3.8 in these cases:
 
+- **Carousel.** With `ride` on, the pointer enters, leaves, and enters again during one slide.
+  Bootstrap's `_maybeEnableCycle` in `carousel.js` queues `cycle` for the slide's end through
+  `EventHandler.one` when the pointer leaves, and its `pause` drops no queued call, so the carousel
+  cycles again under the pointer. The engine's `pause` voids the waiting resume, so the carousel
+  stays paused, as the `stays paused when the pointer returns before the slide in flight ends` case
+  pins.
+- **Collapse.** An accordion sibling opens while the container of an open nested panel is
+  `collapsing`. Bootstrap's `_getFirstLevelChildren` in `collapse.js` leaves out nested panels
+  through `:scope .collapse .collapse`, which a `collapsing` container does not match, so Bootstrap
+  hides the nested panel. The engine reads a `collapsing` container as well and keeps the nested
+  panel open, as the
+  `keeps a nested panel open when a sibling opens while its container is %s` case pins.
+- **Tab.** With fading panes, the last tab is selected and then the first again before the fade
+  ends. Bootstrap's `_activate` and `_deactivate` in `tab.js` run every completion they queued, so
+  the superseded ones write `show` on the last pane and take it from the first before the later ones
+  reverse both. The engine drops the superseded completions, and the panes end with the same
+  classes, as the `keeps a reselected fading pane shown while the selection it superseded completes`
+  case pins.
 - **Offcanvas.** The engine drops the completion of a request after a later `show` or `hide` has
   completed, so no late `shown.bs.offcanvas` or `hidden.bs.offcanvas` event fires.
 - **Toast.** A `show` that a later `hide` superseded emits no `shown.bs.toast`, and a `hide` that a
@@ -2932,7 +2950,10 @@ end of `duration`, `VENEER_CONFIRM_DURATION` (5000) milliseconds by default, dis
 fire `disarm.vn.confirm`; Escape stops there, so an enclosing dialog stays open. A zero or
 non-finite `duration` keeps the button armed until one of the others. A press that belongs to a
 multi-click run, which a click's `detail` above 1 reads, stays held back, so a double click never
-acts; a keyboard press carries no such run, so Enter or Space confirms at any pace. A disabled or
+acts; a keyboard press carries no such run, so Enter or Space confirms at any pace. Each repeat of
+a held Enter is prevented, so holding the key down arms the button one time and never confirms it;
+the `arms one time on a held Enter and never acts on its repeats, each of which clicks a plain button`
+case pins it. A disabled or
 `aria-disabled` button passes untouched. The plugin adopts marked buttons at boot and a later one
 on its first pointer press, focus, or key press; a click that reaches a button the scope has not
 yet adopted arms it through the click route, after earlier plugins' routes for that click have run.
@@ -3193,7 +3214,8 @@ Bootstrap plugin order and excludes fullscreen tokens from its implementation fi
 ### Color mode
 
 `VeneerMode` resolves a color mode from a choice and the system's preference, writes it on its host
-as `data-bs-theme`, and reports each change. A choice is `light`, `dark`, or `system`. The choices
+as `data-bs-theme`, and reports each change. A choice is `light`, `dark`, or `system`, and `system`
+is the default. The choices
 `light` and `dark` are Bootstrap's modes and resolve to themselves. The choice `system` resolves to
 `dark` while the host's window matches `(prefers-color-scheme: dark)` and to `light` otherwise, and
 it follows the preference as it changes. A fixed choice ignores the preference. The
@@ -4134,7 +4156,11 @@ to keep its text out of matching and the paint; the text stays in the option's a
 in the label `readListboxOption` falls back to, so set `data-vn-label` for a label without it. The
 `state` option receives a `VeneerListboxState` with `expanded`, `active`, and `count` one time for
 the changes of one task, and each composing engine dispatches it on its host as `state.vn.autocomplete`,
-`state.vn.combobox`, `state.vn.palette`, or `state.vn.tagger`, with an `on.state` hook. The
+`state.vn.combobox`, `state.vn.palette`, or `state.vn.tagger`, with an `on.state` hook. The option
+has no default: a `VeneerListbox` built without it reports nothing. The report follows the change, so
+no handler refuses it: the event is not cancelable, and no report follows `destroy`. `active` can
+hold an option while `expanded` is false. That is the armed state, which `activate`, or `filter`
+under `automatic`, leaves on a collapsed list. The
 `keeps a pinned row shown, unpainted, and uncounted under every query, beside the empty row when nothing matches`,
 `leaves the text of an aside out of matching and the paint and keeps it in the accessible name`, and
 `reports the expansion, active option, and count one time for the changes of one task` cases pin
@@ -4370,8 +4396,12 @@ color modes, 3.29:1 on the dark menu, so the label carries `text-body-secondary`
 The palette borrows the live `BootstrapModal` on its host through the registry, or constructs one and
 registers it there; `destroy` destroys only a modal the palette constructed. Open and close the
 palette through `palette.modal`, a `data-bs-toggle="modal"` trigger, or the shortcut. On
-`show.bs.modal` the palette records the focused element, empties the query, and lists every
-option; on `shown.bs.modal` it focuses the field and makes the first option active. Typing filters
+`show.bs.modal` the palette records the focused element and empties the query, and it lists every
+option in a microtask after that event, so a listener that prevents the show leaves the list as it
+was: no option is active and no `state` report follows, as the
+`holds no active option and reports no state after another listener prevents its show: fade=%s`
+case pins. A caller that reads `active` on the line after `show()` reads it unset until that
+microtask. On `shown.bs.modal` the palette focuses the field and makes the first option active. Typing filters
 the options, a group left with no visible option hides, and the empty row shows when nothing
 matches. Enter with no active option does nothing, and Escape closes the modal. The status
 sentence's `output` sits in the host, inside the modal. The
@@ -4488,7 +4518,12 @@ Tab that closes it keep the focus they gave, and a later Tab onto the toggle sta
 origin that is disconnected or cannot take focus leaves focus on the toggle. A secondary click
 leaves focus on the toggle, and an Escape pressed there returns it to the origin. A script's
 `show()` after an earlier session ends that session's return, so the toggle keeps its focus.
-`destroy` removes every listener and destroys only a Dropdown the menu constructed. The
+`destroy` removes every listener. It destroys a Dropdown the menu constructed and closes that
+Dropdown's open menu with no event, and it leaves a borrowed Dropdown as it stands. A Dropdown's own
+`destroy` leaves an open menu shown, as Bootstrap's `dispose` does. The
+`closes the open menu of a Dropdown it constructed with no event on teardown through $door: display=$display`
+and `leaves the menu open on destroy while a borrowed or a replacement Dropdown shows it` cases pin
+the teardown. The
 `opens once on a secondary click, the Menu key, and Shift+F10, anchored on its toggle, and stays closed on F10 alone`,
 `focuses the first enabled item after a keyboard invocation and leaves a pointer invocation on its toggle`,
 `returns focus to the origin on Escape within the toggle's own focus dispatch`,
@@ -6967,8 +7002,9 @@ these rules:
    edit `pencil`, remove `trash`, copy `copy`, download `download`, upload `upload`, settings `gear`,
    more `three-dots`, filter `funnel`, refresh `arrow-clockwise`, show and hide `eye` and `eye-slash`,
    about `info-circle`, help `question-circle`, previous and next `chevron-left` and `chevron-right`,
-   up and down `arrow-up` and `arrow-down`, full screen `arrows-fullscreen`, and print `printer`. Give
-   the control an `aria-label` of one or two words and a `title` equal to it.
+   up and down `arrow-up` and `arrow-down`, full screen `arrows-fullscreen`, print `printer`, light
+   `sun`, dark `moon-stars`, and system `circle-half`. Give the control an `aria-label` of one or two
+   words and a `title` equal to it.
 3. **An icon with a word.** Put an icon before the word of a bar's or a card's primary action where it
    helps. Always show a word on the primary action of a card or form.
 4. **Two words.** Show two words on a button only where one word names nothing or names two sibling
@@ -6984,9 +7020,15 @@ these rules:
    and width of an armed confirmation with the `keep` option of `VeneerConfirm`, give the button the
    danger fill, and state in the status sentence beside it what the second press does.
 
-`readLabelFindings` in the [journey setup](../tests/setupBrowser.ts) checks the word counts and the
-accessible name of an icon alone over the whole showcase, and `TWO_WORD_LABELS` there lists each
-two-word button label the showcase keeps.
+`readLabelFindings` in the [journey setup](../tests/setupBrowser.ts) reads each command of the whole
+showcase at every breakpoint. It checks the word counts, that the accessible name starts with the
+visible word, and the glyph, the name, and the `title` of an icon alone. `LABEL_GLYPHS` there holds
+the glyph set of rule 2, and `TWO_WORD_LABELS` lists each two-word button label the showcase keeps.
+In a list row or a table row, the name of an icon alone can add the words that name the row, such as
+`Remove manifest.pdf`. The grip of a drag handle marks what a person drags and no command, so the
+glyph set does not bind it. The
+`reports an icon alone outside the glyph set, a name of three words on one, a name that starts with another word, and three words shown at one width, and passes each control the rule allows`
+case plants each departure; see the [setup proofs](../tests/setupBrowser.test.ts).
 
 ## Showcase
 
@@ -7067,7 +7109,8 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 
 ### Header
 
-Light, Dark, One Half, and Go to pair their words with sun, moon-stars, palette, and search icons.
+Light, Dark, System, One Half, and Go to pair their words with sun, moon-stars, circle-half, palette,
+and search icons.
 Go to shows an `aria-hidden` Ctrl K keycap beside its existing `aria-keyshortcuts` declaration.
 Its combination nests `kbd` elements inside `kbd.keycap`; the Go to footer uses `keycap` on each key.
 Contents adopts a flat `data-vn-tree` host with collapsed group parents and native section links
@@ -7094,8 +7137,8 @@ with One Half, the Go to button from `md`, the Contents button below `lg`, and t
 Contents. The toggles, Light, Dark, System, and One Half, wear the outline variant of the mode in
 force, `btn-outline-dark` or `btn-outline-light`, and each change of the mode repaints them. Go to
 and Contents wear `btn-body`. The bar carries `py-1 py-md-0`, so the banner is a 40 px row below
-`md`. Under `sm`, each Color mode button shows its glyph alone and keeps its name in `aria-label`,
-so from 320 px the brand, the four toggles, and Contents share that one row, as the
+`md`. Under `sm`, each Color mode button shows its glyph alone, which § Label a command lists for
+light, dark, and system, and keeps its name in `aria-label` and an equal `title`, so from 320 px the brand, the four toggles, and Contents share that one row, as the
 `keeps the shell header on one row with each mode button named at %i px` case reads. The One Half button keeps its name
 and explains the pack to a reader who does not know it: the button takes `PACKS`' description, A
 second color palette that works with Light or Dark, as its `title` and as an `aria-describedby`
@@ -7158,7 +7201,8 @@ fixed drawer from the top edge to the bottom edge.
 The narrow trigger keeps the label Contents. The drawer owns its dialog role, focus trap, backdrop,
 body lock, Escape, and dismiss controls. A link pick closes it and transfers focus to the
 destination section, so the next Tab reaches the section's first control. Crossing `lg` releases
-modal state, as the `opens the real responsive drawer, traps focus, dismisses it, and releases it across lg`
+modal state, as the
+`follows a drawer link to its section, keeps every shown link clear, and releases the drawer across lg`
 case reads; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 ### Go to
@@ -7237,8 +7281,10 @@ to it, and the shell remembers the choice under the `veneer.workbench.theme` loc
 the engine's `change` event. A change of the system's preference repaints the page while System is
 in force and stores nothing. The
 `presses the shell choice in force, paints the mode it resolves to, and stores it from the change event under an emulated %s preference`
-case reads each press. The entry is a render-blocking module in the `head`, so the first frame
-carries the resolved mode. The body wears `bg-page`. The One Half button in the Theme group sets the root's
+case reads each press. The served page loads its entry as a render-blocking module in the `head`, so
+its first frame carries the resolved mode. The built single-file showcase loads its entry as a plain
+module, so its first frame can precede the resolved mode, which gap 90 of the
+[library gaps](../.orkestrel/veneer/gaps.md) records. The body wears `bg-page`. The One Half button in the Theme group sets the root's
 `data-vn-theme` to `one-half` and remembers it under the `veneer.workbench.pack` key; pressing it
 again removes the attribute and the key, and the page returns to Bootstrap's look. The two choices
 are independent: Dark keeps One Half, and One Half keeps the color mode. The status line reads
@@ -7362,7 +7408,7 @@ leave layout, the active hint or alert takes its natural height, and the status 
 `reserve: true` holds each field's feedback line, and the summary takes the slot only after a refused
 Save, so feedback a blur reveals never moves Save, as the
 `keeps Save stationary through invalid email blur at %s` case reads. Settings toggles `active` on
-the panes and toggles `d-none` on inactive panes, with desktop display overrides, and authors no `inert`. The `level` content holds each inactive desktop pane at
+the panes and toggles `d-none` on inactive panes, with desktop display overrides, and authors no `inert` on a pane. The `level` content holds each inactive desktop pane at
 `visibility: hidden` and the pane leaves the tab order and the accessibility tree. The focus guard that moves focus off a control
 whose pane hid reads the control through `checkVisibility` with `visibilityProperty`. The
 `shows the form summary ahead of the fields and the actions after them, with the alerts out of sight`
@@ -7383,7 +7429,11 @@ disables Save, and its alert reports that changes cannot be saved and will be lo
 closes. Typing and Discard retain that alert. Retry checks storage with the fields editable and
 Save, Retry, and Discard disabled. A successful Retry adopts saved values for a pristine draft; for
 a dirty draft it preserves the latest edits, cleared answers, and touched feedback against the
-loaded baseline without acknowledging a save. Reload explicitly replaces the draft. Malformed stored
+loaded baseline without acknowledging a save. Reload explicitly replaces the draft: while it reads,
+the fields are `inert` and the status reads “Checking device storage…”, and focus returns to the
+field edited last, as the
+`takes no input while Reload reads the device storage, says it is checking, moves nothing, and returns focus to the field with the stored value`
+case reads. Malformed stored
 preferences remain protected until the recovery alert's Reset, while its disabled fields show their
 defaults; recovery preserves an existing fallback draft. A failed save retains its draft, and
 Retry submits its current values. The contact email is a
@@ -7469,7 +7519,11 @@ case reads the edits that survive a view change.
 
 Save is a native submit, so Enter in a cell saves, and a save that re-sorts its row keeps focus and
 the caret in the cell. Save
-refuses an invalid cell and a product name that another row holds, and keeps every edit. When every
+refuses an invalid cell and a product name that another row holds, and keeps every edit. A change to
+any name judges the refused names again, so a refusal ends when the other row gives the name up, as
+the
+`drops the refusal of a duplicate name when the row that held the name takes another, keeps it while the name still matches, and saves with no retyping`
+case reads. When every
 refused cell is out of view, the form binding's `reveal` option clears a search that hides the first
 one and turns to the page `pagination.locate` gives. The binding then focuses the cell with its
 refusal already named, and the status says what moved. Discard and Reset
@@ -7532,8 +7586,8 @@ refusal of more than one file lists its rows in a `list-unstyled mb-0`, one `nam
 each refused file. The status carries `min-lh-2`, which holds every one-file sentence the window
 writes at 390 px and wider for a short filename, so the pane bar keeps its place, as the
 `keeps the content after the Files status in place through every sentence it reads, with no sizer, at %i px`
-case reads. A list of refusals that needs more than two lines, a long filename, and the capacity and
-Reset sentences at 320 px grow past the reservation.
+case reads. A list of refusals that needs more than two lines, a long filename, and the capacity
+sentence at 320 px grow past the reservation.
 The first action that admits no file, Hide, Show, Smaller, Larger, a list row,
 or a keyboard or pointer resize of the panes, returns a refusal to the count of held files, because
 the refusal described the batch and not the list a person now works on. When an indexed unreadable
@@ -7544,9 +7598,13 @@ final destruction clears the list. There is no upload, storage, content read, ob
 processing.
 
 The pane bar follows the band, outside the collapsing pane, in a group named List pane: Hide or
-Show, Reset, Smaller, and Larger, in the order Tab reaches them. All four are `btn btn-sm btn-body` in equal
-columns, two to a row below `sm` and four from `sm`, as the
-`lays the four pane controls out as one group in equal columns at %i px, %i to a row` case reads.
+Show and Reset, then Smaller and Larger from `md`, in the order Tab reaches them. Each is
+`btn btn-sm btn-body` in one row of equal columns, as the
+`lays the pane controls out as one group in one row of equal columns at %i px, naming %j` case reads.
+Under `md` the panes stack at their natural height, so there is no size to share, and the page shows
+neither Smaller, Larger, nor the separator, as the
+`offers no size control and no separator while its panes stack at 390 px, keeps Hide and Reset working there, and grows the list by Larger at 1280 px`
+case reads.
 Reset turns `btn-danger` and keeps its word while it is armed. The
 splitter frame holds the file list and the File details inspector. Each list row holds a type glyph
 from `FILE_KINDS`, the name, and a kind, size, and identity line inside a native selector button
@@ -7565,30 +7623,28 @@ surviving neighbor and focuses its selector. Removing the last file and Reset re
 files, as the `renders safe metadata and independent duplicate identities with removal focus` case
 reads.
 
-File list size is the separator's accessible name. Expanded list size starts at 45%, with 25–55%
-bounds and a 5% step. From `lg` the cap leaves the details at least 45% of the frame. Narrow panes
-take their natural height, so 390 px and 320 px read the declared type and size without a pane scroll. With
-the list hidden, the details start at the toolbar's content edge, because the separator keeps no
-footprint, and the separator keeps focus. Smaller and Larger call the engine API and keep focus at a bound
+From `md` the panes stand side by side in a Splitter, and File list size is its separator's
+accessible name. Expanded list size starts at 45%, with 25–55% bounds and a 5% step. From `lg` the cap leaves the details at least 45% of the frame. Narrow panes
+take their natural height, so 390 px and 320 px read the declared type and size without a pane scroll.
+From `md`, with the list hidden, the details start at the toolbar's content edge, because the
+separator keeps no footprint, and the separator keeps focus. Smaller and Larger call the engine API and keep focus at a bound
 through Bootstrap's disabled treatment and `aria-disabled`, with guarded actions; collapse and
 active dragging disable them through that same path. Reset clears attachments and restores the
 expanded 45% ratio. While files are held, Reset confirms through `createVeneerConfirm` with a second
 press, gated by `when`, and the status names the loss inside the lines it reserves until
 it disarms and returns to the held count; with no file held it acts at once. During a captured drag, Reset destroys and recreates the application-owned
-splitter on the same axis before restoring the empty list and Add files focus. A viewport change
-that flips the axis during a captured drag also changes the banner's height, and the sticky
-engine's write on the root runs the splitter's geometry check before Files reconciles. The engine
-cancels the gesture: it restores the ratio the drag started from, emits change by restore and then
-its canceled end, and Files recreates the splitter on the new axis at that ratio. In both cases a
+splitter before restoring the empty list and Add files focus. A viewport change that falls under
+`md` during a captured drag cancels the gesture, and Files destroys the splitter. In both cases a
 late release from the retired capture changes no pane state. The whole intake window
 carries `svh-lg-75`; its frame uses `flex-grow-1 min-h-0`. From `lg` the panes scroll within the
 remaining height. Below `lg` their natural height leaves the page as the scroller; below `md`
-the engine stacks them. A host extent change cancels a live gesture. Media-query changes recreate only the
-splitter, preserve its last expanded ratio and collapse state, and retain attachments, selection,
-and input focus. Reconciliation needing visible geometry waits until the destination is shown. The app
+`flex-column` stacks them, and the bottom border of the list pane parts them. A host extent change
+cancels a live gesture. A change of width across `md` adds or drops only the splitter, preserves the
+last expanded ratio and whether the list is hidden, and retains attachments, selection, and input
+focus. Reconciliation needing visible geometry waits until the destination is shown. The app
 browser barrel exposes the Files composition, the Attachment contract, `FILES_TEMPLATE`,
 `FILE_LIMITS`, `FILE_PANES`, `FILE_KINDS`, and the metadata and refusal description helpers.
-`Files.reveal` reconciles visible axis changes; `Files.destroy` releases its local and engine
+`Files.reveal` adds or drops the splitter after a change of width; `Files.destroy` releases its local and engine
 ownership. See the [Files proofs](../tests/app/browser/Files.test.ts).
 
 Files and Workspace empty panes centre an icon, a heading, and one quiet instruction across the
@@ -8073,7 +8129,7 @@ Every recipe wears the same parts, as the following list states:
 - One `btn-primary` leads each card at most, and every other action is `btn btn-body`. Closing
   actions take `d-grid gap-2 d-sm-flex`, so they stack at full width under `sm`, primary first.
 - A state reads three ways: a `bg-KEY-subtle text-KEY-emphasis` tint, a `status-dot status-dot-KEY`
-  glyph with `aria-hidden="true"`, and a word.
+  glyph with `aria-hidden="true"`, and a word. The neutral state keeps its glyph and takes no fill.
 
 Two compositions hold every box still, as the following list states:
 
@@ -8188,7 +8244,7 @@ Put the Intake host around the whole page, inside the element that carries `bg-p
 <div class="bg-page">
 	<div data-vn-intake="papers" data-vn-size="5242880" data-vn-count="5">
 		<div
-			class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 bg-secondary-subtle text-secondary-emphasis"
+			class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
 		>
 			<span class="status-dot status-dot-secondary flex-shrink-0 mt-1" aria-hidden="true"></span>
 			<span class="flex-grow-1 min-w-0 min-lh-2 text-break" role="status">No papers added.</span>
@@ -8215,10 +8271,13 @@ and writes the one status line:
 ```ts
 import { createVeneerIntake } from '@orkestrel/veneer/browser'
 
+const held: File[] = []
+
 createVeneerIntake(page, input, {
 	on: {
 		accept: (event) => {
-			status.textContent = `Added ${event.detail.files.length} files.`
+			held.push(...event.detail.files)
+			status.textContent = `Added ${event.detail.files.length} files. ${held.length} held on this page.`
 		},
 		refuse: (event) => {
 			status.textContent = `Refused. The first reason is ${event.detail.issues[0]?.reason}.`
@@ -8229,9 +8288,11 @@ choose.addEventListener('click', () => input.click())
 ```
 
 Write a sentence for each `reason` in place of the reason's own token. Keep each sentence inside the
-two lines the status reserves, and count the files of a batch instead of naming them all. The
-`tints the whole page under a file drag and reports each batch in one line that holds its box` case
-proves it.
+two lines the status reserves, and count the files of a batch instead of naming them all. State the
+count held, so the same file added a second time changes the line. The
+`tints the whole page under a file drag and reports each batch in one line that holds its box` and
+`states the count held after each accepted batch, so the same file added a second time changes the status and no box`
+cases prove it.
 
 #### Wide table
 
@@ -9188,12 +9249,15 @@ IndexedDB connection and places the conflict and reloaded Settings captures; no 
 mocked.
 
 The
-`marks the Files window under a dragged file, chooses local attachments through the native pointer picker, and resizes the workspace`
+`marks the Files window under a dragged file, chooses local attachments through the native pointer picker, and hides and shows the list`
 case first carries a file from outside the page over the empty window through the browser
 protocol's external drag, reads the mark, places `files-over`, and moves the
 drag out of the page without a drop. It then observes chooser activation through the
-`chooseAccessible` operation of `@orkestrel/test/browser`, inspects metadata, refuses a file, resizes with arrows, Home, End, and
-visible buttons, and collapses/restores through both buttons and Enter. It places files-over,
+`chooseAccessible` operation of `@orkestrel/test/browser`, inspects metadata, refuses a file, and
+hides and shows the list. In the desktop variants, the
+`sizes the Files panes by key, by button, and by Enter on the separator at $width px` case resizes
+with an arrow, Home, End, and both buttons, and hides the list by button and by Enter. The first
+case places files-over,
 files-selected, files-rejected, files-collapsed, files-restored, and files-full in both variants. `keeps the intro and window geometry on arrival at 'Files'` places
 files-empty. Source handler fixtures separately establish
 drop/picker parity and atomic mixed-batch refusal. The journey's protocol drag enters through the
@@ -9301,8 +9365,10 @@ Sign in and Article.
 The `contents-panel` state frames the viewport with the Contents drawer open.
 Capture staging holds every rendered
 `vh-100` and `svh-KEY` frame at its height in the declared viewport, the Files frame, the Mail,
-Dispatch, and Workspace windows, the Accounts table region, and the Sizing specimens among them,
-then restores it, as the
+Dispatch, and Workspace windows, the Accounts table region, and the Sizing specimens among them. A
+breakpoint height, such as `svh-lg-75`, holds only where the viewport is as wide as its breakpoint,
+as the `holds a breakpoint height at %i px only where that width applies its class, beside a base height`
+case reads. The capture then restores every frame, as the
 `holds every rendered vh-100 and svh frame at its measured height through a capture viewport change and restores each style attribute, beside an unheld inline control`
 case reads; see the [setup proofs](../tests/setupBrowser.test.ts).
 A frame inside a clipping scroller opens that scroller for the shot, and its element then paints

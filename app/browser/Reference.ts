@@ -1011,7 +1011,6 @@ export class Reference {
 		this.#cycling.clear()
 	}
 
-	// Writes the Attachments form's count sentence: how many files its list and its input hold.
 	#tone(host: HTMLElement, change: VeneerModeChange): void {
 		for (const button of host.querySelectorAll<HTMLButtonElement>('button[value]')) {
 			const pressed = button.value === change.choice
@@ -1028,6 +1027,7 @@ export class Reference {
 		reset.classList.toggle('btn-outline-secondary', !armed)
 	}
 
+	// Writes the Attachments form's count sentence: how many files its list and its input hold.
 	#attached(output: HTMLOutputElement, count: number): void {
 		output.value =
 			count === 0 ? 'No files attached.' : `${count} ${count === 1 ? 'file' : 'files'} attached.`

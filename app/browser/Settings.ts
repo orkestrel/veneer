@@ -25,7 +25,9 @@ import { Preferences } from './Preferences.js'
  * Save, so leaving a field moves nothing. Discard, Reload while the draft holds unsaved changes, and
  * the recovery Reset each confirm with a second press, and take the danger fill and keep their word
  * while armed. The status states what the second press loses, from the same render that writes every
- * other status, so no later render overwrites it.
+ * other status, so no later render overwrites it. A Reload replaces the draft with what the device
+ * holds, so the fields are `inert` while it reads. A Retry and a recovery keep the draft, and a save
+ * takes a copy of it, so the fields take input through each.
  */
 export class Settings {
 	#element: HTMLElement
@@ -189,30 +191,34 @@ export class Settings {
 
 	async #load(retain = false): Promise<void> {
 		if (this.#destroyed || this.#saving !== undefined || this.#reading) return
+		const page = this.#content.ownerDocument
+		const held = page.activeElement
 		this.#reading = true
 		this.#state = 'loading'
+		// Text typed under a read that replaces the draft would be dropped, so the fields take none.
+		this.#fields.inert = !retain
 		this.#render()
 		const outcome = await this.#preferences.read().then(
 			(record) => ({ record }),
 			(error: unknown) => ({ error }),
 		)
-		if ('error' in outcome) {
-			if (!this.#destroyed) {
-				this.#state =
-					outcome.error instanceof PreferenceError && outcome.error.code === 'invalid'
-						? 'invalid'
-						: 'unavailable'
-				if (this.#state === 'unavailable' && this.#document === undefined) this.#compose(undefined)
-				this.#render()
-			}
-			this.#reading = false
-			return
-		}
 		this.#reading = false
 		if (this.#destroyed) return
-		this.#compose(outcome.record, retain)
-		this.#state = 'ready'
+		this.#fields.inert = false
+		if ('error' in outcome) {
+			this.#state =
+				outcome.error instanceof PreferenceError && outcome.error.code === 'invalid'
+					? 'invalid'
+					: 'unavailable'
+			if (this.#state === 'unavailable' && this.#document === undefined) this.#compose(undefined)
+		} else {
+			this.#compose(outcome.record, retain)
+			this.#state = 'ready'
+		}
 		this.#render()
+		// The pressed button went inactive and no field could take its focus, so a field takes it here
+		// unless the person moved on.
+		if (page.activeElement === page.body && this.#content.contains(held)) this.#refocus()
 	}
 
 	#compose(record: PreferenceRecord | undefined, retain = false): void {
@@ -410,10 +416,7 @@ export class Settings {
 			return { text: 'Press Reset again to remove the unreadable preferences.', tone: 'danger' }
 		if (this.#state === 'loading')
 			return {
-				text:
-					this.#document === undefined
-						? 'Loading preferences…'
-						: 'Checking device storage… You can keep editing.',
+				text: this.#document === undefined ? 'Loading preferences…' : 'Checking device storage…',
 				tone: 'secondary',
 			}
 		if (this.#saving !== undefined)
@@ -456,6 +459,11 @@ export class Settings {
 		}
 		if (!(held instanceof HTMLElement) || !this.#content.contains(held) || this.#reaches(held))
 			return
+		this.#refocus()
+	}
+
+	// Moves focus to the field edited last, or to the first one.
+	#refocus(): void {
 		const field =
 			this.#editing ?? this.#fields.querySelector<HTMLElement>('input, select, textarea')
 		// The actions close a form taller than a phone's window, so the page stays on the pressed button

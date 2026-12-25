@@ -85,6 +85,7 @@ import {
 	readStageOverflow,
 	readTouchListeners,
 	readEventListeners,
+	LABEL_GLYPHS,
 	readLabelFindings,
 	releaseTouchDrag,
 	renderDragGroup,
@@ -2615,6 +2616,47 @@ describe('browser setup', () => {
 				await page.viewport(original.width, original.height)
 			}
 		})
+
+		it.each([
+			[390, [null, 'height: 600px !important;', null]],
+			[991, [null, 'height: 600px !important;', 'height: 400px !important;']],
+			[
+				992,
+				['height: 600px !important;', 'height: 600px !important;', 'height: 400px !important;'],
+			],
+		] as const)(
+			'holds a breakpoint height at %i px only where that width applies its class, beside a base height',
+			async (width, held) => {
+				const original = { width: innerWidth, height: innerHeight }
+				try {
+					await page.viewport(width, 800)
+					const base = adoptSheet(bootstrap)
+					teardown.add(() => base.release())
+					const veneer = adoptSheet(styles)
+					teardown.add(() => veneer.release())
+					const root = render(
+						[
+							'<div class="svh-lg-75"><p>Attached files</p></div>',
+							'<div class="svh-75"></div>',
+							'<div class="svh-md-50 svh-xl-25"></div>',
+						].join(''),
+					)
+					teardown.add(() => root.remove())
+					const boxes = Array.from(root.querySelectorAll<HTMLElement>(VIEWPORT_FRAMES))
+					expect(boxes).toHaveLength(3)
+					const inside = createRecorder<[styles: ReadonlyArray<string | null>]>()
+					const portfolio = createCapturePortfolio(async () => {
+						inside.handler(boxes.map((box) => box.getAttribute('style')))
+						return undefined
+					})
+					await placeShowcaseCapture(portfolio, 'any-state', true)
+					expect(inside.calls).toStrictEqual([[held]])
+					expect(boxes.map((box) => box.getAttribute('style'))).toStrictEqual([null, null, null])
+				} finally {
+					await page.viewport(original.width, original.height)
+				}
+			},
+		)
 
 		it('frames a whole page from its top at the document height and leaves no frame behind, beside an uncaptured control', async () => {
 			const tolerance = 0.5
@@ -6434,9 +6476,9 @@ describe('browser setup', () => {
 				'<button type="button">Save this draft</button>',
 				'</section>',
 				'<section id="controls">',
-				'<button type="button" aria-label="Settings" title="Settings"><svg></svg></button>',
-				'<button type="button" aria-label="About" data-bs-original-title="About"><svg></svg></button>',
-				'<button type="button" title="Download"><svg></svg>',
+				'<button type="button" aria-label="Settings" title="Settings"><svg class="bi bi-gear"></svg></button>',
+				'<button type="button" aria-label="About" data-bs-original-title="About"><svg class="bi bi-info-circle"></svg></button>',
+				'<button type="button" title="Download"><svg class="bi bi-download"></svg>',
 				'<span class="visually-hidden"> Download </span></button>',
 				'<button type="button">Save</button>',
 				'<button type="button" class="btn-close" aria-label="Close"></button>',
@@ -6451,6 +6493,64 @@ describe('browser setup', () => {
 				'buttons: ',
 				'buttons: Copy',
 				'buttons: Save this draft',
+			])
+		} finally {
+			host.remove()
+		}
+	})
+
+	it('reports an icon alone outside the glyph set, a name of three words on one, a name that starts with another word, and three words shown at one width, and passes each control the rule allows', () => {
+		const host = render(
+			[
+				'<section id="planted">',
+				'<button type="button" aria-label="Flag" title="Flag"><svg class="bi bi-flag"></svg></button>',
+				'<button type="button" aria-label="Copy" title="Copy"><svg class="bi"></svg></button>',
+				'<button type="button" aria-label="Copy consignment number" title="Copy consignment number">',
+				'<svg class="bi bi-copy"></svg></button>',
+				'<button type="button" aria-label="Delete manifest.pdf">Remove</button>',
+				'<button type="button" aria-label="Savings">Save</button>',
+				'<button type="button"><span class="visually-hidden">Now </span>Save</button>',
+				'<button type="button">Open<span class="d-none d-lg-inline"> shipment plans</span></button>',
+				'<button type="button" aria-label="Pin"><svg class="bi bi-copy"></svg>',
+				'<span class="d-none d-sm-inline">Pin</span></button>',
+				'<ul><li>Review orders<button type="button" aria-label="Move Review orders to the next list"',
+				' title="Move Review orders to the next list"><svg class="bi bi-arrow-up"></svg></button></li></ul>',
+				'</section>',
+				'<section id="allowed">',
+				'<ul><li>Review orders<button type="button" aria-label="Move Review orders up"',
+				' title="Move Review orders up"><svg class="bi bi-arrow-up"></svg></button>',
+				'<button type="button" draggable="true" aria-label="Move Review orders" title="Move Review orders">',
+				'<svg class="bi bi-grip-vertical"></svg></button></li></ul>',
+				'<button type="button" class="navbar-toggler" aria-label="Menu" title="Menu"><span></span></button>',
+				'<button type="button" aria-hidden="true" tabindex="-1">Grid</button>',
+				'<button type="button"><span class="tab-pane active">Run</span><span class="tab-pane">Stop now</span></button>',
+				...LABEL_GLYPHS.map(
+					(glyph) =>
+						`<button type="button" aria-label="Sample" title="Sample"><svg class="bi bi-${glyph}"></svg></button>`,
+				),
+				'<button type="button" aria-label="Remove manifest.pdf">Remove</button>',
+				'<button type="button">Save<span class="visually-hidden"> the whole draft</span></button>',
+				'<button type="button">Save<span class="d-none"> the whole draft</span></button>',
+				'<button type="button"><span class="d-lg-none">Plans</span>',
+				'<span class="d-none d-lg-inline">Sign in</span></button>',
+				'<button type="button" aria-label="Pin" title="Pin"><svg class="bi bi-copy"></svg>',
+				'<span class="d-none d-sm-inline">Pin</span></button>',
+				'<button type="button" class="d-none d-sm-inline-block"><svg class="bi bi-flag"></svg>',
+				'<span class="d-none d-sm-inline">Flag</span></button>',
+				'</section>',
+			].join(''),
+		)
+		try {
+			expect(readLabelFindings(host)).toStrictEqual([
+				'planted: Flag',
+				'planted: Copy',
+				'planted: Copy consignment number',
+				'planted: Remove',
+				'planted: Save',
+				'planted: Save',
+				'planted: Open shipment plans',
+				'planted: Pin',
+				'planted: Move Review orders to the next list',
 			])
 		} finally {
 			host.remove()

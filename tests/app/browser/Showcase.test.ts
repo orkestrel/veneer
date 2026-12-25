@@ -1197,7 +1197,7 @@ describe('Showcase', () => {
 		}
 	})
 
-	it('opens the real responsive drawer, traps focus, dismisses it, and releases it across lg', async () => {
+	it('opens the real responsive drawer, traps focus, and dismisses it', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const href = location.href
 		const showcase = new Showcase(document)
@@ -1239,6 +1239,23 @@ describe('Showcase', () => {
 				COMPONENT_WAIT,
 			)
 			expect(document.activeElement).toBe(trigger)
+		} finally {
+			await parkPointer()
+			showcase.destroy()
+			history.replaceState(null, '', href)
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('follows a drawer link to its section, keeps every shown link clear, and releases the drawer across lg', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const href = location.href
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(390, 844)
+			showcase.start()
+			const trigger = requireValue(document.querySelector('button[aria-controls="contents-panel"]'))
+			const panel = requireValue(document.getElementById('contents-panel'))
 			await clickContents('Accordion')
 			expect(location.hash).toBe('#accordion')
 			expect(document.activeElement).toBe(document.getElementById('accordion-title'))

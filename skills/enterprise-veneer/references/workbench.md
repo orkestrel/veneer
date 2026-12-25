@@ -29,25 +29,13 @@ import { inject } from 'vitest'
   page frame `[data-workbench-frame]`.
 - Keep every destination mounted and withhold each inactive one with `hidden`, so session
   state survives navigation without recreating a model.
-- Build the banner as `header.fixed-top.bg-body.border-bottom` around one `container-xxl`
-  bar on `d-flex flex-wrap flex-md-nowrap align-items-center column-gap-3 row-gap-2 py-1 py-md-0`.
-  Put the skip link first in that bar, so it shows when focused instead of hiding under the
-  banner. Follow it with the brand link, the Bootstrap version pill from `lg`, the Primary
-  `nav-underline` navigation from `md`, the Color mode and Theme groups, the Go to button from
-  `md`, the Contents button under `lg`, and a visually hidden status.
-- Show the brand's mark alone under `sm`: put its name in a `d-none d-sm-inline` span and keep
-  it in the link's `aria-label`. Show the Contents button as the `list` glyph with its name in
-  a `visually-hidden` span at every width it renders. The one-row banner then holds from the
-  narrowest declared width.
+- Build the banner, its bar, its brand link, and its buttons as § Header of `guides/veneer.md`
+  states them.
 - Mark the exact destination link `aria-current="location"` and the Primary link of the area
   holding it `aria-current="true"` with `active`. Show each area's switcher only inside its
   area.
-- Wrap the body in `div.container-xxl.px-3.px-lg-4.py-4.mt-5` around a
-  `row gx-4 gx-xl-5 gy-lg-5` row. Put the Contents in a `col-lg-3 mt-lg-0` column whose
-  panel is `offcanvas-lg offcanvas-start sticky-lg-top vh-100 d-flex flex-column pt-lg-5`,
-  with an `offcanvas-body d-block flex-grow-1 overflow-y-auto p-3 ps-lg-0` body as the
-  scroller. Under `lg` that panel is a real Offcanvas drawer; from `lg` it is the rail on
-  reference destinations, and its column carries `d-lg-none` everywhere else.
+- Clear the banner with the body container as § Arrival of `guides/veneer.md` states it, and build
+  the Contents rail and drawer as § Contents there states them.
 - Record each need the registry leaves unmet as a numbered library gap in the roadmap's
   Library gaps section, as the showcase records its gaps there.
 
@@ -58,40 +46,25 @@ and `lands example, page, and reference carriers at their rest clearance after a
 took the following readings:
 
 - The banner reads 43 px from `md`: the `nav-underline` links at 2.5rem with their 2 px
-  underline, plus the 1 px border, inside the rail's 3rem band. Under `md` the hidden
-  navigation leaves a one-row 40 px brand row from 320 through 767 px.
-- A second row is taller than the rest offset, so an arrival then subtracts the banner's
-  height. At 320 px the bar's budget is 296 px against a 98.5 px brand with its name, a 207 px
+  underline, plus the 1 px border. Under `md` the hidden navigation leaves a one-row 40 px brand
+  row from 320 through 767 px.
+- At 320 px the bar's budget is 296 px against a 98.5 px brand with its name, a 207 px
   control group, and a 16 px gap, so a bar that shows the brand's name wraps to 78 px from 320
   through 389 px, and the word beside the Contents glyph wraps the `md` row to 101 px at 768 px
   beside the navigation and Go to. The mark-only brand and the glyph-only Contents button keep
   the one row.
-- The body container's `mt-5` clears the banner and its `py-4` adds the content's own top
-  padding, a rest offset of 72 px.
-- From `lg` the row's `gy-lg-5` pulls the row up by 3rem while the main column keeps its
-  gutter offset and the rail column drops it through `mt-lg-0`. The rail's `pt-lg-5` band
-  then sits under the banner at rest, and the rail's first link aligns with the main
-  content.
-- Give a sticky column inside a page the same band. The Article aside is
+- Read the gap under the banner at rest in § Arrival of `guides/veneer.md`, and the rail's place
+  under the banner in § Contents there.
+- Give a sticky column inside a page a top band that clears the banner. The Article aside is
   `aside.col-lg-4.mt-lg-0 > div.sticky-lg-top.pt-lg-5` in `div.row.g-4.gy-lg-5`.
 - On a fresh load, scroll the destination into place with no focus and no `tabindex`, then
   run the arrival a second time two animation frames after the window's `load` event. The
   entry script runs before the document finishes loading, and the browser's own fragment
-  scroll then runs over the first arrival and leaves the section flush under the banner. The
-  shell proof lands a fresh `#board` and `#dispatch` behind an emulated fragment scroll and a
-  dispatched `load` with the carrier at 72 px at 390 × 844, and a preview probe read scrollY 0
-  for `#board`, `#dispatch`, and `#tables` at 1280, 390, 375, 360, and 320 px.
-- On every later arrival, give the destination heading `tabindex="-1"`, focus it with
-  `preventScroll`, then scroll the window to the carrier's document position less the
-  larger of the banner's rendered height and the rest offset, read from the
-  `[data-workbench-body]` container's computed top margin plus top padding.
-- Choose the carrier by area: the Overview opening for Overview, the Examples switcher for
-  an example, the Pages switcher for a page, and the destination's screen for a reference
-  section. Each example, page, and reference carrier's top reads 72 px at 1280 and 390 px
-  after every arrival, the reading at rest, and the compact-header and arrival cases also
-  read 320, 360, and 375 px.
-- Keyboard focus scrolling and a native fragment scroll take no clearance from any stock
-  class. The showcase records that limit as library gap 1 and proves its scripted arrivals.
+  scroll then runs over the first arrival. A preview probe read scrollY 0 for `#board`,
+  `#dispatch`, and `#tables` at 1280, 390, 375, 360, and 320 px.
+- On every later arrival, focus the destination heading and scroll the window to the carrier that
+  § Arrival of `guides/veneer.md` names for the area, at the clearance it states. The same section
+  states how keyboard focus scrolling and a native fragment scroll clear the banner.
 
 ## Compose the examples
 
@@ -141,12 +114,14 @@ Read each example as one composition answer on stock classes:
   that holds the help and the input, never on the window. Its band is the card's
   `card-header`, whose 3% body-color paint lets the tint show through, where a
   `bg-body-tertiary` band kept its own tone beside the tint. The band's status sits in one strip
-  that takes the subtle tint and the glyph of its tone, and carries `min-lh-2`, so a
-  sentence of up to two lines leaves the pane bar in place. The
+  that takes the subtle tint and the glyph of its tone, except the neutral tone, which keeps its
+  glyph and takes no fill. The strip carries `min-lh-2`, so a sentence of up to two lines leaves
+  the pane bar in place. The
   first action that admits no file returns the status to a count. The window holds
   `svh-lg-75`: from `lg` the splitter frame scrolls its panes inside it, and below `lg`
-  the panes take their natural height and the page scrolls. Under `md` the engine's vertical
-  option stacks the panes, and an axis change recreates only the splitter. The separator keeps a transparent fill, so
+  the panes take their natural height and the page scrolls. Under `md` the panes stack with no
+  splitter, no separator, and no size control, because natural heights leave no size to share, and
+  a change of width across `md` adds or drops only the splitter. The separator keeps a transparent fill, so
   the tinted window's surface shows on both sides of its divider, a `::before` line in
   `--bs-border-color` that runs the separator's full length with the grip on it. The grip
   is a short pill centered on that line, and the one focus ring draws around it, so no

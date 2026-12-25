@@ -1,4 +1,4 @@
-import type { FormInterface, FormSubmission } from '@orkestrel/form'
+import type { FormInterface, FormSubmission, FormValues } from '@orkestrel/form'
 import type { FormControl } from '@orkestrel/form/browser'
 import type { GridInterface, GridRow } from '@orkestrel/table'
 import type {
@@ -36,7 +36,8 @@ import { PRICES_TEMPLATE } from './templates.js'
  * document holds every pending cell, so a row that leaves the view keeps its edits. The form adapter
  * marks each edited cell, and the status counts the changes across every page in a tint, a glyph, and
  * words. Save refuses an invalid cell or a product name another row holds, and shows the first
- * refused cell, clearing the search and turning the page where it must; otherwise it writes one
+ * refused cell, clearing the search and turning the page where it must. A change to any name judges
+ * the refused names again, because the row that held a name can give it up. Save otherwise writes one
  * partial row per changed product and acknowledges the receipt. Discard confirms with a second press
  * and returns every cell to the saved list. Reset confirms with a second press while anything differs
  * from the sample, and otherwise clears the search at once. Each keeps its word and takes the danger
@@ -118,8 +119,9 @@ export class Prices {
 			values: buildPriceValues(PRICE_ROWS),
 			messages: PRICE_MESSAGES,
 			on: {
-				fill: () => {
+				fill: (name) => {
 					this.#result = undefined
+					if (extractPriceCell(this.#document.field(name))?.column === 'name') this.#judge()
 				},
 			},
 		})
@@ -236,7 +238,9 @@ export class Prices {
 		const document = this.#document
 		if (document.pending !== receipt || receipt.signal.aborted) return
 		const changes = extractChanges(receipt.values, document.baseline)
-		const duplicate = this.#duplicate(receipt, changes)
+		const duplicate = document.schema.fields.find(
+			({ name }) => changes.has(name) && this.#collides(name, receipt.values),
+		)?.name
 		if (duplicate !== undefined) {
 			document.invalidate(duplicate, 'Another product has this name.', receipt)
 			document.abort(receipt)
@@ -283,19 +287,36 @@ export class Prices {
 		}
 	}
 
-	// Returns the first changed product name that another row's name matches, trimmed and folded.
-	#duplicate(receipt: FormSubmission, changes: ReadonlySet<string>): string | undefined {
-		const names = this.#table.rows.rows().map((row) => `${String(row[PRICE_SCHEMA.key])}.name`)
-		const folded = names.map((name) =>
-			String(receipt.values[name] ?? '')
-				.trim()
-				.toLocaleLowerCase(),
+	// Reports whether a field is a product name that another row's name matches, trimmed and folded.
+	#collides(name: string, values: FormValues): boolean {
+		const names = new Map(
+			this.#document.schema.fields
+				.filter((field) => extractPriceCell(field)?.column === 'name')
+				.map((field) => [
+					field.name,
+					String(values[field.name] ?? '')
+						.trim()
+						.toLocaleLowerCase(),
+				]),
 		)
-		return names.find(
-			(name, index) =>
-				changes.has(name) &&
-				folded.some((other, position) => position !== index && other === folded[index]),
+		const folded = names.get(name)
+		return (
+			folded !== undefined &&
+			[...names].some(([other, value]) => other !== name && value === folded)
 		)
+	}
+
+	// Drops the refusal of each name no other row holds. A refusal set from outside the rules carries no
+	// rule and lasts until its field is filled, so the field takes its own value again.
+	#judge(): void {
+		const document = this.#document
+		for (const { field, rule } of document.errors)
+			if (
+				rule === undefined &&
+				extractPriceCell(document.field(field))?.column === 'name' &&
+				!this.#collides(field, document.values)
+			)
+				document.fill(field, document.values[field])
 	}
 
 	// Names a refused submission in the status, after the refused cell took focus.

@@ -8,6 +8,8 @@ export class Recipes implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #timers = new Map<HTMLElement, number>()
+	// How many papers the page-wide drop took.
+	#papers = 0
 
 	/** Binds every recipe inside the host.
 	 * @param element - The element that holds the recipe specimens.
@@ -176,13 +178,10 @@ export class Recipes implements ComponentInterface {
 			on: {
 				accept: (event) => {
 					const { files } = event.detail
-					this.#state(
-						line,
-						files.length === 1
-							? `Added ${files[0]?.name}.`
-							: `Added ${files.length} files at ${this.#clock()}.`,
-						'success',
-					)
+					this.#papers += files.length
+					const added = files.length === 1 ? files[0]?.name : `${files.length} files`
+					// The count changes with each batch, so an equal batch still changes the line.
+					this.#state(line, `Added ${added}. ${this.#papers} held on this page.`, 'success')
 				},
 				refuse: (event) => {
 					const { files, issues } = event.detail
@@ -295,13 +294,16 @@ export class Recipes implements ComponentInterface {
 		this.#listen(form, 'submit', (event) => {
 			event.preventDefault()
 			if (this.#timers.has(form)) return
-			const rate = Number(input.value)
+			const typed = input.value.trim()
+			const rate = Number(typed)
 			const refusal =
-				input.value.trim() === '' || !(rate > 0)
-					? 'Enter a rate.'
-					: rate > 200
-						? 'The limit is 200.00.'
-						: undefined
+				typed !== '' && !/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/u.test(typed)
+					? 'Enter it as 148.50.'
+					: rate === 0
+						? 'Enter a rate.'
+						: rate > 200
+							? 'The limit is 200.00.'
+							: undefined
 			this.#hold(save, true)
 			input.readOnly = true
 			undo.classList.add('invisible')

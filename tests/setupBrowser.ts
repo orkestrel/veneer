@@ -7595,9 +7595,138 @@ export const TWO_WORD_LABELS: readonly string[] = Object.freeze([
 ])
 
 /**
+ * Lists the glyph of each icon a command control can show alone, by its Bootstrap Icons name.
+ */
+export const LABEL_GLYPHS: readonly string[] = Object.freeze([
+	'x-lg',
+	'list',
+	'search',
+	'plus-lg',
+	'pencil',
+	'trash',
+	'copy',
+	'download',
+	'upload',
+	'gear',
+	'three-dots',
+	'funnel',
+	'arrow-clockwise',
+	'eye',
+	'eye-slash',
+	'info-circle',
+	'question-circle',
+	'chevron-left',
+	'chevron-right',
+	'arrow-up',
+	'arrow-down',
+	'arrows-fullscreen',
+	'printer',
+	'sun',
+	'moon-stars',
+	'circle-half',
+])
+
+/** Lists the breakpoint part of Bootstrap's display classes from the narrowest width up, the base first. */
+export const DISPLAY_INFIXES: readonly string[] = Object.freeze([
+	'',
+	'sm-',
+	'md-',
+	'lg-',
+	'xl-',
+	'xxl-',
+])
+
+/**
+ * Checks whether an element's display utilities hide it at a width.
+ * @param element - The element whose classes to read.
+ * @param width - The position of the width's breakpoint in `DISPLAY_INFIXES`.
+ * @returns True if the last display class that applies at that width ends in `none`; false otherwise.
+ * @example
+ * ```ts
+ * const word = render('<span class="d-none d-lg-inline">Plans</span>')
+ * DISPLAY_INFIXES.map((_, width) => matchesHiddenDisplay(word, width)) // [true, true, true, false, false, false]
+ * ```
+ */
+export function matchesHiddenDisplay(element: Element, width: number): boolean {
+	const applied = DISPLAY_INFIXES.slice(0, width + 1).flatMap((infix) =>
+		[...element.classList].filter((name) =>
+			new RegExp(`^d-${infix}(?!(?:sm|md|lg|xl|xxl|print)-)`, 'u').test(name),
+		),
+	)
+	return applied.at(-1)?.endsWith('none') === true
+}
+
+/**
+ * Reads how one command control departs from the label rule at a width.
+ * @param control - The command control.
+ * @param width - The position of the width's breakpoint in `DISPLAY_INFIXES`.
+ * @returns The label the control shows at that width, or its accessible name where it shows no word, when either departs from the rule; `undefined` when neither does. `readLabelFindings` lists the departures.
+ * @example
+ * ```ts
+ * const root = render('<div><button type="button">Save<span class="d-none d-lg-inline"> this draft</span></button></div>')
+ * const button = requireValue(root.querySelector('button'))
+ * readLabelDeparture(button, 0) // undefined
+ * readLabelDeparture(button, 3) // 'Save this draft'
+ * ```
+ */
+export function readLabelDeparture(control: HTMLElement, width: number): string | undefined {
+	const shown = control.cloneNode(true)
+	if (!(shown instanceof HTMLElement)) return undefined
+	for (const part of shown.querySelectorAll('*'))
+		if (part.hasAttribute('hidden') || matchesHiddenDisplay(part, width)) part.remove()
+	// A reference resolves in the document alone, and content names a control by what this width shows.
+	const name = readName(control.hasAttribute('aria-labelledby') ? control : shown)
+	const glyph = shown.querySelector('svg.bi')
+	for (const part of shown.querySelectorAll(
+		'.visually-hidden, .tab-pane:not(.active), kbd, .badge, svg, .spinner-border, .spinner-grow',
+	))
+		part.remove()
+	const label = (control instanceof HTMLInputElement ? control.value : shown.textContent)
+		.replaceAll(/\s+/gu, ' ')
+		.trim()
+	const words = label === '' ? 0 : label.split(' ').length
+	if (words > 0) {
+		const item = control.classList.contains('dropdown-item')
+		return words > 2 ||
+			(words === 2 && !item && !TWO_WORD_LABELS.includes(label)) ||
+			(name !== '' && !name.startsWith(label)) ||
+			/^[\p{L}\p{N}]/u.test(name.slice(label.length))
+			? label
+			: undefined
+	}
+	// The accessible name falls back to the title, so a title alone names nothing apart from itself.
+	// A live Bootstrap tooltip holds its host's title in `data-bs-original-title`.
+	const titled =
+		(control.getAttribute('data-bs-original-title') ?? control.title) === name &&
+		(control.hasAttribute('aria-label') ||
+			control.hasAttribute('aria-labelledby') ||
+			control.querySelector('.visually-hidden') !== null)
+	const row = control.closest('li, tr')
+	const object = new Set(
+		(row === null ? [] : collectTextNodes(row))
+			.filter((node) => !control.contains(node))
+			.flatMap((node) => (node.textContent ?? '').split(/\s+/u)),
+	)
+	const own = name.split(' ').filter((word) => !object.has(word.replace(/,$/u, '')))
+	const admitted =
+		glyph === null ||
+		control.draggable ||
+		LABEL_GLYPHS.some((icon) => glyph.classList.contains(`bi-${icon}`))
+	return titled && own.length <= 2 && admitted ? undefined : name
+}
+
+/**
  * Reads each command control whose label departs from the label rule.
  * @param root - Holds the controls.
- * @returns One finding for each `button`, `a.btn`, button-type `input`, and `dropdown-item` that shows more than two words, each button that shows two words absent from `TWO_WORD_LABELS`, and each control that shows no word and has no accessible name apart from its `title`, or whose `title`, or the `data-bs-original-title` a live tooltip holds in its place, is absent or differs from that name. A finding reads as the id of the nearest `section` or `article`, a colon, and the label, or the accessible name where the control shows no word. A label counts the words a person sees: text in `visually-hidden`, `d-none`, `kbd`, `badge`, and spinner elements is left out. A control that names content has no finding: a tab, an option, an accordion header, a list row, a navigation or page link, the brand, and the close button.
+ * @returns One finding for each `button`, `a.btn`, button-type `input`, and `dropdown-item` that departs from the rule at any width its display utilities show it:
+ *
+ * - It shows more than two words, or it is a button that shows two words absent from `TWO_WORD_LABELS`.
+ * - It shows a word, and its accessible name starts with another.
+ * - It shows no word, and its icon is absent from `LABEL_GLYPHS`. A control that draws Bootstrap's own mark, such as a caret or a toggler, holds no icon, and the grip of a `draggable` handle marks what a person drags and no command.
+ * - It shows no word, and its accessible name holds more than two words. The words of the `li` or `tr` that holds the control name its object and do not count, so `Move Review orders up` in the Review orders row reads as two.
+ * - It shows no word and has no accessible name apart from its `title`, or its `title`, or the `data-bs-original-title` a live tooltip holds in its place, is absent or differs from that name.
+ *
+ * A finding reads as the id of the nearest `section` or `article`, a colon, and the label at the narrowest width that departs, or the accessible name where the control shows no word. A label counts the words a person sees at that width: text in `visually-hidden`, `kbd`, `badge`, and spinner elements, in a `tab-pane` that is not `active`, and in an element a display utility hides there, is left out. A control no width shows, such as one script reveals, reads at every width. A control that names content has no finding: a tab, an option, an accordion header, a list row, a navigation or page link, the brand, and the close button.
  * @example
  * ```ts
  * const root = render('<div><section id="buttons"><button type="button">Save this draft</button></section></div>')
@@ -7605,44 +7734,27 @@ export const TWO_WORD_LABELS: readonly string[] = Object.freeze([
  * ```
  */
 export function readLabelFindings(root: ParentNode): readonly string[] {
-	const findings: string[] = []
-	const controls = root.querySelectorAll<HTMLElement>(
-		'button, a.btn, input[type="submit"], input[type="button"], input[type="reset"], .dropdown-item',
+	const widths = DISPLAY_INFIXES.map((_, width) => width)
+	return Array.from(
+		root.querySelectorAll<HTMLElement>(
+			'button, a.btn, input[type="submit"], input[type="button"], input[type="reset"], .dropdown-item',
+		),
 	)
-	for (const control of controls) {
-		if (
-			control.matches(
-				'[role="tab"], [role="option"], .accordion-button, .list-group-item, .nav-link, .page-link, .navbar-brand, .btn-close',
-			)
+		.filter(
+			(control) =>
+				!control.matches(
+					'[role="tab"], [role="option"], .accordion-button, .list-group-item, .nav-link, .page-link, .navbar-brand, .btn-close',
+				),
 		)
-			continue
-		const copy = control.cloneNode(true)
-		if (!(copy instanceof HTMLElement)) continue
-		for (const part of copy.querySelectorAll(
-			'.visually-hidden, .d-none, [hidden], kbd, .badge, svg, .spinner-border, .spinner-grow',
-		))
-			part.remove()
-		const label = (control instanceof HTMLInputElement ? control.value : copy.textContent)
-			.replaceAll(/\s+/gu, ' ')
-			.trim()
-		const words = label === '' ? 0 : label.split(' ').length
-		const name = words === 0 ? readName(control) : label
-		// The accessible name falls back to the title, so a title alone names nothing apart from itself.
-		// A live Bootstrap tooltip holds its host's title in `data-bs-original-title`.
-		const titled =
-			(control.getAttribute('data-bs-original-title') ?? control.title) === name &&
-			(control.hasAttribute('aria-label') ||
-				control.hasAttribute('aria-labelledby') ||
-				control.querySelector('.visually-hidden') !== null)
-		const item = control.classList.contains('dropdown-item')
-		if (
-			words > 2 ||
-			(words === 2 && !item && !TWO_WORD_LABELS.includes(label)) ||
-			(words === 0 && !titled)
-		)
-			findings.push(`${control.closest('section[id], article[id]')?.id ?? 'shell'}: ${name}`)
-	}
-	return findings
+		.flatMap((control) => {
+			const shown = widths.filter((width) => !matchesHiddenDisplay(control, width))
+			const departures = (shown.length === 0 ? widths : shown).flatMap((width) => {
+				const departure = readLabelDeparture(control, width)
+				return departure === undefined ? [] : [departure]
+			})
+			const owner = control.closest('section[id], article[id]')?.id ?? 'shell'
+			return departures.slice(0, 1).map((departure) => `${owner}: ${departure}`)
+		})
 }
 
 /**
@@ -8434,7 +8546,9 @@ export function describePage(): string {
  * styles. Every original attribute is restored,
  * including on rejection; the helper never changes the state the journey proves. Every rendered
  * `VIEWPORT_FRAMES` element holds its measured height through the shot, because the capture
- * restages the tester to the framed height and a viewport-relative height follows it. A whole page
+ * restages the tester to the framed height and a viewport-relative height follows it. A breakpoint
+ * height, such as `svh-lg-75`, holds only where the viewport is as wide as its breakpoint; under
+ * that width the element keeps its natural height, as the page draws it. A whole page
  * frames a transparent box laid over the document from its top at the page's height: the capture
  * re-aligns an element frame immediately before the shot, so the page top lands under the frame
  * whatever scroll the staging left, and the box's fixed height settles where the root element's
@@ -8452,7 +8566,13 @@ export async function placeShowcaseCapture(
 	pointer = true,
 ): Promise<string | undefined> {
 	if (!capture) return portfolio.place(state, element)
-	const frames = Array.from(document.querySelectorAll<HTMLElement>(VIEWPORT_FRAMES))
+	const applied = VIEWPORT_FRAMES.split(', ').filter((selector) => {
+		const breakpoint = /^\.svh-([a-z]+)-/u.exec(selector)?.[1]
+		if (breakpoint === undefined) return true
+		const minimum = readToken(document.documentElement, `--bs-breakpoint-${breakpoint}`)
+		return matchMedia(`(min-width: ${minimum})`).matches
+	})
+	const frames = Array.from(document.querySelectorAll<HTMLElement>(applied.join(', ')))
 		.filter((frame) => frame.getClientRects().length > 0)
 		.map((frame) => ({ frame, height: frame.getBoundingClientRect().height }))
 	const clips = (element === undefined ? [] : collectAncestors(element, document.documentElement))

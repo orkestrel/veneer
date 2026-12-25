@@ -22,7 +22,9 @@ import { FILES_TEMPLATE } from './templates.js'
  * @remarks
  * Reset drops every held file, which takes more than one act to restore, so while files are held
  * it confirms with a second press and the status names the consequence while it is armed. With no
- * file held it only restores the list size and acts at once.
+ * file held it only shows the list at its first size and acts at once. Under `md` the panes stack at
+ * their natural height, so no size is there to share: the page holds no Splitter, its size controls
+ * and its separator are not shown, and Hide writes the list's own `hidden`.
  */
 export class Files {
 	readonly #host: HTMLElement
@@ -31,13 +33,14 @@ export class Files {
 	readonly #status: HTMLOutputElement
 	readonly #strip: HTMLElement
 	readonly #panes: HTMLElement
+	readonly #primary: HTMLElement
 	readonly #intake: VeneerIntakeInterface
 	readonly #confirm: VeneerConfirmInterface
 	readonly #media: MediaQueryList
 	readonly #observer: ResizeObserver
 	readonly #lifetime = new AbortController()
+	// Present only while the panes stand side by side.
 	#splitter: VeneerSplitterInterface | undefined
-	#vertical: boolean
 	#expanded: number = FILE_PANES.size
 	#entries: readonly Attachment[] = []
 	#selected: string | undefined
@@ -57,6 +60,7 @@ export class Files {
 		const intake = host.querySelector<HTMLElement>('[data-vn-intake]')
 		const frame = host.querySelector<HTMLElement>('[data-files-frame]')
 		const panes = frame?.querySelector<HTMLElement>('[data-vn-splitter]') ?? null
+		const primary = host.querySelector<HTMLElement>('#files-primary')
 		const reset = host.querySelector<HTMLButtonElement>('button[data-files-reset]')
 		if (
 			input === null ||
@@ -65,6 +69,7 @@ export class Files {
 			intake === null ||
 			frame === null ||
 			panes === null ||
+			primary === null ||
 			reset === null
 		)
 			throw new Error('Files template is incomplete')
@@ -72,8 +77,8 @@ export class Files {
 		this.#status = status
 		this.#strip = strip
 		this.#panes = panes
-		this.#media = (host.ownerDocument.defaultView ?? window).matchMedia('(max-width: 767.98px)')
-		this.#vertical = this.#media.matches
+		this.#primary = primary
+		this.#media = (host.ownerDocument.defaultView ?? window).matchMedia('(min-width: 768px)')
 		this.#intake = createVeneerIntake(intake, input, {
 			on: {
 				intake: (event) => {
@@ -111,8 +116,8 @@ export class Files {
 				},
 			},
 		})
-		this.#compose()
-		const warning = 'Press Reset again to remove every held file and restore the list size.'
+		if (this.#media.matches) this.#compose()
+		const warning = 'Press Reset again to remove every held file.'
 		this.#confirm = createVeneerConfirm(reset, {
 			keep: true,
 			when: () => this.#entries.length > 0,
@@ -137,19 +142,21 @@ export class Files {
 		this.#render()
 	}
 
-	/** Reconciles an axis change only when the mounted destination has visible geometry. */
+	/** Adds the Splitter where the panes stand side by side and drops it where they stack, only when the mounted destination has visible geometry. */
 	reveal(): void {
 		if (
 			this.#lifetime.signal.aborted ||
-			this.#vertical === this.#media.matches ||
+			(this.#splitter !== undefined) === this.#media.matches ||
 			this.#panes.getClientRects().length === 0
 		)
 			return
-		const collapsed = this.#splitter?.collapsed ?? false
+		const hidden = this.#primary.hidden
 		this.#splitter?.destroy()
-		this.#vertical = this.#media.matches
-		this.#compose()
-		if (collapsed) this.#splitter?.collapse()
+		this.#splitter = undefined
+		// The engine restores at its end what it found, so it finds a shown list.
+		this.#primary.hidden = false
+		if (this.#media.matches) this.#compose()
+		if (hidden) this.#fold(true)
 		this.#refresh()
 	}
 
@@ -173,7 +180,6 @@ export class Files {
 		this.#splitter = createVeneerSplitter(this.#panes, {
 			...FILE_PANES,
 			size: this.#expanded,
-			vertical: this.#vertical,
 			collapsible: true,
 			on: {
 				start: () => queueMicrotask(() => this.#refresh()),
@@ -185,6 +191,13 @@ export class Files {
 				end: () => this.#refresh(),
 			},
 		})
+	}
+
+	// Hides or shows the list, through the engine while it holds the panes.
+	#fold(hidden: boolean): void {
+		if (this.#splitter === undefined) this.#primary.hidden = hidden
+		else if (hidden) this.#splitter.collapse()
+		else this.#splitter.expand()
 	}
 
 	#act(event: MouseEvent): void {
@@ -203,10 +216,8 @@ export class Files {
 			this.#splitter?.resize(this.#expanded - FILE_PANES.step)
 		else if (button.hasAttribute('data-files-larger'))
 			this.#splitter?.resize(this.#expanded + FILE_PANES.step)
-		else if (button.hasAttribute('data-files-collapse')) {
-			if (this.#splitter?.collapsed) this.#splitter.expand()
-			else this.#splitter?.collapse()
-		} else if (button.hasAttribute('data-files-reset')) {
+		else if (button.hasAttribute('data-files-collapse')) this.#fold(!this.#primary.hidden)
+		else if (button.hasAttribute('data-files-reset')) {
 			if (this.#splitter?.resizing) {
 				this.#splitter.destroy()
 				this.#expanded = FILE_PANES.size
@@ -214,8 +225,9 @@ export class Files {
 			}
 			this.#entries = []
 			this.#selected = undefined
-			this.#splitter?.expand()
+			this.#fold(false)
 			this.#splitter?.resize(FILE_PANES.size)
+			this.#expanded = FILE_PANES.size
 			this.#render()
 			this.#announce('Files reset. No files added.', 'success')
 			this.#input.focus()
@@ -377,6 +389,11 @@ export class Files {
 	}
 
 	#refresh(): void {
+		const collapse = this.#host.querySelector('button[data-files-collapse]')
+		if (collapse !== null) {
+			collapse.textContent = this.#primary.hidden ? 'Show' : 'Hide'
+			collapse.setAttribute('aria-expanded', String(!this.#primary.hidden))
+		}
 		const splitter = this.#splitter
 		if (splitter === undefined) return
 		const smaller = this.#host.querySelector<HTMLButtonElement>('[data-files-smaller]')
@@ -391,11 +408,6 @@ export class Files {
 			const disabled = splitter.collapsed || splitter.resizing || splitter.size >= FILE_PANES.max
 			larger.setAttribute('aria-disabled', String(disabled))
 			larger.classList.toggle('disabled', disabled)
-		}
-		const collapse = this.#host.querySelector('button[data-files-collapse]')
-		if (collapse !== null) {
-			collapse.textContent = splitter.collapsed ? 'Show' : 'Hide'
-			collapse.setAttribute('aria-expanded', String(!splitter.collapsed))
 		}
 	}
 

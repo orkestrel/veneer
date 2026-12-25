@@ -356,6 +356,43 @@ describe('Prices', () => {
 		expect(document.activeElement).toBe(name)
 	}, 30_000)
 
+	it('drops the refusal of a duplicate name when the row that held the name takes another, keeps it while the name still matches, and saves with no retyping', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector('#prices'))
+		const save = TASK.getByRole('button', { name: 'Save', exact: true })
+		await TASK.getByRole('button', { name: 'Next', exact: true }).click()
+		await waitForCondition('page 2 draws', () => readRowKeys(stage)[0] === 'PL-106')
+		await typeAccessible('Product (required) PL-108', 'Large kraft mailer')
+		await save.click()
+		await waitForCondition(
+			'the duplicate is refused',
+			() => STATUS.element().textContent === 'Fix 1 cell before saving.',
+		)
+		expect(readPriceFeedback('Product (required) PL-108')).toBe('Another product has this name.')
+		await TASK.getByRole('button', { name: 'Previous', exact: true }).click()
+		await waitForCondition('page 1 draws', () => readRowKeys(stage)[0] === 'PL-101')
+		// Control: another name changes, and PL-102 still holds the refused one.
+		await typeAccessible('Product (required) PL-101', 'Small paper mailer')
+		expect(STATUS.element().textContent).toBe(
+			'2 unsaved changes in 2 products. 1 product is out of view. 1 cell needs a fix.',
+		)
+		await typeAccessible('Product (required) PL-102', 'Large paper mailer')
+		expect(STATUS.element().textContent).toBe(
+			'3 unsaved changes in 3 products. 1 product is out of view.',
+		)
+		await save.click()
+		await waitForCondition(
+			'the save lands',
+			() => STATUS.element().textContent === 'Saved 3 changes in 3 products.',
+		)
+		await TASK.getByRole('button', { name: 'Next', exact: true }).click()
+		await waitForCondition('page 2 draws again', () => readRowKeys(stage)[0] === 'PL-106')
+		const name = resolveRendered('Product (required) PL-108')
+		expect(name.getAttribute('aria-invalid')).not.toBe('true')
+		expect(readPriceFeedback('Product (required) PL-108')).toBeUndefined()
+	}, 30_000)
+
 	it('reads each status in a tint, a glyph, and words, and turns the armed Discard and Reset red', async () => {
 		await buildShowcase()
 		await enterExample('Prices')

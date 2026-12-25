@@ -14,10 +14,12 @@ import calendarEvent from 'bootstrap-icons/icons/calendar-event.svg?raw'
 import checkCircleFill from 'bootstrap-icons/icons/check-circle-fill.svg?raw'
 import checkLg from 'bootstrap-icons/icons/check-lg.svg?raw'
 import chevronDown from 'bootstrap-icons/icons/chevron-down.svg?raw'
+import chevronLeft from 'bootstrap-icons/icons/chevron-left.svg?raw'
 import chevronRight from 'bootstrap-icons/icons/chevron-right.svg?raw'
 import circleHalf from 'bootstrap-icons/icons/circle-half.svg?raw'
 import clockHistory from 'bootstrap-icons/icons/clock-history.svg?raw'
 import clipboard from 'bootstrap-icons/icons/clipboard.svg?raw'
+import copy from 'bootstrap-icons/icons/copy.svg?raw'
 import cpu from 'bootstrap-icons/icons/cpu.svg?raw'
 import deviceSsd from 'bootstrap-icons/icons/device-ssd.svg?raw'
 import diagram3 from 'bootstrap-icons/icons/diagram-3.svg?raw'
@@ -27,6 +29,8 @@ import envelopeOpen from 'bootstrap-icons/icons/envelope-open.svg?raw'
 import exclamationOctagon from 'bootstrap-icons/icons/exclamation-octagon.svg?raw'
 import exclamationOctagonFill from 'bootstrap-icons/icons/exclamation-octagon-fill.svg?raw'
 import exclamationTriangleFill from 'bootstrap-icons/icons/exclamation-triangle-fill.svg?raw'
+import eye from 'bootstrap-icons/icons/eye.svg?raw'
+import eyeSlash from 'bootstrap-icons/icons/eye-slash.svg?raw'
 import fileEarmark from 'bootstrap-icons/icons/file-earmark.svg?raw'
 import fileEarmarkImage from 'bootstrap-icons/icons/file-earmark-image.svg?raw'
 import fileEarmarkPdf from 'bootstrap-icons/icons/file-earmark-pdf.svg?raw'
@@ -107,10 +111,12 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'check-circle-fill': checkCircleFill,
 			'check-lg': checkLg,
 			'chevron-down': chevronDown,
+			'chevron-left': chevronLeft,
 			'chevron-right': chevronRight,
 			'circle-half': circleHalf,
 			'clock-history': clockHistory,
 			clipboard,
+			copy,
 			cpu,
 			'device-ssd': deviceSsd,
 			'diagram-3': diagram3,
@@ -120,6 +126,8 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'exclamation-octagon': exclamationOctagon,
 			'exclamation-octagon-fill': exclamationOctagonFill,
 			'exclamation-triangle-fill': exclamationTriangleFill,
+			eye,
+			'eye-slash': eyeSlash,
 			'file-earmark': fileEarmark,
 			'file-earmark-image': fileEarmarkImage,
 			'file-earmark-pdf': fileEarmarkPdf,
@@ -381,13 +389,13 @@ export const FILES_TEMPLATE = `
    <output aria-label="Files status" class="flex-grow-1 min-w-0 min-lh-2 text-break" aria-live="polite">No files added.</output>
   </div>
  </div>
- <div class="flex-shrink-0 px-3 py-2 border-bottom" role="group" aria-label="List pane"><div class="row row-cols-2 row-cols-sm-4 g-2">
+ <div class="flex-shrink-0 px-3 py-2 border-bottom" role="group" aria-label="List pane"><div class="row row-cols-2 row-cols-md-4 g-2">
   <div class="col d-grid"><button type="button" class="btn btn-sm btn-body" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide</button></div>
   <div class="col d-grid"><button type="button" class="btn btn-sm btn-body" data-vn-confirm data-files-reset>Reset</button></div>
-  <div class="col d-grid"><button type="button" class="btn btn-sm btn-body" data-files-smaller>Smaller</button></div>
-  <div class="col d-grid"><button type="button" class="btn btn-sm btn-body" data-files-larger>Larger</button></div>
+  <div class="col d-none d-md-grid"><button type="button" class="btn btn-sm btn-body" data-files-smaller>Smaller</button></div>
+  <div class="col d-none d-md-grid"><button type="button" class="btn btn-sm btn-body" data-files-larger>Larger</button></div>
  </div></div>
- <div class="flex-grow-1 min-h-0 d-flex flex-column" data-files-frame><div class="flex-grow-1 min-h-0" data-vn-splitter>
+ <div class="flex-grow-1 min-h-0 d-flex flex-column" data-files-frame><div class="flex-grow-1 min-h-0 flex-column flex-md-row" data-vn-splitter>
   <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break d-flex flex-column" aria-label="File list">
    <div class="d-flex align-items-center justify-content-between gap-2 mb-3"><h2 class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">Your files</h2><span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle" data-files-count>0 files</span></div>
    <div class="flex-grow-1" data-files-empty>
@@ -398,8 +406,8 @@ export const FILES_TEMPLATE = `
     </div></div>
    </div>
    <ul class="list-group mb-0" data-files-list></ul>
-  </section></div>
-  <div data-vn-separator aria-label="File list size"></div>
+  </section><div class="border-bottom d-md-none"></div></div>
+  <div class="d-none d-md-block" data-vn-separator aria-label="File list size"></div>
   <div data-vn-pane="secondary"><section class="h-100 overflow-auto p-3 text-break d-flex flex-column" aria-label="File details"><h2 class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3">File details</h2><div data-files-details class="flex-grow-1"></div></section></div>
  </div></div>
 </div>`

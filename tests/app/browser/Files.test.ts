@@ -1,4 +1,4 @@
-import { createRecorder, requireValue } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	CANVAS_COLOR,
 	matchesColor,
@@ -19,6 +19,7 @@ import { collectNames } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import {
 	buildShowcase,
+	collectTextNodes,
 	dispatchFilesDrop,
 	dispatchIntakeSelection,
 	enterExample,
@@ -73,9 +74,7 @@ describe('Files', () => {
 				heights.push(panes.getBoundingClientRect().top - intake.getBoundingClientRect().top)
 			}
 			await page.getByRole('button', { name: 'Reset', exact: true }).click()
-			expect(status.textContent).toBe(
-				'Press Reset again to remove every held file and restore the list size.',
-			)
+			expect(status.textContent).toBe('Press Reset again to remove every held file.')
 			heights.push(panes.getBoundingClientRect().top - intake.getBoundingClientRect().top)
 			await pressKeys('{Escape}')
 			expect(status.textContent).toBe('10 files held on this page.')
@@ -164,12 +163,13 @@ describe('Files', () => {
 	})
 
 	it.each([
-		[320, 2],
-		[390, 2],
-		[1280, 4],
+		[320, ['Hide', 'Reset']],
+		[390, ['Hide', 'Reset']],
+		[768, ['Hide', 'Reset', 'Smaller', 'Larger']],
+		[1280, ['Hide', 'Reset', 'Smaller', 'Larger']],
 	])(
-		'lays the four pane controls out as one group in equal columns at %i px, %i to a row',
-		async (width, columns) => {
+		'lays the pane controls out as one group in one row of equal columns at %i px, naming %j',
+		async (width, names) => {
 			await page.viewport(width, 844)
 			await buildShowcase()
 			await enterExample('Files')
@@ -178,25 +178,69 @@ describe('Files', () => {
 					.getByRole('group', { name: 'List pane', exact: true })
 					.element()
 					.querySelectorAll<HTMLElement>('button'),
-			)
-			expect(buttons.map((button) => readName(button))).toStrictEqual([
-				'Hide',
-				'Reset',
-				'Smaller',
-				'Larger',
-			])
+			).filter((button) => button.checkVisibility())
+			expect(buttons.map((button) => readName(button))).toStrictEqual(names)
 			const boxes = buttons.map((button) => button.getBoundingClientRect())
 			expect(new Set(boxes.map((box) => Math.round(box.width))).size).toBe(1)
-			expect(new Set(boxes.map((box) => Math.round(box.left))).size).toBe(columns)
-			expect(new Set(boxes.map((box) => Math.round(box.top))).size).toBe(4 / columns)
+			expect(new Set(boxes.map((box) => Math.round(box.left))).size).toBe(names.length)
+			expect(new Set(boxes.map((box) => Math.round(box.top))).size).toBe(1)
 			expect(
-				buttons.map((button) =>
-					['btn', 'btn-sm', 'btn-body'].every((name) => button.classList.contains(name)),
+				buttons.filter(
+					(button) =>
+						!['btn', 'btn-sm', 'btn-body'].every((name) => button.classList.contains(name)),
 				),
-			).toStrictEqual([true, true, true, true])
+			).toStrictEqual([])
 			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
 		},
 	)
+
+	it('offers no size control and no separator while its panes stack at 390 px, keeps Hide and Reset working there, and grows the list by Larger at 1280 px', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterExample('Files')
+		const list = requireValue(document.querySelector<HTMLElement>('#files-primary'))
+		const input = requireValue(document.querySelector<HTMLInputElement>('#files-input'))
+		const bar = page.getByRole('group', { name: 'List pane', exact: true })
+		const separator = page.getByRole('separator', { name: 'File list size', exact: true })
+		dispatchIntakeSelection(input, [NOTE])
+		expect(
+			Array.from(bar.element().querySelectorAll('button'))
+				.filter((button) => button.checkVisibility())
+				.map((button) => readName(button)),
+		).toStrictEqual(['Hide', 'Reset'])
+		expect(separator.elements()).toHaveLength(0)
+		expect(
+			Array.from(document.querySelectorAll('#files [role="separator"]')).filter((element) =>
+				element.checkVisibility(),
+			),
+		).toStrictEqual([])
+		// The list carries the edge between the stacked panes, so the edge leaves with it.
+		const edge = requireValue(list.querySelector(':scope > .border-bottom'))
+		expect(edge.checkVisibility()).toBe(true)
+		await bar.getByRole('button', { name: 'Hide', exact: true }).click()
+		expect(list.checkVisibility()).toBe(false)
+		// A hidden list stays hidden across the breakpoint in both directions.
+		await page.viewport(1280, 844)
+		await waitForCondition('the separator returns', () => separator.elements().length === 1)
+		expect(list.checkVisibility()).toBe(false)
+		await page.viewport(390, 844)
+		await waitForCondition('the separator leaves', () => separator.elements().length === 0)
+		expect(list.checkVisibility()).toBe(false)
+		await bar.getByRole('button', { name: 'Show', exact: true }).click()
+		expect(list.checkVisibility()).toBe(true)
+		await bar.getByRole('button', { name: 'Hide', exact: true }).click()
+		await bar.getByRole('button', { name: 'Reset', exact: true }).click()
+		await bar.getByRole('button', { name: 'Reset', exact: true }).click()
+		expect(list.checkVisibility()).toBe(true)
+		expect(document.activeElement).toBe(input)
+		await page.viewport(1280, 844)
+		await waitForCondition('the separator returns again', () => separator.elements().length === 1)
+		expect(edge.checkVisibility()).toBe(false)
+		expect(bar.getByRole('button', { name: 'Smaller', exact: true }).elements()).toHaveLength(1)
+		const width = list.getBoundingClientRect().width
+		await bar.getByRole('button', { name: 'Larger', exact: true }).click()
+		expect(list.getBoundingClientRect().width).toBeGreaterThan(width)
+	}, 30_000)
 
 	it('reads each status in a glyph and words, fills every tone but the neutral one, and turns the armed Reset red', async () => {
 		await buildShowcase()
@@ -356,17 +400,51 @@ describe('Files', () => {
 			).toBeLessThanOrEqual(1)
 			const input = page.getByLabelText('Add files', { exact: true }).element()
 			if (!(input instanceof HTMLInputElement)) throw new Error('Missing file input')
-			for (const batch of [0, 1])
-				dispatchIntakeSelection(
-					input,
-					Array.from(
-						{ length: 5 },
-						(_, index) =>
-							new File(['text'], `long-file-${batch}-${index}-${'name'.repeat(20)}.txt`, {
-								type: 'text/plain',
+			const details = page.getByRole('region', { name: 'File details', exact: true }).element()
+			// The holds are one file, then ten, which is the count the page takes.
+			for (const [hold, batches] of [[1], [4, 5]].entries()) {
+				for (const size of batches)
+					dispatchIntakeSelection(
+						input,
+						Array.from(
+							{ length: size },
+							(_, index) =>
+								new File(['text'], `long-file-${hold}-${size}-${index}-${'name'.repeat(20)}.txt`, {
+									type: 'text/plain',
+								}),
+						),
+					)
+				for (const pane of [list, details]) {
+					expect(pane.scrollHeight).toBeLessThanOrEqual(pane.clientHeight + 1)
+					const bounds = pane.getBoundingClientRect()
+					const words = Array.from(
+						pane.querySelectorAll('h2, dt, dd, [data-files-count], .font-monospace'),
+					)
+						.flatMap((element) => [...collectTextNodes(element)])
+						.flatMap((node) =>
+							[...(node.textContent ?? '').matchAll(/\S+/gu)].map((word) => {
+								const range = document.createRange()
+								range.setStart(node, word.index)
+								range.setEnd(node, word.index + word[0].length)
+								return { word: word[0], boxes: [...range.getClientRects()] }
 							}),
-					),
-				)
+						)
+					expect(words.length).toBeGreaterThan(3)
+					expect(
+						words.filter(
+							({ boxes }) =>
+								boxes.length !== 1 ||
+								boxes.some(
+									(edge) =>
+										edge.left < bounds.left ||
+										edge.right > bounds.right ||
+										edge.top < bounds.top ||
+										edge.bottom > bounds.bottom,
+								),
+						),
+					).toStrictEqual([])
+				}
+			}
 			const frame = requireValue(document.querySelector<HTMLElement>('[data-files-frame]'))
 			const window = requireValue(frame.closest<HTMLElement>('[data-vn-intake]'))
 			expect(frame.scrollHeight).toBeLessThanOrEqual(frame.clientHeight + 1)
@@ -377,6 +455,10 @@ describe('Files', () => {
 				0,
 			)
 			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
+			// Control: a height set on the window squeezes the stacked panes, and each pane reads it.
+			window.style.setProperty('height', '37.5rem', 'important')
+			for (const pane of [list, details])
+				expect(pane.scrollHeight).toBeGreaterThan(pane.clientHeight + 1)
 		},
 	)
 

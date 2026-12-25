@@ -1777,7 +1777,7 @@ describe('showcase journeys', () => {
 							.map((element) => describeSubject(element, readMarkContrast(element))),
 					).toEqual([])
 				}
-				await page.getByRole('button', { name: 'Footnote 1', exact: true }).click()
+				await page.getByRole('button', { name: '1, footnote', exact: true }).click()
 				await expect
 					.element(
 						page.getByRole('tooltip').getByRole('heading', { name: 'Footnote 1', exact: true }),
@@ -1785,7 +1785,7 @@ describe('showcase journeys', () => {
 					.toHaveTextContent('Footnote 1')
 				expect(
 					page
-						.getByRole('button', { name: 'Footnote 2', exact: true })
+						.getByRole('button', { name: '2, footnote', exact: true })
 						.element()
 						.getAttribute('aria-describedby'),
 				).toBeNull()
@@ -2226,8 +2226,67 @@ describe('showcase journeys', () => {
 		},
 	)
 
+	it.each([OWN].filter(({ width }) => width >= 768))(
+		'sizes the Files panes by key, by button, and by Enter on the separator at $width px',
+		buildCaptureTest(
+			{
+				states: [],
+				owner: resolveRegistryOwner(GROUPS, 'files'),
+				variant: VARIANT,
+				timeout: 120_000,
+			},
+			RULES,
+		),
+		async (variant) => {
+			await buildJourney(variant, false)
+			await clickContents('Files')
+			await traverseAccessibleWithin('Files', 'separator', 'File list size')
+			const separator = resolveRendered('separator', 'File list size')
+			expect(separator.getAttribute('aria-valuenow')).toBe('45')
+			await pressKeys('{ArrowRight}')
+			expect(separator.getAttribute('aria-valuenow')).toBe('50')
+			await pressKeys('{Home}')
+			expect(separator.getAttribute('aria-valuenow')).toBe('25')
+			expect(readRefusal('button', 'Smaller')).toBe(
+				'Interactive target "Smaller" is not visible and focus-reachable',
+			)
+			await page.getByRole('button', { name: 'Larger', exact: true }).click()
+			await page.getByRole('button', { name: 'Smaller', exact: true }).click()
+			expect(separator.getAttribute('aria-valuenow')).toBe('25')
+			expect(readName(requireValue(document.activeElement))).toBe('Smaller')
+			await pressKeys('{Enter}')
+			expect(separator.getAttribute('aria-valuenow')).toBe('25')
+			await traverseAccessibleWithin('Files', 'separator', 'File list size')
+			await pressKeys('{End}')
+			expect(separator.getAttribute('aria-valuenow')).toBe('55')
+			expect(readRefusal('button', 'Larger')).toBe(
+				'Interactive target "Larger" is not visible and focus-reachable',
+			)
+			await page.getByRole('button', { name: 'Smaller', exact: true }).click()
+			expect(separator.getAttribute('aria-valuenow')).toBe('50')
+			expect(readName(requireValue(document.activeElement))).toBe('Smaller')
+			await page.getByRole('button', { name: 'Larger', exact: true }).click()
+			expect(separator.getAttribute('aria-valuenow')).toBe('55')
+			expect(readName(requireValue(document.activeElement))).toBe('Larger')
+			await pressKeys('{Enter}')
+			expect(separator.getAttribute('aria-valuenow')).toBe('55')
+			await page.getByRole('button', { name: 'Hide', exact: true }).click()
+			await waitForState('button', 'Show', 'collapsed')
+			expect(separator.getAttribute('aria-valuetext')).toBe('Collapsed')
+			expect(separator.getAttribute('aria-valuenow')).toBe('0')
+			await page.getByRole('button', { name: 'Show', exact: true }).click()
+			await waitForState('button', 'Hide', 'expanded')
+			expect(separator.getAttribute('aria-valuenow')).toBe('55')
+			await traverseAccessibleWithin('Files', 'separator', 'File list size')
+			await pressKeys('{Enter}')
+			expect(separator.getAttribute('aria-valuenow')).toBe('0')
+			await pressKeys('{Enter}')
+			expect(separator.getAttribute('aria-valuenow')).toBe('55')
+		},
+	)
+
 	it(
-		'marks the Files window under a dragged file, chooses local attachments through the native pointer picker, and resizes the workspace',
+		'marks the Files window under a dragged file, chooses local attachments through the native pointer picker, and hides and shows the list',
 		buildCaptureTest(
 			{
 				states: [
@@ -2337,39 +2396,16 @@ describe('showcase journeys', () => {
 				'first.exe: must be PDF, PNG, JPEG, or plain text.',
 				'second.exe: must be PDF, PNG, JPEG, or plain text.',
 			])
-			await traverseAccessibleWithin('Files', 'separator', 'File list size')
-			const separator = resolveRendered('separator', 'File list size')
-			expect(separator.getAttribute('aria-valuenow')).toBe('45')
-			await pressKeys(OWN.width < 768 ? '{ArrowDown}' : '{ArrowRight}')
-			expect(separator.getAttribute('aria-valuenow')).toBe('50')
-			await pressKeys('{Home}')
-			expect(separator.getAttribute('aria-valuenow')).toBe('25')
-			expect(readRefusal('button', 'Smaller')).toBe(
-				'Interactive target "Smaller" is not visible and focus-reachable',
+			// The panes stack at their natural height under 768 px, so the page shows no size control there.
+			const stacked = OWN.width < 768
+			const panes = requireValue(
+				document.querySelector<HTMLElement>('[data-files-frame] > [data-vn-splitter]'),
 			)
-			await page.getByRole('button', { name: 'Larger', exact: true }).click()
-			await page.getByRole('button', { name: 'Smaller', exact: true }).click()
-			expect(separator.getAttribute('aria-valuenow')).toBe('25')
-			expect(readName(requireValue(document.activeElement))).toBe('Smaller')
-			await pressKeys('{Enter}')
-			expect(separator.getAttribute('aria-valuenow')).toBe('25')
-			await traverseAccessibleWithin('Files', 'separator', 'File list size')
-			await pressKeys('{End}')
-			expect(separator.getAttribute('aria-valuenow')).toBe('55')
-			expect(readRefusal('button', 'Larger')).toBe(
-				'Interactive target "Larger" is not visible and focus-reachable',
-			)
-			await page.getByRole('button', { name: 'Smaller', exact: true }).click()
-			expect(separator.getAttribute('aria-valuenow')).toBe('50')
-			expect(readName(requireValue(document.activeElement))).toBe('Smaller')
-			await page.getByRole('button', { name: 'Larger', exact: true }).click()
-			expect(separator.getAttribute('aria-valuenow')).toBe('55')
-			expect(readName(requireValue(document.activeElement))).toBe('Larger')
-			await pressKeys('{Enter}')
-			expect(separator.getAttribute('aria-valuenow')).toBe('55')
+			expect(
+				page.getByRole('separator', { name: 'File list size', exact: true }).elements(),
+			).toHaveLength(stacked ? 0 : 1)
 			await page.getByRole('button', { name: 'Hide', exact: true }).click()
 			await waitForState('button', 'Show', 'collapsed')
-			expect(separator.getAttribute('aria-valuetext')).toBe('Collapsed')
 			expect(readRefusal('button', 'Select planning.txt, file-1')).toBe(
 				'Interactive target "Select planning.txt, file-1" is not visible and focus-reachable',
 			)
@@ -2381,18 +2417,11 @@ describe('showcase journeys', () => {
 			)
 			await pressKeys('{Shift>}{Tab}{/Shift}')
 			expect(document.activeElement).toBe(input)
-			expect(separator.getAttribute('aria-valuenow')).toBe('0')
 			await placeShowcaseCapture(PORTFOLIO, 'files-collapsed', CAPTURE)
 			placed.add('files-collapsed')
 			await page.getByRole('button', { name: 'Show', exact: true }).click()
 			await waitForState('button', 'Hide', 'expanded')
-			expect(separator.getAttribute('aria-valuenow')).toBe('55')
-			await traverseAccessibleWithin('Files', 'separator', 'File list size')
-			await pressKeys('{Enter}')
-			expect(separator.getAttribute('aria-valuenow')).toBe('0')
-			await pressKeys('{Enter}')
-			expect(separator.getAttribute('aria-valuenow')).toBe('55')
-			const frame = requireValue(separator.closest<HTMLElement>('[data-vn-intake]'))
+			const frame = requireValue(panes.closest<HTMLElement>('[data-vn-intake]'))
 			expect(frame.clientHeight).toBeCloseTo(
 				innerWidth >= 992 ? innerHeight * 0.75 - 2 : frame.scrollHeight,
 				0,
@@ -2400,9 +2429,8 @@ describe('showcase journeys', () => {
 			await placeShowcaseCapture(PORTFOLIO, 'files-restored', CAPTURE)
 			placed.add('files-restored')
 			const screen = page.getByRole('region', { name: 'Files', exact: true }).element()
-			const panes = requireValue(separator.parentElement)
 			const content = page.getByRole('region', { name: 'File details', exact: true }).element()
-			expect(readStyle(panes, 'flex-direction')).toBe(OWN.width < 768 ? 'column' : 'row')
+			expect(readStyle(panes, 'flex-direction')).toBe(stacked ? 'column' : 'row')
 			expect(readStyle(content, 'overflow')).toBe('auto')
 			expect(readStyle(content, 'padding-top')).toBe('16px')
 			expect(readStageOverflow(page.getByRole('main').element())).toBe(0)

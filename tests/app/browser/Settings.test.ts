@@ -1,5 +1,6 @@
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
+import { promisifyTransaction } from '@orkestrel/indexeddb'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	pressKeys,
@@ -19,6 +20,7 @@ import { ICONS } from '../../../app/browser/templates.js'
 import {
 	buildShowcase,
 	enterExample,
+	openPreferenceFixture,
 	readLabelFindings,
 	readSettingsSlot,
 	resetShowcase,
@@ -358,6 +360,75 @@ describe('Settings', () => {
 			await waitForCondition('the reload lands', () => name.value === 'My workspace')
 		} finally {
 			settings.destroy()
+			host.remove()
+			await removeDatabase(database)
+		}
+	})
+
+	it('takes no input while Reload reads the device storage, says it is checking, moves nothing, and returns focus to the field with the stored value', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		const host = document.createElement('section')
+		host.className = 'p-3'
+		document.body.append(host)
+		const other = new Preferences(database)
+		await other.save({
+			id: 'workspace',
+			revision: undefined,
+			values: {
+				name: 'Stored workspace',
+				email: 'stored@example.test',
+				cadence: 'daily',
+				notifications: ['assignments'],
+			},
+		})
+		const settings = new Settings(host, { database })
+		const holder = await openPreferenceFixture(database)
+		const released = new AbortController()
+		await settings.ready
+		// A second connection's readwrite transaction keeps every later read waiting while each of its
+		// requests asks for one more.
+		const transaction = holder.transaction('preferences', 'readwrite')
+		const settled = promisifyTransaction(transaction)
+		const store = transaction.objectStore('preferences')
+		store.count().addEventListener('success', function next() {
+			if (!released.signal.aborted) store.count().addEventListener('success', next)
+		})
+		try {
+			const status = requireValue(host.querySelector('[data-settings-status]'))
+			const name = requireValue(host.querySelector<HTMLInputElement>('[name=name]'))
+			const reload = requireValue(
+				host.querySelector<HTMLButtonElement>('.card-footer [data-settings-reload]'),
+			)
+			await userEvent.click(name)
+			expect(document.activeElement).toBe(name)
+			const rest = reload.getBoundingClientRect().top - name.getBoundingClientRect().top
+			await userEvent.click(reload)
+			await waitForCondition(
+				'the read starts',
+				() => status.textContent?.startsWith('Checking device storage…') === true,
+			)
+			expect(reload.getBoundingClientRect().top - name.getBoundingClientRect().top).toBe(rest)
+			name.focus()
+			// `pressKeys` refuses a page with nothing focused, which is what the read leaves.
+			await userEvent.keyboard('x')
+			expect(name.value).toBe('Stored workspace')
+			expect(status.textContent).toBe('Checking device storage…')
+			released.abort()
+			await waitForCondition('the read lands', () => status.textContent === 'No unsaved changes')
+			expect(name.value).toBe('Stored workspace')
+			expect(document.activeElement).toBe(name)
+			// Control: the same key reaches the field after the read.
+			await pressKeys('x')
+			expect(name.value).not.toBe('Stored workspace')
+			expect(status.textContent).toBe('Unsaved changes')
+		} finally {
+			released.abort()
+			await settled
+			holder.close()
+			settings.destroy()
+			other.destroy()
 			host.remove()
 			await removeDatabase(database)
 		}

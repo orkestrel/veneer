@@ -282,7 +282,7 @@ describe('Recipes', () => {
 				expect(presses).toHaveLength(1)
 				dispatchIntakeSelection(input, [new File(['a'], 'rate-sheet.txt', { type: 'text/plain' })])
 				await waitForPaint()
-				expect(words.get(figure.id)?.at(-1)).toBe('Added rate-sheet.txt.')
+				expect(words.get(figure.id)?.at(-1)).toBe('Added rate-sheet.txt. 1 held on this page.')
 				expect(line.classList.contains('bg-success-subtle')).toBe(true)
 				for (const [files, text] of [
 					[
@@ -316,7 +316,7 @@ describe('Recipes', () => {
 					new File(['b'], 'route.txt', { type: 'text/plain' }),
 				])
 				await waitForPaint()
-				expect(words.get(figure.id)?.at(-1)).toMatch(/^Added 2 files at \d\d:\d\d\.$/u)
+				expect(words.get(figure.id)?.at(-1)).toBe('Added 2 files. 3 held on this page.')
 				// An unreadable restriction refuses the batch the way an unreadable drop entry does.
 				input.accept = 'text/*'
 				dispatchFilesDrop(host, [new File(['a'], 'seal.txt', { type: 'text/plain' })])
@@ -491,6 +491,58 @@ describe('Recipes', () => {
 				}
 				expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)
 			})
+
+			it('states the count held after each accepted batch, so the same file added a second time changes the status and no box', async () => {
+				const figure = resolveSpecimen('Page-wide drop')
+				const host = requireValue(figure.querySelector<HTMLElement>('[data-vn-intake]'))
+				const input = requireValue(host.querySelector('input'))
+				const line = requireValue(host.querySelector<HTMLElement>('[data-recipes-state]'))
+				const sheet = new File(['a'], 'rate-sheet.txt', { type: 'text/plain' })
+				const shown: string[] = []
+				dispatchIntakeSelection(input, [sheet])
+				await waitForPaint()
+				shown.push(line.innerText.trim())
+				dispatchFilesDrop(host, [sheet])
+				await waitForPaint()
+				shown.push(line.innerText.trim())
+				expect(shown).toStrictEqual([
+					'Added rate-sheet.txt. 1 held on this page.',
+					'Added rate-sheet.txt. 2 held on this page.',
+				])
+				expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)
+			})
+
+			it('saves a decimal rate with at most two decimal places and refuses every other text with a reason, in a line that holds its box', async () => {
+				const figure = resolveSpecimen('Button to receipt')
+				const spoken = requireValue(words.get(figure.id))
+				const input = requireValue(figure.querySelector('input'))
+				const save = requireValue(figure.querySelector<HTMLElement>('[type="submit"]'))
+				const press = page.elementLocator(figure).getByRole('button', { name: 'Save', exact: true })
+				const outcomes: Array<readonly [string, string | undefined, string]> = []
+				const typed = ['0x10', '0.001', '199.999', '1e2', 'forty', '0.00', '199.99', '150', '.5']
+				for (const text of typed) {
+					typeInput(input, text)
+					await press.click()
+					await waitForCondition(
+						`the save of ${text} settles`,
+						() => save.getAttribute('aria-disabled') === 'false',
+						COMPONENT_WAIT,
+					)
+					outcomes.push([text, spoken.at(-1)?.replace(/ at .+$/u, ''), input.value])
+				}
+				expect(outcomes).toStrictEqual([
+					['0x10', 'Not saved. Enter it as 148.50.', '0x10'],
+					['0.001', 'Not saved. Enter it as 148.50.', '0.001'],
+					['199.999', 'Not saved. Enter it as 148.50.', '199.999'],
+					['1e2', 'Not saved. Enter it as 148.50.', '1e2'],
+					['forty', 'Not saved. Enter it as 148.50.', 'forty'],
+					['0.00', 'Not saved. Enter a rate.', '0.00'],
+					['199.99', 'Saved 199.99', '199.99'],
+					['150', 'Saved 150.00', '150.00'],
+					['.5', 'Saved 0.50', '0.50'],
+				])
+				expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)
+			}, 30_000)
 
 			it('counts from no badge through 9, 10, and 99+ and moves neither the button nor what stands beside it', async () => {
 				const figure = resolveSpecimen('Count beside a button')
