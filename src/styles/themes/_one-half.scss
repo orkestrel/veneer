@@ -239,6 +239,8 @@ $maps: ();
 				(($emphasis-color 4.5),)
 			),
 		'--vn-page-bg': $page,
+		// A toast covers text, so its background shows none through.
+		'--vn-toast-bg': $body,
 	);
 
 	// The foreground is the scheme's own; it and the emphasis are checked on every neutral surface.

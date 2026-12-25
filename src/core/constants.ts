@@ -1285,6 +1285,7 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 			size: '--vn-sticky-size' as const,
 		} as const),
 		toast: /* @__PURE__ */ Object.freeze({
+			bg: '--vn-toast-bg' as const,
 			lines: '--vn-toast-lines' as const,
 			delay: '--vn-toast-delay' as const,
 		} as const),
@@ -4565,6 +4566,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				secondary: 'table-secondary' as const,
 				success: 'table-success' as const,
 				warning: 'table-warning' as const,
+			}),
+			toast: /* @__PURE__ */ Object.freeze({
+				base: 'toast' as const,
 			}),
 			vr: 'vr' as const,
 			was: /* @__PURE__ */ Object.freeze({

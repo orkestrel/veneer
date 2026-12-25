@@ -107,6 +107,7 @@ describe('src core entry', () => {
 		expectTypeOf(TOKEN_NAMES.veneer.listbox.height).toEqualTypeOf<'--vn-listbox-height'>()
 		expect(TOKEN_NAMES.veneer.tree).toStrictEqual({ indent: '--vn-tree-indent' })
 		expect(TOKEN_NAMES.veneer.toast).toStrictEqual({
+			bg: '--vn-toast-bg',
 			lines: '--vn-toast-lines',
 			delay: '--vn-toast-delay',
 		})
@@ -250,6 +251,7 @@ describe('src core entry', () => {
 			'--vn-table-warning-hover-bg',
 			'--vn-table-warning-ink',
 			'--vn-table-warning-striped-bg',
+			'--vn-toast-bg',
 			'--vn-toast-delay',
 			'--vn-toast-lines',
 			'--vn-toaster-size',
@@ -424,7 +426,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(108)
+		expect(leaves).toHaveLength(109)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['avatar'], 'avatar'],
 			[['range', 'vertical'], 'range-vertical'],

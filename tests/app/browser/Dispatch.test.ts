@@ -1,8 +1,17 @@
-import { waitForCondition } from '@orkestrel/test'
-import { readPerception, readText } from '@orkestrel/test/browser'
+import { requireValue, waitForCondition } from '@orkestrel/test'
+import { readPerception, readStyle, readText } from '@orkestrel/test/browser'
+import { createVeneerToaster } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { COMPONENT_WAIT, buildShowcase, enterPage, resetShowcase } from '../../setupBrowser.js'
+import {
+	COMPONENT_WAIT,
+	LONG_RECEIPT,
+	buildShowcase,
+	collectShownToasts,
+	enterPage,
+	readToastFit,
+	resetShowcase,
+} from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 
@@ -24,6 +33,24 @@ describe('Dispatch', () => {
 				page.getByRole('button', { name: 'Views', exact: true }).element(),
 			COMPONENT_WAIT,
 		)
+	})
+
+	it('stops a long receipt at five lines and keeps its Undo and close buttons whole at 320 px', async () => {
+		await page.viewport(320, 844)
+		await buildShowcase()
+		await enterPage('Dispatch')
+		const host = requireValue(document.querySelector<HTMLElement>('[data-dispatch-notifications]'))
+		createVeneerToaster(host).push({ text: LONG_RECEIPT })
+		await waitForCondition('the receipt shows', () => collectShownToasts(host).length === 1)
+		const receipt = requireValue(collectShownToasts(host)[0])
+		expect(readToastFit(receipt)).toStrictEqual({
+			close: [21, 21],
+			whole: true,
+			lines: 5,
+			scrolls: true,
+		})
+		expect(receipt.offsetWidth).toBe(document.documentElement.clientWidth - 32)
+		expect(readStyle(receipt, 'background-color').split(',')).toHaveLength(3)
 	})
 
 	it('resolves every exception into Activity without changing shipment status', async () => {

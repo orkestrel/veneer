@@ -1,92 +1,166 @@
-<div class="row row-cols-1 g-3">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-toast-queue>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="toast-queue-receipts-title">
 			<div class="card-body">
 				<div class="d-flex flex-wrap gap-2 mb-3">
-					<button type="button" class="btn btn-primary" data-toaster-push="Receipt saved.">
+					<button type="button" class="btn btn-primary" data-toast-queue-push="Receipt saved.">
 						Push
 					</button>
 					<button
 						type="button"
-						class="btn btn-outline-secondary"
-						data-toaster-push="Background receipt saved."
+						class="btn btn-body"
+						data-toast-queue-push="Background receipt saved."
 						data-vn-silent
 					>
 						Silent
 					</button>
 					<button
 						type="button"
-						class="btn btn-outline-secondary"
-						data-toaster-push="Dock 4 closes in ten minutes."
+						class="btn btn-body"
+						data-toast-queue-push="Dock 4 closes in ten minutes."
+						data-toast-queue-template="alert"
 						data-vn-severity="alert"
 					>
 						Alert
 					</button>
 					<button
 						type="button"
-						class="btn btn-outline-secondary"
+						class="btn btn-body"
 						data-bs-toggle="modal"
 						data-bs-target="#toast-queue-dialog"
 					>
 						Dialog
 					</button>
+					<button type="button" class="btn btn-body" data-vn-confirm data-toast-queue-clear>
+						Clear
+					</button>
 				</div>
-				<div class="d-flex flex-wrap align-items-center column-gap-3 mb-3">
-					<div class="form-check form-switch">
-						<input class="form-check-input" type="checkbox" role="switch" id="toast-queue-refuse" />
-						<label class="form-check-label" for="toast-queue-refuse">Refuse new receipts</label>
-					</div>
-					<output id="toast-queue-refusal" class="small" for="toast-queue-refuse"></output>
+				<div class="form-check form-switch mb-1">
+					<input class="form-check-input" type="checkbox" role="switch" id="toast-queue-refuse" />
+					<label class="form-check-label" for="toast-queue-refuse">Refuse new receipts</label>
 				</div>
-				<p class="small text-body-secondary">
-					Up to 2 receipts appear at a time. Hover or focus the stack to pause dismissal. Alerts
-					stay until you close them.
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 mb-3 text-secondary-emphasis"
+					data-tone="secondary"
+					data-toast-queue-line
+				>
+					<span
+						class="status-dot flex-shrink-0 mt-1 status-dot-secondary"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0" role="status" aria-label="Admission"
+						>Receipts are admitted.</span
+					>
+				</div>
+				<p class="small text-body-secondary mb-0">
+					Up to 2 receipts show at a time, and the rest wait behind a count. The pointer, a finger,
+					or keyboard focus on the stack pauses every timer. An alert stays until you close it.
 				</p>
 				<div
-					id="toast-queue-stack"
-					class="toast-container position-relative z-0 mw-100"
+					class="toast-container position-fixed bottom-0 end-0 align-items-end"
 					data-vn-toaster
 					data-vn-limit="2"
 					data-vn-overlay
+					data-vn-shortcut="j"
+					data-vn-swipe
 					role="group"
 					aria-label="Receipts"
 				>
-					<div class="toast show" aria-atomic="true" data-vn-silent data-bs-autohide="false">
-						<div class="d-flex">
-							<div class="toast-body">Background receipt saved.</div>
-							<button
-								type="button"
-								class="btn-close me-2 m-auto"
-								data-bs-dismiss="toast"
-								aria-label="Close silent receipt"
-							></button>
-						</div>
-					</div>
-					<div class="toast show" aria-atomic="true" data-vn-severity="alert">
-						<div class="d-flex">
-							<div class="toast-body">Dock 4 closes in ten minutes.</div>
-							<button
-								type="button"
-								class="btn-close me-2 m-auto"
-								data-bs-dismiss="toast"
-								aria-label="Close alert receipt"
-							></button>
-						</div>
-					</div>
-					<template data-vn-toast>
-						<div class="toast" aria-atomic="true">
-							<div class="d-flex">
-								<div class="toast-body" data-vn-toast-text></div>
+					<template data-vn-toast="receipt">
+						<div class="toast bg-body" aria-atomic="true">
+							<div class="d-flex align-items-center">
+								<div class="toast-body me-auto" data-vn-toast-text></div>
 								<button
 									type="button"
-									class="btn-close me-2 m-auto"
+									class="btn-close me-2"
 									data-bs-dismiss="toast"
 									aria-label="Close receipt"
 								></button>
 							</div>
 						</div>
 					</template>
-					<p class="small text-body-secondary mb-0" data-vn-toaster-more></p>
+					<template data-vn-toast="alert">
+						<div class="toast" aria-atomic="true">
+							<div class="d-flex align-items-center">
+								<div class="toast-body d-flex gap-2 me-auto">
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1lh"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-exclamation-octagon-fill flex-shrink-0"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M11.46.146A.5.5 0 0 0 11.107 0H4.893a.5.5 0 0 0-.353.146L.146 4.54A.5.5 0 0 0 0 4.893v6.214a.5.5 0 0 0 .146.353l4.394 4.394a.5.5 0 0 0 .353.146h6.214a.5.5 0 0 0 .353-.146l4.394-4.394a.5.5 0 0 0 .146-.353V4.893a.5.5 0 0 0-.146-.353zM8 4c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995A.905.905 0 0 1 8 4m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"
+										/></svg
+									><span data-vn-toast-text></span>
+								</div>
+								<button
+									type="button"
+									class="btn-close me-2"
+									data-bs-dismiss="toast"
+									aria-label="Close alert"
+								></button>
+							</div>
+						</div>
+					</template>
+					<template data-vn-toast="repeat">
+						<div class="toast bg-body" aria-atomic="true">
+							<div class="d-flex align-items-center gap-2">
+								<div class="toast-body me-auto" data-vn-toast-text></div>
+								<span
+									class="badge rounded-pill text-bg-secondary flex-shrink-0"
+									data-vn-toast-count
+								></span>
+								<button
+									type="button"
+									class="btn-close me-2"
+									data-bs-dismiss="toast"
+									aria-label="Close receipt"
+								></button>
+							</div>
+						</div>
+					</template>
+					<p class="badge text-bg-secondary" data-vn-toaster-more></p>
+				</div>
+				<div
+					id="toast-queue-dialog"
+					class="modal fade"
+					tabindex="-1"
+					aria-labelledby="toast-queue-dialog-title"
+					aria-hidden="true"
+				>
+					<div class="modal-dialog modal-dialog-centered">
+						<div class="modal-content">
+							<div class="modal-header">
+								<h3 id="toast-queue-dialog-title" class="modal-title fs-5">Hold receipts</h3>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="modal"
+									aria-label="Close receipt dialog"
+								></button>
+							</div>
+							<div class="modal-body">
+								<p>
+									Queue a receipt while this dialog is open. It shows after you close the dialog.
+								</p>
+								<button
+									type="button"
+									class="btn btn-body"
+									data-toast-queue-push="Receipt queued from the dialog."
+								>
+									Queue
+								</button>
+							</div>
+							<div class="modal-footer">
+								<button type="button" class="btn btn-body" data-bs-dismiss="modal">Close</button>
+							</div>
+						</div>
+					</div>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -94,86 +168,317 @@
 					>Receipts with a shared pause</span
 				>
 				<span class="d-block text-body-secondary"
-					>Silent receipts remain visible without an announcement. The dialog holds queued receipts
-					until it closes. While Refuse new receipts is on, the stack refuses each receipt that
-					reaches a free place, and the line beside the switch reports the refusal.</span
+					>Silent shows a receipt without announcing it, and an alert takes no place, so it never
+					waits. An open dialog holds the whole queue, so a failure raised inside a dialog belongs
+					in the dialog. While Refuse new receipts is on, the stack refuses each receipt that
+					reaches a free place, and the line under the switch says so.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="toast-queue-position-title">
+			<div class="card-body">
+				<div class="row g-3 mb-3">
+					<div class="col-12 col-sm-6 col-xl-12">
+						<label class="form-label" for="toast-queue-position">Position</label>
+						<select
+							id="toast-queue-position"
+							class="form-select"
+							autocomplete="off"
+							data-toast-queue-position
+						>
+							<option value="top-0 start-0 align-items-start">Top start</option>
+							<option value="top-0 start-50 translate-middle-x align-items-center">
+								Top center
+							</option>
+							<option value="top-0 end-0 align-items-end">Top end</option>
+							<option value="bottom-0 start-0 align-items-start">Bottom start</option>
+							<option value="bottom-0 start-50 translate-middle-x align-items-center">
+								Bottom center
+							</option>
+							<option value="bottom-0 end-0 align-items-end" selected>Bottom end</option>
+						</select>
+					</div>
+					<fieldset class="col-12 col-sm-6 col-xl-12">
+						<legend class="form-label fs-6">Order</legend>
+						<div class="btn-group w-100">
+							<input
+								id="toast-queue-ascending"
+								class="btn-check"
+								type="radio"
+								name="toast-queue-order"
+								value="ascending"
+								autocomplete="off"
+								checked
+							/>
+							<label class="btn btn-body" for="toast-queue-ascending">Ascending</label>
+							<input
+								id="toast-queue-descending"
+								class="btn-check"
+								type="radio"
+								name="toast-queue-order"
+								value="descending"
+								autocomplete="off"
+							/>
+							<label class="btn btn-body" for="toast-queue-descending">Descending</label>
+						</div>
+					</fieldset>
+				</div>
+				<button type="button" class="btn btn-body" data-toast-queue-pair>Place</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="toast-queue-position-title" class="d-block fw-semibold">Position and order</span>
+				<span class="d-block text-body-secondary"
+					>Each choice moves the stack of this page and shows two receipts in it. Ascending puts a
+					later receipt last, and descending puts it first. Under the
+					<code class="text-body-secondary">sm</code> breakpoint the stack spans the width at every
+					position.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="toast-queue-repeats-title">
+			<div class="card-body">
+				<button
+					type="button"
+					class="btn btn-body"
+					data-toast-queue-push="The scanner at dock 4 is offline."
+					data-toast-queue-key="scanner"
+					data-toast-queue-template="repeat"
+				>
+					Repeat
+				</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="toast-queue-repeats-title" class="d-block fw-semibold">Repeated receipt</span>
+				<span class="d-block text-body-secondary"
+					>One press sends the same <code class="text-body-secondary">key</code> five times, and one
+					toast counts the arrivals. Each later press adds to the count while the toast shows.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="toast-queue-reach-title">
+			<div class="card-body">
+				<button
+					type="button"
+					class="btn btn-body mb-3"
+					data-toast-queue-push="Truck 3 left the yard."
+				>
+					Send
+				</button>
+				<p class="small text-body-secondary mb-0">
+					Press <kbd class="keycap"><kbd>Ctrl</kbd> + <kbd>J</kbd></kbd> (<kbd class="keycap"
+						><kbd>Cmd</kbd> + <kbd>J</kbd></kbd
+					>
+					on a Mac) to reach the first receipt, and press it again to go back. On a touch screen,
+					swipe a receipt sideways to dismiss it.
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="toast-queue-reach-title" class="d-block fw-semibold">Shortcut and swipe</span>
+				<span class="d-block text-body-secondary"
+					>The host names the letter in
+					<code class="text-body-secondary">data-vn-shortcut</code> and takes the swipe from
+					<code class="text-body-secondary">data-vn-swipe</code>. Neither stands by default.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="toast-queue-room-title">
+			<div class="card-body">
+				<form data-toast-queue-note>
+					<label class="form-label" for="toast-queue-note">Note for the driver</label>
+					<div class="d-flex gap-2">
+						<input
+							id="toast-queue-note"
+							class="form-control min-w-0"
+							type="text"
+							autocomplete="off"
+							value="Ring at gate 7"
+						/>
+						<button type="submit" class="btn btn-body flex-shrink-0">Save</button>
+					</div>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="toast-queue-room-title" class="d-block fw-semibold">Room for the page</span>
+				<span class="d-block text-body-secondary"
+					>Scroll until the field stands at the foot of the window, and press Enter in it. A receipt
+					that lands over the field scrolls it clear, and the page gains room at its end while the
+					stack shows. Each receipt carries <code class="text-body-secondary">bg-body</code>,
+					because the toast of the Default pack lets the page under it show through.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="toast-queue-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-limit</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-toaster</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						The visible capacity, a positive integer. The default is 3. Waiting toasts stay hidden
-						and report their count.
+						Marks the host that holds the templates and the toasts.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-severity</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-limit, limit</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						The value alert selects the assertive channel and keeps the toast until it is closed.
-						The default is the polite status channel.
+						The status toasts that show at a time, a positive integer. The default is 3, and an
+						alert takes no place.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-silent</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-delay, delay</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The milliseconds a toast shows when it names none itself. The default is 5000.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-order, order</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The value ascending puts a pushed toast last, and descending puts it first. The default
+						is ascending.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-swipe, swipe</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Dismisses a toast on a sideways swipe by touch.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-shortcut, shortcut</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						One letter or digit that, with Control or Meta, moves the focus to the first toast and
+						back. There is no default.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-overlay, overlay</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Holds admission and timers while a dialog, a drawer, or a full-screen part covers the
+						stack.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">describe(count)</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Words the waiting count. The default reads 2 more.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">on</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Takes a function for admit and one for release, each called with its event.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-toast, template</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Names a template of the host, which holds one toast. A push that names none clones the
+						first template.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-toast-text, text</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The slot that takes the message. Every template needs one.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-toast-title, title</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">The slot that takes the title.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-toast-count</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The slot that takes the arrivals of a key, from the second push on.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-toast-time</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The slot that draws the time left as a line.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-toaster-more</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The element of the host that reads how many toasts wait.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-severity, severity</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The value alert interrupts the reader and keeps the toast until it is closed. The
+						default is status, which waits for the reader to pause.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-silent, silent</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Shows the toast without announcing it.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-overlay</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-delay, delay</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						Holds admission and timers while a dialog or drawer is open.
+						The milliseconds one toast shows, on the toast or in a push.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-autohide, autohide</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The value false keeps a toast until it is dismissed, and true puts an alert or a toast
+						with a button of its own on the timer.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-dismiss</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The value toast on a button closes the toast that holds it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">key</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Names a toast in a push. A push with the same key rewrites the toast that shows or
+						waits.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-hidden-count</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The number of waiting toasts, which the engine writes on the host.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-paused</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Stands on the host while a hold stops every timer.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">push(input)</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Queues a toast from a template and returns its element.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">clear()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Drops every waiting toast and hides every shown one.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">destroy()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Removes every pushed toast and releases the host.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">element, destroyed</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The host, and whether the stack was destroyed.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">toasts, hold, holds</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The controller of each toast, and the records that return the host and each toast to
+						their markup.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">admit.vn.toaster</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						Fires before a toast enters the visible stack with the toast. Cancelable: an authored
-						toast stays hidden and a cloned one is removed.
+						Fires before a toast shows, with the toast. Cancelable: an authored toast stays hidden,
+						and a pushed one is removed.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">release.vn.toaster</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Follows a hide or a dropped wait, with the toast and the reason: delay, dismiss, escape,
+						swipe, or clear. Not cancelable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--vn-toast-bg</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The background a theme pack gives every toast.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--vn-toast-lines</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The lines of text that show before the text scrolls. The default is 5.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--vn-toast-delay</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The time the line of a toast shortens over, which the engine writes on the toast.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--vn-toaster-size</dt>
 					<dd class="col-12 col-md-8 text-body-secondary mb-0">
-						Follows a completed hide with the toast. Not cancelable.
+						The room a stack at the foot of the window takes, which the engine writes on the root.
 					</dd>
 				</dl>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="toast-queue-options-title" class="d-block fw-semibold">Options and events</span>
 				<span class="d-block text-body-secondary"
-					>Hover or focus anywhere in the stack pauses every timer.</span
+					>A row with two names gives the attribute first and then the option of
+					<code class="text-body-secondary">createVeneerToaster</code> or of a push that takes its
+					place.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
-<div
-	id="toast-queue-dialog"
-	class="modal fade"
-	tabindex="-1"
-	aria-labelledby="toast-queue-dialog-title"
-	aria-hidden="true"
->
-	<div class="modal-dialog modal-dialog-centered">
-		<div class="modal-content">
-			<div class="modal-header">
-				<h3 id="toast-queue-dialog-title" class="modal-title fs-5">Hold receipts</h3>
-				<button
-					type="button"
-					class="btn-close"
-					data-bs-dismiss="modal"
-					aria-label="Close receipt dialog"
-				></button>
-			</div>
-			<div class="modal-body">
-				<p>Queue a receipt while this dialog is open. It appears after you close the dialog.</p>
-				<button
-					type="button"
-					class="btn btn-primary"
-					data-toaster-push="Receipt queued from the dialog."
-				>
-					Queue
-				</button>
-			</div>
-			<div class="modal-footer">
-				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-			</div>
-		</div>
-	</div>
-</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#toasts">Toasts</a>, <a href="#alerts">Alerts</a>, <a href="#modal">Modal</a>,
+	<a href="#dispatch">Dispatch</a>, and <a href="#mail">Mail</a>.
+</p>

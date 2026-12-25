@@ -1926,12 +1926,35 @@ export async function openGoTo(shortcut = true): Promise<void> {
 	)
 }
 
-/** Enters a reference region through the visible navigation when its destination is inactive.
- * @param name - The specimen's accessible region name.
+/**
+ * Enters a reference region by its address when its destination is inactive.
+ * @param name - The section's title, such as `Buttons`.
+ * @returns A promise resolving after the section's title holds focus.
+ * @throws Thrown when the name selects no section, or the destination does not become active within `COMPONENT_WAIT`.
+ * @remarks
+ * The address is the route a link to the section takes, so the entry walks no navigation.
+ * `clickContents` and `enterPage` walk the visible navigation for a case that reads it.
+ * @example
+ * ```ts
+ * await enterShowcaseRegion('Buttons')
+ * location.hash // '#buttons'
+ * ```
  */
 export async function enterShowcaseRegion(name: string): Promise<void> {
-	const { TITLE } = await import('@app/browser')
-	if (document.title !== `${name} · ${TITLE}`) await clickContents(name)
+	const { GROUPS, TITLE } = await import('@app/browser')
+	if (document.title === `${name} · ${TITLE}`) return
+	const destination = GROUPS.flatMap((group) => group.sections).find(
+		(section) => section.title === name,
+	)
+	if (destination === undefined) throw new Error(`The name ${name} selects no section`)
+	location.hash = `#${destination.id}`
+	await waitForCondition(
+		`the ${name} destination is active`,
+		() =>
+			document.title === `${name} · ${TITLE}` &&
+			document.activeElement?.id === `${destination.id}-title`,
+		COMPONENT_WAIT,
+	)
 }
 
 /**
@@ -2634,6 +2657,69 @@ export function resolveSpecimen(title: string): HTMLElement {
 	const [figure] = figures
 	if (!(figure instanceof HTMLElement)) throw new Error(`Specimen "${title}" is not an HTML figure`)
 	return figure
+}
+
+/** Holds a receipt longer than five lines at 320 px, with a word wider than the toast. */
+export const LONG_RECEIPT =
+	'Shipment NWF-20418 waits for its papers. The archive holds NWF-20418-commercial-invoice-packing-list-certificate-of-origin.pdf as a draft. Send the stamped copy to the customs desk by 16:00, or the shipment waits for the next sailing.'
+
+/**
+ * Collects the toasts a stack shows and has finished showing, in document order.
+ *
+ * @param stack - The `data-vn-toaster` host.
+ * @returns Each settled toast; a waiting, an arriving, and a leaving toast are left out.
+ *
+ * @example
+ * ```ts
+ * collectShownToasts(stack).map((toast) => toast.innerText) // ['Receipt saved.']
+ * ```
+ */
+export function collectShownToasts(stack: Element): readonly HTMLElement[] {
+	return [...stack.querySelectorAll<HTMLElement>(':scope > .toast.show:not(.showing)')]
+}
+
+/**
+ * Reads how a toast holds its text: the box of its close button, the lines of text in view, and
+ * whether the rest scrolls.
+ *
+ * @param toast - A shown toast with a `btn-close` and a `data-vn-toast-text` slot.
+ * @returns The width and height of the close button in pixels, whether the toast and the view hold
+ * the button whole, the whole lines the text shows, and whether more text stands past them.
+ * @throws Thrown when the toast holds no close button or no text slot.
+ *
+ * @example
+ * ```ts
+ * readToastFit(toast) // { close: [21, 21], whole: true, lines: 5, scrolls: true }
+ * ```
+ */
+export function readToastFit(toast: Element): {
+	readonly close: readonly number[]
+	readonly whole: boolean
+	readonly lines: number
+	readonly scrolls: boolean
+} {
+	const close = requireValue(toast.querySelector<HTMLElement>('.btn-close'))
+	const slot = requireValue(toast.querySelector<HTMLElement>('[data-vn-toast-text]'))
+	const body = slot.closest('.toast-body') ?? slot
+	const text = body.querySelector('button') === null ? body : slot
+	const button = close.getBoundingClientRect()
+	const frame = toast.getBoundingClientRect()
+	const room =
+		text.clientHeight - readPixels(text, 'padding-top') - readPixels(text, 'padding-bottom')
+	return {
+		close: [button.width, button.height].map(Math.round),
+		whole:
+			button.left >= frame.left &&
+			button.right <= frame.right &&
+			button.top >= frame.top &&
+			button.bottom <= frame.bottom &&
+			frame.left >= 0 &&
+			frame.right <= innerWidth &&
+			frame.top >= 0 &&
+			frame.bottom <= innerHeight,
+		lines: Math.round(room / readPixels(text, 'line-height')),
+		scrolls: text.scrollHeight > text.clientHeight,
+	}
 }
 
 /**

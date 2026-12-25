@@ -1014,10 +1014,10 @@ describe('styles paint tokens', () => {
 		expect(compileEntry("@use 'src/styles/tokens';").trim()).toBe(LAYER_STATEMENT)
 		const styles = compileEntry("@use 'src/styles/tokens'; @use 'src/styles/defaults';")
 		expect(styles.startsWith(LAYER_STATEMENT)).toBe(true)
-		// The paint root, and the light rule of the purple and page tokens, which names the root first.
+		// The paint root, and the light rule of the tokens that differ by mode, which names the root first.
 		expect([...styles.matchAll(/:where\(:root\)/gu)]).toHaveLength(2)
-		// 113 paint tokens, and the four purple and page tokens in each of the two mode rules.
-		expect([...styles.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(121)
+		// 113 paint tokens, and the purple, page, and toast background tokens in each of the two mode rules.
+		expect([...styles.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(123)
 		const themes = compileEntry("@use 'src/styles/themes';")
 		expect(themes.startsWith(LAYER_STATEMENT)).toBe(true)
 		expect(themes).not.toContain(':where(:root)')

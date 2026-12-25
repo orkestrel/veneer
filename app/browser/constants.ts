@@ -2985,14 +2985,14 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'toasts',
 				title: 'Toasts',
 				group: 'components',
-				lead: 'Lightweight notifications with a header and body.',
+				lead: 'Short messages that show over the page, with a header, a color, an avatar, an Undo, or the time left.',
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
 				id: 'toast-queue',
 				title: 'Toast queue',
 				group: 'components',
-				lead: 'A shared queue that limits, pauses, and counts toasts and holds them while a dialog is open.',
+				lead: 'A stack that limits, counts, and pauses its toasts, holds them behind a dialog, and stands at any edge of the window.',
 				kind: 'native',
 			}),
 			Object.freeze({
@@ -4503,7 +4503,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	Object.freeze({
 		component: 'Toast queue',
 		events: VENEER_TOASTER_EVENTS,
-		payload: Object.freeze({ admit: 'toast', release: 'toast' }),
+		payload: Object.freeze({ admit: 'toast', release: 'toast, reason' }),
 		cancelable: Object.freeze(['admit']),
 	}),
 	Object.freeze({

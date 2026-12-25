@@ -77,7 +77,8 @@ $table-inks: ($white, $black);
 // The root tokens Veneer declares in each color mode. Purple is Bootstrap 5.3.8's `$purple`, mixed
 // by the amounts Bootstrap mixes its own keys' emphasis, subtle, and subtle border by. The page color
 // sits one step under a body-colored card: Bootstrap's tertiary surface in light, and Bootstrap's
-// dark body mixed toward black in dark, where the tertiary surface is lighter than the body.
+// dark body mixed toward black in dark, where the tertiary surface is lighter than the body. The toast
+// background is Bootstrap's own, and each mode declares it so that it takes the body color of that mode.
 $purple: #6f42c1;
 $page-shade: 15%;
 $mode-tokens: (
@@ -86,12 +87,14 @@ $mode-tokens: (
 		'--vn-purple-bg-subtle': mixins.blend($white, $purple, 80%),
 		'--vn-purple-border-subtle': mixins.blend($white, $purple, 60%),
 		'--vn-page-bg': var(--bs-tertiary-bg),
+		'--vn-toast-bg': rgba(var(--bs-body-bg-rgb), 0.85),
 	),
 	'dark': (
 		'--vn-purple-text-emphasis': mixins.blend($white, $purple, 40%),
 		'--vn-purple-bg-subtle': mixins.blend($black, $purple, 80%),
 		'--vn-purple-border-subtle': mixins.blend($black, $purple, 40%),
 		'--vn-page-bg': mixins.blend($black, #212529, $page-shade),
+		'--vn-toast-bg': rgba(var(--bs-body-bg-rgb), 0.85),
 	),
 );
 

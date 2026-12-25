@@ -151,6 +151,7 @@ describe('paint components', () => {
 			'.list-group',
 			'.progress, .progress-stacked',
 			'.accordion',
+			'.toast',
 			'.btn-close',
 			'.nav-link:focus-visible',
 			'.navbar',

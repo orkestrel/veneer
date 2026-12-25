@@ -140,15 +140,18 @@ describe('toaster composables', () => {
 		).toBe(requireValue(fixture.querySelectorAll('.toast')[1]).getBoundingClientRect().bottom)
 	})
 
-	it('leaves a vertical pan to the page on a toast of a stack that takes swipes, and on no other', () => {
-		const toast = '<div class="toast show">Saved</div>'
+	it('leaves a vertical pan to the page on a toast, its body, and its text in a stack that takes swipes, and on no other', () => {
+		const toast =
+			'<div class="toast show"><div class="toast-body"><span data-vn-toast-text>Saved</span></div></div>'
 		const fixture = render(
 			`<div data-vn-toaster data-vn-swipe>${toast}</div><div data-vn-toaster>${toast}</div>`,
 		)
 		teardown.add(() => fixture.remove())
 		expect(
-			Array.from(fixture.querySelectorAll('.toast'), (node) => readStyle(node, 'touch-action')),
-		).toStrictEqual(['pan-y', 'auto'])
+			Array.from(fixture.querySelectorAll('.toast, .toast-body, [data-vn-toast-text]'), (node) =>
+				readStyle(node, 'touch-action'),
+			),
+		).toStrictEqual(['pan-y', 'pan-y', 'pan-y', 'auto', 'auto', 'auto'])
 	})
 
 	it('clears the header of an alert and inks it as the alert', () => {

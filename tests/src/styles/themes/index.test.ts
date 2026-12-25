@@ -90,8 +90,9 @@ describe('theme packs', () => {
 			...collectLeaves(TOKEN_NAMES.bootstrap).map(([, name]) => name),
 			...collectLeaves(TOKEN_NAMES.veneer).map(([, name]) => name),
 		])
-		// The Default pack's light page color reads its tertiary token, so its light map names one reference.
-		const references = [`${LIGHT} --vn-page-bg`]
+		// The Default pack's light page color reads its tertiary token, and its toast background reads the
+		// body channels of each mode, as Bootstrap's own toast does.
+		const references = [`${LIGHT} --vn-page-bg`, `${LIGHT} --vn-toast-bg`, `${DARK} --vn-toast-bg`]
 		expect(collectLiteralTokens(flattenRules(adopted.sheet), [LIGHT, DARK], tokens)).toEqual(
 			references,
 		)
@@ -102,8 +103,11 @@ describe('theme packs', () => {
 		expect(others).toEqual([light, light, light])
 		expect(requireValue(light).filter((property) => property.startsWith('--vn-'))).toEqual(
 			collectLeaves(TOKEN_NAMES.veneer)
-				.filter(([path]) =>
-					['btn', 'carousel', 'form', 'navbar', 'page', 'purple', 'table'].includes(path[0] ?? ''),
+				.filter(
+					([path]) =>
+						['btn', 'carousel', 'form', 'navbar', 'page', 'purple', 'table'].includes(
+							path[0] ?? '',
+						) || path.join('.') === 'toast.bg',
 				)
 				.map(([, name]) => name)
 				.sort(),
@@ -633,6 +637,34 @@ describe('theme packs', () => {
 			)
 		},
 	)
+
+	it("paints a toast with One Half's opaque body color, and with Bootstrap's see-through color in the Default pack and outside any pack, in each color mode", () => {
+		for (const text of [stock, styles, sheet]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const toast =
+			'<div class="toast show"><div class="toast-header">Receipt</div><div class="toast-body">Saved</div></div>'
+		const modes = `<div data-bs-theme="light">${toast}</div><div data-bs-theme="dark">${toast}</div>`
+		const fixture = render(
+			`<div>${toast}${modes}</div><div data-vn-theme="default">${toast}${modes}</div><div data-vn-theme="one-half">${toast}${modes}</div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const paints = Array.from(fixture.children).map((frame) =>
+			Array.from(frame.querySelectorAll('.toast'), (node) => readStyle(node, 'background-color')),
+		)
+		// The readings of Bootstrap's own compiled toast, whose alpha is 0.85.
+		const upstream = [
+			'rgba(255, 255, 255, 0.85)',
+			'rgba(255, 255, 255, 0.85)',
+			'rgba(33, 37, 41, 0.85)',
+		]
+		expect(paints).toEqual([
+			upstream,
+			upstream,
+			['rgb(250, 250, 250)', 'rgb(250, 250, 250)', 'rgb(40, 44, 52)'],
+		])
+	})
 
 	it("declares Bootstrap's compiled mode values and the styles sheet's root defaults in the Default pack's light and dark maps, for every name One Half's maps declare", () => {
 		const handles = [sheet, compiled, styles].map((text) => adoptSheet(text))

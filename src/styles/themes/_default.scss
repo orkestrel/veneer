@@ -166,7 +166,8 @@ $paint: paint-tokens(
 	currentcolor
 );
 
-// The purple tokens and the page color equal the styles sheet's defaults of the same mode.
+// The purple tokens, the page color, and the toast background equal the styles sheet's defaults of the
+// same mode, so `--vn-toast-bg` keeps Bootstrap's see-through toast.
 @include retune(
 	'default',
 	map.merge(map.merge($light, $paint), map.get(variants.$mode-tokens, 'light')),

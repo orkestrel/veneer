@@ -1,14 +1,17 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { readPerception, readText, typeAccessible } from '@orkestrel/test/browser'
-import { VeneerRegistry, createBootstrapModalPlugin } from '@src/browser'
+import { readPerception, readStyle, readText, typeAccessible } from '@orkestrel/test/browser'
+import { VeneerRegistry, createBootstrapModalPlugin, createVeneerToaster } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
 	COMPONENT_WAIT,
+	LONG_RECEIPT,
 	buildShowcase,
 	clickContents,
+	collectShownToasts,
 	enterPage,
 	readListboxOptions,
+	readToastFit,
 	resetShowcase,
 	waitForPaint,
 } from '../../setupBrowser.js'
@@ -59,6 +62,24 @@ describe('Mail', () => {
 			.getByRole('button', { name: 'Flagged 1 unread', exact: true })
 			.click()
 		expect(readPerception('Search results')).toBe('2 messages in Flagged, 1 unread.')
+	})
+
+	it('stops a long receipt at five lines and keeps its Undo and close buttons whole at 320 px', async () => {
+		await page.viewport(320, 844)
+		await buildShowcase()
+		await enterPage('Mail')
+		const host = requireValue(document.querySelector<HTMLElement>('[data-mail-notifications]'))
+		createVeneerToaster(host).push({ text: LONG_RECEIPT })
+		await waitForCondition('the receipt shows', () => collectShownToasts(host).length === 1)
+		const receipt = requireValue(collectShownToasts(host)[0])
+		expect(readToastFit(receipt)).toStrictEqual({
+			close: [21, 21],
+			whole: true,
+			lines: 5,
+			scrolls: true,
+		})
+		expect(receipt.offsetWidth).toBe(document.documentElement.clientWidth - 32)
+		expect(readStyle(receipt, 'background-color').split(',')).toHaveLength(3)
 	})
 })
 

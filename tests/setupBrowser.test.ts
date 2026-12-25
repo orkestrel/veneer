@@ -1837,7 +1837,7 @@ describe('browser setup', () => {
 			expect(page.getByRole('region', { name: 'Files', exact: true }).element()).toBe(region)
 		})
 
-		it('enters a specimen through visible navigation and leaves an active region mounted', async () => {
+		it('enters a specimen by its address and leaves an active region mounted', async () => {
 			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
 			expect(document.title).toBe('Overview · Veneer showcase')
 			await enterShowcaseRegion('Board')

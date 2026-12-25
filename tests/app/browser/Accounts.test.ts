@@ -1,13 +1,40 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { readPerception } from '@orkestrel/test/browser'
+import { readPerception, readStyle } from '@orkestrel/test/browser'
+import { createVeneerToaster } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { buildShowcase, enterPage, resetShowcase, waitForPaint } from '../../setupBrowser.js'
+import {
+	LONG_RECEIPT,
+	buildShowcase,
+	collectShownToasts,
+	enterPage,
+	readToastFit,
+	resetShowcase,
+	waitForPaint,
+} from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 
 describe('Accounts', () => {
 	afterEach(() => resetShowcase(VIEWPORT))
+
+	it('stops a long receipt at five lines and keeps its close button whole at 320 px', async () => {
+		await page.viewport(320, 844)
+		await buildShowcase()
+		await enterPage('Accounts')
+		const host = requireValue(document.querySelector<HTMLElement>('[data-accounts-notifications]'))
+		createVeneerToaster(host).push({ text: LONG_RECEIPT })
+		await waitForCondition('the receipt shows', () => collectShownToasts(host).length === 1)
+		const receipt = requireValue(collectShownToasts(host)[0])
+		expect(readToastFit(receipt)).toStrictEqual({
+			close: [21, 21],
+			whole: true,
+			lines: 5,
+			scrolls: true,
+		})
+		expect(receipt.offsetWidth).toBe(document.documentElement.clientWidth - 32)
+		expect(readStyle(receipt, 'background-color').split(',')).toHaveLength(3)
+	})
 
 	// D9
 	it('shows the same accounts as cards at 390 with Owner and Clear in Filters', async () => {

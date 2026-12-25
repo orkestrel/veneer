@@ -15,6 +15,8 @@ import { Questionnaire } from './sections/Questionnaire.js'
 import { Options } from './sections/Options.js'
 import { Search } from './sections/Search.js'
 import { Spinners } from './sections/Spinners.js'
+import { ToastQueue } from './sections/ToastQueue.js'
+import { Toasts } from './sections/Toasts.js'
 import { Typography } from './sections/Typography.js'
 import { createRemotePlugin } from './sections/plugins.js'
 import type {
@@ -40,7 +42,6 @@ import {
 	createVeneerCopierPlugin,
 	createVeneerDragPlugin,
 	createVeneerFollowPlugin,
-	createVeneerToaster,
 	createVeneerToasterPlugin,
 	createVeneerFullscreen,
 	createVeneerFullscreenPlugin,
@@ -54,7 +55,6 @@ import {
 	VENEER_MODE_CHOICES,
 	VENEER_PALETTE_EVENTS,
 	VENEER_TIME_EVENTS,
-	VENEER_TOASTER_EVENTS,
 	VeneerRegistry,
 	createBootstrapCarouselPlugin,
 	createBootstrapScrollspyPlugin,
@@ -316,39 +316,6 @@ export class Reference {
 				},
 				{ signal: lifetime.signal },
 			)
-		}
-		const stack = root.querySelector<HTMLElement>('#toast-queue-stack')
-		if (stack !== null) {
-			const toaster = createVeneerToaster(stack)
-			for (const button of root.querySelectorAll<HTMLButtonElement>('button[data-toaster-push]'))
-				button.addEventListener(
-					'click',
-					() => {
-						toaster.push({
-							text: button.getAttribute('data-toaster-push') ?? '',
-							severity: button.getAttribute('data-vn-severity') === 'alert' ? 'alert' : 'status',
-							silent: button.hasAttribute('data-vn-silent'),
-						})
-					},
-					{ signal: lifetime.signal },
-				)
-			// While Refuse new receipts is on, the admit listener refuses each receipt that reaches a free
-			// place, and the line beside the switch reports the latest admission decision.
-			const refuse = root.querySelector<HTMLInputElement>('#toast-queue-refuse')
-			const refusal = root.querySelector<HTMLOutputElement>('#toast-queue-refusal')
-			if (refuse !== null && refusal !== null)
-				stack.addEventListener(
-					VENEER_TOASTER_EVENTS.admit,
-					(event) => {
-						if (!refuse.checked) {
-							refusal.value = ''
-							return
-						}
-						event.preventDefault()
-						refusal.value = 'Receipt refused.'
-					},
-					{ signal: lifetime.signal },
-				)
 		}
 		const log = root.querySelector<HTMLElement>('#follow-activity')
 		const stream = root.querySelector<HTMLButtonElement>('[data-follow-start]')
@@ -909,6 +876,14 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-spinners]')) {
 			const spinners = new Spinners(host)
 			lifetime.signal.addEventListener('abort', () => spinners.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-toasts]')) {
+			const toasts = new Toasts(host)
+			lifetime.signal.addEventListener('abort', () => toasts.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-toast-queue]')) {
+			const receipts = new ToastQueue(host)
+			lifetime.signal.addEventListener('abort', () => receipts.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-button-states]')) {
 			const states = new ButtonStates(host)

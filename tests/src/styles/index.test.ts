@@ -162,11 +162,14 @@ describe('styles entry', () => {
 				.map(([, name]) => name)
 				.sort()
 			expect(paint).toHaveLength(113)
-			// The purple and page tokens differ by color mode, so each mode's rule declares them all.
+			// The purple, page, and toast background tokens differ by color mode, so each mode's rule
+			// declares them all.
 			const modes = collectLeaves(TOKEN_NAMES.veneer)
-				.filter(([path]) => ['page', 'purple'].includes(path[0] ?? ''))
+				.filter(
+					([path]) => ['page', 'purple'].includes(path[0] ?? '') || path.join('.') === 'toast.bg',
+				)
 				.map(([, name]) => name)
-			expect(modes).toHaveLength(4)
+			expect(modes).toHaveLength(5)
 			for (const name of modes)
 				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
 					{

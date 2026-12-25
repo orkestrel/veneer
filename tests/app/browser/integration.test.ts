@@ -1478,13 +1478,6 @@ describe('showcase journeys', () => {
 			await traverseAccessibleWithin('Toast queue', 'switch', 'Refuse new receipts')
 			await pressKeys(' ')
 			await waitForState('switch', 'Refuse new receipts', 'checked')
-			// Closing the silent receipt frees a place, so the next push reaches admission at once.
-			await page.getByRole('button', { name: 'Close silent receipt', exact: true }).click()
-			await waitForCondition(
-				'a place frees in the stack',
-				() => stack.getByRole('button').elements().length === 1,
-				COMPONENT_WAIT,
-			)
 			expect(readPerception('Toast queue')).not.toContain('Receipt refused.')
 			const waiting = stack.element().getAttribute('data-vn-hidden-count')
 			await page.getByRole('button', { name: 'Push', exact: true }).click()
@@ -1493,10 +1486,10 @@ describe('showcase journeys', () => {
 				() => readPerception('Toast queue'),
 				'Receipt refused.',
 			)
-			expect(stack.getByRole('button').elements()).toHaveLength(1)
+			expect(stack.getByRole('button').elements()).toHaveLength(0)
 			expect(stack.element().getAttribute('data-vn-hidden-count')).toBe(waiting)
 			expect(readPerception('Toast queue')).not.toContain('Receipt saved.')
-			expect(readPerception('Toast queue')).not.toMatch(/\d+ more/u)
+			expect(Number(waiting ?? 0)).toBe(0)
 			await placeShowcaseCapture(PORTFOLIO, 'toast-queue-refused', CAPTURE, region)
 			placed.add('toast-queue-refused')
 			await page.getByRole('switch', { name: 'Refuse new receipts', exact: true }).click()
