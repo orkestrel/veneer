@@ -2746,7 +2746,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'command-palette',
 				title: 'Command palette',
 				group: 'search-selection',
-				lead: 'A searchable dialog of actions that run on Enter or tap, with a shortcut key and recent choices.',
+				lead: 'A dialog with one field that finds records, lists, and commands and runs the chosen one.',
 				kind: 'native',
 			}),
 			Object.freeze({

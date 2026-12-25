@@ -4818,56 +4818,100 @@ section shows its Minimum length and its Failed search.
 
 Use `createVeneerPalette(element, options)` on a `.modal[data-vn-palette]` host, or compose
 `createVeneerPalettePlugin(options)` to boot marked hosts at load; a host inserted later waits for its
-factory. The host is a Bootstrap modal whose header holds a visually hidden title, the search
-field, and the close button, and whose body holds the listbox in a static `dropdown-menu` frame
-with an optional empty row beside it. The list stays in flow: a host that is not a `.modal` throws
+factory. The host is a Bootstrap modal whose header holds a visually hidden title, a search glyph
+with a spinner after it, the text field, and the close button, and whose body holds the listbox in a
+static `dropdown-menu` frame with an optional empty row beside it. The list stays in flow: a host that is not a `.modal` throws
 `PALETTE_MODAL`, an unmarked modal throws `PALETTE_MARKER`, and a popover frame throws
 `PALETTE_PRESENTATION`. Leave `fade` off the modal, so the
 field takes focus in the same task as the press that opened it. The following markup offers the
-page's sections and actions:
+page's sections and commands, where `GLYPH` stands for the path of a search icon:
 
 ```text
-<div class="modal" id="actions" tabindex="-1" aria-labelledby="actions-title" data-vn-palette>
+<div class="modal" id="commands-dialog" tabindex="-1" aria-labelledby="commands-title" data-vn-palette>
 	<div class="modal-dialog modal-dialog-scrollable">
 		<div class="modal-content">
 			<div class="modal-header gap-2">
-				<h2 class="visually-hidden" id="actions-title">Actions</h2>
-				<input class="form-control" type="text" aria-labelledby="actions-title"
+				<h2 class="visually-hidden" id="commands-title">Commands</h2>
+				<svg class="flex-shrink-0 text-body-secondary" width="16" height="16"
+					fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">GLYPH</svg>
+				<span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true"></span>
+				<input class="form-control form-control-lg border-0 bg-transparent shadow-none px-2"
+					type="text" placeholder="Find a command" aria-label="Find a command"
 					autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" />
-				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				<button type="button" class="btn-close flex-shrink-0 p-3" data-bs-dismiss="modal"
+					aria-label="Close"></button>
 			</div>
 			<div class="modal-body p-0">
 				<div class="dropdown-menu position-static d-block w-100 border-0 rounded-0">
-					<div role="listbox" aria-label="Actions">
-						<div role="group" aria-labelledby="actions-recent" data-vn-recent>
-							<div role="presentation" id="actions-recent"
-								class="small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1">Recent</div>
+					<div role="listbox" aria-labelledby="commands-title">
+						<div role="group" aria-labelledby="commands-recent" data-vn-recent>
+							<p role="presentation" id="commands-recent"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 px-3 pt-2 pb-1">Recent</p>
 						</div>
-						<div role="group" aria-labelledby="actions-sections">
-							<div role="presentation" id="actions-sections"
-								class="small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1">Sections</div>
+						<div role="group" aria-labelledby="commands-sections">
+							<p role="presentation" id="commands-sections"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 px-3 pt-2 pb-1">Sections</p>
 							<a role="option" class="dropdown-item text-wrap ps-4" href="#board">Board</a>
 							<button role="option" type="button" class="dropdown-item text-wrap ps-4"
 								command="--copy" commandfor="reference">Copy the reference</button>
 						</div>
 					</div>
-					<p class="dropdown-item-text mb-0" data-vn-empty>No matching actions</p>
+					<p class="dropdown-item-text mb-0" data-vn-empty>No command has those words.</p>
 				</div>
+			</div>
+			<div class="modal-footer d-none d-sm-flex justify-content-start gap-3 small text-body-secondary"
+				aria-hidden="true">
+				<span><kbd class="keycap">↑</kbd> <kbd class="keycap">↓</kbd> move</span>
+				<span><kbd class="keycap">Enter</kbd> run</span>
+				<span><kbd class="keycap">Esc</kbd> back</span>
 			</div>
 		</div>
 	</div>
 </div>
 ```
 
-Set each group label apart from its options as the grouped Combobox does: write the label as
-`small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1` with no glyph, and give each
-option under it `dropdown-item text-wrap ps-4` with no glyph, so the option's text starts 0.5rem in
-from the label's text, as a nested list sets its children. A flat list drops `ps-4`. A flat option
-that leads with a glyph takes `hstack gap-2`, never `d-flex`, because the utility's `!important`
-display would outrank the `[hidden]` of a filtered option, as the showcase's Command palette draws
-its Dispatch actions. Bootstrap's `dropdown-header` reads `--bs-dropdown-header-color`, which the
-styles sheet keeps at Bootstrap's `$gray-600` on every menu without `dropdown-menu-dark` in both
+Write that header in every palette. The spinner stands right after the glyph, because the sheet hides
+the element before the spinner while a source is late. `shadow-none` takes the focus ring off the
+field, so its caret marks the focus; the field is the one control of the dialog that holds focus while
+a person types. `p-3` makes Close a target of 48 px.
+
+Write each group label as
+`small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 px-3 pt-2 pb-1` with no
+glyph. Give each option under it `dropdown-item text-wrap ps-4`, so the option's text starts 0.5rem
+in from the label's text, as a nested list sets its children. A list whose rows lead with a glyph,
+and a flat list, drop `ps-4`. Bootstrap's `dropdown-header` reads `--bs-dropdown-header-color`, which
+the styles sheet keeps at Bootstrap's `$gray-600` on every menu without `dropdown-menu-dark` in both
 color modes, 3.29:1 on the dark menu, so the label carries `text-body-secondary` instead.
+
+Compose a row with a glyph, a second line, and a trailing value inside one `span.d-flex.gap-3`, never
+with `d-flex` on the option itself, because the utility's `!important` display would outrank the
+`[hidden]` of a filtered option. Name the option with `data-vn-label`, and write `data-vn-aside` on
+the second line, the value, and the keycap, so no typed text matches them. The following row shows
+each part, where `GLYPH` stands for the path of the row's icon:
+
+```text
+<div role="option" class="dropdown-item text-wrap" data-vn-label="HB-2041" data-vn-keywords="Oslo">
+	<span class="d-flex gap-3">
+		<svg class="flex-shrink-0 mt-1" width="16" height="16" fill="currentColor"
+			viewBox="0 0 16 16" aria-hidden="true">GLYPH</svg>
+		<span class="flex-grow-1 min-w-0">
+			<span class="d-flex align-items-baseline gap-3">
+				<span class="flex-grow-1 font-monospace">HB-2041</span>
+				<span class="small" data-vn-aside>480 kg</span>
+			</span>
+			<span class="d-block small text-truncate" data-vn-aside>Northline Freight, Oslo to Lisbon</span>
+		</span>
+	</span>
+</div>
+```
+
+Put an option that a person cannot run last, with `aria-disabled="true"`, a lock glyph, and its reason
+in the second line. Name in the empty row what the search looked in, such as "No command has those
+words.", and give `describe` the same words, so a screen reader speaks what the list shows. A pinned
+row offers a next step under that row.
+
+Add `modal-fullscreen-sm-down` to the dialog of a list longer than a phone screen, and leave it off a
+short list, which then floats and closes on a press beside it.
 
 The palette borrows the live `BootstrapModal` on its host through the registry, or constructs one and
 registers it there; `destroy` destroys only a modal the palette constructed. Open and close the
@@ -5088,11 +5132,28 @@ teardown. The styles sheet paints the active option with the active tokens of it
 case pins. See the [palette proofs](../tests/src/browser/VeneerPalette.test.ts) and the
 [listbox composable proofs](../tests/src/styles/composables/listbox.test.ts).
 
-The Command palette reference shows a second palette, Recent choices, whose listbox holds a
-`data-vn-recent` group and three route options. `Reference` configures it through `createVeneerPalette`
-with a `select` hook that writes the chosen label into the figure's status output. The Options and
-events figure states the shortcut key, which the specimens leave unclaimed because Control and K
-belong to Go to, the Recent group, and the `select.vn.palette` event.
+#### Palettes of the reference
+
+The Command palette reference runs one palette for each job: records, lists, and commands in one
+list, a command that asks twice, commands that stay open, pages of choices, a slow and failed source,
+recent choices, and a long list beside a short one. The `CommandPalette` class in
+`app/browser/sections/CommandPalette.ts` holds the script an application writes for itself, and its
+sample source answers from a `template` in the page and fetches nothing. The first palette claims
+Control+I, because Control+K belongs to Go to.
+
+Show the keys of a second act on the active row alone, and carry the act out when `secondary` is
+`true`. No style rule can show them, because the active row and its keycap share no state a page can
+select on without a rule of its own, so the class shows the keycap from the `state.vn.palette` event.
+Each keycap keeps its room through `invisible`, so no row moves. The
+`shows the second keys on the active record alone, opens it on Enter, and pins it on Control or Meta with Enter`
+case drives both acts.
+
+Limit a palette that mixes kinds so that each kind keeps rows in view. The first palette shows at most
+7 matches: on a phone of 390 by 844 px every row stands in view, and in the 420 px that a virtual
+keyboard leaves, 4 rows stand whole and the others scroll. The
+`holds %s in the view of a phone with no footer, and above a 300 px keyboard to its last row` case
+reads each palette; see the
+[reference proofs](../tests/app/browser/sections/CommandPalette.test.ts).
 
 ### Context menu
 
@@ -8168,7 +8229,8 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 
 Light, Dark, System, One Half, and Go to pair their words with sun, moon-stars, circle-half, palette,
 and search icons.
-Go to shows an `aria-hidden` Ctrl K keycap beside its existing `aria-keyshortcuts` declaration.
+Go to shows an `aria-hidden` keycap, ⌘ K on an Apple system and Ctrl K elsewhere as `inferModifier`
+reads the browser, beside its `aria-keyshortcuts` declaration.
 Its combination nests `kbd` elements inside `kbd.keycap`; the Go to footer uses `keycap` on each key.
 Contents adopts a flat `data-vn-tree` host with collapsed group parents and native section links
 inside its leaf rows. Each arrival, by the rail, Go to, a typed hash, Back, or Forward, opens the
@@ -8268,17 +8330,16 @@ Go to is a command palette over area and reference destinations, beside the visi
 navigation. `createGoTo(document, groups, sections)` reads all populated groups from `GROUPS`;
 `createContents` takes the reference groups and their sections from that same registry. The
 shell appends it after the footer as `div#go-to.modal[data-vn-palette]` without `fade`, with a
-`modal-dialog-scrollable` dialog, a visually hidden `Go to` title, and the search field beside the
-close button. The field has no label, so it takes the words it shows, `Find a section`, as its
+`modal-dialog-scrollable modal-fullscreen-sm-down` dialog that fills a phone, and the header that the
+[command palette](#command-palette) section shows. The field has no label, so it takes the words it shows, `Find a section`, as its
 `aria-label`, and the dialog keeps the name Go to. The list is a static `dropdown-menu position-static d-block w-100 border-0 rounded-0`
 frame with a listbox whose active option takes the dropdown's solid active fill: an empty `[data-vn-recent]` Recent group, then one
-group per populated registry group, each labelled with the classes the grouped Combobox writes for an
-`optgroup` label and no glyph, then the centred `No matching sections` icon, heading, and guidance block.
-The modal footer shows arrows to move and Enter to go in `kbd` elements at every width, and Esc to
-close from `sm`, where the header's close button stands for it below, so the hints keep one row
-from 320 px. Each option is an `a.dropdown-item.text-wrap.ps-4[role="option"]` linking to its
-section, with no icon, so its text starts 0.5rem in from its group label's text, as a Combobox
-option does. Its accessible name is the section title, and its Veneer mark, `badge text-bg-secondary
+group per populated registry group, each labelled with the classes of every palette's group label and
+no glyph, then the `No matching sections` row, whose words the status sentence speaks. The modal
+footer shows from `sm`, with arrows to move, Enter to go, and Esc to go back in `kbd` elements.
+Escape goes back one step: it empties the field first, and closes Go to from an empty field. Each
+option is an `a.dropdown-item.text-wrap.ps-4[role="option"]` linking to its
+section, with no icon, so its text starts 0.5rem in from its group label's text. Its accessible name is the section title, and its Veneer mark, `badge text-bg-secondary
 ms-2`, is described separately. The field declares
 `autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`, and `enterkeyhint="go"`.
 
@@ -9386,7 +9447,7 @@ Name the scroll region from the table's caption, and let it take focus:
 <div class="table-responsive" tabindex="0" role="region" aria-labelledby="invoices-caption">
 	<table class="table text-nowrap align-middle mb-0">
 		<caption id="invoices-caption" class="caption-top px-2">
-			Carrier invoices due in January 2027
+			Carrier invoices due in 2027-01
 		</caption>
 		<thead>
 			<tr>
@@ -10399,11 +10460,13 @@ stays a dialog on a wider page:
 </div>
 ```
 
-`CONTENT` stands for the `modal-content` that the Command palette section shows. The palette returns
+`CONTENT` stands for the `modal-content` that the [command palette](#command-palette) section shows,
+which also rules when a list fills the screen. The palette returns
 the focus to the button and then clicks the chosen row, so a `click` listener on each row opens its
 record. The
-`fills the phone screen with one search, opens a record from the keyboard, and lists it as recent`
-case proves it.
+`fills the phone screen with one search, opens a record from the keyboard, and lists it as recent` and
+`leads with the carrier the typed word starts, says what an empty search looked for, and goes back one step on each Escape`
+cases prove it.
 
 ### Conversation
 
@@ -11249,7 +11312,7 @@ The following specimens exercise the native modules:
 | Relative time           | The card footer and dispatch table, composed through `createVeneerTimePlugin()` in `app/browser/Reference.ts`                                                                                                                                                                 | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                                                                                                                                                                                                                                                                                                                       |
 | Acknowledged form edits | The Dispatch preferences form, composed through `createVeneerForm()` in `app/browser/Reference.ts`                                                                                                                                                                            | The session-only specimen acknowledges a Form receipt on Save and restores its baseline on Reset, and holds both disabled while the form is clean. Settings demonstrates actual device persistence; submitting alone never acknowledges a save.                                                                                                                                                                                                                                                     |
 | Table column sort       | The Dispatch table, composed through `createVeneerTable()` in `app/browser/Reference.ts`                                                                                                                                                                                      | Header buttons cycle ascending, descending, and store order. The polite Dispatch sort status output names the column and direction, or reads Unsorted.                                                                                                                                                                                                                                                                                                                                              |
-| Command palette         | The Actions button and its palette, composed through `createVeneerPalettePlugin()` in `app/browser/Reference.ts`, with no shortcut                                                                                                                                            | Enter, a click, or a tap closes the palette and runs the option: Copy the dispatch note copies the note and the polite Action status output reads `Copied`; Full screen toggles the preview, which holds the palette, and the output reads Fullscreen or Windowed; Go to Sortable list follows its link.                                                                                                                                                                                            |
+| Command palette         | Eight palettes, each behind its own button, run by the `CommandPalette` class in `app/browser/sections/CommandPalette.ts`; the first one also opens with Control+I                                                                                                            | Enter, a click, or a tap closes the palette and runs the option, and the status line of the figure says what ran, such as `Open: HB-2041` or `The note is copied.`; Control or Command with Enter pins a record; Delete the note asks for a second press; Show weights and Show carriers switch the list and stay open.                                                                                                                                                                             |
 | Context menu            | The manifest card and its Actions toggle in the Dropdowns section, booted by `createVeneerMenuPlugin()` in `app/browser/Reference.ts` from the toggle's `data-vn-menu` and `data-vn-context`                                                                                  | A secondary click, the Menu key, or Shift+F10 on the card opens the Actions menu below its toggle; Escape or an action returns focus to the card.                                                                                                                                                                                                                                                                                                                                                   |
 | Splitter                | The three separators, booted by `createVeneerSplitterPlugin()` in `app/browser/Reference.ts` from each host's `data-vn-*` options                                                                                                                                             | Arrows, Home, End, Enter, and a drag resize or collapse the side-by-side panes, and the Last splitter event output reads each event with its shares rounded to one decimal place; the stacked pair keeps its own bounds and step, and the disabled separator refuses every key.                                                                                                                                                                                                                     |
 | File drop               | The Add files here input and its drop area, composed through `createVeneerIntakePlugin()` in `app/browser/Reference.ts` with the limits its host declares, and the Attachments form, composed through `createVeneerAttachPlugin()` there with `data-vn-limit="5"` on its host | The polite Intake status output counts the accepted files and names the picker or the drop; Accepted files lists each name, kind, and size, and Refused files gives each refused file its reason. In the Attachments form, the polite Attachment status output counts the attached files and words each refusal, Submit names the files the form's own data sends, and Reset arms on its first press while a file is attached, keeps its word while armed, and clears the list on the second press. |
@@ -11392,8 +11455,8 @@ button inside it keeps its name and its disabled state in the accessibility tree
 
 The State classes links and buttons and the Static dismissible alert's close preview carry
 the same two attributes and retain their Bootstrap classes. Control-only lists, groups, and accordion
-headings also carry `aria-hidden="true"`, so they add no empty structure to the tree. The Command palette field is named Find an action, matching its prompt, while
-the dialog keeps Actions. The Background matrix stages `bg-gradient` on `bg-primary`; the
+headings also carry `aria-hidden="true"`, so they add no empty structure to the tree. Each field of the Command palette section takes the words of its prompt as its name, such as Find a
+command, while the dialog keeps a name of its own. The Background matrix stages `bg-gradient` on `bg-primary`; the
 `stages the gradient on a colored base in %s mode` case reads its gradient and base in both modes.
 
 The State classes section opens with a table whose columns are Module, What it toggles, Shown

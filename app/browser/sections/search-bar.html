@@ -1139,8 +1139,8 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
-		<figure id="search-bar-phone" class="mb-0" aria-labelledby="search-bar-phone-title">
+	<div class="col d-flex">
+		<figure id="search-bar-phone" class="flex-fill mb-0" aria-labelledby="search-bar-phone-title">
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
 				<div class="card shadow-sm" data-search-phone>
 					<div class="card-body">
@@ -1183,9 +1183,23 @@
 							<div class="modal-content">
 								<div class="modal-header gap-2">
 									<h2 id="search-bar-phone-label" class="visually-hidden">Search records</h2>
+									<svg
+										class="flex-shrink-0 text-body-secondary"
+										width="16"
+										height="16"
+										fill="currentColor"
+										aria-hidden="true"
+										focusable="false"
+									>
+										<use href="#search-glyph-search" />
+									</svg>
+									<span
+										class="spinner-border spinner-border-sm flex-shrink-0"
+										aria-hidden="true"
+									></span>
 									<input
-										class="form-control"
-										type="search"
+										class="form-control form-control-lg border-0 bg-transparent shadow-none px-2"
+										type="text"
 										placeholder="Code or name"
 										aria-label="Code or name"
 										autocomplete="off"
@@ -1199,7 +1213,7 @@
 									/>
 									<button
 										type="button"
-										class="btn-close flex-shrink-0"
+										class="btn-close flex-shrink-0 p-3"
 										data-bs-dismiss="modal"
 										aria-label="Close"
 									></button>
@@ -1208,26 +1222,27 @@
 									<div class="dropdown-menu position-static d-block w-100 border-0 rounded-0">
 										<div role="listbox" aria-labelledby="search-bar-phone-label">
 											<div role="group" aria-labelledby="search-bar-phone-recent" data-vn-recent>
-												<div
+												<p
 													id="search-bar-phone-recent"
 													role="presentation"
-													class="small text-uppercase fw-semibold font-monospace text-body-secondary px-3 pt-2 pb-1"
+													class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 px-3 pt-2 pb-1"
 												>
 													Recent
-												</div>
+												</p>
 											</div>
 											<div role="group" aria-labelledby="search-bar-phone-records">
-												<div
+												<p
 													id="search-bar-phone-records"
 													role="presentation"
-													class="small text-uppercase fw-semibold font-monospace text-body-secondary px-3 pt-2 pb-1"
+													class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 px-3 pt-2 pb-1"
 												>
 													Records
-												</div>
+												</p>
 												<button
 													type="button"
 													role="option"
-													class="dropdown-item text-wrap"
+													class="dropdown-item text-wrap ps-4"
+													data-vn-label="HB-2041"
 													data-search-open="HB-2041"
 												>
 													<span class="d-block font-monospace">HB-2041</span>
@@ -1236,7 +1251,8 @@
 												<button
 													type="button"
 													role="option"
-													class="dropdown-item text-wrap"
+													class="dropdown-item text-wrap ps-4"
+													data-vn-label="HB-2057"
 													data-search-open="HB-2057"
 												>
 													<span class="d-block font-monospace">HB-2057</span>
@@ -1245,7 +1261,8 @@
 												<button
 													type="button"
 													role="option"
-													class="dropdown-item text-wrap"
+													class="dropdown-item text-wrap ps-4"
+													data-vn-label="INV-3081"
 													data-search-open="INV-3081"
 												>
 													<span class="d-block font-monospace">INV-3081</span>
@@ -1254,7 +1271,8 @@
 												<button
 													type="button"
 													role="option"
-													class="dropdown-item text-wrap"
+													class="dropdown-item text-wrap ps-4"
+													data-vn-label="Tern Haulage"
 													data-search-open="Tern Haulage"
 												>
 													<span class="d-block">Tern Haulage</span>
@@ -1262,8 +1280,16 @@
 												</button>
 											</div>
 										</div>
-										<p class="dropdown-item-text mb-0" data-vn-empty>No matching records</p>
+										<p class="dropdown-item-text mb-0" data-vn-empty>No record has those words.</p>
 									</div>
+								</div>
+								<div
+									class="modal-footer d-none d-sm-flex justify-content-start gap-3 small text-body-secondary"
+									aria-hidden="true"
+								>
+									<span><kbd class="keycap">↑</kbd> <kbd class="keycap">↓</kbd> move</span>
+									<span><kbd class="keycap">Enter</kbd> open</span>
+									<span><kbd class="keycap">Esc</kbd> back</span>
 								</div>
 							</div>
 						</div>
@@ -1271,13 +1297,13 @@
 				</div>
 			</div>
 			<figcaption class="small mt-3 px-1">
-				<span class="d-block mb-1"
-					><span id="search-bar-phone-title" class="fw-semibold">Search over a phone screen</span>
-					<span class="badge text-bg-secondary">Veneer</span></span
+				<span id="search-bar-phone-title" class="d-block fw-semibold"
+					>Search over a phone screen</span
 				>
 				<span class="d-block text-body-secondary"
 					>The dialog fills a screen narrower than <code class="text-body-secondary">sm</code>, and
-					its Recent group lists the records you opened from it.</span
+					its Recent group lists the records you opened from it. Escape empties the field first and
+					closes the dialog from an empty one.</span
 				>
 			</figcaption>
 		</figure>

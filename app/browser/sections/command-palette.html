@@ -1,50 +1,162 @@
-<div class="row row-cols-1 g-3">
-	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="command-palette-actions-title">
-			<div
-				id="command-palette-preview"
-				class="card-body bg-body overflow-auto"
-				role="region"
-				aria-label="Dispatch note preview"
-			>
-				<pre
-					id="command-palette-note"
-					class="bg-body-tertiary border rounded-2 p-3 mb-3"
-					role="region"
-					aria-label="Dispatch note"
-				><code>DSP-2051
-Baltic Freight
-Collect 2026-10-14 08:00</code></pre>
+<svg class="d-none" aria-hidden="true" focusable="false">
+	<symbol id="command-palette-glyph-search" viewBox="0 0 16 16">
+		<path
+			d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"
+		/>
+	</symbol>
+	<symbol id="command-palette-glyph-box-seam" viewBox="0 0 16 16">
+		<path
+			d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5l2.404.961L10.404 2zm3.564 1.426L5.596 5 8 5.961 14.154 3.5zm3.25 1.7-6.5 2.6v7.922l6.5-2.6V4.24zM7.5 14.762V6.838L1 4.239v7.923zM7.443.184a1.5 1.5 0 0 1 1.114 0l7.129 2.852A.5.5 0 0 1 16 3.5v8.662a1 1 0 0 1-.629.928l-7.185 2.874a.5.5 0 0 1-.372 0L.63 13.09a1 1 0 0 1-.63-.928V3.5a.5.5 0 0 1 .314-.464z"
+		/>
+	</symbol>
+	<symbol id="command-palette-glyph-truck" viewBox="0 0 16 16">
+		<path
+			d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5zm1.294 7.456A2 2 0 0 1 4.732 11h5.536a2 2 0 0 1 .732-.732V3.5a.5.5 0 0 0-.5-.5h-9a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .294.456M12 10a2 2 0 0 1 1.732 1h.768a.5.5 0 0 0 .5-.5V8.35a.5.5 0 0 0-.11-.312l-1.48-1.85A.5.5 0 0 0 13.02 6H12zm-9 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2m9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2"
+		/>
+	</symbol>
+	<symbol id="command-palette-glyph-list-ul" viewBox="0 0 16 16">
+		<path
+			fill-rule="evenodd"
+			d="M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m-3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2"
+		/>
+	</symbol>
+	<symbol id="command-palette-glyph-plus-lg" viewBox="0 0 16 16">
+		<path
+			fill-rule="evenodd"
+			d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"
+		/>
+	</symbol>
+	<symbol id="command-palette-glyph-printer" viewBox="0 0 16 16">
+		<path d="M2.5 8a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1" />
+		<path
+			d="M5 1a2 2 0 0 0-2 2v2H2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1h1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1V3a2 2 0 0 0-2-2zM4 3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2H4zm1 5a2 2 0 0 0-2 2v1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v-1a2 2 0 0 0-2-2zm7 2v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1"
+		/>
+	</symbol>
+	<symbol id="command-palette-glyph-lock" viewBox="0 0 16 16">
+		<path
+			fill-rule="evenodd"
+			d="M8 0a4 4 0 0 1 4 4v2.05a2.5 2.5 0 0 1 2 2.45v5a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 2 13.5v-5a2.5 2.5 0 0 1 2-2.45V4a4 4 0 0 1 4-4M4.5 7A1.5 1.5 0 0 0 3 8.5v5A1.5 1.5 0 0 0 4.5 15h7a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 11.5 7zM8 1a3 3 0 0 0-3 3v2h6V4a3 3 0 0 0-3-3"
+		/>
+	</symbol>
+	<symbol id="command-palette-glyph-clipboard" viewBox="0 0 16 16">
+		<path
+			d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z"
+		/>
+		<path
+			d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z"
+		/>
+	</symbol>
+	<symbol id="command-palette-glyph-arrows-fullscreen" viewBox="0 0 16 16">
+		<path
+			fill-rule="evenodd"
+			d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.5a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.5a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707m4.344 0a.5.5 0 0 1 .707 0l4.096 4.096V11.5a.5.5 0 1 1 1 0v3.975a.5.5 0 0 1-.5.5H11.5a.5.5 0 0 1 0-1h2.768l-4.096-4.096a.5.5 0 0 1 0-.707m0-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.5a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.5a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707m-4.344 0a.5.5 0 0 1-.707 0L1.025 1.732V4.5a.5.5 0 0 1-1 0V.525a.5.5 0 0 1 .5-.5H4.5a.5.5 0 0 1 0 1H1.732l4.096 4.096a.5.5 0 0 1 0 .707"
+		/>
+	</symbol>
+	<symbol id="command-palette-glyph-trash" viewBox="0 0 16 16">
+		<path
+			d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"
+		/>
+		<path
+			d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"
+		/>
+	</symbol>
+	<symbol id="command-palette-glyph-arrow-counterclockwise" viewBox="0 0 16 16">
+		<path fill-rule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2z" />
+		<path
+			d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466"
+		/>
+	</symbol>
+	<symbol id="command-palette-glyph-check-lg" viewBox="0 0 16 16">
+		<path
+			d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
+		/>
+	</symbol>
+	<symbol id="command-palette-glyph-chevron-right" viewBox="0 0 16 16">
+		<path
+			fill-rule="evenodd"
+			d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+		/>
+	</symbol>
+	<symbol id="command-palette-glyph-file-earmark-bar-graph" viewBox="0 0 16 16">
+		<path
+			d="M10 13.5a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-6a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5zm-2.5.5a.5.5 0 0 1-.5-.5v-4a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5zm-3 0a.5.5 0 0 1-.5-.5v-2a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.5.5z"
+		/>
+		<path
+			d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2M9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5z"
+		/>
+	</symbol>
+	<symbol id="command-palette-glyph-headset" viewBox="0 0 16 16">
+		<path
+			d="M8 1a5 5 0 0 0-5 5v1h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a6 6 0 1 1 12 0v6a2.5 2.5 0 0 1-2.5 2.5H9.366a1 1 0 0 1-.866.5h-1a1 1 0 1 1 0-2h1a1 1 0 0 1 .866.5H11.5A1.5 1.5 0 0 0 13 12h-1a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h1V6a5 5 0 0 0-5-5"
+		/>
+	</symbol>
+</svg>
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-command-palette>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="command-palette-bar"
+			class="card flex-fill mb-0"
+			aria-labelledby="command-palette-bar-title"
+		>
+			<div class="card-body d-flex align-content-start align-items-start gap-2">
 				<button
 					type="button"
-					class="btn btn-primary"
+					class="btn btn-primary flex-shrink-0"
 					data-bs-toggle="modal"
-					data-bs-target="#command-palette-actions"
+					data-bs-target="#command-palette-bar-dialog"
+					aria-keyshortcuts="Control+I Meta+I"
 				>
-					Actions
+					Find<kbd class="keycap ms-2 lh-1 d-none d-sm-inline-block" aria-hidden="true"
+						><kbd data-palette-modifier>Ctrl</kbd> <kbd>I</kbd></kbd
+					>
 				</button>
-				<output
-					for="command-palette-copy"
-					class="ms-2"
-					aria-live="polite"
-					aria-label="Action status"
-				></output>
 				<div
-					id="command-palette-actions"
+					class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 mt-1 text-secondary-emphasis"
+					data-tone="secondary"
+					data-palette-state
+				>
+					<span
+						class="status-dot flex-shrink-0 mt-1 status-dot-secondary"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Found record"
+						>No record is open.</span
+					>
+				</div>
+				<div
+					id="command-palette-bar-dialog"
 					class="modal"
 					tabindex="-1"
-					aria-labelledby="command-palette-actions-label"
+					aria-labelledby="command-palette-bar-label"
 					data-vn-palette
+					data-vn-key="i"
+					data-vn-limit="7"
+					data-vn-filter="none"
+					data-vn-debounce="150"
 				>
-					<div class="modal-dialog modal-dialog-scrollable">
+					<div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
 						<div class="modal-content">
 							<div class="modal-header gap-2">
-								<h2 id="command-palette-actions-label" class="visually-hidden">Actions</h2>
+								<h2 id="command-palette-bar-label" class="visually-hidden">Find</h2>
+								<svg
+									class="flex-shrink-0 text-body-secondary"
+									width="16"
+									height="16"
+									fill="currentColor"
+									aria-hidden="true"
+									focusable="false"
+								>
+									<use href="#command-palette-glyph-search" />
+								</svg>
+								<span
+									class="spinner-border spinner-border-sm flex-shrink-0"
+									aria-hidden="true"
+								></span>
 								<input
-									class="form-control"
-									type="search"
-									placeholder="Find an action"
-									aria-label="Find an action"
+									class="form-control form-control-lg border-0 bg-transparent shadow-none px-2"
+									type="text"
+									placeholder="Find or run"
+									aria-label="Find or run"
 									autocomplete="off"
 									data-1p-ignore
 									data-lpignore="true"
@@ -56,136 +168,1577 @@ Collect 2026-10-14 08:00</code></pre>
 								/>
 								<button
 									type="button"
-									class="btn-close flex-shrink-0"
+									class="btn-close flex-shrink-0 p-3"
 									data-bs-dismiss="modal"
 									aria-label="Close"
 								></button>
 							</div>
 							<div class="modal-body p-0">
 								<div class="dropdown-menu position-static d-block w-100 border-0 rounded-0">
-									<div role="listbox" aria-labelledby="command-palette-actions-label">
-										<button
-											type="button"
-											role="option"
-											class="dropdown-item text-wrap hstack gap-2"
-											command="--copy"
-											id="command-palette-copy"
-											commandfor="command-palette-note"
+									<div role="listbox" aria-labelledby="command-palette-bar-label">
+										<div
+											role="group"
+											aria-labelledby="command-palette-bar-records"
+											data-palette-source
 										>
-											<svg
-												aria-hidden="true"
-												xmlns="http://www.w3.org/2000/svg"
-												width="16"
-												height="16"
-												fill="currentColor"
-												class="bi bi-clipboard flex-shrink-0"
-												viewBox="0 0 16 16"
+											<p
+												id="command-palette-bar-records"
+												role="presentation"
+												class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 px-3 pt-2 pb-1"
 											>
-												<path
-													d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z"
-												/>
-												<path
-													d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z"
-												/>
-											</svg>
-											Copy the dispatch note
-										</button>
-										<button
-											type="button"
-											role="option"
-											class="dropdown-item text-wrap hstack gap-2"
-											command="--fullscreen"
-											commandfor="command-palette-preview"
+												Records
+											</p>
+											<div
+												role="option"
+												class="dropdown-item text-wrap"
+												data-vn-label="HB-2041"
+												data-palette-say="Open: HB-2041"
+												data-palette-second="Pinned: HB-2041"
+											>
+												<span class="d-flex gap-3">
+													<svg
+														class="flex-shrink-0 mt-1"
+														width="16"
+														height="16"
+														fill="currentColor"
+														aria-hidden="true"
+														focusable="false"
+													>
+														<use href="#command-palette-glyph-box-seam" />
+													</svg>
+													<span class="flex-grow-1 min-w-0">
+														<span class="d-flex align-items-baseline gap-3">
+															<span class="flex-grow-1 font-monospace">HB-2041</span>
+															<kbd
+																class="keycap d-none d-sm-inline-block invisible"
+																aria-hidden="true"
+																data-vn-aside
+																data-palette-chord
+																><kbd data-palette-modifier>Ctrl</kbd> <kbd>Enter</kbd></kbd
+															>
+															<span class="small" data-vn-aside>480 kg</span>
+														</span>
+														<span class="d-block small text-truncate" data-vn-aside
+															>Northline Freight, Oslo to Lisbon</span
+														>
+													</span>
+												</span>
+											</div>
+											<div
+												role="option"
+												class="dropdown-item text-wrap"
+												data-vn-label="HB-2057"
+												data-palette-say="Open: HB-2057"
+												data-palette-second="Pinned: HB-2057"
+											>
+												<span class="d-flex gap-3">
+													<svg
+														class="flex-shrink-0 mt-1"
+														width="16"
+														height="16"
+														fill="currentColor"
+														aria-hidden="true"
+														focusable="false"
+													>
+														<use href="#command-palette-glyph-box-seam" />
+													</svg>
+													<span class="flex-grow-1 min-w-0">
+														<span class="d-flex align-items-baseline gap-3">
+															<span class="flex-grow-1 font-monospace">HB-2057</span>
+															<kbd
+																class="keycap d-none d-sm-inline-block invisible"
+																aria-hidden="true"
+																data-vn-aside
+																data-palette-chord
+																><kbd data-palette-modifier>Ctrl</kbd> <kbd>Enter</kbd></kbd
+															>
+															<span class="small" data-vn-aside>1,250 kg</span>
+														</span>
+														<span class="d-block small text-truncate" data-vn-aside
+															>Tern Haulage, Rotterdam to Bergen</span
+														>
+													</span>
+												</span>
+											</div>
+											<div
+												role="option"
+												class="dropdown-item text-wrap"
+												data-vn-pinned
+												data-vn-more
+												data-palette-say="Open: every record for"
+											>
+												<span class="d-flex gap-3">
+													<svg
+														class="flex-shrink-0 mt-1"
+														width="16"
+														height="16"
+														fill="currentColor"
+														aria-hidden="true"
+														focusable="false"
+													>
+														<use href="#command-palette-glyph-search" />
+													</svg>
+													<span class="flex-grow-1 min-w-0"
+														>See every record for “<span data-vn-query></span>”</span
+													>
+												</span>
+											</div>
+										</div>
+										<div
+											role="group"
+											aria-labelledby="command-palette-bar-lists"
+											data-palette-local
 										>
-											<svg
-												aria-hidden="true"
-												xmlns="http://www.w3.org/2000/svg"
-												width="16"
-												height="16"
-												fill="currentColor"
-												class="bi bi-arrows-fullscreen flex-shrink-0"
-												viewBox="0 0 16 16"
+											<p
+												id="command-palette-bar-lists"
+												role="presentation"
+												class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 px-3 pt-2 pb-1"
 											>
-												<path
-													fill-rule="evenodd"
-													d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.5a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.5a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707m4.344 0a.5.5 0 0 1 .707 0l4.096 4.096V11.5a.5.5 0 1 1 1 0v3.975a.5.5 0 0 1-.5.5H11.5a.5.5 0 0 1 0-1h2.768l-4.096-4.096a.5.5 0 0 1 0-.707m0-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.5a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.5a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707m-4.344 0a.5.5 0 0 1-.707 0L1.025 1.732V4.5a.5.5 0 0 1-1 0V.525a.5.5 0 0 1 .5-.5H4.5a.5.5 0 0 1 0 1H1.732l4.096 4.096a.5.5 0 0 1 0 .707"
-												/>
-											</svg>
-											Full screen
-										</button>
-										<a
-											role="option"
-											class="dropdown-item text-wrap hstack gap-2"
-											href="#sortable-list"
-											><svg
-												aria-hidden="true"
-												xmlns="http://www.w3.org/2000/svg"
-												width="16"
-												height="16"
-												fill="currentColor"
-												class="bi bi-list-ul flex-shrink-0"
-												viewBox="0 0 16 16"
+												Lists
+											</p>
+											<div
+												role="option"
+												class="dropdown-item text-wrap"
+												data-vn-label="Parcels"
+												data-vn-keywords="shipments"
+												data-palette-say="Open: Parcels"
 											>
-												<path
-													fill-rule="evenodd"
-													d="M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m-3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2"
-												/>
-											</svg>
-											Go to Sortable list</a
+												<span class="d-flex gap-3">
+													<svg
+														class="flex-shrink-0 mt-1"
+														width="16"
+														height="16"
+														fill="currentColor"
+														aria-hidden="true"
+														focusable="false"
+													>
+														<use href="#command-palette-glyph-list-ul" />
+													</svg>
+													<span class="flex-grow-1 min-w-0">Parcels</span>
+													<span class="small" data-vn-aside>8</span>
+												</span>
+											</div>
+											<div
+												role="option"
+												class="dropdown-item text-wrap"
+												data-vn-label="Carriers"
+												data-vn-keywords="hauliers"
+												data-palette-say="Open: Carriers"
+											>
+												<span class="d-flex gap-3">
+													<svg
+														class="flex-shrink-0 mt-1"
+														width="16"
+														height="16"
+														fill="currentColor"
+														aria-hidden="true"
+														focusable="false"
+													>
+														<use href="#command-palette-glyph-list-ul" />
+													</svg>
+													<span class="flex-grow-1 min-w-0">Carriers</span>
+													<span class="small" data-vn-aside>2</span>
+												</span>
+											</div>
+										</div>
+										<div
+											role="group"
+											aria-labelledby="command-palette-bar-commands"
+											data-palette-local
 										>
+											<p
+												id="command-palette-bar-commands"
+												role="presentation"
+												class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 px-3 pt-2 pb-1"
+											>
+												Commands
+											</p>
+											<div
+												role="option"
+												class="dropdown-item text-wrap"
+												data-vn-label="New parcel"
+												data-vn-keywords="add create"
+												data-palette-say="Started: a parcel with no code yet"
+											>
+												<span class="d-flex gap-3">
+													<svg
+														class="flex-shrink-0 mt-1"
+														width="16"
+														height="16"
+														fill="currentColor"
+														aria-hidden="true"
+														focusable="false"
+													>
+														<use href="#command-palette-glyph-plus-lg" />
+													</svg>
+													<span class="flex-grow-1 min-w-0">New parcel</span>
+												</span>
+											</div>
+											<div
+												role="option"
+												class="dropdown-item text-wrap"
+												data-vn-label="Print the manifest"
+												data-vn-keywords="paper"
+												data-palette-say="Printed: the manifest"
+											>
+												<span class="d-flex gap-3">
+													<svg
+														class="flex-shrink-0 mt-1"
+														width="16"
+														height="16"
+														fill="currentColor"
+														aria-hidden="true"
+														focusable="false"
+													>
+														<use href="#command-palette-glyph-printer" />
+													</svg>
+													<span class="flex-grow-1 min-w-0">Print the manifest</span>
+												</span>
+											</div>
+											<div
+												role="option"
+												class="dropdown-item text-wrap"
+												aria-disabled="true"
+												data-vn-label="Close the month"
+											>
+												<span class="d-flex gap-3">
+													<svg
+														class="flex-shrink-0 mt-1"
+														width="16"
+														height="16"
+														fill="currentColor"
+														aria-hidden="true"
+														focusable="false"
+													>
+														<use href="#command-palette-glyph-lock" />
+													</svg>
+													<span class="flex-grow-1 min-w-0">
+														<span class="d-block">Close the month</span>
+														<span class="d-block small" data-vn-aside>Needs the billing role</span>
+													</span>
+												</span>
+											</div>
+										</div>
 									</div>
-									<p class="dropdown-item-text mb-0" data-vn-empty>No matching actions</p>
+									<p class="dropdown-item-text mb-0" data-vn-empty>
+										No record, list, or command has those words.
+									</p>
+									<p class="dropdown-item-text mb-0" data-vn-loading>Searching the records</p>
 								</div>
 							</div>
-							<div class="modal-footer justify-content-start gap-3 small text-body-secondary">
-								<span><kbd class="keycap">↑</kbd> <kbd class="keycap">↓</kbd> to move</span
-								><span><kbd class="keycap">Enter</kbd> to run</span
-								><span class="d-none d-sm-inline"><kbd class="keycap">Esc</kbd> to close</span>
+							<div
+								class="modal-footer d-none d-sm-flex justify-content-start gap-3 small text-body-secondary"
+								aria-hidden="true"
+							>
+								<span><kbd class="keycap">↑</kbd> <kbd class="keycap">↓</kbd> move</span>
+								<span><kbd class="keycap">Enter</kbd> open</span>
+								<span
+									><kbd class="keycap"><kbd data-palette-modifier>Ctrl</kbd> <kbd>Enter</kbd></kbd>
+									pin</span
+								>
+								<span><kbd class="keycap">Esc</kbd> back</span>
+							</div>
+						</div>
+					</div>
+				</div>
+				<template data-palette-records>
+					<div
+						role="option"
+						class="dropdown-item text-wrap"
+						data-vn-label="HB-2041"
+						data-vn-keywords="Northline Freight Oslo Lisbon"
+						data-palette-say="Open: HB-2041"
+						data-palette-second="Pinned: HB-2041"
+					>
+						<span class="d-flex gap-3">
+							<svg
+								class="flex-shrink-0 mt-1"
+								width="16"
+								height="16"
+								fill="currentColor"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<use href="#command-palette-glyph-box-seam" />
+							</svg>
+							<span class="flex-grow-1 min-w-0">
+								<span class="d-flex align-items-baseline gap-3">
+									<span class="flex-grow-1 font-monospace">HB-2041</span>
+									<kbd
+										class="keycap d-none d-sm-inline-block invisible"
+										aria-hidden="true"
+										data-vn-aside
+										data-palette-chord
+										><kbd data-palette-modifier>Ctrl</kbd> <kbd>Enter</kbd></kbd
+									>
+									<span class="small" data-vn-aside>480 kg</span>
+								</span>
+								<span class="d-block small text-truncate" data-vn-aside
+									>Northline Freight, Oslo to Lisbon</span
+								>
+							</span>
+						</span>
+					</div>
+					<div
+						role="option"
+						class="dropdown-item text-wrap"
+						data-vn-label="HB-2057"
+						data-vn-keywords="Tern Haulage Rotterdam Bergen"
+						data-palette-say="Open: HB-2057"
+						data-palette-second="Pinned: HB-2057"
+					>
+						<span class="d-flex gap-3">
+							<svg
+								class="flex-shrink-0 mt-1"
+								width="16"
+								height="16"
+								fill="currentColor"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<use href="#command-palette-glyph-box-seam" />
+							</svg>
+							<span class="flex-grow-1 min-w-0">
+								<span class="d-flex align-items-baseline gap-3">
+									<span class="flex-grow-1 font-monospace">HB-2057</span>
+									<kbd
+										class="keycap d-none d-sm-inline-block invisible"
+										aria-hidden="true"
+										data-vn-aside
+										data-palette-chord
+										><kbd data-palette-modifier>Ctrl</kbd> <kbd>Enter</kbd></kbd
+									>
+									<span class="small" data-vn-aside>1,250 kg</span>
+								</span>
+								<span class="d-block small text-truncate" data-vn-aside
+									>Tern Haulage, Rotterdam to Bergen</span
+								>
+							</span>
+						</span>
+					</div>
+					<div
+						role="option"
+						class="dropdown-item text-wrap"
+						data-vn-label="HB-2063"
+						data-vn-keywords="Northline Freight Bergen Oslo"
+						data-palette-say="Open: HB-2063"
+						data-palette-second="Pinned: HB-2063"
+					>
+						<span class="d-flex gap-3">
+							<svg
+								class="flex-shrink-0 mt-1"
+								width="16"
+								height="16"
+								fill="currentColor"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<use href="#command-palette-glyph-box-seam" />
+							</svg>
+							<span class="flex-grow-1 min-w-0">
+								<span class="d-flex align-items-baseline gap-3">
+									<span class="flex-grow-1 font-monospace">HB-2063</span>
+									<kbd
+										class="keycap d-none d-sm-inline-block invisible"
+										aria-hidden="true"
+										data-vn-aside
+										data-palette-chord
+										><kbd data-palette-modifier>Ctrl</kbd> <kbd>Enter</kbd></kbd
+									>
+									<span class="small" data-vn-aside>320 kg</span>
+								</span>
+								<span class="d-block small text-truncate" data-vn-aside
+									>Northline Freight, Bergen to Oslo</span
+								>
+							</span>
+						</span>
+					</div>
+					<div
+						role="option"
+						class="dropdown-item text-wrap"
+						data-vn-label="HB-2068"
+						data-vn-keywords="Tern Haulage Hamburg Gdynia"
+						data-palette-say="Open: HB-2068"
+						data-palette-second="Pinned: HB-2068"
+					>
+						<span class="d-flex gap-3">
+							<svg
+								class="flex-shrink-0 mt-1"
+								width="16"
+								height="16"
+								fill="currentColor"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<use href="#command-palette-glyph-box-seam" />
+							</svg>
+							<span class="flex-grow-1 min-w-0">
+								<span class="d-flex align-items-baseline gap-3">
+									<span class="flex-grow-1 font-monospace">HB-2068</span>
+									<kbd
+										class="keycap d-none d-sm-inline-block invisible"
+										aria-hidden="true"
+										data-vn-aside
+										data-palette-chord
+										><kbd data-palette-modifier>Ctrl</kbd> <kbd>Enter</kbd></kbd
+									>
+									<span class="small" data-vn-aside>90 kg</span>
+								</span>
+								<span class="d-block small text-truncate" data-vn-aside
+									>Tern Haulage, Hamburg to Gdynia</span
+								>
+							</span>
+						</span>
+					</div>
+					<div
+						role="option"
+						class="dropdown-item text-wrap"
+						data-vn-label="HB-2072"
+						data-vn-keywords="Northline Freight Antwerp Porto"
+						data-palette-say="Open: HB-2072"
+						data-palette-second="Pinned: HB-2072"
+					>
+						<span class="d-flex gap-3">
+							<svg
+								class="flex-shrink-0 mt-1"
+								width="16"
+								height="16"
+								fill="currentColor"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<use href="#command-palette-glyph-box-seam" />
+							</svg>
+							<span class="flex-grow-1 min-w-0">
+								<span class="d-flex align-items-baseline gap-3">
+									<span class="flex-grow-1 font-monospace">HB-2072</span>
+									<kbd
+										class="keycap d-none d-sm-inline-block invisible"
+										aria-hidden="true"
+										data-vn-aside
+										data-palette-chord
+										><kbd data-palette-modifier>Ctrl</kbd> <kbd>Enter</kbd></kbd
+									>
+									<span class="small" data-vn-aside>2,140 kg</span>
+								</span>
+								<span class="d-block small text-truncate" data-vn-aside
+									>Northline Freight, Antwerp to Porto</span
+								>
+							</span>
+						</span>
+					</div>
+					<div
+						role="option"
+						class="dropdown-item text-wrap"
+						data-vn-label="HB-2079"
+						data-vn-keywords="Tern Haulage Bremen Tallinn"
+						data-palette-say="Open: HB-2079"
+						data-palette-second="Pinned: HB-2079"
+					>
+						<span class="d-flex gap-3">
+							<svg
+								class="flex-shrink-0 mt-1"
+								width="16"
+								height="16"
+								fill="currentColor"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<use href="#command-palette-glyph-box-seam" />
+							</svg>
+							<span class="flex-grow-1 min-w-0">
+								<span class="d-flex align-items-baseline gap-3">
+									<span class="flex-grow-1 font-monospace">HB-2079</span>
+									<kbd
+										class="keycap d-none d-sm-inline-block invisible"
+										aria-hidden="true"
+										data-vn-aside
+										data-palette-chord
+										><kbd data-palette-modifier>Ctrl</kbd> <kbd>Enter</kbd></kbd
+									>
+									<span class="small" data-vn-aside>760 kg</span>
+								</span>
+								<span class="d-block small text-truncate" data-vn-aside
+									>Tern Haulage, Bremen to Tallinn</span
+								>
+							</span>
+						</span>
+					</div>
+					<div
+						role="option"
+						class="dropdown-item text-wrap"
+						data-vn-label="HB-2084"
+						data-vn-keywords="Northline Freight Lisbon Oslo"
+						data-palette-say="Open: HB-2084"
+						data-palette-second="Pinned: HB-2084"
+					>
+						<span class="d-flex gap-3">
+							<svg
+								class="flex-shrink-0 mt-1"
+								width="16"
+								height="16"
+								fill="currentColor"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<use href="#command-palette-glyph-box-seam" />
+							</svg>
+							<span class="flex-grow-1 min-w-0">
+								<span class="d-flex align-items-baseline gap-3">
+									<span class="flex-grow-1 font-monospace">HB-2084</span>
+									<kbd
+										class="keycap d-none d-sm-inline-block invisible"
+										aria-hidden="true"
+										data-vn-aside
+										data-palette-chord
+										><kbd data-palette-modifier>Ctrl</kbd> <kbd>Enter</kbd></kbd
+									>
+									<span class="small" data-vn-aside>415 kg</span>
+								</span>
+								<span class="d-block small text-truncate" data-vn-aside
+									>Northline Freight, Lisbon to Oslo</span
+								>
+							</span>
+						</span>
+					</div>
+					<div
+						role="option"
+						class="dropdown-item text-wrap"
+						data-vn-label="HB-2090"
+						data-vn-keywords="Tern Haulage Riga Aarhus"
+						data-palette-say="Open: HB-2090"
+						data-palette-second="Pinned: HB-2090"
+					>
+						<span class="d-flex gap-3">
+							<svg
+								class="flex-shrink-0 mt-1"
+								width="16"
+								height="16"
+								fill="currentColor"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<use href="#command-palette-glyph-box-seam" />
+							</svg>
+							<span class="flex-grow-1 min-w-0">
+								<span class="d-flex align-items-baseline gap-3">
+									<span class="flex-grow-1 font-monospace">HB-2090</span>
+									<kbd
+										class="keycap d-none d-sm-inline-block invisible"
+										aria-hidden="true"
+										data-vn-aside
+										data-palette-chord
+										><kbd data-palette-modifier>Ctrl</kbd> <kbd>Enter</kbd></kbd
+									>
+									<span class="small" data-vn-aside>1,080 kg</span>
+								</span>
+								<span class="d-block small text-truncate" data-vn-aside
+									>Tern Haulage, Riga to Aarhus</span
+								>
+							</span>
+						</span>
+					</div>
+					<div
+						role="option"
+						class="dropdown-item text-wrap"
+						data-vn-label="Northline Freight"
+						data-vn-keywords="carrier"
+						data-palette-say="Open: Northline Freight"
+						data-palette-second="Pinned: Northline Freight"
+					>
+						<span class="d-flex gap-3">
+							<svg
+								class="flex-shrink-0 mt-1"
+								width="16"
+								height="16"
+								fill="currentColor"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<use href="#command-palette-glyph-truck" />
+							</svg>
+							<span class="flex-grow-1 min-w-0">
+								<span class="d-flex align-items-baseline gap-3">
+									<span class="flex-grow-1">Northline Freight</span>
+									<kbd
+										class="keycap d-none d-sm-inline-block invisible"
+										aria-hidden="true"
+										data-vn-aside
+										data-palette-chord
+										><kbd data-palette-modifier>Ctrl</kbd> <kbd>Enter</kbd></kbd
+									>
+									<span class="small" data-vn-aside>4 parcels</span>
+								</span>
+								<span class="d-block small text-truncate" data-vn-aside
+									>Carrier by road and rail</span
+								>
+							</span>
+						</span>
+					</div>
+					<div
+						role="option"
+						class="dropdown-item text-wrap"
+						data-vn-label="Tern Haulage"
+						data-vn-keywords="carrier"
+						data-palette-say="Open: Tern Haulage"
+						data-palette-second="Pinned: Tern Haulage"
+					>
+						<span class="d-flex gap-3">
+							<svg
+								class="flex-shrink-0 mt-1"
+								width="16"
+								height="16"
+								fill="currentColor"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<use href="#command-palette-glyph-truck" />
+							</svg>
+							<span class="flex-grow-1 min-w-0">
+								<span class="d-flex align-items-baseline gap-3">
+									<span class="flex-grow-1">Tern Haulage</span>
+									<kbd
+										class="keycap d-none d-sm-inline-block invisible"
+										aria-hidden="true"
+										data-vn-aside
+										data-palette-chord
+										><kbd data-palette-modifier>Ctrl</kbd> <kbd>Enter</kbd></kbd
+									>
+									<span class="small" data-vn-aside>4 parcels</span>
+								</span>
+								<span class="d-block small text-truncate" data-vn-aside>Carrier by road</span>
+							</span>
+						</span>
+					</div>
+				</template>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="command-palette-bar-title" class="d-block fw-semibold"
+					>Records, lists, and commands</span
+				>
+				<code class="text-body-secondary"
+					>data-vn-key data-vn-limit data-vn-filter data-vn-more data-vn-keywords</code
+				>
+				<span class="d-block text-body-secondary"
+					>Press Find, or Control+I (Command+I on a Mac), and type hb, tern, or paper; a sample
+					source answers the records in 600 ms. Seven rows stand at most, and a row for every record
+					joins them while more match. The active record shows the keys that pin it, and the locked
+					command gives its reason.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="command-palette-confirm"
+			class="card flex-fill mb-0"
+			aria-labelledby="command-palette-confirm-title"
+		>
+			<div class="card-body vstack gap-3">
+				<div
+					id="command-palette-preview"
+					class="bg-body overflow-auto"
+					role="region"
+					aria-label="Dispatch note preview"
+				>
+					<div class="tab-content level" data-palette-panes>
+						<div class="tab-pane active">
+							<pre
+								id="command-palette-note"
+								class="bg-body-tertiary border rounded-2 p-3 mb-0"
+								role="region"
+								aria-label="Dispatch note"
+							><code>DSP-2051
+Baltic Freight
+Collect 2026-10-14 08:00</code></pre>
+						</div>
+						<div class="tab-pane">
+							<p class="border rounded-2 text-body-secondary p-3 mb-0">No dispatch note.</p>
+						</div>
+					</div>
+				</div>
+				<div class="d-flex align-items-start gap-2">
+					<button
+						type="button"
+						class="btn btn-primary flex-shrink-0"
+						data-bs-toggle="modal"
+						data-bs-target="#command-palette-confirm-dialog"
+					>
+						Note
+					</button>
+					<div
+						class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 mt-1 text-secondary-emphasis"
+						data-tone="secondary"
+						data-palette-state
+					>
+						<span
+							class="status-dot flex-shrink-0 mt-1 status-dot-secondary"
+							aria-hidden="true"
+						></span>
+						<span
+							class="d-block flex-grow-1 min-w-0 min-lh-1"
+							role="status"
+							aria-label="Dispatch note state"
+							>The note is ready.</span
+						>
+					</div>
+				</div>
+				<div
+					id="command-palette-confirm-dialog"
+					class="modal"
+					tabindex="-1"
+					aria-labelledby="command-palette-confirm-label"
+					data-vn-palette
+				>
+					<div class="modal-dialog modal-dialog-scrollable">
+						<div class="modal-content">
+							<div class="modal-header gap-2">
+								<h2 id="command-palette-confirm-label" class="visually-hidden">Note commands</h2>
+								<svg
+									class="flex-shrink-0 text-body-secondary"
+									width="16"
+									height="16"
+									fill="currentColor"
+									aria-hidden="true"
+									focusable="false"
+								>
+									<use href="#command-palette-glyph-search" />
+								</svg>
+								<span
+									class="spinner-border spinner-border-sm flex-shrink-0"
+									aria-hidden="true"
+								></span>
+								<input
+									class="form-control form-control-lg border-0 bg-transparent shadow-none px-2"
+									type="text"
+									placeholder="Find a command"
+									aria-label="Find a command"
+									autocomplete="off"
+									data-1p-ignore
+									data-lpignore="true"
+									data-bwignore
+									data-form-type="other"
+									autocapitalize="none"
+									spellcheck="false"
+									enterkeyhint="go"
+								/>
+								<button
+									type="button"
+									class="btn-close flex-shrink-0 p-3"
+									data-bs-dismiss="modal"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="modal-body p-0">
+								<div class="dropdown-menu position-static d-block w-100 border-0 rounded-0">
+									<div role="listbox" aria-labelledby="command-palette-confirm-label">
+										<button
+											type="button"
+											role="option"
+											class="dropdown-item text-wrap"
+											command="--copy"
+											commandfor="command-palette-note"
+											data-vn-label="Copy the note"
+											data-vn-keywords="clipboard"
+											data-palette-note
+										>
+											<span class="d-flex gap-3">
+												<svg
+													class="flex-shrink-0 mt-1"
+													width="16"
+													height="16"
+													fill="currentColor"
+													aria-hidden="true"
+													focusable="false"
+												>
+													<use href="#command-palette-glyph-clipboard" />
+												</svg>
+												<span class="flex-grow-1 min-w-0">Copy the note</span>
+											</span>
+										</button>
+										<button
+											type="button"
+											role="option"
+											class="dropdown-item text-wrap"
+											command="--fullscreen"
+											commandfor="command-palette-preview"
+											data-vn-label="Full screen"
+											data-vn-keywords="fullscreen expand"
+											data-palette-note
+										>
+											<span class="d-flex gap-3">
+												<svg
+													class="flex-shrink-0 mt-1"
+													width="16"
+													height="16"
+													fill="currentColor"
+													aria-hidden="true"
+													focusable="false"
+												>
+													<use href="#command-palette-glyph-arrows-fullscreen" />
+												</svg>
+												<span class="flex-grow-1 min-w-0">Full screen</span>
+											</span>
+										</button>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-vn-confirm
+											data-vn-label="Delete the note"
+											data-vn-keywords="remove"
+											data-palette-say="The note is deleted."
+											data-palette-pane="1"
+											data-palette-note
+										>
+											<span class="d-flex gap-3">
+												<svg
+													class="flex-shrink-0 mt-1"
+													width="16"
+													height="16"
+													fill="currentColor"
+													aria-hidden="true"
+													focusable="false"
+												>
+													<use href="#command-palette-glyph-trash" />
+												</svg>
+												<span class="flex-grow-1 min-w-0">Delete the note</span>
+											</span>
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-vn-label="Restore the note"
+											data-palette-say="The note is back."
+											data-palette-pane="0"
+											hidden
+										>
+											<span class="d-flex gap-3">
+												<svg
+													class="flex-shrink-0 mt-1"
+													width="16"
+													height="16"
+													fill="currentColor"
+													aria-hidden="true"
+													focusable="false"
+												>
+													<use href="#command-palette-glyph-arrow-counterclockwise" />
+												</svg>
+												<span class="flex-grow-1 min-w-0">Restore the note</span>
+											</span>
+										</div>
+									</div>
+									<p class="dropdown-item-text mb-0" data-vn-empty>No command has those words.</p>
+								</div>
+							</div>
+							<div
+								class="modal-footer d-none d-sm-flex justify-content-start gap-3 small text-body-secondary"
+								aria-hidden="true"
+							>
+								<span><kbd class="keycap">↑</kbd> <kbd class="keycap">↓</kbd> move</span>
+								<span><kbd class="keycap">Enter</kbd> run</span>
+								<span><kbd class="keycap">Esc</kbd> back</span>
 							</div>
 						</div>
 					</div>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="command-palette-actions-title" class="d-block fw-semibold">Dispatch actions</span>
+				<span id="command-palette-confirm-title" class="d-block fw-semibold"
+					>Command that asks twice</span
+				>
+				<code class="text-body-secondary">data-vn-confirm</code>
 				<span class="d-block text-body-secondary"
-					>Open Actions and type to filter. Enter, a click, or a tap closes the list and runs the
-					action: it copies the note, shows this preview in full screen, or follows the link. The
-					status beside Actions reports a copy or a full-screen change.</span
+					>Delete the note takes two presses: the first one keeps the palette open and asks for the
+					second. The palette stands beside the preview, so its backdrop covers the page, and Escape
+					leaves full screen.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="command-palette-recent-title">
-			<div class="card-body">
-				<button
-					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="modal"
-					data-bs-target="#command-palette-recent"
-				>
-					Routes
-				</button>
-				<output
-					class="ms-2 small text-body-secondary"
-					aria-live="polite"
-					aria-label="Route status"
-				></output>
+		<figure
+			id="command-palette-stay"
+			class="card flex-fill mb-0"
+			aria-labelledby="command-palette-stay-title"
+		>
+			<div class="card-body vstack gap-3">
+				<div>
+					<p
+						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						id="command-palette-stay-list"
+					>
+						Parcels
+					</p>
+					<ul class="list-group" aria-labelledby="command-palette-stay-list">
+						<li class="list-group-item d-flex align-items-baseline gap-3">
+							<span class="font-monospace">HB-2041</span>
+							<span
+								class="flex-grow-1 min-w-0 small text-truncate invisible"
+								data-palette-part="carriers"
+								>Northline Freight</span
+							>
+							<span class="small text-nowrap" data-palette-part="weights">480 kg</span>
+						</li>
+						<li class="list-group-item d-flex align-items-baseline gap-3">
+							<span class="font-monospace">HB-2057</span>
+							<span
+								class="flex-grow-1 min-w-0 small text-truncate invisible"
+								data-palette-part="carriers"
+								>Tern Haulage</span
+							>
+							<span class="small text-nowrap" data-palette-part="weights">1,250 kg</span>
+						</li>
+					</ul>
+				</div>
+				<div>
+					<button
+						type="button"
+						class="btn btn-primary"
+						data-bs-toggle="modal"
+						data-bs-target="#command-palette-stay-dialog"
+					>
+						View
+					</button>
+				</div>
 				<div
-					id="command-palette-recent"
+					id="command-palette-stay-dialog"
 					class="modal"
 					tabindex="-1"
-					aria-labelledby="command-palette-recent-label"
+					aria-labelledby="command-palette-stay-label"
 					data-vn-palette
 				>
 					<div class="modal-dialog modal-dialog-scrollable">
 						<div class="modal-content">
 							<div class="modal-header gap-2">
-								<h2 id="command-palette-recent-label" class="visually-hidden">Routes</h2>
+								<h2 id="command-palette-stay-label" class="visually-hidden">View commands</h2>
+								<svg
+									class="flex-shrink-0 text-body-secondary"
+									width="16"
+									height="16"
+									fill="currentColor"
+									aria-hidden="true"
+									focusable="false"
+								>
+									<use href="#command-palette-glyph-search" />
+								</svg>
+								<span
+									class="spinner-border spinner-border-sm flex-shrink-0"
+									aria-hidden="true"
+								></span>
 								<input
-									class="form-control"
-									type="search"
+									class="form-control form-control-lg border-0 bg-transparent shadow-none px-2"
+									type="text"
+									placeholder="Find a command"
+									aria-label="Find a command"
+									autocomplete="off"
+									data-1p-ignore
+									data-lpignore="true"
+									data-bwignore
+									data-form-type="other"
+									autocapitalize="none"
+									spellcheck="false"
+									enterkeyhint="go"
+								/>
+								<button
+									type="button"
+									class="btn-close flex-shrink-0 p-3"
+									data-bs-dismiss="modal"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="modal-body p-0">
+								<div class="dropdown-menu position-static d-block w-100 border-0 rounded-0">
+									<div role="listbox" aria-labelledby="command-palette-stay-label">
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											aria-checked="true"
+											data-vn-stay
+											data-vn-label="Show weights"
+											data-palette-toggle="weights"
+										>
+											<span class="d-flex gap-3">
+												<svg
+													class="flex-shrink-0 mt-1"
+													width="16"
+													height="16"
+													fill="currentColor"
+													aria-hidden="true"
+													focusable="false"
+													data-palette-check
+												>
+													<use href="#command-palette-glyph-check-lg" />
+												</svg>
+												<span class="flex-grow-1 min-w-0">Show weights</span>
+												<span class="small" data-vn-aside data-palette-value>On</span>
+											</span>
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											aria-checked="false"
+											data-vn-stay
+											data-vn-label="Show carriers"
+											data-palette-toggle="carriers"
+										>
+											<span class="d-flex gap-3">
+												<svg
+													class="flex-shrink-0 mt-1 invisible"
+													width="16"
+													height="16"
+													fill="currentColor"
+													aria-hidden="true"
+													focusable="false"
+													data-palette-check
+												>
+													<use href="#command-palette-glyph-check-lg" />
+												</svg>
+												<span class="flex-grow-1 min-w-0">Show carriers</span>
+												<span class="small" data-vn-aside data-palette-value>Off</span>
+											</span>
+										</div>
+									</div>
+									<p class="dropdown-item-text mb-0" data-vn-empty>No command has those words.</p>
+								</div>
+							</div>
+							<div
+								class="modal-footer d-none d-sm-flex justify-content-start gap-3 small text-body-secondary"
+								aria-hidden="true"
+							>
+								<span><kbd class="keycap">↑</kbd> <kbd class="keycap">↓</kbd> move</span>
+								<span><kbd class="keycap">Enter</kbd> switch</span>
+								<span><kbd class="keycap">Esc</kbd> back</span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="command-palette-stay-title" class="d-block fw-semibold"
+					>Commands that stay open</span
+				>
+				<code class="text-body-secondary">data-vn-stay aria-checked</code>
+				<span class="d-block text-body-secondary"
+					>Each command switches a part of the list and keeps the palette open with its field
+					focused. The row shows its state in a check, in a word, and in
+					<code class="text-body-secondary">aria-checked</code>.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="command-palette-pages"
+			class="card flex-fill mb-0"
+			aria-labelledby="command-palette-pages-title"
+		>
+			<div class="card-body vstack gap-3">
+				<div class="d-flex gap-2">
+					<button
+						type="button"
+						class="btn btn-primary"
+						data-bs-toggle="modal"
+						data-bs-target="#command-palette-pages-dialog"
+					>
+						Commands
+					</button>
+					<button
+						type="button"
+						class="btn btn-body"
+						aria-haspopup="dialog"
+						data-palette-open="status"
+						data-palette-name="DSP-2051"
+					>
+						Status
+					</button>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 min-w-0 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+					data-palette-state
+				>
+					<span
+						class="status-dot flex-shrink-0 mt-1 status-dot-secondary"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Dispatch state"
+						>DSP-2051 is planned.</span
+					>
+				</div>
+				<div
+					id="command-palette-pages-dialog"
+					class="modal"
+					tabindex="-1"
+					aria-labelledby="command-palette-pages-label"
+					data-vn-palette
+				>
+					<div class="modal-dialog modal-dialog-scrollable">
+						<div class="modal-content">
+							<div class="modal-header gap-2">
+								<h2 id="command-palette-pages-label" class="visually-hidden">Dispatch commands</h2>
+								<svg
+									class="flex-shrink-0 text-body-secondary"
+									width="16"
+									height="16"
+									fill="currentColor"
+									aria-hidden="true"
+									focusable="false"
+								>
+									<use href="#command-palette-glyph-search" />
+								</svg>
+								<span
+									class="spinner-border spinner-border-sm flex-shrink-0"
+									aria-hidden="true"
+								></span>
+								<input
+									class="form-control form-control-lg border-0 bg-transparent shadow-none px-2"
+									type="text"
+									placeholder="Find a command"
+									aria-label="Find a command"
+									autocomplete="off"
+									data-1p-ignore
+									data-lpignore="true"
+									data-bwignore
+									data-form-type="other"
+									autocapitalize="none"
+									spellcheck="false"
+									enterkeyhint="go"
+								/>
+								<button
+									type="button"
+									class="btn-close flex-shrink-0 p-3"
+									data-bs-dismiss="modal"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="modal-body p-0">
+								<div class="dropdown-menu position-static d-block w-100 border-0 rounded-0">
+									<div role="listbox" aria-labelledby="command-palette-pages-label">
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-vn-opens="status"
+											data-vn-label="Set the status"
+										>
+											<span class="d-flex gap-3">
+												<span class="flex-grow-1 min-w-0">Set the status</span>
+												<span class="small" data-vn-aside data-palette-value>Planned</span>
+												<svg
+													class="flex-shrink-0 mt-1"
+													width="16"
+													height="16"
+													fill="currentColor"
+													aria-hidden="true"
+													focusable="false"
+												>
+													<use href="#command-palette-glyph-chevron-right" />
+												</svg>
+											</span>
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-vn-opens="parcel"
+											data-vn-label="Find a parcel"
+										>
+											<span class="d-flex gap-3">
+												<span class="flex-grow-1 min-w-0">Find a parcel</span>
+												<svg
+													class="flex-shrink-0 mt-1"
+													width="16"
+													height="16"
+													fill="currentColor"
+													aria-hidden="true"
+													focusable="false"
+												>
+													<use href="#command-palette-glyph-chevron-right" />
+												</svg>
+											</span>
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Printed: the labels of DSP-2051"
+										>
+											Print the labels
+										</div>
+										<div role="group" aria-label="Status" data-vn-page="status">
+											<div
+												role="option"
+												class="dropdown-item text-wrap"
+												aria-checked="true"
+												data-vn-label="Planned"
+												data-palette-status="Planned"
+												data-palette-say="DSP-2051 is planned."
+											>
+												<span class="d-flex gap-3">
+													<svg
+														class="flex-shrink-0 mt-1"
+														width="16"
+														height="16"
+														fill="currentColor"
+														aria-hidden="true"
+														focusable="false"
+														data-palette-check
+													>
+														<use href="#command-palette-glyph-check-lg" />
+													</svg>
+													<span class="flex-grow-1 min-w-0">Planned</span>
+												</span>
+											</div>
+											<div
+												role="option"
+												class="dropdown-item text-wrap"
+												aria-checked="false"
+												data-vn-label="Loaded"
+												data-palette-status="Loaded"
+												data-palette-say="DSP-2051 is loaded."
+											>
+												<span class="d-flex gap-3">
+													<svg
+														class="flex-shrink-0 mt-1 invisible"
+														width="16"
+														height="16"
+														fill="currentColor"
+														aria-hidden="true"
+														focusable="false"
+														data-palette-check
+													>
+														<use href="#command-palette-glyph-check-lg" />
+													</svg>
+													<span class="flex-grow-1 min-w-0">Loaded</span>
+												</span>
+											</div>
+											<div
+												role="option"
+												class="dropdown-item text-wrap"
+												aria-checked="false"
+												data-vn-label="Delivered"
+												data-palette-status="Delivered"
+												data-palette-say="DSP-2051 is delivered."
+											>
+												<span class="d-flex gap-3">
+													<svg
+														class="flex-shrink-0 mt-1 invisible"
+														width="16"
+														height="16"
+														fill="currentColor"
+														aria-hidden="true"
+														focusable="false"
+														data-palette-check
+													>
+														<use href="#command-palette-glyph-check-lg" />
+													</svg>
+													<span class="flex-grow-1 min-w-0">Delivered</span>
+												</span>
+											</div>
+										</div>
+										<div role="group" aria-label="Parcel" data-vn-page="parcel">
+											<div
+												role="option"
+												class="dropdown-item text-wrap"
+												data-vn-pinned
+												data-palette-say="Found: parcel"
+											>
+												<span class="d-block">Find “<span data-vn-query></span>”</span>
+												<span class="d-block small" data-vn-aside
+													>Type a code, such as HB-2041</span
+												>
+											</div>
+										</div>
+									</div>
+									<p class="dropdown-item-text mb-0" data-vn-empty>No command has those words.</p>
+								</div>
+							</div>
+							<div
+								class="modal-footer d-none d-sm-flex justify-content-start gap-3 small text-body-secondary"
+								aria-hidden="true"
+							>
+								<span><kbd class="keycap">↑</kbd> <kbd class="keycap">↓</kbd> move</span>
+								<span><kbd class="keycap">Enter</kbd> choose</span>
+								<span><kbd class="keycap">Esc</kbd> back</span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="command-palette-pages-title" class="d-block fw-semibold">Pages of choices</span>
+				<code class="text-body-secondary">data-vn-opens data-vn-page data-vn-query</code>
+				<span class="d-block text-body-secondary"
+					>Set the status opens a page of choices, and Find a parcel opens a page that takes typed
+					text. Escape, Backspace in the empty field, and the button beside the page's name each go
+					back one page. Status opens its page from script, with the record's code as the
+					name.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="command-palette-source"
+			class="card flex-fill mb-0"
+			aria-labelledby="command-palette-source-title"
+		>
+			<div class="card-body d-flex align-content-start align-items-start gap-2">
+				<button
+					type="button"
+					class="btn btn-primary flex-shrink-0"
+					data-bs-toggle="modal"
+					data-bs-target="#command-palette-source-dialog"
+				>
+					Reports
+				</button>
+				<div
+					class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 mt-1 text-secondary-emphasis"
+					data-tone="secondary"
+					data-palette-state
+				>
+					<span
+						class="status-dot flex-shrink-0 mt-1 status-dot-secondary"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Report state"
+						>No report ran.</span
+					>
+				</div>
+				<div
+					id="command-palette-source-dialog"
+					class="modal"
+					tabindex="-1"
+					aria-labelledby="command-palette-source-label"
+					data-vn-palette
+					data-vn-filter="none"
+					data-vn-debounce="150"
+					data-palette-fails
+				>
+					<div class="modal-dialog modal-dialog-scrollable">
+						<div class="modal-content">
+							<div class="modal-header gap-2">
+								<h2 id="command-palette-source-label" class="visually-hidden">Reports</h2>
+								<svg
+									class="flex-shrink-0 text-body-secondary"
+									width="16"
+									height="16"
+									fill="currentColor"
+									aria-hidden="true"
+									focusable="false"
+								>
+									<use href="#command-palette-glyph-search" />
+								</svg>
+								<span
+									class="spinner-border spinner-border-sm flex-shrink-0"
+									aria-hidden="true"
+								></span>
+								<input
+									class="form-control form-control-lg border-0 bg-transparent shadow-none px-2"
+									type="text"
+									placeholder="Find a report"
+									aria-label="Find a report"
+									autocomplete="off"
+									data-1p-ignore
+									data-lpignore="true"
+									data-bwignore
+									data-form-type="other"
+									autocapitalize="none"
+									spellcheck="false"
+									enterkeyhint="go"
+								/>
+								<button
+									type="button"
+									class="btn-close flex-shrink-0 p-3"
+									data-bs-dismiss="modal"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="modal-body p-0">
+								<div class="dropdown-menu position-static d-block w-100 border-0 rounded-0">
+									<div role="listbox" aria-labelledby="command-palette-source-label">
+										<div
+											role="group"
+											aria-labelledby="command-palette-source-reports"
+											data-palette-source
+										>
+											<p
+												id="command-palette-source-reports"
+												role="presentation"
+												class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 px-3 pt-2 pb-1"
+											>
+												Reports
+											</p>
+											<div
+												role="option"
+												class="dropdown-item text-wrap ps-4"
+												data-palette-say="Ran: Weekly volume"
+											>
+												Weekly volume
+											</div>
+											<div
+												role="option"
+												class="dropdown-item text-wrap ps-4"
+												data-palette-say="Ran: Late parcels"
+											>
+												Late parcels
+											</div>
+										</div>
+										<div role="group" aria-labelledby="command-palette-source-page">
+											<p
+												id="command-palette-source-page"
+												role="presentation"
+												class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 px-3 pt-2 pb-1"
+											>
+												This page
+											</p>
+											<div
+												role="option"
+												class="dropdown-item text-wrap ps-4"
+												data-vn-pinned
+												data-palette-say="Printed: this page"
+											>
+												Print the page
+											</div>
+										</div>
+									</div>
+									<p class="dropdown-item-text mb-0" data-vn-empty>No report has those words.</p>
+									<p class="dropdown-item-text mb-0" data-vn-loading>Searching the reports</p>
+									<div class="dropdown-item-text" data-vn-failed>
+										<span class="d-flex align-items-center gap-3"
+											><span class="flex-grow-1 min-w-0">The search failed.</span
+											><button
+												type="button"
+												class="btn btn-body py-2 flex-shrink-0"
+												data-palette-retry
+											>
+												Retry
+											</button></span
+										>
+									</div>
+								</div>
+							</div>
+							<div
+								class="modal-footer d-none d-sm-flex justify-content-start gap-3 small text-body-secondary"
+								aria-hidden="true"
+							>
+								<span><kbd class="keycap">↑</kbd> <kbd class="keycap">↓</kbd> move</span>
+								<span><kbd class="keycap">Enter</kbd> run</span>
+								<span><kbd class="keycap">Esc</kbd> back</span>
+							</div>
+						</div>
+					</div>
+				</div>
+				<template data-palette-records>
+					<div
+						role="option"
+						class="dropdown-item text-wrap ps-4"
+						data-palette-say="Ran: Weekly volume"
+					>
+						Weekly volume
+					</div>
+					<div
+						role="option"
+						class="dropdown-item text-wrap ps-4"
+						data-palette-say="Ran: Late parcels"
+					>
+						Late parcels
+					</div>
+					<div
+						role="option"
+						class="dropdown-item text-wrap ps-4"
+						data-palette-say="Ran: Customs hours"
+					>
+						Customs hours
+					</div>
+					<div
+						role="option"
+						class="dropdown-item text-wrap ps-4"
+						data-palette-say="Ran: Customs refusals"
+					>
+						Customs refusals
+					</div>
+					<div
+						role="option"
+						class="dropdown-item text-wrap ps-4"
+						data-palette-say="Ran: Fuel by carrier"
+					>
+						Fuel by carrier
+					</div>
+				</template>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="command-palette-source-title" class="d-block fw-semibold"
+					>Slow and failed source</span
+				>
+				<code class="text-body-secondary"
+					>data-vn-filter data-vn-debounce data-vn-loading data-vn-failed data-vn-pinned</code
+				>
+				<span class="d-block text-body-secondary"
+					>Type customs: after each opening, the first search of this sample source works for 600 ms
+					and fails. Retry and every later search answer after 600 ms. Print the page is no part of
+					the source, so it stays through the wait and the failure.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="command-palette-recent"
+			class="card flex-fill mb-0"
+			aria-labelledby="command-palette-recent-title"
+		>
+			<div class="card-body d-flex align-content-start align-items-start gap-2">
+				<button
+					type="button"
+					class="btn btn-primary flex-shrink-0"
+					data-bs-toggle="modal"
+					data-bs-target="#command-palette-recent-dialog"
+				>
+					Routes
+				</button>
+				<div
+					class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 mt-1 text-secondary-emphasis"
+					data-tone="secondary"
+					data-palette-state
+				>
+					<span
+						class="status-dot flex-shrink-0 mt-1 status-dot-secondary"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Route state"
+						>No route is open.</span
+					>
+				</div>
+				<div
+					id="command-palette-recent-dialog"
+					class="modal"
+					tabindex="-1"
+					aria-labelledby="command-palette-recent-label"
+					data-vn-palette
+					data-palette-recent="hamburg"
+				>
+					<div class="modal-dialog modal-dialog-scrollable">
+						<div class="modal-content">
+							<div class="modal-header gap-2">
+								<h2 id="command-palette-recent-label" class="visually-hidden">Routes</h2>
+								<svg
+									class="flex-shrink-0 text-body-secondary"
+									width="16"
+									height="16"
+									fill="currentColor"
+									aria-hidden="true"
+									focusable="false"
+								>
+									<use href="#command-palette-glyph-search" />
+								</svg>
+								<span
+									class="spinner-border spinner-border-sm flex-shrink-0"
+									aria-hidden="true"
+								></span>
+								<input
+									class="form-control form-control-lg border-0 bg-transparent shadow-none px-2"
+									type="text"
 									placeholder="Find a route"
 									aria-label="Find a route"
 									autocomplete="off"
@@ -199,48 +1752,75 @@ Collect 2026-10-14 08:00</code></pre>
 								/>
 								<button
 									type="button"
-									class="btn-close flex-shrink-0"
+									class="btn-close flex-shrink-0 p-3"
 									data-bs-dismiss="modal"
-									aria-label="Close routes"
+									aria-label="Close"
 								></button>
 							</div>
 							<div class="modal-body p-0">
 								<div class="dropdown-menu position-static d-block w-100 border-0 rounded-0">
 									<div role="listbox" aria-labelledby="command-palette-recent-label">
-										<div
-											role="group"
-											aria-labelledby="command-palette-recent-heading"
-											data-vn-recent
-										>
-											<div
+										<div role="group" aria-labelledby="command-palette-recent-last" data-vn-recent>
+											<p
+												id="command-palette-recent-last"
 												role="presentation"
-												id="command-palette-recent-heading"
-												class="small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1"
+												class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 px-3 pt-2 pb-1"
 											>
 												Recent
-											</div>
+											</p>
 										</div>
-										<div role="group" aria-labelledby="command-palette-routes-heading">
-											<div
+										<div role="group" aria-labelledby="command-palette-recent-routes">
+											<p
+												id="command-palette-recent-routes"
 												role="presentation"
-												id="command-palette-routes-heading"
-												class="small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1"
+												class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 px-3 pt-2 pb-1"
 											>
 												Routes
+											</p>
+											<div
+												role="option"
+												class="dropdown-item text-wrap ps-4"
+												data-vn-value="antwerp"
+												data-palette-say="Open: Antwerp"
+											>
+												Antwerp
 											</div>
-											<button type="button" role="option" class="dropdown-item text-wrap ps-4">
-												Plan Rotterdam
-											</button>
-											<button type="button" role="option" class="dropdown-item text-wrap ps-4">
-												Plan Hamburg
-											</button>
-											<button type="button" role="option" class="dropdown-item text-wrap ps-4">
-												Plan Antwerp
-											</button>
+											<div
+												role="option"
+												class="dropdown-item text-wrap ps-4"
+												data-vn-value="bergen"
+												data-palette-say="Open: Bergen"
+											>
+												Bergen
+											</div>
+											<div
+												role="option"
+												class="dropdown-item text-wrap ps-4"
+												data-vn-value="hamburg"
+												data-palette-say="Open: Hamburg"
+											>
+												Hamburg
+											</div>
+											<div
+												role="option"
+												class="dropdown-item text-wrap ps-4"
+												data-vn-value="rotterdam"
+												data-palette-say="Open: Rotterdam"
+											>
+												Rotterdam
+											</div>
 										</div>
 									</div>
-									<p class="dropdown-item-text mb-0" data-vn-empty>No matching routes</p>
+									<p class="dropdown-item-text mb-0" data-vn-empty>No route has those words.</p>
 								</div>
+							</div>
+							<div
+								class="modal-footer d-none d-sm-flex justify-content-start gap-3 small text-body-secondary"
+								aria-hidden="true"
+							>
+								<span><kbd class="keycap">↑</kbd> <kbd class="keycap">↓</kbd> move</span>
+								<span><kbd class="keycap">Enter</kbd> open</span>
+								<span><kbd class="keycap">Esc</kbd> back</span>
 							</div>
 						</div>
 					</div>
@@ -248,43 +1828,533 @@ Collect 2026-10-14 08:00</code></pre>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="command-palette-recent-title" class="d-block fw-semibold">Recent choices</span>
+				<code class="text-body-secondary">data-vn-recent data-vn-value</code>
 				<span class="d-block text-body-secondary"
-					>Choose a route, then open the list again with a blank field. The Recent group lists the
-					last choices first and hides while you filter.</span
+					>Recent starts with Hamburg, lists the last three routes you open with the latest first,
+					and hides while you type. The palette stores nothing, so an application keeps the values
+					and hands them back.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="command-palette-options-title">
+		<figure
+			id="command-palette-lists"
+			class="card flex-fill mb-0"
+			aria-labelledby="command-palette-lists-title"
+		>
+			<div class="card-body vstack gap-3">
+				<div class="d-flex gap-2">
+					<button
+						type="button"
+						class="btn btn-primary"
+						data-bs-toggle="modal"
+						data-bs-target="#command-palette-lists-long"
+					>
+						Ports
+					</button>
+					<button
+						type="button"
+						class="btn btn-body"
+						data-bs-toggle="modal"
+						data-bs-target="#command-palette-lists-short"
+					>
+						Modes
+					</button>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 min-w-0 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+					data-palette-state
+				>
+					<span
+						class="status-dot flex-shrink-0 mt-1 status-dot-secondary"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="List choice"
+						>Nothing is chosen.</span
+					>
+				</div>
+				<div
+					id="command-palette-lists-long"
+					class="modal"
+					tabindex="-1"
+					aria-labelledby="command-palette-lists-long-label"
+					data-vn-palette
+				>
+					<div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
+						<div class="modal-content">
+							<div class="modal-header gap-2">
+								<h2 id="command-palette-lists-long-label" class="visually-hidden">Ports</h2>
+								<svg
+									class="flex-shrink-0 text-body-secondary"
+									width="16"
+									height="16"
+									fill="currentColor"
+									aria-hidden="true"
+									focusable="false"
+								>
+									<use href="#command-palette-glyph-search" />
+								</svg>
+								<span
+									class="spinner-border spinner-border-sm flex-shrink-0"
+									aria-hidden="true"
+								></span>
+								<input
+									class="form-control form-control-lg border-0 bg-transparent shadow-none px-2"
+									type="text"
+									placeholder="Find a port"
+									aria-label="Find a port"
+									autocomplete="off"
+									data-1p-ignore
+									data-lpignore="true"
+									data-bwignore
+									data-form-type="other"
+									autocapitalize="none"
+									spellcheck="false"
+									enterkeyhint="go"
+								/>
+								<button
+									type="button"
+									class="btn-close flex-shrink-0 p-3"
+									data-bs-dismiss="modal"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="modal-body p-0">
+								<div class="dropdown-menu position-static d-block w-100 border-0 rounded-0">
+									<div role="listbox" aria-labelledby="command-palette-lists-long-label">
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Aberdeen"
+										>
+											Aberdeen
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Antwerp"
+										>
+											Antwerp
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Bergen"
+										>
+											Bergen
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Bremerhaven"
+										>
+											Bremerhaven
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Cuxhaven"
+										>
+											Cuxhaven
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Dunkirk"
+										>
+											Dunkirk
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Esbjerg"
+										>
+											Esbjerg
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Felixstowe"
+										>
+											Felixstowe
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Gdynia"
+										>
+											Gdynia
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Hamburg"
+										>
+											Hamburg
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Helsinki"
+										>
+											Helsinki
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Kiel"
+										>
+											Kiel
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Le Havre"
+										>
+											Le Havre
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Oslo"
+										>
+											Oslo
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Rotterdam"
+										>
+											Rotterdam
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Stockholm"
+										>
+											Stockholm
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Tallinn"
+										>
+											Tallinn
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Port: Zeebrugge"
+										>
+											Zeebrugge
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-vn-pinned
+											data-palette-say="Asked the desk for another port."
+										>
+											<span class="d-flex gap-3">
+												<svg
+													class="flex-shrink-0 mt-1"
+													width="16"
+													height="16"
+													fill="currentColor"
+													aria-hidden="true"
+													focusable="false"
+												>
+													<use href="#command-palette-glyph-headset" />
+												</svg>
+												<span class="flex-grow-1 min-w-0">Ask the desk for another port</span>
+											</span>
+										</div>
+									</div>
+									<p class="dropdown-item-text mb-0" data-vn-empty>No port has those words.</p>
+								</div>
+							</div>
+							<div
+								class="modal-footer d-none d-sm-flex justify-content-start gap-3 small text-body-secondary"
+								aria-hidden="true"
+							>
+								<span><kbd class="keycap">↑</kbd> <kbd class="keycap">↓</kbd> move</span>
+								<span><kbd class="keycap">Enter</kbd> choose</span>
+								<span><kbd class="keycap">Esc</kbd> back</span>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div
+					id="command-palette-lists-short"
+					class="modal"
+					tabindex="-1"
+					aria-labelledby="command-palette-lists-short-label"
+					data-vn-palette
+				>
+					<div class="modal-dialog modal-dialog-scrollable">
+						<div class="modal-content">
+							<div class="modal-header gap-2">
+								<h2 id="command-palette-lists-short-label" class="visually-hidden">Modes</h2>
+								<svg
+									class="flex-shrink-0 text-body-secondary"
+									width="16"
+									height="16"
+									fill="currentColor"
+									aria-hidden="true"
+									focusable="false"
+								>
+									<use href="#command-palette-glyph-search" />
+								</svg>
+								<span
+									class="spinner-border spinner-border-sm flex-shrink-0"
+									aria-hidden="true"
+								></span>
+								<input
+									class="form-control form-control-lg border-0 bg-transparent shadow-none px-2"
+									type="text"
+									placeholder="Find a mode"
+									aria-label="Find a mode"
+									autocomplete="off"
+									data-1p-ignore
+									data-lpignore="true"
+									data-bwignore
+									data-form-type="other"
+									autocapitalize="none"
+									spellcheck="false"
+									enterkeyhint="go"
+								/>
+								<button
+									type="button"
+									class="btn-close flex-shrink-0 p-3"
+									data-bs-dismiss="modal"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="modal-body p-0">
+								<div class="dropdown-menu position-static d-block w-100 border-0 rounded-0">
+									<div role="listbox" aria-labelledby="command-palette-lists-short-label">
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Mode: Road"
+										>
+											Road
+										</div>
+										<div
+											role="option"
+											class="dropdown-item text-wrap"
+											data-palette-say="Mode: Rail"
+										>
+											Rail
+										</div>
+										<div role="option" class="dropdown-item text-wrap" data-palette-say="Mode: Sea">
+											Sea
+										</div>
+									</div>
+									<p class="dropdown-item-text mb-0" data-vn-empty>No mode has those words.</p>
+								</div>
+							</div>
+							<div
+								class="modal-footer d-none d-sm-flex justify-content-start gap-3 small text-body-secondary"
+								aria-hidden="true"
+							>
+								<span><kbd class="keycap">↑</kbd> <kbd class="keycap">↓</kbd> move</span>
+								<span><kbd class="keycap">Enter</kbd> choose</span>
+								<span><kbd class="keycap">Esc</kbd> back</span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="command-palette-lists-title" class="d-block fw-semibold"
+					>Long and short lists</span
+				>
+				<code class="text-body-secondary">modal-fullscreen-sm-down data-vn-pinned</code>
+				<span class="d-block text-body-secondary"
+					>Ports is long, so it fills a screen narrower than
+					<code class="text-body-secondary">sm</code>. Modes is short, so it floats at every width,
+					and a press beside it closes it. Ask the desk stays under every text, so an empty answer
+					still offers a next step.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="command-palette-reference"
+			class="card flex-fill mb-0"
+			aria-labelledby="command-palette-reference-title"
+		>
 			<div class="card-body">
 				<dl class="row small mb-0">
-					<dt class="col-12 col-md-4 font-monospace text-break">key</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-palette</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						A letter or a digit. Control or Meta with it opens and closes the palette from anywhere
-						and projects aria-keyshortcuts on the field. It does nothing while another dialog is
-						open. The specimens claim no key, because Control and K belong to Go to.
+						Marks the modal that holds the field and the list.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-key, key</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A letter or a digit. Control or Command with it opens and closes the palette, and does
+						nothing while another dialog is open or another element fills the screen.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-limit, limit</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The most matching options that show. Recent rows and pinned options stand outside the
+						count.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-filter="none"</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Leaves the matching to a source, which query.vn.palette asks.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-debounce</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The milliseconds the typing rests before the source is asked.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">late</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The milliseconds a source works before the wait shows, 150 by default.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">recent</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A group of two keys: limit, the most Recent rows, 5 by default, and values, the
+						data-vn-value of each row to start with.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">describe</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Words the spoken result from count, query, disabled, and more.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">on</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						One hook for each event: query, select, and state.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-label</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The label of an option whose text holds more than its label.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-value</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The value of an option, where it differs from the label.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-keywords</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Words an option answers to and never shows.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-aside</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A part of an option that no text matches: a second line, a value, or a key.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">aria-disabled="true"</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Keeps an option in the list and out of every choice. Give its reason in an aside.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-pinned</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Keeps an option in the list under any text. It leads only where nothing matches.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-more</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A pinned option that shows only while the limit holds matches back.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-query</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						An element inside an option that shows the typed text and hands it to select.vn.palette.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-confirm</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Asks for a second press. The option carries data-vn-armed until that press, another key,
+						another option, or 5 seconds.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-stay</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Runs an option while the palette stays open.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-opens</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">The name of the page an option opens.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-page</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The name of a container of options that shows alone while its page is open.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-recent</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						Marks a group that receives copies of the last five chosen options, most recent first.
-						The copies show only while the field is blank.
+						A group that receives a copy of each last choice, the latest first, while the field is
+						empty.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-empty</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The row that shows when nothing matches.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-loading</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The row that shows while a late source works. The palette carries the same attribute,
+						which turns the header's glyph into a spinner.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-failed</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The row that shows after a search failed, with its Retry button.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-vn-active, data-vn-expanded
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Written by the palette: on the active option, and on itself while the list shows.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">open({ page, label })</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Opens a page from script, and the palette with it. The label stands beside the field.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">select(option)</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Chooses an option from script.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">modal.show(), modal.hide()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Open and close the palette.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">choices.fail(), choices.retry()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Report a failed search, and send its text again.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">input, listbox, active</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The field, the list, and the active option.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">destroy()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Releases the palette and returns its markup to the authored state.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">query.vn.palette</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Asks the source. Carries query, the typed text, and signal, which aborts when a later
+						text or a close takes its place.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">select.vn.palette</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Proposes a choice before the palette closes. Carries option, value, label, by,
+						secondary, which is true with Control or Command held, and query. Preventing it keeps
+						the palette open and runs nothing.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">state.vn.palette</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reports a change of the list. Carries expanded, active, and count.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--vn-palette-height</dt>
 					<dd class="col-12 col-md-8 text-body-secondary mb-0">
-						Proposes a choice before the modal hides with the option, its value, its label, and the
-						input path. Cancelable: preventing it keeps the palette open and clicks nothing.
+						The height the dialog ends at. The palette writes the height that a virtual keyboard
+						leaves.
 					</dd>
 				</dl>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="command-palette-options-title" class="d-block fw-semibold"
+				<span id="command-palette-reference-title" class="d-block fw-semibold"
 					>Options and events</span
 				>
 				<span class="d-block text-body-secondary"
-					>The recent list lives for the lifetime of the palette and stores nothing.</span
+					>A name that opens with <code class="text-body-secondary">data-vn-</code> stands in the
+					markup. Every other option, method, and property belongs to the palette that
+					<code class="text-body-secondary">createVeneerPalette</code> returns.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#search-bar">Search bar</a>, <a href="#suggestion-lists">Suggestion lists</a>,
+	<a href="#modal">Modal</a>, <a href="#commands">Commands</a>, and <a href="#keycaps">Keycaps</a>.
+</p>

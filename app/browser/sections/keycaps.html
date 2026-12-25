@@ -1,16 +1,30 @@
-<figure class="card mb-0" aria-labelledby="keycaps-caption">
-	<div class="card-body vstack gap-3">
-		<p class="mb-0">
-			Open Go to with <kbd class="keycap"><kbd>Ctrl</kbd> + <kbd>K</kbd></kbd
-			>.
-		</p>
-		<p class="mb-0">
-			Move a Board card with <kbd class="keycap"><kbd>Alt</kbd> + <kbd>Arrow up</kbd></kbd> or
-			<kbd class="keycap"><kbd>Alt</kbd> + <kbd>Arrow down</kbd></kbd
-			>.
-		</p>
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="keycaps-combination-title">
+			<div class="card-body vstack gap-3">
+				<p class="mb-0">
+					Open Go to with <kbd class="keycap"><kbd>Ctrl</kbd> + <kbd>K</kbd></kbd
+					>.
+				</p>
+				<p class="mb-0">
+					Move a Board card with <kbd class="keycap"><kbd>Alt</kbd> + <kbd>Arrow up</kbd></kbd> or
+					<kbd class="keycap"><kbd>Alt</kbd> + <kbd>Arrow down</kbd></kbd
+					>.
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="keycaps-combination-title" class="d-block fw-semibold">Key combinations</span>
+				<code class="text-body-secondary">keycap</code>
+				<span class="d-block text-body-secondary"
+					>The class draws each key as a cap in the colors of the page's mode. The outer
+					<code class="text-body-secondary">kbd</code> holds the combination, and each nested
+					<code class="text-body-secondary">kbd</code> names one key.</span
+				>
+			</figcaption>
+		</figure>
 	</div>
-	<figcaption id="keycaps-caption" class="card-footer bg-transparent small">
-		The keycap modifier opts into adaptive key chrome. Nested kbd elements describe a combination.
-	</figcaption>
-</figure>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#typography">Typography</a>, <a href="#command-palette">Command palette</a>, and
+	<a href="#board">Board</a>.
+</p>

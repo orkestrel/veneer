@@ -1,466 +1,518 @@
-<div class="vstack gap-4">
-	<figure class="card mb-0" aria-labelledby="color-modes-page-title">
-		<div class="card-body vstack gap-3">
-			<div class="d-flex flex-wrap align-items-center gap-2">
-				<button type="button" class="btn btn-primary">Book</button>
-				<span class="badge text-bg-secondary">Queued</span>
-				<span class="text-body-secondary small">Follows the page's mode.</span>
-			</div>
-			<dl class="row small mb-0">
-				<dt class="col-sm-4 fw-normal text-body-secondary">Body background</dt>
-				<dd class="col-sm-8">
-					<code data-workbench-read="--bs-body-bg" data-workbench-probe=":root"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Body text</dt>
-				<dd class="col-sm-8 mb-0">
-					<code data-workbench-read="--bs-body-color" data-workbench-probe=":root"
-						>Not resolved on this page</code
-					>
-				</dd>
-			</dl>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="color-modes-page-title" class="d-block fw-semibold">Page mode</span>
-			<span class="d-block text-body-secondary"
-				>The header's Light, Dark, and System buttons set <code>data-bs-theme</code> on the root
-				element, and every part without its own mode follows it. The readings are the root's
-				resolved tokens.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="color-modes-subtree-title">
-		<div class="card-body">
-			<div class="row row-cols-1 row-cols-md-2 g-3">
-				<div class="col">
-					<div
-						id="color-modes-subtree-dark"
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="color-modes-subtree-dark-label"
-						data-bs-theme="dark"
-					>
-						<p id="color-modes-subtree-dark-label" class="small fw-semibold mb-2">Dark subtree</p>
-						<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-							<button type="button" class="btn btn-primary">Book</button>
-							<span class="badge text-bg-secondary">Queued</span>
-						</div>
-						<p class="small text-body-secondary mb-0">
-							Background
-							<code
-								data-workbench-read="--bs-body-bg"
-								data-workbench-probe="#color-modes-subtree-dark"
-								>Not resolved on this page</code
-							>
-						</p>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						id="color-modes-subtree-light"
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="color-modes-subtree-light-label"
-						data-bs-theme="light"
-					>
-						<p id="color-modes-subtree-light-label" class="small fw-semibold mb-2">Light subtree</p>
-						<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-							<button type="button" class="btn btn-primary">Book</button>
-							<span class="badge text-bg-secondary">Queued</span>
-						</div>
-						<p class="small text-body-secondary mb-0">
-							Background
-							<code
-								data-workbench-read="--bs-body-bg"
-								data-workbench-probe="#color-modes-subtree-light"
-								>Not resolved on this page</code
-							>
-						</p>
-					</div>
-				</div>
-			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="color-modes-subtree-title" class="d-block fw-semibold">Subtree mode</span>
-			<span class="d-block text-body-secondary"
-				>A subtree that carries its own <code>data-bs-theme</code> keeps that mode whatever the
-				page's mode, so a dark panel sits inside a light page and a light panel inside a dark one.
-				<code>bg-body</code> and <code>text-body</code> paint the subtree's own surface.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="color-modes-choice-title">
-		<div class="card-body">
-			<div
-				id="color-modes-choice"
-				class="bg-body text-body border rounded p-3 vstack gap-3"
-				role="group"
-				aria-labelledby="color-modes-choice-title"
-				data-vn-mode="system"
-			>
-				<div class="d-flex flex-wrap align-items-center gap-3">
-					<div class="btn-group btn-group-sm" role="group" aria-label="Specimen color mode">
-						<button
-							type="button"
-							class="btn btn-outline-secondary"
-							value="light"
-							aria-pressed="false"
-						>
-							Light
-						</button>
-						<button
-							type="button"
-							class="btn btn-outline-secondary"
-							value="dark"
-							aria-pressed="false"
-						>
-							Dark
-						</button>
-						<button
-							type="button"
-							class="btn btn-outline-secondary active"
-							value="system"
-							aria-pressed="true"
-						>
-							System
-						</button>
-					</div>
-					<output class="small text-body-secondary" aria-label="Specimen color mode status"
-						>Not resolved on this page</output
-					>
-				</div>
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="color-modes-page-title">
+			<div class="card-body vstack gap-3">
 				<div class="d-flex flex-wrap align-items-center gap-2">
 					<button type="button" class="btn btn-primary">Book</button>
 					<span class="badge text-bg-secondary">Queued</span>
+					<span class="text-body-secondary small">Follows the page's mode.</span>
 				</div>
-			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="color-modes-choice-title" class="d-block fw-semibold">Chosen mode</span>
-			<code class="text-body-secondary">createVeneerMode data-vn-mode change.vn.mode</code>
-			<span class="d-block text-body-secondary"
-				>Each button calls <code>choose</code> with its value. The engine writes
-				<code>data-bs-theme</code> on this frame alone and reports the change. The choice
-				<code>system</code> follows the color scheme the device prefers. The engine stores nothing,
-				so an application that remembers a choice keeps it and passes it back.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="color-modes-packs-title">
-		<div class="card-body vstack gap-3">
-			<div class="row row-cols-1 row-cols-sm-2 row-cols-xxl-4 g-3">
-				<div class="col">
-					<div
-						id="color-modes-default-light"
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="color-modes-default-light-label"
-						data-vn-theme="default"
-						data-bs-theme="light"
-					>
-						<p id="color-modes-default-light-label" class="small fw-semibold mb-2">
-							Default, light
-						</p>
-						<button type="button" class="btn btn-primary btn-sm">Book</button>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						id="color-modes-default-dark"
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="color-modes-default-dark-label"
-						data-vn-theme="default"
-						data-bs-theme="dark"
-					>
-						<p id="color-modes-default-dark-label" class="small fw-semibold mb-2">Default, dark</p>
-						<button type="button" class="btn btn-primary btn-sm">Book</button>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						id="color-modes-one-half-light"
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="color-modes-one-half-light-label"
-						data-vn-theme="one-half"
-						data-bs-theme="light"
-					>
-						<p id="color-modes-one-half-light-label" class="small fw-semibold mb-2">
-							One Half, light
-						</p>
-						<button type="button" class="btn btn-primary btn-sm">Book</button>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						id="color-modes-one-half-dark"
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="color-modes-one-half-dark-label"
-						data-vn-theme="one-half"
-						data-bs-theme="dark"
-					>
-						<p id="color-modes-one-half-dark-label" class="small fw-semibold mb-2">
-							One Half, dark
-						</p>
-						<button type="button" class="btn btn-primary btn-sm">Book</button>
-					</div>
-				</div>
-			</div>
-			<div>
-				<p class="d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2">
-					<svg
-						aria-hidden="true"
-						xmlns="http://www.w3.org/2000/svg"
-						width="16"
-						height="16"
-						fill="currentColor"
-						class="bi bi-arrow-left-right"
-						viewBox="0 0 16 16"
-					>
-						<path
-							fill-rule="evenodd"
-							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
-						/>
-					</svg>
-					Scroll sideways to read every column.
-				</p>
-				<div class="table-responsive" role="region" aria-label="Token values" tabindex="0">
-					<table class="table table-sm small mb-0">
-						<thead>
-							<tr>
-								<th scope="col">Token</th>
-								<th scope="col" class="text-nowrap">Default, light</th>
-								<th scope="col" class="text-nowrap">Default, dark</th>
-								<th scope="col" class="text-nowrap">One Half, light</th>
-								<th scope="col" class="text-nowrap">One Half, dark</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<th scope="row" class="fw-normal"><code class="text-nowrap">--bs-body-bg</code></th>
-								<td>
-									<code
-										data-workbench-read="--bs-body-bg"
-										data-workbench-probe="#color-modes-default-light"
-									></code>
-								</td>
-								<td>
-									<code
-										data-workbench-read="--bs-body-bg"
-										data-workbench-probe="#color-modes-default-dark"
-									></code>
-								</td>
-								<td>
-									<code
-										data-workbench-read="--bs-body-bg"
-										data-workbench-probe="#color-modes-one-half-light"
-									></code>
-								</td>
-								<td>
-									<code
-										data-workbench-read="--bs-body-bg"
-										data-workbench-probe="#color-modes-one-half-dark"
-									></code>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row" class="fw-normal">
-									<code class="text-nowrap">--bs-body-color</code>
-								</th>
-								<td>
-									<code
-										data-workbench-read="--bs-body-color"
-										data-workbench-probe="#color-modes-default-light"
-									></code>
-								</td>
-								<td>
-									<code
-										data-workbench-read="--bs-body-color"
-										data-workbench-probe="#color-modes-default-dark"
-									></code>
-								</td>
-								<td>
-									<code
-										data-workbench-read="--bs-body-color"
-										data-workbench-probe="#color-modes-one-half-light"
-									></code>
-								</td>
-								<td>
-									<code
-										data-workbench-read="--bs-body-color"
-										data-workbench-probe="#color-modes-one-half-dark"
-									></code>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row" class="fw-normal"><code class="text-nowrap">--bs-primary</code></th>
-								<td>
-									<code
-										data-workbench-read="--bs-primary"
-										data-workbench-probe="#color-modes-default-light"
-									></code>
-								</td>
-								<td>
-									<code
-										data-workbench-read="--bs-primary"
-										data-workbench-probe="#color-modes-default-dark"
-									></code>
-								</td>
-								<td>
-									<code
-										data-workbench-read="--bs-primary"
-										data-workbench-probe="#color-modes-one-half-light"
-									></code>
-								</td>
-								<td>
-									<code
-										data-workbench-read="--bs-primary"
-										data-workbench-probe="#color-modes-one-half-dark"
-									></code>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row" class="fw-normal">
-									<code class="text-nowrap">--bs-primary-text-emphasis</code>
-								</th>
-								<td>
-									<code
-										data-workbench-read="--bs-primary-text-emphasis"
-										data-workbench-probe="#color-modes-default-light"
-									></code>
-								</td>
-								<td>
-									<code
-										data-workbench-read="--bs-primary-text-emphasis"
-										data-workbench-probe="#color-modes-default-dark"
-									></code>
-								</td>
-								<td>
-									<code
-										data-workbench-read="--bs-primary-text-emphasis"
-										data-workbench-probe="#color-modes-one-half-light"
-									></code>
-								</td>
-								<td>
-									<code
-										data-workbench-read="--bs-primary-text-emphasis"
-										data-workbench-probe="#color-modes-one-half-dark"
-									></code>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row" class="fw-normal">
-									<code class="text-nowrap">--bs-border-color</code>
-								</th>
-								<td>
-									<code
-										data-workbench-read="--bs-border-color"
-										data-workbench-probe="#color-modes-default-light"
-									></code>
-								</td>
-								<td>
-									<code
-										data-workbench-read="--bs-border-color"
-										data-workbench-probe="#color-modes-default-dark"
-									></code>
-								</td>
-								<td>
-									<code
-										data-workbench-read="--bs-border-color"
-										data-workbench-probe="#color-modes-one-half-light"
-									></code>
-								</td>
-								<td>
-									<code
-										data-workbench-read="--bs-border-color"
-										data-workbench-probe="#color-modes-one-half-dark"
-									></code>
-								</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="color-modes-packs-title" class="d-block fw-semibold">Packs in each mode</span>
-			<span class="d-block text-body-secondary"
-				>Each pack keeps a light map and a dark map, and <code>data-bs-theme</code> picks one. Each
-				column reads the frame that carries its name. A Default frame inside a One Half page reads
-				Bootstrap's values, because the Default pack declares every token One Half retunes.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="color-modes-adaptive-title">
-		<div class="card-body">
-			<div class="row row-cols-1 row-cols-md-2 g-3">
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100 vstack gap-2"
-						role="group"
-						aria-labelledby="color-modes-adaptive-light-label"
-						data-bs-theme="light"
-					>
-						<p id="color-modes-adaptive-light-label" class="small fw-semibold mb-0">
-							Light surface
-						</p>
-						<div class="d-flex flex-wrap gap-2">
-							<span class="badge text-bg-primary">Booked</span>
-							<span class="badge text-bg-warning">Held</span>
-							<span class="badge text-bg-secondary">Draft</span>
-						</div>
-						<div
-							class="d-flex align-items-center justify-content-between gap-2 bg-primary-subtle text-primary-emphasis border border-primary-subtle rounded p-2 small"
+				<dl class="row small mb-0">
+					<dt class="col-sm-4 fw-normal text-body-secondary">Body background</dt>
+					<dd class="col-sm-8">
+						<code data-workbench-read="--bs-body-bg" data-workbench-probe=":root"
+							>Not resolved on this page</code
 						>
-							Gate 4 opens at 09:00.
-							<button type="button" class="btn-close" tabindex="-1" aria-hidden="true"></button>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Body text</dt>
+					<dd class="col-sm-8 mb-0">
+						<code data-workbench-read="--bs-body-color" data-workbench-probe=":root"
+							>Not resolved on this page</code
+						>
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="color-modes-page-title" class="d-block fw-semibold">Page mode</span>
+				<span class="d-block text-body-secondary"
+					>The header's Light, Dark, and System buttons set
+					<code class="text-body-secondary">data-bs-theme</code> on the root element, and every part
+					without its own mode follows it. The readings are the root's resolved tokens.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="color-modes-subtree-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-md-2 g-3">
+					<div class="col">
+						<div
+							id="color-modes-subtree-dark"
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="color-modes-subtree-dark-label"
+							data-bs-theme="dark"
+						>
+							<p
+								id="color-modes-subtree-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Dark subtree
+							</p>
+							<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+								<button type="button" class="btn btn-primary">Book</button>
+								<span class="badge text-bg-secondary">Queued</span>
+							</div>
+							<p class="small text-body-secondary mb-0">
+								Background
+								<code
+									data-workbench-read="--bs-body-bg"
+									data-workbench-probe="#color-modes-subtree-dark"
+									>Not resolved on this page</code
+								>
+							</p>
 						</div>
 					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100 vstack gap-2"
-						role="group"
-						aria-labelledby="color-modes-adaptive-dark-label"
-						data-bs-theme="dark"
-					>
-						<p id="color-modes-adaptive-dark-label" class="small fw-semibold mb-0">Dark surface</p>
-						<div class="d-flex flex-wrap gap-2">
-							<span class="badge text-bg-primary">Booked</span>
-							<span class="badge text-bg-warning">Held</span>
-							<span class="badge text-bg-secondary">Draft</span>
-						</div>
+					<div class="col">
 						<div
-							class="d-flex align-items-center justify-content-between gap-2 bg-primary-subtle text-primary-emphasis border border-primary-subtle rounded p-2 small"
+							id="color-modes-subtree-light"
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="color-modes-subtree-light-label"
+							data-bs-theme="light"
 						>
-							Gate 4 opens at 09:00.
-							<button type="button" class="btn-close" tabindex="-1" aria-hidden="true"></button>
+							<p
+								id="color-modes-subtree-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Light subtree
+							</p>
+							<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+								<button type="button" class="btn btn-primary">Book</button>
+								<span class="badge text-bg-secondary">Queued</span>
+							</div>
+							<p class="small text-body-secondary mb-0">
+								Background
+								<code
+									data-workbench-read="--bs-body-bg"
+									data-workbench-probe="#color-modes-subtree-light"
+									>Not resolved on this page</code
+								>
+							</p>
 						</div>
 					</div>
 				</div>
 			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="color-modes-adaptive-title" class="d-block fw-semibold">Adaptive classes</span>
-			<code class="text-body-secondary"
-				>text-bg-{color} bg-{color}-subtle text-{color}-emphasis border-{color}-subtle
-				btn-close</code
-			>
-			<span class="d-block text-body-secondary"
-				><code>text-bg-*</code> pairs a fill with a readable text color, and the subtle classes
-				follow the mode. A close button on a dark surface takes the surface's
-				<code>data-bs-theme="dark"</code> in place of the deprecated <code>btn-close-white</code>.
-				The close buttons are static previews.</span
-			>
-		</figcaption>
-	</figure>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="color-modes-subtree-title" class="d-block fw-semibold">Subtree mode</span>
+				<span class="d-block text-body-secondary"
+					>A subtree that carries its own
+					<code class="text-body-secondary">data-bs-theme</code> keeps that mode whatever the page's
+					mode, so a dark panel sits inside a light page and a light panel inside a dark one.
+					<code class="text-body-secondary">bg-body</code> and
+					<code class="text-body-secondary">text-body</code> paint the subtree's own surface.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="color-modes-adaptive-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-md-2 g-3">
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100 vstack gap-2"
+							role="group"
+							aria-labelledby="color-modes-adaptive-light-label"
+							data-bs-theme="light"
+						>
+							<p
+								id="color-modes-adaptive-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+							>
+								Light surface
+							</p>
+							<div class="d-flex flex-wrap gap-2">
+								<span class="badge text-bg-primary">Booked</span>
+								<span class="badge text-bg-warning">Held</span>
+								<span class="badge text-bg-secondary">Draft</span>
+							</div>
+							<div
+								class="d-flex align-items-center justify-content-between gap-2 bg-primary-subtle text-primary-emphasis border border-primary-subtle rounded p-2 small"
+							>
+								Gate 4 opens at 09:00.
+								<button type="button" class="btn-close" tabindex="-1" aria-hidden="true"></button>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100 vstack gap-2"
+							role="group"
+							aria-labelledby="color-modes-adaptive-dark-label"
+							data-bs-theme="dark"
+						>
+							<p
+								id="color-modes-adaptive-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+							>
+								Dark surface
+							</p>
+							<div class="d-flex flex-wrap gap-2">
+								<span class="badge text-bg-primary">Booked</span>
+								<span class="badge text-bg-warning">Held</span>
+								<span class="badge text-bg-secondary">Draft</span>
+							</div>
+							<div
+								class="d-flex align-items-center justify-content-between gap-2 bg-primary-subtle text-primary-emphasis border border-primary-subtle rounded p-2 small"
+							>
+								Gate 4 opens at 09:00.
+								<button type="button" class="btn-close" tabindex="-1" aria-hidden="true"></button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="color-modes-adaptive-title" class="d-block fw-semibold">Adaptive classes</span>
+				<code class="text-body-secondary"
+					>text-bg-{color} bg-{color}-subtle text-{color}-emphasis border-{color}-subtle
+					btn-close</code
+				>
+				<span class="d-block text-body-secondary"
+					><code class="text-body-secondary">text-bg-{color}</code> pairs a fill with a readable
+					text color, and the subtle classes follow the mode. A close button on a dark surface takes
+					the surface's <code class="text-body-secondary">data-bs-theme="dark"</code> in place of
+					the deprecated <code class="text-body-secondary">btn-close-white</code>. The close buttons
+					are static previews.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="color-modes-choice-title">
+			<div class="card-body">
+				<div
+					id="color-modes-choice"
+					class="bg-body text-body border rounded p-3 vstack gap-3"
+					role="group"
+					aria-labelledby="color-modes-choice-title"
+					data-vn-mode="system"
+				>
+					<div class="d-flex flex-wrap align-items-center gap-3">
+						<div class="btn-group btn-group-sm" role="group" aria-label="Specimen color mode">
+							<button
+								type="button"
+								class="btn btn-outline-secondary"
+								value="light"
+								aria-pressed="false"
+							>
+								Light
+							</button>
+							<button
+								type="button"
+								class="btn btn-outline-secondary"
+								value="dark"
+								aria-pressed="false"
+							>
+								Dark
+							</button>
+							<button
+								type="button"
+								class="btn btn-outline-secondary active"
+								value="system"
+								aria-pressed="true"
+							>
+								System
+							</button>
+						</div>
+						<output
+							class="rounded-2 small px-2 py-1 text-secondary-emphasis"
+							aria-label="Specimen color mode status"
+							>Not resolved on this page</output
+						>
+					</div>
+					<div class="d-flex flex-wrap align-items-center gap-2">
+						<button type="button" class="btn btn-primary">Book</button>
+						<span class="badge text-bg-secondary">Queued</span>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="color-modes-choice-title" class="d-block fw-semibold">Chosen mode</span>
+				<code class="text-body-secondary">data-vn-mode</code>
+				<span class="d-block text-body-secondary"
+					>The <code class="text-body-secondary">createVeneerMode</code> engine writes the pressed
+					button's mode on this frame alone and dispatches
+					<code class="text-body-secondary">change.vn.mode</code>. System follows the color scheme
+					the device prefers. The engine stores nothing, so an application that remembers a choice
+					keeps it and passes it back.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0 min-w-0" aria-labelledby="color-modes-packs-title">
+			<div class="card-body vstack gap-3">
+				<div class="row row-cols-1 row-cols-sm-2 row-cols-xxl-4 g-3">
+					<div class="col">
+						<div
+							id="color-modes-default-light"
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="color-modes-default-light-label"
+							data-vn-theme="default"
+							data-bs-theme="light"
+						>
+							<p
+								id="color-modes-default-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Default, light
+							</p>
+							<button type="button" class="btn btn-primary btn-sm">Book</button>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							id="color-modes-default-dark"
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="color-modes-default-dark-label"
+							data-vn-theme="default"
+							data-bs-theme="dark"
+						>
+							<p
+								id="color-modes-default-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Default, dark
+							</p>
+							<button type="button" class="btn btn-primary btn-sm">Book</button>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							id="color-modes-one-half-light"
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="color-modes-one-half-light-label"
+							data-vn-theme="one-half"
+							data-bs-theme="light"
+						>
+							<p
+								id="color-modes-one-half-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								One Half, light
+							</p>
+							<button type="button" class="btn btn-primary btn-sm">Book</button>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							id="color-modes-one-half-dark"
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="color-modes-one-half-dark-label"
+							data-vn-theme="one-half"
+							data-bs-theme="dark"
+						>
+							<p
+								id="color-modes-one-half-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								One Half, dark
+							</p>
+							<button type="button" class="btn btn-primary btn-sm">Book</button>
+						</div>
+					</div>
+				</div>
+				<div>
+					<p class="d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2">
+						<svg
+							aria-hidden="true"
+							xmlns="http://www.w3.org/2000/svg"
+							width="16"
+							height="16"
+							fill="currentColor"
+							class="bi bi-arrow-left-right"
+							viewBox="0 0 16 16"
+						>
+							<path
+								fill-rule="evenodd"
+								d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+							/>
+						</svg>
+						Scroll sideways to read every column.
+					</p>
+					<div class="table-responsive" role="region" aria-label="Token values" tabindex="0">
+						<table class="table table-sm align-middle mb-0">
+							<thead>
+								<tr>
+									<th scope="col">Token</th>
+									<th scope="col" class="text-nowrap">Default, light</th>
+									<th scope="col" class="text-nowrap">Default, dark</th>
+									<th scope="col" class="text-nowrap">One Half, light</th>
+									<th scope="col" class="text-nowrap">One Half, dark</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row" class="fw-normal">
+										<code class="text-nowrap">--bs-body-bg</code>
+									</th>
+									<td>
+										<code
+											data-workbench-read="--bs-body-bg"
+											data-workbench-probe="#color-modes-default-light"
+										></code>
+									</td>
+									<td>
+										<code
+											data-workbench-read="--bs-body-bg"
+											data-workbench-probe="#color-modes-default-dark"
+										></code>
+									</td>
+									<td>
+										<code
+											data-workbench-read="--bs-body-bg"
+											data-workbench-probe="#color-modes-one-half-light"
+										></code>
+									</td>
+									<td>
+										<code
+											data-workbench-read="--bs-body-bg"
+											data-workbench-probe="#color-modes-one-half-dark"
+										></code>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row" class="fw-normal">
+										<code class="text-nowrap">--bs-body-color</code>
+									</th>
+									<td>
+										<code
+											data-workbench-read="--bs-body-color"
+											data-workbench-probe="#color-modes-default-light"
+										></code>
+									</td>
+									<td>
+										<code
+											data-workbench-read="--bs-body-color"
+											data-workbench-probe="#color-modes-default-dark"
+										></code>
+									</td>
+									<td>
+										<code
+											data-workbench-read="--bs-body-color"
+											data-workbench-probe="#color-modes-one-half-light"
+										></code>
+									</td>
+									<td>
+										<code
+											data-workbench-read="--bs-body-color"
+											data-workbench-probe="#color-modes-one-half-dark"
+										></code>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row" class="fw-normal">
+										<code class="text-nowrap">--bs-primary</code>
+									</th>
+									<td>
+										<code
+											data-workbench-read="--bs-primary"
+											data-workbench-probe="#color-modes-default-light"
+										></code>
+									</td>
+									<td>
+										<code
+											data-workbench-read="--bs-primary"
+											data-workbench-probe="#color-modes-default-dark"
+										></code>
+									</td>
+									<td>
+										<code
+											data-workbench-read="--bs-primary"
+											data-workbench-probe="#color-modes-one-half-light"
+										></code>
+									</td>
+									<td>
+										<code
+											data-workbench-read="--bs-primary"
+											data-workbench-probe="#color-modes-one-half-dark"
+										></code>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row" class="fw-normal">
+										<code class="text-nowrap">--bs-primary-text-emphasis</code>
+									</th>
+									<td>
+										<code
+											data-workbench-read="--bs-primary-text-emphasis"
+											data-workbench-probe="#color-modes-default-light"
+										></code>
+									</td>
+									<td>
+										<code
+											data-workbench-read="--bs-primary-text-emphasis"
+											data-workbench-probe="#color-modes-default-dark"
+										></code>
+									</td>
+									<td>
+										<code
+											data-workbench-read="--bs-primary-text-emphasis"
+											data-workbench-probe="#color-modes-one-half-light"
+										></code>
+									</td>
+									<td>
+										<code
+											data-workbench-read="--bs-primary-text-emphasis"
+											data-workbench-probe="#color-modes-one-half-dark"
+										></code>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row" class="fw-normal">
+										<code class="text-nowrap">--bs-border-color</code>
+									</th>
+									<td>
+										<code
+											data-workbench-read="--bs-border-color"
+											data-workbench-probe="#color-modes-default-light"
+										></code>
+									</td>
+									<td>
+										<code
+											data-workbench-read="--bs-border-color"
+											data-workbench-probe="#color-modes-default-dark"
+										></code>
+									</td>
+									<td>
+										<code
+											data-workbench-read="--bs-border-color"
+											data-workbench-probe="#color-modes-one-half-light"
+										></code>
+									</td>
+									<td>
+										<code
+											data-workbench-read="--bs-border-color"
+											data-workbench-probe="#color-modes-one-half-dark"
+										></code>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="color-modes-packs-title" class="d-block fw-semibold">Packs in each mode</span>
+				<span class="d-block text-body-secondary"
+					>Each pack keeps a light map and a dark map, and
+					<code class="text-body-secondary">data-bs-theme</code> picks one. Each column reads the
+					frame that carries its name. A Default frame inside a One Half page reads Bootstrap's
+					values, because the Default pack declares every token One Half retunes.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
-	Related:
-	<a class="link-body-emphasis" href="#themes">Themes</a>,
-	<a class="link-body-emphasis" href="#color-background">Color and background</a>, and
-	<a class="link-body-emphasis" href="#close-button">Close button</a>.
+	Related: <a href="#themes">Themes</a>, <a href="#tokens">Tokens</a>,
+	<a href="#contrast">Contrast</a>, <a href="#color-background">Color and background</a>, and
+	<a href="#close-button">Close button</a>.
 </p>

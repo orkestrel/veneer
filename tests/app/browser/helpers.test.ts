@@ -31,11 +31,13 @@ import {
 	describeDate,
 	describeFileSize,
 	describeFileRefusal,
+	describeFound,
 	describeMatches,
 	describeSections,
 	describeState,
 	describeWakeRefusal,
 	holdButton,
+	inferModifier,
 	resolveFigureId,
 	resolvePack,
 	resolveUntitledName,
@@ -1232,5 +1234,33 @@ describe('describeMatches', () => {
 		[4, ' ', 0, ''],
 	])('words %i matches of "%s" with %i barred as "%s"', (count, query, barred, words) => {
 		expect(describeMatches('berth,berths', count, query, barred)).toBe(words)
+	})
+})
+
+describe('describeFound', () => {
+	it.each([
+		[0, 'gd', 0, false, 'No berth has those words.'],
+		[0, 'gd', 1, false, '1 result, not available'],
+		[1, 'gd', 0, false, '1 result'],
+		[7, 'gd', 0, true, '7 results, and more'],
+		[0, ' ', 0, false, ''],
+	])(
+		'words %i matches of "%s" with %i barred and more %s as "%s"',
+		(count, query, barred, more, words) => {
+			expect(describeFound('\n\tNo berth has\n\tthose words.\n', count, query, barred, more)).toBe(
+				words,
+			)
+		},
+	)
+})
+
+describe('inferModifier', () => {
+	it.each([
+		['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15', '⌘'],
+		['Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15', '⌘'],
+		['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'Ctrl'],
+		['Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36', 'Ctrl'],
+	])('names the key of %s as %s', (agent, name) => {
+		expect(inferModifier(agent)).toBe(name)
 	})
 })

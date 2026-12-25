@@ -5,7 +5,7 @@
 				<div class="dropdown">
 					<button
 						id="focus-management-fallback"
-						class="btn btn-primary dropdown-toggle"
+						class="btn btn-body dropdown-toggle"
 						type="button"
 						data-bs-toggle="dropdown"
 						aria-expanded="false"
@@ -47,7 +47,7 @@
 								</p>
 							</div>
 							<div class="modal-footer">
-								<button class="btn btn-secondary" type="button" data-bs-dismiss="modal" autofocus>
+								<button class="btn btn-body" type="button" data-bs-dismiss="modal" autofocus>
 									Cancel
 								</button>
 								<button class="btn btn-primary" type="button" data-bs-dismiss="modal">
@@ -63,10 +63,12 @@
 					>Confirmation and fallback</span
 				>
 				<span class="badge text-bg-secondary">Veneer</span>
-				<code class="text-body-secondary">data-bs-config returnFocus fallback autofocus</code>
+				<code class="text-body-secondary">data-bs-config autofocus</code>
 				<span class="d-block text-body-secondary"
-					>Cancel receives focus first. Closing returns to Share because the menu item that opened
-					the dialog is hidden.</span
+					>Cancel receives focus first. The menu item that opened the dialog is hidden by the time
+					the dialog closes, so focus goes to Share, which the
+					<code class="text-body-secondary">returnFocus</code> option names as its
+					<code class="text-body-secondary">fallback</code>.</span
 				>
 			</figcaption>
 		</figure>
@@ -81,7 +83,7 @@
 				<div class="dropdown">
 					<button
 						id="focus-management-plain"
-						class="btn btn-outline-secondary dropdown-toggle"
+						class="btn btn-body dropdown-toggle"
 						type="button"
 						data-bs-toggle="dropdown"
 						aria-expanded="false"
@@ -96,7 +98,7 @@
 				<div class="dropdown">
 					<button
 						id="focus-management-returning"
-						class="btn btn-secondary dropdown-toggle"
+						class="btn btn-body dropdown-toggle"
 						type="button"
 						data-bs-toggle="dropdown"
 						data-bs-return-focus="true"
@@ -106,7 +108,7 @@
 					</button>
 					<ul class="dropdown-menu">
 						<li><button type="button" class="dropdown-item">Hamburg</button></li>
-						<li><button type="button" class="dropdown-item">Gdansk</button></li>
+						<li><button type="button" class="dropdown-item">Gdańsk</button></li>
 					</ul>
 				</div>
 			</div>
@@ -131,7 +133,7 @@
 				<button
 					id="focus-management-dialog-opener"
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="modal"
 					data-bs-target="#focus-management-dialog"
 				>
@@ -140,7 +142,7 @@
 				<button
 					id="focus-management-panel-opener"
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="offcanvas"
 					data-bs-target="#focus-management-panel"
 					aria-controls="focus-management-panel"
@@ -212,41 +214,10 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
-		<figure
-			id="focus-management-helper"
-			class="card flex-fill mb-0"
-			aria-labelledby="focus-management-helper-title"
-		>
-			<div class="card-body">
-				<ul class="list-unstyled mb-0 vstack gap-2">
-					<li>
-						<code>returnFocus(surface)</code> returns focus to the element that held it before the
-						surface opened.
-					</li>
-					<li><code>returnFocus(surface, opener)</code> names the opener to return to.</li>
-					<li>
-						<code>returnFocus(surface, opener, { fallback })</code> tries each connected, visible,
-						enabled target in order when the opener is gone.
-					</li>
-				</ul>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="focus-management-helper-title" class="d-block fw-semibold">Exported helper</span>
-				<span class="badge text-bg-secondary">Veneer</span>
-				<code class="text-body-secondary">returnFocus</code>
-				<span class="d-block text-body-secondary"
-					>Modal, Offcanvas, and Dropdown call this helper for the attribute and option. The
-					<a href="#command-palette">Command palette</a> calls it directly when its dialog
-					closes.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="focus-management-hint-title">
 			<div class="card-body">
 				<button
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					type="button"
 					data-bs-toggle="tooltip"
 					data-bs-persistent="true"
@@ -257,14 +228,12 @@
 				</button>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="focus-management-hint-title" class="d-block fw-semibold"
-					>A tooltip you can read</span
-				>
+				<span id="focus-management-hint-title" class="d-block fw-semibold">Persistent tooltip</span>
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">data-bs-persistent</code>
 				<span class="d-block text-body-secondary"
-					>Hover over the button, then the hint. Press Escape to dismiss it while keeping focus in
-					place.</span
+					>The tooltip stays open while the pointer is over it, so a reader can move onto the text.
+					Escape dismisses it and leaves focus in place.</span
 				>
 			</figcaption>
 		</figure>
@@ -278,7 +247,7 @@
 			<div class="card-body">
 				<button
 					id="focus-management-popover-trigger"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					type="button"
 					data-bs-toggle="popover"
 					data-bs-persistent="true"
@@ -292,7 +261,7 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="focus-management-popover-title" class="d-block fw-semibold"
-					>A popover you can read</span
+					>Persistent popover</span
 				>
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">data-bs-persistent data-bs-trigger</code>
@@ -314,7 +283,7 @@
 				<button
 					id="focus-management-trap-opener"
 					type="button"
-					class="btn btn-outline-secondary"
+					class="btn btn-body"
 					data-bs-toggle="modal"
 					data-bs-target="#focus-management-trap-dialog"
 				>
@@ -350,9 +319,7 @@
 								/>
 							</div>
 							<div class="modal-footer">
-								<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-									Cancel
-								</button>
+								<button type="button" class="btn btn-body" data-bs-dismiss="modal">Cancel</button>
 								<button type="button" class="btn btn-primary" data-bs-dismiss="modal">Save</button>
 							</div>
 						</div>
@@ -360,15 +327,53 @@
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="focus-management-trap-title" class="d-block fw-semibold">Trap</span>
+				<span id="focus-management-trap-title" class="d-block fw-semibold">Focus trap</span>
 				<span class="badge text-bg-secondary">Veneer</span>
-				<code class="text-body-secondary">BootstrapTrap</code>
 				<span class="d-block text-body-secondary"
-					>Tab and Shift+Tab wrap inside the open dialog instead of reaching the page behind it. One
-					trap owns the document at a time: opening another surface replaces it, and closing the
-					last one restores no earlier trap.</span
+					>The dialog's <code class="text-body-secondary">BootstrapTrap</code> wraps Tab and
+					Shift+Tab inside the open dialog, so neither key reaches the page behind it. One trap owns
+					the document at a time: opening another surface replaces it, and closing the last one
+					restores no earlier trap.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="focus-management-helper"
+			class="card flex-fill mb-0"
+			aria-labelledby="focus-management-helper-title"
+		>
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">returnFocus(surface)</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Returns focus to the element that held it before the surface opened.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">returnFocus(surface, opener)</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Names the opener to return to.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						returnFocus(surface, opener, { fallback })
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Tries each connected, visible, enabled target in order when the opener is gone.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="focus-management-helper-title" class="d-block fw-semibold">Exported helper</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<span class="d-block text-body-secondary"
+					>Modal, Offcanvas, and Dropdown call
+					<code class="text-body-secondary">returnFocus</code> for the attribute and the option. The
+					Command palette calls it directly when its dialog closes.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#javascript">JavaScript</a>, <a href="#modal">Modal</a>,
+	<a href="#offcanvas">Offcanvas</a>, <a href="#dropdowns">Dropdowns</a>, and
+	<a href="#command-palette">Command palette</a>.
+</p>

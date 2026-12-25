@@ -1,6 +1,6 @@
 <div class="row row-cols-1 row-cols-xl-2 g-4">
-	<div class="col-12 col-xl-12 d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="breakpoints-widths-title">
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0 min-w-0" aria-labelledby="breakpoints-widths-title">
 			<div class="card-body">
 				<div
 					class="table-responsive"
@@ -8,7 +8,7 @@
 					aria-labelledby="breakpoints-widths-title"
 					tabindex="0"
 				>
-					<table class="table table-sm mb-0">
+					<table class="table table-sm align-middle mb-0">
 						<thead>
 							<tr>
 								<th class="position-sticky start-0 z-1" scope="col">Breakpoint</th>
@@ -67,9 +67,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="breakpoints-widths-title" class="d-block fw-semibold">Breakpoint widths</span>
 				<span class="d-block text-body-secondary"
-					>Each minimum width is the sheet's <code>--bs-breakpoint-KEY</code> token. A class with an
-					infix applies from that width up, and a <code>container</code> holds the width beside
-					it.</span
+					>Each minimum width is the sheet's
+					<code class="text-body-secondary">--bs-breakpoint-KEY</code> token. A class with an infix
+					applies from that width up, and a <code class="text-body-secondary">container</code> holds
+					the width beside it.</span
 				>
 			</figcaption>
 		</figure>
@@ -88,8 +89,10 @@
 				</p>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="breakpoints-here-title" class="d-block fw-semibold">You are here</span>
-				<code>d-none d-sm-inline d-md-none d-print-inline d-print-none</code>
+				<span id="breakpoints-here-title" class="d-block fw-semibold">Active breakpoint</span>
+				<code class="text-body-secondary"
+					>d-none d-sm-inline d-md-none d-print-inline d-print-none</code
+				>
 				<span class="d-block text-body-secondary"
 					>One mark for each breakpoint and one for print share the line, and display classes show
 					only the mark for the page's width. Resize the window or print the page to move it; no
@@ -101,16 +104,23 @@
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="breakpoints-infixes-title">
 			<div class="card-body">
-				<ul class="list-unstyled vstack row-gap-2 mb-0">
-					<li><code>d-none</code> hides an element at every width.</li>
-					<li><code>d-md-block</code> shows it from 768 px up.</li>
-					<li><code>col-12 col-lg-6</code> fills the row, then takes half of it from 992 px up.</li>
-					<li><code>d-print-none</code> hides it on the printed page alone.</li>
-				</ul>
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">d-none</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Hides an element at every width.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">d-md-block</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Shows it from 768 px up.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">col-12 col-lg-6</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fills the row, then takes half of it from 992 px up.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">d-print-none</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Hides it on the printed page alone.
+					</dd>
+				</dl>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="breakpoints-infixes-title" class="d-block fw-semibold">Infix forms</span>
-				<code>d-none d-md-block col-12 col-lg-6 d-print-none</code>
 				<span class="d-block text-body-secondary"
 					>A class without an infix applies from 0. The infix sits after the property, and a larger
 					infix overrides a smaller one from its own width up.</span

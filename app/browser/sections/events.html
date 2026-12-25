@@ -1,4 +1,4 @@
-<div class="row row-cols-1 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="events-log-title">
 			<div class="card-body vstack row-gap-3">
@@ -14,7 +14,7 @@
 					<div class="dropdown">
 						<button
 							id="events-dropdown"
-							class="btn btn-outline-secondary dropdown-toggle"
+							class="btn btn-body dropdown-toggle"
 							type="button"
 							data-bs-toggle="dropdown"
 							aria-expanded="false"
@@ -71,7 +71,7 @@
 							aria-labelledby="events-history-tab"
 							tabindex="0"
 						>
-							<p class="small mb-0">Booked on Oct 9, 2026, and confirmed the next morning.</p>
+							<p class="small mb-0">Booked on 2026-10-09 and confirmed the next morning.</p>
 						</div>
 					</div>
 				</div>
@@ -86,9 +86,7 @@
 						/>
 						<label class="form-check-label" for="events-cancel">Cancel show events</label>
 					</div>
-					<button type="button" class="btn btn-sm btn-outline-secondary" data-events-clear>
-						Clear
-					</button>
+					<button type="button" class="btn btn-sm btn-body" data-events-clear>Clear</button>
 				</div>
 				<p id="events-cancel-help" class="small text-body-secondary mb-0">
 					While the switch is on, a handler calls preventDefault on each show event, so the dialog,
@@ -120,9 +118,7 @@
 								<p class="mb-0">Two pallets leave the north gate at 09:30.</p>
 							</div>
 							<div class="modal-footer">
-								<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-									Done
-								</button>
+								<button type="button" class="btn btn-body" data-bs-dismiss="modal">Done</button>
 							</div>
 						</div>
 					</div>
@@ -150,7 +146,7 @@
 						Open
 					</button>
 					<output
-						class="small text-body-secondary"
+						class="rounded-2 small px-2 py-1 text-secondary-emphasis"
 						aria-live="polite"
 						aria-label="Locked dialog status"
 					></output>
@@ -177,9 +173,7 @@
 								</p>
 							</div>
 							<div class="modal-footer">
-								<button type="button" class="btn btn-primary" data-bs-dismiss="modal">
-									Release
-								</button>
+								<button type="button" class="btn btn-body" data-bs-dismiss="modal">Release</button>
 							</div>
 						</div>
 					</div>
@@ -189,9 +183,9 @@
 				<span id="events-refused-title" class="d-block fw-semibold">Refused close</span>
 				<span class="d-block text-body-secondary"
 					>Open shows a locked dialog. Its static backdrop and a refused Escape dispatch
-					<code>hidePrevented.bs.modal</code> in place of a close, and the dialog takes
-					<code>modal-static</code> while it bounces. A handler that calls preventDefault on that
-					event skips the bounce.</span
+					<code class="text-body-secondary">hidePrevented.bs.modal</code> in place of a close, and
+					the dialog takes <code class="text-body-secondary">modal-static</code> while it bounces. A
+					handler that calls preventDefault on that event skips the bounce.</span
 				>
 			</figcaption>
 		</figure>
@@ -216,15 +210,15 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="events-hooks-title" class="d-block fw-semibold">Hooks</span>
 				<span class="d-block text-body-secondary"
-					>Each key of the <code>on</code> option is a hook name from the event table. The factory
-					binds each hook to its event and unbinds it on destroy. This code writes the status beside
-					Open in Refused close.</span
+					>Each key of the <code class="text-body-secondary">on</code> option is a hook name from
+					the event table. The factory binds each hook to its event and unbinds it on destroy. This
+					code writes the status beside Open in Refused close.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="events-names-title">
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0 min-w-0" aria-labelledby="events-names-title">
 			<div class="card-body">
 				<p class="d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2">
 					<svg
@@ -277,6 +271,6 @@
 	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
-	Related: <a href="#options">Options</a>, <a href="#state-classes">State classes</a>,
-	<a href="#modal">Modal</a>.
+	Related: <a href="#javascript">JavaScript</a>, <a href="#options">Options</a>,
+	<a href="#state-classes">State classes</a>, and <a href="#modal">Modal</a>.
 </p>

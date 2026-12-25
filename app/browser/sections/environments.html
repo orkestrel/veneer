@@ -1,11 +1,13 @@
-<div class="row row-cols-1 g-4">
-	<div class="col d-flex">
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="environments-forced-title">
 			<div class="card-body">
 				<div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3">
 					<div class="col">
 						<div class="border rounded-2 p-3 h-100">
-							<p class="small fw-semibold mb-2">Status dots</p>
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								Status dots
+							</p>
 							<ul class="list-unstyled small vstack gap-1 mb-0">
 								<li class="d-flex align-items-center gap-2">
 									<span class="status-dot status-dot-success" aria-hidden="true"></span>Delivered
@@ -22,7 +24,9 @@
 					</div>
 					<div class="col">
 						<div class="border rounded-2 p-3 h-100">
-							<p class="small fw-semibold mb-2">Details</p>
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								Details
+							</p>
 							<details id="environments-forced-details" class="small" open>
 								<summary>Collection</summary>
 								<p class="mt-2 mb-0">Use gate 4 after 18:00.</p>
@@ -31,7 +35,12 @@
 					</div>
 					<div class="col">
 						<div class="border rounded-2 p-3 h-100">
-							<p id="environments-forced-tree-label" class="small fw-semibold mb-2">Tree</p>
+							<p
+								id="environments-forced-tree-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Tree
+							</p>
 							<div
 								class="list-group small"
 								role="tree"
@@ -71,7 +80,9 @@
 					</div>
 					<div class="col">
 						<div class="border rounded-2 p-3 h-100">
-							<p class="small fw-semibold mb-2">Split panes</p>
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								Split panes
+							</p>
 							<div class="border rounded-2 small" data-vn-splitter data-vn-collapsible>
 								<div id="environments-forced-primary" class="p-2" data-vn-pane="primary">
 									Folders
@@ -88,7 +99,12 @@
 					</div>
 					<div class="col">
 						<div class="border rounded-2 p-3 h-100">
-							<p id="environments-forced-drag-label" class="small fw-semibold mb-2">Drop line</p>
+							<p
+								id="environments-forced-drag-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Drop line
+							</p>
 							<ul
 								class="list-group small"
 								aria-labelledby="environments-forced-drag-label"
@@ -105,9 +121,9 @@
 							data-vn-intake="environments-forced-files"
 							data-vn-over
 						>
-							<label class="small fw-semibold form-label mb-2" for="environments-forced-files"
-								>File drop</label
-							>
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								<label for="environments-forced-files">File drop</label>
+							</p>
 							<input
 								id="environments-forced-files"
 								class="form-control form-control-sm"
@@ -117,7 +133,12 @@
 					</div>
 					<div class="col">
 						<div class="border rounded-2 p-3 h-100">
-							<p id="environments-forced-progress-label" class="small fw-semibold mb-2">Progress</p>
+							<p
+								id="environments-forced-progress-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Progress
+							</p>
 							<progress
 								value="60"
 								max="100"
@@ -130,22 +151,24 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="environments-forced-title" class="d-block fw-semibold">Forced colors</span>
 				<span class="d-block text-body-secondary"
-					>Under forced colors, each mark keeps a system color. The status dots and the pane edges
-					draw in the text color. The disclosure marker draws in the link color the browser gives
-					its summary. The drop line, the drop outline, and the progress value draw in the highlight
-					color. The drop line and the drop outline are static state previews; Sortable list and
-					File drop hold the live controls.</span
+					>Under forced colors the status dots and the pane edges draw in the text color, and the
+					disclosure marker draws in the link color that the browser gives its summary. The drop
+					line, the drop outline, and the progress value draw in the highlight color. The drop line
+					and the drop outline are still previews, and Sortable list and File drop hold the live
+					controls.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="environments-motion-title">
 			<div class="card-body">
 				<div class="row row-cols-1 row-cols-md-2 g-3">
 					<div class="col">
 						<div class="border rounded-2 p-3 h-100">
-							<p class="small fw-semibold mb-2">Placeholders</p>
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								Placeholders
+							</p>
 							<div aria-hidden="true">
 								<p class="placeholder-glow mb-2"><span class="placeholder col-12"></span></p>
 								<p class="placeholder-wave mb-0"><span class="placeholder col-12"></span></p>
@@ -154,7 +177,9 @@
 					</div>
 					<div class="col">
 						<div class="border rounded-2 p-3 h-100">
-							<p class="small fw-semibold mb-2">Spinners</p>
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								Spinners
+							</p>
 							<div class="d-flex align-items-center gap-3">
 								<div id="environments-motion-border" class="spinner-border" role="status">
 									<span class="visually-hidden">Loading routes</span>
@@ -167,9 +192,11 @@
 					</div>
 					<div class="col">
 						<div class="border rounded-2 p-3 h-100">
-							<p class="small fw-semibold mb-2">Collapse</p>
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								Collapse
+							</p>
 							<button
-								class="btn btn-sm btn-outline-secondary"
+								class="btn btn-sm btn-body"
 								type="button"
 								data-bs-toggle="collapse"
 								data-bs-target="#environments-motion-collapse"
@@ -187,7 +214,9 @@
 					</div>
 					<div class="col">
 						<div class="border rounded-2 p-3 h-100">
-							<p class="small fw-semibold mb-2">Carousel</p>
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								Carousel
+							</p>
 							<div
 								id="environments-motion-carousel"
 								class="carousel slide"
@@ -204,7 +233,7 @@
 								<div class="d-flex gap-2 mt-2">
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										data-bs-target="#environments-motion-carousel"
 										data-bs-slide="prev"
 									>
@@ -212,7 +241,7 @@
 									</button>
 									<button
 										type="button"
-										class="btn btn-sm btn-outline-secondary"
+										class="btn btn-sm btn-body"
 										data-bs-target="#environments-motion-carousel"
 										data-bs-slide="next"
 									>
@@ -234,13 +263,15 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="environments-rtl-title">
 			<div class="card-body">
 				<div class="row row-cols-1 row-cols-md-2 g-3" dir="rtl">
 					<div class="col">
 						<div class="border rounded-2 p-3 h-100">
-							<p class="small fw-semibold mb-2">Details</p>
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								Details
+							</p>
 							<details class="small">
 								<summary>Delivery</summary>
 								<p class="mt-2 mb-0">Ring the bell twice</p>
@@ -249,7 +280,12 @@
 					</div>
 					<div class="col">
 						<div class="border rounded-2 p-3 h-100">
-							<p id="environments-rtl-tree-label" class="small fw-semibold mb-2">Tree</p>
+							<p
+								id="environments-rtl-tree-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Tree
+							</p>
 							<div
 								class="list-group small"
 								role="tree"
@@ -289,7 +325,12 @@
 					</div>
 					<div class="col">
 						<div class="border rounded-2 p-3 h-100">
-							<p id="environments-rtl-nav-label" class="small fw-semibold mb-2">Navigation</p>
+							<p
+								id="environments-rtl-nav-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Navigation
+							</p>
 							<nav aria-labelledby="environments-rtl-nav-label">
 								<ul class="nav nav-pills small">
 									<li class="nav-item">
@@ -303,7 +344,12 @@
 					</div>
 					<div class="col">
 						<div class="border rounded-2 p-3 h-100">
-							<p id="environments-rtl-pages-label" class="small fw-semibold mb-2">Pagination</p>
+							<p
+								id="environments-rtl-pages-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Pagination
+							</p>
 							<nav aria-labelledby="environments-rtl-pages-label">
 								<ul class="pagination pagination-sm mb-0">
 									<li class="page-item">
@@ -329,9 +375,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="environments-rtl-title" class="d-block fw-semibold">Right to left</span>
 				<span class="d-block text-body-secondary"
-					>Inside a <code>dir="rtl"</code> frame the disclosure marker and the closed tree chevron
-					point left, the way the text runs, and the navigation and page links run from right to
-					left.</span
+					>Inside a <code class="text-body-secondary">dir="rtl"</code> frame the disclosure marker
+					and the closed tree chevron point left, the way the text runs, and the navigation and page
+					links run from right to left.</span
 				>
 			</figcaption>
 		</figure>
@@ -380,9 +426,7 @@
 	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
-	Related: <a href="#placeholders">Placeholders</a>, <a href="#details">Details</a>,
-	<a href="#tree">Tree</a>, <a href="#sortable-list">Sortable list</a>,
-	<a href="#autocomplete">Autocomplete</a>, <a href="#status-dots">Status dots</a>,
-	<a href="#suggestion-lists">Suggestion lists</a>, <a href="#splitter">Splitter</a>, and
-	<a href="#file-drop">File drop</a>.
+	Related: <a href="#stylesheets">Stylesheets</a>, <a href="#placeholders">Placeholders</a>,
+	<a href="#sortable-list">Sortable list</a>, <a href="#file-drop">File drop</a>, and
+	<a href="#suggestion-lists">Suggestion lists</a>.
 </p>

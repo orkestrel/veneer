@@ -1,6 +1,6 @@
-<div class="row row-cols-1 g-3">
-	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="data-tables-columns-title">
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0 min-w-0" aria-labelledby="data-tables-columns-title">
 			<div class="card-body">
 				<p class="d-sm-none small text-body-secondary mb-2">
 					<svg
@@ -133,7 +133,7 @@
 					A blank Parcels cell means the count has not been reported.
 				</p>
 				<output
-					class="small text-body-secondary"
+					class="d-block rounded-2 small px-2 py-1 text-secondary-emphasis"
 					aria-live="polite"
 					aria-atomic="true"
 					aria-label="Dispatch sort status"
@@ -148,8 +148,8 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="data-tables-pages-title">
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0 min-w-0" aria-labelledby="data-tables-pages-title">
 			<div class="card-body" data-table-scope>
 				<label class="form-label" for="data-tables-find">Find a consignment</label>
 				<input
@@ -276,21 +276,17 @@
 						</select>
 					</div>
 					<output
-						class="small text-body-secondary"
+						class="rounded-2 small px-2 py-1 text-secondary-emphasis"
 						aria-label="Consignment range"
 						data-table-range
 					></output>
 					<div class="btn-group btn-group-sm" role="group" aria-label="Consignment pages">
-						<button type="button" class="btn btn-outline-secondary" data-table-move="previous">
-							Previous
-						</button>
-						<button type="button" class="btn btn-outline-secondary" data-table-move="next">
-							Next
-						</button>
+						<button type="button" class="btn btn-body" data-table-move="previous">Previous</button>
+						<button type="button" class="btn btn-body" data-table-move="next">Next</button>
 					</div>
 				</div>
 				<output
-					class="d-block small text-body-secondary mt-2"
+					class="d-block rounded-2 small px-2 py-1 mt-2 text-secondary-emphasis"
 					aria-live="polite"
 					aria-label="Consignment selection"
 					>No consignment selected</output
@@ -307,7 +303,7 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="data-tables-select"
 			class="card flex-fill mb-0"
@@ -390,15 +386,16 @@
 				<code class="text-body-secondary">form-select min-w-max</code>
 				<span class="d-block text-body-secondary"
 					>A select in a table cell has a percentage width, which gives its column no minimum, so a
-					column under a short header cuts the selected option. <code>min-w-max</code> floors the
-					select at its widest option. Add it to a select, not to a <code>form-control</code> input.
-					Both selects are sample content that change nothing. <a href="#sizing">Sizing</a> lists
-					the class.</span
+					column under a short header cuts the selected option.
+					<code class="text-body-secondary">min-w-max</code> floors the select at its widest option,
+					and it suits a select alone, not a
+					<code class="text-body-secondary">form-control</code> input. Both selects are sample
+					content that change nothing, and <a href="#sizing">Sizing</a> lists the class.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="data-tables-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
@@ -442,3 +439,7 @@
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#tables">Tables</a>, <a href="#splitter">Splitter</a>,
+	<a href="#pagination">Pagination</a>, and <a href="#records">Records</a>.
+</p>

@@ -1,6 +1,6 @@
-<div class="row row-cols-1 g-3">
+<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="log-tail-caption">
+		<figure class="card flex-fill mb-0" aria-labelledby="log-tail-activity-title">
 			<div class="card-body">
 				<p class="small text-body-secondary">Sample dispatch activity, oldest first.</p>
 				<button type="button" class="btn btn-primary mb-3" data-follow-start>Stream</button>
@@ -46,7 +46,7 @@
 				</div>
 				<button
 					type="button"
-					class="btn btn-sm btn-outline-secondary mt-2"
+					class="btn btn-sm btn-body mt-2"
 					command="--follow"
 					commandfor="follow-activity"
 				>
@@ -54,14 +54,14 @@
 				</button>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="log-tail-caption" class="d-block fw-semibold">Dispatch activity log</span>
+				<span id="log-tail-activity-title" class="d-block fw-semibold">Dispatch activity log</span>
 				<span class="d-block text-body-secondary"
 					>Scroll up to read earlier activity. Follow returns to the end and focuses the log.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="log-tail-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
@@ -98,3 +98,7 @@
 		</figure>
 	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#commands">Commands</a>, <a href="#events">Events</a>, and
+	<a href="#conversation">Conversation</a>.
+</p>

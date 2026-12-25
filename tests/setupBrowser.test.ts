@@ -4109,19 +4109,22 @@ describe('browser setup', () => {
 				await clickContents('Containers')
 				await openContents()
 				const subjects = collectContrastSubjects()
-				// The heading, the lead, the two breadcrumb links, the caption title, the seven caption code
-				// tokens, the Contents link, and the footer's secondary line.
+				// The heading, the lead, the Related line, the two breadcrumb links, the caption title and
+				// description, the seven caption code tokens, the Contents link, and the footer's secondary
+				// line.
 				expect(subjects.map(({ localName }) => localName)).toEqual([
 					'h1',
 					'p',
+					'p',
 					'a',
 					'a',
+					'span',
 					'span',
 					...Array.from({ length: 7 }, () => 'code'),
 					'a',
 					'span',
 				])
-				expect(subjects.at(2)?.textContent).toBe('Reference')
+				expect(subjects.at(3)?.textContent).toBe('Reference')
 				expect(subjects.at(-2)?.getAttribute('href')).toBe('#containers')
 				expect(
 					page
@@ -6544,6 +6547,8 @@ describe('browser setup', () => {
 				'<button type="button" title="Download"><svg class="bi bi-download"></svg>',
 				'<span class="visually-hidden"> Download </span></button>',
 				'<button type="button">Save</button>',
+				'<button type="button"><span class="avatar" aria-hidden="true">A</span>Ana</button>',
+				'<button type="button" class="form-select">Any open status</button>',
 				'<button type="button" class="btn-close" aria-label="Close"></button>',
 				'</section>',
 			].join(''),

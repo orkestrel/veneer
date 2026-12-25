@@ -1,439 +1,449 @@
-<div class="vstack gap-4">
-	<figure class="card mb-0" aria-labelledby="contrast-boundary-title">
-		<div class="card-body vstack gap-3">
-			<div
-				id="contrast-boundary-specimen"
-				class="contrast-check"
-				role="group"
-				aria-label="Check boundary specimen"
-			>
-				<div class="form-check">
-					<input class="form-check-input" type="checkbox" id="contrast-boundary-hold" />
-					<label class="form-check-label" for="contrast-boundary-hold">Hold at the gate</label>
-				</div>
-				<div class="form-check">
-					<input
-						class="form-check-input"
-						type="radio"
-						name="contrast-boundary-dock"
-						id="contrast-boundary-north"
-					/>
-					<label class="form-check-label" for="contrast-boundary-north">North dock</label>
-				</div>
-				<div class="form-check form-switch mb-0">
-					<input
-						class="form-check-input"
-						type="checkbox"
-						role="switch"
-						id="contrast-boundary-notify"
-					/>
-					<label class="form-check-label" for="contrast-boundary-notify">Notify the driver</label>
-				</div>
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="contrast-boundary-title">
+			<div class="card-body vstack gap-3">
 				<div
-					class="contrast-none border-top mt-3 pt-3"
+					id="contrast-boundary-specimen"
+					class="contrast-check"
 					role="group"
-					aria-label="Check stock specimen"
+					aria-label="Check boundary specimen"
 				>
 					<div class="form-check">
-						<input class="form-check-input" type="checkbox" id="contrast-boundary-stock-hold" />
-						<label class="form-check-label" for="contrast-boundary-stock-hold"
-							>Hold at the gate, stock</label
-						>
+						<input class="form-check-input" type="checkbox" id="contrast-boundary-hold" />
+						<label class="form-check-label" for="contrast-boundary-hold">Hold at the gate</label>
 					</div>
 					<div class="form-check">
 						<input
 							class="form-check-input"
 							type="radio"
-							name="contrast-boundary-stock-dock"
-							id="contrast-boundary-stock-north"
+							name="contrast-boundary-dock"
+							id="contrast-boundary-north"
 						/>
-						<label class="form-check-label" for="contrast-boundary-stock-north"
-							>North dock, stock</label
-						>
+						<label class="form-check-label" for="contrast-boundary-north">North dock</label>
 					</div>
 					<div class="form-check form-switch mb-0">
 						<input
 							class="form-check-input"
 							type="checkbox"
 							role="switch"
-							id="contrast-boundary-stock-notify"
+							id="contrast-boundary-notify"
 						/>
-						<label class="form-check-label" for="contrast-boundary-stock-notify"
-							>Notify the driver, stock</label
-						>
+						<label class="form-check-label" for="contrast-boundary-notify">Notify the driver</label>
+					</div>
+					<div
+						class="contrast-none border-top mt-3 pt-3"
+						role="group"
+						aria-label="Check stock specimen"
+					>
+						<div class="form-check">
+							<input class="form-check-input" type="checkbox" id="contrast-boundary-stock-hold" />
+							<label class="form-check-label" for="contrast-boundary-stock-hold"
+								>Hold at the gate, stock</label
+							>
+						</div>
+						<div class="form-check">
+							<input
+								class="form-check-input"
+								type="radio"
+								name="contrast-boundary-stock-dock"
+								id="contrast-boundary-stock-north"
+							/>
+							<label class="form-check-label" for="contrast-boundary-stock-north"
+								>North dock, stock</label
+							>
+						</div>
+						<div class="form-check form-switch mb-0">
+							<input
+								class="form-check-input"
+								type="checkbox"
+								role="switch"
+								id="contrast-boundary-stock-notify"
+							/>
+							<label class="form-check-label" for="contrast-boundary-stock-notify"
+								>Notify the driver, stock</label
+							>
+						</div>
 					</div>
 				</div>
+				<dl class="row small mb-0">
+					<dt class="col-sm-4 fw-normal text-body-secondary">Scope boundary</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="border-top-color"
+							data-workbench-probe="#contrast-boundary-hold"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Bootstrap boundary</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="--bs-border-color"
+							data-workbench-probe="#contrast-boundary-hold"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Stock boundary, contrast-none</dt>
+					<dd class="col-sm-8 mb-0">
+						<code
+							class="text-break"
+							data-workbench-read="border-top-color"
+							data-workbench-probe="#contrast-boundary-stock-hold"
+							>Not resolved on this page</code
+						>
+					</dd>
+				</dl>
 			</div>
-			<dl class="row small mb-0">
-				<dt class="col-sm-4 fw-normal text-body-secondary">Scope boundary</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="border-top-color"
-						data-workbench-probe="#contrast-boundary-hold"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Bootstrap boundary</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="--bs-border-color"
-						data-workbench-probe="#contrast-boundary-hold"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Stock boundary, contrast-none</dt>
-				<dd class="col-sm-8 mb-0">
-					<code
-						class="text-break"
-						data-workbench-read="border-top-color"
-						data-workbench-probe="#contrast-boundary-stock-hold"
-						>Not resolved on this page</code
-					>
-				</dd>
-			</dl>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="contrast-boundary-title" class="d-block fw-semibold">Check boundary</span>
-			<code class="text-body-secondary">contrast-check</code>
-			<span class="d-block text-body-secondary"
-				>An unchecked box, radio, or switch draws its rest boundary in the secondary text color,
-				which reads at least 3:1 on the body, in place of Bootstrap's border color. The group under
-				<code>contrast-none</code> keeps that border color. The readings follow the two Hold at the
-				gate boxes.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="contrast-lift-title">
-		<div class="card-body vstack gap-3">
-			<div
-				id="contrast-lift-specimen"
-				class="contrast-outline d-flex flex-wrap gap-2"
-				role="group"
-				aria-label="Outline lift specimen"
-			>
-				<button type="button" class="btn btn-outline-secondary" id="contrast-lift-secondary">
-					Cancel
-				</button>
-				<button type="button" class="btn btn-outline-primary" id="contrast-lift-primary">
-					Preview
-				</button>
-				<button type="button" class="btn btn-outline-danger" id="contrast-lift-danger">
-					Remove
-				</button>
-				<div
-					class="contrast-none d-flex flex-wrap gap-2 w-100 border-top pt-3"
-					role="group"
-					aria-label="Outline stock specimen"
+			<figcaption class="card-footer bg-transparent small">
+				<span id="contrast-boundary-title" class="d-block fw-semibold">Check boundary</span>
+				<code class="text-body-secondary">contrast-check</code>
+				<span class="d-block text-body-secondary"
+					>An unchecked box, radio, or switch draws its rest boundary in the secondary text color,
+					which reads at least 3:1 on the body, and the group under
+					<code class="text-body-secondary">contrast-none</code> keeps Bootstrap's border color. The
+					readings follow the two Hold at the gate boxes. The showcase root carries this scope and
+					the outline, field, and disabled scopes, and keeps Bootstrap's focus.</span
 				>
-					<button
-						type="button"
-						class="btn btn-outline-secondary"
-						id="contrast-lift-stock-secondary"
-					>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="contrast-lift-title">
+			<div class="card-body vstack gap-3">
+				<div
+					id="contrast-lift-specimen"
+					class="contrast-outline d-flex flex-wrap gap-2"
+					role="group"
+					aria-label="Outline lift specimen"
+				>
+					<button type="button" class="btn btn-outline-secondary" id="contrast-lift-secondary">
 						Cancel
 					</button>
-					<button type="button" class="btn btn-outline-primary" id="contrast-lift-stock-primary">
+					<button type="button" class="btn btn-outline-primary" id="contrast-lift-primary">
 						Preview
 					</button>
-					<button type="button" class="btn btn-outline-danger" id="contrast-lift-stock-danger">
+					<button type="button" class="btn btn-outline-danger" id="contrast-lift-danger">
 						Remove
 					</button>
+					<div
+						class="contrast-none d-flex flex-wrap gap-2 w-100 border-top pt-3"
+						role="group"
+						aria-label="Outline stock specimen"
+					>
+						<button
+							type="button"
+							class="btn btn-outline-secondary"
+							id="contrast-lift-stock-secondary"
+						>
+							Cancel
+						</button>
+						<button type="button" class="btn btn-outline-primary" id="contrast-lift-stock-primary">
+							Preview
+						</button>
+						<button type="button" class="btn btn-outline-danger" id="contrast-lift-stock-danger">
+							Remove
+						</button>
+					</div>
 				</div>
+				<dl class="row small mb-0">
+					<dt class="col-sm-4 fw-normal text-body-secondary">Cancel, scope ink</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="color"
+							data-workbench-probe="#contrast-lift-secondary"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Cancel, Bootstrap ink</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="--bs-btn-color"
+							data-workbench-probe="#contrast-lift-secondary"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Preview, scope ink</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="color"
+							data-workbench-probe="#contrast-lift-primary"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Preview, Bootstrap ink</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="--bs-btn-color"
+							data-workbench-probe="#contrast-lift-primary"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Remove, scope ink</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="color"
+							data-workbench-probe="#contrast-lift-danger"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Remove, Bootstrap ink</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="--bs-btn-color"
+							data-workbench-probe="#contrast-lift-danger"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Cancel, stock ink</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="color"
+							data-workbench-probe="#contrast-lift-stock-secondary"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Preview, stock ink</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="color"
+							data-workbench-probe="#contrast-lift-stock-primary"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Remove, stock ink</dt>
+					<dd class="col-sm-8 mb-0">
+						<code
+							class="text-break"
+							data-workbench-read="color"
+							data-workbench-probe="#contrast-lift-stock-danger"
+							>Not resolved on this page</code
+						>
+					</dd>
+				</dl>
 			</div>
-			<dl class="row small mb-0">
-				<dt class="col-sm-4 fw-normal text-body-secondary">Cancel, scope ink</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="color"
-						data-workbench-probe="#contrast-lift-secondary"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Cancel, Bootstrap ink</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="--bs-btn-color"
-						data-workbench-probe="#contrast-lift-secondary"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Preview, scope ink</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="color"
-						data-workbench-probe="#contrast-lift-primary"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Preview, Bootstrap ink</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="--bs-btn-color"
-						data-workbench-probe="#contrast-lift-primary"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Remove, scope ink</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="color"
-						data-workbench-probe="#contrast-lift-danger"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Remove, Bootstrap ink</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="--bs-btn-color"
-						data-workbench-probe="#contrast-lift-danger"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Cancel, stock ink</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="color"
-						data-workbench-probe="#contrast-lift-stock-secondary"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Preview, stock ink</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="color"
-						data-workbench-probe="#contrast-lift-stock-primary"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Remove, stock ink</dt>
-				<dd class="col-sm-8 mb-0">
-					<code
-						class="text-break"
-						data-workbench-read="color"
-						data-workbench-probe="#contrast-lift-stock-danger"
-						>Not resolved on this page</code
-					>
-				</dd>
-			</dl>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="contrast-lift-title" class="d-block fw-semibold">Outline lift</span>
-			<code class="text-body-secondary">contrast-outline</code>
-			<span class="d-block text-body-secondary"
-				>The secondary, primary, and danger outline buttons take an ink that reads at least 4.5:1 on
-				the body, tertiary, and alert surfaces. Hover, press, and keyboard focus keep that ink. The
-				stock group under <code>contrast-none</code> keeps Bootstrap's outline ink.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="contrast-field-title">
-		<div class="card-body vstack gap-3">
-			<div
-				id="contrast-field-specimen"
-				class="contrast-field vstack gap-2"
-				role="group"
-				aria-label="Field boundary specimen"
-			>
-				<input
-					class="form-control"
-					type="text"
-					id="contrast-field-berth"
-					value="North pier"
-					aria-label="Berth field"
-					autocomplete="off"
-				/>
-				<select class="form-select" aria-label="Pier field" autocomplete="off">
-					<option>North pier</option>
-				</select>
-				<div class="input-group">
-					<span class="input-group-text">@</span>
-					<input
-						class="form-control"
-						type="text"
-						value="dock"
-						aria-label="Handle field"
-						autocomplete="off"
-					/>
-				</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="contrast-lift-title" class="d-block fw-semibold">Outline lift</span>
+				<code class="text-body-secondary">contrast-outline</code>
+				<span class="d-block text-body-secondary"
+					>The secondary, primary, and danger outline buttons take an ink that reads at least 4.5:1
+					on the body, tertiary, and alert surfaces. Hover, press, and keyboard focus keep that ink.
+					The stock group under <code class="text-body-secondary">contrast-none</code> keeps
+					Bootstrap's outline ink.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="contrast-field-title">
+			<div class="card-body vstack gap-3">
 				<div
-					class="contrast-none border-top mt-2 pt-3 vstack gap-2"
+					id="contrast-field-specimen"
+					class="contrast-field vstack gap-2"
 					role="group"
-					aria-label="Field stock specimen"
+					aria-label="Field boundary specimen"
 				>
 					<input
 						class="form-control"
 						type="text"
-						id="contrast-field-stock-berth"
-						value="North pier, stock"
-						aria-label="Berth field, stock"
+						id="contrast-field-berth"
+						value="North pier"
+						aria-label="Berth field"
 						autocomplete="off"
 					/>
+					<select class="form-select" aria-label="Pier field" autocomplete="off">
+						<option>North pier</option>
+					</select>
+					<div class="input-group">
+						<span class="input-group-text">@</span>
+						<input
+							class="form-control"
+							type="text"
+							value="dock"
+							aria-label="Handle field"
+							autocomplete="off"
+						/>
+					</div>
+					<div
+						class="contrast-none border-top mt-2 pt-3 vstack gap-2"
+						role="group"
+						aria-label="Field stock specimen"
+					>
+						<input
+							class="form-control"
+							type="text"
+							id="contrast-field-stock-berth"
+							value="North pier, stock"
+							aria-label="Berth field, stock"
+							autocomplete="off"
+						/>
+					</div>
 				</div>
+				<dl class="row small mb-0">
+					<dt class="col-sm-4 fw-normal text-body-secondary">Field boundary</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="border-top-color"
+							data-workbench-probe="#contrast-field-berth"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Bootstrap boundary</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="--bs-border-color"
+							data-workbench-probe="#contrast-field-berth"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Stock boundary, contrast-none</dt>
+					<dd class="col-sm-8 mb-0">
+						<code
+							class="text-break"
+							data-workbench-read="border-top-color"
+							data-workbench-probe="#contrast-field-stock-berth"
+							>Not resolved on this page</code
+						>
+					</dd>
+				</dl>
 			</div>
-			<dl class="row small mb-0">
-				<dt class="col-sm-4 fw-normal text-body-secondary">Field boundary</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="border-top-color"
-						data-workbench-probe="#contrast-field-berth"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Bootstrap boundary</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="--bs-border-color"
-						data-workbench-probe="#contrast-field-berth"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Stock boundary, contrast-none</dt>
-				<dd class="col-sm-8 mb-0">
-					<code
-						class="text-break"
-						data-workbench-read="border-top-color"
-						data-workbench-probe="#contrast-field-stock-berth"
-						>Not resolved on this page</code
-					>
-				</dd>
-			</dl>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="contrast-field-title" class="d-block fw-semibold">Field boundary</span>
-			<code class="text-body-secondary">contrast-field</code>
-			<span class="d-block text-body-secondary"
-				>A text control, select, and input group addon at rest draw their boundary in the secondary
-				text color, which reads at least 3:1 on the body, in place of Bootstrap's border color. A
-				focused, disabled, flush, or validated field keeps its own border. The group under
-				<code>contrast-none</code> keeps that border color. The readings follow the Berth
-				field.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="contrast-disabled-title">
-		<div class="card-body vstack gap-3">
-			<div
-				id="contrast-disabled-specimen"
-				class="contrast-disabled d-flex flex-wrap align-items-center gap-2"
-				role="group"
-				aria-label="Disabled ink specimen"
-			>
-				<button type="button" class="btn btn-primary" id="contrast-disabled-save" disabled>
-					Save
-				</button>
-				<button
-					type="button"
-					class="btn btn-outline-secondary"
-					id="contrast-disabled-cancel"
-					disabled
+			<figcaption class="card-footer bg-transparent small">
+				<span id="contrast-field-title" class="d-block fw-semibold">Field boundary</span>
+				<code class="text-body-secondary">contrast-field</code>
+				<span class="d-block text-body-secondary"
+					>A text control, select, and input group addon at rest draw their boundary in the
+					secondary text color, which reads at least 3:1 on the body, and the group under
+					<code class="text-body-secondary">contrast-none</code> keeps Bootstrap's border color. A
+					focused, disabled, flush, or validated field keeps its own border. The readings follow the
+					Berth field.</span
 				>
-					Cancel
-				</button>
-				<div class="form-check mb-0">
-					<input class="form-check-input" type="checkbox" id="contrast-disabled-hold" disabled />
-					<label class="form-check-label" for="contrast-disabled-hold">Hold at the gate</label>
-				</div>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="contrast-disabled-title">
+			<div class="card-body vstack gap-3">
 				<div
-					class="contrast-none d-flex flex-wrap align-items-center gap-2 w-100 border-top pt-3"
+					id="contrast-disabled-specimen"
+					class="contrast-disabled d-flex flex-wrap align-items-center gap-2"
 					role="group"
-					aria-label="Disabled stock specimen"
+					aria-label="Disabled ink specimen"
 				>
-					<button type="button" class="btn btn-primary" id="contrast-disabled-stock-save" disabled>
+					<button type="button" class="btn btn-primary" id="contrast-disabled-save" disabled>
 						Save
 					</button>
 					<button
 						type="button"
 						class="btn btn-outline-secondary"
-						id="contrast-disabled-stock-cancel"
+						id="contrast-disabled-cancel"
 						disabled
 					>
 						Cancel
 					</button>
 					<div class="form-check mb-0">
-						<input
-							class="form-check-input"
-							type="checkbox"
-							id="contrast-disabled-stock-hold"
+						<input class="form-check-input" type="checkbox" id="contrast-disabled-hold" disabled />
+						<label class="form-check-label" for="contrast-disabled-hold">Hold at the gate</label>
+					</div>
+					<div
+						class="contrast-none d-flex flex-wrap align-items-center gap-2 w-100 border-top pt-3"
+						role="group"
+						aria-label="Disabled stock specimen"
+					>
+						<button
+							type="button"
+							class="btn btn-primary"
+							id="contrast-disabled-stock-save"
 							disabled
-						/>
-						<label class="form-check-label" for="contrast-disabled-stock-hold"
-							>Hold at the gate, stock</label
 						>
+							Save
+						</button>
+						<button
+							type="button"
+							class="btn btn-outline-secondary"
+							id="contrast-disabled-stock-cancel"
+							disabled
+						>
+							Cancel
+						</button>
+						<div class="form-check mb-0">
+							<input
+								class="form-check-input"
+								type="checkbox"
+								id="contrast-disabled-stock-hold"
+								disabled
+							/>
+							<label class="form-check-label" for="contrast-disabled-stock-hold"
+								>Hold at the gate, stock</label
+							>
+						</div>
 					</div>
 				</div>
+				<dl class="row small mb-0">
+					<dt class="col-sm-4 fw-normal text-body-secondary">Save, scope ink</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="color"
+							data-workbench-probe="#contrast-disabled-save"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Save, scope fill</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="background-color"
+							data-workbench-probe="#contrast-disabled-save"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Save, stock ink</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="color"
+							data-workbench-probe="#contrast-disabled-stock-save"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Save, stock fill</dt>
+					<dd class="col-sm-8 mb-0">
+						<code
+							class="text-break"
+							data-workbench-read="background-color"
+							data-workbench-probe="#contrast-disabled-stock-save"
+							>Not resolved on this page</code
+						>
+					</dd>
+				</dl>
 			</div>
-			<dl class="row small mb-0">
-				<dt class="col-sm-4 fw-normal text-body-secondary">Save, scope ink</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="color"
-						data-workbench-probe="#contrast-disabled-save"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Save, scope fill</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="background-color"
-						data-workbench-probe="#contrast-disabled-save"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Save, stock ink</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="color"
-						data-workbench-probe="#contrast-disabled-stock-save"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Save, stock fill</dt>
-				<dd class="col-sm-8 mb-0">
-					<code
-						class="text-break"
-						data-workbench-read="background-color"
-						data-workbench-probe="#contrast-disabled-stock-save"
-						>Not resolved on this page</code
-					>
-				</dd>
-			</dl>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="contrast-disabled-title" class="d-block fw-semibold">Disabled ink</span>
-			<code class="text-body-secondary">contrast-disabled</code>
-			<span class="d-block text-body-secondary"
-				>A disabled button, toggle button, check label, floating label, and menu item takes the
-				secondary text color on the secondary background at full opacity, which reads at least
-				4.5:1. A disabled text control, select, nav link, page link, and list item keep Bootstrap's
-				paint. The stock group under <code>contrast-none</code> keeps Bootstrap's dimmed
-				button.</span
-			>
-		</figcaption>
-	</figure>
-	<p class="small text-body-secondary mb-0">
-		The showcase root carries the check, outline, field, and disabled scopes and keeps Bootstrap's
-		focus. Each specimen shows the scoped paint beside a <code>contrast-none</code> group that
-		renders Bootstrap's stock paint, and reads its Bootstrap value from the token the scope
-		replaces.
-	</p>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="contrast-disabled-title" class="d-block fw-semibold">Disabled ink</span>
+				<code class="text-body-secondary">contrast-disabled</code>
+				<span class="d-block text-body-secondary"
+					>A disabled button, toggle button, check label, floating label, and menu item takes the
+					secondary text color on the secondary background at full opacity, which reads at least
+					4.5:1. A disabled text control, select, nav link, page link, and list item keep
+					Bootstrap's paint. The stock group under
+					<code class="text-body-secondary">contrast-none</code> keeps Bootstrap's dimmed
+					button.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
-	Related:
-	<a class="link-body-emphasis" href="#checks-radios">Checks and radios</a> and
-	<a class="link-body-emphasis" href="#buttons">Buttons</a>.
+	Related: <a href="#themes">Themes</a>, <a href="#tokens">Tokens</a>,
+	<a href="#color-modes">Color modes</a>, <a href="#checks-radios">Checks and radios</a>, and
+	<a href="#buttons">Buttons</a>.
 </p>

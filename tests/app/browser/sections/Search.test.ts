@@ -20,6 +20,8 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterShowcaseRegion,
+	openPalette,
+	readPalette,
 	resetShowcase,
 	resolveSpecimen,
 	waitForPaint,
@@ -463,6 +465,36 @@ describe('Search', () => {
 			)
 			await waitForPaint()
 			expect(readContrast(button)).toBeGreaterThan(4.5)
+		})
+
+		it('leads with the carrier the typed word starts, says what an empty search looked for, and goes back one step on each Escape', async () => {
+			const { host, input, button } = await openPalette('search-bar-phone-screen')
+			expect([...requireValue(host.querySelector('.modal-header')).children].map(readName)).toEqual(
+				expect.arrayContaining(['Code or name', 'Close']),
+			)
+			expect([input.type, host.querySelectorAll('.btn-close').length]).toStrictEqual(['text', 1])
+			const close = requireValue(host.querySelector('.btn-close')).getBoundingClientRect()
+			expect(Math.min(close.width, close.height)).toBeGreaterThanOrEqual(44)
+			expect(requireValue(host.querySelector('.modal-footer')).checkVisibility()).toBe(false)
+			await pressKeys('tern')
+			expect(readPalette(host).options).toStrictEqual(['HB-2057', 'Tern Haulage'])
+			expect(readPalette(host).active).toBe('Tern Haulage')
+			await pressKeys(' xq')
+			await waitForCondition(
+				'the empty search shows and speaks its words',
+				() =>
+					[...readPalette(host).rows, readPalette(host).spoken].join() ===
+					'No record has those words.,No record has those words.',
+				COMPONENT_WAIT,
+			)
+			await pressKeys('{Escape}')
+			expect([input.value, host.checkVisibility()]).toStrictEqual(['', true])
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'the second Escape closes the search',
+				() => !host.checkVisibility() && document.activeElement === button,
+				COMPONENT_WAIT,
+			)
 		})
 	})
 

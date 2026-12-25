@@ -60,13 +60,18 @@ const ADMITTED: ReadonlySet<string> = new Set([
 // The Combobox host ships its text input hidden so the select stands as the field until the
 // engine reveals the input; no other element of a section is hidden.
 const PROGRESSIVE_INPUT = '[data-vn-combobox] > input[type="text"]'
-const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT})`
+// A palette leaves a hidden option out of its list, so a section withholds a command with the
+// attribute until its script offers it.
+const WITHHELD_OPTION = '[data-vn-palette] [role="option"]'
+const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT}, ${WITHHELD_OPTION})`
 // The Combobox hosts each section holds: one for each specimen of the Combobox section, and the
 // Clear button's combobox figure.
 const COMBOBOX_SECTIONS: ReadonlyMap<string, number> = new Map([
 	['combobox', 6],
 	['clear-button', 1],
 ])
+// The withheld options each section holds: Restore the note, which follows Delete the note.
+const WITHHELD_SECTIONS: ReadonlyMap<string, number> = new Map([['command-palette', 1]])
 
 describe('section census', () => {
 	it.each(SECTIONS.map((section) => [section.title, section] as const))(
@@ -105,6 +110,9 @@ describe('section census', () => {
 			expect(element.querySelectorAll(`${PROGRESSIVE_INPUT}[hidden]`)).toHaveLength(
 				COMBOBOX_SECTIONS.get(section.id) ?? 0,
 			)
+			expect(element.querySelectorAll(`${WITHHELD_OPTION}[hidden]`)).toHaveLength(
+				WITHHELD_SECTIONS.get(section.id) ?? 0,
+			)
 		},
 	)
 
@@ -126,6 +134,11 @@ describe('section census', () => {
 		const stray = element.appendChild(document.createElement('input'))
 		stray.type = 'text'
 		stray.hidden = true
+		const palette = element.appendChild(document.createElement('div'))
+		palette.setAttribute('data-vn-palette', '')
+		const withheld = palette.appendChild(document.createElement('div'))
+		withheld.setAttribute('role', 'option')
+		withheld.hidden = true
 		const tokens = readClasses(element)
 		expect(owned.filter((name) => !tokens.has(name))).toStrictEqual(['d-md-none'])
 		expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([
@@ -137,10 +150,25 @@ describe('section census', () => {
 		expect([...element.querySelectorAll(`${PROGRESSIVE_INPUT}[hidden]`)]).toStrictEqual([
 			progressive,
 		])
+		expect([...element.querySelectorAll(`${WITHHELD_OPTION}[hidden]`)]).toStrictEqual([withheld])
+	})
+
+	it('lists every Splitter event in the order of its map', () => {
+		const element = renderCatalogSection('splitter', createSection, SECTIONS, FAMILIES)
+		const names = [...element.querySelectorAll('#splitter-events dt')]
+		expect(names.map((name) => name.textContent.trim())).toStrictEqual(
+			Object.values(VENEER_SPLITTER_EVENTS),
+		)
+		// Each meaning closes on whether a handler can cancel the event.
+		expect(
+			names.filter(
+				(name) =>
+					!/\. (?:Cancelable|Not cancelable)\b/u.test(name.nextElementSibling?.textContent ?? ''),
+			),
+		).toStrictEqual([])
 	})
 
 	it.each([
-		['Splitter', 'splitter', '#splitter-events', VENEER_SPLITTER_EVENTS],
 		[
 			'File drop',
 			'file-drop',
@@ -281,9 +309,7 @@ describe('section specimens', () => {
 		const figure = resolveSpecimen('Wide table')
 		const region = requireValue(figure.querySelector<HTMLElement>('[role="region"]'))
 		expect(
-			page
-				.getByRole('region', { name: 'Carrier invoices due in January 2027', exact: true })
-				.elements(),
+			page.getByRole('region', { name: 'Carrier invoices due in 2027-01', exact: true }).elements(),
 		).toStrictEqual([region])
 		expect(requireValue(region.querySelector('table')).offsetWidth).toBeGreaterThan(390)
 		expect(readStyle(region, 'box-shadow')).toBe('none')

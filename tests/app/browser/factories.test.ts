@@ -58,6 +58,7 @@ import {
 	collectMatrix,
 	collectNames,
 	describeState,
+	inferModifier,
 } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import { buildSpacingSlug } from '../../setup.js'
@@ -1268,14 +1269,21 @@ describe('page and overview composition', () => {
 		const shortcut = requireValue(shell.querySelector('header kbd'))
 		expect(shortcut.classList.contains('keycap')).toBe(true)
 		expect([...shortcut.querySelectorAll('kbd')].map((key) => key.textContent)).toEqual([
-			'Ctrl',
+			inferModifier(navigator.userAgent),
 			'K',
 		])
 		expect(shell.querySelectorAll('#go-to .modal-footer kbd.keycap')).toHaveLength(4)
-		// The Escape hint shows from sm; below it the header's close button stands for it.
-		expect(
-			[...shell.querySelectorAll('#go-to .modal-footer > span')].map((hint) => hint.className),
-		).toEqual(['', '', 'd-none d-sm-inline'])
+		// A phone has no such keys, so the row of them shows from sm.
+		const footer = requireValue(shell.querySelector('#go-to .modal-footer'))
+		expect(footer.className).toBe(
+			'modal-footer d-none d-sm-flex justify-content-start gap-3 small text-body-secondary',
+		)
+		expect(footer.getAttribute('aria-hidden')).toBe('true')
+		expect([...footer.children].map((hint) => hint.textContent)).toEqual([
+			'↑ ↓ move',
+			'Enter go',
+			'Esc back',
+		])
 		// The shell opts in to the check, disabled, field, outline, and progress scopes.
 		expect(
 			Object.values(CLASS_NAMES.veneer.modifiers.contrast)
@@ -1289,12 +1297,10 @@ describe('page and overview composition', () => {
 		expect(
 			[...shell.querySelectorAll('#go-to .modal-footer kbd')].map((key) => key.textContent),
 		).toEqual(['↑', '↓', 'Enter', 'Esc'])
-		for (const selector of ['#go-to [data-vn-empty]', '#contents-empty']) {
-			const empty = requireValue(shell.querySelector(selector))
-			expect(empty.querySelector('svg')).not.toBeNull()
-			expect(empty.querySelector('.h6')?.textContent).toBe('No matching sections')
-			expect(empty.classList.contains('text-center')).toBe(true)
-		}
+		const empty = requireValue(shell.querySelector('#contents-empty'))
+		expect(empty.querySelector('svg')).not.toBeNull()
+		expect(empty.querySelector('.h6')?.textContent).toBe('No matching sections')
+		expect(empty.classList.contains('text-center')).toBe(true)
 	})
 
 	it('joins one Contents clear to the shell field and indents its links', () => {
@@ -1667,7 +1673,7 @@ describe('createGoTo', () => {
 			['tabindex', 'aria-labelledby', 'data-vn-palette'].map((name) => palette.getAttribute(name)),
 		).toStrictEqual(['-1', 'go-to-title', ''])
 		expect(palette.querySelector('.modal-dialog')?.className).toBe(
-			'modal-dialog modal-dialog-scrollable',
+			'modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down',
 		)
 		const title = requireValue(palette.querySelector('h2'))
 		expect([title.id, title.className, title.textContent]).toStrictEqual([
@@ -1690,7 +1696,7 @@ describe('createGoTo', () => {
 				'aria-label',
 			].map((name) => field.getAttribute(name)),
 		).toStrictEqual([
-			'search',
+			'text',
 			'off',
 			'',
 			'true',
@@ -1706,7 +1712,16 @@ describe('createGoTo', () => {
 		expect(readName(field)).toBe('Find a section')
 		expect(field.hasAttribute('aria-labelledby')).toBe(false)
 		expect(palette.getAttribute('aria-labelledby')).toBe('go-to-title')
-		expect(field.parentElement?.className).toBe('modal-header gap-2')
+		// The header is the one of every palette: the spinner stands right after the glyph it replaces.
+		const header = requireValue(field.parentElement)
+		expect(header.className).toBe('modal-header gap-2')
+		expect([...header.children].map((part) => part.getAttribute('class'))).toStrictEqual([
+			'visually-hidden',
+			'bi bi-search flex-shrink-0 text-body-secondary',
+			'spinner-border spinner-border-sm flex-shrink-0',
+			'form-control form-control-lg border-0 bg-transparent shadow-none px-2',
+			'btn-close flex-shrink-0 p-3',
+		])
 		expect(readName(requireValue(palette.querySelector('.btn-close')))).toBe('Close')
 		const frame = requireValue(palette.querySelector('.dropdown-menu'))
 		expect(frame.className).toBe('dropdown-menu position-static d-block w-100 border-0 rounded-0')
@@ -1717,9 +1732,10 @@ describe('createGoTo', () => {
 		const recent = requireValue(groups[0])
 		expect(recent.hasAttribute('data-vn-recent')).toBe(true)
 		expect(recent.querySelectorAll('[role="option"]')).toHaveLength(0)
-		// The label takes the grouped Combobox's classes; the secondary text color keeps 4.5:1 on the
-		// dark menu, where a dropdown header's own gray does not.
-		const labelClasses = 'small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1'
+		// The label takes the classes of every palette's group label; the secondary text color keeps
+		// 4.5:1 on the dark menu, where a dropdown header's own gray does not.
+		const labelClasses =
+			'small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 px-3 pt-2 pb-1'
 		const recentLabel = requireValue(recent.querySelector('[role="presentation"]'))
 		expect(recentLabel.textContent).toBe('Recent')
 		expect(recentLabel.className).toBe(labelClasses)
@@ -1756,9 +1772,9 @@ describe('createGoTo', () => {
 		}
 		const empty = requireValue(frame.querySelector('[data-vn-empty]'))
 		expect([empty.tagName, empty.className, empty.textContent]).toStrictEqual([
-			'DIV',
-			'text-center',
-			'No matching sectionsTry another section name.',
+			'P',
+			'dropdown-item-text mb-0',
+			'No matching sections',
 		])
 		expect(listbox.contains(empty)).toBe(false)
 		// Control: a group with no section is left out, as the contents leave it out.

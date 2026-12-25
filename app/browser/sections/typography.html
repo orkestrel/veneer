@@ -18,6 +18,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="typography-headings-title" class="d-block fw-semibold">Heading classes</span>
 				<code class="text-body-secondary">h1 h2 h3 h4 h5 h6</code>
+				<span class="d-block text-body-secondary"
+					>Each class gives a paragraph the size and weight of its heading level, and the paragraph
+					stays out of the page's heading outline.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -41,6 +45,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="typography-inline-title" class="d-block fw-semibold">Lead and inline text</span>
 				<code class="text-body-secondary">lead mark initialism small</code>
+				<span class="d-block text-body-secondary"
+					>An opening paragraph in larger text, a highlighted phrase, an abbreviation with a dotted
+					underline, and a line of fine print.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -64,6 +72,10 @@
 				<span id="typography-display-title" class="d-block fw-semibold">Display headings</span>
 				<code class="text-body-secondary"
 					>display-1 display-2 display-3 display-4 display-5 display-6</code
+				>
+				<span class="d-block text-body-secondary"
+					>Each step down takes a smaller size, and every step keeps the light weight that sets a
+					display heading apart from a plain one.</span
 				>
 			</figcaption>
 		</figure>
@@ -89,7 +101,9 @@
 				<code class="text-body-secondary"
 					>display-1 display-2 display-3 display-4 display-5 display-6</code
 				>
-				<span class="d-block text-body-secondary">Bootstrap's example markup.</span>
+				<span class="d-block text-body-secondary"
+					>The same sizes on heading elements, in the markup of Bootstrap's example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -114,6 +128,10 @@
 					>Blockquote with a source</span
 				>
 				<code class="text-body-secondary">blockquote blockquote-footer</code>
+				<span class="d-block text-body-secondary"
+					>The quotation takes larger text, and its source stands under it after a dash that the
+					class draws.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -148,6 +166,10 @@
 					>Unstyled and inline lists</span
 				>
 				<code class="text-body-secondary">list-unstyled list-inline list-inline-item</code>
+				<span class="d-block text-body-secondary"
+					>The first list drops its markers, and the list inside it keeps them. The second sets its
+					items on one line.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -169,7 +191,9 @@
 					>Inline list in Bootstrap's markup</span
 				>
 				<code class="text-body-secondary">list-inline list-inline-item</code>
-				<span class="d-block text-body-secondary">Bootstrap's example markup.</span>
+				<span class="d-block text-body-secondary"
+					>Items on one line that wrap as words do, in the markup of Bootstrap's example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -210,6 +234,38 @@
 				>
 				<code class="text-body-secondary"
 					>row col-sm-3 col-sm-9 col-sm-4 col-sm-8 text-truncate</code
+				>
+				<span class="d-block text-body-secondary"
+					>Terms and definitions share the grid, in the markup of Bootstrap's example. A long term
+					is cut with an ellipsis, and one definition holds a list of its own.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="typography-dividers"
+			class="card flex-fill mb-0"
+			aria-labelledby="typography-dividers-title"
+		>
+			<div class="card-body vstack row-gap-3">
+				<p class="mb-0">Parcel <span class="font-monospace">HB-2040</span> left Kiel at 18:20.</p>
+				<div class="d-flex align-items-center gap-3">
+					<hr class="flex-fill my-0" />
+					<span class="small text-body-secondary">2027-01-19</span>
+					<hr class="flex-fill my-0" aria-hidden="true" />
+				</div>
+				<p class="mb-0">
+					Parcel <span class="font-monospace">HB-2040</span> reached Oslo at 07:45.
+				</p>
+				<p class="mb-0">The invoice follows within 2 days.</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="typography-dividers-title" class="d-block fw-semibold">Rules with a word</span>
+				<code class="text-body-secondary">d-flex align-items-center gap-3 flex-fill my-0</code>
+				<span class="d-block text-body-secondary"
+					>Two <code class="text-body-secondary">hr</code> elements share the row and keep the word
+					centered.</span
 				>
 			</figcaption>
 		</figure>
@@ -290,7 +346,7 @@
 					/>
 					<p
 						id="typography-markers-status"
-						class="small text-body-secondary min-lh-1 mt-2 mb-0"
+						class="rounded-2 small px-2 py-1 min-lh-1 text-secondary-emphasis mt-2 mb-0"
 						role="status"
 					>
 						Clauses run from 4 to 6.
@@ -303,7 +359,7 @@
 				<code class="text-body-secondary">list-check list-dash list-multilevel</code>
 				<span class="d-block text-body-secondary"
 					>Each clause carries its parent's number, and the list counts from its
-					<code>start</code>.</span
+					<code class="text-body-secondary">start</code>.</span
 				>
 			</figcaption>
 		</figure>
@@ -449,8 +505,9 @@
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">text-balance text-pretty hyphens-auto hyphens-none</code>
 				<span class="d-block text-body-secondary"
-					><code>text-balance</code> evens the lines of a heading, <code>text-pretty</code> keeps
-					the last word of a paragraph from standing alone, and <code>hyphens-auto</code> breaks a
+					><code class="text-body-secondary">text-balance</code> evens the lines of a heading,
+					<code class="text-body-secondary">text-pretty</code> keeps the last word of a paragraph
+					from standing alone, and <code class="text-body-secondary">hyphens-auto</code> breaks a
 					long word by the rules of its language.</span
 				>
 			</figcaption>
@@ -514,8 +571,8 @@
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">columns-2 column-span-all d-inline-block w-100</code>
 				<span class="d-block text-body-secondary"
-					>The heading spans both columns, and an item of <code>d-inline-block</code> never splits
-					between them.</span
+					>The heading spans both columns, and an item of
+					<code class="text-body-secondary">d-inline-block</code> never splits between them.</span
 				>
 			</figcaption>
 		</figure>
@@ -782,8 +839,8 @@
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">text-fit</code>
 				<span class="d-block text-body-secondary"
-					>A browser that has <code>text-fit</code> grows a headline until its longest line fills
-					the column.</span
+					>A browser that has <code class="text-body-secondary">text-fit</code> grows a headline
+					until its longest line fills the column.</span
 				>
 			</figcaption>
 		</figure>
@@ -851,31 +908,9 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col-12 col-xl-12 d-flex">
-		<figure
-			id="typography-dividers"
-			class="card flex-fill mb-0"
-			aria-labelledby="typography-dividers-title"
-		>
-			<div class="card-body vstack row-gap-3">
-				<p class="mb-0">Parcel <span class="font-monospace">HB-2040</span> left Kiel at 18:20.</p>
-				<div class="d-flex align-items-center gap-3">
-					<hr class="flex-fill my-0" />
-					<span class="small text-body-secondary">2027-01-19</span>
-					<hr class="flex-fill my-0" aria-hidden="true" />
-				</div>
-				<p class="mb-0">
-					Parcel <span class="font-monospace">HB-2040</span> reached Oslo at 07:45.
-				</p>
-				<p class="mb-0">The invoice follows within 2 days.</p>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="typography-dividers-title" class="d-block fw-semibold">Rules with a word</span>
-				<code class="text-body-secondary">d-flex align-items-center gap-3 flex-fill my-0</code>
-				<span class="d-block text-body-secondary"
-					>Two <code>hr</code> elements share the row and keep the word centered.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#reboot">Reboot</a>, <a href="#text">Text</a>,
+	<a href="#writing-systems">Writing systems</a>, <a href="#keycaps">Keycaps</a>, and
+	<a href="#article">Article</a>.
+</p>

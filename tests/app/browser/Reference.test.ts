@@ -648,7 +648,6 @@ describe('Phone specimens', () => {
 		['Commands', '#commands table'],
 		['Events', '#events table'],
 		['Options', '#options table'],
-		['Splitter', '[aria-labelledby="splitter-state-title"] table'],
 		['State classes', '#state-classes table'],
 		['Stylesheets', '#stylesheets table'],
 	])(
@@ -691,6 +690,37 @@ describe('Phone specimens', () => {
 			expect(hint.checkVisibility()).toBe(false)
 		},
 	)
+
+	it('stands each Splitter reference name over its meaning at 390 px, inside its card, and beside it from xl', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('Splitter')
+		const lists = [...document.querySelectorAll<HTMLElement>('#splitter dl')]
+		expect(lists).toHaveLength(2)
+		const names = lists.flatMap((list) => [...list.querySelectorAll('dt')])
+		expect(names.length).toBeGreaterThan(2)
+		for (const [width, stacked] of [
+			[390, true],
+			[1280, false],
+		] as const) {
+			await page.viewport(width, 844)
+			expect(
+				names
+					.filter(
+						(name) =>
+							requireValue(name.nextElementSibling).getBoundingClientRect().top >=
+								name.getBoundingClientRect().bottom !==
+							stacked,
+					)
+					.map((name) => name.textContent.trim()),
+			).toStrictEqual([])
+			for (const list of lists) {
+				const body = requireValue(list.parentElement)
+				expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth)
+			}
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
+		}
+	})
 
 	it('keeps every token name of the Color modes table on one line at 390 px and scrolls the table sideways under its hint', async () => {
 		await page.viewport(390, 844)
@@ -748,7 +778,8 @@ describe('Phone specimens', () => {
 		const button = requireValue(section.querySelector('button[command="--follow"]'))
 		expect(button.textContent.trim()).toBe('Follow')
 		expect(
-			requireValue(document.getElementById('log-tail-caption')).nextElementSibling?.textContent,
+			requireValue(document.getElementById('log-tail-activity-title')).nextElementSibling
+				?.textContent,
 		).toBe('Scroll up to read earlier activity. Follow returns to the end and focuses the log.')
 		expect(section.textContent).not.toMatch(/newest/iu)
 	})

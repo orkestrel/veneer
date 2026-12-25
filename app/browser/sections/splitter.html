@@ -1,5 +1,5 @@
 <div class="row row-cols-1 row-cols-xl-2 g-4">
-	<div class="col-12 col-xl-12 d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="splitter-horizontal-title">
 			<div class="card-body vstack row-gap-3">
 				<div
@@ -23,7 +23,7 @@
 					</div>
 				</div>
 				<output
-					class="d-block small text-body-secondary"
+					class="d-block rounded-2 small px-2 py-1 text-secondary-emphasis"
 					aria-label="Last splitter event"
 					aria-live="off"
 					>No event yet.</output
@@ -31,10 +31,11 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="splitter-horizontal-title" class="d-block fw-semibold">Side-by-side panes</span>
+				<code class="text-body-secondary">data-vn-splitter data-vn-collapsible</code>
 				<span class="d-block text-body-secondary"
 					>Drag the grip, or focus it and press an arrow key to move it 5 percent. Home and End
-					reach 10 and 90 percent, and Enter collapses the list and restores it. The output reads
-					the last event the panes report.</span
+					reach 10 and 90 percent, and Enter collapses the list and restores it. The line under the
+					panes reads the last event they report.</span
 				>
 			</figcaption>
 		</figure>
@@ -71,11 +72,12 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="splitter-vertical-title" class="d-block fw-semibold">Stacked panes</span>
-				<code>ratio ratio-4x3</code>
+				<code class="text-body-secondary">data-vn-vertical ratio ratio-4x3</code>
 				<span class="d-block text-body-secondary"
-					>The <code>data-vn-vertical</code> attribute stacks the panes in a box of fixed height.
-					This pair declares its own size, bounds, and step in markup: it starts at 40 percent,
-					moves 10 percent per arrow key between 25 and 75 percent, and does not collapse.</span
+					>The <code class="text-body-secondary">data-vn-vertical</code> attribute stacks the panes
+					in a box of fixed height. This pair declares its own size, bounds, and step in markup: it
+					starts at 40 percent, moves 10 percent per arrow key between 25 and 75 percent, and does
+					not collapse.</span
 				>
 			</figcaption>
 		</figure>
@@ -101,180 +103,88 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="splitter-disabled-title" class="d-block fw-semibold">Disabled separator</span>
+				<code class="text-body-secondary">aria-disabled="true"</code>
 				<span class="d-block text-body-secondary"
-					>A separator or host with <code>aria-disabled="true"</code> keeps its place in the tab
+					>A disabled separator, or the separator of a disabled host, keeps its place in the tab
 					order, refuses every drag and key, and draws its grip in the tertiary color.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="splitter-events-title">
 			<div class="card-body">
-				<p class="d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2">
-					<svg
-						aria-hidden="true"
-						xmlns="http://www.w3.org/2000/svg"
-						width="16"
-						height="16"
-						fill="currentColor"
-						class="bi bi-arrow-left-right"
-						viewBox="0 0 16 16"
-					>
-						<path
-							fill-rule="evenodd"
-							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
-						/>
-					</svg>
-					Scroll sideways to read every column.
-				</p>
-				<div
-					class="table-responsive"
-					role="region"
-					aria-labelledby="splitter-events-title"
-					tabindex="0"
-				>
-					<table class="table table-sm mb-0">
-						<thead>
-							<tr>
-								<th class="position-sticky start-0 z-1" scope="col">Event</th>
-								<th scope="col">Detail</th>
-								<th scope="col">Cancelable</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<th class="fw-normal position-sticky start-0 z-1" scope="row">
-									<code class="text-nowrap">start.vn.splitter</code>
-								</th>
-								<td><code class="text-nowrap">size</code></td>
-								<td>Yes</td>
-							</tr>
-							<tr>
-								<th class="fw-normal position-sticky start-0 z-1" scope="row">
-									<code class="text-nowrap">resize.vn.splitter</code>
-								</th>
-								<td>
-									<code class="text-nowrap">from</code>, <code class="text-nowrap">to</code>,
-									<code class="text-nowrap">by</code>
-								</td>
-								<td>Yes</td>
-							</tr>
-							<tr>
-								<th class="fw-normal position-sticky start-0 z-1" scope="row">
-									<code class="text-nowrap">change.vn.splitter</code>
-								</th>
-								<td>
-									<code class="text-nowrap">from</code>, <code class="text-nowrap">to</code>,
-									<code class="text-nowrap">by</code>
-								</td>
-								<td>No</td>
-							</tr>
-							<tr>
-								<th class="fw-normal position-sticky start-0 z-1" scope="row">
-									<code class="text-nowrap">end.vn.splitter</code>
-								</th>
-								<td>
-									<code class="text-nowrap">from</code>, <code class="text-nowrap">to</code>,
-									<code class="text-nowrap">canceled</code>
-								</td>
-								<td>No</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">start.vn.splitter</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires when a drag starts. Detail: size. Cancelable, and a canceled start refuses the
+						drag.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">resize.vn.splitter</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires before each move of a drag or a key. Detail: from, to, by. Cancelable, and a
+						canceled resize refuses the move.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.splitter</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires after each move of a drag or a key. Detail: from, to, by. Not cancelable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">end.vn.splitter</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Fires when a drag ends. Detail: from, to, canceled. Not cancelable.
+					</dd>
+				</dl>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="splitter-events-title" class="d-block fw-semibold">Events</span>
 				<span class="d-block text-body-secondary"
 					>A pointer drag reports start, then resize and change for each move, then end. A key
-					reports resize and change. Preventing start or resize refuses the drag or the move.</span
+					reports resize and change alone.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="splitter-state-title">
 			<div class="card-body">
-				<p class="d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2">
-					<svg
-						aria-hidden="true"
-						xmlns="http://www.w3.org/2000/svg"
-						width="16"
-						height="16"
-						fill="currentColor"
-						class="bi bi-arrow-left-right"
-						viewBox="0 0 16 16"
-					>
-						<path
-							fill-rule="evenodd"
-							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
-						/>
-					</svg>
-					Scroll sideways to read every column.
-				</p>
-				<div
-					class="table-responsive"
-					role="region"
-					aria-labelledby="splitter-state-title"
-					tabindex="0"
-				>
-					<table class="table table-sm mb-0">
-						<thead>
-							<tr>
-								<th scope="col">
-									Name<span class="d-flex d-xl-none" aria-hidden="true"
-										><span class="px-5"></span><span class="px-5"></span><span class="px-5"></span
-									></span>
-								</th>
-								<th scope="col">
-									Effect<span class="d-flex d-xl-none" aria-hidden="true"
-										><span class="px-5"></span><span class="px-5"></span><span class="px-5"></span
-									></span>
-								</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td><code class="text-nowrap">--vn-splitter-size</code></td>
-								<td>The first pane's share, 50 by default, written by the engine</td>
-							</tr>
-							<tr>
-								<td><code class="text-nowrap">--vn-splitter-handle</code></td>
-								<td>The separator's thickness, 1.5rem, set by the sheet</td>
-							</tr>
-							<tr>
-								<td>
-									<code class="text-nowrap">data-vn-size</code>,
-									<code class="text-nowrap">data-vn-min</code>,
-									<code class="text-nowrap">data-vn-max</code>,
-									<code class="text-nowrap">data-vn-step</code>
-								</td>
-								<td>
-									The first pane's starting share, its bounds, and its key step, read from the host
-								</td>
-							</tr>
-							<tr>
-								<td><code class="text-nowrap">data-vn-vertical</code></td>
-								<td>Stacks the panes, read from the host and written back by the engine</td>
-							</tr>
-							<tr>
-								<td><code class="text-nowrap">data-vn-collapsible</code></td>
-								<td>Lets Enter collapse the first pane and restore it, read from the host</td>
-							</tr>
-							<tr>
-								<td><code class="text-nowrap">data-vn-resizing</code></td>
-								<td>Tints the grip while the engine holds a drag</td>
-							</tr>
-							<tr>
-								<td>
-									<code class="text-nowrap">hidden</code>, <code class="text-nowrap">inert</code>
-								</td>
-								<td>Collapse the first pane, written by the engine</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">--vn-splitter-size</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The first pane's share, 50 by default, written by the engine.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--vn-splitter-handle</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The separator's thickness, 1.5rem, set by the sheet.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-size</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The first pane's starting share, read from the host.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-min, data-vn-max</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The bounds of the first pane's share, read from the host.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-step</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The move of one arrow key, read from the host.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-vertical</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Stacks the panes, read from the host and written back by the engine.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-collapsible</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Lets Enter collapse the first pane and restore it, read from the host.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-resizing</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Tints the grip while the engine holds a drag.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">hidden, inert</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Collapse the first pane, written by the engine.
+					</dd>
+				</dl>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="splitter-state-title" class="d-block fw-semibold">State and tokens</span>
@@ -286,4 +196,7 @@
 		</figure>
 	</div>
 </div>
-<p class="small text-body-secondary mt-4 mb-0">Related: <a href="#files">Files</a>.</p>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#events">Events</a>, <a href="#resize">Resize</a>, and
+	<a href="#files">Files</a>.
+</p>

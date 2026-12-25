@@ -3,6 +3,7 @@ import { Badge } from './sections/Badge.js'
 import { ButtonStates } from './sections/ButtonStates.js'
 import { Buttons } from './sections/Buttons.js'
 import { Cards } from './sections/Cards.js'
+import { CommandPalette } from './sections/CommandPalette.js'
 import { Conversation } from './sections/Conversation.js'
 import { Fields } from './sections/Fields.js'
 import { FileDrop } from './sections/FileDrop.js'
@@ -52,7 +53,6 @@ import {
 	createVeneerTable,
 	createVeneerResizer,
 	VENEER_MODE_CHOICES,
-	VENEER_PALETTE_EVENTS,
 	VENEER_TIME_EVENTS,
 	VeneerRegistry,
 	createBootstrapCarouselPlugin,
@@ -298,24 +298,6 @@ export class Reference {
 			})
 			lifetime.signal.addEventListener('abort', () => confirm.destroy(), { once: true })
 		}
-		for (const host of root.querySelectorAll<HTMLElement>('#command-palette-recent')) {
-			const output = host.parentElement?.querySelector('output')
-			host.addEventListener(
-				VENEER_PALETTE_EVENTS.select,
-				(event) => {
-					const detail: unknown = event instanceof CustomEvent ? event.detail : undefined
-					if (
-						output !== null &&
-						output !== undefined &&
-						isObject(detail) &&
-						'label' in detail &&
-						typeof detail.label === 'string'
-					)
-						output.value = `Chose ${detail.label}`
-				},
-				{ signal: lifetime.signal },
-			)
-		}
 		const log = root.querySelector<HTMLElement>('#follow-activity')
 		const stream = root.querySelector<HTMLButtonElement>('[data-follow-start]')
 		const end = log?.lastElementChild
@@ -442,10 +424,7 @@ export class Reference {
 			)
 			lifetime.signal.addEventListener('abort', () => wake.destroy(), { once: true })
 		}
-		// The command palette specimen's preview reports its full-screen state the same way.
-		for (const host of root.querySelectorAll<HTMLElement>(
-			'#fullscreen-preview, #command-palette-preview',
-		)) {
+		for (const host of root.querySelectorAll<HTMLElement>('#fullscreen-preview')) {
 			const fullscreen = createVeneerFullscreen(host, {
 				on: {
 					change: (event) => {
@@ -797,6 +776,10 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-navbar]')) {
 			const navbar = new Navbar(host)
 			lifetime.signal.addEventListener('abort', () => navbar.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-command-palette]')) {
+			const palettes = new CommandPalette(host)
+			lifetime.signal.addEventListener('abort', () => palettes.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-search]')) {
 			const search = new Search(host)

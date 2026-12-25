@@ -1566,8 +1566,8 @@ describe('showcase journeys', () => {
 				await pressKeys('unmatched-destination')
 				expect(readDestinations().palette).toEqual([])
 				await expect
-					.element(palette.getByRole('heading', { name: 'No matching sections', exact: true }))
-					.toHaveTextContent('No matching sections')
+					.element(palette.getByText('No matching sections', { exact: true }))
+					.toBeVisible()
 				await look.view('go-to-empty')
 				await page.getByRole('combobox', { name: 'Find a section', exact: true }).fill('sortable')
 				expect(readDestinations().palette).toEqual(['#sortable-list'])

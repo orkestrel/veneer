@@ -71,6 +71,7 @@ import {
 	clickContents,
 	readDestinations,
 	readOpenGroups,
+	readPalette,
 	readPressed,
 	waitForPaint,
 	countDialogs,
@@ -1898,7 +1899,24 @@ describe('Go to', () => {
 			// Control: with no drawer or dialog open, the same shortcut opens Go to at 390.
 			await openGoTo()
 			expect(countDialogs('Go to')).toBe(1)
-			expect(modal.querySelector('.modal-dialog')?.getBoundingClientRect().width).toBeLessThan(390)
+			// The list is long, so it fills the phone, and the footer of keys leaves its room to the list.
+			const { dialog: screen, narrow } = readPalette(modal)
+			expect([screen, narrow]).toStrictEqual([[0, 0, 390, 844], []])
+			expect(requireValue(modal.querySelector('.modal-footer')).checkVisibility()).toBe(false)
+			await pressKeys('zq')
+			await waitForCondition(
+				'the empty list shows the words it speaks',
+				() =>
+					[...readPalette(modal).rows, readPalette(modal).spoken].join() ===
+					'No matching sections,No matching sections',
+				COMPONENT_WAIT,
+			)
+			// The first Escape empties the field, and the second one closes the dialog.
+			await pressKeys('{Escape}')
+			expect([
+				modal.classList.contains('show'),
+				requireValue(modal.querySelector('input')).value,
+			]).toStrictEqual([true, ''])
 			await pressKeys('{Escape}')
 			await waitForCondition(
 				'Go to closes',

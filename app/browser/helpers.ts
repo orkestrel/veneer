@@ -17,6 +17,7 @@ import type {
 	WakeReading,
 } from './types.js'
 import { isError } from '@orkestrel/contract'
+import { describeListboxCount } from '@src/browser'
 import {
 	BREAKPOINTS,
 	DATE_FORMS,
@@ -1203,4 +1204,48 @@ export function describeMatches(nouns: string, count: number, query: string, bar
 	const shown = count === 0 ? barred : count
 	if (shown === 0) return `No ${many}`
 	return `${shown} ${shown === 1 ? one : many}${count === 0 ? ', not available' : ''}`
+}
+
+/**
+ * Describes the result of a command palette, where an empty result speaks the words the list shows.
+ *
+ * @param words - The text of the palette's `data-vn-empty` row.
+ * @param count - Number of options that match and can be chosen.
+ * @param query - The text in the field.
+ * @param barred - Number of disabled options that match. Default: 0.
+ * @param more - If `true`, the limit holds further matches back; if `false`, every match shows.
+ * Default: `false`.
+ * @returns The words in one line where nothing matches a typed text, and the sentence of
+ * `describeListboxCount` otherwise.
+ *
+ * @example
+ * ```ts
+ * describeFound('No port has those words.', 0, 'xq') // 'No port has those words.'
+ * ```
+ */
+export function describeFound(
+	words: string,
+	count: number,
+	query: string,
+	barred = 0,
+	more = false,
+): string {
+	return query.trim() !== '' && count + barred === 0
+		? words.replace(/\s+/gu, ' ').trim()
+		: describeListboxCount(count, query, barred, more)
+}
+
+/**
+ * Infers the name of the key that a shortcut holds down on the person's keyboard.
+ *
+ * @param agent - The browser's `navigator.userAgent`.
+ * @returns `⌘` for a browser on an Apple system, and `Ctrl` for every other browser.
+ *
+ * @example
+ * ```ts
+ * inferModifier('Mozilla/5.0 (Windows NT 10.0; Win64; x64)') // 'Ctrl'
+ * ```
+ */
+export function inferModifier(agent: string): string {
+	return /Mac/u.test(agent) ? '⌘' : 'Ctrl'
 }

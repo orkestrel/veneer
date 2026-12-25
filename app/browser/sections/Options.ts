@@ -257,7 +257,7 @@ export class Options implements ComponentInterface {
 		if (!(chip instanceof HTMLElement)) return undefined
 		const text = chip.querySelector('[data-options-name]')
 		if (text) text.textContent = name
-		if (kind === 'fault') text?.setAttribute('aria-label', `Correct ${name}`)
+		if (kind === 'fault') text?.setAttribute('aria-label', `${name}, correct`)
 		chip.querySelector('.chip-remove')?.setAttribute('aria-label', `Remove ${name}`)
 		return chip
 	}

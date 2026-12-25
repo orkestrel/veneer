@@ -1,365 +1,406 @@
-<div class="vstack gap-4">
-	<figure class="card mb-0" aria-labelledby="javascript-scope-title">
-		<div class="card-body">
-			<dl class="row small mb-0">
-				<dt class="col-12 col-md-4 font-monospace text-break">createVeneer(root, options)</dt>
-				<dd class="col-12 col-md-8 text-body-secondary">
-					Boots one scope over a document or an element. The root defaults to the document, and the
-					plugin list defaults to none, so a bare scope adds no listener. A repeated call over a
-					live root returns the same scope and ignores its options. A call after destroy boots a
-					replacement.
-				</dd>
-				<dt class="col-12 col-md-4 font-monospace text-break">Registry</dt>
-				<dd class="col-12 col-md-8 text-body-secondary">
-					Shares one table of components per document, keyed by host element and plugin. The data
-					API and the factories read the same entries, so a factory called on a host that a click
-					already initialized returns the component that click created.
-				</dd>
-				<dt class="col-12 col-md-4 font-monospace text-break">Nested scope</dt>
-				<dd class="col-12 col-md-8 text-body-secondary">
-					A nested scope's plugin list is the data API for triggers it owns. Before callbacks run,
-					the shared document listener assigns path elements to their nearest live scopes and fixes
-					matches. Admitted routes run from the innermost scope outward, each in its trigger's
-					owner. Destroying a scope stops its remaining callbacks.
-				</dd>
-				<dt class="col-12 col-md-4 font-monospace text-break">destroy</dt>
-				<dd class="col-12 col-md-8 text-body-secondary mb-0">
-					Removes the scope's listeners and destroys only the components that scope created. A
-					component a factory created lives until its own destroy call.
-				</dd>
-			</dl>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="javascript-scope-title" class="d-block fw-semibold">Scope and registry</span>
-			<span class="d-block text-body-secondary"
-				>This page runs one scope over the showcase. Bootstrap's markup, classes, and data
-				attributes stay as they are.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="javascript-plugins-title">
-		<div class="card-body">
-			<dl class="row small mb-0">
-				<dt class="col-12 col-md-4 font-monospace text-break">Plugin</dt>
-				<dd class="col-12 col-md-8 text-body-secondary">
-					A scope serves the plugins in its list. Capture routes run in list order, and a later
-					plugin with the same name replaces the earlier one in its place.
-				</dd>
-				<dt class="col-12 col-md-4 font-monospace text-break">Factory</dt>
-				<dd class="col-12 col-md-8 text-body-secondary">
-					A call such as createBootstrapModal takes the host and typed options and returns the
-					host's live component. Options replace a component the data API built from markup alone.
-				</dd>
-				<dt class="col-12 col-md-4 font-monospace text-break">Boot selectors</dt>
-				<dd class="col-12 col-md-8 text-body-secondary">
-					At load a scope starts carousels with data-bs-ride, scroll spies with data-bs-spy, open
-					offcanvas panels, and active tab toggles.
-				</dd>
-				<dt class="col-12 col-md-4 font-monospace text-break">boot: true</dt>
-				<dd class="col-12 col-md-8 text-body-secondary">
-					Tooltip and popover hosts stay inert until a factory builds them. Pass boot: true to the
-					tooltip and popover plugins to start every marked host at load.
-				</dd>
-				<dt class="col-12 col-md-4 font-monospace text-break">Hold</dt>
-				<dd class="col-12 col-md-8 text-body-secondary mb-0">
-					Counts the owners of each attribute, class token, and inline property. The first owner
-					records the value, and the last release restores it, so teardown returns the markup.
-				</dd>
-			</dl>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="javascript-plugins-title" class="d-block fw-semibold">Plugins and factories</span>
-			<span class="d-block text-body-secondary"
-				>The four following examples run through the page's scope.</span
-			>
-		</figcaption>
-	</figure>
-	<figure id="javascript-feedback" class="card mb-0" aria-labelledby="javascript-feedback-title">
-		<div class="card-body">
-			<div id="example-alert" class="alert alert-info alert-dismissible show" role="alert">
-				This is an example notice.
-				<button
-					type="button"
-					class="btn-close"
-					data-bs-dismiss="alert"
-					aria-label="Dismiss notice"
-				></button>
-			</div>
-			<div class="d-flex flex-wrap gap-2 mb-3">
-				<button
-					id="example-button"
-					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="button"
-					aria-pressed="false"
-				>
-					Toggle
-				</button>
-				<button
-					id="show-notification"
-					type="button"
-					class="btn btn-primary"
-					aria-controls="example-toast"
-				>
-					Notify
-				</button>
-			</div>
-			<div
-				id="example-toast"
-				class="toast mw-100"
-				role="status"
-				aria-live="polite"
-				aria-atomic="true"
-				data-bs-autohide="false"
-				data-bs-animation="false"
-			>
-				<div class="toast-header">
-					<strong class="me-auto">Example notification</strong>
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col d-flex">
+		<figure
+			id="javascript-feedback"
+			class="card flex-fill mb-0"
+			aria-labelledby="javascript-feedback-title"
+		>
+			<div class="card-body">
+				<div id="example-alert" class="alert alert-info alert-dismissible show" role="alert">
+					This is an example notice.
 					<button
 						type="button"
 						class="btn-close"
-						data-bs-dismiss="toast"
-						aria-label="Dismiss notification"
+						data-bs-dismiss="alert"
+						aria-label="Dismiss notice"
 					></button>
 				</div>
-				<div class="toast-body">The notification stays until you dismiss it.</div>
-			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="javascript-feedback-title" class="d-block fw-semibold">Feedback</span>
-			<code class="text-body-secondary">alert alert-dismissible btn toast</code>
-			<span class="d-block text-body-secondary"
-				>Dismiss a notice, toggle a button, or show a notification.</span
-			>
-		</figcaption>
-	</figure>
-	<figure
-		id="javascript-disclosure"
-		class="card mb-0"
-		aria-labelledby="javascript-disclosure-title"
-	>
-		<div class="card-body">
-			<div class="nav nav-tabs" role="tablist" aria-label="Disclosure examples">
-				<button
-					id="details-tab"
-					class="nav-link active"
-					type="button"
-					role="tab"
-					aria-selected="true"
-					aria-controls="details-pane"
-					data-bs-toggle="tab"
-					data-bs-target="#details-pane"
-				>
-					Details
-				</button>
-				<button
-					id="notes-tab"
-					class="nav-link"
-					type="button"
-					role="tab"
-					aria-selected="false"
-					aria-controls="notes-pane"
-					data-bs-toggle="tab"
-					data-bs-target="#notes-pane"
-				>
-					Notes
-				</button>
-			</div>
-			<div class="tab-content pt-3">
-				<div
-					id="details-pane"
-					class="tab-pane active show"
-					role="tabpanel"
-					aria-labelledby="details-tab"
-					tabindex="0"
-				>
+				<div class="d-flex flex-wrap gap-2">
 					<button
-						class="btn btn-outline-secondary"
+						id="example-button"
 						type="button"
-						data-bs-toggle="collapse"
-						data-bs-target="#example-collapse"
-						aria-expanded="false"
-						aria-controls="example-collapse"
+						class="btn btn-body"
+						data-bs-toggle="button"
+						aria-pressed="false"
 					>
-						Expand
+						Toggle
 					</button>
-					<div id="example-collapse" class="collapse">
-						<p class="p-3 bg-body-tertiary rounded mt-3 mb-0">
-							This panel opens and closes without replacing its content.
-						</p>
-					</div>
+					<button
+						id="show-notification"
+						type="button"
+						class="btn btn-primary"
+						aria-controls="example-toast"
+					>
+						Notify
+					</button>
 				</div>
 				<div
-					id="notes-pane"
-					class="tab-pane"
-					role="tabpanel"
-					aria-labelledby="notes-tab"
-					tabindex="0"
-				>
-					<p class="mb-0">Tab selection keeps the panel and its accessible state together.</p>
-				</div>
-			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="javascript-disclosure-title" class="d-block fw-semibold">Disclosure</span>
-			<code class="text-body-secondary">nav-tabs tab-content tab-pane collapse</code>
-			<span class="d-block text-body-secondary">Switch panels and expand the details.</span>
-		</figcaption>
-	</figure>
-	<figure id="javascript-overlays" class="card mb-0" aria-labelledby="javascript-overlays-title">
-		<div class="card-body">
-			<div class="d-flex flex-wrap gap-2">
-				<button
-					type="button"
-					class="btn btn-primary"
-					data-bs-toggle="modal"
-					data-bs-target="#example-modal"
-				>
-					Dialog
-				</button>
-				<button
-					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="offcanvas"
-					data-bs-target="#example-offcanvas"
-					aria-controls="example-offcanvas"
-				>
-					Panel
-				</button>
-				<button
-					id="example-popover"
-					type="button"
-					class="btn btn-outline-secondary"
-					data-bs-toggle="popover"
-					data-bs-title="More context"
-					data-bs-content="Click this button again to close the example."
+					id="example-toast"
+					class="toast mw-100 mt-3"
+					role="status"
+					aria-live="polite"
+					aria-atomic="true"
+					data-bs-autohide="false"
 					data-bs-animation="false"
 				>
-					Context
-				</button>
-			</div>
-			<p id="dialog-status" class="mt-3 mb-0" role="status">Dialog is closed.</p>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="javascript-overlays-title" class="d-block fw-semibold">Overlays</span>
-			<code class="text-body-secondary">modal dropdown tooltip offcanvas popover</code>
-			<span class="d-block text-body-secondary"
-				>Open a dialog with a menu and a hint, or explore a side panel.</span
-			>
-		</figcaption>
-	</figure>
-	<figure id="javascript-motion" class="card mb-0" aria-labelledby="javascript-motion-title">
-		<div class="card-body">
-			<div id="example-carousel" class="carousel slide" aria-label="Example slides">
-				<div class="carousel-inner bg-body-tertiary rounded">
-					<div class="carousel-item active p-5">
-						<h4 class="h5">First slide</h4>
-						<p class="mb-0">Navigation starts with a clear next step.</p>
+					<div class="toast-header">
+						<strong class="me-auto">Example notification</strong>
+						<button
+							type="button"
+							class="btn-close"
+							data-bs-dismiss="toast"
+							aria-label="Dismiss notification"
+						></button>
 					</div>
-					<div class="carousel-item p-5">
-						<h4 class="h5">Second slide</h4>
-						<p class="mb-0">Go back whenever you need to.</p>
+					<div class="toast-body">The notification stays until you dismiss it.</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="javascript-feedback-title" class="d-block fw-semibold">Feedback</span>
+				<code class="text-body-secondary">alert alert-dismissible btn toast</code>
+				<span class="d-block text-body-secondary"
+					>A notice that its close button removes, a button that keeps its pressed state, and a
+					toast that Notify opens.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="javascript-disclosure"
+			class="card flex-fill mb-0"
+			aria-labelledby="javascript-disclosure-title"
+		>
+			<div class="card-body">
+				<div class="nav nav-tabs" role="tablist" aria-label="Disclosure examples">
+					<button
+						id="details-tab"
+						class="nav-link active"
+						type="button"
+						role="tab"
+						aria-selected="true"
+						aria-controls="details-pane"
+						data-bs-toggle="tab"
+						data-bs-target="#details-pane"
+					>
+						Details
+					</button>
+					<button
+						id="notes-tab"
+						class="nav-link"
+						type="button"
+						role="tab"
+						aria-selected="false"
+						aria-controls="notes-pane"
+						data-bs-toggle="tab"
+						data-bs-target="#notes-pane"
+					>
+						Notes
+					</button>
+				</div>
+				<div class="tab-content pt-3">
+					<div
+						id="details-pane"
+						class="tab-pane active show"
+						role="tabpanel"
+						aria-labelledby="details-tab"
+						tabindex="0"
+					>
+						<button
+							class="btn btn-body"
+							type="button"
+							data-bs-toggle="collapse"
+							data-bs-target="#example-collapse"
+							aria-expanded="false"
+							aria-controls="example-collapse"
+						>
+							Expand
+						</button>
+						<div id="example-collapse" class="collapse">
+							<p class="p-3 bg-body-tertiary rounded mt-3 mb-0">
+								This panel opens and closes without replacing its content.
+							</p>
+						</div>
+					</div>
+					<div
+						id="notes-pane"
+						class="tab-pane"
+						role="tabpanel"
+						aria-labelledby="notes-tab"
+						tabindex="0"
+					>
+						<p class="mb-0">Tab selection keeps the panel and its accessible state together.</p>
 					</div>
 				</div>
-				<div class="d-flex gap-2 mt-3">
-					<button
-						type="button"
-						class="btn btn-outline-secondary"
-						data-bs-target="#example-carousel"
-						data-bs-slide="prev"
-					>
-						Previous
-					</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="javascript-disclosure-title" class="d-block fw-semibold">Disclosure</span>
+				<code class="text-body-secondary">nav-tabs tab-content tab-pane collapse</code>
+				<span class="d-block text-body-secondary"
+					>A tab shows its panel and hides the other. Expand opens the panel under it, and a second
+					press closes it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="javascript-overlays"
+			class="card flex-fill mb-0"
+			aria-labelledby="javascript-overlays-title"
+		>
+			<div class="card-body">
+				<div class="d-flex flex-wrap gap-2">
 					<button
 						type="button"
 						class="btn btn-primary"
-						data-bs-target="#example-carousel"
-						data-bs-slide="next"
+						data-bs-toggle="modal"
+						data-bs-target="#example-modal"
 					>
-						Next
+						Dialog
 					</button>
-				</div>
-			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="javascript-motion-title" class="d-block fw-semibold">Motion</span>
-			<code class="text-body-secondary">carousel slide carousel-inner carousel-item</code>
-			<span class="d-block text-body-secondary">Move between slides at your own pace.</span>
-		</figcaption>
-	</figure>
-</div>
-<div
-	id="example-modal"
-	class="modal"
-	tabindex="-1"
-	aria-labelledby="dialog-title"
-	aria-hidden="true"
->
-	<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-		<div class="modal-content">
-			<div class="modal-header">
-				<h4 id="dialog-title" class="modal-title fs-5">Dialog example</h4>
-				<button
-					type="button"
-					class="btn-close"
-					data-bs-dismiss="modal"
-					aria-label="Close dialog"
-				></button>
-			</div>
-			<div class="modal-body">
-				<p class="mb-3">The menu and hint share this dialog.</p>
-				<div class="d-flex flex-wrap gap-2">
-					<div class="dropdown">
-						<button
-							id="example-dropdown"
-							class="btn btn-outline-secondary dropdown-toggle"
-							type="button"
-							data-bs-toggle="dropdown"
-							aria-expanded="false"
-						>
-							Menu
-						</button>
-						<ul class="dropdown-menu">
-							<li><button class="dropdown-item" type="button">Close</button></li>
-						</ul>
-					</div>
 					<button
-						id="example-tooltip"
-						class="btn btn-outline-secondary"
 						type="button"
-						data-bs-toggle="tooltip"
-						data-bs-trigger="hover focus click"
-						data-bs-title="A short example hint"
+						class="btn btn-body"
+						data-bs-toggle="offcanvas"
+						data-bs-target="#example-offcanvas"
+						aria-controls="example-offcanvas"
+					>
+						Panel
+					</button>
+					<button
+						id="example-popover"
+						type="button"
+						class="btn btn-body"
+						data-bs-toggle="popover"
+						data-bs-title="More context"
+						data-bs-content="Click this button again to close the example."
 						data-bs-animation="false"
 					>
-						Hint
+						Context
 					</button>
 				</div>
+				<p
+					id="dialog-status"
+					class="rounded-2 small px-2 py-1 mt-3 mb-0 text-secondary-emphasis"
+					role="status"
+				>
+					Dialog is closed.
+				</p>
+				<div
+					id="example-modal"
+					class="modal"
+					tabindex="-1"
+					aria-labelledby="dialog-title"
+					aria-hidden="true"
+				>
+					<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+						<div class="modal-content">
+							<div class="modal-header">
+								<h4 id="dialog-title" class="modal-title fs-5">Dialog example</h4>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="modal"
+									aria-label="Close dialog"
+								></button>
+							</div>
+							<div class="modal-body">
+								<p class="mb-3">The menu and hint share this dialog.</p>
+								<div class="d-flex flex-wrap gap-2">
+									<div class="dropdown">
+										<button
+											id="example-dropdown"
+											class="btn btn-body dropdown-toggle"
+											type="button"
+											data-bs-toggle="dropdown"
+											aria-expanded="false"
+										>
+											Menu
+										</button>
+										<ul class="dropdown-menu">
+											<li><button class="dropdown-item" type="button">Close</button></li>
+										</ul>
+									</div>
+									<button
+										id="example-tooltip"
+										class="btn btn-body"
+										type="button"
+										data-bs-toggle="tooltip"
+										data-bs-trigger="hover focus click"
+										data-bs-title="A short example hint"
+										data-bs-animation="false"
+									>
+										Hint
+									</button>
+								</div>
+							</div>
+							<div class="modal-footer">
+								<button type="button" class="btn btn-body" data-bs-dismiss="modal">Done</button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div
+					id="example-offcanvas"
+					class="offcanvas offcanvas-end"
+					tabindex="-1"
+					aria-labelledby="panel-title"
+				>
+					<div class="offcanvas-header">
+						<h4 id="panel-title" class="offcanvas-title h5">Side panel example</h4>
+						<button
+							type="button"
+							class="btn-close"
+							data-bs-dismiss="offcanvas"
+							aria-label="Close side panel"
+						></button>
+					</div>
+					<div class="offcanvas-body">
+						<p>Supporting information stays within reach.</p>
+					</div>
+				</div>
 			</div>
-			<div class="modal-footer">
-				<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-					Done
-				</button>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="javascript-overlays-title" class="d-block fw-semibold">Overlays</span>
+				<code class="text-body-secondary">modal offcanvas dropdown-menu data-bs-toggle</code>
+				<span class="d-block text-body-secondary"
+					>A dialog that holds a menu and a tooltip, a side panel, and a popover. The line under the
+					buttons reports whether the dialog is open.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="javascript-motion"
+			class="card flex-fill mb-0"
+			aria-labelledby="javascript-motion-title"
+		>
+			<div class="card-body">
+				<div id="example-carousel" class="carousel slide" aria-label="Example slides">
+					<div class="carousel-inner bg-body-tertiary rounded">
+						<div class="carousel-item active p-5">
+							<h4 class="h5">First slide</h4>
+							<p class="mb-0">Navigation starts with a clear next step.</p>
+						</div>
+						<div class="carousel-item p-5">
+							<h4 class="h5">Second slide</h4>
+							<p class="mb-0">Go back whenever you need to.</p>
+						</div>
+					</div>
+					<div class="d-flex gap-2 mt-3">
+						<button
+							type="button"
+							class="btn btn-body"
+							data-bs-target="#example-carousel"
+							data-bs-slide="prev"
+						>
+							Previous
+						</button>
+						<button
+							type="button"
+							class="btn btn-primary"
+							data-bs-target="#example-carousel"
+							data-bs-slide="next"
+						>
+							Next
+						</button>
+					</div>
+				</div>
 			</div>
-		</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="javascript-motion-title" class="d-block fw-semibold">Motion</span>
+				<code class="text-body-secondary">carousel slide carousel-inner carousel-item</code>
+				<span class="d-block text-body-secondary"
+					>Previous and Next move between the slides. No slide moves until a press.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="javascript-scope-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">createVeneer(root, options)</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Boots one scope over a document or an element. The root defaults to the document, and
+						the plugin list defaults to none, so a bare scope adds no listener. A repeated call over
+						a live root returns the same scope and ignores its options. A call after destroy boots a
+						replacement.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">Registry</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Shares one table of components per document, keyed by host element and plugin. The data
+						API and the factories read the same entries, so a factory called on a host that a click
+						already initialized returns the component that click created.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">Nested scope</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A nested scope's plugin list is the data API for triggers it owns. Before callbacks run,
+						the shared document listener assigns path elements to their nearest live scopes and
+						fixes matches. Admitted routes run from the innermost scope outward, each in its
+						trigger's owner. Destroying a scope stops its remaining callbacks.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">destroy</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Removes the scope's listeners and destroys only the components that scope created. A
+						component a factory created lives until its own destroy call.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="javascript-scope-title" class="d-block fw-semibold">Scope and registry</span>
+				<span class="d-block text-body-secondary"
+					>This page runs one scope over the showcase. Bootstrap's markup, classes, and data
+					attributes stay as they are.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="javascript-plugins-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">Plugin</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A scope serves the plugins in its list. Capture routes run in list order, and a later
+						plugin with the same name replaces the earlier one in its place.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">Factory</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A call such as createBootstrapModal takes the host and typed options and returns the
+						host's live component. Options replace a component the data API built from markup alone.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">Boot selectors</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						At load a scope starts carousels with data-bs-ride, scroll spies with data-bs-spy, open
+						offcanvas panels, and active tab toggles.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">boot: true</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Tooltip and popover hosts stay inert until a factory builds them. Pass boot: true to the
+						tooltip and popover plugins to start every marked host at load.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">Hold</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Counts the owners of each attribute, class token, and inline property. The first owner
+						records the value, and the last release restores it, so teardown returns the markup.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="javascript-plugins-title" class="d-block fw-semibold">Plugins and factories</span>
+				<span class="d-block text-body-secondary"
+					>The preceding specimens run through the plugins of the page's scope. A plugin reads its
+					host from the markup, and a factory takes the host from script.</span
+				>
+			</figcaption>
+		</figure>
 	</div>
 </div>
-<div
-	id="example-offcanvas"
-	class="offcanvas offcanvas-end"
-	tabindex="-1"
-	aria-labelledby="panel-title"
->
-	<div class="offcanvas-header">
-		<h4 id="panel-title" class="offcanvas-title h5">Side panel example</h4>
-		<button
-			type="button"
-			class="btn-close"
-			data-bs-dismiss="offcanvas"
-			aria-label="Close side panel"
-		></button>
-	</div>
-	<div class="offcanvas-body">
-		<p>Supporting information stays within reach.</p>
-	</div>
-</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#options">Options</a>, <a href="#events">Events</a>,
+	<a href="#commands">Commands</a>, <a href="#state-classes">State classes</a>, and
+	<a href="#focus-management">Focus management</a>.
+</p>

@@ -2710,6 +2710,110 @@ export function readSuggestionList(field: Element): {
 	})
 }
 
+/**
+ * Reads what a command palette shows a person: its rows, the row a press of Enter runs, the sentence
+ * it speaks, and the room it takes.
+ *
+ * @param host - The `data-vn-palette` modal.
+ * @returns The label of each shown option in document order, the label of the active option, the
+ * words of each shown row beside the options, the sentence of the status output, the box of the
+ * dialog and of the list as left, top, width, and height in whole pixels, the shown options that
+ * stand whole in the list's view, and the shown options of less than 44 px.
+ *
+ * @example
+ * ```ts
+ * readPalette(host).active // 'Tern Haulage'
+ * ```
+ */
+export function readPalette(host: Element): {
+	readonly options: readonly string[]
+	readonly active: string
+	readonly rows: readonly string[]
+	readonly spoken: string
+	readonly dialog: readonly number[]
+	readonly list: readonly number[]
+	readonly whole: readonly string[]
+	readonly narrow: readonly string[]
+} {
+	const body = requireValue(host.querySelector('.modal-body'))
+	const view = body.getBoundingClientRect()
+	const shown = [...host.querySelectorAll('[role="option"]')]
+		.filter((option) => option.checkVisibility())
+		.map((option) => ({
+			label:
+				option.getAttribute('data-vn-label') ?? option.textContent.replace(/\s+/gu, ' ').trim(),
+			active: option.hasAttribute('data-vn-active'),
+			box: option.getBoundingClientRect(),
+		}))
+	const [dialog = [], list = []] = [
+		requireValue(host.querySelector('.modal-content')).getBoundingClientRect(),
+		view,
+	].map((box) => [box.left, box.top, box.width, box.height].map((length) => Math.round(length)))
+	return Object.freeze({
+		options: shown.map(({ label }) => label),
+		active: shown.find(({ active }) => active)?.label ?? '',
+		rows: [
+			...host.querySelectorAll(
+				'[data-vn-empty], .dropdown-menu [data-vn-loading], [data-vn-failed]',
+			),
+		]
+			.filter((row) => row.checkVisibility())
+			.map((row) => row.textContent.replace(/\s+/gu, ' ').trim()),
+		spoken: host.querySelector('output')?.textContent ?? '',
+		dialog,
+		list,
+		whole: shown
+			.filter(
+				({ box }) =>
+					box.top >= view.top - 0.5 && box.bottom <= Math.min(view.bottom, innerHeight) + 0.5,
+			)
+			.map(({ label }) => label),
+		narrow: shown.filter(({ box }) => box.height < 43.5).map(({ label }) => label),
+	})
+}
+
+/**
+ * Presses the button that opens a command palette and waits until its field and its list are ready.
+ *
+ * @param id - The id of the `data-vn-palette` modal, which a `data-bs-target` button opens.
+ * @returns The palette, its field, the button, the figure around them, and the status line of the
+ * figure, which is absent in a figure without one.
+ * @throws Thrown when the page holds no such palette, field, button, or figure, and when the palette
+ * does not open in time.
+ *
+ * @example
+ * ```ts
+ * const { host, input } = await openPalette('command-palette-bar-dialog')
+ * ```
+ */
+export async function openPalette(id: string): Promise<{
+	readonly host: HTMLElement
+	readonly input: HTMLInputElement
+	readonly button: HTMLElement
+	readonly figure: HTMLElement
+	readonly line: Element | null
+}> {
+	const host = requireValue(document.getElementById(id))
+	const input = requireValue(host.querySelector('input'))
+	const button = requireValue(
+		document.querySelector<HTMLElement>(`[data-bs-toggle="modal"][data-bs-target="#${id}"]`),
+	)
+	const figure = requireValue(button.closest('figure'))
+	await page.elementLocator(button).click()
+	await waitForCondition(
+		`the palette ${id} opens`,
+		() => document.activeElement === input && host.hasAttribute('data-vn-expanded'),
+		COMPONENT_WAIT,
+	)
+	return Object.freeze({
+		host,
+		input,
+		button,
+		figure,
+		line: figure.querySelector('[data-palette-state] [role="status"]'),
+	})
+}
+
 /** Holds a receipt longer than five lines at 320 px, with a word wider than the toast. */
 export const LONG_RECEIPT =
 	'Shipment NWF-20418 waits for its papers. The archive holds NWF-20418-commercial-invoice-packing-list-certificate-of-origin.pdf as a draft. Send the stamped copy to the customs desk by 16:00, or the shipment waits for the next sailing.'
@@ -7819,7 +7923,7 @@ export function readLabelDeparture(control: HTMLElement, width: number): string 
 	const name = readName(control.hasAttribute('aria-labelledby') ? control : shown)
 	const glyph = shown.querySelector('svg.bi')
 	for (const part of shown.querySelectorAll(
-		'.visually-hidden, .tab-pane:not(.active), kbd, .badge, svg, .spinner-border, .spinner-grow',
+		'.visually-hidden, .tab-pane:not(.active), kbd, .badge, .avatar, svg, .spinner-border, .spinner-grow',
 	))
 		part.remove()
 	const label = (control instanceof HTMLInputElement ? control.value : shown.textContent)
@@ -7869,7 +7973,7 @@ export function readLabelDeparture(control: HTMLElement, width: number): string 
  * - It shows no word, and its accessible name holds more than two words. The words of the `li` or `tr` that holds the control name its object and do not count, so `Move Review orders up` in the Review orders row reads as two.
  * - It shows no word and has no accessible name apart from its `title`, or its `title`, or the `data-bs-original-title` a live tooltip holds in its place, is absent or differs from that name.
  *
- * A finding reads as the id of the nearest `section` or `article`, a colon, and the label at the narrowest width that departs, or the accessible name where the control shows no word. A label counts the words a person sees at that width: text in `visually-hidden`, `kbd`, `badge`, and spinner elements, in a `tab-pane` that is not `active`, and in an element a display utility hides there, is left out. A control no width shows, such as one script reveals, reads at every width. A control that names content has no finding: a tab, an option, an accordion header, a list row, a navigation or page link, the brand, and the close button.
+ * A finding reads as the id of the nearest `section` or `article`, a colon, and the label at the narrowest width that departs, or the accessible name where the control shows no word. A label counts the words a person sees at that width: text in `visually-hidden`, `kbd`, `badge`, `avatar`, and spinner elements, in a `tab-pane` that is not `active`, and in an element a display utility hides there, is left out. A control no width shows, such as one script reveals, reads at every width. A control that names content has no finding: a tab, an option, an accordion header, a list row, a navigation or page link, the brand, the close button, and a `form-select` button, which shows its value.
  * @example
  * ```ts
  * const root = render('<div><section id="buttons"><button type="button">Save this draft</button></section></div>')
@@ -7886,7 +7990,7 @@ export function readLabelFindings(root: ParentNode): readonly string[] {
 		.filter(
 			(control) =>
 				!control.matches(
-					'[role="tab"], [role="option"], .accordion-button, .list-group-item, .nav-link, .page-link, .navbar-brand, .btn-close',
+					'[role="tab"], [role="option"], .accordion-button, .list-group-item, .nav-link, .page-link, .navbar-brand, .btn-close, .form-select',
 				),
 		)
 		.flatMap((control) => {
@@ -8481,13 +8585,13 @@ export function renderPaletteFixture(options: PaletteFixtureOptions = {}): Palet
 							: `<div role="option" id="${key}-option-${slug}" class="dropdown-item"${path === 'disabled' ? ' aria-disabled="true"' : ''} data-vn-value="${slug}">${label}</div>`,
 				)
 				.join('')
-			return `<div role="group" aria-labelledby="${key}-group-${index}"><div role="presentation" id="${key}-group-${index}" class="small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1">${group}</div>${items}</div>`
+			return `<div role="group" aria-labelledby="${key}-group-${index}"><div role="presentation" id="${key}-group-${index}" class="small text-uppercase fw-semibold font-monospace text-body-secondary px-3 pt-2 pb-1">${group}</div>${items}</div>`
 		})
 		.join('')
 	const recent =
 		options.recent === false
 			? ''
-			: `<div role="group" aria-labelledby="${key}-recent" data-vn-recent><div role="presentation" id="${key}-recent" class="small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1">Recent</div></div>`
+			: `<div role="group" aria-labelledby="${key}-recent" data-vn-recent><div role="presentation" id="${key}-recent" class="small text-uppercase fw-semibold font-monospace text-body-secondary px-3 pt-2 pb-1">Recent</div></div>`
 	const sections = PALETTE_ACTIONS.filter(({ path }) => path === 'link')
 		.map(
 			({ label, slug }) =>

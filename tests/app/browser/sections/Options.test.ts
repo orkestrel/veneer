@@ -380,7 +380,7 @@ describe('Options', () => {
 			expect(fault.textContent.replace(/\s+/gu, ' ').trim()).toBe('Jona Unknown')
 			for (const chip of figure.querySelectorAll('.chip'))
 				expect(readContrast(chip)).toBeGreaterThan(4.5)
-			await scope.getByRole('button', { name: 'Correct Jona', exact: true }).click()
+			await scope.getByRole('button', { name: 'Jona, correct', exact: true }).click()
 			expect([input.value, document.activeElement === input]).toStrictEqual(['Jona', true])
 			await pressKeys('s{Enter}')
 			expect(drivers.querySelector('.bg-danger-subtle')).toBeNull()

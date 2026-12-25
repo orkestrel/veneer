@@ -1,12 +1,18 @@
-import type { ComponentInterface, VeneerAutocompleteInterface } from '@src/browser'
+import type {
+	ComponentInterface,
+	VeneerAutocompleteInterface,
+	VeneerPaletteInterface,
+} from '@src/browser'
 import type { FieldTone } from '../types.js'
-import { computeMatch, createVeneerAutocomplete } from '@src/browser'
+import { computeMatch, createVeneerAutocomplete, createVeneerPalette } from '@src/browser'
+import { describeFound } from '../helpers.js'
 
 /** Runs the search specimens from their own controls; nothing starts on load. */
 export class Search implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #fields = new Set<VeneerAutocompleteInterface>()
+	readonly #palettes = new Set<VeneerPaletteInterface>()
 	// The text of the field when a result is chosen, because the choice empties the field.
 	#query = ''
 
@@ -29,17 +35,19 @@ export class Search implements ComponentInterface {
 		return this.#element
 	}
 
-	/** Reports whether the specimens have released their listeners and suggestion fields. */
+	/** Reports whether the specimens have released their listeners, suggestion fields, and palettes. */
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
 
-	/** Releases every listener and every suggestion field. */
+	/** Releases every listener, every suggestion field, and every palette. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
 		for (const field of this.#fields) field.destroy()
 		this.#fields.clear()
+		for (const palette of this.#palettes) palette.destroy()
+		this.#palettes.clear()
 	}
 
 	#listen(target: Element, name: string, execute: (event: Event) => void): void {
@@ -369,8 +377,18 @@ export class Search implements ComponentInterface {
 	}
 
 	#phone(): void {
-		for (const card of this.#hosts('phone'))
-			for (const option of card.querySelectorAll<HTMLElement>('[role="option"]'))
+		for (const card of this.#hosts('phone')) {
+			const host = card.querySelector<HTMLElement>('[data-vn-palette]')
+			if (!host) continue
+			const words = host.querySelector('[data-vn-empty]')?.textContent ?? ''
+			for (const option of host.querySelectorAll<HTMLElement>('[role="option"]'))
 				this.#listen(option, 'click', () => this.#say(card, `Open: ${option.dataset.searchOpen}`))
+			this.#palettes.add(
+				createVeneerPalette(host, {
+					describe: (count, query, barred, more) =>
+						describeFound(words, count, query, barred, more),
+				}),
+			)
+		}
 	}
 }

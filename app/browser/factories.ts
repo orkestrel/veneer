@@ -43,6 +43,7 @@ import {
 	collectMatrix,
 	collectNames,
 	describeState,
+	inferModifier,
 	renderPattern,
 	resolveFigureId,
 	selectSurface,
@@ -1226,20 +1227,20 @@ export function createContents(
  * @param groups - The groups in page order, as `createContents` takes them.
  * @param sections - The sections in page order, as `createContents` takes them.
  * @returns A detached `div#go-to.modal[data-vn-palette]` without `fade`, labelled by its visually
- * hidden `h2#go-to-title`, that holds the search field, named "Find a section" like the words it
- * shows, beside the close button and one static `dropdown-menu` list.
+ * hidden `h2#go-to-title`, that holds the text field, named "Find a section" like the words it
+ * shows, beside the close button and one static `dropdown-menu` list. The dialog fills a screen
+ * narrower than `sm`.
  *
  * @remarks
  * The listbox opens with an empty `[data-vn-recent]` Recent group, then one group per contents group
- * that holds a section. Each group's label is text only, drawn with the classes the grouped
- * Combobox writes for an `optgroup` label, and each option is an
- * `a.dropdown-item.text-wrap.ps-4[role="option"]` linking to its section, so its text starts 0.5rem
- * in from its label's text, as a Combobox option does. Its text is the section title, with
+ * that holds a section. Each group's label is text only, drawn with the classes of every palette's
+ * group label, and each option is an `a.dropdown-item.text-wrap.ps-4[role="option"]` linking to its
+ * section, so its text starts 0.5rem in from its label's text. Its text is the section title, with
  * provenance supplied through its description, so its text equals the matching contents link. The
- * empty row `No matching sections` sits beside the listbox. The footer's key hints read
- * `↑ ↓ to move` and `Enter to go` at every width and `Esc to close` from `sm`, beside the header's
- * close button, so the hints keep one row from 320 px. The field carries every `SEARCH_ATTRIBUTES`
- * entry, `autocapitalize="none"`, `spellcheck="false"`, and `enterkeyhint="go"`.
+ * empty row `No matching sections` sits beside the listbox. The footer's key hints read `↑ ↓ move`,
+ * `Enter go`, and `Esc back`, because Escape goes back one step, and show from `sm`. The field
+ * carries every `SEARCH_ATTRIBUTES` entry, `autocapitalize="none"`, `spellcheck="false"`, and
+ * `enterkeyhint="go"`.
  *
  * @example
  * ```ts
@@ -1259,14 +1260,26 @@ export function createGoTo(
 	const provenance = buildElement(document, 'span', 'visually-hidden', 'Veneer addition')
 	provenance.id = 'go-to-provenance'
 	modal.append(provenance)
-	const dialog = buildElement(document, 'div', 'modal-dialog modal-dialog-scrollable')
+	const dialog = buildElement(
+		document,
+		'div',
+		'modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down',
+	)
 	const content = buildElement(document, 'div', 'modal-content')
 	const header = buildElement(document, 'div', 'modal-header gap-2')
 	const title = buildElement(document, 'h2', 'visually-hidden', 'Go to')
 	title.id = 'go-to-title'
-	const input = buildElement(document, 'input', 'form-control')
+	const icon = createIcon(document, 'search')
+	icon.classList.add('flex-shrink-0', 'text-body-secondary')
+	const spinner = buildElement(document, 'span', 'spinner-border spinner-border-sm flex-shrink-0')
+	spinner.setAttribute('aria-hidden', 'true')
+	const input = buildElement(
+		document,
+		'input',
+		'form-control form-control-lg border-0 bg-transparent shadow-none px-2',
+	)
 	input.id = 'go-to-input'
-	input.type = 'search'
+	input.type = 'text'
 	for (const [name, value] of Object.entries(SEARCH_ATTRIBUTES)) input.setAttribute(name, value)
 	input.placeholder = 'Find a section'
 	input.spellcheck = false
@@ -1275,11 +1288,11 @@ export function createGoTo(
 	// The field shows its placeholder and no label, so its name is the placeholder's words; the
 	// dialog keeps the name Go to.
 	input.setAttribute('aria-label', 'Find a section')
-	const close = buildElement(document, 'button', 'btn-close flex-shrink-0')
+	const close = buildElement(document, 'button', 'btn-close flex-shrink-0 p-3')
 	close.type = 'button'
 	close.setAttribute('data-bs-dismiss', 'modal')
 	close.setAttribute('aria-label', 'Close')
-	header.append(title, input, close)
+	header.append(title, icon, spinner, input, close)
 	const body = buildElement(document, 'div', 'modal-body p-0')
 	const frame = buildElement(
 		document,
@@ -1290,15 +1303,15 @@ export function createGoTo(
 	listbox.id = 'go-to-list'
 	listbox.setAttribute('role', 'listbox')
 	listbox.setAttribute('aria-labelledby', 'go-to-title')
-	// The label takes the grouped Combobox's classes, so the nested list reads the same in both. Its
-	// secondary text color reads over 4.5:1 on the dark menu, where a dropdown header's own gray does
-	// not.
-	const labels = 'small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1'
+	// The label's secondary text color reads over 4.5:1 on the dark menu, where a dropdown header's own
+	// gray does not.
+	const labels =
+		'small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 px-3 pt-2 pb-1'
 	const recent = buildElement(document, 'div')
 	recent.setAttribute('role', 'group')
 	recent.setAttribute('aria-labelledby', 'go-to-recent')
 	recent.setAttribute('data-vn-recent', '')
-	const recentLabel = buildElement(document, 'div', labels, 'Recent')
+	const recentLabel = buildElement(document, 'p', labels, 'Recent')
 	recentLabel.id = 'go-to-recent'
 	recentLabel.setAttribute('role', 'presentation')
 	recent.append(recentLabel)
@@ -1309,13 +1322,13 @@ export function createGoTo(
 		const entry = buildElement(document, 'div')
 		entry.setAttribute('role', 'group')
 		entry.setAttribute('aria-labelledby', `go-to-group-${group.id}`)
-		const label = buildElement(document, 'div', labels, group.title)
+		const label = buildElement(document, 'p', labels, group.title)
 		label.id = `go-to-group-${group.id}`
 		label.setAttribute('role', 'presentation')
 		entry.append(label)
 		for (const section of members) {
-			// The option takes the grouped Combobox's classes: ps-4 sets its text 0.5rem in from its
-			// label's text, and text-wrap lets a long title wrap at a narrow width.
+			// The start padding sets the text 0.5rem in from its label's text, and a long title wraps at
+			// a narrow width.
 			const option = buildElement(document, 'a', 'dropdown-item text-wrap ps-4', section.title)
 			option.href = `#${section.id}`
 			option.setAttribute('role', 'option')
@@ -1332,36 +1345,22 @@ export function createGoTo(
 		}
 		listbox.append(entry)
 	}
-	const empty = buildElement(document, 'div', 'text-center')
-	const emptyBody = buildElement(
-		document,
-		'div',
-		'd-flex flex-column align-items-center text-center py-5',
-	)
-	const icon = createIcon(document, 'search')
-	icon.classList.add('fs-1', 'lh-1', 'mb-2', 'text-body-secondary')
-	icon.setAttribute('aria-hidden', 'true')
-	emptyBody.append(
-		icon,
-		buildElement(document, 'h3', 'h6 mb-1', 'No matching sections'),
-		buildElement(document, 'p', 'small text-body-secondary mb-0', 'Try another section name.'),
-	)
-	empty.append(emptyBody)
+	const empty = buildElement(document, 'p', 'dropdown-item-text mb-0', 'No matching sections')
 	empty.setAttribute('data-vn-empty', '')
 	frame.append(listbox, empty)
 	body.append(frame)
 	const footer = buildElement(
 		document,
 		'div',
-		'modal-footer justify-content-start gap-3 small text-body-secondary',
+		'modal-footer d-none d-sm-flex justify-content-start gap-3 small text-body-secondary',
 	)
-	// Below sm the three hints overrun one row, and the header's close button already says how to close.
-	for (const [keys, label, classes] of [
-		[['↑', '↓'], ' to move', ''],
-		[['Enter'], ' to go', ''],
-		[['Esc'], ' to close', 'd-none d-sm-inline'],
+	footer.setAttribute('aria-hidden', 'true')
+	for (const [keys, label] of [
+		[['↑', '↓'], 'move'],
+		[['Enter'], 'go'],
+		[['Esc'], 'back'],
 	] as const) {
-		const hint = buildElement(document, 'span', classes)
+		const hint = buildElement(document, 'span')
 		for (const key of keys) hint.append(buildElement(document, 'kbd', 'keycap', key), ' ')
 		hint.append(label)
 		footer.append(hint)
@@ -2160,7 +2159,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	jump.prepend(jumpIcon)
 	const shortcut = buildElement(document, 'kbd', 'keycap ms-2 lh-1')
 	shortcut.append(
-		buildElement(document, 'kbd', '', 'Ctrl'),
+		buildElement(document, 'kbd', '', inferModifier(navigator.userAgent)),
 		' ',
 		buildElement(document, 'kbd', '', 'K'),
 	)

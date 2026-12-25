@@ -1,1002 +1,1107 @@
-<div class="vstack gap-4">
-	<figure class="card mb-0" aria-labelledby="themes-packs-title">
-		<div class="card-body">
-			<dl class="mb-0">
-				<dt>Default</dt>
-				<dd class="text-body-secondary">
-					<code>data-vn-theme="default"</code> declares Bootstrap's own value for every Bootstrap
-					color token and every Veneer paint token One Half retunes, so a Default frame renders
-					Bootstrap's look inside a One Half page too.
-				</dd>
-				<dt>One Half</dt>
-				<dd class="text-body-secondary mb-0">
-					<code>data-vn-theme="one-half"</code> retunes every Bootstrap color token and every Veneer
-					paint token from the One Half Light and One Half Dark palettes.
-				</dd>
-			</dl>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="themes-packs-title" class="d-block fw-semibold">Packs</span>
-			<span class="d-block text-body-secondary"
-				>Load the themes sheet, then put <code>data-vn-theme</code> on the root or on a subtree that
-				carries its own <code>data-bs-theme</code>. Each following figure frames one specimen in
-				both packs and both modes.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="themes-buttons-title">
-		<div class="card-body">
-			<div class="row row-cols-1 row-cols-md-2 g-3">
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-buttons-default-light-label"
-						data-vn-theme="default"
-						data-bs-theme="light"
-					>
-						<p id="themes-buttons-default-light-label" class="small fw-semibold mb-2">
-							Default, light
-						</p>
-						<div class="d-flex flex-wrap gap-2">
-							<button type="button" class="btn btn-primary">Save</button>
-							<button type="button" class="btn btn-secondary">Hold</button>
-							<button type="button" class="btn btn-outline-success">Approve</button>
-						</div>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-buttons-default-dark-label"
-						data-vn-theme="default"
-						data-bs-theme="dark"
-					>
-						<p id="themes-buttons-default-dark-label" class="small fw-semibold mb-2">
-							Default, dark
-						</p>
-						<div class="d-flex flex-wrap gap-2">
-							<button type="button" class="btn btn-primary">Save</button>
-							<button type="button" class="btn btn-secondary">Hold</button>
-							<button type="button" class="btn btn-outline-success">Approve</button>
-						</div>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-buttons-one-half-light-label"
-						data-vn-theme="one-half"
-						data-bs-theme="light"
-					>
-						<p id="themes-buttons-one-half-light-label" class="small fw-semibold mb-2">
-							One Half, light
-						</p>
-						<div class="d-flex flex-wrap gap-2">
-							<button type="button" class="btn btn-primary">Save</button>
-							<button type="button" class="btn btn-secondary">Hold</button>
-							<button type="button" class="btn btn-outline-success">Approve</button>
-						</div>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-buttons-one-half-dark-label"
-						data-vn-theme="one-half"
-						data-bs-theme="dark"
-					>
-						<p id="themes-buttons-one-half-dark-label" class="small fw-semibold mb-2">
-							One Half, dark
-						</p>
-						<div class="d-flex flex-wrap gap-2">
-							<button type="button" class="btn btn-primary">Save</button>
-							<button type="button" class="btn btn-secondary">Hold</button>
-							<button type="button" class="btn btn-outline-success">Approve</button>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="themes-buttons-title" class="d-block fw-semibold">Buttons</span>
-			<code class="text-body-secondary">btn btn-primary btn-secondary btn-outline-success</code>
-			<span class="d-block text-body-secondary"
-				>Hover and press paint from the pack's button tokens.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="themes-tables-title">
-		<div class="card-body">
-			<div class="row row-cols-1 row-cols-md-2 g-3">
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-tables-default-light-label"
-						data-vn-theme="default"
-						data-bs-theme="light"
-					>
-						<p id="themes-tables-default-light-label" class="small fw-semibold mb-2">
-							Default, light
-						</p>
-						<table class="table table-sm table-striped mb-0">
-							<thead>
-								<tr>
-									<th scope="col">Shipment</th>
-									<th scope="col">Status</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr>
-									<td>LF-2041</td>
-									<td>Loading</td>
-								</tr>
-								<tr>
-									<td>LF-2042</td>
-									<td>Booked</td>
-								</tr>
-								<tr class="table-primary">
-									<td>LF-2043</td>
-									<td>Selected</td>
-								</tr>
-								<tr class="table-success">
-									<td>LF-2044</td>
-									<td>Delivered</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-tables-default-dark-label"
-						data-vn-theme="default"
-						data-bs-theme="dark"
-					>
-						<p id="themes-tables-default-dark-label" class="small fw-semibold mb-2">
-							Default, dark
-						</p>
-						<table class="table table-sm table-striped mb-0">
-							<thead>
-								<tr>
-									<th scope="col">Shipment</th>
-									<th scope="col">Status</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr>
-									<td>LF-2041</td>
-									<td>Loading</td>
-								</tr>
-								<tr>
-									<td>LF-2042</td>
-									<td>Booked</td>
-								</tr>
-								<tr class="table-primary">
-									<td>LF-2043</td>
-									<td>Selected</td>
-								</tr>
-								<tr class="table-success">
-									<td>LF-2044</td>
-									<td>Delivered</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-tables-one-half-light-label"
-						data-vn-theme="one-half"
-						data-bs-theme="light"
-					>
-						<p id="themes-tables-one-half-light-label" class="small fw-semibold mb-2">
-							One Half, light
-						</p>
-						<table class="table table-sm table-striped mb-0">
-							<thead>
-								<tr>
-									<th scope="col">Shipment</th>
-									<th scope="col">Status</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr>
-									<td>LF-2041</td>
-									<td>Loading</td>
-								</tr>
-								<tr>
-									<td>LF-2042</td>
-									<td>Booked</td>
-								</tr>
-								<tr class="table-primary">
-									<td>LF-2043</td>
-									<td>Selected</td>
-								</tr>
-								<tr class="table-success">
-									<td>LF-2044</td>
-									<td>Delivered</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-tables-one-half-dark-label"
-						data-vn-theme="one-half"
-						data-bs-theme="dark"
-					>
-						<p id="themes-tables-one-half-dark-label" class="small fw-semibold mb-2">
-							One Half, dark
-						</p>
-						<table class="table table-sm table-striped mb-0">
-							<thead>
-								<tr>
-									<th scope="col">Shipment</th>
-									<th scope="col">Status</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr>
-									<td>LF-2041</td>
-									<td>Loading</td>
-								</tr>
-								<tr>
-									<td>LF-2042</td>
-									<td>Booked</td>
-								</tr>
-								<tr class="table-primary">
-									<td>LF-2043</td>
-									<td>Selected</td>
-								</tr>
-								<tr class="table-success">
-									<td>LF-2044</td>
-									<td>Delivered</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-				</div>
-			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="themes-tables-title" class="d-block fw-semibold">Tables</span>
-			<code class="text-body-secondary"
-				>table table-sm table-striped table-primary table-success</code
-			>
-			<span class="d-block text-body-secondary"
-				>The contextual rows paint from the pack's table tokens.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="themes-checks-title">
-		<div class="card-body">
-			<div class="row row-cols-1 row-cols-md-2 g-3">
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-checks-default-light-label"
-						data-vn-theme="default"
-						data-bs-theme="light"
-					>
-						<p id="themes-checks-default-light-label" class="small fw-semibold mb-2">
-							Default, light
-						</p>
-						<div class="form-check">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								id="themes-checks-default-light-signed"
-								checked
-							/>
-							<label class="form-check-label" for="themes-checks-default-light-signed"
-								>Signed delivery</label
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="themes-buttons-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-md-2 g-3">
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-buttons-default-light-label"
+							data-vn-theme="default"
+							data-bs-theme="light"
+						>
+							<p
+								id="themes-buttons-default-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 							>
-						</div>
-						<div class="form-check">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								id="themes-checks-default-light-insured"
-							/>
-							<label class="form-check-label" for="themes-checks-default-light-insured"
-								>Insured</label
-							>
-						</div>
-						<div class="form-check form-switch mb-0">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								role="switch"
-								id="themes-checks-default-light-digest"
-								checked
-							/>
-							<label class="form-check-label" for="themes-checks-default-light-digest"
-								>Weekly digest</label
-							>
-						</div>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-checks-default-dark-label"
-						data-vn-theme="default"
-						data-bs-theme="dark"
-					>
-						<p id="themes-checks-default-dark-label" class="small fw-semibold mb-2">
-							Default, dark
-						</p>
-						<div class="form-check">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								id="themes-checks-default-dark-signed"
-								checked
-							/>
-							<label class="form-check-label" for="themes-checks-default-dark-signed"
-								>Signed delivery</label
-							>
-						</div>
-						<div class="form-check">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								id="themes-checks-default-dark-insured"
-							/>
-							<label class="form-check-label" for="themes-checks-default-dark-insured"
-								>Insured</label
-							>
-						</div>
-						<div class="form-check form-switch mb-0">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								role="switch"
-								id="themes-checks-default-dark-digest"
-								checked
-							/>
-							<label class="form-check-label" for="themes-checks-default-dark-digest"
-								>Weekly digest</label
-							>
-						</div>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-checks-one-half-light-label"
-						data-vn-theme="one-half"
-						data-bs-theme="light"
-					>
-						<p id="themes-checks-one-half-light-label" class="small fw-semibold mb-2">
-							One Half, light
-						</p>
-						<div class="form-check">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								id="themes-checks-one-half-light-signed"
-								checked
-							/>
-							<label class="form-check-label" for="themes-checks-one-half-light-signed"
-								>Signed delivery</label
-							>
-						</div>
-						<div class="form-check">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								id="themes-checks-one-half-light-insured"
-							/>
-							<label class="form-check-label" for="themes-checks-one-half-light-insured"
-								>Insured</label
-							>
-						</div>
-						<div class="form-check form-switch mb-0">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								role="switch"
-								id="themes-checks-one-half-light-digest"
-								checked
-							/>
-							<label class="form-check-label" for="themes-checks-one-half-light-digest"
-								>Weekly digest</label
-							>
-						</div>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-checks-one-half-dark-label"
-						data-vn-theme="one-half"
-						data-bs-theme="dark"
-					>
-						<p id="themes-checks-one-half-dark-label" class="small fw-semibold mb-2">
-							One Half, dark
-						</p>
-						<div class="form-check">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								id="themes-checks-one-half-dark-signed"
-								checked
-							/>
-							<label class="form-check-label" for="themes-checks-one-half-dark-signed"
-								>Signed delivery</label
-							>
-						</div>
-						<div class="form-check">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								id="themes-checks-one-half-dark-insured"
-							/>
-							<label class="form-check-label" for="themes-checks-one-half-dark-insured"
-								>Insured</label
-							>
-						</div>
-						<div class="form-check form-switch mb-0">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								role="switch"
-								id="themes-checks-one-half-dark-digest"
-								checked
-							/>
-							<label class="form-check-label" for="themes-checks-one-half-dark-digest"
-								>Weekly digest</label
-							>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="themes-checks-title" class="d-block fw-semibold">Checks and radios</span>
-			<code class="text-body-secondary"
-				>form-check form-check-input form-check-label form-switch</code
-			>
-			<span class="d-block text-body-secondary"
-				>Checked boxes fill with the pack's primary color.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="themes-validation-title">
-		<div class="card-body">
-			<div class="row row-cols-1 row-cols-md-2 g-3">
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-validation-default-light-label"
-						data-vn-theme="default"
-						data-bs-theme="light"
-					>
-						<p id="themes-validation-default-light-label" class="small fw-semibold mb-2">
-							Default, light
-						</p>
-						<div class="mb-2">
-							<label class="form-label" for="themes-validation-default-light-port">Port</label>
-							<input
-								class="form-control is-valid"
-								id="themes-validation-default-light-port"
-								type="text"
-								value="Gdańsk"
-								autocomplete="off"
-								aria-describedby="themes-validation-default-light-port-feedback"
-							/>
-							<div id="themes-validation-default-light-port-feedback" class="valid-feedback">
-								The port takes bookings.
-							</div>
-						</div>
-						<div>
-							<label class="form-label" for="themes-validation-default-light-berth">Berth</label>
-							<input
-								class="form-control is-invalid"
-								id="themes-validation-default-light-berth"
-								type="text"
-								value="B-99"
-								autocomplete="off"
-								aria-invalid="true"
-								aria-describedby="themes-validation-default-light-berth-feedback"
-							/>
-							<div id="themes-validation-default-light-berth-feedback" class="invalid-feedback">
-								This port has no berth B-99.
+								Default, light
+							</p>
+							<div class="d-flex flex-wrap gap-2">
+								<button type="button" class="btn btn-primary">Save</button>
+								<button type="button" class="btn btn-secondary">Hold</button>
+								<button type="button" class="btn btn-outline-success">Approve</button>
 							</div>
 						</div>
 					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-validation-default-dark-label"
-						data-vn-theme="default"
-						data-bs-theme="dark"
-					>
-						<p id="themes-validation-default-dark-label" class="small fw-semibold mb-2">
-							Default, dark
-						</p>
-						<div class="mb-2">
-							<label class="form-label" for="themes-validation-default-dark-port">Port</label>
-							<input
-								class="form-control is-valid"
-								id="themes-validation-default-dark-port"
-								type="text"
-								value="Gdańsk"
-								autocomplete="off"
-								aria-describedby="themes-validation-default-dark-port-feedback"
-							/>
-							<div id="themes-validation-default-dark-port-feedback" class="valid-feedback">
-								The port takes bookings.
-							</div>
-						</div>
-						<div>
-							<label class="form-label" for="themes-validation-default-dark-berth">Berth</label>
-							<input
-								class="form-control is-invalid"
-								id="themes-validation-default-dark-berth"
-								type="text"
-								value="B-99"
-								autocomplete="off"
-								aria-invalid="true"
-								aria-describedby="themes-validation-default-dark-berth-feedback"
-							/>
-							<div id="themes-validation-default-dark-berth-feedback" class="invalid-feedback">
-								This port has no berth B-99.
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-buttons-default-dark-label"
+							data-vn-theme="default"
+							data-bs-theme="dark"
+						>
+							<p
+								id="themes-buttons-default-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Default, dark
+							</p>
+							<div class="d-flex flex-wrap gap-2">
+								<button type="button" class="btn btn-primary">Save</button>
+								<button type="button" class="btn btn-secondary">Hold</button>
+								<button type="button" class="btn btn-outline-success">Approve</button>
 							</div>
 						</div>
 					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-validation-one-half-light-label"
-						data-vn-theme="one-half"
-						data-bs-theme="light"
-					>
-						<p id="themes-validation-one-half-light-label" class="small fw-semibold mb-2">
-							One Half, light
-						</p>
-						<div class="mb-2">
-							<label class="form-label" for="themes-validation-one-half-light-port">Port</label>
-							<input
-								class="form-control is-valid"
-								id="themes-validation-one-half-light-port"
-								type="text"
-								value="Gdańsk"
-								autocomplete="off"
-								aria-describedby="themes-validation-one-half-light-port-feedback"
-							/>
-							<div id="themes-validation-one-half-light-port-feedback" class="valid-feedback">
-								The port takes bookings.
-							</div>
-						</div>
-						<div>
-							<label class="form-label" for="themes-validation-one-half-light-berth">Berth</label>
-							<input
-								class="form-control is-invalid"
-								id="themes-validation-one-half-light-berth"
-								type="text"
-								value="B-99"
-								autocomplete="off"
-								aria-invalid="true"
-								aria-describedby="themes-validation-one-half-light-berth-feedback"
-							/>
-							<div id="themes-validation-one-half-light-berth-feedback" class="invalid-feedback">
-								This port has no berth B-99.
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-buttons-one-half-light-label"
+							data-vn-theme="one-half"
+							data-bs-theme="light"
+						>
+							<p
+								id="themes-buttons-one-half-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								One Half, light
+							</p>
+							<div class="d-flex flex-wrap gap-2">
+								<button type="button" class="btn btn-primary">Save</button>
+								<button type="button" class="btn btn-secondary">Hold</button>
+								<button type="button" class="btn btn-outline-success">Approve</button>
 							</div>
 						</div>
 					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-validation-one-half-dark-label"
-						data-vn-theme="one-half"
-						data-bs-theme="dark"
-					>
-						<p id="themes-validation-one-half-dark-label" class="small fw-semibold mb-2">
-							One Half, dark
-						</p>
-						<div class="mb-2">
-							<label class="form-label" for="themes-validation-one-half-dark-port">Port</label>
-							<input
-								class="form-control is-valid"
-								id="themes-validation-one-half-dark-port"
-								type="text"
-								value="Gdańsk"
-								autocomplete="off"
-								aria-describedby="themes-validation-one-half-dark-port-feedback"
-							/>
-							<div id="themes-validation-one-half-dark-port-feedback" class="valid-feedback">
-								The port takes bookings.
-							</div>
-						</div>
-						<div>
-							<label class="form-label" for="themes-validation-one-half-dark-berth">Berth</label>
-							<input
-								class="form-control is-invalid"
-								id="themes-validation-one-half-dark-berth"
-								type="text"
-								value="B-99"
-								autocomplete="off"
-								aria-invalid="true"
-								aria-describedby="themes-validation-one-half-dark-berth-feedback"
-							/>
-							<div id="themes-validation-one-half-dark-berth-feedback" class="invalid-feedback">
-								This port has no berth B-99.
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-buttons-one-half-dark-label"
+							data-vn-theme="one-half"
+							data-bs-theme="dark"
+						>
+							<p
+								id="themes-buttons-one-half-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								One Half, dark
+							</p>
+							<div class="d-flex flex-wrap gap-2">
+								<button type="button" class="btn btn-primary">Save</button>
+								<button type="button" class="btn btn-secondary">Hold</button>
+								<button type="button" class="btn btn-outline-success">Approve</button>
 							</div>
 						</div>
 					</div>
 				</div>
 			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="themes-validation-title" class="d-block fw-semibold">Validation</span>
-			<code class="text-body-secondary"
-				>form-control is-valid is-invalid valid-feedback invalid-feedback</code
-			>
-			<span class="d-block text-body-secondary"
-				>The feedback icons draw in the pack's valid and invalid colors.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="themes-navs-title">
-		<div class="card-body">
-			<div class="row row-cols-1 row-cols-md-2 g-3">
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-navs-default-light-label"
-						data-vn-theme="default"
-						data-bs-theme="light"
-					>
-						<p id="themes-navs-default-light-label" class="small fw-semibold mb-2">
-							Default, light
-						</p>
-						<ul class="nav nav-tabs mb-2">
-							<li class="nav-item">
-								<a class="nav-link active" aria-current="page" href="#themes">Route</a>
-							</li>
-							<li class="nav-item"><a class="nav-link" href="#themes">Stops</a></li>
-						</ul>
-						<ul class="nav nav-pills">
-							<li class="nav-item">
-								<a class="nav-link active" aria-current="page" href="#themes">Today</a>
-							</li>
-							<li class="nav-item"><a class="nav-link" href="#themes">Week</a></li>
-						</ul>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-navs-default-dark-label"
-						data-vn-theme="default"
-						data-bs-theme="dark"
-					>
-						<p id="themes-navs-default-dark-label" class="small fw-semibold mb-2">Default, dark</p>
-						<ul class="nav nav-tabs mb-2">
-							<li class="nav-item">
-								<a class="nav-link active" aria-current="page" href="#themes">Route</a>
-							</li>
-							<li class="nav-item"><a class="nav-link" href="#themes">Stops</a></li>
-						</ul>
-						<ul class="nav nav-pills">
-							<li class="nav-item">
-								<a class="nav-link active" aria-current="page" href="#themes">Today</a>
-							</li>
-							<li class="nav-item"><a class="nav-link" href="#themes">Week</a></li>
-						</ul>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-navs-one-half-light-label"
-						data-vn-theme="one-half"
-						data-bs-theme="light"
-					>
-						<p id="themes-navs-one-half-light-label" class="small fw-semibold mb-2">
-							One Half, light
-						</p>
-						<ul class="nav nav-tabs mb-2">
-							<li class="nav-item">
-								<a class="nav-link active" aria-current="page" href="#themes">Route</a>
-							</li>
-							<li class="nav-item"><a class="nav-link" href="#themes">Stops</a></li>
-						</ul>
-						<ul class="nav nav-pills">
-							<li class="nav-item">
-								<a class="nav-link active" aria-current="page" href="#themes">Today</a>
-							</li>
-							<li class="nav-item"><a class="nav-link" href="#themes">Week</a></li>
-						</ul>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-navs-one-half-dark-label"
-						data-vn-theme="one-half"
-						data-bs-theme="dark"
-					>
-						<p id="themes-navs-one-half-dark-label" class="small fw-semibold mb-2">
-							One Half, dark
-						</p>
-						<ul class="nav nav-tabs mb-2">
-							<li class="nav-item">
-								<a class="nav-link active" aria-current="page" href="#themes">Route</a>
-							</li>
-							<li class="nav-item"><a class="nav-link" href="#themes">Stops</a></li>
-						</ul>
-						<ul class="nav nav-pills">
-							<li class="nav-item">
-								<a class="nav-link active" aria-current="page" href="#themes">Today</a>
-							</li>
-							<li class="nav-item"><a class="nav-link" href="#themes">Week</a></li>
-						</ul>
-					</div>
-				</div>
-			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="themes-navs-title" class="d-block fw-semibold">Navs and tabs</span>
-			<code class="text-body-secondary">nav nav-tabs nav-pills nav-item nav-link active</code>
-			<span class="d-block text-body-secondary"
-				>The current tab and pill read the pack's border and primary colors.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="themes-list-group-title">
-		<div class="card-body">
-			<div class="row row-cols-1 row-cols-md-2 g-3">
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-list-group-default-light-label"
-						data-vn-theme="default"
-						data-bs-theme="light"
-					>
-						<p id="themes-list-group-default-light-label" class="small fw-semibold mb-2">
-							Default, light
-						</p>
-						<ul class="list-group">
-							<li class="list-group-item active" aria-current="true">North pier</li>
-							<li class="list-group-item">South pier</li>
-							<li class="list-group-item list-group-item-warning">Berth closed</li>
-						</ul>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-list-group-default-dark-label"
-						data-vn-theme="default"
-						data-bs-theme="dark"
-					>
-						<p id="themes-list-group-default-dark-label" class="small fw-semibold mb-2">
-							Default, dark
-						</p>
-						<ul class="list-group">
-							<li class="list-group-item active" aria-current="true">North pier</li>
-							<li class="list-group-item">South pier</li>
-							<li class="list-group-item list-group-item-warning">Berth closed</li>
-						</ul>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-list-group-one-half-light-label"
-						data-vn-theme="one-half"
-						data-bs-theme="light"
-					>
-						<p id="themes-list-group-one-half-light-label" class="small fw-semibold mb-2">
-							One Half, light
-						</p>
-						<ul class="list-group">
-							<li class="list-group-item active" aria-current="true">North pier</li>
-							<li class="list-group-item">South pier</li>
-							<li class="list-group-item list-group-item-warning">Berth closed</li>
-						</ul>
-					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-list-group-one-half-dark-label"
-						data-vn-theme="one-half"
-						data-bs-theme="dark"
-					>
-						<p id="themes-list-group-one-half-dark-label" class="small fw-semibold mb-2">
-							One Half, dark
-						</p>
-						<ul class="list-group">
-							<li class="list-group-item active" aria-current="true">North pier</li>
-							<li class="list-group-item">South pier</li>
-							<li class="list-group-item list-group-item-warning">Berth closed</li>
-						</ul>
-					</div>
-				</div>
-			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="themes-list-group-title" class="d-block fw-semibold">List group</span>
-			<code class="text-body-secondary"
-				>list-group list-group-item active list-group-item-warning</code
-			>
-			<span class="d-block text-body-secondary"
-				>The active item fills with the pack's primary color.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="themes-status-title">
-		<div class="card-body">
-			<div class="row row-cols-1 row-cols-md-2 g-3">
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-status-default-light-label"
-						data-vn-theme="default"
-						data-bs-theme="light"
-					>
-						<p id="themes-status-default-light-label" class="small fw-semibold mb-2">
-							Default, light
-						</p>
-						<div class="d-flex flex-wrap gap-3">
-							<span
-								><span class="status-dot status-dot-primary" aria-hidden="true"></span>
-								Scheduled</span
+			<figcaption class="card-footer bg-transparent small">
+				<span id="themes-buttons-title" class="d-block fw-semibold">Buttons</span>
+				<code class="text-body-secondary">btn btn-primary btn-secondary btn-outline-success</code>
+				<span class="d-block text-body-secondary"
+					>Hover and press paint from the pack's button tokens.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="themes-tables-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-md-2 g-3">
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-tables-default-light-label"
+							data-vn-theme="default"
+							data-bs-theme="light"
+						>
+							<p
+								id="themes-tables-default-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 							>
-							<span
-								><span class="status-dot status-dot-success" aria-hidden="true"></span>
-								Complete</span
-							>
-							<span
-								><span class="status-dot status-dot-warning" aria-hidden="true"></span> At
-								risk</span
-							>
-							<span
-								><span class="status-dot status-dot-danger" aria-hidden="true"></span> Failed</span
-							>
+								Default, light
+							</p>
+							<table class="table table-sm table-striped mb-0">
+								<thead>
+									<tr>
+										<th scope="col">Shipment</th>
+										<th scope="col">Status</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<td>LF-2041</td>
+										<td>Loading</td>
+									</tr>
+									<tr>
+										<td>LF-2042</td>
+										<td>Booked</td>
+									</tr>
+									<tr class="table-primary">
+										<td>LF-2043</td>
+										<td>Selected</td>
+									</tr>
+									<tr class="table-success">
+										<td>LF-2044</td>
+										<td>Delivered</td>
+									</tr>
+								</tbody>
+							</table>
 						</div>
 					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-status-default-dark-label"
-						data-vn-theme="default"
-						data-bs-theme="dark"
-					>
-						<p id="themes-status-default-dark-label" class="small fw-semibold mb-2">
-							Default, dark
-						</p>
-						<div class="d-flex flex-wrap gap-3">
-							<span
-								><span class="status-dot status-dot-primary" aria-hidden="true"></span>
-								Scheduled</span
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-tables-default-dark-label"
+							data-vn-theme="default"
+							data-bs-theme="dark"
+						>
+							<p
+								id="themes-tables-default-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 							>
-							<span
-								><span class="status-dot status-dot-success" aria-hidden="true"></span>
-								Complete</span
-							>
-							<span
-								><span class="status-dot status-dot-warning" aria-hidden="true"></span> At
-								risk</span
-							>
-							<span
-								><span class="status-dot status-dot-danger" aria-hidden="true"></span> Failed</span
-							>
+								Default, dark
+							</p>
+							<table class="table table-sm table-striped mb-0">
+								<thead>
+									<tr>
+										<th scope="col">Shipment</th>
+										<th scope="col">Status</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<td>LF-2041</td>
+										<td>Loading</td>
+									</tr>
+									<tr>
+										<td>LF-2042</td>
+										<td>Booked</td>
+									</tr>
+									<tr class="table-primary">
+										<td>LF-2043</td>
+										<td>Selected</td>
+									</tr>
+									<tr class="table-success">
+										<td>LF-2044</td>
+										<td>Delivered</td>
+									</tr>
+								</tbody>
+							</table>
 						</div>
 					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-status-one-half-light-label"
-						data-vn-theme="one-half"
-						data-bs-theme="light"
-					>
-						<p id="themes-status-one-half-light-label" class="small fw-semibold mb-2">
-							One Half, light
-						</p>
-						<div class="d-flex flex-wrap gap-3">
-							<span
-								><span class="status-dot status-dot-primary" aria-hidden="true"></span>
-								Scheduled</span
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-tables-one-half-light-label"
+							data-vn-theme="one-half"
+							data-bs-theme="light"
+						>
+							<p
+								id="themes-tables-one-half-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 							>
-							<span
-								><span class="status-dot status-dot-success" aria-hidden="true"></span>
-								Complete</span
-							>
-							<span
-								><span class="status-dot status-dot-warning" aria-hidden="true"></span> At
-								risk</span
-							>
-							<span
-								><span class="status-dot status-dot-danger" aria-hidden="true"></span> Failed</span
-							>
+								One Half, light
+							</p>
+							<table class="table table-sm table-striped mb-0">
+								<thead>
+									<tr>
+										<th scope="col">Shipment</th>
+										<th scope="col">Status</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<td>LF-2041</td>
+										<td>Loading</td>
+									</tr>
+									<tr>
+										<td>LF-2042</td>
+										<td>Booked</td>
+									</tr>
+									<tr class="table-primary">
+										<td>LF-2043</td>
+										<td>Selected</td>
+									</tr>
+									<tr class="table-success">
+										<td>LF-2044</td>
+										<td>Delivered</td>
+									</tr>
+								</tbody>
+							</table>
 						</div>
 					</div>
-				</div>
-				<div class="col">
-					<div
-						class="bg-body text-body border rounded p-3 h-100"
-						role="group"
-						aria-labelledby="themes-status-one-half-dark-label"
-						data-vn-theme="one-half"
-						data-bs-theme="dark"
-					>
-						<p id="themes-status-one-half-dark-label" class="small fw-semibold mb-2">
-							One Half, dark
-						</p>
-						<div class="d-flex flex-wrap gap-3">
-							<span
-								><span class="status-dot status-dot-primary" aria-hidden="true"></span>
-								Scheduled</span
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-tables-one-half-dark-label"
+							data-vn-theme="one-half"
+							data-bs-theme="dark"
+						>
+							<p
+								id="themes-tables-one-half-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 							>
-							<span
-								><span class="status-dot status-dot-success" aria-hidden="true"></span>
-								Complete</span
-							>
-							<span
-								><span class="status-dot status-dot-warning" aria-hidden="true"></span> At
-								risk</span
-							>
-							<span
-								><span class="status-dot status-dot-danger" aria-hidden="true"></span> Failed</span
-							>
+								One Half, dark
+							</p>
+							<table class="table table-sm table-striped mb-0">
+								<thead>
+									<tr>
+										<th scope="col">Shipment</th>
+										<th scope="col">Status</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<td>LF-2041</td>
+										<td>Loading</td>
+									</tr>
+									<tr>
+										<td>LF-2042</td>
+										<td>Booked</td>
+									</tr>
+									<tr class="table-primary">
+										<td>LF-2043</td>
+										<td>Selected</td>
+									</tr>
+									<tr class="table-success">
+										<td>LF-2044</td>
+										<td>Delivered</td>
+									</tr>
+								</tbody>
+							</table>
 						</div>
 					</div>
 				</div>
 			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="themes-status-title" class="d-block fw-semibold">Status dots</span>
-			<code class="text-body-secondary">status-dot status-dot-{color}</code>
-			<span class="d-block text-body-secondary"
-				>A Veneer specimen: each mark reads its color from the pack's emphasis tokens.</span
-			>
-		</figcaption>
-	</figure>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="themes-tables-title" class="d-block fw-semibold">Tables</span>
+				<code class="text-body-secondary"
+					>table table-sm table-striped table-primary table-success</code
+				>
+				<span class="d-block text-body-secondary"
+					>The contextual rows paint from the pack's table tokens.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="themes-checks-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-md-2 g-3">
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-checks-default-light-label"
+							data-vn-theme="default"
+							data-bs-theme="light"
+						>
+							<p
+								id="themes-checks-default-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Default, light
+							</p>
+							<div class="form-check">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									id="themes-checks-default-light-signed"
+									checked
+								/>
+								<label class="form-check-label" for="themes-checks-default-light-signed"
+									>Signed delivery</label
+								>
+							</div>
+							<div class="form-check">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									id="themes-checks-default-light-insured"
+								/>
+								<label class="form-check-label" for="themes-checks-default-light-insured"
+									>Insured</label
+								>
+							</div>
+							<div class="form-check form-switch mb-0">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									role="switch"
+									id="themes-checks-default-light-digest"
+									checked
+								/>
+								<label class="form-check-label" for="themes-checks-default-light-digest"
+									>Weekly digest</label
+								>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-checks-default-dark-label"
+							data-vn-theme="default"
+							data-bs-theme="dark"
+						>
+							<p
+								id="themes-checks-default-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Default, dark
+							</p>
+							<div class="form-check">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									id="themes-checks-default-dark-signed"
+									checked
+								/>
+								<label class="form-check-label" for="themes-checks-default-dark-signed"
+									>Signed delivery</label
+								>
+							</div>
+							<div class="form-check">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									id="themes-checks-default-dark-insured"
+								/>
+								<label class="form-check-label" for="themes-checks-default-dark-insured"
+									>Insured</label
+								>
+							</div>
+							<div class="form-check form-switch mb-0">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									role="switch"
+									id="themes-checks-default-dark-digest"
+									checked
+								/>
+								<label class="form-check-label" for="themes-checks-default-dark-digest"
+									>Weekly digest</label
+								>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-checks-one-half-light-label"
+							data-vn-theme="one-half"
+							data-bs-theme="light"
+						>
+							<p
+								id="themes-checks-one-half-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								One Half, light
+							</p>
+							<div class="form-check">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									id="themes-checks-one-half-light-signed"
+									checked
+								/>
+								<label class="form-check-label" for="themes-checks-one-half-light-signed"
+									>Signed delivery</label
+								>
+							</div>
+							<div class="form-check">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									id="themes-checks-one-half-light-insured"
+								/>
+								<label class="form-check-label" for="themes-checks-one-half-light-insured"
+									>Insured</label
+								>
+							</div>
+							<div class="form-check form-switch mb-0">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									role="switch"
+									id="themes-checks-one-half-light-digest"
+									checked
+								/>
+								<label class="form-check-label" for="themes-checks-one-half-light-digest"
+									>Weekly digest</label
+								>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-checks-one-half-dark-label"
+							data-vn-theme="one-half"
+							data-bs-theme="dark"
+						>
+							<p
+								id="themes-checks-one-half-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								One Half, dark
+							</p>
+							<div class="form-check">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									id="themes-checks-one-half-dark-signed"
+									checked
+								/>
+								<label class="form-check-label" for="themes-checks-one-half-dark-signed"
+									>Signed delivery</label
+								>
+							</div>
+							<div class="form-check">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									id="themes-checks-one-half-dark-insured"
+								/>
+								<label class="form-check-label" for="themes-checks-one-half-dark-insured"
+									>Insured</label
+								>
+							</div>
+							<div class="form-check form-switch mb-0">
+								<input
+									class="form-check-input"
+									type="checkbox"
+									role="switch"
+									id="themes-checks-one-half-dark-digest"
+									checked
+								/>
+								<label class="form-check-label" for="themes-checks-one-half-dark-digest"
+									>Weekly digest</label
+								>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="themes-checks-title" class="d-block fw-semibold">Checks and radios</span>
+				<code class="text-body-secondary"
+					>form-check form-check-input form-check-label form-switch</code
+				>
+				<span class="d-block text-body-secondary"
+					>Checked boxes fill with the pack's primary color.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="themes-validation-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-md-2 g-3">
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-validation-default-light-label"
+							data-vn-theme="default"
+							data-bs-theme="light"
+						>
+							<p
+								id="themes-validation-default-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Default, light
+							</p>
+							<div class="mb-2">
+								<label class="form-label" for="themes-validation-default-light-port">Port</label>
+								<input
+									class="form-control is-valid"
+									id="themes-validation-default-light-port"
+									type="text"
+									value="Gdańsk"
+									autocomplete="off"
+									aria-describedby="themes-validation-default-light-port-feedback"
+								/>
+								<div id="themes-validation-default-light-port-feedback" class="valid-feedback">
+									The port takes bookings.
+								</div>
+							</div>
+							<div>
+								<label class="form-label" for="themes-validation-default-light-berth">Berth</label>
+								<input
+									class="form-control is-invalid"
+									id="themes-validation-default-light-berth"
+									type="text"
+									value="B-99"
+									autocomplete="off"
+									aria-invalid="true"
+									aria-describedby="themes-validation-default-light-berth-feedback"
+								/>
+								<div id="themes-validation-default-light-berth-feedback" class="invalid-feedback">
+									This port has no berth B-99.
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-validation-default-dark-label"
+							data-vn-theme="default"
+							data-bs-theme="dark"
+						>
+							<p
+								id="themes-validation-default-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Default, dark
+							</p>
+							<div class="mb-2">
+								<label class="form-label" for="themes-validation-default-dark-port">Port</label>
+								<input
+									class="form-control is-valid"
+									id="themes-validation-default-dark-port"
+									type="text"
+									value="Gdańsk"
+									autocomplete="off"
+									aria-describedby="themes-validation-default-dark-port-feedback"
+								/>
+								<div id="themes-validation-default-dark-port-feedback" class="valid-feedback">
+									The port takes bookings.
+								</div>
+							</div>
+							<div>
+								<label class="form-label" for="themes-validation-default-dark-berth">Berth</label>
+								<input
+									class="form-control is-invalid"
+									id="themes-validation-default-dark-berth"
+									type="text"
+									value="B-99"
+									autocomplete="off"
+									aria-invalid="true"
+									aria-describedby="themes-validation-default-dark-berth-feedback"
+								/>
+								<div id="themes-validation-default-dark-berth-feedback" class="invalid-feedback">
+									This port has no berth B-99.
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-validation-one-half-light-label"
+							data-vn-theme="one-half"
+							data-bs-theme="light"
+						>
+							<p
+								id="themes-validation-one-half-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								One Half, light
+							</p>
+							<div class="mb-2">
+								<label class="form-label" for="themes-validation-one-half-light-port">Port</label>
+								<input
+									class="form-control is-valid"
+									id="themes-validation-one-half-light-port"
+									type="text"
+									value="Gdańsk"
+									autocomplete="off"
+									aria-describedby="themes-validation-one-half-light-port-feedback"
+								/>
+								<div id="themes-validation-one-half-light-port-feedback" class="valid-feedback">
+									The port takes bookings.
+								</div>
+							</div>
+							<div>
+								<label class="form-label" for="themes-validation-one-half-light-berth">Berth</label>
+								<input
+									class="form-control is-invalid"
+									id="themes-validation-one-half-light-berth"
+									type="text"
+									value="B-99"
+									autocomplete="off"
+									aria-invalid="true"
+									aria-describedby="themes-validation-one-half-light-berth-feedback"
+								/>
+								<div id="themes-validation-one-half-light-berth-feedback" class="invalid-feedback">
+									This port has no berth B-99.
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-validation-one-half-dark-label"
+							data-vn-theme="one-half"
+							data-bs-theme="dark"
+						>
+							<p
+								id="themes-validation-one-half-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								One Half, dark
+							</p>
+							<div class="mb-2">
+								<label class="form-label" for="themes-validation-one-half-dark-port">Port</label>
+								<input
+									class="form-control is-valid"
+									id="themes-validation-one-half-dark-port"
+									type="text"
+									value="Gdańsk"
+									autocomplete="off"
+									aria-describedby="themes-validation-one-half-dark-port-feedback"
+								/>
+								<div id="themes-validation-one-half-dark-port-feedback" class="valid-feedback">
+									The port takes bookings.
+								</div>
+							</div>
+							<div>
+								<label class="form-label" for="themes-validation-one-half-dark-berth">Berth</label>
+								<input
+									class="form-control is-invalid"
+									id="themes-validation-one-half-dark-berth"
+									type="text"
+									value="B-99"
+									autocomplete="off"
+									aria-invalid="true"
+									aria-describedby="themes-validation-one-half-dark-berth-feedback"
+								/>
+								<div id="themes-validation-one-half-dark-berth-feedback" class="invalid-feedback">
+									This port has no berth B-99.
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="themes-validation-title" class="d-block fw-semibold">Validation</span>
+				<code class="text-body-secondary"
+					>form-control is-valid is-invalid valid-feedback invalid-feedback</code
+				>
+				<span class="d-block text-body-secondary"
+					>The feedback icons draw in the pack's valid and invalid colors.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="themes-navs-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-md-2 g-3">
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-navs-default-light-label"
+							data-vn-theme="default"
+							data-bs-theme="light"
+						>
+							<p
+								id="themes-navs-default-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Default, light
+							</p>
+							<ul class="nav nav-tabs mb-2">
+								<li class="nav-item">
+									<a class="nav-link active" aria-current="page" href="#themes">Route</a>
+								</li>
+								<li class="nav-item"><a class="nav-link" href="#themes">Stops</a></li>
+							</ul>
+							<ul class="nav nav-pills">
+								<li class="nav-item">
+									<a class="nav-link active" aria-current="page" href="#themes">Today</a>
+								</li>
+								<li class="nav-item"><a class="nav-link" href="#themes">Week</a></li>
+							</ul>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-navs-default-dark-label"
+							data-vn-theme="default"
+							data-bs-theme="dark"
+						>
+							<p
+								id="themes-navs-default-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Default, dark
+							</p>
+							<ul class="nav nav-tabs mb-2">
+								<li class="nav-item">
+									<a class="nav-link active" aria-current="page" href="#themes">Route</a>
+								</li>
+								<li class="nav-item"><a class="nav-link" href="#themes">Stops</a></li>
+							</ul>
+							<ul class="nav nav-pills">
+								<li class="nav-item">
+									<a class="nav-link active" aria-current="page" href="#themes">Today</a>
+								</li>
+								<li class="nav-item"><a class="nav-link" href="#themes">Week</a></li>
+							</ul>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-navs-one-half-light-label"
+							data-vn-theme="one-half"
+							data-bs-theme="light"
+						>
+							<p
+								id="themes-navs-one-half-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								One Half, light
+							</p>
+							<ul class="nav nav-tabs mb-2">
+								<li class="nav-item">
+									<a class="nav-link active" aria-current="page" href="#themes">Route</a>
+								</li>
+								<li class="nav-item"><a class="nav-link" href="#themes">Stops</a></li>
+							</ul>
+							<ul class="nav nav-pills">
+								<li class="nav-item">
+									<a class="nav-link active" aria-current="page" href="#themes">Today</a>
+								</li>
+								<li class="nav-item"><a class="nav-link" href="#themes">Week</a></li>
+							</ul>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-navs-one-half-dark-label"
+							data-vn-theme="one-half"
+							data-bs-theme="dark"
+						>
+							<p
+								id="themes-navs-one-half-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								One Half, dark
+							</p>
+							<ul class="nav nav-tabs mb-2">
+								<li class="nav-item">
+									<a class="nav-link active" aria-current="page" href="#themes">Route</a>
+								</li>
+								<li class="nav-item"><a class="nav-link" href="#themes">Stops</a></li>
+							</ul>
+							<ul class="nav nav-pills">
+								<li class="nav-item">
+									<a class="nav-link active" aria-current="page" href="#themes">Today</a>
+								</li>
+								<li class="nav-item"><a class="nav-link" href="#themes">Week</a></li>
+							</ul>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="themes-navs-title" class="d-block fw-semibold">Navs and tabs</span>
+				<code class="text-body-secondary">nav nav-tabs nav-pills nav-item nav-link active</code>
+				<span class="d-block text-body-secondary"
+					>The current tab and pill read the pack's border and primary colors.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="themes-list-group-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-md-2 g-3">
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-list-group-default-light-label"
+							data-vn-theme="default"
+							data-bs-theme="light"
+						>
+							<p
+								id="themes-list-group-default-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Default, light
+							</p>
+							<ul class="list-group">
+								<li class="list-group-item active" aria-current="true">North pier</li>
+								<li class="list-group-item">South pier</li>
+								<li class="list-group-item list-group-item-warning">Berth closed</li>
+							</ul>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-list-group-default-dark-label"
+							data-vn-theme="default"
+							data-bs-theme="dark"
+						>
+							<p
+								id="themes-list-group-default-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Default, dark
+							</p>
+							<ul class="list-group">
+								<li class="list-group-item active" aria-current="true">North pier</li>
+								<li class="list-group-item">South pier</li>
+								<li class="list-group-item list-group-item-warning">Berth closed</li>
+							</ul>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-list-group-one-half-light-label"
+							data-vn-theme="one-half"
+							data-bs-theme="light"
+						>
+							<p
+								id="themes-list-group-one-half-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								One Half, light
+							</p>
+							<ul class="list-group">
+								<li class="list-group-item active" aria-current="true">North pier</li>
+								<li class="list-group-item">South pier</li>
+								<li class="list-group-item list-group-item-warning">Berth closed</li>
+							</ul>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-list-group-one-half-dark-label"
+							data-vn-theme="one-half"
+							data-bs-theme="dark"
+						>
+							<p
+								id="themes-list-group-one-half-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								One Half, dark
+							</p>
+							<ul class="list-group">
+								<li class="list-group-item active" aria-current="true">North pier</li>
+								<li class="list-group-item">South pier</li>
+								<li class="list-group-item list-group-item-warning">Berth closed</li>
+							</ul>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="themes-list-group-title" class="d-block fw-semibold">List group</span>
+				<code class="text-body-secondary"
+					>list-group list-group-item active list-group-item-warning</code
+				>
+				<span class="d-block text-body-secondary"
+					>The active item fills with the pack's primary color.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="themes-status-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-md-2 g-3">
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-status-default-light-label"
+							data-vn-theme="default"
+							data-bs-theme="light"
+						>
+							<p
+								id="themes-status-default-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Default, light
+							</p>
+							<div class="d-flex flex-wrap gap-3">
+								<span
+									><span class="status-dot status-dot-primary" aria-hidden="true"></span>
+									Scheduled</span
+								>
+								<span
+									><span class="status-dot status-dot-success" aria-hidden="true"></span>
+									Complete</span
+								>
+								<span
+									><span class="status-dot status-dot-warning" aria-hidden="true"></span> At
+									risk</span
+								>
+								<span
+									><span class="status-dot status-dot-danger" aria-hidden="true"></span>
+									Failed</span
+								>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-status-default-dark-label"
+							data-vn-theme="default"
+							data-bs-theme="dark"
+						>
+							<p
+								id="themes-status-default-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								Default, dark
+							</p>
+							<div class="d-flex flex-wrap gap-3">
+								<span
+									><span class="status-dot status-dot-primary" aria-hidden="true"></span>
+									Scheduled</span
+								>
+								<span
+									><span class="status-dot status-dot-success" aria-hidden="true"></span>
+									Complete</span
+								>
+								<span
+									><span class="status-dot status-dot-warning" aria-hidden="true"></span> At
+									risk</span
+								>
+								<span
+									><span class="status-dot status-dot-danger" aria-hidden="true"></span>
+									Failed</span
+								>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-status-one-half-light-label"
+							data-vn-theme="one-half"
+							data-bs-theme="light"
+						>
+							<p
+								id="themes-status-one-half-light-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								One Half, light
+							</p>
+							<div class="d-flex flex-wrap gap-3">
+								<span
+									><span class="status-dot status-dot-primary" aria-hidden="true"></span>
+									Scheduled</span
+								>
+								<span
+									><span class="status-dot status-dot-success" aria-hidden="true"></span>
+									Complete</span
+								>
+								<span
+									><span class="status-dot status-dot-warning" aria-hidden="true"></span> At
+									risk</span
+								>
+								<span
+									><span class="status-dot status-dot-danger" aria-hidden="true"></span>
+									Failed</span
+								>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="bg-body text-body border rounded p-3 h-100"
+							role="group"
+							aria-labelledby="themes-status-one-half-dark-label"
+							data-vn-theme="one-half"
+							data-bs-theme="dark"
+						>
+							<p
+								id="themes-status-one-half-dark-label"
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							>
+								One Half, dark
+							</p>
+							<div class="d-flex flex-wrap gap-3">
+								<span
+									><span class="status-dot status-dot-primary" aria-hidden="true"></span>
+									Scheduled</span
+								>
+								<span
+									><span class="status-dot status-dot-success" aria-hidden="true"></span>
+									Complete</span
+								>
+								<span
+									><span class="status-dot status-dot-warning" aria-hidden="true"></span> At
+									risk</span
+								>
+								<span
+									><span class="status-dot status-dot-danger" aria-hidden="true"></span>
+									Failed</span
+								>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="themes-status-title" class="d-block fw-semibold">Status dots</span>
+				<code class="text-body-secondary">status-dot status-dot-{color}</code>
+				<span class="d-block text-body-secondary"
+					>Each mark reads its color from the pack's emphasis tokens.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="themes-packs-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-theme="default"</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Declares Bootstrap's own value for every Bootstrap color token and every Veneer paint
+						token One Half retunes, so a Default frame renders Bootstrap's look inside a One Half
+						page too.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-theme="one-half"</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Retunes every Bootstrap color token and every Veneer paint token from the One Half Light
+						and One Half Dark palettes.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="themes-packs-title" class="d-block fw-semibold">Packs</span>
+				<span class="d-block text-body-secondary"
+					>With the themes sheet loaded, <code class="text-body-secondary">data-vn-theme</code>
+					applies a pack on the root, or on a subtree that carries its own
+					<code class="text-body-secondary">data-bs-theme</code>. Each preceding figure frames one
+					specimen in both packs and both modes.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
-	Related:
-	<a class="link-body-emphasis" href="#color-modes">Color modes</a>,
-	<a class="link-body-emphasis" href="#tokens">Tokens</a>, and
-	<a class="link-body-emphasis" href="#contrast">Contrast</a>.
+	Related: <a href="#color-modes">Color modes</a>, <a href="#tokens">Tokens</a>,
+	<a href="#contrast">Contrast</a>, and <a href="#stylesheets">Stylesheets</a>.
 </p>
