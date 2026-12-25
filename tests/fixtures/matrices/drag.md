@@ -1,6 +1,6 @@
 # Drag
 
-Which gesture a `VeneerDrag` host is in after each event, which grabs it refuses, where a drop moves the item, and what a listener that interferes leaves behind.
+Which gesture a `VeneerDrag` host is in after each event, which grabs it refuses, where a drop moves the item, which host refuses it, and what a listener that interferes leaves behind.
 
 ## Reading
 
@@ -19,12 +19,16 @@ Which gesture a `VeneerDrag` host is in after each event, which grabs it refuses
 | fault   | condition | nothing, or the one reason to refuse that the grab meets                                  |
 | target  | condition | own, group, foreign, or page, where the pointer ends                                      |
 | slot    | condition | same or other, against the item's place in its own list                                   |
+| rule    | condition | the `refuse` option of the host under the item: absent, admits, or refuses                |
 | during  | condition | start or move, the event whose listener interferes                                        |
 | act     | condition | nothing, veto, end, destroy, or reorder, what the listener does                           |
 | to      | outcome   | the gesture after the event: armed is a press before it travels, and touch a held item    |
 | answer  | outcome   | starts or refused                                                                         |
 | default | outcome   | prevented or kept, on a drag start and a key                                              |
 | result  | outcome   | the end event's outcome after a drop: moved or unchanged                                  |
+| lands   | outcome   | the end event's outcome after a gesture that meets a rule: moved or unchanged             |
+| paint   | outcome   | the drag class of the host while the item is over it: danger, or kept as authored         |
+| said    | outcome   | what the host's output says after the gesture: the position, or the reason of the refusal |
 | ended   | outcome   | the end event's outcome after a step: moved, unchanged, interrupted, or nothing if unsent |
 
 ## Lifecycle transitions
@@ -68,6 +72,18 @@ Which gesture a `VeneerDrag` host is in after each event, which grabs it refuses
 | drag-24 | own             | same  | unchanged | A drop at the slot the item already fills moves nothing.       | holds |       |
 | drag-25 | group           |       | moved     | A drop on another host of the group moves the item into it.    | holds |       |
 | drag-26 | foreign \| page |       | unchanged | A host of another group and the rest of the page take no item. | holds |       |
+
+## Refusals
+
+| id      | by             | target | rule             | lands     | paint  | said     | why                                                                              | state | today |
+| ------- | -------------- | ------ | ---------------- | --------- | ------ | -------- | -------------------------------------------------------------------------------- | ----- | ----- |
+| drag-33 |                | own    |                  | moved     |        | position | A list takes its own item at another slot and asks no rule.                      | holds |       |
+| drag-34 |                | group  | absent \| admits | moved     |        | position | A host of the group without a rule, or whose rule admits the item, takes it.     | holds |       |
+| drag-35 |                | group  | refuses          | unchanged |        | reason   | A host of the group whose rule refuses the item takes none and says the reason.  | holds |       |
+| drag-36 | drag \| touch  | group  | refuses          |           | danger |          | A host of the group that refuses the item takes the danger class while it waits. | holds |       |
+| drag-37 | drag \| touch  | group  | absent \| admits |           | kept   |          | A host of the group that takes the item keeps its own drag class.                | holds |       |
+| drag-38 | drag \| touch  | own    |                  |           | kept   |          | The list the item comes from keeps its own drag class.                           | holds |       |
+| drag-39 | key \| command |        |                  |           | kept   |          | A key and a command step at once, so no host is painted while the item waits.    | holds |       |
 
 ## Interference
 

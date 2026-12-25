@@ -7,6 +7,7 @@ import type {
 	VeneerDragSlotResult,
 	VeneerDragCommitHandler,
 	VeneerDragSelectionHandler,
+	VeneerDragRefuseHandler,
 	VeneerDragSession,
 	VeneerDragOutcome,
 	VeneerDragDescribeHandler,
@@ -15,7 +16,7 @@ import type {
 	VeneerTreePlacement,
 } from './types.js'
 import { attempt, isInstance } from '@orkestrel/contract'
-import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { bindEventMap, emitEngineEvent, describeDragMove, executeCleanup } from './helpers.js'
 import { VENEER_DRAG_DEFAULTS, VENEER_DRAG_EVENTS, VENEER_DRAG_SLOP } from './constants.js'
 import { computeScroll, findSlot, readDragKeys, isDisabled, placeNode } from './helpers.js'
@@ -51,6 +52,9 @@ export class VeneerDrag implements VeneerDragInterface {
 	#trees: ComponentContext<VeneerTreeInterface>
 	#commit: VeneerDragCommitHandler | undefined
 	#selection: VeneerDragSelectionHandler | undefined
+	#refuse: VeneerDragRefuseHandler | undefined
+	// The host's own drag classes, held while refused members are over it.
+	#paint: readonly string[] | undefined
 	#session: VeneerDragSession | undefined
 	#destination:
 		| {
@@ -114,6 +118,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#trees = trees
 		this.#commit = resolved.commit
 		this.#selection = resolved.selection
+		this.#refuse = resolved.refuse
 		this.#describe = resolved.describe ?? describeDragMove
 		this.#availability = resolved.availability ?? false
 		this.#layout = resolved.layout === 'grid' ? 'grid' : 'linear'
@@ -130,7 +135,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			this.#output.setAttribute('aria-live', 'polite')
 			this.#output.setAttribute('aria-atomic', 'true')
 			this.#output.setAttribute('aria-label', label)
-			element.after(this.#output)
+			this.#seat()
 			const realm = element.ownerDocument.defaultView ?? window
 			this.#observer = new realm.MutationObserver(() => this.#expire())
 			this.#observer.observe(element, { childList: true })
@@ -277,6 +282,25 @@ export class VeneerDrag implements VeneerDragInterface {
 
 	#children(): readonly Element[] {
 		return Array.from(this.#element.children)
+	}
+
+	// A table admits no output between its sections, so the output of a section follows the table.
+	#seat(): void {
+		const section = this.#element.matches('thead, tbody, tfoot')
+		const place = (section && this.#element.closest('table')) || this.#element
+		if (this.#output.previousElementSibling !== place) place.after(this.#output)
+	}
+
+	// The output empties before a later task fills it, so an equal sentence is announced again.
+	#say(sentence: string): void {
+		window.clearTimeout(this.#announcement)
+		this.#output.value = ''
+		this.#announced = this.#children()
+		this.#announcement = window.setTimeout(() => {
+			this.#announcement = undefined
+			if (!this.destroyed && this.#announced && this.#matches(this.#announced))
+				this.#output.value = sentence
+		}, 0)
 	}
 
 	// A sentence counts the children the engine left behind; a later change to them it did not make
@@ -508,6 +532,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		if (this.destroyed) return undefined
 		const peer = new VeneerDrag(host, this.#context, this.#trees, {
 			...(this.#selection ? { selection: this.#selection } : {}),
+			...(this.#refuse ? { refuse: this.#refuse } : {}),
 			...(this.#availability ? { availability: true } : {}),
 			describe: this.#describe,
 		})
@@ -640,9 +665,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		}
 		if (target) {
 			if (target !== this) target.#visitor = this
-			if (!target.#element.hasAttribute(ATTRIBUTE_NAMES.veneer.drag.over))
-				target.#element.setAttribute(ATTRIBUTE_NAMES.veneer.drag.over, '')
-			target.#indicate(event, item)
+			target.#hold(this, event, item)
 		}
 	}
 
@@ -706,8 +729,52 @@ export class VeneerDrag implements VeneerDragInterface {
 
 	#leave(): void {
 		this.#visitor = undefined
+		this.#clear()
+	}
+
+	#clear(): void {
 		this.#clearIndicator()
 		this.#element.removeAttribute(ATTRIBUTE_NAMES.veneer.drag.over)
+		this.#warn(false)
+	}
+
+	// Refused members show no slot, because no drop would fill it.
+	#hold(owner: VeneerDrag, event: MouseEvent, item: HTMLElement): void {
+		const refused = this.#ask(owner) !== undefined
+		if (!this.#element.hasAttribute(ATTRIBUTE_NAMES.veneer.drag.over))
+			this.#element.setAttribute(ATTRIBUTE_NAMES.veneer.drag.over, '')
+		this.#warn(refused)
+		if (refused) this.#clearIndicator()
+		else this.#indicate(event, item)
+	}
+
+	// A list always takes its own items back, so a full list still reorders.
+	#ask(owner: VeneerDrag): string | undefined {
+		const session = owner.#session
+		if (owner === this || !session) return undefined
+		return this.#refuse?.(
+			Object.freeze({
+				anchor: session.anchor,
+				members: session.members,
+				source: owner.#element,
+				target: this.#element,
+			}),
+		)
+	}
+
+	// The danger class stands alone, because a later class of the sheet would win over it.
+	#warn(refused: boolean): void {
+		const { classList } = this.#element
+		const names = CLASS_NAMES.veneer.modifiers.drag
+		if (refused && !this.#paint) {
+			this.#paint = Object.values(names).filter((name) => classList.contains(name))
+			classList.remove(...this.#paint)
+			classList.add(names.danger)
+		} else if (!refused && this.#paint) {
+			classList.remove(names.danger)
+			classList.add(...this.#paint)
+			this.#paint = undefined
+		}
 	}
 
 	// The finger's chain gets each axis before the source's chain, so a gap can scroll the page.
@@ -817,10 +884,8 @@ export class VeneerDrag implements VeneerDragInterface {
 		// No item crosses into or out of a structural host.
 		if (owner !== this && (owner.#tree() || this.#tree())) return
 		if (event.type === 'dragleave') {
-			if (!isRealmNode(event.relatedTarget) || !this.#element.contains(event.relatedTarget)) {
-				this.#clearIndicator()
-				this.#element.removeAttribute(ATTRIBUTE_NAMES.veneer.drag.over)
-			}
+			if (!isRealmNode(event.relatedTarget) || !this.#element.contains(event.relatedTarget))
+				this.#clear()
 		} else if (event.type === 'drop') {
 			event.preventDefault()
 			this.#complete(owner, () => {
@@ -829,10 +894,10 @@ export class VeneerDrag implements VeneerDragInterface {
 			})
 		} else if (event.type === 'dragenter' || event.type === 'dragover') {
 			event.preventDefault()
+			// The browser sends no drop to a target whose effect is `none`, so a host that refuses the
+			// members keeps the effect and says its reason at the drop.
 			if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
-			if (!this.#element.hasAttribute(ATTRIBUTE_NAMES.veneer.drag.over))
-				this.#element.setAttribute(ATTRIBUTE_NAMES.veneer.drag.over, '')
-			this.#indicate(event, item)
+			this.#hold(owner, event, item)
 		}
 	}
 
@@ -1172,6 +1237,14 @@ export class VeneerDrag implements VeneerDragInterface {
 			structural: placement !== undefined,
 		}
 		const result = attempt(() => {
+			const reason = this.#ask(owner)
+			if (reason !== undefined) {
+				if (this.#eligible(owner, session)) {
+					this.#seat()
+					this.#say(reason)
+				}
+				return false
+			}
 			if (
 				emitEngineEvent(
 					this.#element,
@@ -1375,12 +1448,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			const structural = destination?.structural === true
 			if (moved && session && !structural && !this.destroyed && !target.destroyed) {
 				target.#restore(session)
-				if (
-					!this.destroyed &&
-					!target.destroyed &&
-					target.#output.previousElementSibling !== target.#element
-				)
-					target.#element.after(target.#output)
+				if (!this.destroyed && !target.destroyed) target.#seat()
 			}
 			if (target !== this && target.#ending) target.#finish(false, true)
 			const sourceOriginal =
@@ -1418,14 +1486,7 @@ export class VeneerDrag implements VeneerDragInterface {
 					total: destination.target.length,
 					label: target === this ? '' : target.#label(),
 				})
-				window.clearTimeout(target.#announcement)
-				target.#output.value = ''
-				target.#announced = target.#children()
-				target.#announcement = window.setTimeout(() => {
-					target.#announcement = undefined
-					if (!target.destroyed && target.#announced && target.#matches(target.#announced))
-						target.#output.value = sentence
-				}, 0)
+				target.#say(sentence)
 				// The source no longer holds the items its earlier sentence reported.
 				if (target !== this) {
 					window.clearTimeout(this.#announcement)

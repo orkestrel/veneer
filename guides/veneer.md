@@ -450,8 +450,10 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `createVeneerCopierPlugin`       | function  | `(options?: VeneerCopierOptions) => PluginInterface<VeneerCopierInterface>`                                                                                                                                                                           | Creates the copy plugin without registering components or listeners.                                                                                                                  |
 | `VeneerDrag`                     | class     | `new (element: HTMLElement, context: ComponentContext<VeneerDragInterface>, trees: ComponentContext<VeneerTreeInterface>, options?: VeneerDragOptions) => VeneerDragInterface`                                                                        | Owns a list's native drag session, cancelable moves, and position announcement.                                                                                                       |
 | `VeneerDragInterface`            | interface | `{ layout, receive(), end(), refresh() }`                                                                                                                                                                                                             | Describes a list controller that receives native pointer and keyboard input.                                                                                                          |
-| `VeneerDragOptions`              | interface | `{ describe?, selection?, commit?, availability?, layout?, on? }`                                                                                                                                                                                     | Configures sortable-list ownership and initial hooks.                                                                                                                                 |
+| `VeneerDragOptions`              | interface | `{ describe?, selection?, refuse?, commit?, availability?, layout?, on? }`                                                                                                                                                                            | Configures sortable-list ownership and initial hooks.                                                                                                                                 |
 | `VeneerDragSelectionHandler`     | type      | `(source: HTMLElement) => readonly HTMLElement[]`                                                                                                                                                                                                     | Resolves the source host's selected direct children at session preparation.                                                                                                           |
+| `VeneerDragCrossing`             | interface | `{ anchor, members, source, target }`                                                                                                                                                                                                                 | Describes members that a drag, a key, or a command brings to another host of their group.                                                                                             |
+| `VeneerDragRefuseHandler`        | type      | `(crossing: VeneerDragCrossing) => string \| undefined`                                                                                                                                                                                               | Returns the sentence that says why a host refuses the members, or undefined to admit them.                                                                                            |
 | `VeneerDragOutcome`              | type      | `'moved' \| 'unchanged' \| 'interrupted'`                                                                                                                                                                                                             | Names the verified terminal state of an admitted drag.                                                                                                                                |
 | `VeneerDragSession`              | interface | `{ anchor, members, from, children, keys, focus }`                                                                                                                                                                                                    | Captures immutable source membership before admission.                                                                                                                                |
 | `VeneerDragProposal`             | interface | `{ anchor, keys, source, target, before, from, to, by }`                                                                                                                                                                                              | Describes one proposed move of ordered stable-keyed members between model-owned lists.                                                                                                |
@@ -3851,6 +3853,41 @@ disabled children, and a throwing resolver refuse preparation. When the collecti
 anchor, Drag takes that selection in source DOM order; otherwise it takes the anchor alone.
 Without a resolver, every move is a singleton. Target selection never participates.
 
+Pass `refuse` to the host that has a rule of its own, such as a lane that holds a stated number of
+items or one that takes no item of a kind. It receives one frozen `VeneerDragCrossing` with the
+`anchor`, the `members`, the `source`, and the `target`, and returns the sentence that says why the
+target takes none of them, or `undefined` to admit them all:
+
+```ts
+import { createVeneerDrag } from '@orkestrel/veneer/browser'
+
+const lane = document.querySelector<HTMLElement>('#dock-1')
+if (lane)
+	createVeneerDrag(lane, {
+		refuse: ({ members, target }) =>
+			target.children.length + members.length > 3 ? 'Dock 1 holds 3 loads at most.' : undefined,
+	})
+```
+
+The host that the members would enter asks its own handler. A move inside one host asks nothing, so a
+full lane still reorders. The host asks on each move of a drag over it, and again before a drop, a
+crossing key, or a transfer command moves anything, so the pointer and the keyboard meet the same
+rule. While refused members are over the host, it carries `data-vn-over` with the `drag-danger` class
+in place of its own `drag-KEY` class and shows no insertion line; its own class returns when they
+leave. A refused step emits no `move`, leaves both orders and the focus, ends as `unchanged`, and
+writes the returned sentence on the target's output, which the next change of the target's children
+clears. A handler that throws leaves both orders, and the browser reports its error. The
+`availability` option doesn't ask the handler, so a command that would be refused stays enabled and
+its press says why. A key and a transfer command reach the adjacent host of the group alone, so a host
+that refuses them isn't stepped over. A handler passed to `createVeneerDragPlugin` serves every host
+of the scope, and a peer that a crossing constructs takes the handler of the host that constructed it.
+The `paints a host that refuses the members in danger while a %s drag is over it, and says the reason after the drop`,
+`returns the drag class of a host when refused members leave it for a host that admits them`,
+`refuses a crossing key and a transfer command with the reason, keeps the focus, and asks nothing about a step inside the list`,
+`hands the refusal to the peer a crossing constructs, and takes the members it admits`, and
+`contains a throwing refusal, releases the session, and permits a later step` cases read these rules;
+see the [Drag proofs](../tests/src/browser/VeneerDrag.test.ts).
+
 The exported `VeneerDragSession` snapshot holds the anchor, ordered members, original `from` indexes,
 all source children, all source keys under model ownership, and the initial focused element.
 Its object and arrays are frozen before `start`; changing application selection during a gesture
@@ -4519,8 +4556,25 @@ grip, so they wrap two, three, or four to a row and leave the last row uneven.
 Theme colors holds eight lanes, one for each of
 `drag-primary` to `drag-dark`, each with two draggable items that carry the `list-group-item-KEY`
 class of the lane's role, and only its first item in the Tab order. Options and events lists the
-key and commit contract, the selection resolver, the status wording, `VENEER_DRAG_SLOP`,
+key and commit contract, the selection resolver, the refusal, the status wording, `VENEER_DRAG_SLOP`,
 `VENEER_DRAG_SCROLL`, the Escape cancel, and the three events.
+
+Three more figures hold the script an application writes for itself, in the `Sortable` class of
+`app/browser/sections/Sortable.ts`; nothing runs until a person moves a row or adds a link. Each grip
+stands at the end of its row in a `btn btn-lg btn-link` box of 44 px or more. The following table gives
+the technique of each figure and the case that proves it at 390 px in the default pack and One Half,
+light and dark:
+
+| Pattern                | Technique                                                                                                              | Case                                                                                                                              |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Lanes with rules       | A `refuse` handler that reads the limit and the refused kind of each lane, and ranks and totals written again at `end` | `fills Dock 1 by touch, then refuses the next load by touch, mouse, key, and button, and writes ranks and totals after each move` |
+| Stops on a route       | `data-vn-drag` on a `tbody`, and the numbers and arrival times written again at `end`                                  | `moves a stop by touch, mouse, and key, keeps the width of every cell, and writes the ranks and arrival times again`              |
+| Shelf that takes links | A `drop-zone` that reads the `text/uri-list` type of a native drop, and a form that adds the same row                  | `adds a dropped link, refuses a drop without one, and adds a pasted address in the same row form while the focus holds`           |
+
+The shelf uses no engine: a link from another tab carries no element that a `VeneerDrag` host could
+move. It takes `https:` and `http:` addresses, refuses a drop that holds no link, a link that is not a
+web address, and a link it already holds, and says each answer in one status line. The
+[section proofs](../tests/app/browser/sections/Sortable.test.ts) hold the cases.
 
 ### Listbox
 

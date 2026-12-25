@@ -1,4 +1,5 @@
 import type {
+	VeneerDragCrossing,
 	VeneerDragEventMap,
 	VeneerDragInterface,
 	VeneerDragOptions,
@@ -62,10 +63,11 @@ import {
 	startTouchDrag,
 } from '../../setupBrowser.js'
 
-// Each input grabs the grip and drops on the target through its own protocol path.
+// Each input grabs the grip, stands over the target, and drops on it through its own protocol path.
 const DRAG_INPUT_ACTIONS = {
 	mouse: {
 		grab: async (grip: HTMLElement) => startNativeDrag(grip),
+		hover: async (target: HTMLElement) => moveNativeDrag(target, { x: 10, y: 40 }),
 		drop: async (target: HTMLElement) => {
 			await moveNativeDrag(target, { x: 10, y: 40 })
 			await sendProtocol('Input.dispatchMouseEvent', {
@@ -78,6 +80,8 @@ const DRAG_INPUT_ACTIONS = {
 	},
 	touch: {
 		grab: async (grip: HTMLElement) => startTouchDrag(grip),
+		// The browser reports no touch move to the point the finger rests on, so the drop moves again.
+		hover: async (target: HTMLElement) => moveTouchDrag(target, { x: 12, y: 38 }),
 		drop: async (target: HTMLElement) => {
 			await moveTouchDrag(target, { x: 10, y: 40 })
 			await sendTouch('touchEnd')
@@ -88,6 +92,7 @@ const DRAG_INPUT_ACTIONS = {
 			await sendPen('mousePressed', grip)
 			await sendPen('mouseMoved', grip, { x: 10, y: 32 })
 		},
+		hover: async (target: HTMLElement) => sendPen('mouseMoved', target, { x: 10, y: 40 }),
 		drop: async (target: HTMLElement) => {
 			await sendPen('mouseMoved', target, { x: 10, y: 40 })
 			await sendPen('mouseReleased', target, { x: 10, y: 40 })
@@ -4855,4 +4860,279 @@ describe('VeneerDrag', () => {
 			}
 		}
 	})
+
+	it.each(['mouse', 'touch', 'pen'] as const)(
+		'paints a host that refuses the members in danger while a %s drag is over it, and says the reason after the drop',
+		async (input) => {
+			const root = renderDragGroup()
+			document.body.append(root)
+			const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+			const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+			target.classList.add('drag-success')
+			for (const handle of root.querySelectorAll<HTMLElement>('[draggable]'))
+				handle.style.touchAction = 'none'
+			const item = requireValue(source.querySelector<HTMLElement>('li'))
+			const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+			const orders = [readDragNames(source), readDragNames(target)]
+			const crossings = createRecorder<readonly [VeneerDragCrossing]>()
+			const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+			const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+			const scope = createVeneer(root, {
+				plugins: [
+					createVeneerDragPlugin({
+						refuse: (crossing) => {
+							crossings.handler(crossing)
+							return 'The dock is full.'
+						},
+						on: { move: moves.handler, end: ends.handler },
+					}),
+				],
+			})
+			try {
+				await DRAG_INPUT_ACTIONS[input].grab(grip)
+				await waitForCondition('the item is held', () => item.hasAttribute('data-vn-dragging'))
+				await DRAG_INPUT_ACTIONS[input].hover(target)
+				await waitForCondition('the drag is over the dock', () =>
+					target.hasAttribute('data-vn-over'),
+				)
+				expect([...target.classList]).toStrictEqual(['drag-danger'])
+				expect(root.querySelector('[data-vn-insert]')).toBeNull()
+				await DRAG_INPUT_ACTIONS[input].drop(target)
+				await waitForCondition('the refused gesture ends', () => ends.count === 1)
+				expect([readDragNames(source), readDragNames(target)]).toStrictEqual(orders)
+				expect([...target.classList]).toStrictEqual(['drag-success'])
+				expect(
+					root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]'),
+				).toBeNull()
+				expect(moves.count).toBe(0)
+				expect(ends.calls[0]?.[0].detail.outcome).toBe('unchanged')
+				await expect.poll(() => target.nextElementSibling?.textContent).toBe('The dock is full.')
+				expect(source.nextElementSibling?.textContent).toBe('')
+				const [crossing] = requireValue(crossings.calls[0])
+				expect(crossing).toStrictEqual({ anchor: item, members: [item], source, target })
+				expect(Object.isFrozen(crossing)).toBe(true)
+			} finally {
+				await releaseNativeDrag()
+				await releaseTouchDrag()
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('returns the drag class of a host when refused members leave it for a host that admits them', async () => {
+		const { root, source, target, item, grip } = renderTouchGroup()
+		target.classList.add('drag-dark')
+		document.body.append(root)
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerDragPlugin({
+					refuse: ({ target: host }) => (host === target ? 'The dock is full.' : undefined),
+				}),
+			],
+		})
+		try {
+			await startTouchDrag(grip)
+			await moveTouchDrag(target, { x: 120, y: 30 })
+			expect([...target.classList]).toStrictEqual(['drag-danger'])
+			await moveTouchDrag(source, { x: 120, y: 110 })
+			expect([...target.classList]).toStrictEqual(['drag-dark'])
+			expect(target.hasAttribute('data-vn-over')).toBe(false)
+			expect(source.hasAttribute('data-vn-over')).toBe(true)
+			await sendTouch('touchEnd')
+			await waitForCondition('the row lands in its own list', () => source.lastChild === item)
+			expect(target.nextElementSibling?.textContent).toBe('')
+		} finally {
+			await releaseTouchDrag()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses a crossing key and a transfer command with the reason, keeps the focus, and asks nothing about a step inside the list', async () => {
+		const root = renderDragGroup()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const item = requireValue(source.querySelector<HTMLElement>('li'))
+		const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+		const forward = requireValue(
+			item.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --forward"]'),
+		)
+		const asks = createRecorder<readonly [VeneerDragCrossing]>()
+		const events = createRecorder<readonly [Event]>()
+		for (const name of Object.values(VENEER_DRAG_EVENTS))
+			root.addEventListener(name, events.handler)
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerDragPlugin({
+					availability: true,
+					refuse: (crossing) => {
+						asks.handler(crossing)
+						return 'The dock is full.'
+					},
+				}),
+			],
+		})
+		try {
+			// Availability reads no refusal, so the press stays open and its answer says why.
+			expect(forward.disabled).toBe(false)
+			expect(asks.count).toBe(0)
+			grip.focus()
+			await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+			await expect.poll(() => target.nextElementSibling?.textContent).toBe('The dock is full.')
+			expect(document.activeElement).toBe(grip)
+			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+			expect(readDragNames(source)).toStrictEqual(['Trail boots', 'Desk lamp', 'Gift wrap'])
+			await userEvent.click(forward)
+			expect(document.activeElement).toBe(forward)
+			expect(item.parentElement).toBe(source)
+			expect(asks.count).toBe(2)
+			expect(events.calls.map(([event]) => event.type)).toStrictEqual([
+				VENEER_DRAG_EVENTS.start,
+				VENEER_DRAG_EVENTS.end,
+				VENEER_DRAG_EVENTS.start,
+				VENEER_DRAG_EVENTS.move,
+				VENEER_DRAG_EVENTS.end,
+				VENEER_DRAG_EVENTS.start,
+				VENEER_DRAG_EVENTS.end,
+			])
+			await expect.poll(() => target.nextElementSibling?.textContent).toBe('The dock is full.')
+			// The reason counts the rows of the host, so it leaves with the first change to them.
+			requireValue(target.lastElementChild).remove()
+			await expect.poll(() => target.nextElementSibling?.textContent).toBe('')
+		} finally {
+			await parkPointer()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('hands the refusal to the peer a crossing constructs, and takes the members it admits', async () => {
+		const root = renderDragGroup()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const items = [...source.querySelectorAll<HTMLElement>('li')]
+		const registry = new VeneerRegistry(document)
+		const plugin = createVeneerDragPlugin()
+		const drag = createVeneerDrag(source, {
+			refuse: ({ members, target: host }) =>
+				host.children.length + members.length > 3 ? 'The dock holds 3 parcels at most.' : undefined,
+		})
+		source.addEventListener('click', (event) => {
+			const row = items.find((item) => event.target instanceof Node && item.contains(event.target))
+			drag.receive(event, requireValue(row))
+		})
+		try {
+			expect(registry.component(plugin, target)).toBeUndefined()
+			for (const item of items.slice(0, 2))
+				await userEvent.click(requireValue(item.querySelector('[command="--forward"]')))
+			expect(items.map((item) => item.parentElement)).toStrictEqual([target, source, source])
+			await expect
+				.poll(() => target.nextElementSibling?.textContent)
+				.toBe('The dock holds 3 parcels at most.')
+		} finally {
+			await parkPointer()
+			drag.destroy()
+			root.remove()
+		}
+	})
+
+	it('contains a throwing refusal, releases the session, and permits a later step', async () => {
+		const root = renderDragGroup()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const item = requireValue(source.querySelector<HTMLElement>('li'))
+		const failure = new Error('The dock did not answer')
+		const errors = createRecorder<readonly [unknown]>()
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const answering = new AbortController()
+		const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerDragPlugin({
+					refuse: () => {
+						if (!answering.signal.aborted) throw failure
+						return undefined
+					},
+					on: { end: ends.handler },
+				}),
+			],
+		})
+		try {
+			requireValue(item.querySelector<HTMLElement>('[draggable]')).focus()
+			await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+			expect(errors.calls).toStrictEqual([[failure]])
+			expect(item.parentElement).toBe(source)
+			expect(root.querySelector('[data-vn-dragging], [data-vn-over]')).toBeNull()
+			answering.abort()
+			await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+			expect(item.parentElement).toBe(target)
+			expect(ends.calls.map(([event]) => event.detail.outcome)).toStrictEqual([
+				'unchanged',
+				'moved',
+			])
+		} finally {
+			scope.destroy()
+			stop()
+			root.remove()
+		}
+	})
+
+	it.each(['mouse', 'touch', 'pen'] as const)(
+		'moves a table row by a %s drag and by Alt+ArrowUp, and keeps its output after the table',
+		async (input) => {
+			const root = render(
+				`<table style="position:fixed;top:20px;left:20px;width:300px;border-collapse:collapse"><thead><tr><th>Stop</th><th>Move</th></tr></thead><tbody data-vn-drag aria-label="Stops">${[
+					'Harbor',
+					'Depot',
+					'Market',
+				]
+					.map(
+						(name) =>
+							`<tr aria-label="${name}" style="height:48px"><td>${name}</td><td><button type="button" draggable="true" style="touch-action:none;width:48px;height:44px">Grip</button></td></tr>`,
+					)
+					.join('')}</tbody></table>`,
+			)
+			document.body.append(root)
+			const table = requireValue(root.querySelector('table'))
+			const host = requireValue(table.tBodies[0])
+			const row = requireValue(host.rows[0])
+			const grip = requireValue(row.querySelector('button'))
+			const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+			const scope = createVeneer(root, {
+				plugins: [createVeneerDragPlugin({ on: { end: ends.handler } })],
+			})
+			try {
+				const output = requireValue(root.querySelector('output'))
+				expect(table.nextElementSibling).toBe(output)
+				await DRAG_INPUT_ACTIONS[input].grab(grip)
+				await waitForCondition('the row is held', () => row.hasAttribute('data-vn-dragging'))
+				await DRAG_INPUT_ACTIONS[input].hover(requireValue(host.rows[2]))
+				await waitForCondition(
+					'the line marks the last row',
+					() => host.rows[2]?.getAttribute('data-vn-insert') === 'bottom',
+				)
+				await DRAG_INPUT_ACTIONS[input].drop(requireValue(host.rows[2]))
+				await waitForCondition('the row lands', () => ends.count === 1)
+				expect(readDragNames(host)).toStrictEqual(['Depot', 'Market', 'Harbor'])
+				await expect.poll(() => output.value).toBe('Moved to position 3 of 3')
+				grip.focus()
+				await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+				expect(readDragNames(host)).toStrictEqual(['Depot', 'Harbor', 'Market'])
+				expect(document.activeElement).toBe(grip)
+				await expect.poll(() => output.value).toBe('Moved to position 2 of 3')
+				expect(table.nextElementSibling).toBe(output)
+				expect(table.querySelector('output')).toBeNull()
+			} finally {
+				await releaseNativeDrag()
+				await releaseTouchDrag()
+				scope.destroy()
+				root.remove()
+			}
+			expect(root.querySelector('output')).toBeNull()
+		},
+	)
 })

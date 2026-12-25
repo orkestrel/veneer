@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-sortable>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="native-priorities-title">
 			<div class="card-body">
@@ -1636,6 +1636,1289 @@
 		</figure>
 	</div>
 	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="sortable-rules-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-lg-3 g-3">
+					<div class="col" data-sortable-lane>
+						<div
+							class="d-flex flex-wrap align-items-baseline justify-content-between column-gap-3 mb-2"
+						>
+							<p
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+								aria-hidden="true"
+							>
+								Waiting
+							</p>
+							<p class="small text-body-secondary mb-0" data-sortable-sum>
+								Loads <span class="font-monospace" data-sortable-count>3</span>,
+								<span class="font-monospace" data-sortable-total>2,720</span> kg
+							</p>
+						</div>
+						<ul
+							id="sortable-waiting"
+							class="list-group"
+							data-vn-drag="docks"
+							data-vn-availability
+							data-vn-hint="Drop a load here"
+							aria-label="Waiting"
+						>
+							<li
+								class="list-group-item d-flex align-items-center gap-2"
+								aria-label="PCL-4102"
+								data-sortable-kind="dry"
+								data-sortable-weight="1240"
+							>
+								<div class="flex-grow-1 min-w-0">
+									<div class="d-flex flex-wrap column-gap-2 mb-2">
+										<span class="font-monospace text-body-secondary" data-sortable-rank>1</span
+										><span class="font-monospace">PCL-4102</span
+										><span class="w-100 small text-body-secondary"
+											>Dry, <span class="font-monospace">1,240</span> kg</span
+										>
+									</div>
+									<div class="btn-group btn-group-sm" role="group" aria-label="Move PCL-4102">
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--previous"
+											commandfor="sortable-waiting"
+											aria-label="Move PCL-4102 up"
+											title="Move PCL-4102 up"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-up"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--next"
+											commandfor="sortable-waiting"
+											aria-label="Move PCL-4102 down"
+											title="Move PCL-4102 down"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--back"
+											commandfor="sortable-waiting"
+											aria-label="Move PCL-4102 back"
+											title="Move PCL-4102 back"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-chevron-left"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--forward"
+											commandfor="sortable-waiting"
+											aria-label="Move PCL-4102 forward"
+											title="Move PCL-4102 forward"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-chevron-right"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+												/>
+											</svg>
+										</button>
+									</div>
+								</div>
+								<button
+									type="button"
+									class="btn btn-lg btn-link text-body text-decoration-none"
+									draggable="true"
+									aria-label="Move PCL-4102"
+									title="Move PCL-4102"
+								>
+									<svg
+										aria-hidden="true"
+										xmlns="http://www.w3.org/2000/svg"
+										width="16"
+										height="16"
+										fill="currentColor"
+										class="bi bi-grip-vertical"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+										/>
+									</svg>
+								</button>
+							</li>
+							<li
+								class="list-group-item d-flex align-items-center gap-2"
+								aria-label="PCL-4103"
+								data-sortable-kind="chilled"
+								data-sortable-weight="860"
+							>
+								<div class="flex-grow-1 min-w-0">
+									<div class="d-flex flex-wrap column-gap-2 mb-2">
+										<span class="font-monospace text-body-secondary" data-sortable-rank>2</span
+										><span class="font-monospace">PCL-4103</span
+										><span class="w-100 small text-body-secondary"
+											>Chilled, <span class="font-monospace">860</span> kg</span
+										>
+									</div>
+									<div class="btn-group btn-group-sm" role="group" aria-label="Move PCL-4103">
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--previous"
+											commandfor="sortable-waiting"
+											aria-label="Move PCL-4103 up"
+											title="Move PCL-4103 up"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-up"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--next"
+											commandfor="sortable-waiting"
+											aria-label="Move PCL-4103 down"
+											title="Move PCL-4103 down"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--back"
+											commandfor="sortable-waiting"
+											aria-label="Move PCL-4103 back"
+											title="Move PCL-4103 back"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-chevron-left"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--forward"
+											commandfor="sortable-waiting"
+											aria-label="Move PCL-4103 forward"
+											title="Move PCL-4103 forward"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-chevron-right"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+												/>
+											</svg>
+										</button>
+									</div>
+								</div>
+								<button
+									type="button"
+									class="btn btn-lg btn-link text-body text-decoration-none"
+									draggable="true"
+									aria-label="Move PCL-4103"
+									title="Move PCL-4103"
+								>
+									<svg
+										aria-hidden="true"
+										xmlns="http://www.w3.org/2000/svg"
+										width="16"
+										height="16"
+										fill="currentColor"
+										class="bi bi-grip-vertical"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+										/>
+									</svg>
+								</button>
+							</li>
+							<li
+								class="list-group-item d-flex align-items-center gap-2"
+								aria-label="PCL-4104"
+								data-sortable-kind="dry"
+								data-sortable-weight="620"
+							>
+								<div class="flex-grow-1 min-w-0">
+									<div class="d-flex flex-wrap column-gap-2 mb-2">
+										<span class="font-monospace text-body-secondary" data-sortable-rank>3</span
+										><span class="font-monospace">PCL-4104</span
+										><span class="w-100 small text-body-secondary"
+											>Dry, <span class="font-monospace">620</span> kg</span
+										>
+									</div>
+									<div class="btn-group btn-group-sm" role="group" aria-label="Move PCL-4104">
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--previous"
+											commandfor="sortable-waiting"
+											aria-label="Move PCL-4104 up"
+											title="Move PCL-4104 up"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-up"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--next"
+											commandfor="sortable-waiting"
+											aria-label="Move PCL-4104 down"
+											title="Move PCL-4104 down"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--back"
+											commandfor="sortable-waiting"
+											aria-label="Move PCL-4104 back"
+											title="Move PCL-4104 back"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-chevron-left"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--forward"
+											commandfor="sortable-waiting"
+											aria-label="Move PCL-4104 forward"
+											title="Move PCL-4104 forward"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-chevron-right"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+												/>
+											</svg>
+										</button>
+									</div>
+								</div>
+								<button
+									type="button"
+									class="btn btn-lg btn-link text-body text-decoration-none"
+									draggable="true"
+									aria-label="Move PCL-4104"
+									title="Move PCL-4104"
+								>
+									<svg
+										aria-hidden="true"
+										xmlns="http://www.w3.org/2000/svg"
+										width="16"
+										height="16"
+										fill="currentColor"
+										class="bi bi-grip-vertical"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+										/>
+									</svg>
+								</button>
+							</li>
+						</ul>
+					</div>
+					<div class="col" data-sortable-lane>
+						<div
+							class="d-flex flex-wrap align-items-baseline justify-content-between column-gap-3 mb-2"
+						>
+							<p
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+								aria-hidden="true"
+							>
+								Dock 1
+							</p>
+							<p class="small text-body-secondary mb-0" data-sortable-sum>
+								Loads <span class="font-monospace" data-sortable-count>2</span> of
+								<span class="font-monospace">3</span>,
+								<span class="font-monospace" data-sortable-total>2,120</span> kg
+							</p>
+						</div>
+						<ul
+							id="sortable-dock-1"
+							class="list-group"
+							data-vn-drag="docks"
+							data-vn-availability
+							data-vn-hint="Drop a load here"
+							data-sortable-limit="3"
+							aria-label="Dock 1"
+						>
+							<li
+								class="list-group-item d-flex align-items-center gap-2"
+								aria-label="PCL-4098"
+								data-sortable-kind="dry"
+								data-sortable-weight="940"
+							>
+								<div class="flex-grow-1 min-w-0">
+									<div class="d-flex flex-wrap column-gap-2 mb-2">
+										<span class="font-monospace text-body-secondary" data-sortable-rank>1</span
+										><span class="font-monospace">PCL-4098</span
+										><span class="w-100 small text-body-secondary"
+											>Dry, <span class="font-monospace">940</span> kg</span
+										>
+									</div>
+									<div class="btn-group btn-group-sm" role="group" aria-label="Move PCL-4098">
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--previous"
+											commandfor="sortable-dock-1"
+											aria-label="Move PCL-4098 up"
+											title="Move PCL-4098 up"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-up"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--next"
+											commandfor="sortable-dock-1"
+											aria-label="Move PCL-4098 down"
+											title="Move PCL-4098 down"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--back"
+											commandfor="sortable-dock-1"
+											aria-label="Move PCL-4098 back"
+											title="Move PCL-4098 back"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-chevron-left"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--forward"
+											commandfor="sortable-dock-1"
+											aria-label="Move PCL-4098 forward"
+											title="Move PCL-4098 forward"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-chevron-right"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+												/>
+											</svg>
+										</button>
+									</div>
+								</div>
+								<button
+									type="button"
+									class="btn btn-lg btn-link text-body text-decoration-none"
+									draggable="true"
+									aria-label="Move PCL-4098"
+									title="Move PCL-4098"
+								>
+									<svg
+										aria-hidden="true"
+										xmlns="http://www.w3.org/2000/svg"
+										width="16"
+										height="16"
+										fill="currentColor"
+										class="bi bi-grip-vertical"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+										/>
+									</svg>
+								</button>
+							</li>
+							<li
+								class="list-group-item d-flex align-items-center gap-2"
+								aria-label="PCL-4099"
+								data-sortable-kind="chilled"
+								data-sortable-weight="1180"
+							>
+								<div class="flex-grow-1 min-w-0">
+									<div class="d-flex flex-wrap column-gap-2 mb-2">
+										<span class="font-monospace text-body-secondary" data-sortable-rank>2</span
+										><span class="font-monospace">PCL-4099</span
+										><span class="w-100 small text-body-secondary"
+											>Chilled, <span class="font-monospace">1,180</span> kg</span
+										>
+									</div>
+									<div class="btn-group btn-group-sm" role="group" aria-label="Move PCL-4099">
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--previous"
+											commandfor="sortable-dock-1"
+											aria-label="Move PCL-4099 up"
+											title="Move PCL-4099 up"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-up"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--next"
+											commandfor="sortable-dock-1"
+											aria-label="Move PCL-4099 down"
+											title="Move PCL-4099 down"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--back"
+											commandfor="sortable-dock-1"
+											aria-label="Move PCL-4099 back"
+											title="Move PCL-4099 back"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-chevron-left"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--forward"
+											commandfor="sortable-dock-1"
+											aria-label="Move PCL-4099 forward"
+											title="Move PCL-4099 forward"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-chevron-right"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+												/>
+											</svg>
+										</button>
+									</div>
+								</div>
+								<button
+									type="button"
+									class="btn btn-lg btn-link text-body text-decoration-none"
+									draggable="true"
+									aria-label="Move PCL-4099"
+									title="Move PCL-4099"
+								>
+									<svg
+										aria-hidden="true"
+										xmlns="http://www.w3.org/2000/svg"
+										width="16"
+										height="16"
+										fill="currentColor"
+										class="bi bi-grip-vertical"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+										/>
+									</svg>
+								</button>
+							</li>
+						</ul>
+					</div>
+					<div class="col" data-sortable-lane>
+						<div
+							class="d-flex flex-wrap align-items-baseline justify-content-between column-gap-3 mb-2"
+						>
+							<p
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+								aria-hidden="true"
+							>
+								Dock 2
+							</p>
+							<p class="small text-body-secondary mb-0" data-sortable-sum>
+								Loads <span class="font-monospace" data-sortable-count>1</span>,
+								<span class="font-monospace" data-sortable-total>1,500</span> kg, none chilled
+							</p>
+						</div>
+						<ul
+							id="sortable-dock-2"
+							class="list-group"
+							data-vn-drag="docks"
+							data-vn-availability
+							data-vn-hint="Drop a load here"
+							data-sortable-refuse="chilled"
+							aria-label="Dock 2"
+						>
+							<li
+								class="list-group-item d-flex align-items-center gap-2"
+								aria-label="PCL-4100"
+								data-sortable-kind="dry"
+								data-sortable-weight="1500"
+							>
+								<div class="flex-grow-1 min-w-0">
+									<div class="d-flex flex-wrap column-gap-2 mb-2">
+										<span class="font-monospace text-body-secondary" data-sortable-rank>1</span
+										><span class="font-monospace">PCL-4100</span
+										><span class="w-100 small text-body-secondary"
+											>Dry, <span class="font-monospace">1,500</span> kg</span
+										>
+									</div>
+									<div class="btn-group btn-group-sm" role="group" aria-label="Move PCL-4100">
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--previous"
+											commandfor="sortable-dock-2"
+											aria-label="Move PCL-4100 up"
+											title="Move PCL-4100 up"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-up"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--next"
+											commandfor="sortable-dock-2"
+											aria-label="Move PCL-4100 down"
+											title="Move PCL-4100 down"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--back"
+											commandfor="sortable-dock-2"
+											aria-label="Move PCL-4100 back"
+											title="Move PCL-4100 back"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-chevron-left"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--forward"
+											commandfor="sortable-dock-2"
+											aria-label="Move PCL-4100 forward"
+											title="Move PCL-4100 forward"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-chevron-right"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+												/>
+											</svg>
+										</button>
+									</div>
+								</div>
+								<button
+									type="button"
+									class="btn btn-lg btn-link text-body text-decoration-none"
+									draggable="true"
+									aria-label="Move PCL-4100"
+									title="Move PCL-4100"
+								>
+									<svg
+										aria-hidden="true"
+										xmlns="http://www.w3.org/2000/svg"
+										width="16"
+										height="16"
+										fill="currentColor"
+										class="bi bi-grip-vertical"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+										/>
+									</svg>
+								</button>
+							</li>
+						</ul>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sortable-rules-title" class="d-block fw-semibold">Lanes with rules</span>
+				<code class="text-body-secondary">data-vn-drag data-vn-availability data-vn-hint</code>
+				<span class="d-block text-body-secondary"
+					>Dock 1 holds three loads at most, and Dock 2 takes no chilled load. A lane that refuses a
+					load turns to the danger tint while the load is over it, and says why after the drop, the
+					key, or the press. Ranks and totals follow each move.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="sortable-route-title">
+			<div class="card-body">
+				<table class="table align-middle mb-0">
+					<thead>
+						<tr>
+							<th scope="col">No.</th>
+							<th scope="col">Stop</th>
+							<th scope="col">Arrival</th>
+							<th scope="col" class="text-end">Move</th>
+						</tr>
+					</thead>
+					<tbody
+						id="sortable-route"
+						data-vn-drag
+						data-vn-availability
+						data-sortable-start="08:00"
+						aria-label="Stops"
+					>
+						<tr aria-label="Elm Street" data-sortable-minutes="25">
+							<td class="font-monospace" data-sortable-rank>1</td>
+							<th scope="row" class="fw-normal">Elm Street</th>
+							<td class="font-monospace" data-sortable-time>08:25</td>
+							<td>
+								<div class="d-flex align-items-center justify-content-end gap-2">
+									<div class="btn-group btn-group-sm" role="group" aria-label="Move Elm Street">
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--previous"
+											commandfor="sortable-route"
+											aria-label="Move Elm Street up"
+											title="Move Elm Street up"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-up"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--next"
+											commandfor="sortable-route"
+											aria-label="Move Elm Street down"
+											title="Move Elm Street down"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+												/>
+											</svg>
+										</button>
+									</div>
+									<button
+										type="button"
+										class="btn btn-lg btn-link text-body text-decoration-none"
+										draggable="true"
+										aria-label="Move Elm Street"
+										title="Move Elm Street"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-grip-vertical"
+											viewBox="0 0 16 16"
+										>
+											<path
+												d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+											/>
+										</svg>
+									</button>
+								</div>
+							</td>
+						</tr>
+						<tr aria-label="North Yard" data-sortable-minutes="40">
+							<td class="font-monospace" data-sortable-rank>2</td>
+							<th scope="row" class="fw-normal">North Yard</th>
+							<td class="font-monospace" data-sortable-time>09:05</td>
+							<td>
+								<div class="d-flex align-items-center justify-content-end gap-2">
+									<div class="btn-group btn-group-sm" role="group" aria-label="Move North Yard">
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--previous"
+											commandfor="sortable-route"
+											aria-label="Move North Yard up"
+											title="Move North Yard up"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-up"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--next"
+											commandfor="sortable-route"
+											aria-label="Move North Yard down"
+											title="Move North Yard down"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+												/>
+											</svg>
+										</button>
+									</div>
+									<button
+										type="button"
+										class="btn btn-lg btn-link text-body text-decoration-none"
+										draggable="true"
+										aria-label="Move North Yard"
+										title="Move North Yard"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-grip-vertical"
+											viewBox="0 0 16 16"
+										>
+											<path
+												d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+											/>
+										</svg>
+									</button>
+								</div>
+							</td>
+						</tr>
+						<tr aria-label="Pier 4" data-sortable-minutes="15">
+							<td class="font-monospace" data-sortable-rank>3</td>
+							<th scope="row" class="fw-normal">Pier 4</th>
+							<td class="font-monospace" data-sortable-time>09:20</td>
+							<td>
+								<div class="d-flex align-items-center justify-content-end gap-2">
+									<div class="btn-group btn-group-sm" role="group" aria-label="Move Pier 4">
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--previous"
+											commandfor="sortable-route"
+											aria-label="Move Pier 4 up"
+											title="Move Pier 4 up"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-up"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--next"
+											commandfor="sortable-route"
+											aria-label="Move Pier 4 down"
+											title="Move Pier 4 down"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+												/>
+											</svg>
+										</button>
+									</div>
+									<button
+										type="button"
+										class="btn btn-lg btn-link text-body text-decoration-none"
+										draggable="true"
+										aria-label="Move Pier 4"
+										title="Move Pier 4"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-grip-vertical"
+											viewBox="0 0 16 16"
+										>
+											<path
+												d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+											/>
+										</svg>
+									</button>
+								</div>
+							</td>
+						</tr>
+						<tr aria-label="Mill Road" data-sortable-minutes="30">
+							<td class="font-monospace" data-sortable-rank>4</td>
+							<th scope="row" class="fw-normal">Mill Road</th>
+							<td class="font-monospace" data-sortable-time>09:50</td>
+							<td>
+								<div class="d-flex align-items-center justify-content-end gap-2">
+									<div class="btn-group btn-group-sm" role="group" aria-label="Move Mill Road">
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--previous"
+											commandfor="sortable-route"
+											aria-label="Move Mill Road up"
+											title="Move Mill Road up"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-up"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+												/>
+											</svg>
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-body"
+											command="--next"
+											commandfor="sortable-route"
+											aria-label="Move Mill Road down"
+											title="Move Mill Road down"
+										>
+											<svg
+												aria-hidden="true"
+												xmlns="http://www.w3.org/2000/svg"
+												width="16"
+												height="16"
+												fill="currentColor"
+												class="bi bi-arrow-down"
+												viewBox="0 0 16 16"
+											>
+												<path
+													fill-rule="evenodd"
+													d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+												/>
+											</svg>
+										</button>
+									</div>
+									<button
+										type="button"
+										class="btn btn-lg btn-link text-body text-decoration-none"
+										draggable="true"
+										aria-label="Move Mill Road"
+										title="Move Mill Road"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-grip-vertical"
+											viewBox="0 0 16 16"
+										>
+											<path
+												d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+											/>
+										</svg>
+									</button>
+								</div>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sortable-route-title" class="d-block fw-semibold">Stops on a route</span>
+				<code class="text-body-secondary">table data-vn-drag data-vn-availability</code>
+				<span class="d-block text-body-secondary"
+					>The rows of a table body move by grip, by button, and by Alt with the up or down arrow
+					key. Every cell keeps its width, the numbers follow the order, and each arrival time is
+					counted again from 08:00.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="sortable-shelf-title">
+			<div class="card-body" data-sortable-shelf>
+				<form class="mb-3" novalidate>
+					<label class="form-label" for="sortable-address">Web address</label>
+					<div class="input-group">
+						<input
+							id="sortable-address"
+							type="url"
+							class="form-control font-monospace"
+							autocomplete="off"
+							aria-describedby="sortable-shelf-status"
+						/>
+						<button type="submit" class="btn btn-body">Add</button>
+					</div>
+				</form>
+				<div class="drop-zone rounded-3 p-3">
+					<p class="mb-2">Drag a link here from another tab or window.</p>
+					<ul class="list-group" aria-label="Links">
+						<li class="list-group-item text-body-secondary" data-sortable-empty>None yet</li>
+					</ul>
+					<template>
+						<li class="list-group-item">
+							<a class="d-block text-break" target="_blank" rel="noopener noreferrer"
+								><span class="d-block fw-semibold"></span
+								><span class="d-block small font-monospace"></span
+							></a>
+						</li>
+					</template>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 mt-2 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						id="sortable-shelf-status"
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Links"
+						>No link is added.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sortable-shelf-title" class="d-block fw-semibold">Shelf that takes links</span>
+				<code class="text-body-secondary">drop-zone rounded-3 list-group</code>
+				<span class="d-block text-body-secondary"
+					>A dropped link adds a row with its host and its path, and an address in the field adds
+					the same row. A drop without a link is refused with the reason.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="sortable-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
@@ -1654,6 +2937,11 @@
 					<dd class="col-12 col-md-8 text-body-secondary">
 						A resolver that returns the selected direct children of the source host. Without it
 						every move carries one item.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">refuse</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Asked by the host that would take items from another list of its group. A returned
+						sentence refuses them and becomes the status sentence of that host.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">describe</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">

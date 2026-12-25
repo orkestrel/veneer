@@ -14,6 +14,7 @@ import type {
 	VeneerCopierInterface,
 	VeneerCopierOptions,
 	VeneerDragInterface,
+	VeneerDragOptions,
 	VeneerFormInterface,
 	VeneerIntakeBatch,
 	VeneerIntakeEventMap,
@@ -1057,6 +1058,63 @@ const DRAG_FAULTS: Readonly<
 			capture: true,
 			signal,
 		}),
+}
+
+const DRAG_RULES: Readonly<Record<string, VeneerDragOptions>> = {
+	absent: {},
+	admits: { refuse: () => undefined },
+	refuses: { refuse: () => 'The list is full.' },
+}
+
+// Each input holds the item over a point, then lets it go there; a key and a command hold nothing.
+const DRAG_ROUTES: Readonly<
+	Record<
+		string,
+		{
+			readonly hold: (grip: HTMLElement, point: PointerEventInit) => void
+			readonly drop: (grip: HTMLElement, point: PointerEventInit, own: boolean) => void
+		}
+	>
+> = {
+	drag: {
+		hold: (grip, point) => {
+			grip.dispatchEvent(createDragEvent('dragstart', { clientX: 40, clientY: 40 }))
+			document
+				.elementFromPoint(point.clientX ?? 0, point.clientY ?? 0)
+				?.dispatchEvent(createDragEvent('dragover', point))
+		},
+		drop: (_grip, point) => {
+			document
+				.elementFromPoint(point.clientX ?? 0, point.clientY ?? 0)
+				?.dispatchEvent(createDragEvent('drop', point))
+		},
+	},
+	touch: {
+		hold: (grip, point) => {
+			grip.dispatchEvent(createPointerEvent('pointerdown', DRAG_POINT))
+			grip.dispatchEvent(
+				createPointerEvent('pointermove', { ...DRAG_POINT, clientX: 60, clientY: 60 }),
+			)
+			grip.dispatchEvent(createPointerEvent('pointermove', { ...DRAG_POINT, ...point }))
+		},
+		drop: (grip, point) => {
+			grip.dispatchEvent(createPointerEvent('pointerup', { ...DRAG_POINT, ...point }))
+		},
+	},
+	key: {
+		hold: () => undefined,
+		drop: (grip, _point, own) => {
+			const key = own ? 'ArrowDown' : 'ArrowRight'
+			grip.dispatchEvent(createKeyboardEvent('keydown', { key, altKey: true }))
+		},
+	},
+	command: {
+		hold: () => undefined,
+		drop: (grip, _point, own) => {
+			const command = own ? '--next' : '--forward'
+			grip.parentElement?.querySelector<HTMLElement>(`[command="${command}"]`)?.click()
+		},
+	},
 }
 
 const DRAG_ACTS: Readonly<Record<string, (event: Event, drag: VeneerDragInterface) => void>> = {
@@ -5825,6 +5883,64 @@ describe('decision matrix parity', () => {
 			}
 		}
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('refuses an item as drag.md rules for every input, host, and rule', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('drag', dragMatrix),
+			(row) => row.section === 'Refusals',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			by: ['drag', 'touch', 'key', 'command'],
+			target: ['own', 'group'],
+			rule: Object.keys(DRAG_RULES),
+		})) {
+			const root = renderDragGroup()
+			const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+			const dock = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+			const item = requireValue(host.firstElementChild)
+			const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+			const list = subject.target === 'own' ? host : dock
+			const options = requireValue(DRAG_RULES[String(subject.rule)])
+			const ends = createRecorder<readonly [CustomEvent<{ readonly outcome: string }>]>()
+			const drags = [
+				createVeneerDrag(host, { ...options, on: { end: ends.handler } }),
+				createVeneerDrag(dock, options),
+			]
+			const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+			const box = list.getBoundingClientRect()
+			const point = { clientX: box.left + 20, clientY: box.bottom - 5 }
+			const route = requireValue(DRAG_ROUTES[String(subject.by)])
+			list.classList.add('drag-success')
+			try {
+				route.hold(grip, point)
+				const paint = list.classList.contains('drag-danger') ? 'danger' : 'kept'
+				route.drop(grip, point, subject.target === 'own')
+				const output = requireValue(list.nextElementSibling)
+				await waitForCondition('the host speaks', () => output.textContent !== '')
+				cases.push({
+					subject,
+					observed: {
+						lands: ends.calls.map(([{ detail }]) => detail.outcome).join('|'),
+						paint,
+						said: output.textContent === 'The list is full.' ? 'reason' : 'position',
+					},
+				})
+				expect(list.className).toBe('drag-success')
+			} finally {
+				scope.destroy()
+				for (const drag of drags) drag.destroy()
+				root.remove()
+			}
+		}
+		expect(cases).toHaveLength(24)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'drag-35', 'lands', 'moved'), cases).map(
+				({ id }) => id,
+			),
+		).toContain('drag-35')
 	})
 
 	it('ends a drag step as drag.md rules when a listener interferes', () => {

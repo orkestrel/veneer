@@ -115,6 +115,7 @@ describe('app browser entry', () => {
 			'Search',
 			'Settings',
 			'Showcase',
+			'Sortable',
 			'Spinners',
 			'THEMES',
 			'THEME_STORAGE',

@@ -3234,6 +3234,21 @@ export type VeneerDragOutcome = 'moved' | 'unchanged' | 'interrupted'
 /** Resolves the source host's selected direct children at session preparation. */
 export type VeneerDragSelectionHandler = (source: HTMLElement) => readonly HTMLElement[]
 
+/** Describes members that a drag, a key, or a command brings to another host of their group. */
+export interface VeneerDragCrossing {
+	/** Identifies the grabbed child independently of the first selected member. */
+	readonly anchor: HTMLElement
+	/** Lists members in original source DOM order. */
+	readonly members: readonly HTMLElement[]
+	/** Identifies the host that holds the members. */
+	readonly source: HTMLElement
+	/** Identifies the host that is asked to take the members. */
+	readonly target: HTMLElement
+}
+
+/** Returns the sentence that says why a host refuses the members, or undefined to admit them. */
+export type VeneerDragRefuseHandler = (crossing: VeneerDragCrossing) => string | undefined
+
 /** Captures immutable source membership before admission. */
 export interface VeneerDragSession {
 	/** Identifies the grabbed child independently of the first selected member. */
@@ -3285,6 +3300,12 @@ export interface VeneerDragOptions {
 	readonly describe?: VeneerDragDescribeHandler
 	/** Resolves source selection at session preparation. Default: the anchor alone. */
 	readonly selection?: VeneerDragSelectionHandler
+	/**
+	 * Refuses members that arrive from another host of the group. Default: every host admits them.
+	 * @remarks
+	 * The host that the members would enter asks its own handler, on each move of a drag over it and again before a drop, a crossing key, or a transfer command moves them; a move inside one host asks nothing. While refused members are over the host, it carries `data-vn-over` with the `drag-danger` class in place of its own `drag-KEY` class and shows no insertion line. A refused step emits no `move`, leaves both orders, ends as `unchanged`, and writes the returned sentence in the host's output. Availability does not read the handler. The handler reads and never changes the page.
+	 */
+	readonly refuse?: VeneerDragRefuseHandler
 	/**
 	 * Owns model mutation and synchronous rendering after an unprevented move. Default: DOM ownership.
 	 * @remarks

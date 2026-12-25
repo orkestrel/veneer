@@ -22,6 +22,7 @@ import { Progress } from './sections/Progress.js'
 import { Questionnaire } from './sections/Questionnaire.js'
 import { Options } from './sections/Options.js'
 import { Search } from './sections/Search.js'
+import { Sortable } from './sections/Sortable.js'
 import { Spinners } from './sections/Spinners.js'
 import { Tables } from './sections/Tables.js'
 import { Timeline } from './sections/Timeline.js'
@@ -824,6 +825,10 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-file-drop]')) {
 			const papers = new FileDrop(host)
 			lifetime.signal.addEventListener('abort', () => papers.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-sortable]')) {
+			const sortable = new Sortable(host)
+			lifetime.signal.addEventListener('abort', () => sortable.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-spinners]')) {
 			const spinners = new Spinners(host)

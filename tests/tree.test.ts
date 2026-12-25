@@ -807,6 +807,12 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const grabs = filterMatrixRows(matrix, (row) => row.section === 'Grab admission')
 		const drops = filterMatrixRows(matrix, (row) => row.section === 'Drops')
 		const interference = filterMatrixRows(matrix, (row) => row.section === 'Interference')
+		const refusals = filterMatrixRows(matrix, (row) => row.section === 'Refusals')
+		const crossings = buildMatrixSubjects({
+			by: ['drag', 'touch', 'key', 'command'],
+			target: ['own', 'group'],
+			rule: ['absent', 'admits', 'refuses'],
+		})
 		const states = ['idle', 'armed', 'native', 'touch', 'destroyed']
 		const events = [
 			...['dragstart', 'press', 'slide', 'lift', 'drop', 'dragend'],
@@ -833,6 +839,10 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		).toStrictEqual([])
 		expect(scanMatrixUnlisted(drops, 'target', targets)).toStrictEqual([])
 		expect(scanMatrixUnlisted(interference, 'act', acts)).toStrictEqual([])
+		expect(scanMatrixUnlisted(refusals, 'rule', ['absent', 'admits', 'refuses'])).toStrictEqual([])
+		for (const outcome of ['lands', 'paint', 'said'])
+			expect(scanMatrixSilent(refusals, crossings, outcome)).toStrictEqual([])
+		expect(scanMatrixIdle(refusals, crossings)).toStrictEqual([])
 		expect(scanMatrixSilent(lifecycle, cells, 'to')).toStrictEqual([])
 		expect(scanMatrixSilent(grabs, asks, 'answer')).toStrictEqual([])
 		expect(
