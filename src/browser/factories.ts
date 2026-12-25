@@ -776,7 +776,7 @@ export function createVeneerResizer(
 /**
  * Creates or returns the registered autocomplete for a free-text field and its suggestion popup.
  * @param element - Marked `data-vn-autocomplete` host.
- * @param options - Initial status wording and hooks, applied when configuring the lifetime.
+ * @param options - Initial press, least text, status wording, and hooks, applied when configuring the lifetime.
  * @returns The host's live autocomplete.
  * @example
  * createVeneerAutocomplete(host).show()
@@ -841,8 +841,9 @@ export function createVeneerCombobox(
 
 /** Creates or returns the registered toast stack.
  * @param element - Stack host.
- * @param options - Capacity, timing, wording, and hooks.
+ * @param options - Capacity, order, timing, input, wording, and hooks.
  * @returns The live stack.
+ * @throws Thrown for an invalid capacity, delay, order, or shortcut: VeneerError with code TOASTER_OPTIONS.
  * @example
  * createVeneerToaster(host).push({ text: 'Saved.' })
  */

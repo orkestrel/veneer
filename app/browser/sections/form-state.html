@@ -1,4 +1,4 @@
-<div class="row row-cols-1 g-3">
+<div class="row row-cols-1 g-3" data-form-state>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="form-state-guard-title">
 			<div class="card-body">
@@ -82,6 +82,58 @@
 					>Leave the field empty or enter a malformed address. After the field is touched, it takes
 					is-invalid and shows its message. A valid address clears both. The feedback line is
 					reserved, so the render count under the field keeps its place.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="form-state-save-state"
+			class="flex-fill mb-0"
+			aria-labelledby="form-state-save-state-title"
+		>
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<form class="card shadow-sm" novalidate data-form-state-address>
+					<div class="card-body">
+						<div class="d-sm-flex align-items-center justify-content-between gap-3 mb-3">
+							<h2 class="h5 mb-2 mb-sm-0">Delivery address</h2>
+							<div
+								class="d-flex align-items-center gap-2 rounded-2 small bg-success-subtle text-success-emphasis px-2 py-1"
+								data-tone="success"
+							>
+								<span class="status-dot status-dot-success flex-shrink-0" aria-hidden="true"></span>
+								<span
+									class="d-block flex-grow-1 min-w-0 min-lh-1"
+									role="status"
+									aria-label="Save state"
+									>Saved at 09:40</span
+								>
+							</div>
+						</div>
+						<label class="form-label" for="form-state-address">Street and city</label>
+						<input
+							id="form-state-address"
+							class="form-control"
+							type="text"
+							autocomplete="off"
+							value="Quay 4, Gdańsk"
+						/>
+					</div>
+					<div class="card-footer d-grid gap-2 d-sm-flex justify-content-sm-end">
+						<button type="submit" class="btn btn-primary">Save</button>
+						<button type="button" class="btn btn-body" data-form-state-fill="Depot 2, Lisbon">
+							Depot
+						</button>
+					</div>
+				</form>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="form-state-save-state-title" class="d-block fw-semibold"
+					>Save state in words</span
+				>
+				<span class="d-block text-body-secondary"
+					>Edit the address and save it. The line beside the heading says what happened to the edit.
+					An empty address is not saved.</span
 				>
 			</figcaption>
 		</figure>

@@ -1284,6 +1284,13 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 		sticky: /* @__PURE__ */ Object.freeze({
 			size: '--vn-sticky-size' as const,
 		} as const),
+		toast: /* @__PURE__ */ Object.freeze({
+			lines: '--vn-toast-lines' as const,
+			delay: '--vn-toast-delay' as const,
+		} as const),
+		toaster: /* @__PURE__ */ Object.freeze({
+			size: '--vn-toaster-size' as const,
+		} as const),
 		table: /* @__PURE__ */ Object.freeze({
 			primary: /* @__PURE__ */ Object.freeze({
 				bg: '--vn-table-primary-bg' as const,
@@ -4987,18 +4994,29 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			value: 'data-vn-value' as const,
 			pinned: 'data-vn-pinned' as const,
 			aside: 'data-vn-aside' as const,
+			keywords: 'data-vn-keywords' as const,
+			failed: 'data-vn-failed' as const,
+			short: 'data-vn-short' as const,
 			caret: 'data-vn-caret' as const,
 		}),
 		toaster: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-toaster' as const,
 			limit: 'data-vn-limit' as const,
 			template: 'data-vn-toast' as const,
+			title: 'data-vn-toast-title' as const,
 			text: 'data-vn-toast-text' as const,
+			arrivals: 'data-vn-toast-count' as const,
+			time: 'data-vn-toast-time' as const,
 			more: 'data-vn-toaster-more' as const,
 			count: 'data-vn-hidden-count' as const,
 			severity: 'data-vn-severity' as const,
 			silent: 'data-vn-silent' as const,
+			delay: 'data-vn-delay' as const,
+			order: 'data-vn-order' as const,
+			swipe: 'data-vn-swipe' as const,
+			shortcut: 'data-vn-shortcut' as const,
 			overlay: 'data-vn-overlay' as const,
+			paused: 'data-vn-paused' as const,
 		}),
 		tagger: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-tagger' as const,
@@ -5063,6 +5081,8 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		autocomplete: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-autocomplete' as const,
+			press: 'data-vn-press' as const,
+			min: 'data-vn-min' as const,
 		}),
 		combobox: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-combobox' as const,
@@ -5132,6 +5152,7 @@ export const VENEER_ERROR_CODES = /* @__PURE__ */ Object.freeze([
 	'LISTBOX_ANATOMY',
 	'FOLLOW_ANATOMY',
 	'CONFIRM_BUTTON',
+	'TOASTER_ANATOMY',
 	'TOASTER_OPTIONS',
 	'AUTOCOMPLETE_MARKER',
 	'AUTOCOMPLETE_PRESENTATION',

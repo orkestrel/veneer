@@ -11,6 +11,7 @@ import type {
 	PriceCell,
 	SettingsPane,
 	SettingsState,
+	SpecimenTone,
 	Theme,
 	Variant,
 	WakeReading,
@@ -1071,4 +1072,113 @@ export function resolveFigureId(root: Element, id: string): string {
 export function resolveUntitledName(held: (name: string) => boolean, sequence = 1): string {
 	const name = `untitled-${sequence}.txt`
 	return held(name) ? resolveUntitledName(held, sequence + 1) : name
+}
+
+/**
+ * Shows one pane of a level swap, whose cell keeps the size of its largest pane.
+ *
+ * @param level - The `level` element whose children are the panes. An absent element changes nothing.
+ * @param index - The position of the pane to show; every other pane loses `active`.
+ *
+ * @example
+ * ```ts
+ * showPane(button.querySelector('.level'), 1) // the second label shows
+ * ```
+ */
+export function showPane(level: Element | null | undefined, index: number): void {
+	for (const [position, pane] of [...(level?.children ?? [])].entries())
+		pane.classList.toggle('active', position === index)
+}
+
+/**
+ * Paints the tint of a state surface and the glyph that names the same state.
+ *
+ * @param surface - The element that wears the tint and holds the tone in `data-tone`.
+ * @param glyph - The element that wears the `status-dot`, or the spinner while the work runs.
+ * @param tone - The theme color of the state. Without one, the surface takes no tint and the glyph
+ * hides in its place.
+ * @param busy - If `true`, the glyph is a small spinner; if `false`, it is a dot. Default: `false`.
+ *
+ * @remarks
+ * The `secondary` tone keeps its glyph and takes no fill, so a line at rest reads as space.
+ *
+ * @example
+ * ```ts
+ * paintState(badge, dot, 'success') // bg-success-subtle, text-success-emphasis, status-dot-success
+ * ```
+ */
+export function paintState(
+	surface: HTMLElement,
+	glyph: Element,
+	tone?: SpecimenTone,
+	busy = false,
+): void {
+	const held = surface.dataset.tone
+	surface.classList.remove(`bg-${held}-subtle`, `text-${held}-emphasis`)
+	glyph.classList.remove(`status-dot-${held}`)
+	glyph.classList.toggle('status-dot', !busy)
+	glyph.classList.toggle('spinner-border', busy)
+	glyph.classList.toggle('spinner-border-sm', busy)
+	glyph.classList.toggle('invisible', tone === undefined)
+	surface.dataset.tone = tone ?? ''
+	if (tone === undefined) return
+	surface.classList.toggle(`bg-${tone}-subtle`, tone !== 'secondary')
+	surface.classList.add(`text-${tone}-emphasis`)
+	if (!busy) glyph.classList.add(`status-dot-${tone}`)
+}
+
+/**
+ * Writes a state line: its tint, its glyph, and its words.
+ *
+ * @param line - The line, whose first child is the glyph and whose second is the live region.
+ * @param text - The words of the state. Equal words change nothing, so the live region speaks each
+ * state one time.
+ * @param tone - The theme color of the state, as `paintState` takes it.
+ * @param busy - If `true`, the glyph is a small spinner; if `false`, it is a dot. Default: `false`.
+ *
+ * @example
+ * ```ts
+ * writeState(line, 'Saved at 09:40', 'success')
+ * ```
+ */
+export function writeState(
+	line: HTMLElement,
+	text: string,
+	tone?: SpecimenTone,
+	busy = false,
+): void {
+	const [glyph, words] = line.children
+	if (glyph === undefined || words === undefined || words.textContent === text) return
+	paintState(line, glyph, tone, busy)
+	words.textContent = text
+}
+
+/**
+ * Reads the local time of day as the 24-hour clock shows it.
+ *
+ * @returns The hour and the minute, such as `09:40`.
+ *
+ * @example
+ * ```ts
+ * readClock() // '09:40'
+ * ```
+ */
+export function readClock(): string {
+	return new Date().toTimeString().slice(0, 5)
+}
+
+/**
+ * Stands for an application's request: runs a callback 600 ms later unless the signal aborts first.
+ *
+ * @param signal - The lifetime of the specimen that waits for the answer.
+ * @param execute - The work that the answer starts.
+ *
+ * @example
+ * ```ts
+ * delayAnswer(lifetime.signal, () => writeState(line, 'Saved', 'success'))
+ * ```
+ */
+export function delayAnswer(signal: AbortSignal, execute: () => void): void {
+	const timer = window.setTimeout(execute, 600)
+	signal.addEventListener('abort', () => window.clearTimeout(timer), { once: true })
 }

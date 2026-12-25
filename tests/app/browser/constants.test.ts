@@ -187,7 +187,6 @@ describe('run labels', () => {
 				'popovers',
 				'progress',
 				'meters',
-				'recipes',
 				'scrollspy',
 				'spinners',
 				'toasts',

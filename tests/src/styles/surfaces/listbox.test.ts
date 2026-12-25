@@ -212,6 +212,100 @@ describe('listbox surfaces', () => {
 		expect([room.top, room.bottom]).toEqual([moved.bottom + 2, 544])
 	})
 
+	it('moves an open popup to the side with room when its field scrolls up on a short viewport, beside a list of one option that keeps its height', async () => {
+		const width = innerWidth
+		const height = innerHeight
+		teardown.add(() => page.viewport(width, height))
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		await page.viewport(390, 420)
+		const readings: unknown[] = []
+		for (const count of [16, 1]) {
+			const fixture = render(
+				`<div data-vn-autocomplete style="position:absolute;top:240px;left:16px;right:16px"><input class="form-control" autocomplete="off" aria-label="To"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Contacts">${renderListboxOptions(LISTBOX_PORTS.slice(0, count))}</div></div></div>`,
+			)
+			try {
+				const host = requireValue(fixture.querySelector<HTMLElement>('[data-vn-autocomplete]'))
+				const frame = requireValue(fixture.querySelector<HTMLElement>('[popover]'))
+				const rows = Array.from(frame.querySelectorAll('[role="option"]'))
+				frame.showPopover()
+				await waitForFrame()
+				await waitForFrame()
+				const first = frame.getBoundingClientRect().bottom <= host.getBoundingClientRect().top
+				host.style.top = '60px'
+				await waitForFrame()
+				await waitForFrame()
+				const field = host.getBoundingClientRect()
+				const box = frame.getBoundingClientRect()
+				readings.push({
+					first,
+					below: box.top >= field.bottom,
+					whole: rows.filter((row) => row.getBoundingClientRect().bottom <= box.bottom).length,
+					natural: frame.scrollHeight === frame.clientHeight,
+				})
+			} finally {
+				fixture.remove()
+			}
+		}
+		expect(readings).toEqual([
+			{ first: true, below: true, whole: 5, natural: false },
+			{ first: true, below: true, whole: 1, natural: true },
+		])
+	})
+
+	it("stands the popup under the field's box with feedback inside the host, over a lone field, an input group, and a hidden input", async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const feedback = '<div class="invalid-feedback">Choose a listed port.</div>'
+		const menu = `<div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports">${renderListboxOptions(LISTBOX_PORTS.slice(0, 2))}</div></div>`
+		const input = '<input class="form-control is-invalid" autocomplete="off" aria-label="Port">'
+		const fixture = render(
+			`<div data-vn-autocomplete data-box="input">${input}${feedback}${menu}</div><div data-vn-combobox data-box=".input-group"><div class="input-group has-validation"><span class="input-group-text">To</span>${input}</div><div class="invalid-feedback d-block">Choose a listed port.</div>${menu}</div><div data-vn-autocomplete data-box=".form-control"><label>Port</label>${input}<input type="hidden" name="port">${menu}</div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const readings: unknown[] = []
+		for (const host of fixture.querySelectorAll<HTMLElement>('[data-box]')) {
+			const frame = requireValue(host.querySelector<HTMLElement>('[popover]'))
+			const box = requireValue(host.querySelector(requireValue(host.dataset.box)))
+			frame.showPopover()
+			await waitForFrame()
+			const field = box.getBoundingClientRect()
+			const popup = frame.getBoundingClientRect()
+			readings.push([
+				Math.round(popup.top - field.bottom),
+				Math.round(popup.left - field.left),
+				Math.round(popup.width - field.width),
+			])
+			frame.hidePopover()
+		}
+		expect(readings).toEqual([
+			[2, 0, 0],
+			[2, 0, 0],
+			[2, 0, 0],
+		])
+	})
+
+	it('wraps the text of a long option and a long group label, so the popup never scrolls sideways', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const long = 'Harborline container terminal at the outer north pier of Bremerhaven'
+		const fixture = render(
+			`<div data-vn-autocomplete style="width:240px"><input class="form-control" autocomplete="off" aria-label="Port"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports"><div role="group" aria-label="Terminals"><div class="dropdown-header">${long}</div><div role="option" class="dropdown-item">${long}</div><div role="option" class="dropdown-item">${'Bremerhaven'.repeat(6)}</div></div></div></div></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const frame = requireValue(fixture.querySelector<HTMLElement>('[popover]'))
+		frame.showPopover()
+		expect(frame.scrollWidth).toBe(frame.clientWidth)
+		const option = requireValue(frame.querySelector('[role="option"]'))
+		expect(option.getBoundingClientRect().height).toBeGreaterThan(50)
+	})
+
 	it('hides the popup while its host is scrolled out of its scroller', async () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)

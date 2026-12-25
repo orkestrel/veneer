@@ -1,37 +1,109 @@
-<figure class="card mb-0" aria-labelledby="pending-buttons-caption">
-	<div class="card-body vstack gap-3">
-		<div class="d-flex flex-wrap gap-2">
-			<button
-				type="button"
-				class="btn btn-primary"
-				aria-disabled="true"
-				aria-busy="true"
-				aria-describedby="pending-save-reason"
-			>
-				<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-				Save
-			</button>
-			<button
-				type="button"
-				class="btn btn-outline-secondary"
-				aria-disabled="true"
-				aria-describedby="pending-export-reason"
-			>
-				Export
-			</button>
-		</div>
-		<div id="pending-save-reason" class="form-text mt-0">
-			Busy paint specimen. The label stays beside Bootstrap's small spinner while a save runs.
-		</div>
-		<div id="pending-export-reason" class="form-text mt-0">
-			Unavailable paint specimen. Focus and pointer access keep this explanation reachable.
-		</div>
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-button-states>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="pending-buttons-caption">
+			<div class="card-body vstack gap-3">
+				<div class="d-flex flex-wrap gap-2">
+					<button
+						type="button"
+						class="btn btn-primary"
+						aria-disabled="true"
+						aria-busy="true"
+						aria-describedby="pending-save-reason"
+					>
+						<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+						Save
+					</button>
+					<button
+						type="button"
+						class="btn btn-outline-secondary"
+						aria-disabled="true"
+						aria-describedby="pending-export-reason"
+					>
+						Export
+					</button>
+				</div>
+				<div id="pending-save-reason" class="form-text mt-0">
+					Busy paint specimen. The label stays beside Bootstrap's small spinner while a save runs.
+				</div>
+				<div id="pending-export-reason" class="form-text mt-0">
+					Unavailable paint specimen. Focus and pointer access keep this explanation reachable.
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="pending-buttons-caption" class="d-block fw-semibold"
+					>Busy and unavailable buttons</span
+				>
+				These samples have no action. Applications must refuse unavailable actions; paint alone does
+				not disable a button.
+			</figcaption>
+		</figure>
 	</div>
-	<figcaption class="card-footer bg-transparent small">
-		<span id="pending-buttons-caption" class="d-block fw-semibold"
-			>Busy and unavailable buttons</span
+	<div class="col d-flex">
+		<figure
+			id="button-states-save-receipt"
+			class="flex-fill mb-0"
+			aria-labelledby="button-states-save-receipt-title"
 		>
-		These samples have no action. Applications must refuse unavailable actions; paint alone does not
-		disable a button.
-	</figcaption>
-</figure>
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<form class="card shadow-sm" novalidate data-button-states-rate>
+					<div class="card-body">
+						<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+							Contract rate
+						</p>
+						<label class="form-label" for="button-states-rate">Euros for each pallet</label>
+						<input
+							id="button-states-rate"
+							class="form-control font-monospace"
+							type="text"
+							inputmode="decimal"
+							autocomplete="off"
+							value="148.00"
+							aria-describedby="button-states-rate-help"
+						/>
+						<div id="button-states-rate-help" class="form-text">The contract limit is 200.00.</div>
+						<div class="d-flex align-items-center gap-2 mt-2">
+							<div
+								class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1"
+								data-tone
+							>
+								<span class="status-dot flex-shrink-0 mt-1 invisible" aria-hidden="true"></span>
+								<span
+									class="d-block flex-grow-1 min-w-0 min-lh-1"
+									role="status"
+									aria-label="Rate result"
+								></span>
+							</div>
+							<button
+								type="button"
+								class="btn btn-body btn-sm flex-shrink-0 invisible"
+								data-button-states-undo
+							>
+								Undo
+							</button>
+						</div>
+					</div>
+					<div class="card-footer d-grid gap-2 d-sm-flex justify-content-sm-end">
+						<button type="submit" class="btn btn-primary">
+							<span class="tab-content level"
+								><span class="tab-pane active">Save</span
+								><span class="tab-pane"
+									><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span
+									>Saving</span
+								></span
+							>
+						</button>
+					</div>
+				</form>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="button-states-save-receipt-title" class="d-block fw-semibold"
+					>Button to receipt</span
+				>
+				<span class="d-block text-body-secondary"
+					>Change the rate and save it. The button keeps its width while it saves, then the receipt
+					offers Undo beside the value. A rate over the limit is refused with its reason.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>

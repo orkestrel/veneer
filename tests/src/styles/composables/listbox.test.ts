@@ -16,6 +16,7 @@ import {
 	stageMedia,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
@@ -177,6 +178,41 @@ describe('listbox composables', () => {
 				]),
 			),
 		)
+	})
+
+	it("paints a disabled option in Bootstrap's disabled link color, at rest and under the pointer, and in GrayText under forced colors", async () => {
+		teardown.add(() => releaseMedia())
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-disabled="true">Oslo</div><button type="button" role="option" class="dropdown-item" disabled>Bergen</button><div role="option" class="dropdown-item">Kiel</div></div></div><div data-vn-palette><div class="list-group"><div role="option" class="list-group-item" aria-disabled="true">Archive</div></div></div></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const options = fixture.querySelectorAll<HTMLElement>('[role="option"]')
+		const authored = requireValue(options[0])
+		const native = requireValue(options[1])
+		const plain = requireValue(options[2])
+		const listed = requireValue(options[3])
+		const disabled = readToken(authored, '--bs-dropdown-link-disabled-color')
+		for (const option of [authored, native])
+			expect(matchesColor(requireValue(parseColor(readStyle(option, 'color'))), disabled)).toBe(
+				true,
+			)
+		expect(matchesColor(requireValue(parseColor(readStyle(plain, 'color'))), disabled)).toBe(false)
+		expect(
+			matchesColor(
+				requireValue(parseColor(readStyle(listed, 'color'))),
+				readToken(listed, '--bs-list-group-disabled-color'),
+			),
+		).toBe(true)
+		await userEvent.hover(authored)
+		expect(readStyle(authored, 'background-color')).toBe('rgba(0, 0, 0, 0)')
+		await stageMedia({ forced: true })
+		for (const option of [authored, native, listed])
+			expect(parseColor(readStyle(option, 'color'))).toEqual(parseCSSColor('GrayText'))
+		expect(parseColor(readStyle(plain, 'color'))).not.toEqual(parseCSSColor('GrayText'))
 	})
 
 	it('paints the active option in Highlight under forced colors while a background-only control loses its mark', async () => {

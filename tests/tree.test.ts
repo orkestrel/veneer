@@ -125,6 +125,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const events = [
 			...['expand', 'collapse', 'activate', 'clear', 'next', 'previous', 'match', 'miss'],
 			...['down', 'up', 'lower', 'raise', 'home', 'end', 'enter', 'tab', 'escape'],
+			...['pagedown', 'pageup', 'vanish'],
 			...['press', 'leave', 'withhold', 'disable', 'replace', 'destroy'],
 		]
 		const axes = { popup: [true, false], automatic: [true, false] }
@@ -142,8 +143,14 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(lifecycle, cells, 'to')).toStrictEqual([])
 		expect(scanMatrixIdle(lifecycle, cells)).toStrictEqual([])
 
-		const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', 'Tab', 'Escape']
-		const held = ['nothing', 'shift', 'alt', 'control', 'meta', 'composing', 'prevented']
+		const keys = [
+			...['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'],
+			...['Enter', 'Tab', 'Escape'],
+		]
+		const held = [
+			...['nothing', 'shift', 'alt', 'control', 'meta'],
+			...['composing', 'coded', 'repeat', 'prevented'],
+		]
 		const presses = buildMatrixSubjects({
 			from: ['closed', 'armed', 'open', 'active'],
 			key: keys,
@@ -197,8 +204,8 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			scanMatrixSilent(dropMatrixRow(prevention, 'listbox-61'), prevented, 'list'),
 		).toHaveLength(prevented.length)
 		expect(
-			scanMatrixUnlisted(guards, 'key', [...keys, 'PageDown']).map(({ id }) => id),
-		).toStrictEqual(['PageDown'])
+			scanMatrixUnlisted(guards, 'key', [...keys, 'Delete']).map(({ id }) => id),
+		).toStrictEqual(['Delete'])
 		expect(
 			scanMatrixIdle(
 				guards,
@@ -218,13 +225,44 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			section: 'Row rules',
 			axes: {
 				row: ['plain', 'pinned'],
-				text: ['match', 'aside', 'miss'],
-				source: ['local', 'remote', 'busy'],
+				text: ['match', 'keywords', 'aside', 'miss'],
+				source: ['local', 'remote', 'busy', 'kept'],
 				bar: ['nothing', 'disabled'],
 			},
 			outcomes: ['display', 'paint', 'tally', 'candidate'],
 			dropped: 'listbox-63',
 			silenced: 'candidate',
+		},
+		{
+			section: 'Best match',
+			axes: {
+				earlier: ['whole', 'label', 'word', 'part', 'keywords'],
+				later: ['whole', 'label', 'word', 'part', 'keywords'],
+			},
+			outcomes: ['best'],
+			dropped: 'listbox-117',
+			silenced: 'best',
+		},
+		{
+			section: 'Group labels',
+			axes: { place: ['first', 'later'] },
+			outcomes: ['title'],
+			dropped: 'listbox-126',
+			silenced: 'title',
+		},
+		{
+			section: 'Query answers',
+			axes: { answer: ['answered', 'running', 'failed', 'short'], listed: [true, false] },
+			outcomes: ['rows', 'notice', 'status', 'pressed'],
+			dropped: 'listbox-112',
+			silenced: 'status',
+		},
+		{
+			section: 'Status',
+			axes: { matches: ['some', 'zero'], disabled: ['some', 'zero'] },
+			outcomes: ['sentence'],
+			dropped: 'listbox-124',
+			silenced: 'sentence',
 		},
 		{
 			section: 'Automatic lead',
@@ -293,9 +331,14 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const opening = filterMatrixRows(matrix, (row) => row.section === 'Opening')
 		const responses = filterMatrixRows(matrix, (row) => row.section === 'Remote responses')
 		const calls = filterMatrixRows(matrix, (row) => row.section === 'Reentrant calls')
-		const doors = ['type', 'show', 'down', 'up', 'lower']
-		const text = ['blank', 'match', 'miss']
-		const interim = ['nothing', 'hide', 'leave', 'escape']
+		const borrowed = filterMatrixRows(matrix, (row) => row.section === 'Borrowed list')
+		const completed = filterMatrixRows(matrix, (row) => row.section === 'Completed words')
+		const doors = ['type', 'show', 'down', 'up', 'lower', 'press', 'plain']
+		const text = ['blank', 'match', 'miss', 'short']
+		const interim = ['nothing', 'hide', 'leave', 'escape', 'fail', 'retry']
+		const sources = buildMatrixSubjects({ source: [true, false], authored: [true, false] })
+		const after = ['space', 'newline', 'end']
+		const words = buildMatrixSubjects({ after })
 		const during = ['idle', 'select', 'input', 'change', 'settled']
 		const openings = buildMatrixSubjects({ door: doors, text })
 		const arrivals = buildMatrixSubjects({
@@ -313,6 +356,12 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		for (const key of ['late', 'request'])
 			expect(scanMatrixSilent(responses, arrivals, key)).toStrictEqual([])
 		expect(scanMatrixSilent(calls, nested, 'answer')).toStrictEqual([])
+		expect(scanMatrixUnlisted(completed, 'after', after)).toStrictEqual([])
+		for (const key of ['options', 'list'])
+			expect(scanMatrixSilent(borrowed, sources, key)).toStrictEqual([])
+		expect(scanMatrixSilent(completed, words, 'gap')).toStrictEqual([])
+		expect(scanMatrixIdle(borrowed, sources)).toStrictEqual([])
+		expect(scanMatrixIdle(completed, words)).toStrictEqual([])
 		expect(scanMatrixIdle(opening, openings)).toStrictEqual([])
 		expect(scanMatrixIdle(responses, arrivals)).toStrictEqual([])
 		expect(scanMatrixIdle(calls, nested)).toStrictEqual([])
@@ -327,6 +376,12 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(
 			scanMatrixSilent(dropMatrixRow(opening, 'autocomplete-2'), openings, 'popup').length,
 		).toBe(1)
+		expect(
+			scanMatrixSilent(dropMatrixRow(borrowed, 'autocomplete-24'), sources, 'options'),
+		).toHaveLength(1)
+		expect(
+			scanMatrixSilent(dropMatrixRow(completed, 'autocomplete-26'), words, 'gap'),
+		).toHaveLength(2)
 		expect(
 			scanMatrix(appendMatrixConflict(responses, 'autocomplete-9', 'late', 'open')).map(
 				({ rule }) => rule,
@@ -937,16 +992,95 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			place: ['free', 'full'],
 			modal: flags,
 			verdict: verdicts,
+			severity: ['status', 'alert'],
 		})
 		const stays = buildMatrixSubjects({
 			severity: ['status', 'alert'],
-			interactive: flags,
+			interactive: ['control', 'bare', 'negative'],
 			autohide: ['absent', 'on', 'off'],
 		})
-		const pauses = buildMatrixSubjects({ hover: flags, focus: flags, modal: flags })
+		const pauses = buildMatrixSubjects({
+			hover: ['over', 'gap', 'away'],
+			focus: ['visible', 'quiet', 'absent'],
+			touch: flags,
+			view: ['shown', 'hidden'],
+			modal: flags,
+		})
 		const endings = [
 			...buildMatrixSubjects({ holder: ['pointer'], ended: ['moved', 'hidden', 'removed'] }),
 			...buildMatrixSubjects({ holder: ['focus'], ended: ['moved', 'removed'] }),
+			{ holder: 'touch', ended: 'lifted' },
+			{ holder: 'view', ended: 'returned' },
+		]
+		const answers = [
+			{
+				section: 'Pushes',
+				key: 'pushes',
+				subjects: buildMatrixSubjects({
+					template: ['first', 'named', 'missing', 'malformed'],
+					known: flags,
+				}),
+			},
+			{
+				section: 'Repeats',
+				key: 'answers',
+				subjects: buildMatrixSubjects({ match: ['shown', 'waiting', 'leaving', 'absent'] }),
+			},
+			{
+				section: 'Order',
+				key: 'stands',
+				subjects: buildMatrixSubjects({ order: ['ascending', 'descending'] }),
+			},
+			{
+				section: 'Resumption',
+				key: 'arms',
+				subjects: buildMatrixSubjects({ delay: ['short', 'long'], left: ['under', 'over'] }),
+			},
+			{
+				section: 'Release reasons',
+				key: 'reason',
+				subjects: buildMatrixSubjects({
+					cause: ['timer', 'dismiss', 'call', 'escape', 'swipe', 'clear'],
+					swipe: flags,
+				}),
+			},
+			{
+				section: 'Speech',
+				key: 'spoken',
+				subjects: buildMatrixSubjects({
+					part: ['title', 'body', 'control', 'small', 'hidden'],
+					silent: flags,
+				}),
+			},
+			{
+				section: 'Live channels',
+				key: 'acts',
+				subjects: buildMatrixSubjects({ channel: ['filled', 'cleared', 'lost'] }),
+			},
+			{
+				section: 'Live attributes',
+				key: 'written',
+				subjects: buildMatrixSubjects({ attribute: ['live', 'atomic'] }),
+			},
+			{
+				section: 'Shortcut',
+				key: 'moves',
+				subjects: buildMatrixSubjects({
+					from: ['page', 'stack'],
+					showing: flags,
+					modal: flags,
+				}),
+			},
+			{
+				section: 'Room',
+				key: 'room',
+				subjects: buildMatrixSubjects({ edge: ['foot', 'head', 'flow'], showing: flags }),
+			},
+			{
+				section: 'Time left',
+				key: 'line',
+				subjects: buildMatrixSubjects({ slot: flags, autohide: ['on', 'off'] }),
+			},
 		]
 		const handoffs = buildMatrixSubjects({
 			focused: flags,
@@ -972,10 +1106,23 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixIdle(finishes, endings)).toStrictEqual([])
 		expect(scanMatrixIdle(focus, handoffs)).toStrictEqual([])
 		expect(scanMatrixIdle(keys, presses)).toStrictEqual([])
+		const covered = new Set([admission, persistence, holds, finishes, focus, keys])
+		for (const { section, key, subjects } of answers) {
+			const rows = filterMatrixRows(matrix, (row) => row.section === section)
+			covered.add(rows)
+			expect(scanMatrixSilent(rows, subjects, key)).toStrictEqual([])
+			expect(scanMatrixIdle(rows, subjects)).toStrictEqual([])
+		}
+		expect([...covered].flatMap(({ rows }) => rows.map(({ id }) => id)).toSorted()).toStrictEqual(
+			matrix.rows.map(({ id }) => id).toSorted(),
+		)
 		const spoken: Parameters<typeof scanMatrixSpoken>[1] = [
 			[/\bopen modal\b/iu, ['modal']],
 			[/\bautohide\b/iu, ['autohide']],
 			[/\balert\b/iu, ['severity']],
+			[/\bfinger\b/iu, ['touch']],
+			[/\bswipe\b/iu, ['cause']],
+			[/\bseverity\b/iu, ['known']],
 			[/\bpointer\b/iu, ['hover', 'holder']],
 			[/\bcomposition\b/iu, ['guard']],
 			[/\bvetoed\b/iu, ['guard']],

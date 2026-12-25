@@ -740,8 +740,8 @@ export interface WakeReading {
 	readonly permission: PermissionState | undefined
 }
 
-/** Names a theme color whose tint and glyph a recipe's state wears. */
-export type RecipeTone = 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'light'
+/** Names a theme color whose tint and glyph a specimen's state line wears. */
+export type SpecimenTone = 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'light'
 
 /** Names the theme color whose tint and glyph a field's state wears. */
 export type FieldTone = 'secondary' | 'success' | 'warning' | 'danger'

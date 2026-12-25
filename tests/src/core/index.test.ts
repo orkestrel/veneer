@@ -106,6 +106,11 @@ describe('src core entry', () => {
 		expect(TOKEN_NAMES.veneer.listbox).toStrictEqual({ height: '--vn-listbox-height' })
 		expectTypeOf(TOKEN_NAMES.veneer.listbox.height).toEqualTypeOf<'--vn-listbox-height'>()
 		expect(TOKEN_NAMES.veneer.tree).toStrictEqual({ indent: '--vn-tree-indent' })
+		expect(TOKEN_NAMES.veneer.toast).toStrictEqual({
+			lines: '--vn-toast-lines',
+			delay: '--vn-toast-delay',
+		})
+		expect(TOKEN_NAMES.veneer.toaster).toStrictEqual({ size: '--vn-toaster-size' })
 		expect(TOKEN_NAMES.veneer.avatar).toStrictEqual({ size: '--vn-avatar-size' })
 		expectTypeOf(TOKEN_NAMES.veneer.avatar.size).toEqualTypeOf<'--vn-avatar-size'>()
 		expect(TOKEN_NAMES.veneer.row).toStrictEqual({ cols: { min: '--vn-row-cols-min' } })
@@ -245,6 +250,9 @@ describe('src core entry', () => {
 			'--vn-table-warning-hover-bg',
 			'--vn-table-warning-ink',
 			'--vn-table-warning-striped-bg',
+			'--vn-toast-delay',
+			'--vn-toast-lines',
+			'--vn-toaster-size',
 			'--vn-tree-indent',
 		])
 		expect(HIGHLIGHT_NAMES).toStrictEqual({ match: 'vn-match' })
@@ -542,6 +550,25 @@ describe('src core entry', () => {
 			limit: 'data-vn-limit',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.attach.limit).toBe(ATTRIBUTE_NAMES.veneer.toaster.limit)
+		expect(ATTRIBUTE_NAMES.veneer.toaster).toStrictEqual({
+			host: 'data-vn-toaster',
+			limit: 'data-vn-limit',
+			template: 'data-vn-toast',
+			title: 'data-vn-toast-title',
+			text: 'data-vn-toast-text',
+			arrivals: 'data-vn-toast-count',
+			time: 'data-vn-toast-time',
+			more: 'data-vn-toaster-more',
+			count: 'data-vn-hidden-count',
+			severity: 'data-vn-severity',
+			silent: 'data-vn-silent',
+			delay: 'data-vn-delay',
+			order: 'data-vn-order',
+			swipe: 'data-vn-swipe',
+			shortcut: 'data-vn-shortcut',
+			overlay: 'data-vn-overlay',
+			paused: 'data-vn-paused',
+		})
 		expect(ATTRIBUTE_NAMES.veneer.tagger.host).toBe('data-vn-tagger')
 		expect(ATTRIBUTE_NAMES.veneer.tagger.strict).toBe('data-vn-strict')
 		expect(ATTRIBUTE_NAMES.veneer.form).toStrictEqual({
@@ -553,7 +580,15 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.tree.container).toBe('data-vn-container')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
 		expect(ATTRIBUTE_NAMES.veneer.listbox.caret).toBe('data-vn-caret')
-		expect(leaves).toHaveLength(83)
+		expect(ATTRIBUTE_NAMES.veneer.listbox.keywords).toBe('data-vn-keywords')
+		expect(ATTRIBUTE_NAMES.veneer.listbox.failed).toBe('data-vn-failed')
+		expect(ATTRIBUTE_NAMES.veneer.listbox.short).toBe('data-vn-short')
+		expect(ATTRIBUTE_NAMES.veneer.autocomplete).toStrictEqual({
+			host: 'data-vn-autocomplete',
+			press: 'data-vn-press',
+			min: 'data-vn-min',
+		})
+		expect(leaves).toHaveLength(96)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			copied: 'data-vn-copied',
 			failed: 'data-vn-failed',

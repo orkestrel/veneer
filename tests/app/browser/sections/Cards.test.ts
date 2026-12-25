@@ -1,5 +1,14 @@
 import { requireValue } from '@orkestrel/test'
-import { pressKeys, readClasses, readContrast, readRing, readStyle } from '@orkestrel/test/browser'
+import {
+	clickAccessible,
+	measureLuminance,
+	parseCSSColor,
+	pressKeys,
+	readClasses,
+	readContrast,
+	readRing,
+	readStyle,
+} from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { Cards, collectNames } from '@app/browser'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -38,6 +47,7 @@ const HELD = [
 	'Profile card',
 	'Task card',
 	'Stat tiles',
+	'Card with a footer band',
 ] as const
 const TITLES = [...HELD, 'Fluid grid', 'Aligned cards'] as const
 // Names the elements whose boxes hold through every state of a specimen.
@@ -498,6 +508,32 @@ describe('Cards', () => {
 				'The cards share their rows.',
 			])
 		})
+
+		it('stands the footer-band card lighter than its page and stacks its closing actions with the primary first', async () => {
+			const title = 'Card with a footer band'
+			const figure = resolveSpecimen(title)
+			const frame = requireValue(figure.querySelector('.bg-page'))
+			const card = requireValue(figure.querySelector('.card'))
+			const [ground, surface] = [frame, card].map((node) =>
+				measureLuminance(requireValue(parseCSSColor(readStyle(node, 'background-color')))),
+			)
+			expect(requireValue(surface)).toBeGreaterThan(requireValue(ground))
+			const footer = requireValue(figure.querySelector('.card-footer'))
+			const [approve, back] = [...footer.querySelectorAll('button')].map((button) =>
+				button.getBoundingClientRect(),
+			)
+			expect(approve?.width).toBe(back?.width)
+			expect(approve?.width).toBe(
+				requireValue(footer.querySelector('[role="status"]')).getBoundingClientRect().width,
+			)
+			expect(approve?.bottom).toBeLessThan(requireValue(back).top)
+			expect(footer.querySelectorAll('.btn-primary')).toHaveLength(1)
+			await clickAccessible('button', 'Return')
+			expect(words.get(title)).toStrictEqual(['Returned to Tern Haulage.'])
+			await clickAccessible('button', 'Approve')
+			expect(words.get(title)?.at(-1)).toBe('Approved for payment.')
+			expect([...requireValue(boxes.get(title))]).toHaveLength(1)
+		})
 	})
 
 	it('carries no style attribute and only registry classes in the added card specimens', () => {
@@ -529,6 +565,11 @@ describe('Cards', () => {
 			['Period result', 'visually-hidden', ''],
 			['Lanes result', 'visually-hidden', ''],
 			['Rows result', 'small min-lh-1 mt-3 mb-0', 'The cards share their rows.'],
+			[
+				'Invoice state',
+				'small text-body-secondary min-lh-1 mb-2 mb-sm-0',
+				'Payment waits for your approval.',
+			],
 		])
 		expect(
 			[...template.content.querySelectorAll<HTMLTimeElement>('.card-footer time')].map((time) => [

@@ -22,6 +22,7 @@ import type {
 	VeneerTableInterface,
 	VeneerTaggerInterface,
 	VeneerToasterInterface,
+	VeneerToasterSeverity,
 	VeneerTreeInterface,
 } from '@src/browser'
 import { createForm } from '@orkestrel/form'
@@ -43,6 +44,8 @@ import {
 	createDragEvent,
 	createKeyboardEvent,
 	createPointerEvent,
+	parkPointer,
+	pressKeys,
 	readProtocolPoint,
 	render,
 	sendProtocol,
@@ -53,6 +56,7 @@ import {
 	VENEER_CONFIRM_EVENTS,
 	VENEER_FORM_EVENTS,
 	VENEER_INTAKE_EVENTS,
+	VENEER_LISTBOX_SETTLE,
 	VENEER_PALETTE_EVENTS,
 	VENEER_RESIZER_EVENTS,
 	VENEER_SPLITTER_EVENTS,
@@ -65,6 +69,7 @@ import {
 	VeneerTree,
 	createVeneerAttach,
 	createVeneerAutocomplete,
+	createVeneerAutocompletePlugin,
 	createVeneerCombobox,
 	createVeneerConfirm,
 	createVeneerDrag,
@@ -79,6 +84,7 @@ import {
 	createVeneerTagger,
 	createVeneerToaster,
 	createVeneerTreePlugin,
+	describeListboxCount,
 	readListboxAnatomy,
 	createBootstrapAlert,
 	createBootstrapPlugins,
@@ -100,6 +106,7 @@ import {
 } from '@src/browser'
 import { isVeneerError } from '@src/core'
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import {
 	BROWSER_PROOFS,
 	buildButton,
@@ -174,6 +181,7 @@ const KEY_GUARDS: Readonly<Record<string, KeyboardEventInit>> = {
 	control: { ctrlKey: true },
 	meta: { metaKey: true },
 	composing: { isComposing: true },
+	coded: { keyCode: 229 },
 	repeat: { repeat: true },
 	prevented: {},
 }
@@ -210,6 +218,8 @@ const LISTBOX_KEYS: Readonly<Record<string, KeyboardEventInit>> = {
 	raise: { key: 'ArrowUp', altKey: true },
 	home: { key: 'Home' },
 	end: { key: 'End' },
+	pagedown: { key: 'PageDown' },
+	pageup: { key: 'PageUp' },
 	enter: { key: 'Enter' },
 	tab: { key: 'Tab' },
 	escape: { key: 'Escape' },
@@ -218,7 +228,11 @@ const LISTBOX_KEYS: Readonly<Record<string, KeyboardEventInit>> = {
 const LISTBOX_EVENTS: Readonly<
 	Record<
 		string,
-		(listbox: VeneerListboxInterface, option: HTMLElement, outside: HTMLElement) => void
+		(
+			listbox: VeneerListboxInterface,
+			option: HTMLElement,
+			outside: HTMLElement,
+		) => Promise<void> | void
 	>
 > = {
 	expand: (listbox) => {
@@ -257,10 +271,24 @@ const LISTBOX_EVENTS: Readonly<
 	),
 	press: (_listbox, option) => option.click(),
 	leave: (_listbox, _option, outside) => outside.focus(),
+	vanish: async ({ element }) => {
+		element.style.cssText = 'position: absolute; inset-block-start: -400px'
+		// The browser reports an intersection with the frame after the move.
+		await waitForDelay(80)
+	},
 	withhold: (_listbox, option) => option.setAttribute('hidden', ''),
 	disable: (_listbox, option) => option.setAttribute('aria-disabled', 'true'),
 	replace: (listbox) => listbox.listbox.replaceChildren(),
 	destroy: (listbox) => listbox.destroy(),
+}
+
+const LISTBOX_ANSWERS: Readonly<Record<string, (listbox: VeneerListboxInterface) => void>> = {
+	running: () => undefined,
+	short: () => undefined,
+	answered: ({ element }) => element.setAttribute('aria-busy', 'false'),
+	failed: (listbox) => {
+		listbox.fail()
+	},
 }
 
 const FIELD_TEXT: Readonly<Record<string, string>> = { blank: ' ', match: 'g', miss: 'zz' }
@@ -296,6 +324,12 @@ const INTERIM_STEPS: Readonly<
 	leave: (_field, outside) => outside.focus(),
 	escape: ({ input }) => {
 		input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+	},
+	fail: (field) => {
+		field.fail()
+	},
+	retry: (field) => {
+		field.retry()
 	},
 }
 
@@ -569,13 +603,20 @@ const TOASTER_TEMPLATE =
 	'<template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span class="toast-body" data-vn-toast-text></span></div></template>'
 
 const TOASTER_DOORS: Readonly<
-	Record<string, (toaster: VeneerToasterInterface) => HTMLElement | undefined>
+	Record<
+		string,
+		(toaster: VeneerToasterInterface, severity: VeneerToasterSeverity) => HTMLElement | undefined
+	>
 > = {
-	push: (toaster) => toaster.push({ text: 'Order received' }),
-	adopt: ({ element }) => {
+	push: (toaster, severity) => toaster.push({ text: 'Order received', severity }),
+	adopt: ({ element }, severity) => {
 		const toast = build('div', {
 			classes: 'toast',
-			attributes: { 'data-bs-animation': 'false', 'data-bs-autohide': 'false' },
+			attributes: {
+				'data-bs-animation': 'false',
+				'data-bs-autohide': 'false',
+				'data-vn-severity': severity,
+			},
 			text: 'Order received',
 		})
 		element.append(toast)
@@ -594,10 +635,59 @@ const TOASTER_ENDINGS: Readonly<
 > = {
 	moved: (_toaster, toast) =>
 		toast.contains(document.activeElement)
-			? toast.querySelector('button')?.blur()
+			? toast.querySelector<HTMLElement>(':focus')?.blur()
 			: sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 }),
 	hidden: (toaster, toast) => toaster.toasts.get(toast)?.hide(),
 	removed: (_toaster, toast) => toast.remove(),
+	lifted: (_toaster, toast) =>
+		toast.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [] })),
+	returned: () => {
+		Reflect.deleteProperty(document, 'hidden')
+		document.dispatchEvent(new Event('visibilitychange'))
+	},
+}
+
+const TOASTER_CONTENTS: Readonly<Record<string, string>> = {
+	control: TOASTER_CONTROL,
+	bare: '',
+	negative: '<p tabindex="-1">Sent</p>',
+}
+
+// Each hold stands in a toast of the stack, whose first and second toasts leave a gap between them.
+const TOASTER_HOLDS: Readonly<Record<string, (toast: HTMLElement) => unknown>> = {
+	over: (toast) =>
+		sendProtocol('Input.dispatchMouseEvent', {
+			type: 'mouseMoved',
+			...readProtocolPoint(toast, { x: 150, y: 40 }),
+		}),
+	gap: (toast) =>
+		sendProtocol('Input.dispatchMouseEvent', {
+			type: 'mouseMoved',
+			...readProtocolPoint(toast, { x: 150, y: 40 }),
+		}).then(() =>
+			sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseMoved',
+				...readProtocolPoint(toast, { x: 150, y: 130 }),
+			}),
+		),
+	visible: async (toast) => {
+		toast.querySelector('button')?.focus()
+		await pressKeys('{Tab}')
+	},
+	quiet: async (toast) => {
+		await userEvent.click(requireValue(toast.querySelector('button')))
+		await parkPointer()
+	},
+	touch: (toast) =>
+		toast.dispatchEvent(createPointerEvent('pointerdown', { pointerType: 'touch' })),
+	hidden: () => {
+		Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+		document.dispatchEvent(new Event('visibilitychange'))
+	},
+	modal: (toast) =>
+		toast.parentElement?.after(
+			build('div', { attributes: { 'aria-modal': 'true' }, text: 'Dialog' }),
+		),
 }
 
 const TOASTER_SEATS: Readonly<Record<string, string>> = {
@@ -1399,7 +1489,7 @@ describe('decision matrix parity', () => {
 			try {
 				fixture.input.focus()
 				requireValue(LISTBOX_STATES[String(subject.from)])(listbox, option)
-				requireValue(LISTBOX_EVENTS[String(subject.event)])(listbox, option, outside)
+				await requireValue(LISTBOX_EVENTS[String(subject.event)])(listbox, option, outside)
 				await Promise.resolve()
 				const expanded = fixture.input.getAttribute('aria-expanded') === 'true'
 				const descendant = fixture.input.getAttribute('aria-activedescendant')
@@ -1432,8 +1522,11 @@ describe('decision matrix parity', () => {
 		)
 		const cases = buildMatrixSubjects({
 			from: ['closed', 'armed', 'open', 'active'],
-			key: ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', 'Tab', 'Escape'],
-			held: ['nothing', 'shift', 'alt', 'control', 'meta', 'composing', 'prevented'],
+			key: [
+				...['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'],
+				...['Enter', 'Tab', 'Escape'],
+			],
+			held: Object.keys(KEY_GUARDS),
 			popup: [true, false],
 		}).map((subject): MatrixCase => {
 			const fixture = renderListboxFixture({ popup: subject.popup === true })
@@ -1525,6 +1618,7 @@ describe('decision matrix parity', () => {
 		)
 		const texts: Readonly<Record<string, string>> = {
 			match: 'Kiel',
+			keywords: 'Gdańsk',
 			aside: 'Gdańsk <span data-vn-aside>Kiel</span>',
 			miss: 'Gdańsk',
 		}
@@ -1532,6 +1626,7 @@ describe('decision matrix parity', () => {
 			local: ['aria-busy', 'false'],
 			remote: ['data-vn-filter', 'none'],
 			busy: ['aria-busy', 'true'],
+			kept: ['aria-busy', 'true'],
 		}
 		const cases = buildMatrixSubjects({
 			row: ['plain', 'pinned'],
@@ -1544,12 +1639,14 @@ describe('decision matrix parity', () => {
 			option.innerHTML = requireValue(texts[String(subject.text)])
 			option.toggleAttribute('data-vn-pinned', subject.row === 'pinned')
 			option.setAttribute('aria-disabled', String(subject.bar === 'disabled'))
+			option.setAttribute('data-vn-keywords', subject.text === 'keywords' ? 'Kiel' : '')
 			fixture.listbox.replaceChildren(option)
-			fixture.host.setAttribute(...requireValue(sources[String(subject.source)]))
 			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
 				select: () => undefined,
 			})
 			try {
+				for (const shown of subject.source === 'kept' ? [listbox] : []) shown.expand()
+				fixture.host.setAttribute(...requireValue(sources[String(subject.source)]))
 				const count = listbox.filter('kiel')
 				return {
 					subject,
@@ -1607,6 +1704,166 @@ describe('decision matrix parity', () => {
 				listbox.destroy()
 				fixture.root.remove()
 			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('activates the better of two listbox rows as listbox.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('listbox', listboxMatrix),
+			(row) => row.section === 'Best match',
+		)
+		const names: Readonly<Record<string, string>> = {
+			whole: 'Port',
+			label: 'Portland',
+			word: 'New Port',
+			part: 'Airport',
+			keywords: 'Kiel',
+		}
+		const cases = buildMatrixSubjects({
+			earlier: Object.keys(names),
+			later: Object.keys(names),
+		}).map((subject): MatrixCase => {
+			const fixture = renderListboxFixture()
+			const [earlier, later] = [subject.earlier, subject.later].map((name) =>
+				build('div', {
+					attributes: { role: 'option', 'data-vn-keywords': name === 'keywords' ? 'port' : '' },
+					text: requireValue(names[String(name)]),
+				}),
+			)
+			fixture.listbox.replaceChildren(requireValue(earlier), requireValue(later))
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				automatic: true,
+				select: () => undefined,
+			})
+			try {
+				listbox.filter('port')
+				return {
+					subject,
+					observed: {
+						best:
+							[
+								{ name: 'earlier', option: earlier },
+								{ name: 'later', option: later },
+							].find(({ option }) => option === listbox.active)?.name ?? 'another',
+					},
+				}
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('scrolls the label of a listbox group as listbox.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('listbox', listboxMatrix),
+			(row) => row.section === 'Group labels',
+		)
+		const cases = ['first', 'later'].map((place): MatrixCase => {
+			const fixture = renderListboxFixture({ groups: true })
+			fixture.frame.style.cssText = 'display: block; max-block-size: 160px; overflow-y: auto'
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				select: () => undefined,
+			})
+			const label = requireValue(fixture.listbox.querySelectorAll('[role="presentation"]')[1])
+			try {
+				listbox.expand()
+				listbox.activate(fixture.options.at(-1))
+				listbox.activate(fixture.options[place === 'first' ? 8 : 9])
+				const top = label.getBoundingClientRect().top
+				return {
+					subject: { place },
+					observed: {
+						title: top >= fixture.frame.getBoundingClientRect().top ? 'scrolled' : 'left',
+					},
+				}
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('lists, notes, and announces the answer of a listbox query as listbox.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('listbox', listboxMatrix),
+			(row) => row.section === 'Query answers',
+		)
+		const sentences: Readonly<Record<string, string>> = {
+			'': 'nothing',
+			'16 results': 'count',
+			'The port search failed.': 'failure',
+			'Type two or more letters.': 'least',
+		}
+		const cases = await Promise.all(
+			buildMatrixSubjects({ answer: Object.keys(LISTBOX_ANSWERS), listed: [true, false] }).map(
+				async (subject): Promise<MatrixCase> => {
+					const fixture = renderListboxFixture({ rows: ['loading', 'failed', 'short'] })
+					const presses = createRecorder<readonly [HTMLElement, string]>()
+					const queries = createRecorder<readonly [string]>()
+					const option = requireValue(fixture.options[0])
+					fixture.host.setAttribute('data-vn-filter', 'none')
+					const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+						min: 2,
+						query: ({ query }) => queries.handler(query),
+						select: presses.handler,
+					})
+					try {
+						fixture.input.value = 'gd'
+						for (const shown of subject.listed === true ? [listbox] : []) shown.expand()
+						fixture.input.value = subject.answer === 'short' ? 'g' : 'gda'
+						fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+						// Absence window: a query with no delay leaves in the task after its text.
+						await waitForDelay(10)
+						expect(queries.count).toBe(subject.answer === 'short' ? 0 : 1)
+						requireValue(LISTBOX_ANSWERS[String(subject.answer)])(listbox)
+						await Promise.resolve()
+						const rows = option.hidden ? 'hidden' : 'shown'
+						const notice =
+							['loading', 'failed', 'short'].find(
+								(name) => fixture.frame.querySelector(`[data-vn-${name}]:not([hidden])`) !== null,
+							) ?? 'nothing'
+						await waitForDelay(VENEER_LISTBOX_SETTLE + 60)
+						const output = requireValue(fixture.host.querySelector('output'))
+						const status = sentences[output.textContent] ?? output.textContent
+						option.click()
+						return {
+							subject,
+							observed: { rows, notice, status, pressed: presses.calls[0]?.[1] ?? 'nothing' },
+						}
+					} finally {
+						listbox.destroy()
+						fixture.root.remove()
+					}
+				},
+			),
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('words the counting sentence of the listbox as listbox.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('listbox', listboxMatrix),
+			(row) => row.section === 'Status',
+		)
+		const sentences: Readonly<Record<string, string>> = {
+			'1 result': 'count',
+			'1 result, not available': 'unavailable',
+			'No results': 'empty',
+		}
+		const cases = buildMatrixSubjects({
+			matches: ['some', 'zero'],
+			disabled: ['some', 'zero'],
+		}).map((subject): MatrixCase => {
+			const text = describeListboxCount(
+				subject.matches === 'some' ? 1 : 0,
+				'gd',
+				subject.disabled === 'some' ? 1 : 0,
+			)
+			return { subject, observed: { sentence: sentences[text] ?? text } }
 		})
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
@@ -1824,15 +2081,19 @@ describe('decision matrix parity', () => {
 			parseMatrix('autocomplete', autocompleteMatrix),
 			(row) => row.section === 'Opening',
 		)
+		const doors = { ...FIELD_DOORS, plain: requireValue(FIELD_DOORS.press) }
+		const texts: Readonly<Record<string, string>> = { ...FIELD_TEXT, short: 'g' }
 		const cases = buildMatrixSubjects({
-			door: ['type', 'show', 'down', 'up', 'lower'],
-			text: Object.keys(FIELD_TEXT),
+			door: Object.keys(doors),
+			text: Object.keys(texts),
 		}).map((subject): MatrixCase => {
-			const fixture = renderListboxFixture()
+			const fixture = renderListboxFixture({ rows: ['short'] })
+			fixture.host.toggleAttribute('data-vn-press', subject.door === 'press')
+			fixture.host.setAttribute('data-vn-min', subject.text === 'short' ? '2' : '0')
 			const field = createVeneerAutocomplete(fixture.host)
 			try {
-				fixture.input.value = requireValue(FIELD_TEXT[String(subject.text)])
-				requireValue(FIELD_DOORS[String(subject.door)])(field)
+				fixture.input.value = requireValue(texts[String(subject.text)])
+				requireValue(Object.entries(doors).find(([name]) => name === subject.door))[1](field)
 				const listed = fixture.options.filter((option) => !option.hidden)
 				return {
 					subject,
@@ -1901,6 +2162,81 @@ describe('decision matrix parity', () => {
 				fixture.root.remove()
 			}
 		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('borrows a datalist as autocomplete.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('autocomplete', autocompleteMatrix),
+			(row) => row.section === 'Borrowed list',
+		)
+		const cases = buildMatrixSubjects({ source: [true, false], authored: [true, false] }).map(
+			(subject): MatrixCase => {
+				const fixture = renderListboxFixture()
+				const id = `matrix-ports-${crypto.randomUUID()}`
+				const source = build('datalist', { attributes: { id } })
+				source.append(build('option', { attributes: { value: 'Oslo' } }))
+				fixture.input.setAttribute('list', id)
+				fixture.host.append(...(subject.source === true ? [source] : []))
+				fixture.listbox.replaceChildren(
+					...(subject.authored === true ? fixture.options.slice(0, 1) : []),
+				)
+				const built = captureError(() => createVeneerAutocomplete(fixture.host))
+				try {
+					const [option] = fixture.listbox.querySelectorAll('[role="option"]')
+					return {
+						subject,
+						observed: {
+							options: isVeneerError(built)
+								? 'refused'
+								: option?.textContent === 'Oslo'
+									? 'rendered'
+									: 'authored',
+							list: fixture.input.hasAttribute('list') ? 'kept' : 'taken',
+						},
+					}
+				} finally {
+					new VeneerRegistry(document)
+						.component(createVeneerAutocompletePlugin(), fixture.host)
+						?.destroy()
+					fixture.root.remove()
+				}
+			},
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('spaces a completed word as autocomplete.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('autocomplete', autocompleteMatrix),
+			(row) => row.section === 'Completed words',
+		)
+		const rests: Readonly<Record<string, string>> = { space: ' x', newline: '\nx', end: '' }
+		const cases = Object.entries(rests).map(([after, rest]): MatrixCase => {
+			const fixture = renderListboxFixture()
+			const area = build('textarea', { attributes: { autocomplete: 'off' } })
+			fixture.input.replaceWith(area)
+			fixture.host.setAttribute('data-vn-caret', '@')
+			const field = createVeneerAutocomplete(fixture.host)
+			try {
+				area.value = `@g${rest}`
+				area.setSelectionRange(2, 2)
+				field.select(requireValue(fixture.options[7]))
+				return {
+					subject: { after },
+					observed: {
+						gap:
+							[
+								{ name: 'written', value: `kiel ${rest}` },
+								{ name: 'kept', value: `kiel${rest}` },
+							].find(({ value }) => value === area.value)?.name ?? area.value,
+					},
+				}
+			} finally {
+				field.destroy()
+				fixture.root.remove()
+			}
+		})
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
@@ -2547,6 +2883,7 @@ describe('decision matrix parity', () => {
 			place: ['free', 'full'],
 			modal: [true, false],
 			verdict: Object.keys(TOASTER_VERDICTS),
+			severity: ['status', 'alert'],
 		})) {
 			const occupant =
 				subject.place === 'full'
@@ -2564,10 +2901,15 @@ describe('decision matrix parity', () => {
 					host.addEventListener(name, (event) => event.preventDefault())
 				root.append(
 					...(subject.modal === true
-						? [build('div', { attributes: { 'aria-modal': 'true' } })]
+						? [build('div', { attributes: { 'aria-modal': 'true' }, text: 'Dialog' })]
 						: []),
 				)
-				const toast = requireValue(TOASTER_DOORS[String(subject.by)]?.(toaster))
+				const toast = requireValue(
+					TOASTER_DOORS[String(subject.by)]?.(
+						toaster,
+						subject.severity === 'alert' ? 'alert' : 'status',
+					),
+				)
 				await waitForDelay(0)
 				cases.push({
 					subject,
@@ -2598,14 +2940,14 @@ describe('decision matrix parity', () => {
 		)
 		const subjects = buildMatrixSubjects({
 			severity: ['status', 'alert'],
-			interactive: [true, false],
+			interactive: Object.keys(TOASTER_CONTENTS),
 			autohide: ['absent', 'on', 'off'],
 		})
 		const root = render(
 			`<div data-vn-toaster data-vn-limit="${subjects.length}">${subjects
 				.map(
 					({ severity, interactive, autohide }) =>
-						`<div class="toast" data-bs-animation="false" data-bs-delay="20" data-vn-severity="${severity}"${autohide === 'absent' ? '' : ` data-bs-autohide="${autohide === 'on'}"`}><span class="toast-body">Sent</span><button data-bs-dismiss="toast">Close</button>${interactive === true ? TOASTER_CONTROL : ''}</div>`,
+						`<div class="toast" data-bs-animation="false" data-bs-delay="20" data-vn-severity="${severity}"${autohide === 'absent' ? '' : ` data-bs-autohide="${autohide === 'on'}"`}><span class="toast-body">Sent</span><button data-bs-dismiss="toast">Close</button>${TOASTER_CONTENTS[String(interactive)]}</div>`,
 				)
 				.join('')}</div>`,
 		)
@@ -2633,36 +2975,44 @@ describe('decision matrix parity', () => {
 			(row) => row.section === 'Timer holds',
 		)
 		const cases: MatrixCase[] = []
-		for (const subject of buildMatrixSubjects({
-			hover: [true, false],
-			focus: [true, false],
-			modal: [true, false],
-		})) {
+		const idle = { hover: 'away', focus: 'absent', touch: false, view: 'shown', modal: false }
+		// One hold at a time: the tree case proves that the rules answer every combination.
+		for (const subject of [
+			idle,
+			{ ...idle, hover: 'over' },
+			{ ...idle, hover: 'gap' },
+			{ ...idle, focus: 'visible' },
+			{ ...idle, focus: 'quiet' },
+			{ ...idle, touch: true },
+			{ ...idle, view: 'hidden' },
+			{ ...idle, modal: true },
+		]) {
 			const root = render(
-				`<div data-vn-toaster data-vn-overlay><div class="toast" data-bs-animation="false" data-bs-delay="60" data-bs-autohide="true">${TOASTER_CONTROL}</div></div>`,
+				`<div data-vn-toaster data-vn-overlay><div class="toast" style="position:fixed;left:200px;top:100px;width:200px;height:60px" data-bs-animation="false" data-bs-delay="600" data-bs-autohide="true">${TOASTER_CONTROL}${TOASTER_CONTROL}</div><div class="toast" style="position:fixed;left:200px;top:300px;width:200px;height:60px" data-bs-animation="false" data-bs-autohide="false">Other</div></div>`,
 			)
 			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
-			const toast = requireValue(host.querySelector('.toast'))
+			const toast = requireValue(host.querySelector<HTMLElement>('.toast'))
 			const toaster = createVeneerToaster(host)
 			try {
 				expect(toast.classList.contains('show')).toBe(true)
-				for (const target of subject.hover === true ? [toast] : [])
-					target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
-				for (const target of subject.focus === true ? [toast] : [])
-					target.querySelector('button')?.focus()
-				root.append(
-					...(subject.modal === true
-						? [build('div', { attributes: { 'aria-modal': 'true' } })]
-						: []),
-				)
-				await waitForDelay(200)
+				for (const name of [
+					subject.hover,
+					subject.focus,
+					subject.touch ? 'touch' : '',
+					subject.view,
+					subject.modal ? 'modal' : '',
+				])
+					await TOASTER_HOLDS[name]?.(toast)
+				await waitForDelay(1000)
 				cases.push({
 					subject,
 					observed: { timers: toast.classList.contains('show') ? 'paused' : 'run' },
 				})
 			} finally {
+				Reflect.deleteProperty(document, 'hidden')
 				toaster.destroy()
 				root.remove()
+				await parkPointer()
 			}
 		}
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
@@ -2675,11 +3025,13 @@ describe('decision matrix parity', () => {
 		)
 		const cases: MatrixCase[] = []
 		for (const subject of [
-			...buildMatrixSubjects({ holder: ['pointer'], ended: Object.keys(TOASTER_ENDINGS) }),
+			...buildMatrixSubjects({ holder: ['pointer'], ended: ['moved', 'hidden', 'removed'] }),
 			...buildMatrixSubjects({ holder: ['focus'], ended: ['moved', 'removed'] }),
+			{ holder: 'touch', ended: 'lifted' },
+			{ holder: 'view', ended: 'returned' },
 		]) {
 			const root = render(
-				`<div data-vn-toaster><div class="toast" id="held" style="position:fixed;left:200px;top:100px;width:200px;height:60px" data-bs-animation="false" data-bs-autohide="false">${TOASTER_CONTROL}</div><div class="toast" id="other" style="position:fixed;left:200px;top:300px;width:200px;height:60px" data-bs-animation="false" data-bs-autohide="true" data-bs-delay="400">Other</div></div>`,
+				`<div data-vn-toaster><div class="toast" id="held" style="position:fixed;left:200px;top:100px;width:200px;height:60px" data-bs-animation="false" data-bs-autohide="false">${TOASTER_CONTROL}${TOASTER_CONTROL}</div><div class="toast" id="other" style="position:fixed;left:200px;top:300px;width:200px;height:60px" data-bs-animation="false" data-bs-autohide="true" data-bs-delay="400">Other</div></div>`,
 			)
 			const held = requireValue(root.querySelector<HTMLElement>('#held'))
 			const other = requireValue(root.querySelector<HTMLElement>('#other'))
@@ -2687,13 +3039,11 @@ describe('decision matrix parity', () => {
 				requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]')),
 			)
 			try {
-				for (const target of subject.holder === 'focus' ? [held] : [])
-					target.querySelector('button')?.focus()
-				for (const target of subject.holder === 'pointer' ? [held] : [])
-					await sendProtocol('Input.dispatchMouseEvent', {
-						type: 'mouseMoved',
-						...readProtocolPoint(target, { x: 150, y: 40 }),
-					})
+				await requireValue(
+					TOASTER_HOLDS[
+						{ pointer: 'over', focus: 'visible', view: 'hidden' }[String(subject.holder)] ?? 'touch'
+					],
+				)(held)
 				await waitForDelay(500)
 				expect(other.classList.contains('show')).toBe(true)
 				await requireValue(TOASTER_ENDINGS[String(subject.ended)])(toaster, held)
@@ -2704,12 +3054,138 @@ describe('decision matrix parity', () => {
 					observed: { resumes: other.classList.contains('show') ? 'no' : 'yes' },
 				})
 			} finally {
+				Reflect.deleteProperty(document, 'hidden')
 				toaster.destroy()
 				root.remove()
 				await releaseNativeDrag()
 			}
 		}
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers a push as toaster.md rules for every template, severity, and key', () => {
+		const matrix = parseMatrix('toaster', toasterMatrix)
+		const pushes: MatrixCase[] = []
+		const answers: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			template: ['first', 'named', 'missing', 'malformed'],
+			known: [true, false],
+		})) {
+			const root = render(
+				`<div data-vn-toaster>${TOASTER_TEMPLATE}<template data-vn-toast="named"><div class="toast"><i data-vn-toast-text></i></div></template><template data-vn-toast="malformed"><div class="toast"></div></template></div>`,
+			)
+			const toaster = createVeneerToaster(
+				requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]')),
+			)
+			const input = {
+				text: 'Order received',
+				...(subject.template === 'first' ? {} : { template: String(subject.template) }),
+			}
+			Reflect.set(input, 'severity', subject.known === true ? 'status' : 'warning')
+			try {
+				const error = captureError(() => toaster.push(input))
+				pushes.push({ subject, observed: { pushes: error === undefined ? 'clones' : 'throws' } })
+			} finally {
+				toaster.destroy()
+				root.remove()
+			}
+		}
+		for (const subject of buildMatrixSubjects({
+			match: ['shown', 'waiting', 'leaving', 'absent'],
+		})) {
+			const root = render(
+				'<div data-vn-toaster data-vn-limit="1"><template data-vn-toast><div class="toast" data-bs-autohide="false"><i data-vn-toast-text></i></div></template></div>',
+			)
+			const toaster = createVeneerToaster(
+				requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]')),
+			)
+			try {
+				toaster.push({ text: 'First', key: 'first' })
+				toaster.push({ text: 'Second', key: 'second' })
+				for (const toast of subject.match === 'leaving' ? toaster.toasts.values() : []) toast.hide()
+				const count = toaster.toasts.size
+				toaster.push({
+					text: 'Again',
+					key: { waiting: 'second', absent: 'third' }[String(subject.match)] ?? 'first',
+				})
+				answers.push({
+					subject,
+					observed: { answers: toaster.toasts.size > count ? 'adds' : 'rewrites' },
+				})
+			} finally {
+				toaster.destroy()
+				root.remove()
+			}
+		}
+		expect(
+			scanMatrixCases(
+				filterMatrixRows(matrix, ({ section }) => section === 'Pushes'),
+				pushes,
+			),
+		).toStrictEqual([])
+		expect(
+			scanMatrixCases(
+				filterMatrixRows(matrix, ({ section }) => section === 'Repeats'),
+				answers,
+			),
+		).toStrictEqual([])
+	})
+
+	it('keeps room for the stack and times the line as toaster.md rules', () => {
+		const matrix = parseMatrix('toaster', toasterMatrix)
+		const rooms: MatrixCase[] = []
+		const lines: MatrixCase[] = []
+		const places: Readonly<Record<string, string>> = {
+			foot: 'position:fixed;bottom:0',
+			head: 'position:fixed;top:0',
+			flow: '',
+		}
+		for (const subject of buildMatrixSubjects({
+			edge: Object.keys(places),
+			showing: [true, false],
+		})) {
+			const root = render(
+				`<div data-vn-toaster style="${places[String(subject.edge)]}">${subject.showing === true ? '<div class="toast" data-bs-animation="false" data-bs-autohide="false">Sent</div>' : ''}</div>`,
+			)
+			const toaster = createVeneerToaster(
+				requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]')),
+			)
+			try {
+				const size = document.documentElement.style.getPropertyValue('--vn-toaster-size')
+				rooms.push({ subject, observed: { room: size === '' ? 'empty' : 'held' } })
+			} finally {
+				toaster.destroy()
+				root.remove()
+			}
+		}
+		for (const subject of buildMatrixSubjects({ slot: [true, false], autohide: ['on', 'off'] })) {
+			const root = render(
+				`<div data-vn-toaster><div class="toast" data-bs-animation="false" data-bs-autohide="${subject.autohide === 'on'}">Sent${subject.slot === true ? '<div data-vn-toast-time></div>' : ''}</div></div>`,
+			)
+			const toaster = createVeneerToaster(
+				requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]')),
+			)
+			try {
+				const toast = requireValue(root.querySelector<HTMLElement>('.toast'))
+				const delay = toast.style.getPropertyValue('--vn-toast-delay')
+				lines.push({ subject, observed: { line: delay === '' ? 'empty' : 'drawn' } })
+			} finally {
+				toaster.destroy()
+				root.remove()
+			}
+		}
+		expect(
+			scanMatrixCases(
+				filterMatrixRows(matrix, ({ section }) => section === 'Room'),
+				rooms,
+			),
+		).toStrictEqual([])
+		expect(
+			scanMatrixCases(
+				filterMatrixRows(matrix, ({ section }) => section === 'Time left'),
+				lines,
+			),
+		).toStrictEqual([])
 	})
 
 	it('hands focus off from a hidden toast as toaster.md rules', () => {

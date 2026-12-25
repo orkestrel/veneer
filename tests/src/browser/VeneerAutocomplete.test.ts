@@ -132,22 +132,22 @@ describe('Autocomplete', () => {
 			expect(autocomplete.choices?.count).toBe(1)
 			expect(frame.getBoundingClientRect().left).toBeCloseTo(first.left, 1)
 			await userEvent.keyboard('{ArrowDown}{Enter}')
-			expect(field.value).toBe('Offer to Tern Haulage')
+			expect(field.value).toBe('Offer to Tern Haulage ')
 			expect(autocomplete.visible).toBe(false)
 
 			await userEvent.keyboard('{Enter}{Enter}Then @har')
-			expect(field.value).toBe('Offer to Tern Haulage\n\nThen @har')
+			expect(field.value).toBe('Offer to Tern Haulage \n\nThen @har')
 			const third = frame.getBoundingClientRect()
 			expect(third.top - first.top).toBeCloseTo(line * 2, 0)
 			await userEvent.keyboard(' first')
 			expect(autocomplete.visible).toBe(false)
-			field.setSelectionRange(30, 30)
+			field.setSelectionRange(31, 31)
 			expect(autocomplete.show()).toBe(true)
 			expect(autocomplete.select(requireValue(autocomplete.listbox.querySelector('div')))).toBe(
 				true,
 			)
-			expect(field.value).toBe('Offer to Tern Haulage\n\nThen Harborline first')
-			expect([field.selectionStart, field.selectionEnd]).toStrictEqual([38, 38])
+			expect(field.value).toBe('Offer to Tern Haulage \n\nThen Harborline first')
+			expect([field.selectionStart, field.selectionEnd]).toStrictEqual([40, 40])
 			autocomplete.destroy()
 			field.value = ''
 			expect(host.outerHTML.replace(' style=""', '')).toBe(authored)
@@ -181,7 +181,7 @@ describe('Autocomplete', () => {
 			await userEvent.keyboard('{Home}')
 			await waitForCondition('the list closes', () => !autocomplete.visible)
 			await userEvent.keyboard('{End}{Alt>}{ArrowDown}{/Alt}{ArrowDown}{Tab}')
-			expect(field.value).toBe('desk@tern\nAsk Harborline\n')
+			expect(field.value).toBe('desk@tern\nAsk Harborline \n')
 			expect(document.activeElement).toBe(field)
 			expect(host.querySelector('[style]')).toBeNull()
 		} finally {
@@ -824,6 +824,223 @@ describe('Autocomplete', () => {
 			fixture.root.remove()
 			inflow.root.remove()
 			unmarked.root.remove()
+		}
+	})
+
+	it('opens the matches of the text on a press where the host asks for it, and every option over an empty field', async () => {
+		const fixture = renderListboxFixture()
+		fixture.host.setAttribute('data-vn-press', '')
+		const plain = renderListboxFixture()
+		const autocomplete = createVeneerAutocomplete(fixture.host)
+		const control = createVeneerAutocomplete(plain.host)
+		try {
+			await userEvent.click(plain.input)
+			expect(control.visible).toBe(false)
+			await userEvent.click(fixture.input)
+			expect([autocomplete.visible, autocomplete.active]).toEqual([true, undefined])
+			expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
+			await userEvent.click(fixture.input)
+			expect(autocomplete.visible).toBe(true)
+			await userEvent.keyboard('gd{Escape}')
+			expect(autocomplete.visible).toBe(false)
+			await userEvent.click(fixture.input)
+			expect(autocomplete.visible).toBe(true)
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
+		} finally {
+			autocomplete.destroy()
+			control.destroy()
+			fixture.root.remove()
+			plain.root.remove()
+		}
+	})
+
+	it('asks a remote source on a press for a text its rows do not answer, and shows the rows that answer it', async () => {
+		const fixture = renderListboxFixture({ empty: true, rows: ['loading'] })
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.listbox.replaceChildren()
+		fixture.input.value = 'gd'
+		const queries = createRecorder<readonly [VeneerAutocompleteEventMap['query']]>()
+		const autocomplete = createVeneerAutocomplete(fixture.host, {
+			press: true,
+			on: { query: queries.handler },
+		})
+		try {
+			await userEvent.click(fixture.input)
+			await waitForCondition('the press asks', () => queries.count === 1)
+			expect(queries.calls[0]?.[0].detail.query).toBe('gd')
+			expect([autocomplete.visible, fixture.empty?.hidden]).toEqual([true, true])
+			fixture.listbox.replaceChildren(...fixture.options.slice(0, 2))
+			fixture.host.setAttribute('aria-busy', 'false')
+			await Promise.resolve()
+			await userEvent.keyboard('{Escape}')
+			await userEvent.click(fixture.input)
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
+			// Absence window: a debounced query of no delay waits one task.
+			await waitForDelay(30)
+			expect(queries.count).toBe(1)
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it.each([
+		{ name: 'the default', plugin: undefined, markup: false, factory: undefined, set: false },
+		{
+			name: 'the plugin option',
+			plugin: { press: true, min: 2 },
+			markup: false,
+			factory: undefined,
+			set: true,
+		},
+		{
+			name: 'the markup over the plugin option',
+			plugin: { press: false, min: 9 },
+			markup: true,
+			factory: undefined,
+			set: true,
+		},
+		{
+			name: 'the instance option over the markup',
+			plugin: undefined,
+			markup: true,
+			factory: { press: false, min: 0 },
+			set: false,
+		},
+	])('resolves press and min from $name', async ({ plugin: options, markup, factory, set }) => {
+		const fixture = renderListboxFixture({ rows: ['short'] })
+		fixture.host.toggleAttribute('data-vn-press', markup)
+		fixture.host.setAttribute('data-vn-min', markup ? '2' : 'two')
+		const plugin = createVeneerAutocompletePlugin(options ?? {})
+		const booted = createVeneer(fixture.root, { plugins: [plugin] })
+		const autocomplete = factory
+			? createVeneerAutocomplete(fixture.host, factory)
+			: requireValue(new VeneerRegistry(document).component(plugin, fixture.host))
+		try {
+			await userEvent.click(fixture.input)
+			expect(autocomplete.visible).toBe(set)
+			await userEvent.keyboard('g')
+			expect(readListboxOptions(fixture.listbox)).toHaveLength(set ? 0 : 6)
+			await userEvent.keyboard('d')
+			expect(readListboxOptions(fixture.listbox)).toHaveLength(2)
+		} finally {
+			autocomplete.destroy()
+			booted.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('fails the query whose hook rejects and sends its text again on retry', async () => {
+		const fixture = renderListboxFixture({ empty: true, rows: ['loading', 'failed'] })
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		const failed = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-failed]'))
+		const asked = createRecorder<readonly [string]>()
+		const autocomplete = createVeneerAutocomplete(fixture.host, {
+			on: {
+				query: async ({ detail }) => {
+					asked.handler(detail.query)
+					await Promise.resolve()
+					throw new Error('The port source is down')
+				},
+			},
+		})
+		try {
+			expect([autocomplete.fail(), autocomplete.retry()]).toEqual([false, false])
+			fixture.input.focus()
+			await userEvent.keyboard('g')
+			await waitForCondition('the failed row shows', () => !failed.hidden)
+			expect([autocomplete.visible, fixture.empty?.hidden]).toEqual([true, true])
+			expect(autocomplete.fail()).toBe(false)
+			expect(autocomplete.retry()).toBe(true)
+			expect([failed.hidden, asked.calls]).toEqual([true, [['g'], ['g']]])
+			expect(autocomplete.fail()).toBe(true)
+			expect(failed.hidden).toBe(false)
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('writes one space after a completed word where none follows and leaves the caret after it', async () => {
+		const root = render(AREA)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-autocomplete]'))
+		const field = requireValue(host.querySelector('textarea'))
+		const autocomplete = createVeneerAutocomplete(host)
+		try {
+			field.focus()
+			await userEvent.keyboard('Call @har{ArrowDown}{Enter}today')
+			expect(field.value).toBe('Call Harborline today')
+			field.value = '@har\nnext'
+			field.setSelectionRange(4, 4)
+			expect(autocomplete.show()).toBe(true)
+			await userEvent.keyboard('{ArrowDown}{Enter}now')
+			expect(field.value).toBe('Harborline now\nnext')
+			field.value = '@har next'
+			field.setSelectionRange(4, 4)
+			expect(autocomplete.show()).toBe(true)
+			await userEvent.keyboard('{ArrowDown}{Enter}')
+			expect([field.value, field.selectionStart]).toEqual(['Harborline next', 11])
+		} finally {
+			autocomplete.destroy()
+			root.remove()
+		}
+	})
+
+	it('borrows the datalist its input names, renders its options, follows their changes, and returns the list on destroy', async () => {
+		const root = render(
+			'<label for="dock-port">Port</label><div data-vn-autocomplete><input class="form-control" id="dock-port" list="dock-ports" autocomplete="off"><datalist id="dock-ports"><option value="Gdańsk"></option><option value="Gdynia" label="Poland"></option><option value=""></option><option value="Hamburg" disabled></option></datalist><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports"></div></div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-autocomplete]'))
+		const input = requireValue(host.querySelector('input'))
+		const source = requireValue(host.querySelector('datalist'))
+		const authored = host.cloneNode(true)
+		const autocomplete = createVeneerAutocomplete(host)
+		try {
+			expect(input.hasAttribute('list')).toBe(false)
+			expect(readListboxOptions(autocomplete.listbox)).toEqual([
+				'Gdańsk',
+				'Gdynia Poland',
+				'Hamburg',
+			])
+			input.focus()
+			await userEvent.keyboard('pol')
+			expect(readListboxOptions(autocomplete.listbox)).toEqual(['Gdynia Poland'])
+			await userEvent.keyboard('{ArrowDown}{Enter}')
+			expect(input.value).toBe('Gdynia')
+			const barred = autocomplete.listbox.querySelector<HTMLElement>('[aria-disabled="true"]')
+			expect(autocomplete.select(requireValue(barred))).toBe(false)
+			const late = document.createElement('option')
+			late.value = 'Gotland'
+			source.append(late)
+			await Promise.resolve()
+			input.select()
+			await userEvent.keyboard('got')
+			expect([autocomplete.visible, readListboxOptions(autocomplete.listbox)]).toEqual([
+				true,
+				['Gotland'],
+			])
+			late.remove()
+			autocomplete.destroy()
+			expect(host.isEqualNode(authored)).toBe(true)
+		} finally {
+			autocomplete.destroy()
+			root.remove()
+		}
+	})
+
+	it('reports AUTOCOMPLETE_PRESENTATION for authored options beside a borrowed datalist', () => {
+		const fixture = renderListboxFixture()
+		const source = document.createElement('datalist')
+		source.id = 'second-ports'
+		fixture.host.append(source)
+		fixture.input.setAttribute('list', 'second-ports')
+		try {
+			expect(() => createVeneerAutocomplete(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'AUTOCOMPLETE_PRESENTATION' }),
+			)
+			expect(fixture.input.getAttribute('list')).toBe('second-ports')
+		} finally {
+			fixture.root.remove()
 		}
 	})
 

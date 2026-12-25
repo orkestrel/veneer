@@ -299,7 +299,7 @@ describe('Options', () => {
 				COMPONENT_WAIT,
 			)
 			await pressKeys('{ArrowDown}{Enter}')
-			await pressKeys(' only.')
+			await pressKeys('only.')
 			expect(field.value).toBe('Load at 08:00 with Tern Haulage only.')
 			expect(document.activeElement).toBe(field)
 			expect(figure.querySelector('[data-vn-autocomplete] > [style]')).toBeNull()

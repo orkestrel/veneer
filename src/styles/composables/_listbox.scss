@@ -11,6 +11,14 @@
 		border-color: var(--bs-list-group-active-border-color);
 	}
 
+	// A disabled option takes neither the pointer's fill nor the active one, and reads the disabled
+	// tokens of the same component.
+	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tagger])
+		[role='option']:is([aria-disabled='true'], :disabled) {
+		color: var(--bs-dropdown-link-disabled-color, var(--bs-list-group-disabled-color));
+		background-color: var(--bs-list-group-disabled-bg, transparent);
+	}
+
 	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tagger])
 		::highlight(vn-match) {
 		color: var(--bs-highlight-color);
@@ -32,6 +40,11 @@
 			color: HighlightText;
 			background-color: Highlight;
 			forced-color-adjust: none;
+		}
+
+		:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tagger])
+			[role='option']:is([aria-disabled='true'], :disabled) {
+			color: GrayText;
 		}
 	}
 }

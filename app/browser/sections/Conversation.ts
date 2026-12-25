@@ -1,5 +1,5 @@
 import type { ComponentInterface, VeneerTimeInterface } from '@src/browser'
-import type { RecipeTone } from '../types.js'
+import type { SpecimenTone } from '../types.js'
 import { createVeneerAttach, createVeneerIntake, createVeneerTime } from '@src/browser'
 import { describeFileRefusal } from '../helpers.js'
 
@@ -72,7 +72,7 @@ export class Conversation implements ComponentInterface {
 
 	// Writes a state three ways: the tint of its surface, its glyph, and its word. Equal words stay
 	// unwritten, so the live region speaks each state one time.
-	#state(surface: Element, text: string, tone: RecipeTone, busy = false): void {
+	#state(surface: Element, text: string, tone: SpecimenTone, busy = false): void {
 		const [glyph, words] = surface.children
 		if (!glyph || !words || !(surface instanceof HTMLElement) || words.textContent === text) return
 		this.#paint(surface, glyph, tone, busy)
@@ -81,7 +81,7 @@ export class Conversation implements ComponentInterface {
 
 	// Gives a line no fill in the neutral tone, and a badge one in every tone, because an open row
 	// tints the surface behind its badge.
-	#paint(surface: HTMLElement, glyph: Element, tone: RecipeTone, busy = false): void {
+	#paint(surface: HTMLElement, glyph: Element, tone: SpecimenTone, busy = false): void {
 		const held = surface.dataset.conversationState
 		surface.classList.remove(`bg-${held}-subtle`, `text-${held}-emphasis`)
 		glyph.classList.remove(`status-dot-${held}`)
@@ -346,7 +346,7 @@ export class Conversation implements ComponentInterface {
 	}
 
 	// Writes a step's state on its own line, and what it sent and received in the panel it opens to.
-	#step(step: HTMLElement, tone: RecipeTone, word: string): void {
+	#step(step: HTMLElement, tone: SpecimenTone, word: string): void {
 		this.#mark(step, tone, word)
 		const sent = this.#part(step, '[data-conversation-sent]')
 		const received = this.#part(step, '[data-conversation-received]')
@@ -356,7 +356,7 @@ export class Conversation implements ComponentInterface {
 			(word === 'Done' ? received.dataset.conversationReceived : undefined) ?? 'Nothing yet'
 	}
 
-	#mark(step: HTMLElement, tone: RecipeTone, word: string): void {
+	#mark(step: HTMLElement, tone: SpecimenTone, word: string): void {
 		const glyph = this.#part(step, '[data-conversation-mark] > span')
 		const badge = this.#part(step, '.badge')
 		if (badge.textContent === word) return

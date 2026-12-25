@@ -55,6 +55,8 @@ import type {
 	VeneerListboxFolding,
 	VeneerListboxOption,
 	VeneerListboxRange,
+	VeneerListboxWords,
+	VeneerAutocompleteOptions,
 	FocusReturnOptions,
 	VeneerTaggerNotice,
 	VeneerTaggerOptions,
@@ -2573,17 +2575,32 @@ export function readSplitterMarkup(element: HTMLElement): VeneerSplitterOptions 
 /**
  * Reads the toast stack leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Stack host.
- * @returns Only the declared leaves; a limit that is not a valid number reads as NaN so the constructor's validation refuses it.
+ * @returns Only the declared leaves; a limit or a delay that is not a valid number reads as NaN so the constructor's validation refuses it.
+ * @throws Thrown for an order other than ascending or descending: VeneerError with code TOASTER_OPTIONS.
  * @remarks
- * The limit reads through {@link parseMarkupNumber}; the overlay presence only turns holding on.
+ * The limit and the delay read through {@link parseMarkupNumber}; the swipe and overlay presences only turn their options on.
  * @example
  * readToasterMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.toaster.host}]`))
  */
 export function readToasterMarkup(element: HTMLElement): VeneerToasterOptions {
 	const names = ATTRIBUTE_NAMES.veneer.toaster
+	const order = element.getAttribute(names.order)
+	if (order !== null && order !== 'ascending' && order !== 'descending')
+		throw new VeneerError('Toast order must be ascending or descending', {
+			code: 'TOASTER_OPTIONS',
+			context: { order },
+		})
 	return {
 		...(element.hasAttribute(names.limit)
 			? { limit: parseMarkupNumber(element.getAttribute(names.limit)) ?? NaN }
+			: {}),
+		...(element.hasAttribute(names.delay)
+			? { delay: parseMarkupNumber(element.getAttribute(names.delay)) ?? NaN }
+			: {}),
+		...(order === null ? {} : { order }),
+		...(element.hasAttribute(names.swipe) ? { swipe: true } : {}),
+		...(element.hasAttribute(names.shortcut)
+			? { shortcut: element.getAttribute(names.shortcut) ?? '' }
 			: {}),
 		...(element.hasAttribute(names.overlay) ? { overlay: true } : {}),
 	}
@@ -2598,6 +2615,22 @@ export function readToasterMarkup(element: HTMLElement): VeneerToasterOptions {
  */
 export function readTaggerMarkup(element: HTMLElement): VeneerTaggerOptions {
 	return element.hasAttribute(ATTRIBUTE_NAMES.veneer.tagger.strict) ? { strict: true } : {}
+}
+
+/**
+ * Reads the autocomplete leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Autocomplete host.
+ * @returns Only the declared leaves: `press` when the host carries `data-vn-press`, whose presence only turns the press on, and `min` when `data-vn-min` holds a valid number.
+ * @example
+ * readAutocompleteMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.autocomplete.host}]`))
+ */
+export function readAutocompleteMarkup(element: HTMLElement): VeneerAutocompleteOptions {
+	const names = ATTRIBUTE_NAMES.veneer.autocomplete
+	const min = parseMarkupNumber(element.getAttribute(names.min))
+	return {
+		...(element.hasAttribute(names.press) ? { press: true } : {}),
+		...(min === undefined ? {} : { min }),
+	}
 }
 
 /**
@@ -2769,14 +2802,14 @@ export function computeFolding(text: string): VeneerListboxFolding {
 
 /**
  * Matches every whitespace-separated query token as a folded substring of the text, in any order.
- * @param text - Source text an option shows.
+ * @param text - Source text an option shows, or the folding `computeFolding` returned for it.
  * @param query - Typed query.
  * @returns The source ranges of each token's first occurrence, sorted and merged; an empty array for a blank query; undefined when any token is absent.
  * @example
  * computeMatch('Files Resizable and collapsible panes', 'panes resizable') // [{ start: 6, end: 15 }, { start: 32, end: 37 }]
  */
 export function computeMatch(
-	text: string,
+	text: string | VeneerListboxFolding,
 	query: string,
 ): readonly VeneerListboxRange[] | undefined {
 	const tokens = query
@@ -2784,7 +2817,7 @@ export function computeMatch(
 		.map((token) => computeFolding(token).text)
 		.filter((token) => token !== '')
 	if (tokens.length === 0) return Object.freeze([])
-	const folding = computeFolding(text)
+	const folding = isString(text) ? computeFolding(text) : text
 	const ranges: VeneerListboxRange[] = []
 	for (const token of tokens) {
 		const start = folding.text.indexOf(token)
@@ -2793,7 +2826,8 @@ export function computeMatch(
 		const last = folding.offsets[start + token.length - 1] ?? first
 		const end =
 			folding.offsets.find((offset, index) => index >= start + token.length && offset > last) ??
-			text.length
+			folding.offsets.at(-1) ??
+			last
 		ranges.push({ start: first, end })
 	}
 	const merged: VeneerListboxRange[] = []
@@ -2804,6 +2838,68 @@ export function computeMatch(
 		else merged.push(range)
 	}
 	return Object.freeze(merged.map((range) => Object.freeze(range)))
+}
+
+/**
+ * Folds one option's words, so a listbox folds them again only after they change.
+ * @param text - Text the option shows outside its asides.
+ * @param label - Label the option commits, by which the best match is chosen.
+ * @param keywords - The option's `data-vn-keywords`, or an empty string.
+ * @returns The frozen words and their folded forms.
+ * @example
+ * computeListboxWords('Copy the note', 'Copy the note', 'clipboard').name // 'copy the note'
+ */
+export function computeListboxWords(
+	text: string,
+	label: string,
+	keywords: string,
+): VeneerListboxWords {
+	return Object.freeze({
+		text,
+		label,
+		keywords,
+		folding: computeFolding(text),
+		name: computeFolding(label).text.replace(/\s+/gu, ' ').trim(),
+		aliases: computeFolding(keywords).text,
+	})
+}
+
+/**
+ * Matches every whitespace-separated query token in an option's text or its keywords.
+ * @param words - Folded words of the option.
+ * @param query - Typed query.
+ * @returns The ranges the text holds, sorted and merged, which leave out a token that the keywords alone hold; undefined when a token is in neither.
+ * @example
+ * computeListboxMatch(computeListboxWords('Copy the note', 'Copy the note', 'clipboard'), 'clip copy') // [{ start: 0, end: 4 }]
+ */
+export function computeListboxMatch(
+	words: VeneerListboxWords,
+	query: string,
+): readonly VeneerListboxRange[] | undefined {
+	const matched = computeMatch(words.folding, query)
+	if (matched || words.aliases === '') return matched
+	const tokens = query.split(/\s+/u).map((token) => computeFolding(token).text)
+	const shown = tokens.filter((token) => words.folding.text.includes(token))
+	return tokens.every((token) => shown.includes(token) || words.aliases.includes(token))
+		? computeMatch(words.folding, shown.join(' '))
+		: undefined
+}
+
+/**
+ * Ranks how well a query names an option.
+ * @param words - Folded words of the option.
+ * @param query - Typed query.
+ * @returns 0 for the whole label and for a blank query, 1 for the start of the label, 2 for query tokens that each start a word of the label, 3 for any other match in the text, and 4 for a match in the keywords alone or none.
+ * @example
+ * computeListboxRank(computeListboxWords('New Port', 'New Port', ''), 'port') // 2
+ */
+export function computeListboxRank(words: VeneerListboxWords, query: string): number {
+	const text = computeFolding(query).text.replace(/\s+/gu, ' ').trim()
+	if (text === '' || words.name === text) return 0
+	if (words.name.startsWith(text)) return 1
+	const starts = [...words.name.split(' '), ...words.name.split(/[^\p{L}\p{N}]+/u)]
+	if (text.split(' ').every((token) => starts.some((start) => start.startsWith(token)))) return 2
+	return computeMatch(words.folding, query) === undefined ? 4 : 3
 }
 
 /**
@@ -2942,14 +3038,16 @@ export function hasHiddenAncestor(element: Element, listbox: Element): boolean {
  * Describes a filter result as the default polite status sentence.
  * @param count - Number of visible enabled options that are not pinned.
  * @param query - Typed query.
- * @returns An empty string for a blank query, `No results`, `1 result`, or `N results`.
+ * @param disabled - Number of visible disabled options that are not pinned. Default: 0.
+ * @returns An empty string for a blank query, `No results`, `1 result`, or `N results`, with `, not available` after the count of disabled options that match alone.
  * @example
  * describeListboxCount(3, 'gd') // '3 results'
  */
-export function describeListboxCount(count: number, query: string): string {
+export function describeListboxCount(count: number, query: string, disabled = 0): string {
 	if (query.trim() === '') return ''
-	if (count === 0) return 'No results'
-	return count === 1 ? '1 result' : `${count} results`
+	const shown = count === 0 ? disabled : count
+	if (shown === 0) return 'No results'
+	return `${shown === 1 ? '1 result' : `${shown} results`}${count === 0 ? ', not available' : ''}`
 }
 
 /** Describes a token operation, remove button, or suggestion count in English.

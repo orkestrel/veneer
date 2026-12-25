@@ -5,13 +5,16 @@ import type {
 	VeneerListboxOptions,
 	VeneerListboxRange,
 	VeneerListboxState,
+	VeneerListboxWords,
 } from './types.js'
-import { attempt, isFunction, isInstance, isObject } from '@orkestrel/contract'
+import { attempt, isFunction, isInstance, isObject, isPromiseLike } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES } from '@src/core'
 import { VENEER_LISTBOX_SETTLE } from './constants.js'
 import {
 	collectAncestors,
-	computeMatch,
+	computeListboxMatch,
+	computeListboxRank,
+	computeListboxWords,
 	describeListboxCount,
 	hasHiddenAncestor,
 	isVisible,
@@ -40,7 +43,10 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#anatomy: VeneerListboxAnatomy<HTMLInputElement | HTMLTextAreaElement>
 	#options: VeneerListboxOptions
 	#lifetime = new AbortController()
-	#projections: readonly EngineProjection[] = []
+	// Keeps one record for each attribute name of each element, so a write costs the same in a list of any length.
+	#projections = new Map<Element, Map<string, EngineProjection>>()
+	// Holds each option's folded words until its text, label, or keywords change.
+	#words = new WeakMap<HTMLElement, VeneerListboxWords>()
 	// Owns the admitted expansion projected onto the DOM; external projection writes do not change the admitted state.
 	#expanded = false
 	// Retains the engine's chosen option; DOM projections and platform focus do not record that identity after external writes.
@@ -53,11 +59,17 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#start: number | undefined
 	#timer: ReturnType<typeof setTimeout> | undefined
 	#observer: ResizeObserver | undefined
+	// Watches the field while a popup shows, so the list leaves with it.
+	#sight: IntersectionObserver | undefined
 	#mutations: MutationObserver | undefined
 	// Reports every `hidden` write inside the listbox that the filter did not drain as its own, so the author takes that element over.
 	#authors: MutationObserver | undefined
 	#request: AbortController | undefined
 	#debounce: ReturnType<typeof setTimeout> | undefined
+	// Holds the text of the last query, which `retry` sends again; a query canceled in flight leaves none.
+	#asked: string | undefined
+	// Holds the text whose query failed, so the failure stands for that text alone.
+	#failed: string | undefined
 	#writing = false
 	// Holds the text the composition in flight last filtered; a commit of that text filters nothing.
 	#composed: string | undefined
@@ -124,6 +136,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 			)
 			const field: HTMLElement = input
 			field.addEventListener('keydown', (event) => this.#keyboard(event), settings)
+			if (this.#options.press === true)
+				field.addEventListener('click', () => this.#press(), settings)
 			if (isBrowserTextArea(input)) {
 				input.addEventListener(
 					'selectionchange',
@@ -157,13 +171,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 				attributeFilter: [
 					ATTRIBUTE_NAMES.veneer.listbox.pinned,
 					ATTRIBUTE_NAMES.veneer.listbox.aside,
+					ATTRIBUTE_NAMES.veneer.listbox.keywords,
 				],
 			})
 			this.#mutations.observe(host, { attributes: true, attributeFilter: ['aria-busy'] })
 			this.#authors = new realm.MutationObserver((records) => this.#review(records))
 			this.#authors.observe(listbox, {
 				attributes: true,
-				attributeFilter: ['hidden', 'aria-disabled'],
+				attributeFilter: ['hidden', 'aria-disabled', 'disabled'],
 				subtree: true,
 			})
 			if (this.#options.state) this.#reported = this.#state()
@@ -201,14 +216,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 	get active(): HTMLElement | undefined {
 		return this.#active
 	}
-	/** Returns the number of enabled visible options that are not pinned, from the live options' `hidden`, the `hidden` attribute of their ancestors inside the listbox, and `aria-disabled`, or zero while the host reads `aria-busy="true"`. */
+	/** Returns the number of enabled visible options that are not pinned, from the live options' `hidden`, the `hidden` attribute of their ancestors inside the listbox, and their disabled state, or zero while the host reads `aria-busy="true"`. */
 	get count(): number {
 		return this.#candidates().filter((option) => !this.#pinned(option)).length
 	}
 
 	/**
 	 * Filters options by folded tokens, paints the matches, schedules the status sentence, and returns the enabled match count.
-	 * @param query - Text whose whitespace-separated tokens every visible option that is not pinned contains outside its asides.
+	 * @param query - Text whose whitespace-separated tokens every visible option that is not pinned contains outside its asides or in its `data-vn-keywords`.
 	 * @returns The number of visible enabled options that are not pinned.
 	 */
 	filter(query: string): number {
@@ -253,8 +268,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#erase()
 		this.#silence()
 		if (!shown) return false
-		this.#observer?.disconnect()
-		this.#observer = undefined
+		this.#unwatch()
 		if (frame.matches(':popover-open')) attempt(() => frame.hidePopover())
 		this.#release()
 		this.#expose(false)
@@ -293,30 +307,74 @@ export class VeneerListbox implements VeneerListboxInterface {
 	 * Writes text into the input as the platform's suggestion insertion does, without refiltering.
 	 * @param text - Replacement text for the input, or for the marked word at the caret of a text area.
 	 * @returns True if the text was written; false after destruction.
+	 * @remarks
+	 * A space follows a completed word of a text area where none does, and the caret stands after that space.
 	 */
 	write(text: string): boolean {
 		if (this.destroyed) return false
 		const input = this.#anatomy.input
 		const realm = input.ownerDocument.defaultView ?? window
+		const word = this.#word()
 		const { start, end } = isBrowserTextArea(input)
-			? (this.#word() ?? { start: input.selectionStart, end: input.selectionEnd })
+			? (word ?? { start: input.selectionStart, end: input.selectionEnd })
 			: { start: 0, end: input.value.length }
-		const caret = start + text.length
+		const space = word && !/^[^\S\r\n]/u.test(input.value.slice(end)) ? ' ' : ''
+		const caret = start + text.length + (word ? 1 : 0)
 		this.#writing = true
 		try {
-			input.value = `${input.value.slice(0, start)}${text}${input.value.slice(end)}`
+			input.value = `${input.value.slice(0, start)}${text}${space}${input.value.slice(end)}`
 			attempt(() => input.setSelectionRange(caret, caret))
 			input.dispatchEvent(
 				new realm.InputEvent('input', {
 					bubbles: true,
 					inputType: 'insertReplacementText',
-					data: text,
+					data: `${text}${space}`,
 				}),
 			)
 		} finally {
 			this.#writing = false
 		}
 		if (!this.destroyed) input.dispatchEvent(new realm.Event('change', { bubbles: true }))
+		return true
+	}
+
+	/**
+	 * Reports that the running query failed: shows the `data-vn-failed` row in place of the options and announces it.
+	 * @returns True if the last sent query failed; false when none stands, the query waits for its debounce, or it failed before.
+	 * @remarks
+	 * The failure stands while the text it answers stands in the field, so a reopened list shows it again, and the next query clears it.
+	 */
+	fail(): boolean {
+		if (
+			this.destroyed ||
+			!this.#request ||
+			this.#debounce !== undefined ||
+			this.#failed !== undefined
+		)
+			return false
+		this.#failed = this.#asked
+		this.#set(this.#anatomy.host, 'aria-busy', 'false')
+		this.#refresh()
+		return true
+	}
+
+	/**
+	 * Sends the last query text again, with no debounce.
+	 * @returns True if the query was sent; false after destruction, before a first query, after a canceled one, and on a host that sends none.
+	 * @remarks
+	 * A focused control of the frame, such as a Retry button in the `data-vn-failed` row, hands its focus to the input first.
+	 */
+	retry(): boolean {
+		const query = this.#asked
+		if (this.destroyed || query === undefined || !this.#remote() || !this.#options.query)
+			return false
+		const { frame, input } = this.#anatomy
+		// The row that holds the control hides, and focus lost with it would close the list.
+		if (frame.contains(input.ownerDocument.activeElement)) input.focus()
+		const request = this.#begin(query)
+		if (!request) return false
+		this.#refresh()
+		this.#send(query, request)
 		return true
 	}
 
@@ -334,8 +392,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#authors?.disconnect()
 		this.#authors = undefined
 		this.#silence()
-		this.#observer?.disconnect()
-		this.#observer = undefined
+		this.#unwatch()
 		this.#erase()
 		this.#output?.remove()
 		this.#output = undefined
@@ -344,8 +401,10 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#release()
 		this.#expanded = false
 		this.#active = undefined
-		restoreEngineProperties(this.#projections)
-		this.#projections = []
+		restoreEngineProperties(
+			Array.from(this.#projections.values()).flatMap((states) => Array.from(states.values())),
+		)
+		this.#projections.clear()
 	}
 
 	#available(): boolean {
@@ -435,22 +494,39 @@ export class VeneerListbox implements VeneerListboxInterface {
 		const pending = this.#pending()
 		return this.#collect().filter(
 			(option) =>
-				(!pending || this.#pinned(option)) &&
-				!this.#concealed(option) &&
-				option.getAttribute('aria-disabled') !== 'true',
+				(!pending || this.#pinned(option)) && !this.#concealed(option) && !this.#barred(option),
 		)
+	}
+
+	#barred(option: HTMLElement): boolean {
+		return option.getAttribute('aria-disabled') === 'true' || option.matches(':disabled')
 	}
 
 	#pinned(option: HTMLElement): boolean {
 		return option.hasAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned)
 	}
 
-	// The first match leads; a pinned candidate leads only after an answer that holds no match.
-	#lead(candidates: readonly HTMLElement[]): HTMLElement | undefined {
-		return (
-			candidates.find((option) => !this.#pinned(option)) ??
-			(this.#pending() ? undefined : candidates[0])
-		)
+	// The best match leads, the first of several that rank the same; a pinned candidate leads only
+	// after an answer that holds no match.
+	#lead(candidates: readonly HTMLElement[], query: string): HTMLElement | undefined {
+		const ranked = candidates
+			.filter((option) => !this.#pinned(option))
+			.map((option) => ({ option, rank: computeListboxRank(this.#fold(option), query) }))
+		if (ranked.length === 0) return this.#pending() ? undefined : candidates[0]
+		return ranked.reduce((best, entry) => (entry.rank < best.rank ? entry : best)).option
+	}
+
+	// Reads an option's words, and folds them only where they changed after the last reading.
+	#fold(option: HTMLElement): VeneerListboxWords {
+		const names = ATTRIBUTE_NAMES.veneer.listbox
+		const text = this.#text(option)
+		const label = option.getAttribute(names.label) ?? text
+		const keywords = option.getAttribute(names.keywords) ?? ''
+		const last = this.#words.get(option)
+		if (last?.text === text && last.label === label && last.keywords === keywords) return last
+		const words = computeListboxWords(text, label, keywords)
+		this.#words.set(option, words)
+		return words
 	}
 
 	// The candidate that takes over from an active option a mutation removed reads the same value.
@@ -488,25 +564,18 @@ export class VeneerListbox implements VeneerListboxInterface {
 	}
 
 	// An element is excluded when it or an ancestor inside the listbox carries a `hidden` attribute the engine holds no projection for.
-	#excluded(element: HTMLElement, owned: ReadonlySet<Element>): boolean {
+	#excluded(element: HTMLElement): boolean {
 		return collectAncestors(element, this.#anatomy.listbox).some(
-			(node) => node.hasAttribute('hidden') && !owned.has(node),
+			(node) => node.hasAttribute('hidden') && this.#projections.get(node)?.has('hidden') !== true,
 		)
 	}
 
 	// Hands each element whose `hidden` attribute someone else wrote to that author by dropping the
 	// engine's projection of it, so the filter leaves it alone and destroy restores the author's state.
 	#reconcile(delivered: readonly MutationRecord[] = []): void {
-		const taken = new Set(
-			[...delivered, ...(this.#authors?.takeRecords() ?? [])]
-				.filter(({ attributeName }) => attributeName === 'hidden')
-				.map(({ target }) => target)
-				.filter(isBrowserElement),
-		)
-		if (taken.size === 0) return
-		this.#projections = this.#projections.filter(
-			(state) => !(state.name === 'hidden' && taken.has(state.element)),
-		)
+		for (const { attributeName, target } of [...delivered, ...(this.#authors?.takeRecords() ?? [])])
+			if (attributeName === 'hidden' && isBrowserElement(target))
+				this.#projections.get(target)?.delete('hidden')
 	}
 
 	#review(records: readonly MutationRecord[]): void {
@@ -526,31 +595,47 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	#set(element: HTMLElement, name: string, value: string | null): void {
 		if (this.destroyed || element.getAttribute(name) === value) return
-		this.#projections = projectEngineProperty(this.#projections, element, name, value, 'attribute')
+		const states = this.#projections.get(element) ?? new Map<string, EngineProjection>()
+		const last = states.get(name)
+		const [state] = projectEngineProperty(last ? [last] : [], element, name, value, 'attribute')
+		if (state) states.set(name, state)
+		this.#projections.set(element, states)
+	}
+
+	#row(name: keyof typeof ATTRIBUTE_NAMES.veneer.listbox): HTMLElement | undefined {
+		const row = this.#anatomy.frame.querySelector(`[${ATTRIBUTE_NAMES.veneer.listbox[name]}]`)
+		return isBrowserElement(row) ? row : undefined
+	}
+
+	#short(query: string): boolean {
+		return Array.from(query.trim()).length < (this.#options.min ?? 0)
 	}
 
 	#filter(query: string, automatic = true): number {
 		const { listbox, empty } = this.#anatomy
 		this.#erase()
 		this.#reconcile()
-		const owned = new Set(
-			this.#projections.filter(({ name }) => name === 'hidden').map(({ element }) => element),
-		)
 		const realm = listbox.ownerDocument.defaultView ?? window
+		const pending = this.#pending()
+		const remote = this.#remote()
+		const failed = query === this.#failed
+		const short = this.#short(query)
+		// Rows on show stay while a later query runs. A query with no answer to show lists no row.
+		const kept = pending && this.#expanded && !short
+		const unlisted = failed || short || pending
 		const matches = this.#collect().map((option) => {
-			if (!option.id) this.#set(option, 'id', this.#identify(option.ownerDocument, listbox.id))
-			if (this.#excluded(option, owned)) return undefined
+			if (this.#excluded(option)) return undefined
 			const pinned = this.#pinned(option)
 			const matched =
-				pinned || this.#pending()
-					? undefined
-					: computeMatch(this.#text(option), this.#remote() ? '' : query)
-			this.#set(option, 'hidden', pinned || matched !== undefined ? null : '')
-			return matched === undefined ? undefined : this.#paint(option, matched)
+				pinned || (unlisted && !kept) ? undefined : computeListboxMatch(this.#fold(option), query)
+			const listed = kept ? !option.hidden : !unlisted && (remote || matched !== undefined)
+			this.#set(option, 'hidden', pinned || listed ? null : '')
+			if (pinned || !listed) return undefined
+			return matched === undefined ? [] : this.#paint(option, matched)
 		})
 		const ranges = matches.flatMap((matched) => matched ?? [])
 		for (const group of listbox.querySelectorAll('[role="group"]'))
-			if (isBrowserElement(group) && !this.#excluded(group, owned))
+			if (isBrowserElement(group) && !this.#excluded(group))
 				this.#set(
 					group,
 					'hidden',
@@ -560,10 +645,16 @@ export class VeneerListbox implements VeneerListboxInterface {
 			this.#set(
 				empty,
 				'hidden',
-				matches.some((matched) => matched !== undefined) || this.#pending() ? '' : null,
+				matches.some((matched) => matched !== undefined) || unlisted ? '' : null,
 			)
-		const loading = this.#anatomy.frame.querySelector(`[${ATTRIBUTE_NAMES.veneer.listbox.loading}]`)
-		if (isBrowserElement(loading)) this.#set(loading, 'hidden', this.#pending() ? null : '')
+		for (const [name, shown] of [
+			['loading', pending && !short],
+			['failed', failed],
+			['short', short && !failed],
+		] as const) {
+			const row = this.#row(name)
+			if (row) this.#set(row, 'hidden', shown ? null : '')
+		}
 		if (ranges.length > 0) {
 			const registry = realm.CSS.highlights
 			const highlight = registry.get(HIGHLIGHT_NAMES.match) ?? new realm.Highlight()
@@ -574,7 +665,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		// The filter's own `hidden` writes are no author's; drain them before anyone else writes.
 		this.#authors?.takeRecords()
 		const candidates = this.#candidates()
-		if (automatic && this.#options.automatic === true) this.#activate(this.#lead(candidates))
+		if (automatic && this.#options.automatic === true) this.#activate(this.#lead(candidates, query))
 		else if (this.#active && !candidates.includes(this.#active))
 			this.#activate(this.#succeed(this.#active, candidates))
 		this.#report()
@@ -677,11 +768,12 @@ export class VeneerListbox implements VeneerListboxInterface {
 	}
 
 	#show(): boolean {
-		const { host, input, frame, empty } = this.#anatomy
+		const { host, input, frame } = this.#anatomy
 		if (
 			this.#collect().every((option) => this.#concealed(option)) &&
-			(empty === undefined || empty.hidden) &&
-			frame.querySelector(`[${ATTRIBUTE_NAMES.veneer.listbox.loading}]:not([hidden])`) === null
+			(['empty', 'loading', 'failed', 'short'] as const).every(
+				(name) => this.#row(name)?.hidden !== false,
+			)
 		)
 			return false
 		this.#locate()
@@ -705,8 +797,35 @@ export class VeneerListbox implements VeneerListboxInterface {
 				else this.#locate()
 			})
 			this.#observer.observe(input)
+			this.#sight = new realm.IntersectionObserver((entries) => {
+				if (entries.at(-1)?.isIntersecting === false) this.collapse()
+			})
+			this.#sight.observe(input)
 		}
 		return true
+	}
+
+	#unwatch(): void {
+		this.#observer?.disconnect()
+		this.#observer = undefined
+		this.#sight?.disconnect()
+		this.#sight = undefined
+	}
+
+	// Reads the sentence of a state row, without the controls the row holds.
+	#sentence(name: 'failed' | 'short'): string | undefined {
+		const row = this.#row(name)
+		if (!row) return undefined
+		const { NodeFilter } = row.ownerDocument.defaultView ?? window
+		const walker = row.ownerDocument.createTreeWalker(row, NodeFilter.SHOW_TEXT)
+		const first = walker.nextNode()
+		if (!first) return undefined
+		return Array.from(this.#walk(walker, first))
+			.filter((node) => node.parentElement?.closest('a, button') === null)
+			.map((node) => this.#span(node))
+			.join('')
+			.replace(/\s+/gu, ' ')
+			.trim()
 	}
 
 	#announce(count: number, query: string): void {
@@ -715,7 +834,17 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#timer = setTimeout(() => {
 			this.#timer = undefined
 			if (this.destroyed || !this.#output || this.#pending()) return
-			this.#output.textContent = (this.#options.describe ?? describeListboxCount)(count, query)
+			if (query === this.#failed)
+				this.#output.textContent = this.#sentence('failed') ?? 'The search failed'
+			else if (this.#short(query)) this.#output.textContent = this.#sentence('short') ?? ''
+			else
+				this.#output.textContent = (this.#options.describe ?? describeListboxCount)(
+					count,
+					query,
+					this.#collect().filter(
+						(option) => !this.#pinned(option) && !this.#concealed(option) && this.#barred(option),
+					).length,
+				)
 		}, VENEER_LISTBOX_SETTLE)
 	}
 
@@ -740,9 +869,48 @@ export class VeneerListbox implements VeneerListboxInterface {
 			this.#set(option, 'aria-selected', 'true')
 			this.#set(option, ATTRIBUTE_NAMES.veneer.listbox.active, '')
 			this.#set(this.#anatomy.input, 'aria-activedescendant', option.id)
+			this.#title(option)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 			option.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 		} else this.#set(this.#anatomy.input, 'aria-activedescendant', null)
 		return true
+	}
+
+	// Finds the visible label of the group whose first shown option this is.
+	#title(option: HTMLElement): Element | undefined {
+		const group = option.closest('[role="group"]')
+		if (!group || !this.#anatomy.listbox.contains(group)) return undefined
+		const first = this.#collect().find((entry) => group.contains(entry) && !this.#concealed(entry))
+		if (first !== option) return undefined
+		const label = group.ownerDocument.getElementById(group.getAttribute('aria-labelledby') ?? '')
+		return label && group.contains(label) ? label : undefined
+	}
+
+	// Moves by the whole rows the list shows, and stops at each end.
+	#page(step: 1 | -1): void {
+		const candidates = this.#candidates()
+		const { listbox } = this.#anatomy
+		const realm = listbox.ownerDocument.defaultView ?? window
+		const box = collectAncestors(listbox)
+			.find(
+				(node) =>
+					node.scrollHeight > node.clientHeight &&
+					['auto', 'scroll'].includes(realm.getComputedStyle(node).overflowY),
+			)
+			?.getBoundingClientRect()
+		const top = Math.max(0, box?.top ?? 0)
+		const bottom = Math.min(realm.innerHeight, box?.bottom ?? realm.innerHeight)
+		const rows = candidates.filter((option) => {
+			const row = option.getBoundingClientRect()
+			// Half a pixel admits a row whose edge a fractional scroll offset puts on the border.
+			return row.top >= top - 0.5 && row.bottom <= bottom + 0.5
+		}).length
+		const index = this.#active
+			? candidates.indexOf(this.#active)
+			: step === 1
+				? -1
+				: candidates.length
+		const next = index + step * Math.max(1, rows)
+		this.#activate(candidates[Math.max(0, Math.min(candidates.length - 1, next))])
 	}
 
 	#move(step: 1 | -1): boolean {
@@ -766,7 +934,10 @@ export class VeneerListbox implements VeneerListboxInterface {
 			this.#dismiss()
 			return
 		}
-		if (this.#remote() && this.#options.query) this.#schedule(query)
+		if (this.#remote() && this.#options.query) {
+			if (this.#short(query)) this.#cancel()
+			else this.#schedule(query)
+		}
 		if (this.destroyed) return
 		const count = this.#filter(query)
 		if (this.#options.automatic !== true) this.#activate(undefined)
@@ -784,6 +955,21 @@ export class VeneerListbox implements VeneerListboxInterface {
 		if (text === this.#composed || (this.#remote() && this.#options.query)) return
 		this.#composed = text
 		this.#type()
+	}
+
+	// Rows that answer another text would be a false answer to this one, so a remote host asks first.
+	#press(): void {
+		if (this.#expanded || !this.#available()) return
+		const query = this.#query()
+		if (
+			query !== undefined &&
+			query.trim() !== '' &&
+			query !== this.#asked &&
+			this.#remote() &&
+			this.#options.query
+		)
+			this.#type()
+		else this.expand()
 	}
 
 	#dismiss(): void {
@@ -804,28 +990,48 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#debounce = undefined
 		const request = this.#request
 		this.#request = undefined
-		if (request && this.#pending()) this.#set(this.#anatomy.host, 'aria-busy', 'false')
+		if (request && this.#pending()) {
+			this.#asked = undefined
+			this.#set(this.#anatomy.host, 'aria-busy', 'false')
+		}
 		request?.abort()
 	}
 
-	#schedule(query: string): void {
+	// Opens the request that replaces the last one; an abort listener can destroy the engine or type again.
+	#begin(query: string): AbortController | undefined {
 		if (this.#debounce !== undefined) clearTimeout(this.#debounce)
 		this.#debounce = undefined
 		const previous = this.#request
 		const request = new AbortController()
 		this.#request = request
 		previous?.abort()
-		if (this.destroyed || this.#request !== request) return
+		if (this.destroyed || this.#request !== request) return undefined
+		this.#asked = query
+		this.#failed = undefined
 		this.#set(this.#anatomy.host, 'aria-busy', 'true')
 		this.#silence()
+		return request
+	}
+
+	#send(query: string, request: AbortController): void {
+		if (this.destroyed || request.signal.aborted) return
+		const answer: unknown = this.#options.query?.(Object.freeze({ query, signal: request.signal }))
+		if (isPromiseLike(answer))
+			void Promise.resolve(answer).catch(() => {
+				if (this.#request === request) this.fail()
+			})
+	}
+
+	#schedule(query: string): void {
+		const request = this.#begin(query)
+		if (!request) return
 		const delay =
 			parseMarkupNumber(this.#anatomy.host.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.debounce)) ??
 			0
 		this.#debounce = setTimeout(
 			() => {
 				this.#debounce = undefined
-				if (!this.destroyed && !request.signal.aborted)
-					this.#options.query?.(Object.freeze({ query, signal: request.signal }))
+				this.#send(query, request)
 			},
 			Math.max(0, Math.min(delay, 2147483647)),
 		)
@@ -857,6 +1063,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 			this.destroyed ||
 			event.defaultPrevented ||
 			event.isComposing ||
+			// Safari sends the Enter that ends a composition after it, with this code alone.
+			event.keyCode === 229 ||
 			event.ctrlKey ||
 			event.metaKey
 		)
@@ -874,7 +1082,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 				if ((event.altKey ? !down : area) || !this.expand()) return
 				event.preventDefault()
 				const candidates = this.#candidates()
-				const first = this.#options.automatic === true ? this.#lead(candidates) : candidates[0]
+				// Under automatic activation the opening made the best match active.
+				const first = this.#options.automatic === true ? this.#active : candidates[0]
 				this.#activate(event.altKey ? undefined : down ? first : candidates.at(-1))
 				return
 			}
@@ -883,9 +1092,19 @@ export class VeneerListbox implements VeneerListboxInterface {
 				if (!down) this.collapse()
 			} else this.#move(down ? 1 : -1)
 		} else if (event.key === 'Home' || event.key === 'End') {
-			if (active) this.#activate(undefined)
+			if (active && this.#options.automatic !== true) this.#activate(undefined)
+		} else if (event.key === 'PageDown' || event.key === 'PageUp') {
+			if (event.altKey || event.shiftKey || !this.#expanded) return
+			event.preventDefault()
+			this.#page(event.key === 'PageDown' ? 1 : -1)
 		} else if (event.key === 'Enter') {
-			if (event.altKey || !this.#expanded) return
+			if (event.altKey || (area && !this.#expanded)) return
+			if (event.repeat) {
+				// A held Enter answers one press: it commits nothing further and submits no form.
+				event.preventDefault()
+				return
+			}
+			if (!this.#expanded) return
 			if (settled) {
 				event.preventDefault()
 				this.#options.select(settled, 'keyboard')
@@ -911,9 +1130,11 @@ export class VeneerListbox implements VeneerListboxInterface {
 		if (
 			!isBrowserElement(option) ||
 			!this.#anatomy.listbox.contains(option) ||
-			!this.#candidates().includes(option)
+			this.#concealed(option) ||
+			this.#barred(option)
 		)
 			return
+		// A row kept through a later query takes a press, because the person presses the words it shows.
 		this.#options.select(option, 'pointer')
 	}
 }

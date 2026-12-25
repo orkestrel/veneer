@@ -1,7 +1,7 @@
 import type { WakeReading } from '../../../app/browser/types.js'
 import { auditSchema, evaluateField, Form } from '@orkestrel/form'
 import { createGrid } from '@orkestrel/table'
-import { requireValue } from '@orkestrel/test'
+import { requireValue, waitForCondition } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
@@ -47,7 +47,12 @@ import {
 	selectSettingsPane,
 	selectSurface,
 	syncCommands,
+	delayAnswer,
+	paintState,
+	readClock,
+	showPane,
 	widenStrayCells,
+	writeState,
 	writeTreeStatus,
 } from '../../../app/browser/helpers.js'
 import { collectLeaves } from '../../setup.js'
@@ -1093,5 +1098,125 @@ describe('resolveUntitledName', () => {
 
 	it('starts at a given number', () => {
 		expect(resolveUntitledName((name) => name === 'untitled-4.txt', 4)).toBe('untitled-5.txt')
+	})
+})
+
+describe('showPane', () => {
+	it('moves active to the pane at the index and changes nothing without a level', () => {
+		const root = render('<p class="level"><i class="active"></i><i></i><i></i></p>')
+		try {
+			const level = requireValue(root.querySelector('.level'))
+			const panes = [...level.children]
+			for (const index of [2, 0, 1]) {
+				showPane(level, index)
+				expect(panes.map((pane) => pane.classList.contains('active'))).toStrictEqual(
+					panes.map((_, position) => position === index),
+				)
+			}
+			const before = root.innerHTML
+			showPane(null, 0)
+			showPane(undefined, 0)
+			expect(root.innerHTML).toBe(before)
+		} finally {
+			root.remove()
+		}
+	})
+})
+
+describe('paintState', () => {
+	it('swaps the tint and the glyph together, leaves the secondary tone unfilled, and hides the glyph without a tone', () => {
+		const root = render(
+			'<p class="small bg-success-subtle text-success-emphasis" data-tone="success"><i class="status-dot status-dot-success"></i></p>',
+		)
+		try {
+			const surface = requireValue(root.querySelector('p'))
+			const glyph = requireValue(root.querySelector('i'))
+			for (const [tone, busy, tint, dot] of [
+				[
+					'primary',
+					true,
+					'small bg-primary-subtle text-primary-emphasis',
+					'spinner-border spinner-border-sm',
+				],
+				['secondary', false, 'small text-secondary-emphasis', 'status-dot status-dot-secondary'],
+				[undefined, false, 'small', 'status-dot invisible'],
+				[
+					'danger',
+					false,
+					'small bg-danger-subtle text-danger-emphasis',
+					'status-dot status-dot-danger',
+				],
+			] as const) {
+				paintState(surface, glyph, tone, busy)
+				expect([surface.dataset.tone, surface.className, glyph.className]).toStrictEqual([
+					tone ?? '',
+					tint,
+					dot,
+				])
+			}
+		} finally {
+			root.remove()
+		}
+	})
+})
+
+describe('writeState', () => {
+	it('writes the words with their tint and leaves a line that already holds them unwritten', () => {
+		const root = render(
+			'<p data-tone="secondary" class="text-secondary-emphasis"><i class="status-dot status-dot-secondary"></i><span>Not started</span></p>',
+		)
+		try {
+			const line = requireValue(root.querySelector('p'))
+			const words = requireValue(root.querySelector('span'))
+			writeState(line, 'Not started', 'danger')
+			expect(line.dataset.tone).toBe('secondary')
+			writeState(line, 'Failed', 'danger')
+			expect([words.textContent, line.dataset.tone]).toStrictEqual(['Failed', 'danger'])
+			const node = words.firstChild
+			writeState(line, 'Failed', 'success')
+			expect(words.firstChild).toBe(node)
+			expect(line.dataset.tone).toBe('danger')
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('changes nothing in a line that lacks its glyph or its words', () => {
+		const root = render('<p data-tone="secondary"><i></i></p>')
+		try {
+			const before = root.innerHTML
+			writeState(requireValue(root.querySelector('p')), 'Failed', 'danger')
+			expect(root.innerHTML).toBe(before)
+		} finally {
+			root.remove()
+		}
+	})
+})
+
+describe('readClock', () => {
+	it('reads the hour and the minute of the local time', () => {
+		const before = new Date()
+		const clock = readClock()
+		const after = new Date()
+		expect(
+			[before, after].map((date) =>
+				date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+			),
+		).toContain(clock)
+	})
+})
+
+describe('delayAnswer', () => {
+	it('runs the work after the delay and drops it when the signal aborts first', async () => {
+		const kept = new AbortController()
+		const dropped = new AbortController()
+		const answers: string[] = []
+		delayAnswer(dropped.signal, () => answers.push('dropped'))
+		delayAnswer(kept.signal, () => answers.push('kept'))
+		expect(answers).toStrictEqual([])
+		dropped.abort()
+		await waitForCondition('the kept work runs', () => answers.length > 0, { budget: 5000 })
+		// The dropped work was due first, so its absence here is final.
+		expect(answers).toStrictEqual(['kept'])
 	})
 })

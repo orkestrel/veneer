@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-input-group>
 	<div class="col d-flex">
 		<figure
 			id="input-group-icons"
@@ -189,6 +189,94 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="input-group-sizes-title" class="d-block fw-semibold">Group sizes</span>
 				<code class="text-body-secondary">input-group-sm input-group input-group-lg</code>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="input-group-compound-field"
+			class="flex-fill mb-0"
+			aria-labelledby="input-group-compound-field-title"
+		>
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<form class="card shadow-sm" novalidate data-input-group-note>
+					<div class="card-body">
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+							aria-hidden="true"
+						>
+							Open a parcel
+						</p>
+						<div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Open a parcel">
+							<button
+								type="button"
+								class="btn btn-body btn-sm font-monospace"
+								data-input-group-pick="HB-2041"
+							>
+								HB-2041
+							</button>
+							<button
+								type="button"
+								class="btn btn-body btn-sm font-monospace"
+								data-input-group-pick="HB-2057"
+							>
+								HB-2057
+							</button>
+							<button
+								type="button"
+								class="btn btn-body btn-sm font-monospace"
+								data-input-group-pick="HB-2063"
+							>
+								HB-2063
+							</button>
+						</div>
+						<label class="form-label" for="input-group-note">Note</label>
+						<div class="form-control tags" data-input-group-field>
+							<span class="chip" data-input-group-chip
+								><span class="font-monospace">HB-2041</span
+								><button
+									type="button"
+									class="btn-close chip-remove"
+									tabindex="-1"
+									aria-label="Remove HB-2041"
+								></button
+							></span>
+							<input
+								id="input-group-note"
+								class="tags-input"
+								type="text"
+								autocomplete="off"
+								aria-describedby="input-group-note-help"
+							/>
+						</div>
+						<div id="input-group-note-help" class="form-text">
+							Press Backspace in the empty field to remove the open parcel.
+						</div>
+					</div>
+					<div
+						class="card-footer d-sm-flex align-items-center justify-content-between gap-3 text-body-secondary"
+					>
+						<p
+							class="small min-lh-1 mb-2 mb-sm-0"
+							role="status"
+							aria-label="Note result"
+							data-input-group-line
+						></p>
+						<div class="d-grid gap-2 d-sm-flex flex-shrink-0">
+							<button type="submit" class="btn btn-primary">Add</button>
+						</div>
+					</div>
+				</form>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="input-group-compound-field-title" class="d-block fw-semibold"
+					>Compound field</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<span class="d-block text-body-secondary"
+					>One box holds the open parcel and the note. The box draws the focus border and ring while
+					the note has focus. Open another parcel to replace the first.</span
+				>
 			</figcaption>
 		</figure>
 	</div>

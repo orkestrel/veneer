@@ -1,9 +1,124 @@
+@use '../mixins' as *;
+
+// The class registry pins the class selectors of this sheet, so Bootstrap's own classes are read here
+// as tokens of the attribute.
+$toast: "[data-vn-toaster] > [class~='toast']";
+$fixed: "[data-vn-toaster][class~='position-fixed']";
+$body: "[class~='toast-body']";
+
 @layer composables {
+	// The Toaster engine writes how far a stack fixed at the foot of the view reaches up, and the root
+	// keeps that much room under its last content and under a target it scrolls to. With no shown toast
+	// the size is zero and the page ends as Bootstrap leaves it.
+	:root {
+		--vn-toaster-size: 0px;
+		padding-block-end: var(--vn-toaster-size);
+		scroll-padding-bottom: var(--vn-toaster-size);
+	}
+
+	// The gap stands in for the margin that Bootstrap gives each child but the last, so a waiting count
+	// changes no distance, and a toast that sets its own width keeps it.
+	[data-vn-toaster] {
+		--vn-toast-lines: 5;
+		--vn-toast-delay: 0s;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--bs-toast-spacing, 1.5rem);
+		overflow-wrap: anywhere;
+	}
+
+	[data-vn-toaster] > * {
+		flex-shrink: 0;
+		margin-bottom: 0;
+	}
+
+	[data-vn-toaster] > [data-vn-toaster-more]:empty {
+		display: none;
+	}
+
+	#{$toast} #{$body} {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+
+	#{$toast} [class~='btn-close'] {
+		flex-shrink: 0;
+	}
+
+	// The text scrolls and the toast's controls stay in view, so a body that holds a button passes the
+	// cap to its text slot.
+	#{$toast} #{$body}:not(:has(button)) {
+		max-block-size: calc(var(--vn-toast-lines) * 1lh + 2 * var(--bs-toast-padding-x));
+		overflow-y: auto;
+	}
+
+	#{$toast} [data-vn-toast-text]:not(#{$body}, #{$body}:not(:has(button)) *) {
+		display: block;
+		min-inline-size: 0;
+		max-block-size: calc(var(--vn-toast-lines) * 1lh);
+		overflow-y: auto;
+	}
+
+	[data-vn-toaster][data-vn-swipe] > [class~='toast'] {
+		touch-action: pan-y;
+	}
+
+	#{$fixed} {
+		max-block-size: 100dvh;
+		padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+			max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+		overflow-y: auto;
+	}
+
+	@media (max-width: 575.98px) {
+		#{$fixed},
+		#{$fixed} > [class~='toast'] {
+			inline-size: 100%;
+		}
+	}
+
 	// An alert toast takes the danger subtle triad through the toast's own variables; a status toast
 	// keeps Bootstrap's values. Bootstrap's close button and spacing stay.
 	[data-vn-toaster] > [data-vn-severity='alert'] {
 		--bs-toast-color: var(--bs-danger-text-emphasis);
 		--bs-toast-bg: var(--bs-danger-bg-subtle);
 		--bs-toast-border-color: var(--bs-danger-border-subtle);
+		--bs-toast-header-color: var(--bs-danger-text-emphasis);
+		--bs-toast-header-bg: transparent;
+		--bs-toast-header-border-color: var(--bs-danger-border-subtle);
+	}
+
+	// A border draws the line, because a background does not survive forced colors. A toast that stays
+	// carries no delay, so its line ends at once and draws nothing.
+	[data-vn-toaster] [data-vn-toast-time] {
+		display: block;
+		border-block-start: calc(2 * var(--bs-border-width)) solid;
+		transform-origin: left;
+		animation: vn-toast-time var(--vn-toast-delay) linear forwards;
+
+		@include reduced-motion {
+			animation-timing-function: steps(1, end);
+		}
+	}
+
+	[data-vn-toaster] [data-vn-toast-time]:dir(rtl) {
+		transform-origin: right;
+	}
+
+	[data-vn-toaster][data-vn-paused] [data-vn-toast-time] {
+		animation-play-state: paused;
+	}
+
+	@media print {
+		[data-vn-toaster] {
+			display: none;
+		}
+	}
+
+	@keyframes vn-toast-time {
+		to {
+			transform: scaleX(0);
+		}
 	}
 }

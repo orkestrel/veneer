@@ -302,100 +302,217 @@
 	</div>
 	<div class="col-xl-12 d-flex">
 		<figure
-			id="tables-responsive"
-			class="card flex-fill mb-0"
-			aria-labelledby="tables-responsive-title"
+			id="tables-wide-table"
+			class="flex-fill min-w-0 mb-0"
+			aria-labelledby="tables-wide-table-title"
 		>
-			<div class="card-body">
-				<p class="d-flex align-items-center gap-2 small text-body-secondary mb-2">
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						width="1em"
-						height="1em"
-						aria-hidden="true"
-						focusable="false"
-						fill="currentColor"
-						class="bi bi-arrow-left-right"
-						viewBox="0 0 16 16"
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<div class="card shadow-sm">
+					<div
+						class="card-header d-flex flex-wrap align-items-center justify-content-between column-gap-3"
 					>
-						<path
-							fill-rule="evenodd"
-							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
-						/></svg
-					>Scroll sideways when the table runs past the card.
-				</p>
-				<div
-					class="table-responsive"
-					role="region"
-					aria-labelledby="tables-responsive-title"
-					tabindex="0"
-				>
-					<table class="table text-nowrap mb-0">
-						<thead>
-							<tr>
-								<th scope="col">Shipment</th>
-								<th scope="col">Origin</th>
-								<th scope="col">Destination</th>
-								<th scope="col">Carrier</th>
-								<th scope="col" class="text-end">Pallets</th>
-								<th scope="col" class="text-end">Weight</th>
-								<th scope="col">Departs</th>
-								<th scope="col">Arrives</th>
-								<th scope="col">Status</th>
-								<th scope="col">Consignee</th>
-								<th scope="col">Customs reference</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<th scope="row">LF-2041</th>
-								<td>Felixstowe</td>
-								<td>Rotterdam</td>
-								<td>Northgate Haulage</td>
-								<td class="text-end">18</td>
-								<td class="text-end">11.2 t</td>
-								<td>2026-10-05</td>
-								<td>2026-10-07</td>
-								<td>Booked</td>
-								<td>Willow Quay Supplies</td>
-								<td>NL-2026-48127</td>
-							</tr>
-							<tr>
-								<th scope="row">LF-2042</th>
-								<td>Felixstowe</td>
-								<td>Gdańsk</td>
-								<td>Brightwater Lines</td>
-								<td class="text-end">6</td>
-								<td class="text-end">3.8 t</td>
-								<td>2026-10-06</td>
-								<td>2026-10-10</td>
-								<td>In transit</td>
-								<td>Amber Coast Markets</td>
-								<td>PL-2026-59238</td>
-							</tr>
-							<tr>
-								<th scope="row">LF-2043</th>
-								<td>Southampton</td>
-								<td>Lisbon</td>
-								<td>Coastline Cargo</td>
-								<td class="text-end">12</td>
-								<td class="text-end">7.5 t</td>
-								<td>2026-10-06</td>
-								<td>2026-10-09</td>
-								<td>Delayed</td>
-								<td>Harbour Lantern Goods</td>
-								<td>PT-2026-60349</td>
-							</tr>
-						</tbody>
-					</table>
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+							aria-hidden="true"
+						>
+							Carrier invoices
+						</p>
+						<p class="d-flex align-items-center gap-2 small text-body-secondary mb-0">
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+								viewBox="0 0 16 16"
+							>
+								<path
+									fill-rule="evenodd"
+									d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+								/></svg
+							>Scroll sideways
+						</p>
+					</div>
+					<div
+						class="table-responsive"
+						tabindex="0"
+						role="region"
+						aria-labelledby="tables-invoices-caption"
+					>
+						<table class="table text-nowrap align-middle mb-0">
+							<caption id="tables-invoices-caption" class="caption-top px-2">
+								Carrier invoices due in January 2027
+							</caption>
+							<thead>
+								<tr>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary"
+										aria-label="Invoice"
+									>
+										Invoice
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary"
+										aria-label="Carrier"
+									>
+										Carrier
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary"
+										aria-label="State"
+									>
+										State
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary text-end"
+										aria-label="Due"
+									>
+										Due
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary"
+										aria-label="Origin"
+									>
+										Origin
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary"
+										aria-label="Destination"
+									>
+										Destination
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary text-end"
+										aria-label="Departed"
+									>
+										Departed
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary text-end"
+										aria-label="Arrived"
+									>
+										Arrived
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary"
+										aria-label="Consignee"
+									>
+										Consignee
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary"
+										aria-label="Customs reference"
+									>
+										Customs reference
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary text-end"
+										aria-label="Pallets"
+									>
+										Pallets
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary text-end"
+										aria-label="Weight in tonnes"
+									>
+										Weight
+									</th>
+									<th
+										scope="col"
+										class="small text-uppercase fw-semibold font-monospace text-body-secondary text-end"
+										aria-label="Amount in euros"
+									>
+										Amount
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row" class="fw-semibold font-monospace">INV-3079</th>
+									<td>Northline Freight</td>
+									<td>
+										<span class="badge bg-success-subtle text-success-emphasis"
+											><span class="status-dot status-dot-success me-1" aria-hidden="true"></span
+											>Paid</span
+										>
+									</td>
+									<td class="font-monospace text-end">2027-01-08</td>
+									<td>Felixstowe</td>
+									<td>Gdańsk</td>
+									<td class="font-monospace text-end">2026-12-04</td>
+									<td class="font-monospace text-end">2026-12-08</td>
+									<td>Amber Coast Markets</td>
+									<td class="font-monospace">PL-2026-59238</td>
+									<td class="font-monospace text-end">14</td>
+									<td class="font-monospace text-end">8.7</td>
+									<td class="font-monospace text-end">2,072.00</td>
+								</tr>
+								<tr>
+									<th scope="row" class="fw-semibold font-monospace">INV-3081</th>
+									<td>Tern Haulage</td>
+									<td>
+										<span class="badge bg-warning-subtle text-warning-emphasis"
+											><span class="status-dot status-dot-warning me-1" aria-hidden="true"></span
+											>Due</span
+										>
+									</td>
+									<td class="font-monospace text-end">2027-01-15</td>
+									<td>Southampton</td>
+									<td>Lisbon</td>
+									<td class="font-monospace text-end">2026-12-11</td>
+									<td class="font-monospace text-end">2026-12-14</td>
+									<td>Harbour Lantern Goods</td>
+									<td class="font-monospace">PT-2026-60349</td>
+									<td class="font-monospace text-end">3</td>
+									<td class="font-monospace text-end">1.9</td>
+									<td class="font-monospace text-end">486.50</td>
+								</tr>
+								<tr>
+									<th scope="row" class="fw-semibold font-monospace">INV-3084</th>
+									<td>Skagen Cargo</td>
+									<td>
+										<span class="badge bg-danger-subtle text-danger-emphasis"
+											><span class="status-dot status-dot-danger me-1" aria-hidden="true"></span
+											>Disputed</span
+										>
+									</td>
+									<td class="font-monospace text-end">2027-01-22</td>
+									<td>Felixstowe</td>
+									<td>Bergen</td>
+									<td class="font-monospace text-end">2026-12-17</td>
+									<td class="font-monospace text-end">2026-12-20</td>
+									<td>Willow Quay Supplies</td>
+									<td class="font-monospace">NO-2026-48127</td>
+									<td class="font-monospace text-end">27</td>
+									<td class="font-monospace text-end">16.8</td>
+									<td class="font-monospace text-end">4,131.00</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
 				</div>
 			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="tables-responsive-title" class="d-block fw-semibold">Scrolling table</span>
+			<figcaption class="small mt-3 px-1">
+				<span id="tables-wide-table-title" class="d-block fw-semibold">Wide table</span>
+				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">table-responsive</code>
 				<span class="d-block text-body-secondary"
-					>The wrapper scrolls sideways when the columns outgrow the card; it takes keyboard focus
-					so the far columns stay reachable.</span
+					>The region scrolls sideways when the columns outgrow the card. Reach it with Tab and
+					scroll it with the arrow keys. The region takes its name from the caption, and the page
+					stays still.</span
 				>
 			</figcaption>
 		</figure>

@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-file-drop>
 	<div class="col-12 col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-area-title">
 			<div class="card-body">
@@ -79,6 +79,78 @@
 					>Drag files over the area to tint it, or reach Add files here with Tab and press Enter to
 					choose them. Each batch is admitted whole or refused whole, and every refused file lists
 					its reason.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="file-drop-page-drop"
+			class="flex-fill mb-0"
+			aria-labelledby="file-drop-page-drop-title"
+		>
+			<div class="bg-page border rounded-3">
+				<div
+					class="rounded-3 p-3"
+					data-vn-intake="file-drop-page-input"
+					data-vn-size="5242880"
+					data-vn-count="5"
+					data-file-drop-page
+				>
+					<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+						<div>
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								Harbor desk
+							</p>
+							<h2 class="h5 mb-0">Papers for <span class="font-monospace">HB-2041</span></h2>
+						</div>
+						<p class="small text-body-secondary mb-0">
+							Sails <time datetime="2027-01-14">2027-01-14</time>
+						</p>
+					</div>
+					<div class="card shadow-sm">
+						<div class="card-body">
+							<p class="mb-3">
+								Drop files anywhere on this page, or choose them. Each batch holds up to 5 PDF, PNG,
+								JPEG, or plain text files of 5 MiB or less.
+							</p>
+							<div
+								class="d-flex align-items-start gap-2 rounded-2 small text-secondary-emphasis px-2 py-1"
+								data-tone="secondary"
+							>
+								<span
+									class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+									aria-hidden="true"
+								></span>
+								<span
+									class="d-block flex-grow-1 min-w-0 min-lh-2 text-break"
+									role="status"
+									aria-label="Papers result"
+									>No papers added.</span
+								>
+							</div>
+						</div>
+						<div class="card-footer d-grid gap-2 d-sm-flex justify-content-sm-end">
+							<button type="button" class="btn btn-primary" data-file-drop-browse>Browse</button>
+							<input
+								id="file-drop-page-input"
+								class="d-none"
+								type="file"
+								accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain"
+								multiple
+								tabindex="-1"
+								aria-label="Papers"
+							/>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="file-drop-page-drop-title" class="d-block fw-semibold">Page-wide drop</span>
+				<span class="d-block text-body-secondary"
+					>The frame stands for a page. Drag files over any point of it to tint it, and drop them to
+					add them. The page draws no drop boundary at rest, because a dashed line around every part
+					of a page reads as a second frame.</span
 				>
 			</figcaption>
 		</figure>

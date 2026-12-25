@@ -101,6 +101,7 @@ import {
 	readAttachMarkup,
 	readSplitterMarkup,
 	readToasterMarkup,
+	readAutocompleteMarkup,
 	readTaggerMarkup,
 	readDragMarkup,
 } from './helpers.js'
@@ -139,7 +140,7 @@ import { VeneerMenu } from './VeneerMenu.js'
 /**
  * Creates the toast stack plugin without registering components or listeners.
  * @remarks
- * A host this plugin boots resolves each leaf as default, then these options, then the host's `data-vn-limit` and `data-vn-overlay`. A factory call that passes options on that host rebuilds the stack from the defaults, the host's markup, and its own options alone, so these options do not carry over.
+ * A host this plugin boots resolves each leaf as default, then these options, then the host's `data-vn-limit`, `data-vn-delay`, `data-vn-order`, `data-vn-swipe`, `data-vn-shortcut`, and `data-vn-overlay`. A factory call that passes options on that host rebuilds the stack from the defaults, the host's markup, and its own options alone, so these options do not carry over.
  * @param options - Capacity, timing, wording, and hooks; the host's markup overrides them on the boot path.
  * @returns The frozen stack plugin.
  * @example
@@ -1100,7 +1101,9 @@ export function createVeneerResizerPlugin(
 
 /**
  * Creates the autocomplete plugin without registering components or listeners.
- * @param options - Status wording and selection hooks.
+ * @remarks
+ * A host this plugin boots resolves `press` and `min` as default, then these options, then the host's `data-vn-press` and `data-vn-min`. A factory call that passes options on that host rebuilds the field from the defaults, the host's markup, and its own options alone, so these options do not carry over.
+ * @param options - Press, least text, status wording, and hooks shared by booted hosts; the host's markup overrides them on the boot path.
  * @returns The frozen autocomplete plugin.
  * @example
  * createVeneerAutocompletePlugin({ describe: (count) => `${count} contacts` })
@@ -1111,7 +1114,11 @@ export function createVeneerAutocompletePlugin(
 	const plugin = buildPlugin<VeneerAutocompleteInterface>({
 		name: 'autocomplete',
 		is: (value): value is VeneerAutocomplete => isInstance(value, VeneerAutocomplete),
-		create: (element, context) => new VeneerAutocomplete(element, context, options),
+		create: (element, context) =>
+			new VeneerAutocomplete(element, context, {
+				...options,
+				...readAutocompleteMarkup(element),
+			}),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.autocomplete.host}]` },
 		routes: [
 			{

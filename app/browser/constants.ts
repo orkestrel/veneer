@@ -2633,7 +2633,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'file-drop',
 				title: 'File drop',
 				group: 'forms',
-				lead: 'A Drop area that admits files by type, size, and count and reports refusals, and an Attachments form that keeps them.',
+				lead: 'An area or a whole page that admits files by type, size, and count and reports refusals, and an Attachments form.',
 				kind: 'native',
 			}),
 			Object.freeze({
@@ -2661,7 +2661,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'input-group',
 				title: 'Input group',
 				group: 'forms',
-				lead: 'Inputs extended with text, icons, and buttons on either side.',
+				lead: 'Inputs extended with text, icons, and buttons on either side, and one box that holds a chip beside its input.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
@@ -2689,7 +2689,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'form-state',
 				title: 'Form state',
 				group: 'forms',
-				lead: 'Forms that track unsaved edits, project validation feedback, and guard departure.',
+				lead: 'Forms that track unsaved edits, project validation feedback, name their save state in words, and guard departure.',
 				kind: 'native',
 			}),
 			Object.freeze({
@@ -2796,14 +2796,14 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'avatars',
 				title: 'Avatars',
 				group: 'components',
-				lead: 'Round identity marks that give an image, initials, or an icon one equal square, sized by the text around them.',
+				lead: 'Round identity marks for an image, initials, or an icon, sized by their text, and square tiles that mark a record.',
 				kind: 'veneer-class',
 			}),
 			Object.freeze({
 				id: 'badge',
 				title: 'Badge',
 				group: 'components',
-				lead: 'Small count and label badges.',
+				lead: 'Small count and label badges, with a live count on a button.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
@@ -2824,14 +2824,14 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'buttons',
 				title: 'Buttons',
 				group: 'components',
-				lead: 'Solid, outline, and link buttons at each size, with disabled and active states.',
+				lead: 'Solid, outline, and link buttons at each size, with disabled and active states and actions that stack on a phone.',
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
 				id: 'button-states',
 				title: 'Button states',
 				group: 'components',
-				lead: 'Buttons that stay focusable while unavailable or busy and explain why.',
+				lead: 'Buttons that stay focusable while unavailable or busy, explain why, and write a receipt when the work ends.',
 				kind: 'veneer-class',
 			}),
 			Object.freeze({
@@ -2880,7 +2880,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'list-group',
 				title: 'List group',
 				group: 'components',
-				lead: 'Lists of items, links, and actions with contextual variants.',
+				lead: 'Lists of items, links, and actions with contextual variants, and rows that open a record.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
@@ -2943,7 +2943,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'placeholders',
 				title: 'Placeholders',
 				group: 'components',
-				lead: 'Loading placeholders at each size with glow and wave animations.',
+				lead: 'Loading placeholders at each size with glow and wave animations, and a block that loads, fills, or fails in one box.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
@@ -2968,13 +2968,6 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'veneer-class',
 			}),
 			Object.freeze({
-				id: 'recipes',
-				title: 'Recipes',
-				group: 'components',
-				lead: 'Twelve patterns that an application copies, each composed from stock and Veneer classes.',
-				kind: 'veneer-class',
-			}),
-			Object.freeze({
 				id: 'scrollspy',
 				title: 'Scrollspy',
 				group: 'components',
@@ -2985,7 +2978,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'spinners',
 				title: 'Spinners',
 				group: 'components',
-				lead: 'Border and grow spinners at each size.',
+				lead: 'Border and grow spinners at each size, and a working line that names each phase in words.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({

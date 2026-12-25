@@ -16,8 +16,18 @@ $short: 36rem;
 	}
 
 	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-tagger]) {
-		anchor-name: --vn-listbox;
 		anchor-scope: --vn-listbox;
+	}
+
+	// The frame stands by the field's box, the direct child of the host that is or holds the field, so
+	// a label or Bootstrap's feedback inside the host moves the frame nowhere. Every host's field
+	// carries `autocomplete="off"`, which a hidden input or a check beside it does not.
+	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-tagger])
+		> :is(
+			:is(input, textarea)[autocomplete='off' i],
+			:has(:is(input, textarea)[autocomplete='off' i])
+		):not([popover]) {
+		anchor-name: --vn-listbox;
 	}
 
 	// The last resort above the field: the frame shrinks to the room there, so it never covers its field.
@@ -51,11 +61,14 @@ $short: 36rem;
 	}
 
 	// On a short viewport the room decides: the frame takes the larger side and shrinks to it, so a
-	// popup lifted above a virtual keyboard keeps its height.
+	// popup lifted above a virtual keyboard keeps its height. The least size makes a side with less
+	// room than three rows overflow, which is the one condition under which the browser chooses a side
+	// again while the frame is open; a shorter list keeps its own height.
 	@media (height < #{$short}) {
 		:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-tagger]) :popover-open {
 			position-try-fallbacks: flip-block;
 			position-try-order: most-block-size;
+			min-block-size: calc-size(max-content, min(size, 9rem));
 			max-block-size: min(
 				var(--vn-listbox-height, #{$height}),
 				calc(100% - var(--bs-dropdown-spacer, 0.125rem))
@@ -69,6 +82,14 @@ $short: 36rem;
 		cursor: default;
 		user-select: none;
 		-webkit-touch-callout: none;
+	}
+
+	// Bootstrap keeps a menu's items and headers on one line, which scrolls a list as wide as its field
+	// sideways.
+	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tagger])
+		:is([role='option'], [role='group'] > *) {
+		overflow-wrap: anywhere;
+		white-space: normal;
 	}
 
 	@media (pointer: coarse), (width < #{map.get(maps.$grid-breakpoints, md)}) {

@@ -11,42 +11,69 @@ Which door opens a `VeneerAutocomplete` popup over which text, what a remote res
 
 ## Axes
 
-| column  | part      | from                                                                        |
-| ------- | --------- | --------------------------------------------------------------------------- |
-| door    | condition | typing, `show`, ArrowDown, ArrowUp, or Alt and ArrowDown                    |
-| text    | condition | blank, match, or miss, against the listed options                           |
-| interim | condition | what happens between the query and its response                             |
-| loading | condition | whether the frame holds a `data-vn-loading` row                             |
-| results | condition | whether the response lists an option                                        |
-| during  | condition | idle, or the event a listener calls from: select, input, change, or settled |
-| call    | condition | `select`, `show`, or `hide`                                                 |
-| popup   | outcome   | open or closed                                                              |
-| active  | outcome   | first, last, or nothing                                                     |
-| late    | outcome   | the popup after the response: open or closed                                |
-| request | outcome   | live or aborted                                                             |
-| answer  | outcome   | accepted or refused                                                         |
+| column   | part      | from                                                                                                              |
+| -------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
+| door     | condition | typing, `show`, ArrowDown, ArrowUp, Alt and ArrowDown, a press under `data-vn-press`, or a plain press without it |
+| text     | condition | blank, match, or miss, against the listed options, or short for a text under `data-vn-min`                        |
+| interim  | condition | what happens between the query and its response: nothing, `hide`, a focus move, Escape, `fail`, or `retry`        |
+| source   | condition | whether the input names a `datalist`                                                                              |
+| authored | condition | whether the listbox holds authored options                                                                        |
+| after    | condition | what follows the completed word of a text area: space, newline, or end                                            |
+| options  | outcome   | the options the listbox offers: rendered, authored, or refused                                                    |
+| list     | outcome   | the input's `list` attribute while the engine lives: taken or kept                                                |
+| gap      | outcome   | whether the commit writes a space after the word: written or kept                                                 |
+| loading  | condition | whether the frame holds a `data-vn-loading` row                                                                   |
+| results  | condition | whether the response lists an option                                                                              |
+| during   | condition | idle, or the event a listener calls from: select, input, change, or settled                                       |
+| call     | condition | `select`, `show`, or `hide`                                                                                       |
+| popup    | outcome   | open or closed                                                                                                    |
+| active   | outcome   | first, last, or nothing                                                                                           |
+| late     | outcome   | the popup after the response: open or closed                                                                      |
+| request  | outcome   | live or aborted                                                                                                   |
+| answer   | outcome   | accepted or refused                                                                                               |
 
 ## Opening
 
-| id             | door          | text           | popup  | active  | why                                                            | state | today |
-| -------------- | ------------- | -------------- | ------ | ------- | -------------------------------------------------------------- | ----- | ----- |
-| autocomplete-1 |               | miss           | closed | nothing | Text that matches nothing shows no popup without an empty row. | holds |       |
-| autocomplete-2 | type          | blank          | closed | nothing | Typing blank text opens nothing.                               | holds |       |
-| autocomplete-3 | type          | match          | open   | nothing | Typing opens the matches and chooses none for free text.       | holds |       |
-| autocomplete-4 | show \| lower | blank \| match | open   | nothing | A request opens over blank text too, and chooses none.         | holds |       |
-| autocomplete-5 | down          | blank \| match | open   | first   | ArrowDown opens the matches on the first option.               | holds |       |
-| autocomplete-6 | up            | blank \| match | open   | last    | ArrowUp opens the matches on the last option.                  | holds |       |
+| id              | door                | text                    | popup  | active  | why                                                                                | state | today |
+| --------------- | ------------------- | ----------------------- | ------ | ------- | ---------------------------------------------------------------------------------- | ----- | ----- |
+| autocomplete-1  |                     | miss                    | closed | nothing | Text that matches nothing shows no popup without an empty row.                     | holds |       |
+| autocomplete-2  | type                | blank                   | closed | nothing | Typing blank text opens nothing.                                                   | holds |       |
+| autocomplete-3  | type                | match                   | open   | nothing | Typing opens the matches and chooses none for free text.                           | holds |       |
+| autocomplete-4  | show \| lower       | blank \| match          | open   | nothing | A request opens over blank text too, and chooses none.                             | holds |       |
+| autocomplete-5  | down                | blank \| match          | open   | first   | ArrowDown opens the matches on the first option.                                   | holds |       |
+| autocomplete-6  | up                  | blank \| match          | open   | last    | ArrowUp opens the matches on the last option.                                      | holds |       |
+| autocomplete-17 | plain               |                         | closed | nothing | A press moves the caret alone without `data-vn-press`.                             | holds |       |
+| autocomplete-18 | press               | blank \| match \| short | open   | nothing | A press opens the matches, or every option over blank text, under `data-vn-press`. | holds |       |
+| autocomplete-19 | none plain \| press | short                   | open   | nothing | A text under the least shows the short row alone.                                  | holds |       |
 
 ## Remote responses
 
-| id              | interim       | loading | results | late   | request | why                                                                       | state | today |
-| --------------- | ------------- | ------- | ------- | ------ | ------- | ------------------------------------------------------------------------- | ----- | ----- |
-| autocomplete-7  | nothing       |         | true    | open   | live    | An undisturbed response opens the popup over its results.                 | holds |       |
-| autocomplete-8  | nothing       |         | false   | closed | live    | An undisturbed response with no results closes a popup with no empty row. | holds |       |
-| autocomplete-9  | hide \| leave |         |         | closed | aborted | A dismissal aborts the request and keeps its late response closed.        | holds |       |
-| autocomplete-10 | escape        | true    |         | closed | aborted | Escape on the shown loading row dismisses the request.                    | holds |       |
-| autocomplete-11 | escape        | false   | true    | open   | live    | Without a loading row the popup is closed, so Escape passes it by.        | holds |       |
-| autocomplete-12 | escape        | false   | false   | closed | live    | Without a loading row the popup is closed, and no results open nothing.   | holds |       |
+| id              | interim       | loading | results | late   | request | why                                                                                     | state | today |
+| --------------- | ------------- | ------- | ------- | ------ | ------- | --------------------------------------------------------------------------------------- | ----- | ----- |
+| autocomplete-7  | nothing       |         | true    | open   | live    | An undisturbed response opens the popup over its results.                               | holds |       |
+| autocomplete-8  | nothing       |         | false   | closed | live    | An undisturbed response with no results closes a popup with no empty row.               | holds |       |
+| autocomplete-9  | hide \| leave |         |         | closed | aborted | A dismissal aborts the request and keeps its late response closed.                      | holds |       |
+| autocomplete-10 | escape        | true    |         | closed | aborted | Escape on the shown loading row dismisses the request.                                  | holds |       |
+| autocomplete-11 | escape        | false   | true    | open   | live    | Without a loading row the popup is closed, so Escape passes it by.                      | holds |       |
+| autocomplete-12 | escape        | false   | false   | closed | live    | Without a loading row the popup is closed, and no results open nothing.                 | holds |       |
+| autocomplete-20 | fail          |         |         | closed | live    | A failed query lists no late response, and shows no popup without a failed row.         | holds |       |
+| autocomplete-21 | retry         |         | true    | open   | aborted | A second request replaces the first, and its response opens the popup over its results. | holds |       |
+| autocomplete-22 | retry         |         | false   | closed | aborted | A second request replaces the first, and no results open nothing.                       | holds |       |
+
+## Borrowed list
+
+| id              | source | authored | options  | list  | why                                                                                    | state | today |
+| --------------- | ------ | -------- | -------- | ----- | -------------------------------------------------------------------------------------- | ----- | ----- |
+| autocomplete-23 | true   | false    | rendered | taken | The engine renders a borrowed datalist and takes the browser's own list off the input. | holds |       |
+| autocomplete-24 | true   | true     | refused  | kept  | Authored options beside a borrowed datalist leave two sources for one list.            | holds |       |
+| autocomplete-25 | false  |          | authored | kept  | An input with no datalist lists the authored options.                                  | holds |       |
+
+## Completed words
+
+| id              | after          | gap     | why                                                                | state | today |
+| --------------- | -------------- | ------- | ------------------------------------------------------------------ | ----- | ----- |
+| autocomplete-26 | newline \| end | written | One space after a completed word keeps it apart from the next one. | holds |       |
+| autocomplete-27 | space          | kept    | A space that follows the word stands.                              | holds |       |
 
 ## Reentrant calls
 

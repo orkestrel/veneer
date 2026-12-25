@@ -258,15 +258,11 @@ describe('Listbox', () => {
 				'true',
 			])
 			expect(listbox.filter('g')).toBe(6)
-			expect(fixture.options.filter((option) => !option.hidden).map(({ id }) => id)).toEqual([
+			for (const option of fixture.options.slice(0, 3)) listbox.activate(option)
+			expect(fixture.options.map(({ id }) => id).filter(Boolean)).toEqual([
 				expect.stringMatching(new RegExp(`^${fixture.listbox.id}-\\d+$`, 'u')),
 				'authored-gdynia',
-				expect.stringMatching(new RegExp(`^${fixture.listbox.id}-\\d+$`, 'u')),
-				expect.stringMatching(new RegExp(`^${fixture.listbox.id}-\\d+$`, 'u')),
-				expect.stringMatching(new RegExp(`^${fixture.listbox.id}-\\d+$`, 'u')),
-				expect.stringMatching(new RegExp(`^${fixture.listbox.id}-\\d+$`, 'u')),
 			])
-			expect(new Set(fixture.options.map(({ id }) => id)).size).toBe(fixture.options.length)
 			fixture.input.setAttribute('aria-controls', 'author-list')
 			listbox.destroy()
 			expect(listbox.destroyed).toBe(true)
@@ -319,7 +315,6 @@ describe('Listbox', () => {
 			requireValue(groups[1]).append(late)
 			expect(listbox.filter('burg w')).toBe(1)
 			expect(late.hidden).toBe(false)
-			expect(late.id).not.toBe('')
 			expect(Array.from(fixture.listbox.querySelectorAll('[role="option"]'))).toEqual([
 				...fixture.options,
 				late,
@@ -1477,6 +1472,480 @@ describe('Listbox', () => {
 			expect.soft(fixture.frame.matches(':popover-open')).toBe(false)
 			expect.soft(listbox.expanded).toBe(false)
 			expect(fixture.input.hasAttribute('aria-expanded')).toBe(false)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('writes an id on the active option alone and reads the words of an option again after they change', () => {
+		const fixture = renderListboxFixture()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		const [first, second] = [
+			requireValue(fixture.options[0]),
+			requireValue(fixture.options[1]),
+		] as const
+		try {
+			expect(listbox.filter('gd')).toBe(2)
+			expect(fixture.options.filter(({ id }) => id !== '')).toEqual([])
+			expect(listbox.activate(first)).toBe(true)
+			expect(fixture.options.filter(({ id }) => id !== '')).toEqual([first])
+			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(first.id)
+			second.textContent = 'Bremen'
+			expect(listbox.filter('gd')).toBe(1)
+			expect(listbox.filter('brem')).toBe(2)
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Bremen', 'Bremerhaven'])
+			listbox.destroy()
+			expect(fixture.options.filter(({ id }) => id !== '')).toEqual([])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('shows and announces the failed row in place of the options and the empty row, and clears it on the next query', async () => {
+		const fixture = renderListboxFixture({ empty: true, rows: ['loading', 'failed'] })
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		const failed = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-failed]'))
+		const queries = createRecorder<readonly [string]>()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			query: ({ query }) => queries.handler(query),
+			select: () => undefined,
+		})
+		const output = requireValue(fixture.host.querySelector('output'))
+		try {
+			expect(listbox.fail()).toBe(false)
+			fixture.input.focus()
+			await userEvent.keyboard('g')
+			await waitForCondition('the query is asked', () => queries.count === 1)
+			expect(listbox.fail()).toBe(true)
+			expect([failed.hidden, fixture.empty?.hidden]).toEqual([false, true])
+			expect([listbox.expanded, listbox.count]).toEqual([true, 0])
+			expect(readListboxOptions(fixture.listbox)).toEqual([])
+			expect(fixture.host.getAttribute('aria-busy')).toBe('false')
+			expect(listbox.fail()).toBe(false)
+			await waitForCondition(
+				'the failure is announced',
+				() => output.textContent === 'The port search failed.',
+			)
+			await userEvent.keyboard('{Escape}')
+			expect(listbox.expand()).toBe(true)
+			expect(failed.hidden).toBe(false)
+			await userEvent.keyboard('d')
+			expect(failed.hidden).toBe(true)
+			await waitForCondition('the next query is asked', () => queries.count === 2)
+			fixture.host.setAttribute('aria-busy', 'false')
+			await Promise.resolve()
+			expect([failed.hidden, listbox.count]).toEqual([true, 16])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('sends the last text again on retry from a control of the failed row and keeps the list open', async () => {
+		const fixture = renderListboxFixture({ rows: ['loading', 'failed'] })
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.host.setAttribute('data-vn-debounce', '60')
+		const button = requireValue(fixture.frame.querySelector('button'))
+		const loading = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-loading]'))
+		const queries = createRecorder<readonly [string]>()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			query: ({ query }) => queries.handler(query),
+			select: () => undefined,
+		})
+		button.addEventListener('click', () => listbox.retry())
+		try {
+			expect(listbox.retry()).toBe(false)
+			fixture.input.focus()
+			await userEvent.keyboard('ga')
+			await waitForCondition('the query is asked', () => queries.count === 1)
+			expect(listbox.fail()).toBe(true)
+			button.focus()
+			await userEvent.keyboard('{Enter}')
+			expect(queries.calls).toEqual([['ga'], ['ga']])
+			expect(document.activeElement).toBe(fixture.input)
+			expect([listbox.expanded, loading.hidden]).toEqual([true, false])
+			expect(fixture.host.getAttribute('aria-busy')).toBe('true')
+			fixture.host.setAttribute('aria-busy', 'false')
+			await Promise.resolve()
+			expect([listbox.expanded, listbox.count]).toEqual([true, 16])
+			listbox.destroy()
+			expect(listbox.retry()).toBe(false)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('fails the query whose promise rejects and leaves the query that replaced it running', async () => {
+		const fixture = renderListboxFixture({ rows: ['failed'] })
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		const failed = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-failed]'))
+		const answers: Array<PromiseWithResolvers<void>> = []
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			query: () => {
+				const answer = Promise.withResolvers<void>()
+				answers.push(answer)
+				return answer.promise
+			},
+			select: () => undefined,
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('g')
+			await waitForCondition('the first query is asked', () => answers.length === 1)
+			await userEvent.keyboard('d')
+			await waitForCondition('the second query is asked', () => answers.length === 2)
+			requireValue(answers[0]).reject(new Error('The first source failed'))
+			await waitForDelay(10)
+			expect([failed.hidden, fixture.host.getAttribute('aria-busy')]).toEqual([true, 'true'])
+			requireValue(answers[1]).reject(new Error('The second source failed'))
+			await waitForCondition('the failed row shows', () => !failed.hidden)
+			expect(fixture.host.getAttribute('aria-busy')).toBe('false')
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it.each([
+		{
+			bar: 'aria-disabled',
+			apply: (option: HTMLElement) => option.setAttribute('aria-disabled', 'true'),
+		},
+		{ bar: 'disabled', apply: (option: HTMLElement) => option.setAttribute('disabled', '') },
+	])(
+		'keeps an option barred by $bar out of movement, commits, and the count, and says that it is not available',
+		async ({ apply }) => {
+			const fixture = renderListboxFixture({ empty: true })
+			const option = document.createElement('button')
+			option.type = 'button'
+			option.className = 'dropdown-item'
+			option.setAttribute('role', 'option')
+			option.textContent = 'Hamburg'
+			apply(option)
+			requireValue(fixture.options[11]).replaceWith(option)
+			const selections = createRecorder<readonly [HTMLElement]>()
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				automatic: true,
+				select: (chosen) => selections.handler(chosen),
+			})
+			const output = requireValue(fixture.host.querySelector('output'))
+			try {
+				fixture.input.focus()
+				await userEvent.keyboard('hamb')
+				expect([listbox.expanded, listbox.count, listbox.active]).toEqual([true, 0, undefined])
+				expect([option.hidden, fixture.empty?.hidden]).toEqual([false, true])
+				expect(listbox.activate(option)).toBe(false)
+				option.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+				await userEvent.keyboard('{ArrowDown}{Enter}')
+				expect(selections.count).toBe(0)
+				listbox.expand()
+				await waitForCondition(
+					'the status names the disabled match',
+					() => output.textContent === '1 result, not available',
+				)
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it('prevents a held Enter and commits nothing on it while a held arrow goes on moving', async () => {
+		const fixture = renderListboxFixture({ form: true })
+		const selections = createRecorder<readonly [HTMLElement]>()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			automatic: true,
+			select: (option) => selections.handler(option),
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('gd')
+			const held = createKeyboardEvent('keydown', { key: 'Enter', repeat: true })
+			fixture.input.dispatchEvent(held)
+			expect([held.defaultPrevented, selections.count, listbox.expanded]).toEqual([true, 0, true])
+			const arrow = createKeyboardEvent('keydown', { key: 'ArrowDown', repeat: true })
+			fixture.input.dispatchEvent(arrow)
+			expect([arrow.defaultPrevented, listbox.active]).toEqual([true, fixture.options[1]])
+			listbox.collapse()
+			const closed = createKeyboardEvent('keydown', { key: 'Enter', repeat: true })
+			fixture.input.dispatchEvent(closed)
+			expect(closed.defaultPrevented).toBe(true)
+			listbox.expand()
+			fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter' }))
+			expect(selections.count).toBe(1)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('commits nothing on a composition key that names its key and reports no composition', async () => {
+		const fixture = renderListboxFixture()
+		const selections = createRecorder<readonly [HTMLElement]>()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			automatic: true,
+			select: (option) => selections.handler(option),
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('gd')
+			const composed = createKeyboardEvent('keydown', { key: 'Enter', keyCode: 229 })
+			expect([composed.isComposing, composed.keyCode]).toEqual([false, 229])
+			fixture.input.dispatchEvent(composed)
+			expect([composed.defaultPrevented, selections.count, listbox.expanded]).toEqual([
+				false,
+				0,
+				true,
+			])
+			fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter', keyCode: 13 }))
+			expect(selections.count).toBe(1)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('moves by the whole rows in view on Page Down and Page Up, stops at each end, and prevents the scroll of the page', async () => {
+		const fixture = renderListboxFixture()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			fixture.input.focus()
+			const closed = createKeyboardEvent('keydown', { key: 'PageDown' })
+			fixture.input.dispatchEvent(closed)
+			expect(closed.defaultPrevented).toBe(false)
+			expect(listbox.expand()).toBe(true)
+			expect(listbox.next()).toBe(true)
+			const frame = fixture.frame.getBoundingClientRect()
+			const rows = fixture.options.filter(
+				(option) => option.getBoundingClientRect().bottom <= frame.bottom,
+			).length
+			expect(rows).toBeGreaterThan(2)
+			const down = createKeyboardEvent('keydown', { key: 'PageDown' })
+			fixture.input.dispatchEvent(down)
+			expect([down.defaultPrevented, listbox.active]).toEqual([true, fixture.options[rows]])
+			await userEvent.keyboard('{PageDown}{PageDown}{PageDown}')
+			expect(listbox.active).toBe(fixture.options[15])
+			const end = createKeyboardEvent('keydown', { key: 'PageDown' })
+			fixture.input.dispatchEvent(end)
+			expect([end.defaultPrevented, listbox.active]).toEqual([true, fixture.options[15]])
+			await userEvent.keyboard('{PageUp}')
+			expect(listbox.active).toBe(fixture.options[15 - rows])
+			await userEvent.keyboard('{PageUp}{PageUp}{PageUp}')
+			expect(listbox.active).toBe(fixture.options[0])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('keeps the active option under automatic activation while Home and End move the caret', async () => {
+		const fixture = renderListboxFixture()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			automatic: true,
+			select: () => undefined,
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('gd{Home}')
+			expect([listbox.active, fixture.input.selectionStart]).toEqual([fixture.options[0], 0])
+			await userEvent.keyboard('{ArrowDown}{End}')
+			expect([listbox.active, fixture.input.selectionStart]).toEqual([fixture.options[1], 2])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('matches the keywords of an option, paints none of them, and finds a query split between them and its label', () => {
+		const fixture = renderListboxFixture()
+		const option = requireValue(fixture.options[13])
+		option.setAttribute('data-vn-keywords', 'Nederland Europoort')
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			expect(listbox.filter('europ')).toBe(1)
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Rotterdam'])
+			expect(readHighlightText(HIGHLIGHT_NAMES.match)).toEqual([])
+			expect(listbox.filter('neder rott')).toBe(1)
+			expect(readHighlightText(HIGHLIGHT_NAMES.match)).toEqual(['Rott'])
+			expect(listbox.filter('neder gd')).toBe(0)
+			option.setAttribute('data-vn-keywords', 'Rijnmond')
+			expect(listbox.filter('europ')).toBe(0)
+			expect(listbox.filter('rijn')).toBe(1)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it.each([
+		{ query: 'port', rank: 'whole label', labels: ['Portland', 'Airport', 'Port'], best: 'Port' },
+		{
+			query: 'port',
+			rank: 'start of the label',
+			labels: ['Airport', 'New Port', 'Portland'],
+			best: 'Portland',
+		},
+		{
+			query: 'port',
+			rank: 'start of a word',
+			labels: ['Airport', 'New (Port) pier', 'Seaport'],
+			best: 'New (Port) pier',
+		},
+		{
+			query: 'port',
+			rank: 'first match',
+			labels: ['Airport', 'Seaport', 'Carport'],
+			best: 'Airport',
+		},
+	])(
+		'activates the best match by the $rank and keeps the order of the rows',
+		({ query, labels, best }) => {
+			const fixture = renderListboxFixture()
+			fixture.listbox.replaceChildren(
+				...labels.map((label) => {
+					const option = document.createElement('div')
+					option.setAttribute('role', 'option')
+					option.textContent = label
+					return option
+				}),
+			)
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				automatic: true,
+				select: () => undefined,
+			})
+			try {
+				expect(listbox.filter(query)).toBe(3)
+				expect(listbox.active?.textContent).toBe(best)
+				expect(readListboxOptions(fixture.listbox)).toEqual(labels)
+				// Control: a blank query ranks no option over the first.
+				listbox.filter('')
+				expect(listbox.active?.textContent).toBe(labels[0])
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it('keeps the rows on show while a later query runs, beside the loading row, and refuses their keys', async () => {
+		const fixture = renderListboxFixture({ empty: true, rows: ['loading'] })
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		const loading = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-loading]'))
+		const queries = createRecorder<readonly [string]>()
+		const selections = createRecorder<readonly [HTMLElement, VeneerListboxSelection['by']]>()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			query: ({ query }) => queries.handler(query),
+			select: selections.handler,
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('g')
+			expect([loading.hidden, readListboxOptions(fixture.listbox)]).toEqual([false, []])
+			await waitForCondition('the first query is asked', () => queries.count === 1)
+			fixture.listbox.replaceChildren(...fixture.options.slice(0, 2))
+			fixture.host.setAttribute('aria-busy', 'false')
+			await Promise.resolve()
+			expect([loading.hidden, listbox.count]).toEqual([true, 2])
+			await userEvent.keyboard('{ArrowDown}d')
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
+			expect([loading.hidden, fixture.empty?.hidden]).toEqual([false, true])
+			expect([listbox.count, listbox.active]).toEqual([0, undefined])
+			fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Tab' }))
+			await userEvent.keyboard('{ArrowDown}')
+			expect([listbox.active, selections.count]).toEqual([undefined, 0])
+			await userEvent.click(requireValue(fixture.options[1]))
+			expect(selections.calls).toEqual([[fixture.options[1], 'pointer']])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('paints the matches of a remote row and hides no row that holds none', async () => {
+		const fixture = renderListboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			expect(listbox.filter('gd')).toBe(16)
+			expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
+			expect(readHighlightText(HIGHLIGHT_NAMES.match)).toEqual(['Gd', 'Gd'])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('collapses when the page scrolls the whole field out of view and stays open while a part of it shows', async () => {
+		const fixture = renderListboxFixture()
+		const spacer = document.createElement('div')
+		spacer.style.blockSize = '3000px'
+		fixture.root.append(spacer)
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			fixture.input.focus()
+			expect(listbox.expand()).toBe(true)
+			const box = fixture.input.getBoundingClientRect()
+			scrollBy(0, box.bottom - 8)
+			await waitForDelay(100)
+			expect(readListboxState(fixture)).toEqual([true, 'true', true])
+			scrollBy(0, 40)
+			await waitForCondition('the list follows its field out of view', () => !listbox.expanded)
+			expect(readListboxState(fixture)).toEqual([false, 'false', false])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+			scrollTo(0, 0)
+		}
+	})
+
+	it('holds a text shorter than the least back, shows and announces the short row, and sends the text that reaches it', async () => {
+		const fixture = renderListboxFixture({ empty: true, rows: ['loading', 'short'] })
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		const short = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-short]'))
+		const queries = createRecorder<readonly [string]>()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			min: 2,
+			query: ({ query }) => queries.handler(query),
+			select: () => undefined,
+		})
+		const output = requireValue(fixture.host.querySelector('output'))
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard(' g')
+			expect([short.hidden, fixture.empty?.hidden]).toEqual([false, true])
+			expect([listbox.expanded, readListboxOptions(fixture.listbox)]).toEqual([true, []])
+			await waitForCondition(
+				'the least text is announced',
+				() => output.textContent === 'Type two or more letters.',
+			)
+			expect([queries.count, fixture.host.getAttribute('aria-busy')]).toEqual([0, null])
+			await userEvent.keyboard('d')
+			await waitForCondition('the query is asked', () => queries.count === 1)
+			expect(short.hidden).toBe(true)
+			await userEvent.keyboard('{Backspace}')
+			expect([short.hidden, fixture.host.getAttribute('aria-busy')]).toEqual([false, 'false'])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('scrolls the label of a group into view with the first option that shows in it', async () => {
+		const fixture = renderListboxFixture({ groups: true })
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		const label = requireValue(fixture.listbox.querySelector<HTMLElement>('[role="presentation"]'))
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('{ArrowUp}')
+			expect(fixture.frame.scrollTop).toBeGreaterThan(0)
+			await userEvent.keyboard('{ArrowDown}')
+			expect(listbox.active).toBe(fixture.options[0])
+			expect(label.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+				fixture.frame.getBoundingClientRect().top,
+			)
 		} finally {
 			listbox.destroy()
 			fixture.root.remove()

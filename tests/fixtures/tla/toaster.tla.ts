@@ -1,4 +1,4 @@
-// Traces: src/browser/VeneerToaster.ts:223-301, src/browser/VeneerToaster.ts:310-409, src/browser/VeneerToaster.ts:434-441, src/browser/VeneerToaster.ts:461-525
+// Traces: src/browser/VeneerToaster.ts:211-274, src/browser/VeneerToaster.ts:529-636, src/browser/VeneerToaster.ts:700-714, src/browser/VeneerToaster.ts:767-774, src/browser/VeneerToaster.ts:800-858, src/browser/VeneerToaster.ts:903-935
 interface ToasterState {
 	stage: Record<
 		'first' | 'second',
@@ -10,6 +10,7 @@ interface ToasterState {
 	hovered: boolean
 	focus: 'outside' | 'host' | 'first' | 'second'
 	held: boolean
+	urgent: boolean
 	destroyed: boolean
 }
 
@@ -21,6 +22,7 @@ const state: ToasterState = {
 	hovered: false,
 	focus: 'outside',
 	held: false,
+	urgent: false,
 	destroyed: false,
 }
 
@@ -29,12 +31,15 @@ function active(toast: 'first' | 'second'): boolean {
 	return stage === 'showing' || stage === 'shown' || stage === 'hiding'
 }
 
+// The limit is one status toast. An alert takes no place, so beside one neither toast waits.
 function admit(toast: 'first' | 'second'): void {
+	if (state.urgent && state.stage[toast] === 'queued') state.stage[toast] = 'showing'
 	if (active('first') || active('second')) return
 	if (state.stage[toast] === 'queued') state.stage[toast] = 'showing'
 }
 
 function arm(toast: 'first' | 'second'): void {
+	if (toast === 'second' && state.urgent) return
 	if (state.hovered || state.held) state.timer[toast] = 'idle'
 	else if (state.stage[toast] === 'shown' && !state.spent[toast] && state.timer[toast] === 'idle')
 		state.timer[toast] = 'armed'
@@ -55,6 +60,16 @@ function fade(toast: 'first' | 'second'): void {
 export function push(toast: 'first' | 'second'): void {
 	if (state.destroyed || state.stage[toast] !== 'absent') return
 	state.stage[toast] = 'queued'
+	refresh()
+}
+
+// Pushes the second toast as an alert. The search stays in its bound because an alert enters an
+// unheld stack here, and no focus or second show follows it.
+export function raise(): void {
+	if (state.destroyed || state.hovered || state.focus !== 'outside') return
+	if (state.stage.second !== 'absent') return
+	state.stage.second = 'queued'
+	state.urgent = true
 	refresh()
 }
 
@@ -79,7 +94,7 @@ export function hide(toast: 'first' | 'second'): void {
 }
 
 export function show(toast: 'first' | 'second'): void {
-	if (state.destroyed) return
+	if (state.destroyed || state.urgent) return
 	if (state.stage[toast] !== 'shown' && state.stage[toast] !== 'hiding') return
 	state.stage[toast] = 'showing'
 	state.hides[toast] = 0
@@ -110,7 +125,7 @@ export function leave(): void {
 }
 
 export function focus(toast: 'first' | 'second'): void {
-	if (state.destroyed || !active(toast)) return
+	if (state.destroyed || state.urgent || !active(toast)) return
 	state.focus = toast
 	state.held = true
 	refresh()
@@ -130,14 +145,13 @@ export function destroy(): void {
 }
 
 export function admitsWithinLimit(): boolean {
-	return !active('first') || !active('second')
+	return state.urgent || !active('first') || !active('second')
 }
 
 export function drainsQueue(): boolean {
 	return (
 		state.destroyed ||
-		active('first') ||
-		active('second') ||
+		(!state.urgent && (active('first') || active('second'))) ||
 		(state.stage.first !== 'queued' && state.stage.second !== 'queued')
 	)
 }
@@ -160,7 +174,7 @@ export function dismissesUnheld(): boolean {
 		state.focus === 'first' ||
 		state.focus === 'second' ||
 		((state.stage.first !== 'shown' || state.timer.first !== 'idle') &&
-			(state.stage.second !== 'shown' || state.timer.second !== 'idle'))
+			(state.urgent || state.stage.second !== 'shown' || state.timer.second !== 'idle'))
 	)
 }
 

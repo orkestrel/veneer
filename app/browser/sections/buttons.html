@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-buttons>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="buttons-solid-title">
 			<div class="card-body vstack row-gap-2">
@@ -226,6 +226,46 @@
 				<code class="text-body-secondary">btn active</code>
 				<span class="d-block text-body-secondary"
 					>Each press toggles <code>active</code> and <code>aria-pressed</code> together.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="buttons-phone-actions"
+			class="flex-fill mb-0"
+			aria-labelledby="buttons-phone-actions-title"
+		>
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<div class="card shadow-sm">
+					<div class="card-body">
+						<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+							Parcel <span>HB-2063</span>
+						</p>
+						<p class="min-lh-1 mb-0" role="status" aria-label="Parcel state" data-buttons-line>
+							Waiting for a pickup.
+						</p>
+					</div>
+					<div class="card-footer">
+						<div class="d-grid gap-2 d-sm-flex" role="group" aria-label="Parcel actions">
+							<button type="button" class="btn btn-primary" data-buttons-say="Pickup booked.">
+								<span class="d-block py-1 py-md-0">Book</span>
+							</button>
+							<button type="button" class="btn btn-body" data-buttons-say="Held at the dock.">
+								<span class="d-block py-1 py-md-0">Hold</span>
+							</button>
+							<button type="button" class="btn btn-body" data-buttons-say="Sent to the yard.">
+								<span class="d-block py-1 py-md-0">Move</span>
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="buttons-phone-actions-title" class="d-block fw-semibold">Phone actions</span>
+				<span class="d-block text-body-secondary"
+					>The actions stack at full width on a phone with the primary first, and stand in one row
+					on a wider page.</span
 				>
 			</figcaption>
 		</figure>

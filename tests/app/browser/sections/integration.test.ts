@@ -1,5 +1,15 @@
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
-import { readClasses, readRootToken, readStyle, sendTouch } from '@orkestrel/test/browser'
+import {
+	matchesColor,
+	pressKeys,
+	readClasses,
+	readContrast,
+	readPixels,
+	readRootToken,
+	readStyle,
+	readToken,
+	sendTouch,
+} from '@orkestrel/test/browser'
 import {
 	VENEER_ATTACH_EVENTS,
 	VENEER_INTAKE_EVENTS,
@@ -9,13 +19,17 @@ import {
 import { ATTRIBUTE_NAMES, CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { FRAGMENTS, OWNERSHIP, SECTIONS } from '../../../../app/browser/constants.js'
+import { FRAGMENTS, OWNERSHIP, PACK_STORAGE, SECTIONS } from '../../../../app/browser/constants.js'
 import { createSection } from '../../../../app/browser/factories.js'
 import { collectFamilies, collectNames } from '../../../../app/browser/helpers.js'
 import { ICONS } from '../../../../app/browser/templates.js'
 import {
+	COMPONENT_WAIT,
+	applyPack,
+	applyTheme,
 	buildShowcase,
 	enterShowcaseRegion,
+	readRingWidth,
 	readTableCells,
 	renderCatalogSection,
 	resetShowcase,
@@ -255,6 +269,135 @@ describe('section specimens', () => {
 		expect(row.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.active)).toBe(true)
 		expect(document.activeElement).toBe(row)
 	})
+
+	it('rings the wide table region under keyboard focus, scrolls it with the arrow keys, and holds the page still', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('Tables')
+		const figure = resolveSpecimen('Wide table')
+		const region = requireValue(figure.querySelector<HTMLElement>('[role="region"]'))
+		expect(
+			page
+				.getByRole('region', { name: 'Carrier invoices due in January 2027', exact: true })
+				.elements(),
+		).toStrictEqual([region])
+		expect(requireValue(region.querySelector('table')).offsetWidth).toBeGreaterThan(390)
+		expect(readStyle(region, 'box-shadow')).toBe('none')
+		expect(readStyle(region, 'outline-style')).toBe('none')
+		region.scrollIntoView({ behavior: 'instant', block: 'center' })
+		// The header stands before the region in the Tab order and takes focus from script alone.
+		const header = requireValue(figure.querySelector<HTMLElement>('.card-header'))
+		header.tabIndex = -1
+		header.focus({ preventScroll: true })
+		await pressKeys('{Tab}')
+		expect(document.activeElement).toBe(region)
+		await waitForPaint()
+		expect(readStyle(region, 'outline-style')).toBe('solid')
+		expect(readPixels(region, 'outline-width')).toBe(readRingWidth(region))
+		expect(
+			matchesColor(readStyle(region, 'outline-color'), readToken(region, '--bs-focus-ring-color')),
+		).toBe(true)
+		const top = scrollY
+		const size = [figure.offsetWidth, figure.offsetHeight]
+		await pressKeys('{ArrowRight}')
+		await waitForCondition(
+			'the table scrolls sideways',
+			() => region.scrollLeft > 0,
+			COMPONENT_WAIT,
+		)
+		expect([scrollX, scrollY]).toStrictEqual([0, top])
+		expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
+		region.blur()
+		await waitForPaint()
+		expect(readStyle(region, 'outline-style')).toBe('none')
+		expect([figure.offsetWidth, figure.offsetHeight]).toStrictEqual(size)
+		// The hint stands at every width, because the columns outgrow the card on a wide page too.
+		await page.viewport(1440, 900)
+		await waitForPaint()
+		expect(region.scrollWidth).toBeGreaterThan(region.clientWidth)
+		expect(header.innerText).toContain('Scroll sideways')
+		expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
+	})
+
+	it.each([
+		['list-group', 'list-group-row-list'],
+		['input-group', 'input-group-compound-field'],
+		['file-drop', 'file-drop-page-drop'],
+		['tables', 'tables-wide-table'],
+		['spinners', 'spinners-working-line'],
+		['button-states', 'button-states-save-receipt'],
+		['badge', 'badge-button-count'],
+		['avatars', 'avatars-icon-tile'],
+		['card', 'card-footer-band'],
+		['placeholders', 'placeholders-loading-block'],
+		['form-state', 'form-state-save-state'],
+		['buttons', 'buttons-phone-actions'],
+	])(
+		'carries no style attribute and only registry classes in the worked %s specimen',
+		(id, figure) => {
+			const template = document.createElement('template')
+			template.innerHTML = requireValue(FRAGMENTS[id])
+			const specimen = requireValue(template.content.querySelector(`#${figure}`))
+			expect(specimen.querySelectorAll('[style]')).toHaveLength(0)
+			const registry = new Set(REGISTRY)
+			expect([...readClasses(specimen)].filter((name) => !registry.has(name))).toStrictEqual([])
+		},
+	)
+
+	it('draws one square tile for each of the five roles from its own subtle tint, border, and emphasis ink', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('Avatars')
+		const tiles = [...resolveSpecimen('Icon tile').querySelectorAll<HTMLElement>('.rounded-3.fs-5')]
+		expect(tiles).toHaveLength(6)
+		for (const [index, role] of [
+			'primary',
+			'success',
+			'warning',
+			'danger',
+			'purple',
+			'primary',
+		].entries()) {
+			const tile = requireValue(tiles[index])
+			expect(tile.classList.contains(`bg-${role}-subtle`)).toBe(true)
+			expect(tile.classList.contains(`border-${role}-subtle`)).toBe(true)
+			expect(tile.classList.contains(`text-${role}-emphasis`)).toBe(true)
+			expect(tile.getAttribute('aria-hidden')).toBe('true')
+			expect(tile.offsetWidth).toBe(tile.offsetHeight)
+			expect(tile.offsetWidth).toBe(tiles[0]?.offsetWidth)
+			expect(tile.nextElementSibling?.textContent.trim()).not.toBe('')
+		}
+	})
+
+	it.each([
+		['default', 'light', false],
+		['default', 'dark', false],
+		['One Half', 'light', true],
+		['One Half', 'dark', true],
+	] as const)(
+		'reads each icon tile over 3:1 on its own tint in the %s pack and %s mode at 390 px',
+		async (_pack, mode, packed) => {
+			await page.viewport(1280, 844)
+			await buildShowcase()
+			await enterShowcaseRegion('Avatars')
+			await applyPack(packed)
+			await applyTheme(mode)
+			await page.viewport(390, 844)
+			await waitForPaint()
+			try {
+				const tiles = [
+					...resolveSpecimen('Icon tile').querySelectorAll<HTMLElement>('.rounded-3.fs-5'),
+				]
+				expect(tiles).toHaveLength(6)
+				for (const tile of tiles) expect(readContrast(tile)).toBeGreaterThan(3)
+				expect(
+					new Set(tiles.slice(0, 5).map((tile) => readStyle(tile, 'background-color'))).size,
+				).toBe(5)
+			} finally {
+				localStorage.removeItem(PACK_STORAGE)
+			}
+		},
+	)
 
 	it('gives every row of each Theme colors lane of the Sortable list the role its drag class names', () => {
 		const element = renderCatalogSection('sortable-list', createSection, SECTIONS, FAMILIES)

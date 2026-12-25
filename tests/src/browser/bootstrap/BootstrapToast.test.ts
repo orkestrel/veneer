@@ -20,10 +20,13 @@ import {
 	build,
 	createPointerEvent,
 	parkPointer,
+	pressKeys,
 	render,
 	sendProtocol,
+	waitForFrame,
 } from '@orkestrel/test/browser'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import {
 	DepartureLedger,
 	buildToast,
@@ -874,6 +877,74 @@ describe('Toast', () => {
 			root.remove()
 		}
 	})
+	it('returns the focus to the element that held it when a key closes a toast without a stack', async () => {
+		const markup =
+			'<button type="button" id="origin">Origin</button><div class="toast" data-bs-animation="false" data-bs-autohide="false"><button type="button" data-bs-dismiss="toast">Close</button></div>'
+		const oracle = await createOracle({ plugin: 'Toast', markup })
+		const root = render(markup)
+		const toast = createBootstrapToast(requireValue(root.querySelector<HTMLElement>('.toast')))
+		const readings = createRecorder<readonly [string]>()
+		try {
+			const expected = requireValue(oracle.root.querySelector<HTMLElement>('.toast'))
+			await oracle.call(expected, 'show')
+			toast.show()
+			for (const surface of [oracle.root, root]) {
+				requireValue(surface.querySelector<HTMLElement>('#origin')).focus()
+				await pressKeys('{Tab}')
+				expect(surface.ownerDocument.activeElement).toBe(surface.querySelector('.toast button'))
+				// The bundle holds no instance for the engine's toast, so each surface hides its own.
+				await (surface === root ? toast.hide() : oracle.call(expected, 'hide'))
+				await waitForFrame()
+				readings.handler(String(surface.ownerDocument.activeElement?.id === 'origin'))
+			}
+			const [bootstrap, engine] = readings.calls.map(([value]) => [
+				{ label: 'toast:focus-return', readings: [{ path: '$', property: 'returned', value }] },
+			])
+			const rows = ledger.rows.filter((row) => row.scenario === 'toast:focus-return')
+			expect(readings.calls).toStrictEqual([['false'], ['true']])
+			expect(ledger.compare(requireValue(bootstrap), requireValue(engine), rows)).toEqual({
+				differences: [],
+				unused: [],
+			})
+		} finally {
+			toast.destroy()
+			oracle.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns the focus to the main landmark when the element that held it is gone, and moves none after a press', async () => {
+		const root = render(
+			'<main><button type="button">Origin</button><div class="toast" data-bs-animation="false" data-bs-autohide="false"><button type="button">Close</button></div></main>',
+		)
+		const main = requireValue(root.querySelector('main'))
+		const origin = requireValue(root.querySelector('button'))
+		const host = requireValue(root.querySelector<HTMLElement>('.toast'))
+		const close = requireValue(host.querySelector('button'))
+		const toast = createBootstrapToast(host)
+		close.addEventListener('click', () => toast.hide())
+		try {
+			toast.show()
+			await userEvent.click(origin)
+			await userEvent.click(close)
+			await waitForFrame()
+			expect(document.activeElement).toBe(document.body)
+			toast.show()
+			origin.focus()
+			await pressKeys('{Tab}')
+			expect(document.activeElement).toBe(close)
+			origin.remove()
+			await pressKeys('{Enter}')
+			await waitForFrame()
+			expect(document.activeElement).toBe(main)
+			main.blur()
+			expect(main.hasAttribute('tabindex')).toBe(false)
+		} finally {
+			toast.destroy()
+			root.remove()
+		}
+	})
+
 	it('consumes every selected departure', () => {
 		expect(ledger.unused).toEqual([])
 		expect(ledger.unproven).toEqual([])

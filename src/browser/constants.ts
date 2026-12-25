@@ -204,9 +204,10 @@ export const BOOTSTRAP_TOAST_DEFAULTS = Object.freeze({
 	delay: 5000,
 })
 
-/** Supplies toast stack capacity and ordinary duration defaults. */
-export const VENEER_TOASTER_DEFAULTS: Required<Pick<VeneerToasterOptions, 'limit' | 'delay'>> =
-	Object.freeze({ limit: 3, delay: 5000 })
+/** Supplies toast stack capacity, ordinary duration, and order defaults. */
+export const VENEER_TOASTER_DEFAULTS: Required<
+	Pick<VeneerToasterOptions, 'limit' | 'delay' | 'order'>
+> = Object.freeze({ limit: 3, delay: 5000, order: 'ascending' })
 
 /** Maps stack hooks to their wire events. */
 export const VENEER_TOASTER_EVENTS: Readonly<Record<keyof VeneerToasterEventMap, string>> =

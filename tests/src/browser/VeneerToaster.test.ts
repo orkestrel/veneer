@@ -16,16 +16,21 @@ import {
 import { attempt } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
+	adoptSheet,
 	build,
 	parkPointer,
 	pressKeys,
+	readProtocolPoint,
+	releaseTouch,
 	render,
 	sendProtocol,
+	sendTouch,
 	readAccessibilityNode,
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import partial from '../../../src/styles/composables/_toaster.scss?inline'
 import 'bootstrap/dist/css/bootstrap.css'
 
 const HELD_TOAST_ENDINGS: Readonly<
@@ -450,7 +455,7 @@ describe('VeneerToaster', () => {
 		}
 	})
 
-	it('mounts live channels before filling, clears identical repeats, and keeps silent and alert policy', async () => {
+	it('mounts live channels before filling, clears before an identical repeat, and keeps silent and alert policy', async () => {
 		const host = requireValue(
 			render(
 				'<div data-vn-toaster><template data-vn-toast><div class="toast" data-bs-animation="false"><div class="toast-body" data-vn-toast-text></div><button data-bs-dismiss="toast">Close</button></div></template></div>',
@@ -464,17 +469,21 @@ describe('VeneerToaster', () => {
 			expect(polite.textContent).toBe('')
 			expect((await readAccessibilityNode(polite)).role).toBe('status')
 			expect((await readAccessibilityNode(alert)).role).toBe('alert')
+			const texts = createRecorder<readonly [string]>()
+			const observer = new MutationObserver((records) => {
+				for (const { addedNodes } of records) texts.handler(addedNodes[0]?.textContent ?? '')
+			})
+			for (const region of [polite, alert]) observer.observe(region, { childList: true })
 			stack.push({ text: 'Saved' })
-			await expect.poll(() => polite.textContent).toBe('Saved')
 			stack.push({ text: 'Saved' })
-			expect(polite.textContent).toBe('')
-			await expect.poll(() => polite.textContent).toBe('Saved')
+			await waitForCondition('the repeat clears', () => texts.count === 4)
+			expect(texts.calls).toStrictEqual([['Saved'], [''], ['Saved'], ['']])
 			stack.push({ text: 'Quiet', silent: true })
 			const warning = requireValue(stack.push({ text: 'Failure', severity: 'alert' }))
-			await expect.poll(() => alert.textContent).toBe('Failure')
-			await waitForDelay(100)
+			await waitForCondition('the alert clears', () => texts.count === 6)
+			observer.disconnect()
+			expect(texts.calls.slice(4)).toStrictEqual([['Failure'], ['']])
 			expect(warning.classList.contains('show')).toBe(true)
-			expect(polite.textContent).not.toBe('Quiet')
 			requireValue(
 				new VeneerRegistry(document).component(createBootstrapToastPlugin(), warning),
 			).hide()
@@ -485,10 +494,10 @@ describe('VeneerToaster', () => {
 		}
 	})
 
-	it('refuses authored live roles and destroys a toast removed by its renderer', async () => {
+	it('keeps a toast that holds a control past its delay and destroys it after its renderer removes it', async () => {
 		const host = requireValue(
 			render(
-				'<div data-vn-toaster><div class="toast" role="status">Double channel</div><div class="toast" aria-live="polite">Double channel</div><div class="toast" data-bs-animation="false"><button>Undo</button></div></div>',
+				'<div data-vn-toaster><div class="toast" data-bs-animation="false"><button>Undo</button></div></div>',
 			).querySelector<HTMLElement>('[data-vn-toaster]'),
 		)
 		document.body.append(host)
@@ -664,8 +673,8 @@ describe('VeneerToaster', () => {
 			expect(() => createVeneerToaster(host, { delay })).toThrow('Toast capacity must be positive')
 		expect(host.children).toHaveLength(0)
 		const stack = createVeneerToaster(host)
-		expect(stack.push({ text: 'No template' })).toBeUndefined()
 		stack.destroy()
+		expect(stack.push({ text: 'No stack' })).toBeUndefined()
 	})
 
 	it('stops synchronous admission safely when a hook destroys the stack', () => {
@@ -1500,6 +1509,819 @@ describe('VeneerToaster', () => {
 			)
 		} finally {
 			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		{ keyboard: false, held: false },
+		{ keyboard: true, held: true },
+	])(
+		'runs the timers under a focus a press handed over and holds them under one a key did: keyboard=$keyboard',
+		async ({ keyboard, held }) => {
+			const root = render(
+				'<button type="button">Origin</button><div data-vn-toaster><div class="toast" data-vn-silent data-bs-animation="false" data-bs-autohide="false">Sent<button type="button" data-bs-dismiss="toast">Close</button></div><div class="toast" data-vn-silent data-bs-animation="false" data-bs-delay="300">Saved<button type="button" data-bs-dismiss="toast">Close</button></div></div>',
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const [closed, other] = Array.from(host.querySelectorAll<HTMLElement>('.toast'))
+			const close = requireValue(closed?.querySelector('button'))
+			const origin = requireValue(root.querySelector('button'))
+			await userEvent.click(origin)
+			const plugin = createVeneerToasterPlugin()
+			const scope = createVeneer(root, { plugins: [plugin, createBootstrapToastPlugin()] })
+			try {
+				const stack = requireValue(new VeneerRegistry(document).component(plugin, host))
+				await (keyboard ? pressKeys('{Tab}{Enter}') : userEvent.click(close))
+				expect(stack.toasts.has(requireValue(closed))).toBe(false)
+				expect(other?.contains(document.activeElement)).toBe(true)
+				await parkPointer()
+				// The delay is 300 ms, so 900 ms separates a held timer from a running one.
+				await waitForDelay(900)
+				expect(stack.toasts.has(requireValue(other))).toBe(held)
+			} finally {
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('admits an alert at once over a full stack, and counts status toasts alone against the limit', () => {
+		const root = render(
+			'<div data-vn-toaster data-vn-limit="1"><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span class="toast-body" data-vn-toast-text></span></div></template></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const stack = createVeneerToaster(host)
+		try {
+			const first = requireValue(stack.push({ text: 'Receipt saved.' }))
+			const second = requireValue(stack.push({ text: 'Draft saved.' }))
+			const alert = requireValue(stack.push({ text: 'Payment failed.', severity: 'alert' }))
+			expect([first, second, alert].map((node) => stack.toasts.get(node)?.visible)).toStrictEqual([
+				true,
+				false,
+				true,
+			])
+			expect(host.getAttribute('data-vn-hidden-count')).toBe('1')
+			stack.toasts.get(first)?.hide()
+			expect(stack.toasts.get(second)?.visible).toBe(true)
+			expect(host.getAttribute('data-vn-hidden-count')).toBe('0')
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it('holds admission under a visible modal surface alone, reads a native dialog again as it opens and closes, and holds no host inside it', async () => {
+		const template =
+			'<template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span class="toast-body" data-vn-toast-text></span></div></template>'
+		const root = render(
+			`<div aria-modal="true" role="dialog" style="display: none">Closed</div><div data-vn-toaster data-vn-overlay>${template}</div><dialog><div data-vn-toaster data-vn-overlay>${template}</div></dialog>`,
+		)
+		const dialog = requireValue(root.querySelector('dialog'))
+		const [host, inner] = Array.from(root.querySelectorAll<HTMLElement>('[data-vn-toaster]'))
+		const stack = createVeneerToaster(requireValue(host))
+		const inside = createVeneerToaster(requireValue(inner))
+		try {
+			const first = requireValue(stack.push({ text: 'Receipt saved.' }))
+			expect(stack.toasts.get(first)?.visible).toBe(true)
+			dialog.showModal()
+			await waitForFrame()
+			const second = requireValue(stack.push({ text: 'Draft saved.' }))
+			expect(stack.toasts.get(second)?.visible).toBe(false)
+			expect(host?.hasAttribute('data-vn-paused')).toBe(true)
+			const contained = requireValue(inside.push({ text: 'Field missing.' }))
+			expect(inside.toasts.get(contained)?.visible).toBe(true)
+			dialog.close()
+			await waitForCondition(
+				'the dialog releases the queue',
+				() => stack.toasts.get(second)?.visible === true,
+			)
+			expect(host?.hasAttribute('data-vn-paused')).toBe(false)
+		} finally {
+			dialog.close()
+			stack.destroy()
+			inside.destroy()
+			root.remove()
+		}
+	})
+
+	it('holds the queue while another part fills the screen and reads it again on the change', async () => {
+		const root = render(
+			'<section><button type="button">Fill</button></section><div data-vn-toaster data-vn-overlay><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span class="toast-body" data-vn-toast-text></span></div></template></div>',
+		)
+		const part = requireValue(root.querySelector('section'))
+		const fill = requireValue(root.querySelector('button'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		fill.addEventListener('click', () => void part.requestFullscreen())
+		const stack = createVeneerToaster(host)
+		try {
+			await userEvent.click(fill)
+			await waitForCondition('the part fills the screen', () => document.fullscreenElement === part)
+			await waitForFrame()
+			const toast = requireValue(stack.push({ text: 'Receipt saved.' }))
+			expect(stack.toasts.get(toast)?.visible).toBe(false)
+			await document.exitFullscreen()
+			await waitForCondition(
+				'the screen releases the queue',
+				() => stack.toasts.get(toast)?.visible === true,
+			)
+		} finally {
+			await document.fullscreenElement?.ownerDocument.exitFullscreen()
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it('holds the timers while the document is hidden and runs them when it shows again', async () => {
+		await parkPointer()
+		const root = render(
+			'<div data-vn-toaster><div class="toast" data-vn-silent data-bs-animation="false" data-bs-delay="300">Saved</div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const node = requireValue(host.querySelector<HTMLElement>('.toast'))
+		const stack = createVeneerToaster(host)
+		try {
+			Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+			document.dispatchEvent(new Event('visibilitychange'))
+			// The delay is 300 ms, so 700 ms separates a held timer from a running one.
+			await waitForDelay(700)
+			expect(stack.toasts.has(node)).toBe(true)
+			expect(host.hasAttribute('data-vn-paused')).toBe(true)
+			Reflect.deleteProperty(document, 'hidden')
+			document.dispatchEvent(new Event('visibilitychange'))
+			expect(host.hasAttribute('data-vn-paused')).toBe(false)
+			await waitForCondition('the toast leaves', () => !stack.toasts.has(node), { budget: 2000 })
+		} finally {
+			Reflect.deleteProperty(document, 'hidden')
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		{ delay: 1200, floor: 1200 },
+		{ delay: 2600, floor: 2000 },
+	])(
+		'keeps a resumed toast of $delay ms, and its line, for at least $floor ms',
+		async ({ delay, floor }) => {
+			await parkPointer()
+			const sheet = adoptSheet(partial)
+			const root = render(
+				`<div data-vn-toaster><div class="toast" data-vn-silent data-bs-animation="false" data-bs-delay="${delay}">Saved<div data-vn-toast-time></div></div></div>`,
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const node = requireValue(host.querySelector<HTMLElement>('.toast'))
+			const stack = createVeneerToaster(host)
+			try {
+				// The hold begins 400 ms before the end of the delay, so the remainder is shorter than the floor.
+				await waitForDelay(delay - 400)
+				await userEvent.hover(node)
+				const start = performance.now()
+				await parkPointer()
+				const [line] = requireValue(node.querySelector('[data-vn-toast-time]')).getAnimations()
+				const spent = Number(requireValue(line).currentTime)
+				expect(spent).toBeGreaterThanOrEqual(delay - floor)
+				expect(spent).toBeLessThan(delay - floor + 400)
+				await waitForCondition('the toast leaves', () => !stack.toasts.has(node), { budget: 4000 })
+				expect(performance.now() - start).toBeGreaterThanOrEqual(floor)
+			} finally {
+				stack.destroy()
+				root.remove()
+				sheet.release()
+			}
+		},
+	)
+
+	it('holds the timers from a touch to its end, and a tap leaves no hold behind', async () => {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		const root = render(
+			'<div data-vn-toaster><div class="toast" data-vn-silent style="position: fixed; left: 20px; top: 20px" data-bs-animation="false" data-bs-delay="600"><div class="toast-body">Saved</div></div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const node = requireValue(host.querySelector<HTMLElement>('.toast'))
+		const stack = createVeneerToaster(host)
+		try {
+			await sendTouch('touchStart', node)
+			await waitForCondition('the touch holds', () => host.hasAttribute('data-vn-paused'))
+			// The delay is 600 ms, so 1,000 ms separates a held timer from a running one.
+			await waitForDelay(1000)
+			expect(stack.toasts.has(node)).toBe(true)
+			await sendTouch('touchEnd')
+			await waitForCondition('the toast leaves', () => !stack.toasts.has(node), { budget: 2000 })
+		} finally {
+			stack.destroy()
+			root.remove()
+			await releaseTouch()
+		}
+	})
+
+	it.each([
+		{ swipe: true, by: 'attribute' },
+		{ swipe: true, by: 'option' },
+		{ swipe: false, by: 'nothing' },
+	])('dismisses a swiped toast only where the host takes swipes: by=$by', async ({ swipe, by }) => {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		const root = render(
+			`<div data-vn-toaster${by === 'attribute' ? ' data-vn-swipe' : ''}><div class="toast" data-vn-silent style="position: fixed; left: 20px; top: 20px; touch-action: pan-y" data-bs-animation="false" data-bs-autohide="false"><div class="toast-body">Saved</div></div></div>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const node = requireValue(host.querySelector<HTMLElement>('.toast'))
+		const reasons = createRecorder<readonly [string]>()
+		const stack = createVeneerToaster(host, {
+			...(by === 'option' ? { swipe: true } : {}),
+			on: { release: (event) => reasons.handler(event.detail.reason) },
+		})
+		try {
+			expect(host.hasAttribute('data-vn-swipe')).toBe(swipe)
+			await sendTouch('touchStart', node, { x: 40, y: 20 })
+			await sendTouch('touchMove', node, { x: 90, y: 20 })
+			await sendTouch('touchMove', node, { x: 160, y: 20 })
+			await sendTouch('touchEnd')
+			await waitForFrame()
+			await waitForFrame()
+			expect(stack.toasts.has(node)).toBe(!swipe)
+			expect(reasons.calls).toStrictEqual(swipe ? [['swipe']] : [])
+			stack.destroy()
+			expect(host.hasAttribute('data-vn-swipe')).toBe(by === 'attribute')
+		} finally {
+			stack.destroy()
+			root.remove()
+			await releaseTouch()
+		}
+	})
+
+	it('keeps the pointer hold in the gap between two toasts and ends it outside them', async () => {
+		await parkPointer()
+		const toast =
+			'<div class="toast" data-vn-silent data-bs-animation="false" data-bs-delay="400"><div class="toast-body">Saved</div></div>'
+		const root = render(
+			`<div class="toast-container" style="position: fixed; left: 20px; top: 20px" data-vn-toaster>${toast.repeat(2)}</div>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const [first, second] = Array.from(host.querySelectorAll<HTMLElement>('.toast'))
+		const stack = createVeneerToaster(host)
+		try {
+			const top = requireValue(first)
+			const { height } = top.getBoundingClientRect()
+			const gap = requireValue(second).getBoundingClientRect().top - 20 - height
+			expect(gap).toBeGreaterThan(8)
+			for (const y of [height / 2, height + gap / 2])
+				await sendProtocol('Input.dispatchMouseEvent', {
+					type: 'mouseMoved',
+					...readProtocolPoint(top, { x: 40, y }),
+				})
+			// The delay is 400 ms, so 800 ms separates a held timer from a running one.
+			await waitForDelay(800)
+			expect(stack.toasts.size).toBe(2)
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseMoved',
+				...readProtocolPoint(top, { x: 40, y: 2 * height + 3 * gap }),
+			})
+			await waitForCondition('both toasts leave', () => stack.toasts.size === 0, { budget: 2000 })
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps a channel busy for the gap after every fill and clears it afterward', async () => {
+		const root = render(
+			'<div data-vn-toaster data-vn-limit="3"><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span class="toast-body" data-vn-toast-text></span></div></template></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const stack = createVeneerToaster(host)
+		const output = requireValue(host.querySelector('output'))
+		const fills = createRecorder<readonly [string, number]>()
+		const observer = new MutationObserver(() =>
+			fills.handler(output.textContent ?? '', performance.now()),
+		)
+		observer.observe(output, { childList: true })
+		try {
+			for (const text of ['One.', 'Two.', 'Three.']) stack.push({ text })
+			await waitForCondition(
+				'the channel clears after the last text',
+				() => fills.calls.at(-1)?.[0] === '' && fills.calls.some(([text]) => text === 'Three.'),
+				{ budget: 2000 },
+			)
+			const readings = fills.calls.map(([text, start], index) => ({
+				text,
+				life: (fills.calls[index + 1]?.[1] ?? Infinity) - start,
+			}))
+			expect(readings.map(({ text }) => text).filter((text) => text !== '')).toStrictEqual([
+				'One.',
+				'Two.',
+				'Three.',
+			])
+			expect(
+				readings.filter(({ text, life }) => text !== '' && life < 90).map(({ text }) => text),
+			).toStrictEqual([])
+		} finally {
+			observer.disconnect()
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		{
+			name: 'a headed toast',
+			markup:
+				'<div class="toast-header"><strong>Mira Patel</strong> <small>11 mins ago</small><button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button></div><div class="toast-body">Sent\n\t\tthe   manifest.</div>',
+			spoken: 'Mira Patel Sent the manifest.',
+		},
+		{
+			name: 'a toast with actions',
+			markup:
+				'<div class="toast-body">Message archived.<div><button type="button">Undo</button> <button type="button" data-bs-dismiss="toast">Close</button></div></div>',
+			spoken: 'Message archived.',
+		},
+		{
+			name: 'a toast with a title slot and a hidden glyph',
+			markup:
+				'<div class="toast-body"><i aria-hidden="true">!</i><p data-vn-toast-title>Payment</p><p data-vn-toast-text>Card refused.</p></div>',
+			spoken: 'Payment Card refused.',
+		},
+	])(
+		'speaks the title and then the body of $name, without its controls',
+		async ({ markup, spoken }) => {
+			const root = render(
+				`<div data-vn-toaster><div class="toast" data-bs-animation="false" data-bs-autohide="false">${markup}</div></div>`,
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const texts = createRecorder<readonly [string]>()
+			const observer = new MutationObserver(() =>
+				texts.handler(host.querySelector('output')?.textContent ?? ''),
+			)
+			observer.observe(host, { childList: true, subtree: true })
+			const stack = createVeneerToaster(host)
+			try {
+				await waitForCondition('the channel fills', () => texts.calls.some(([text]) => text !== ''))
+				expect(texts.calls.map(([text]) => text).filter((text) => text !== '')).toStrictEqual([
+					spoken,
+				])
+			} finally {
+				observer.disconnect()
+				stack.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it("adopts a toast that carries Bootstrap's live attributes, takes them off, and restores them on release", () => {
+		const root = render(
+			'<div data-vn-toaster><div class="toast" role="alert" aria-live="assertive" aria-atomic="true" data-bs-animation="false" data-bs-autohide="false"><div class="toast-body" role="status" aria-live="polite">Saved</div></div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const node = requireValue(host.querySelector<HTMLElement>('.toast'))
+		const authored = node.cloneNode(true)
+		const stack = createVeneerToaster(host)
+		try {
+			expect(stack.toasts.get(node)?.visible).toBe(true)
+			expect(node.matches('[role], [aria-live]')).toBe(false)
+			expect(node.querySelector('[role], [aria-live]')).toBeNull()
+			stack.destroy()
+			expect(node.isEqualNode(authored)).toBe(true)
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it('throws TOASTER_ANATOMY for a host without a template, an unknown name, and a template with no text slot', () => {
+		const root = render(
+			'<div data-vn-toaster></div><div data-vn-toaster><template data-vn-toast="empty"><div class="toast"></div></template></div>',
+		)
+		const [bare, host] = Array.from(root.querySelectorAll<HTMLElement>('[data-vn-toaster]'))
+		const stacks = [bare, host].map((each) => createVeneerToaster(requireValue(each)))
+		try {
+			for (const [index, template] of [
+				[0, undefined],
+				[1, 'undo'],
+				[1, 'empty'],
+			] as const)
+				expect(() =>
+					stacks[index]?.push({ text: 'Saved', ...(template ? { template } : {}) }),
+				).toThrow(expect.objectContaining({ code: 'TOASTER_ANATOMY' }))
+			expect(root.querySelector('.toast')).toBeNull()
+		} finally {
+			for (const stack of stacks) stack.destroy()
+			root.remove()
+		}
+	})
+
+	it('clones the named template, fills its title, and falls back to the first template', () => {
+		const root = render(
+			'<div data-vn-toaster><template data-vn-toast><div class="toast" data-bs-animation="false"><span data-vn-toast-text></span></div></template><template data-vn-toast="undo"><div class="toast text-bg-dark" data-bs-animation="false"><strong data-vn-toast-title>Receipt</strong><span data-vn-toast-text></span></div></template></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const stack = createVeneerToaster(host)
+		try {
+			const named = requireValue(
+				stack.push({ text: 'Message archived.', title: '<b>Mail</b>', template: 'undo' }),
+			)
+			const own = requireValue(stack.push({ text: 'Message archived.', template: 'undo' }))
+			const first = requireValue(stack.push({ text: 'Receipt saved.' }))
+			expect([named, own, first].map((node) => node.textContent)).toStrictEqual([
+				'<b>Mail</b>Message archived.',
+				'ReceiptMessage archived.',
+				'Receipt saved.',
+			])
+			expect([named, own, first].map((node) => node.matches('.text-bg-dark'))).toStrictEqual([
+				true,
+				true,
+				false,
+			])
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps a pushed status toast under autohide false and throws for an unknown severity', async () => {
+		await parkPointer()
+		const root = render(
+			'<div data-vn-toaster data-vn-delay="60"><template data-vn-toast><div class="toast" data-bs-animation="false"><span data-vn-toast-text></span></div></template></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const stack = createVeneerToaster(host)
+		try {
+			const kept = requireValue(stack.push({ text: 'Kept', autohide: false, delay: 40 }))
+			const timed = requireValue(stack.push({ text: 'Timed' }))
+			const alert = requireValue(stack.push({ text: 'Alert', severity: 'alert', autohide: true }))
+			// The host's delay is 60 ms, so 500 ms separates a kept toast from a timed one.
+			await waitForDelay(500)
+			expect([kept, timed, alert].map((node) => stack.toasts.has(node))).toStrictEqual([
+				true,
+				false,
+				false,
+			])
+			const input = { text: 'Unknown' }
+			Reflect.set(input, 'severity', 'warning')
+			expect(() => stack.push(input)).toThrow(expect.objectContaining({ code: 'TOASTER_OPTIONS' }))
+			expect(host.querySelectorAll('.toast')).toHaveLength(1)
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		['data-vn-delay', 'soon'],
+		['data-vn-delay', '-1'],
+		['data-vn-order', 'newest'],
+		['data-vn-shortcut', 'F6'],
+		['data-vn-shortcut', ''],
+	])('throws TOASTER_OPTIONS for the host attribute %s=%j', (name, value) => {
+		const host = build('div', { attributes: { 'data-vn-toaster': '', [name]: value } })
+		expect(() => createVeneerToaster(host)).toThrow(
+			expect.objectContaining({ code: 'TOASTER_OPTIONS' }),
+		)
+		expect(host.children).toHaveLength(0)
+	})
+
+	it('rewrites the shown or waiting toast of a key, counts its arrivals, and reads its policy again', async () => {
+		await parkPointer()
+		const root = render(
+			'<div data-vn-toaster data-vn-limit="1"><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-delay="80"><span class="toast-body" data-vn-toast-text></span><b data-vn-toast-count aria-hidden="true"></b><button type="button" data-bs-dismiss="toast">Close</button></div></template></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const stack = createVeneerToaster(host)
+		const output = requireValue(host.querySelector('output'))
+		const texts = createRecorder<readonly [string]>()
+		const observer = new MutationObserver(() => texts.handler(output.textContent ?? ''))
+		observer.observe(output, { childList: true })
+		try {
+			const work = requireValue(stack.push({ text: 'Exporting.', key: 'export', autohide: false }))
+			const waiting = requireValue(stack.push({ text: 'Draft saved.', key: 'draft' }))
+			expect(work.querySelector('b')?.textContent).toBe('')
+			expect(stack.push({ text: 'Draft saved again.', key: 'draft' })).toBe(waiting)
+			expect(waiting.querySelector('b')?.textContent).toBe('2')
+			expect(stack.toasts.size).toBe(2)
+			// The work toast stays past the 80 ms delay of its template until its result arrives.
+			await waitForDelay(300)
+			expect(stack.toasts.has(work)).toBe(true)
+			expect(stack.push({ text: 'Export ready.', key: 'export' })).toBe(work)
+			expect(work.textContent).toBe('Export ready.2Close')
+			await waitForCondition('the result leaves', () => !stack.toasts.has(work), { budget: 2000 })
+			await waitForCondition('every text is spoken', () =>
+				texts.calls.some(([text]) => text === 'Draft saved again.'),
+			)
+			expect(texts.calls.map(([text]) => text).filter((text) => text !== '')).toStrictEqual([
+				'Exporting.',
+				'Export ready.',
+				'Draft saved again.',
+			])
+			const fresh = requireValue(stack.push({ text: 'Exporting.', key: 'export' }))
+			expect(fresh).not.toBe(work)
+			expect(fresh.querySelector('b')?.textContent).toBe('')
+		} finally {
+			observer.disconnect()
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it('takes the look of another template on a push with the same key and keeps the toast shown', () => {
+		const root = render(
+			'<div data-vn-toaster><template data-vn-toast="work"><div class="toast border-info" data-bs-animation="false" data-bs-autohide="false"><i></i><span data-vn-toast-text></span><button type="button">Stop</button></div></template><template data-vn-toast="result"><div class="toast border-success" aria-label="Result" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span><button type="button">Open</button></div></template></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const stack = createVeneerToaster(host)
+		try {
+			const node = requireValue(stack.push({ text: 'Exporting.', key: 'export', template: 'work' }))
+			requireValue(node.querySelector('button')).focus()
+			expect(stack.push({ text: 'Export ready.', key: 'export', template: 'result' })).toBe(node)
+			expect(node.className).toBe('toast border-success show')
+			expect(node.getAttribute('aria-label')).toBe('Result')
+			expect(node.querySelector('i')).toBeNull()
+			expect(node.querySelector('span')?.textContent).toBe('Export ready.')
+			expect(document.activeElement).toBe(node.querySelector('button'))
+			expect(stack.toasts.get(node)?.visible).toBe(true)
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		{ order: 'ascending', expected: ['First', 'Second', 'Third', '1 more'] },
+		{ order: 'descending', expected: ['Third', 'Second', 'First', '1 more'] },
+	])(
+		'places a clone before the count line and in the order the host names: $order',
+		({ order, expected }) => {
+			const root = render(
+				`<div data-vn-toaster data-vn-limit="2" data-vn-order="${order}"><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span></div></template><p data-vn-toaster-more></p></div>`,
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const stack = createVeneerToaster(host)
+			try {
+				for (const text of ['First', 'Second', 'Third']) stack.push({ text })
+				expect(
+					Array.from(
+						host.querySelectorAll('.toast, [data-vn-toaster-more]'),
+						(node) => node.textContent,
+					),
+				).toStrictEqual(expected)
+				expect(
+					Array.from(stack.toasts.values(), (toast) => [toast.element.textContent, toast.visible]),
+				).toStrictEqual([
+					['First', true],
+					['Second', true],
+					['Third', false],
+				])
+			} finally {
+				stack.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('clears waiting and shown toasts with the reason clear and admits none of them', () => {
+		const root = render(
+			'<div data-vn-toaster data-vn-limit="1"><div class="toast" data-bs-animation="false" data-bs-autohide="false">First</div><div class="toast" data-bs-animation="false" data-bs-autohide="false">Second</div><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span></div></template></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const admitted = createRecorder<readonly [string]>()
+		const released = createRecorder<readonly [string, string]>()
+		const stack = createVeneerToaster(host, {
+			on: {
+				admit: (event) => admitted.handler(event.detail.toast.textContent ?? ''),
+				release: (event) =>
+					released.handler(event.detail.toast.textContent ?? '', event.detail.reason),
+			},
+		})
+		try {
+			const pushed = requireValue(stack.push({ text: 'Third' }))
+			stack.clear()
+			expect(stack.toasts.size).toBe(0)
+			expect(admitted.calls).toStrictEqual([['First']])
+			expect(released.calls).toStrictEqual([
+				['Second', 'clear'],
+				['Third', 'clear'],
+				['First', 'clear'],
+			])
+			expect(pushed.isConnected).toBe(false)
+			expect(host.querySelectorAll('.toast')).toHaveLength(2)
+			expect(host.querySelectorAll('.toast.show')).toHaveLength(0)
+			expect(host.getAttribute('data-vn-hidden-count')).toBe('0')
+			stack.push({ text: 'Fourth' })
+			expect(host.querySelectorAll('.toast.show')).toHaveLength(1)
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it('names the timer, a dismissal, and Escape as the reason of a release, after a vetoed attempt too', async () => {
+		await parkPointer()
+		const toast =
+			'data-vn-silent data-bs-animation="false" data-bs-autohide="false"><button type="button" data-bs-dismiss="toast">Close</button></div>'
+		const root = render(
+			`<div data-vn-toaster data-vn-limit="4"><div class="toast" id="timed" data-vn-silent data-bs-animation="false" data-bs-delay="40">Timed</div><div class="toast" id="closed" ${toast}<div class="toast" id="escaped" ${toast}<div class="toast" id="kept" ${toast}</div>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const reasons = createRecorder<readonly [string, string]>()
+		const plugin = createVeneerToasterPlugin({
+			on: { release: ({ detail }) => reasons.handler(detail.toast.id, detail.reason) },
+		})
+		const scope = createVeneer(root, { plugins: [plugin, createBootstrapToastPlugin()] })
+		try {
+			await waitForCondition('the timer releases its toast', () => reasons.count === 1)
+			const [closed, escaped, kept] = ['#closed', '#escaped', '#kept'].map((selector) =>
+				requireValue(root.querySelector<HTMLElement>(`${selector} button`)),
+			)
+			await userEvent.click(requireValue(closed))
+			escaped?.focus()
+			await pressKeys('{Escape}')
+			host.addEventListener('hide.bs.toast', (event) => event.preventDefault(), { once: true })
+			kept?.focus()
+			await pressKeys('{Escape}')
+			await userEvent.click(requireValue(kept))
+			expect(reasons.calls).toStrictEqual([
+				['timed', 'delay'],
+				['closed', 'dismiss'],
+				['escaped', 'escape'],
+				['kept', 'dismiss'],
+			])
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('moves the focus to the first shown toast on the shortcut and returns it on the next press', async () => {
+		const root = render(
+			'<button type="button">Origin</button><div data-vn-toaster data-vn-shortcut="J"><div class="toast" data-bs-animation="false" data-bs-autohide="false"><button type="button">Undo</button></div></div>',
+		)
+		const origin = requireValue(root.querySelector('button'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const node = requireValue(host.querySelector<HTMLElement>('.toast'))
+		const prevented = createRecorder<readonly [boolean]>()
+		const lifetime = new AbortController()
+		document.addEventListener(
+			'keydown',
+			(event) => {
+				if (event.key.toLowerCase() === 'j') prevented.handler(event.defaultPrevented)
+			},
+			{ signal: lifetime.signal },
+		)
+		const stack = createVeneerToaster(host)
+		window.addEventListener('keydown', (event) => event.preventDefault(), {
+			signal: lifetime.signal,
+		})
+		try {
+			await userEvent.click(origin)
+			await pressKeys('{Control>}j{/Control}')
+			expect(document.activeElement).toBe(node.querySelector('button'))
+			await pressKeys('{Meta>}j{/Meta}')
+			expect(document.activeElement).toBe(origin)
+			await pressKeys('j')
+			expect(document.activeElement).toBe(origin)
+			// A toast with no control takes the focus itself, and gives its tabindex back on release.
+			node.querySelector('button')?.remove()
+			await pressKeys('{Control>}j{/Control}')
+			expect(document.activeElement).toBe(node)
+			await pressKeys('{Escape}')
+			expect(document.activeElement).toBe(origin)
+			expect(node.hasAttribute('tabindex')).toBe(false)
+			await pressKeys('{Control>}j{/Control}')
+			expect(document.activeElement).toBe(origin)
+		} finally {
+			lifetime.abort()
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it('puts a toast whose only focusable part has a negative tabindex on the timer', async () => {
+		await parkPointer()
+		const root = render(
+			'<div data-vn-toaster data-vn-delay="60"><div class="toast" data-vn-silent data-bs-animation="false"><p tabindex="-1">Saved</p></div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const stack = createVeneerToaster(host)
+		try {
+			await expect.poll(() => stack.toasts.size).toBe(0)
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it('puts the live channels back after a page clears the host', async () => {
+		const root = render(
+			'<div data-vn-toaster><div class="toast" data-bs-animation="false">Saved</div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const stack = createVeneerToaster(host)
+		const channels = Array.from(host.querySelectorAll('output, [role="alert"]'))
+		try {
+			expect(channels).toHaveLength(2)
+			host.replaceChildren()
+			await expect.poll(() => Array.from(host.children)).toStrictEqual(channels)
+			expect(stack.toasts.size).toBe(0)
+			stack.destroy()
+			expect(host.children).toHaveLength(0)
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it('writes the size of a stack fixed at the foot of the view on the root, and scrolls a covered control clear one time', async () => {
+		const sheet = adoptSheet(partial)
+		const token = '--vn-toaster-size'
+		const style = document.documentElement.style
+		const root = render(
+			'<div style="height: 3000px; padding-top: 1000px"><input aria-label="Note" style="display: block; width: 100%"></div><div class="toast-container position-fixed bottom-0 end-0" data-vn-toaster><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><div class="toast-body" data-vn-toast-text></div></div></template></div>',
+		)
+		const field = requireValue(root.querySelector('input'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const stack = createVeneerToaster(host)
+		try {
+			field.scrollIntoView({ block: 'end', behavior: 'instant' })
+			field.focus({ preventScroll: true })
+			expect(style.getPropertyValue(token)).toBe('')
+			const toast = requireValue(stack.push({ text: 'Receipt saved.', silent: true }))
+			const { top, height } = host.getBoundingClientRect()
+			expect(parseFloat(style.getPropertyValue(token))).toBeCloseTo(height, 0)
+			await waitForCondition(
+				'the field scrolls clear',
+				() => field.getBoundingClientRect().bottom <= top + 1,
+			)
+			scrollBy({ top: -60, behavior: 'instant' })
+			const covered = field.getBoundingClientRect().bottom
+			expect(covered).toBeGreaterThan(toast.getBoundingClientRect().top)
+			// One scroll answers one landing, so two frames show that none follows.
+			await waitForFrame()
+			await waitForFrame()
+			expect(field.getBoundingClientRect().bottom).toBeGreaterThan(
+				toast.getBoundingClientRect().top,
+			)
+			host.classList.replace('bottom-0', 'top-0')
+			await expect.poll(() => style.getPropertyValue(token)).toBe('')
+			host.classList.replace('top-0', 'bottom-0')
+			await expect.poll(() => style.getPropertyValue(token)).not.toBe('')
+			stack.toasts.get(toast)?.hide()
+			expect(style.getPropertyValue(token)).toBe('')
+		} finally {
+			stack.destroy()
+			root.remove()
+			sheet.release()
+			scrollTo({ top: 0, behavior: 'instant' })
+		}
+	})
+
+	it('keeps the larger size on the root while two stacks stand at the foot of the view', () => {
+		const token = '--vn-toaster-size'
+		const style = document.documentElement.style
+		const root = render(
+			[
+				[80, 'start'],
+				[40, 'end'],
+			]
+				.map(
+					([size, side]) =>
+						`<div class="toast-container position-fixed bottom-0 ${side}-0" data-vn-toaster><div class="toast mb-0" style="height: ${size}px" data-vn-silent data-bs-animation="false" data-bs-autohide="false">Saved</div></div>`,
+				)
+				.join(''),
+		)
+		const [tall, short] = Array.from(root.querySelectorAll<HTMLElement>('[data-vn-toaster]')).map(
+			(host) => createVeneerToaster(host),
+		)
+		try {
+			expect(style.getPropertyValue(token)).toBe('80px')
+			tall?.destroy()
+			expect(style.getPropertyValue(token)).toBe('40px')
+			short?.destroy()
+			expect(style.getPropertyValue(token)).toBe('')
+		} finally {
+			tall?.destroy()
+			short?.destroy()
+			root.remove()
+		}
+	})
+
+	it('writes the delay of a timed toast that shows its time left, on no other toast, and restores it on release', async () => {
+		await parkPointer()
+		const slot = '<div data-vn-toast-time></div>'
+		const root = render(
+			`<div data-vn-toaster data-vn-limit="4"><div class="toast" style="color: red" data-vn-silent data-bs-animation="false" data-bs-delay="400">Timed${slot}</div><div class="toast" data-vn-silent data-bs-animation="false" data-bs-autohide="false">Kept${slot}</div><div class="toast" data-vn-silent data-bs-animation="false" data-bs-delay="400">Bare</div></div>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const toasts = Array.from(host.querySelectorAll<HTMLElement>('.toast'))
+		const stack = createVeneerToaster(host)
+		try {
+			expect(toasts.map((node) => node.style.getPropertyValue('--vn-toast-delay'))).toStrictEqual([
+				'400ms',
+				'',
+				'',
+			])
+			await waitForCondition('the timed toasts leave', () => stack.toasts.size === 1, {
+				budget: 2000,
+			})
+			expect(toasts[0]?.getAttribute('style')).toBe('color: red;')
+		} finally {
+			stack.destroy()
 			root.remove()
 		}
 	})

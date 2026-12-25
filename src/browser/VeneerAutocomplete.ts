@@ -1,4 +1,6 @@
 import type {
+	EngineProjection,
+	VeneerAutocompleteEventMap,
 	VeneerListboxInterface,
 	VeneerAutocompleteInterface,
 	VeneerAutocompleteOptions,
@@ -13,8 +15,11 @@ import {
 	bindEventMap,
 	emitEngineEvent,
 	executeCleanup,
+	projectEngineProperty,
+	readAutocompleteMarkup,
 	readListboxAnatomy,
 	readListboxOption,
+	restoreEngineProperties,
 	hasListboxPopover,
 } from './helpers.js'
 import { isBrowserElement, isBrowserTextArea } from './validators.js'
@@ -29,13 +34,18 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	#unbind: (() => void) | undefined
 	#listbox: VeneerListboxInterface | undefined
 	#busy = false
+	// Holds what the query hook returned for the event in dispatch.
+	#answer: unknown
+	#projections: readonly EngineProjection[] = []
+	#nodes: readonly HTMLElement[] = []
+	#observer: MutationObserver | undefined
 
 	/**
-	 * Validates the field's anatomy and composes its listbox.
+	 * Validates the field's anatomy, borrows the `datalist` its input names, and composes its listbox.
 	 * @param element - Marked `data-vn-autocomplete` host that wraps the field and a `popover="manual"` frame. A host that carries `data-vn-caret` wraps a text area, and the attribute's value is the mark that opens the list.
 	 * @param context - Component registry ownership.
-	 * @param options - Status wording and hooks.
-	 * @throws Thrown for an unmarked host with code AUTOCOMPLETE_MARKER, a frame that is not a manual popover with code AUTOCOMPLETE_PRESENTATION, or invalid shared anatomy with code LISTBOX_ANATOMY; partial work is rolled back.
+	 * @param options - Press, least text, status wording, and hooks.
+	 * @throws Thrown for an unmarked host with code AUTOCOMPLETE_MARKER, a frame that is not a manual popover or authored options beside a borrowed `datalist` with code AUTOCOMPLETE_PRESENTATION, or invalid shared anatomy with code LISTBOX_ANATOMY; partial work is rolled back.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -50,17 +60,38 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 		const anatomy = element.hasAttribute(ATTRIBUTE_NAMES.veneer.listbox.caret)
 			? this.#read(element)
 			: this.#present(readListboxAnatomy(element))
-		const resolved = Object.freeze({ ...VENEER_AUTOCOMPLETE_DEFAULTS, ...options })
+		const source = isBrowserTextArea(anatomy.input) ? null : anatomy.input.list
+		if (source !== null && anatomy.listbox.querySelector('[role="option"]') !== null)
+			throw new VeneerError(
+				'The autocomplete listbox must hold no options beside a datalist; the engine renders the datalist options',
+				{ code: 'AUTOCOMPLETE_PRESENTATION' },
+			)
+		const resolved = Object.freeze({
+			...VENEER_AUTOCOMPLETE_DEFAULTS,
+			...readAutocompleteMarkup(element),
+			...options,
+		})
 		this.#element = element
 		this.#context = context
 		this.#anatomy = anatomy
 		try {
 			context.own(this)
-			this.#unbind = bindEventMap(element, VENEER_AUTOCOMPLETE_EVENTS, resolved.on)
-			this.#listbox = new VeneerListbox(anatomy, {
-				query: (query) => {
-					emitEngineEvent(element, VENEER_AUTOCOMPLETE_EVENTS.query, query, false)
+			const ask = resolved.on?.query
+			this.#unbind = bindEventMap<VeneerAutocompleteEventMap>(element, VENEER_AUTOCOMPLETE_EVENTS, {
+				...resolved.on,
+				query: (event) => {
+					this.#answer = ask?.(event)
 				},
+			})
+			if (source !== null) this.#borrow(source)
+			this.#listbox = new VeneerListbox(anatomy, {
+				query: async (query) => {
+					this.#answer = undefined
+					emitEngineEvent(element, VENEER_AUTOCOMPLETE_EVENTS.query, query, false)
+					await this.#answer
+				},
+				...(resolved.press === undefined ? {} : { press: resolved.press }),
+				...(resolved.min === undefined ? {} : { min: resolved.min }),
 				...(resolved.describe ? { describe: resolved.describe } : {}),
 				// Free text needs no empty popup, and the listbox already refuses to show no option.
 				show: (_count, query) => query.trim() !== '' || isBrowserTextArea(anatomy.input),
@@ -136,14 +167,42 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 		return this.#commit(option, 'api')
 	}
 
-	/** Closes the popup without events and releases the listbox, hooks, and registry entry. */
+	/**
+	 * Reports that the running query failed: shows the `data-vn-failed` row in place of the options and announces it.
+	 * @returns True if the last sent query failed; false when none stands, the query waits for its debounce, or it failed before.
+	 */
+	fail(): boolean {
+		return this.#listbox?.fail() ?? false
+	}
+
+	/**
+	 * Sends the last query text again, with no debounce.
+	 * @returns True if the query was sent; false after destruction, before a first query, after a canceled one, and on a host that sends none.
+	 */
+	retry(): boolean {
+		return this.#listbox?.retry() ?? false
+	}
+
+	/** Closes the popup without events, gives a borrowed `datalist` back to its input, and releases the listbox, hooks, and registry entry. */
 	destroy(): void {
 		if (this.destroyed) return
 		executeCleanup([
 			() => this.#lifetime.abort(),
+			() => this.#observer?.disconnect(),
+			() => {
+				this.#observer = undefined
+			},
 			() => this.#listbox?.destroy(),
 			() => {
 				this.#listbox = undefined
+			},
+			...this.#nodes.map((node) => () => node.remove()),
+			() => {
+				this.#nodes = []
+			},
+			() => restoreEngineProperties(this.#projections),
+			() => {
+				this.#projections = []
 			},
 			() => this.#unbind?.(),
 			() => this.#context.release(this),
@@ -156,6 +215,54 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 				code: 'AUTOCOMPLETE_PRESENTATION',
 			})
 		return anatomy
+	}
+
+	// Takes the browser's own list off the input while the engine lives, so two lists never open.
+	#borrow(source: HTMLDataListElement): void {
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		this.#projections = projectEngineProperty([], this.#anatomy.input, 'list', null, 'attribute')
+		this.#render(source)
+		this.#observer = new realm.MutationObserver(() => this.#render(source))
+		this.#observer.observe(source, {
+			childList: true,
+			subtree: true,
+			characterData: true,
+			attributes: true,
+		})
+	}
+
+	// Renders each suggestion a browser would read: an option with a value. A label other than the
+	// value stands under it and matches too.
+	#render(source: HTMLDataListElement): void {
+		const { listbox } = this.#anatomy
+		const { value, label, pinned, keywords } = ATTRIBUTE_NAMES.veneer.listbox
+		const { components, utilities } = CLASS_NAMES.bootstrap
+		const document = this.#element.ownerDocument
+		const nodes = Array.from(source.options)
+			.filter((entry) => entry.value !== '')
+			.map((entry) => {
+				const option = document.createElement('div')
+				option.setAttribute('role', 'option')
+				option.className = components.dropdown.item.base
+				option.setAttribute(value, entry.value)
+				option.setAttribute(label, entry.value)
+				option.textContent = entry.value
+				if (entry.label !== '' && entry.label !== entry.value) {
+					const line = document.createElement('span')
+					line.className = `${components.small} ${utilities.d.block}`
+					line.textContent = entry.label
+					option.append(' ', line)
+				}
+				if (entry.disabled) option.setAttribute('aria-disabled', 'true')
+				for (const name of [pinned, keywords]) {
+					const text = entry.getAttribute(name)
+					if (text !== null) option.setAttribute(name, text)
+				}
+				return option
+			})
+		for (const node of this.#nodes) node.remove()
+		listbox.append(...nodes)
+		this.#nodes = Object.freeze(nodes)
 	}
 
 	// Reads the anatomy of a text area, which `readListboxAnatomy` refuses as a field.
@@ -201,7 +308,8 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 			!listbox ||
 			option.getAttribute('role') !== 'option' ||
 			!this.#anatomy.listbox.contains(option) ||
-			option.getAttribute('aria-disabled') === 'true'
+			option.getAttribute('aria-disabled') === 'true' ||
+			option.matches(':disabled')
 		)
 			return false
 		this.#busy = true

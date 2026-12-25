@@ -3239,33 +3239,56 @@ export interface VeneerDragAnnouncement {
 /** Names the live channel of a toast. */
 export type VeneerToasterSeverity = 'status' | 'alert'
 
-/** Supplies text and optional dismissal policy for a template clone. */
+/** Names where a pushed toast stands among the stack's toasts: `ascending` puts the oldest first, `descending` the newest. */
+export type VeneerToasterOrder = 'ascending' | 'descending'
+
+/** Names what released a toast: its timer, a dismiss control or a caller's `hide`, the Escape key, a sideways swipe, or `clear`. */
+export type VeneerToasterReason = 'delay' | 'dismiss' | 'escape' | 'swipe' | 'clear'
+
+/** Supplies text, a template name, an identity, and an optional dismissal policy for a template clone. */
 export interface VeneerToasterInput {
-	/** Supplies plain text for the template's marked slot. */
+	/** Supplies plain text for the template's `data-vn-toast-text` slot. */
 	readonly text: string
+	/** Supplies plain text for the template's `data-vn-toast-title` slot; a template without that slot shows no title. Default: the template's own title. */
+	readonly title?: string
+	/** Names the direct `template[data-vn-toast="NAME"]` to clone. Default: the host's first template. */
+	readonly template?: string
 	/** Opts into automatic dismissal after this finite nonnegative duration in milliseconds. */
 	readonly delay?: number
+	/** If true, puts the toast on the timer; if false, keeps it until it is dismissed, whatever `delay` says. Default: the policy of the template, the severity, and the controls. */
+	readonly autohide?: boolean
 	/** Selects the live channel. Default: status. */
 	readonly severity?: VeneerToasterSeverity
 	/** If true, suppresses announcement; if false, announces through the severity channel. Default: false. */
 	readonly silent?: boolean
+	/** Identifies the toast. A push whose key matches a toast that shows or waits rewrites that toast instead of adding one. Default: no identity. */
+	readonly key?: string
 }
 
 /** Maps stack admission and completed dismissal to host events. */
 export interface VeneerToasterEventMap {
 	/** Cancelable. Proposes toast admission before showing; prevention refuses admission. */
 	readonly admit: ComponentEvent<{ readonly toast: HTMLElement }>
-	/** Not cancelable. Reports a completed dismissal after the controller is released. */
-	readonly release: ComponentEvent<{ readonly toast: HTMLElement }>
+	/** Not cancelable. Reports a completed dismissal, or a waiting toast that `clear` dropped, and what caused it, after the controller is released. */
+	readonly release: ComponentEvent<{
+		readonly toast: HTMLElement
+		readonly reason: VeneerToasterReason
+	}>
 }
 
-/** Configures stack capacity, timers, overlay holding, count wording, and hooks. */
+/** Configures stack capacity, order, timers, input, overlay holding, count wording, and hooks. */
 export interface VeneerToasterOptions {
-	/** Sets a positive integer visible limit. Booted by a plugin: default 3, the plugin option, then the host's `data-vn-limit`. A factory call that passes options: default 3, the host's `data-vn-limit`, then this option; the plugin's option does not carry over. */
+	/** Sets a positive integer limit of visible status toasts; an alert takes no place. Booted by a plugin: default 3, the plugin option, then the host's `data-vn-limit`. A factory call that passes options: default 3, the host's `data-vn-limit`, then this option; the plugin's option does not carry over. */
 	readonly limit?: number
-	/** Sets the ordinary toast duration in milliseconds. Default: 5000. */
+	/** Sets the ordinary toast duration in milliseconds, laid over by the host's `data-vn-delay` as `limit` is. Default: 5000. */
 	readonly delay?: number
-	/** If true, holds admission and timers under aria-modal; if false, leaves the queue running. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-overlay`. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
+	/** Sets where a pushed toast stands, laid over by the host's `data-vn-order` as `limit` is. Default: ascending. */
+	readonly order?: VeneerToasterOrder
+	/** If true, a sideways swipe on touch dismisses a toast; if false, a swipe does nothing. Laid over by the presence of the host's `data-vn-swipe`, as `overlay` is. Default: false. */
+	readonly swipe?: boolean
+	/** Names the one letter or digit that, with Control or Meta, moves focus to the first shown toast and, pressed again, returns it. Laid over by the host's `data-vn-shortcut`, as `limit` is. Default: no shortcut. */
+	readonly shortcut?: string
+	/** If true, holds admission and timers under a visible `aria-modal` surface or a `:modal` element that does not contain the host; if false, leaves the queue running. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-overlay`. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
 	readonly overlay?: boolean
 	/** Describes the waiting count. Default: `describeToasterCount`. */
 	readonly describe?: (count: number) => string
@@ -3281,18 +3304,25 @@ export interface VeneerToasterInterface extends ComponentInterface {
 	readonly toasts: ReadonlyMap<HTMLElement, BootstrapToastInterface>
 	/** Returns a fresh snapshot of queued and admitted toast restoration owners. Empty when no entries are managed and after destruction; the parent owns their lifetimes and releases them with their entries. */
 	readonly holds: ReadonlyMap<HTMLElement, VeneerHoldInterface>
-	/** Clones and queues text.
-	 * @param input - Text and optional dismissal policy.
-	 * @returns The clone, or undefined after destruction or for invalid template anatomy.
-	 * @throws Thrown when a valid template receives a non-finite or negative delay: VeneerError with code TOASTER_OPTIONS.
+	/** Clones a template and queues its text, or rewrites the toast that carries the same key.
+	 * @param input - Text, template name, identity, and optional dismissal policy.
+	 * @returns The clone or the rewritten toast, or undefined after destruction.
+	 * @throws Thrown when the host lacks the named or first template, or the template holds no single `.toast` with a text slot: VeneerError with code TOASTER_ANATOMY.
+	 * @throws Thrown for a non-finite or negative delay or an unknown severity: VeneerError with code TOASTER_OPTIONS.
 	 */
 	push(input: VeneerToasterInput): HTMLElement | undefined
+	/** Drops every waiting toast and hides every shown one, each released with the reason `clear`. */
+	clear(): void
 }
 
-/** Retains one adopted toast's admission and remaining timer budget. */
+/** Retains one adopted toast's admission, identity, remaining timer budget, and pending release reason. */
 export interface VeneerToasterEntry {
 	readonly toast: BootstrapToastInterface
 	readonly hold: VeneerHoldInterface
+	readonly swipe: BootstrapSwipeInterface | undefined
+	readonly key: string | undefined
+	readonly arrivals: number
+	readonly reason: VeneerToasterReason | undefined
 	readonly cloned: boolean
 	readonly active: boolean
 	readonly remaining: number | undefined
@@ -3903,6 +3933,29 @@ export interface VeneerListboxFolding {
 }
 
 /**
+ * Carries one option's words, folded one time for every query that reads them.
+ *
+ * @example
+ * ```ts
+ * const words: VeneerListboxWords = computeListboxWords('Copy the note', 'Copy the note', 'clipboard')
+ * ```
+ */
+export interface VeneerListboxWords {
+	/** Carries the option's text outside its asides, as it stands in the option. */
+	readonly text: string
+	/** Carries the option's label, by which the best match is chosen. */
+	readonly label: string
+	/** Carries the option's `data-vn-keywords`, empty when it declares none. */
+	readonly keywords: string
+	/** Carries the folded text, whose matches the listbox paints. */
+	readonly folding: VeneerListboxFolding
+	/** Carries the folded label with its whitespace collapsed. */
+	readonly name: string
+	/** Carries the folded keywords, which match and are never painted. */
+	readonly aliases: string
+}
+
+/**
  * Carries one proposed or committed option choice.
  *
  * @example
@@ -3939,12 +3992,19 @@ export type VeneerListboxSelectHandler = (
 /**
  * Returns the polite status sentence for a filter result; an empty string announces nothing.
  *
+ * @remarks
+ * `count` is the enabled matches that are not pinned, and `disabled` is the disabled options that show beside them, so a handler can say that a match is not available.
+ *
  * @example
  * ```ts
  * const describe: VeneerListboxDescribeHandler = (count) => `${count} contacts`
  * ```
  */
-export type VeneerListboxDescribeHandler = (count: number, query: string) => string
+export type VeneerListboxDescribeHandler = (
+	count: number,
+	query: string,
+	disabled: number,
+) => string
 
 /**
  * Decides whether typed text shows the list, given the count of enabled matches that are not pinned and the query.
@@ -3995,7 +4055,7 @@ export type VeneerListboxStateHandler = (state: VeneerListboxState) => void
  * Configures the shared listbox engine.
  *
  * @remarks
- * `automatic` activates the first enabled match, or an enabled pinned option when nothing matches, after a typed filter or an explicit filter or expand request; a mutation refresh keeps the active option while it remains a candidate and moves it to a candidate that reads the same value when its node is removed. `describe` words the status sentence. `show` gates typed text and its remote response, while `expand` and a composing engine's `show()` open on request; a list with no visible option, empty row, or loading row never shows. `select` receives every commit request; the engine writes nothing on its own commit.
+ * `automatic` activates the best enabled match, or an enabled pinned option when nothing matches, after a typed filter or an explicit filter or expand request; a mutation refresh keeps the active option while it remains a candidate and moves it to a candidate that reads the same value when its node is removed. The best match is the first option whose whole label the query names, then the first whose label the query starts, then the first with every word of the query at the start of one of its words, then the first that holds the query in its text, then the first that its keywords or a remote source match; the rows keep their order. `describe` words the status sentence. `min` holds a shorter query back and lists no option for it but a pinned one. `show` gates typed text and its remote response, while `expand` and a composing engine's `show()` open on request; a list with no visible option or row never shows. `select` receives every commit request; the engine writes nothing on its own commit.
  *
  * @example
  * ```ts
@@ -4003,10 +4063,14 @@ export type VeneerListboxStateHandler = (state: VeneerListboxState) => void
  * ```
  */
 export interface VeneerListboxOptions {
-	/** Receives debounced remote queries when the host declares `data-vn-filter="none"`; complete a response by clearing the host's `aria-busy`. */
-	readonly query?: (query: VeneerListboxQuery) => void
-	/** If `true`, a typed filter or explicit filter or expand request activates the first enabled match, or an enabled pinned option when nothing matches; if `false`, typing clears the active option. A mutation refresh preserves an active option that remains a candidate. Default: false. */
+	/** Receives debounced remote queries when the host declares `data-vn-filter="none"`; complete a response by clearing the host's `aria-busy`. A returned promise that rejects fails the query, as `fail()` does. */
+	readonly query?: (query: VeneerListboxQuery) => Promise<void> | void
+	/** If `true`, a typed filter or explicit filter or expand request activates the best enabled match, or an enabled pinned option when nothing matches, and Home and End keep the active option; if `false`, typing, Home, and End clear it. A mutation refresh preserves an active option that remains a candidate. Default: false. */
 	readonly automatic?: boolean
+	/** Names the least count of characters, spaces at the ends left out, that sends a query or lists a match. Default: 0. */
+	readonly min?: number
+	/** If `true`, a press on the closed field opens the matches of its text, or every option over an empty field, and a remote host asks for a text its rows do not answer; if `false`, a press moves the caret alone. Default: false. */
+	readonly press?: boolean
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
 	readonly describe?: VeneerListboxDescribeHandler
 	/** Gates typed text and its remote response; explicit opening requests ignore this gate. Default: typed text always shows it. */
@@ -4056,11 +4120,11 @@ export interface VeneerListboxInterface extends ComponentInterface {
 	readonly expanded: boolean
 	/** Returns the active option, absent when none is active. */
 	readonly active: HTMLElement | undefined
-	/** Returns the number of enabled visible options that are not pinned, from the live options' `hidden`, the `hidden` attribute of their ancestors inside the listbox, and `aria-disabled`, or zero while the host reads `aria-busy="true"`. */
+	/** Returns the number of enabled visible options that are not pinned, from the live options' `hidden`, the `hidden` attribute of their ancestors inside the listbox, and their disabled state, or zero while the host reads `aria-busy="true"`. */
 	readonly count: number
 	/**
 	 * Filters options by folded tokens, paints the matches, schedules the status sentence, and returns the enabled match count.
-	 * @param query - Text whose whitespace-separated tokens every visible option that is not pinned contains outside its asides.
+	 * @param query - Text whose whitespace-separated tokens every visible option that is not pinned contains outside its asides or in its `data-vn-keywords`.
 	 * @returns The number of visible enabled options that are not pinned.
 	 */
 	filter(query: string): number
@@ -4097,9 +4161,23 @@ export interface VeneerListboxInterface extends ComponentInterface {
 	 * @param text - Replacement text.
 	 * @returns True if the text was written; false after destruction.
 	 * @remarks
-	 * The engine sets the value, moves the caret to the end of the written text, and dispatches a bubbling `input` event with `inputType` `insertReplacementText` and then a bubbling `change` event. In a text area the text replaces the word at the caret and leaves the rest.
+	 * The engine sets the value, moves the caret to the end of the written text, and dispatches a bubbling `input` event with `inputType` `insertReplacementText` and then a bubbling `change` event. In a text area the text replaces the word at the caret and leaves the rest, a space follows it where none does, and the caret stands after that space.
 	 */
 	write(text: string): boolean
+	/**
+	 * Reports that the running query failed: shows the `data-vn-failed` row in place of the options and announces it.
+	 * @returns True if the last sent query failed; false when none stands, the query waits for its debounce, or it failed before.
+	 * @remarks
+	 * The engine clears the host's `aria-busy`. A rejected promise of the `query` handler does the same. The failure stands while the text it answers stands in the field, so a reopened list shows it again, and the next query clears it.
+	 */
+	fail(): boolean
+	/**
+	 * Sends the last query text again, with no debounce.
+	 * @returns True if the query was sent; false after destruction, before a first query, after a canceled one, and on a host that sends none.
+	 * @remarks
+	 * A focused control of the frame, such as a Retry button in the `data-vn-failed` row, hands its focus to the input first.
+	 */
+	retry(): boolean
 }
 
 /**
@@ -4141,6 +4219,16 @@ export interface VeneerAutocompleteInterface extends ComponentInterface {
 	 * @returns True if the value was written; false when the option is refused or the select event is prevented.
 	 */
 	select(option: HTMLElement): boolean
+	/**
+	 * Reports that the running query failed: shows the `data-vn-failed` row in place of the options and announces it.
+	 * @returns True if the last sent query failed; false when none stands, the query waits for its debounce, or it failed before.
+	 */
+	fail(): boolean
+	/**
+	 * Sends the last query text again, with no debounce.
+	 * @returns True if the query was sent; false after destruction, before a first query, after a canceled one, and on a host that sends none.
+	 */
+	retry(): boolean
 }
 
 /**
@@ -4152,7 +4240,7 @@ export interface VeneerAutocompleteInterface extends ComponentInterface {
  * ```
  */
 export interface VeneerAutocompleteEventMap {
-	/** Requests suggestions after the host's debounce; the next input or teardown aborts the signal. */
+	/** Requests suggestions after the host's debounce; the next input or teardown aborts the signal. A hook that returns a promise fails the query when the promise rejects. */
 	readonly query: ComponentEvent<VeneerListboxQuery>
 	/** Proposes a commit before any write; prevention keeps the text and the popup. */
 	readonly select: ComponentEvent<VeneerListboxSelection>
@@ -4163,7 +4251,10 @@ export interface VeneerAutocompleteEventMap {
 }
 
 /**
- * Configures the autocomplete's status sentence and initial hooks.
+ * Configures the autocomplete's press, least text, status sentence, and initial hooks.
+ *
+ * @remarks
+ * A host a plugin boots resolves `press` and `min` as default, then the plugin option, then the host's `data-vn-press` and `data-vn-min`. A factory call that passes options resolves them as default, then that markup, then its own options; the plugin's options do not carry over.
  *
  * @example
  * ```ts
@@ -4171,6 +4262,10 @@ export interface VeneerAutocompleteEventMap {
  * ```
  */
 export interface VeneerAutocompleteOptions {
+	/** If `true`, a press on the field opens the matches of its text, or every option over an empty field; if `false`, a press moves the caret alone. Default: false, or true while the host carries `data-vn-press`. */
+	readonly press?: boolean
+	/** Names the least count of characters, spaces at the ends left out, that sends a query or lists a match. Default: 0, or the host's `data-vn-min` where it holds a valid number. */
+	readonly min?: number
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
 	readonly describe?: VeneerListboxDescribeHandler
 	/** Supplies hooks for this component lifetime. Only select is cancelable. Default: none. */

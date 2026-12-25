@@ -756,11 +756,11 @@ describe('Phone specimens', () => {
 	it('stands the contract limit directly under the rate field at 390 px, with the reserved message line after it', async () => {
 		await page.viewport(390, 844)
 		await buildShowcase()
-		await enterShowcaseRegion('Recipes')
-		const field = requireValue(document.getElementById('recipes-rate'))
-		const help = requireValue(document.getElementById('recipes-rate-help'))
+		await enterShowcaseRegion('Button states')
+		const field = requireValue(document.getElementById('button-states-rate'))
+		const help = requireValue(document.getElementById('button-states-rate-help'))
 		const line = requireValue(
-			document.querySelector('#recipes-save-receipt [aria-label="Rate result"]'),
+			document.querySelector('#button-states-save-receipt [aria-label="Rate result"]'),
 		)
 		expect(help.textContent).toBe('The contract limit is 200.00.')
 		expect(field.nextElementSibling).toBe(help)

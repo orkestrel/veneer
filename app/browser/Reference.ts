@@ -1,12 +1,20 @@
 import type { WakeReading } from './types.js'
+import { Badge } from './sections/Badge.js'
+import { ButtonStates } from './sections/ButtonStates.js'
+import { Buttons } from './sections/Buttons.js'
 import { Cards } from './sections/Cards.js'
 import { Conversation } from './sections/Conversation.js'
 import { Fields } from './sections/Fields.js'
+import { FileDrop } from './sections/FileDrop.js'
+import { FormState } from './sections/FormState.js'
+import { InputGroup } from './sections/InputGroup.js'
+import { ListGroup } from './sections/ListGroup.js'
 import { Navbar } from './sections/Navbar.js'
+import { Placeholders } from './sections/Placeholders.js'
 import { Questionnaire } from './sections/Questionnaire.js'
 import { Options } from './sections/Options.js'
-import { Recipes } from './sections/Recipes.js'
 import { Search } from './sections/Search.js'
+import { Spinners } from './sections/Spinners.js'
 import { Typography } from './sections/Typography.js'
 import { createRemotePlugin } from './sections/plugins.js'
 import type {
@@ -858,10 +866,6 @@ export class Reference {
 			const options = new Options(host)
 			lifetime.signal.addEventListener('abort', () => options.destroy(), { once: true })
 		}
-		for (const host of root.querySelectorAll<HTMLElement>('[data-recipes]')) {
-			const recipes = new Recipes(host)
-			lifetime.signal.addEventListener('abort', () => recipes.destroy(), { once: true })
-		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-cards]')) {
 			const cards = new Cards(host)
 			lifetime.signal.addEventListener('abort', () => cards.destroy(), { once: true })
@@ -889,6 +893,42 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-search]')) {
 			const search = new Search(host)
 			lifetime.signal.addEventListener('abort', () => search.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-list-group]')) {
+			const rows = new ListGroup(host)
+			lifetime.signal.addEventListener('abort', () => rows.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-input-group]')) {
+			const notes = new InputGroup(host)
+			lifetime.signal.addEventListener('abort', () => notes.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-file-drop]')) {
+			const papers = new FileDrop(host)
+			lifetime.signal.addEventListener('abort', () => papers.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-spinners]')) {
+			const spinners = new Spinners(host)
+			lifetime.signal.addEventListener('abort', () => spinners.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-button-states]')) {
+			const states = new ButtonStates(host)
+			lifetime.signal.addEventListener('abort', () => states.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-badge]')) {
+			const counts = new Badge(host)
+			lifetime.signal.addEventListener('abort', () => counts.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-placeholders]')) {
+			const placeholders = new Placeholders(host)
+			lifetime.signal.addEventListener('abort', () => placeholders.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-form-state]')) {
+			const forms = new FormState(host)
+			lifetime.signal.addEventListener('abort', () => forms.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-buttons]')) {
+			const actions = new Buttons(host)
+			lifetime.signal.addEventListener('abort', () => actions.destroy(), { once: true })
 		}
 		lifetime.signal.addEventListener('abort', () => createVeneer(root).destroy(), {
 			once: true,

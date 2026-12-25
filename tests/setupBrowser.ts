@@ -5014,7 +5014,6 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'prices',
 				'questionnaire',
 				'range',
-				'recipes',
 				'resize',
 				'scrollspy',
 				'search-bar',
@@ -8029,9 +8028,18 @@ export interface ListboxFixtureOptions {
 	readonly groups?: boolean
 	/** If `true`, the frame carries a `No matching ports` empty row beside the listbox. Default: false. */
 	readonly empty?: boolean
+	/** Lists the hidden state rows the frame carries beside the listbox; the `failed` row holds a Retry button. Default: none. */
+	readonly rows?: ReadonlyArray<keyof typeof LISTBOX_ROWS>
 	/** Names the host attribute. Default: `data-vn-autocomplete`. */
 	readonly marker?: string
 }
+
+/** Holds the wording of each state row the listbox fixture renders. */
+export const LISTBOX_ROWS = Object.freeze({
+	loading: 'Loading ports',
+	failed: 'The port search failed. <button type="button">Retry</button>',
+	short: 'Type two or more letters.',
+})
 
 /** Carries the connected listbox fixture and its parts. */
 export interface ListboxFixture {
@@ -8060,7 +8068,12 @@ export function renderListboxFixture(options: ListboxFixtureOptions = {}): Listb
 				.join('')
 		: renderListboxOptions(LISTBOX_PORTS)
 	const root = document.createElement(options.form === true ? 'form' : 'div')
-	root.innerHTML = `<label class="form-label" for="port-${key}">Destination port</label><div ${options.marker ?? 'data-vn-autocomplete'}><input class="form-control" id="port-${key}" name="port" type="text" autocomplete="off"><div class="dropdown-menu"${options.popup === false ? '' : ' popover="manual"'}><div role="listbox" aria-label="Ports">${list}</div>${options.empty === true ? '<p class="dropdown-item-text mb-0" data-vn-empty>No matching ports</p>' : ''}</div></div>`
+	const rows = (options.rows ?? [])
+		.map(
+			(row) => `<p class="dropdown-item-text mb-0" data-vn-${row} hidden>${LISTBOX_ROWS[row]}</p>`,
+		)
+		.join('')
+	root.innerHTML = `<label class="form-label" for="port-${key}">Destination port</label><div ${options.marker ?? 'data-vn-autocomplete'}><input class="form-control" id="port-${key}" name="port" type="text" autocomplete="off"><div class="dropdown-menu"${options.popup === false ? '' : ' popover="manual"'}><div role="listbox" aria-label="Ports">${list}</div>${options.empty === true ? '<p class="dropdown-item-text mb-0" data-vn-empty>No matching ports</p>' : ''}${rows}</div></div>`
 	document.body.append(root)
 	const input = requireValue(root.querySelector<HTMLInputElement>('input'))
 	return Object.freeze({
@@ -8326,10 +8339,10 @@ export function renderPaletteFixture(options: PaletteFixtureOptions = {}): Palet
 			const items = PALETTE_ACTIONS.filter((action) => action.group === group)
 				.map(({ label, slug, path }) =>
 					path === 'link'
-						? `<a role="option" class="dropdown-item" href="#${key}-${slug}">${label}</a>`
+						? `<a role="option" id="${key}-option-${slug}" class="dropdown-item" href="#${key}-${slug}">${label}</a>`
 						: path === 'command'
-							? `<button role="option" type="button" class="dropdown-item" command="--copy" commandfor="${key}-reference">${label}</button>`
-							: `<div role="option" class="dropdown-item"${path === 'disabled' ? ' aria-disabled="true"' : ''} data-vn-value="${slug}">${label}</div>`,
+							? `<button role="option" id="${key}-option-${slug}" type="button" class="dropdown-item" command="--copy" commandfor="${key}-reference">${label}</button>`
+							: `<div role="option" id="${key}-option-${slug}" class="dropdown-item"${path === 'disabled' ? ' aria-disabled="true"' : ''} data-vn-value="${slug}">${label}</div>`,
 				)
 				.join('')
 			return `<div role="group" aria-labelledby="${key}-group-${index}"><div role="presentation" id="${key}-group-${index}" class="small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1">${group}</div>${items}</div>`

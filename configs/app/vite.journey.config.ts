@@ -100,7 +100,6 @@ const OWNERS: readonly string[] = Object.freeze([
 	'reference:components:popovers',
 	'reference:components:progress',
 	'reference:components:meters',
-	'reference:components:recipes',
 	'reference:components:scrollspy',
 	'reference:components:spinners',
 	'reference:components:toasts',

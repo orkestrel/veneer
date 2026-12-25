@@ -16,6 +16,7 @@ export class Cards implements ComponentInterface {
 		this.#check()
 		this.#fit()
 		this.#align()
+		this.#close()
 	}
 
 	/** Returns the element that holds the card specimens. */
@@ -148,5 +149,11 @@ export class Cards implements ComponentInterface {
 				)
 			})
 		}
+	}
+
+	// Writes the outcome of a closing action into the quiet sentence of the footer.
+	#close(): void {
+		for (const button of this.#element.querySelectorAll<HTMLElement>('[data-cards-say]'))
+			this.#listen(button, 'click', () => this.#say(button, button.dataset.cardsSay))
 	}
 }

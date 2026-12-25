@@ -2,8 +2,10 @@ import type {
 	ComponentContext,
 	BootstrapToastInterface,
 	BootstrapToastOptions,
+	VeneerHoldInterface,
 	VisibilityPhase,
 } from '../types.js'
+import { VeneerHold } from '../VeneerHold.js'
 import { parseInput } from '../parsers.js'
 import { CLASS_NAMES } from '@src/core'
 import {
@@ -17,10 +19,11 @@ import {
 	emitEvent,
 	reflow,
 	resolveToastOptions,
+	returnFocus,
 } from '../helpers.js'
-import { isRealmNode } from '../validators.js'
+import { isBrowserElement, isRealmNode } from '../validators.js'
 
-/** Owns a toast's transitions, automatic dismissal, and interaction pauses. */
+/** Owns a toast's transitions, automatic dismissal, interaction pauses, and focus return. */
 export class BootstrapToast implements BootstrapToastInterface {
 	#element: HTMLElement
 	#context: ComponentContext<BootstrapToastInterface>
@@ -30,6 +33,10 @@ export class BootstrapToast implements BootstrapToastInterface {
 	#timer: number | undefined
 	#mouse = false
 	#keyboard = false
+	#origin: HTMLElement | undefined
+	#pressed = false
+	#return = false
+	#hold: VeneerHoldInterface = new VeneerHold()
 	#unbind: () => void
 
 	/**
@@ -53,6 +60,15 @@ export class BootstrapToast implements BootstrapToastInterface {
 				element.ownerDocument.addEventListener(name, () => this.hide(), {
 					signal: this.#lifetime.signal,
 				})
+		// A press leaves the ring on a control that a key focused before, so the last input decides.
+		for (const [target, name] of [
+			[element, 'pointerdown'],
+			[element.ownerDocument, 'keydown'],
+		] as const)
+			target.addEventListener(name, () => (this.#pressed = name === 'pointerdown'), {
+				capture: true,
+				signal: this.#lifetime.signal,
+			})
 		for (const name of ['mouseover', 'mouseout', 'focusin', 'focusout'])
 			element.addEventListener(name, (event) => this.#handleTrigger(event), {
 				signal: this.#lifetime.signal,
@@ -105,7 +121,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 		} else this.#open()
 	}
 
-	/** Writes Bootstrap's hide sequence after its vetoable event. Supersedes a pending show, which emits no completion event. */
+	/** Writes Bootstrap's hide sequence after its vetoable event. Supersedes a pending show, which emits no completion event. A focus a key gave the toast returns to the element that held it before, or to the main landmark when that element is gone. */
 	hide(): void {
 		if (this.destroyed || !this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show))
 			return
@@ -113,6 +129,13 @@ export class BootstrapToast implements BootstrapToastInterface {
 			return
 		this.#clear()
 		this.#discard('showing')
+		// The fade can drop the focus to the body, so the hide reads it here.
+		const { activeElement } = this.#element.ownerDocument
+		this.#return =
+			!this.#pressed &&
+			activeElement !== null &&
+			this.#element.contains(activeElement) &&
+			activeElement.matches(':focus-visible')
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.showing)
 		if (this.#options.animation) {
 			const pending = new AbortController()
@@ -130,6 +153,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 		this.#pending.clear()
 		if (this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show))
 			this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
+		this.#hold.release()
 		this.#context.release(this)
 		this.#unbind()
 	}
@@ -164,6 +188,32 @@ export class BootstrapToast implements BootstrapToastInterface {
 			CLASS_NAMES.bootstrap.composables.show,
 		)
 		emitEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.close)
+		if (this.#return && !this.destroyed && !this.visible) this.#restore()
+		this.#return = false
+	}
+
+	#restore(): void {
+		const element = this.#element
+		returnFocus(element, this.#origin)
+		const document = element.ownerDocument
+		const main = document.querySelector('main, [role="main"]')
+		const { activeElement } = document
+		if (
+			activeElement !== null &&
+			activeElement !== document.body &&
+			!element.contains(activeElement)
+		)
+			return
+		if (!isBrowserElement(main)) return
+		if (!main.hasAttribute('tabindex')) {
+			this.#hold.attributes.acquire(main, 'tabindex')
+			main.setAttribute('tabindex', '-1')
+			main.addEventListener('blur', () => this.#hold.release(), {
+				once: true,
+				signal: this.#lifetime.signal,
+			})
+		}
+		returnFocus(element, main)
 	}
 
 	#schedule(): void {
@@ -185,11 +235,13 @@ export class BootstrapToast implements BootstrapToastInterface {
 		const entering = event.type === 'mouseover' || event.type === 'focusin'
 		if (event.type === 'mouseover' || event.type === 'mouseout') this.#mouse = entering
 		else this.#keyboard = entering
+		const related = 'relatedTarget' in event ? event.relatedTarget : undefined
+		if (event.type === 'focusin' && !(isRealmNode(related) && this.#element.contains(related)))
+			this.#origin = isBrowserElement(related) ? related : undefined
 		if (entering) {
 			this.#clear()
 			return
 		}
-		const related = 'relatedTarget' in event ? event.relatedTarget : undefined
 		if (isRealmNode(related) && this.#element.contains(related)) return
 		this.#schedule()
 	}
