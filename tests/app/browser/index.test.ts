@@ -95,6 +95,7 @@ describe('app browser entry', () => {
 			'PreferenceError',
 			'Preferences',
 			'Prices',
+			'Progress',
 			'Questionnaire',
 			'RECORDS_TEMPLATE',
 			'RECORD_ROWS',

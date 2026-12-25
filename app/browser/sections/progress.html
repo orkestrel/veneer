@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-progress>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="progress-values-title">
 			<div class="card-body vstack row-gap-3">
@@ -259,6 +259,827 @@
 				<span class="d-block text-body-secondary"
 					>The <code class="text-body-secondary">progress</code> element takes Bootstrap's track,
 					height, and fill. It fills by its value and its maximum, so it takes no width class.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="progress-state-title">
+			<div class="card-body" data-progress-load>
+				<p
+					id="progress-state-label"
+					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+				>
+					Load LF-4102
+				</p>
+				<div
+					class="progress mb-2"
+					role="progressbar"
+					aria-labelledby="progress-state-label"
+					aria-valuenow="50"
+					aria-valuemin="0"
+					aria-valuemax="100"
+				>
+					<div class="progress-bar col-6"></div>
+				</div>
+				<div
+					class="d-flex align-items-center gap-2 rounded-2 bg-primary-subtle text-primary-emphasis px-2 py-1 mb-3"
+					data-tone="primary"
+				>
+					<span class="status-dot status-dot-primary flex-shrink-0" aria-hidden="true"></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status">Loading, 50%</span>
+				</div>
+				<div class="d-grid gap-2 d-sm-flex">
+					<button type="button" class="btn btn-primary" data-progress-add>Load</button>
+					<button type="button" class="btn btn-body" data-progress-reset>Reset</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-state-title" class="d-block fw-semibold">Heading and state</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">progress progress-bar col-6</code>
+				<span class="d-block text-body-secondary"
+					>The heading names the bar, and the line under it says the state as a word and a number.
+					Load moves the bar by one quarter.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="progress-label-title">
+			<div class="card-body" data-progress-label>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+					Route NF-17
+				</p>
+				<div class="col-6 text-end text-nowrap mb-1" aria-hidden="true" data-progress-share>
+					<span class="badge text-bg-primary font-monospace" data-progress-value>6 of 12</span>
+				</div>
+				<div
+					class="progress mb-3"
+					role="progressbar"
+					aria-label="Stops done on route NF-17"
+					aria-valuenow="6"
+					aria-valuemin="0"
+					aria-valuemax="12"
+					aria-valuetext="6 of 12 stops"
+				>
+					<div class="progress-bar col-6" data-progress-share></div>
+				</div>
+				<label class="form-label" for="progress-label-stops">Stops done</label>
+				<input
+					class="form-range"
+					type="range"
+					id="progress-label-stops"
+					min="1"
+					max="12"
+					step="1"
+					value="6"
+					aria-valuetext="6 of 12 stops"
+				/>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-label-title" class="d-block fw-semibold">Label that moves</span>
+				<code class="text-body-secondary">col-6 text-end text-nowrap badge progress-bar</code>
+				<span class="d-block text-body-secondary"
+					>The label stands in a box that takes the width class of the bar, so it ends where the bar
+					ends. The range moves both by one twelfth.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="progress-legend-title">
+			<div class="card-body">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+					Parcels today
+				</p>
+				<div class="progress-stacked mb-3">
+					<div
+						class="progress col-6"
+						role="progressbar"
+						aria-label="Delivered"
+						aria-valuenow="60"
+						aria-valuemin="0"
+						aria-valuemax="120"
+					>
+						<div class="progress-bar bg-success"></div>
+					</div>
+					<div
+						class="progress col-4"
+						role="progressbar"
+						aria-label="On the road"
+						aria-valuenow="40"
+						aria-valuemin="0"
+						aria-valuemax="120"
+					>
+						<div class="progress-bar bg-info"></div>
+					</div>
+					<div
+						class="progress col-2"
+						role="progressbar"
+						aria-label="Held"
+						aria-valuenow="20"
+						aria-valuemin="0"
+						aria-valuemax="120"
+					>
+						<div class="progress-bar bg-warning"></div>
+					</div>
+				</div>
+				<ul class="list-unstyled d-flex flex-wrap row-gap-2 column-gap-3 mb-0" aria-label="Legend">
+					<li class="d-flex align-items-center gap-2">
+						<span class="bg-success rounded-1 p-2" aria-hidden="true"></span>
+						<span>Delivered</span>
+						<span class="font-monospace">60</span>
+					</li>
+					<li class="d-flex align-items-center gap-2">
+						<span class="bg-info rounded-1 p-2" aria-hidden="true"></span>
+						<span>On the road</span>
+						<span class="font-monospace">40</span>
+					</li>
+					<li class="d-flex align-items-center gap-2">
+						<span class="bg-warning rounded-1 p-2" aria-hidden="true"></span>
+						<span>Held</span>
+						<span class="font-monospace">20</span>
+					</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-legend-title" class="d-block fw-semibold">Stack with a legend</span>
+				<code class="text-body-secondary"
+					>progress-stacked col-6 col-4 col-2 bg-success bg-info bg-warning rounded-1 p-2</code
+				>
+				<span class="d-block text-body-secondary"
+					>Each mark of the legend takes the background class of its part, and the legend names the
+					parts in their order.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="progress-blocks-title">
+			<div class="card-body">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+					Customs papers
+				</p>
+				<div
+					class="d-flex gap-1 mb-2"
+					role="progressbar"
+					aria-label="Customs papers cleared"
+					aria-valuenow="3"
+					aria-valuemin="0"
+					aria-valuemax="5"
+					aria-valuetext="3 of 5 cleared"
+				>
+					<div class="progress flex-fill"><div class="progress-bar col-12"></div></div>
+					<div class="progress flex-fill"><div class="progress-bar col-12"></div></div>
+					<div class="progress flex-fill"><div class="progress-bar col-12"></div></div>
+					<div class="progress flex-fill"></div>
+					<div class="progress flex-fill"></div>
+				</div>
+				<p class="small text-body-secondary mb-0">
+					<span class="font-monospace">3 of 5</span> cleared
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-blocks-title" class="d-block fw-semibold">Bar in blocks</span>
+				<code class="text-body-secondary">d-flex gap-1 progress flex-fill progress-bar col-12</code>
+				<span class="d-block text-body-secondary"
+					>Each paper has a block of its own, and a cleared paper fills its block. The row is one
+					progress bar to a screen reader.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="progress-goal-title">
+			<div class="card-body">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+					Loads booked
+				</p>
+				<div class="position-relative py-1 mb-1">
+					<div
+						class="progress"
+						role="progressbar"
+						aria-label="Loads booked"
+						aria-describedby="progress-goal-text"
+						aria-valuenow="50"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar col-6">50%</div>
+					</div>
+					<div
+						class="position-absolute top-0 start-0 h-100 col-9 d-flex justify-content-end"
+						aria-hidden="true"
+					>
+						<div class="vr opacity-100"></div>
+					</div>
+				</div>
+				<p id="progress-goal-text" class="col-9 text-end small mb-0">
+					Goal <span class="font-monospace">75%</span>
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-goal-title" class="d-block fw-semibold">Goal mark</span>
+				<code class="text-body-secondary"
+					>position-relative position-absolute col-9 justify-content-end vr opacity-100</code
+				>
+				<span class="d-block text-body-secondary"
+					>A vertical rule crosses the bar at the goal, and the text under it says the goal. A grid
+					column class sets the place of both.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="progress-sentence-title">
+			<div class="card-body">
+				<p class="mb-0">
+					Load <span class="font-monospace">LF-4104</span> is
+					<span
+						class="progress d-inline-flex w-25 align-middle"
+						role="progressbar"
+						aria-label="Load LF-4104"
+						aria-valuenow="75"
+						aria-valuemin="0"
+						aria-valuemax="100"
+						><span class="progress-bar col-9"></span
+					></span>
+					<span class="font-monospace">75%</span> full and leaves at
+					<time class="font-monospace" datetime="14:30">14:30</time>.
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-sentence-title" class="d-block fw-semibold">Bar in a sentence</span>
+				<code class="text-body-secondary">progress d-inline-flex w-25 align-middle</code>
+				<span class="d-block text-body-secondary"
+					>The bar stands in the line of text, before the number it shows.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="progress-sizes-title">
+			<div class="card-body">
+				<div class="row g-3 align-items-end text-center">
+					<div class="col-4">
+						<div
+							class="position-relative w-50 mx-auto mb-2"
+							role="progressbar"
+							aria-label="Dock 1 loaded"
+							aria-valuenow="25"
+							aria-valuemin="0"
+							aria-valuemax="100"
+						>
+							<svg class="progress-ring text-primary" viewBox="0 0 100 100" aria-hidden="true">
+								<circle cx="50" cy="50" r="45" pathLength="100" />
+								<circle
+									class="progress-ring-bar"
+									cx="50"
+									cy="50"
+									r="45"
+									pathLength="100"
+									stroke-dasharray="25 100"
+								/>
+							</svg>
+							<span
+								class="position-absolute top-50 start-50 translate-middle font-monospace small lh-1"
+								>25%</span
+							>
+						</div>
+						<span class="small">Dock 1</span>
+					</div>
+					<div class="col-4">
+						<div
+							class="position-relative w-75 mx-auto mb-2"
+							role="progressbar"
+							aria-label="Dock 2 loaded"
+							aria-valuenow="60"
+							aria-valuemin="0"
+							aria-valuemax="100"
+						>
+							<svg class="progress-ring text-primary" viewBox="0 0 100 100" aria-hidden="true">
+								<circle cx="50" cy="50" r="45" pathLength="100" />
+								<circle
+									class="progress-ring-bar"
+									cx="50"
+									cy="50"
+									r="45"
+									pathLength="100"
+									stroke-dasharray="60 100"
+								/>
+							</svg>
+							<span class="position-absolute top-50 start-50 translate-middle font-monospace lh-1"
+								>60%</span
+							>
+						</div>
+						<span class="small">Dock 2</span>
+					</div>
+					<div class="col-4">
+						<div
+							class="position-relative w-100 mx-auto mb-2"
+							role="progressbar"
+							aria-label="Dock 3 loaded"
+							aria-valuenow="85"
+							aria-valuemin="0"
+							aria-valuemax="100"
+						>
+							<svg class="progress-ring text-primary" viewBox="0 0 100 100" aria-hidden="true">
+								<circle cx="50" cy="50" r="45" pathLength="100" />
+								<circle
+									class="progress-ring-bar"
+									cx="50"
+									cy="50"
+									r="45"
+									pathLength="100"
+									stroke-dasharray="85 100"
+								/>
+							</svg>
+							<span
+								class="position-absolute top-50 start-50 translate-middle font-monospace fs-4 lh-1"
+								>85%</span
+							>
+						</div>
+						<span class="small">Dock 3</span>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-sizes-title" class="d-block fw-semibold">Rings at three sizes</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">progress-ring progress-ring-bar w-50 w-75 w-100</code>
+				<span class="d-block text-body-secondary"
+					>Each ring fills from its top to its value and takes its size from a width class. The
+					first number of its <code class="text-body-secondary">stroke-dasharray</code> attribute is
+					the value in percent.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="progress-hues-title">
+			<div class="card-body">
+				<div class="row row-cols-4 g-2 text-center small">
+					<div class="col">
+						<div
+							class="position-relative p-2"
+							role="progressbar"
+							aria-label="Primary"
+							aria-valuenow="75"
+							aria-valuemin="0"
+							aria-valuemax="100"
+						>
+							<svg class="progress-ring text-primary" viewBox="0 0 100 100" aria-hidden="true">
+								<circle cx="50" cy="50" r="45" pathLength="100" />
+								<circle
+									class="progress-ring-bar"
+									cx="50"
+									cy="50"
+									r="45"
+									pathLength="100"
+									stroke-dasharray="75 100"
+								/>
+							</svg>
+							<span class="position-absolute top-50 start-50 translate-middle font-monospace lh-1"
+								>75%</span
+							>
+						</div>
+						Primary
+					</div>
+					<div class="col">
+						<div
+							class="position-relative p-2"
+							role="progressbar"
+							aria-label="Secondary"
+							aria-valuenow="75"
+							aria-valuemin="0"
+							aria-valuemax="100"
+						>
+							<svg class="progress-ring text-secondary" viewBox="0 0 100 100" aria-hidden="true">
+								<circle cx="50" cy="50" r="45" pathLength="100" />
+								<circle
+									class="progress-ring-bar"
+									cx="50"
+									cy="50"
+									r="45"
+									pathLength="100"
+									stroke-dasharray="75 100"
+								/>
+							</svg>
+							<span class="position-absolute top-50 start-50 translate-middle font-monospace lh-1"
+								>75%</span
+							>
+						</div>
+						Secondary
+					</div>
+					<div class="col">
+						<div
+							class="position-relative p-2"
+							role="progressbar"
+							aria-label="Success"
+							aria-valuenow="75"
+							aria-valuemin="0"
+							aria-valuemax="100"
+						>
+							<svg class="progress-ring text-success" viewBox="0 0 100 100" aria-hidden="true">
+								<circle cx="50" cy="50" r="45" pathLength="100" />
+								<circle
+									class="progress-ring-bar"
+									cx="50"
+									cy="50"
+									r="45"
+									pathLength="100"
+									stroke-dasharray="75 100"
+								/>
+							</svg>
+							<span class="position-absolute top-50 start-50 translate-middle font-monospace lh-1"
+								>75%</span
+							>
+						</div>
+						Success
+					</div>
+					<div class="col">
+						<div
+							class="position-relative p-2"
+							role="progressbar"
+							aria-label="Info"
+							aria-valuenow="75"
+							aria-valuemin="0"
+							aria-valuemax="100"
+						>
+							<svg class="progress-ring text-info" viewBox="0 0 100 100" aria-hidden="true">
+								<circle cx="50" cy="50" r="45" pathLength="100" />
+								<circle
+									class="progress-ring-bar"
+									cx="50"
+									cy="50"
+									r="45"
+									pathLength="100"
+									stroke-dasharray="75 100"
+								/>
+							</svg>
+							<span class="position-absolute top-50 start-50 translate-middle font-monospace lh-1"
+								>75%</span
+							>
+						</div>
+						Info
+					</div>
+					<div class="col">
+						<div
+							class="position-relative p-2"
+							role="progressbar"
+							aria-label="Warning"
+							aria-valuenow="75"
+							aria-valuemin="0"
+							aria-valuemax="100"
+						>
+							<svg class="progress-ring text-warning" viewBox="0 0 100 100" aria-hidden="true">
+								<circle cx="50" cy="50" r="45" pathLength="100" />
+								<circle
+									class="progress-ring-bar"
+									cx="50"
+									cy="50"
+									r="45"
+									pathLength="100"
+									stroke-dasharray="75 100"
+								/>
+							</svg>
+							<span class="position-absolute top-50 start-50 translate-middle font-monospace lh-1"
+								>75%</span
+							>
+						</div>
+						Warning
+					</div>
+					<div class="col">
+						<div
+							class="position-relative p-2"
+							role="progressbar"
+							aria-label="Danger"
+							aria-valuenow="75"
+							aria-valuemin="0"
+							aria-valuemax="100"
+						>
+							<svg class="progress-ring text-danger" viewBox="0 0 100 100" aria-hidden="true">
+								<circle cx="50" cy="50" r="45" pathLength="100" />
+								<circle
+									class="progress-ring-bar"
+									cx="50"
+									cy="50"
+									r="45"
+									pathLength="100"
+									stroke-dasharray="75 100"
+								/>
+							</svg>
+							<span class="position-absolute top-50 start-50 translate-middle font-monospace lh-1"
+								>75%</span
+							>
+						</div>
+						Danger
+					</div>
+					<div class="col">
+						<div
+							class="position-relative bg-body text-body rounded-2 p-2"
+							role="progressbar"
+							aria-label="Light"
+							aria-valuenow="75"
+							aria-valuemin="0"
+							aria-valuemax="100"
+							data-bs-theme="dark"
+						>
+							<svg class="progress-ring text-light" viewBox="0 0 100 100" aria-hidden="true">
+								<circle cx="50" cy="50" r="45" pathLength="100" />
+								<circle
+									class="progress-ring-bar"
+									cx="50"
+									cy="50"
+									r="45"
+									pathLength="100"
+									stroke-dasharray="75 100"
+								/>
+							</svg>
+							<span class="position-absolute top-50 start-50 translate-middle font-monospace lh-1"
+								>75%</span
+							>
+						</div>
+						Light
+					</div>
+					<div class="col">
+						<div
+							class="position-relative bg-body text-body rounded-2 p-2"
+							role="progressbar"
+							aria-label="Dark"
+							aria-valuenow="75"
+							aria-valuemin="0"
+							aria-valuemax="100"
+							data-bs-theme="light"
+						>
+							<svg class="progress-ring text-dark" viewBox="0 0 100 100" aria-hidden="true">
+								<circle cx="50" cy="50" r="45" pathLength="100" />
+								<circle
+									class="progress-ring-bar"
+									cx="50"
+									cy="50"
+									r="45"
+									pathLength="100"
+									stroke-dasharray="75 100"
+								/>
+							</svg>
+							<span class="position-absolute top-50 start-50 translate-middle font-monospace lh-1"
+								>75%</span
+							>
+						</div>
+						Dark
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-hues-title" class="d-block fw-semibold">Ring colors</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">progress-ring text-{color}</code>
+				<span class="d-block text-body-secondary"
+					>Each ring takes its color from a text color class. The light ring stands on a dark
+					surface, and the dark ring on a light one.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="progress-range-title">
+			<div class="card-body" data-progress-ring>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+					Load LF-4103
+				</p>
+				<div class="row gx-3 align-items-center">
+					<div class="col-4">
+						<div
+							class="position-relative"
+							role="progressbar"
+							aria-label="Pallets on load LF-4103"
+							aria-valuenow="18"
+							aria-valuemin="0"
+							aria-valuemax="24"
+							aria-valuetext="18 of 24 pallets"
+						>
+							<svg class="progress-ring text-primary" viewBox="0 0 100 100" aria-hidden="true">
+								<circle cx="50" cy="50" r="45" pathLength="100" />
+								<circle
+									class="progress-ring-bar"
+									cx="50"
+									cy="50"
+									r="45"
+									pathLength="100"
+									stroke-dasharray="75 100"
+								/>
+							</svg>
+							<span
+								class="position-absolute top-50 start-50 translate-middle font-monospace small text-nowrap lh-1"
+								data-progress-value
+								>18 of 24</span
+							>
+						</div>
+					</div>
+					<div class="col-8">
+						<label class="form-label" for="progress-range-pallets">Pallets</label>
+						<input
+							class="form-range"
+							type="range"
+							id="progress-range-pallets"
+							min="0"
+							max="24"
+							step="1"
+							value="18"
+							aria-valuetext="18 of 24 pallets"
+						/>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-range-title" class="d-block fw-semibold">Ring moved by a range</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">progress-ring progress-ring-bar form-range</code>
+				<span class="d-block text-body-secondary"
+					>The ring fills from empty to full as the range moves, and the count stands in the
+					middle.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="progress-gauge-title">
+			<div class="card-body">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+					Loads this month
+				</p>
+				<div
+					class="position-relative w-75 mx-auto mb-2"
+					role="progressbar"
+					aria-label="Loads this month"
+					aria-valuenow="340"
+					aria-valuemin="0"
+					aria-valuemax="500"
+					aria-valuetext="340 of 500 loads"
+				>
+					<svg class="progress-ring text-primary" viewBox="0 0 100 50" aria-hidden="true">
+						<circle cx="50" cy="50" r="45" pathLength="100" />
+						<g transform="rotate(-90 50 50)">
+							<circle
+								class="progress-ring-bar"
+								cx="50"
+								cy="50"
+								r="45"
+								pathLength="200"
+								stroke-dasharray="68 200"
+							/>
+						</g>
+					</svg>
+					<span
+						class="position-absolute bottom-0 start-50 translate-middle-x font-monospace fs-3 lh-1"
+						>68%</span
+					>
+				</div>
+				<p class="small text-body-secondary text-center mb-0">
+					<span class="font-monospace">340 of 500</span> loads
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-gauge-title" class="d-block fw-semibold">Half-circle gauge</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">progress-ring progress-ring-bar</code>
+				<span class="d-block text-body-secondary"
+					>A view box that ends at the diameter cuts the ring to a half circle. A quarter turn
+					starts the bar at its left end, and a path length of 200 keeps the value in percent.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="progress-cells-title">
+			<div class="card-body">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+					Carrier loads
+				</p>
+				<table class="table align-middle mb-0">
+					<caption class="visually-hidden">
+						Loads booked by carrier
+					</caption>
+					<thead>
+						<tr>
+							<th scope="col">Carrier</th>
+							<th scope="col">Booked</th>
+							<th scope="col" class="text-end">Loads</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row" class="fw-normal">Tern Haulage</th>
+							<td>
+								<div class="d-flex align-items-center gap-2">
+									<div
+										role="progressbar"
+										aria-label="Tern Haulage booked"
+										aria-valuenow="80"
+										aria-valuemin="0"
+										aria-valuemax="100"
+									>
+										<svg
+											class="progress-ring text-primary"
+											viewBox="0 0 100 100"
+											width="2em"
+											aria-hidden="true"
+										>
+											<circle cx="50" cy="50" r="45" pathLength="100" />
+											<circle
+												class="progress-ring-bar"
+												cx="50"
+												cy="50"
+												r="45"
+												pathLength="100"
+												stroke-dasharray="80 100"
+											/>
+										</svg>
+									</div>
+									<span class="font-monospace">80%</span>
+								</div>
+							</td>
+							<td class="text-end font-monospace">24</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">Skagen Cargo</th>
+							<td>
+								<div class="d-flex align-items-center gap-2">
+									<div
+										role="progressbar"
+										aria-label="Skagen Cargo booked"
+										aria-valuenow="45"
+										aria-valuemin="0"
+										aria-valuemax="100"
+									>
+										<svg
+											class="progress-ring text-primary"
+											viewBox="0 0 100 100"
+											width="2em"
+											aria-hidden="true"
+										>
+											<circle cx="50" cy="50" r="45" pathLength="100" />
+											<circle
+												class="progress-ring-bar"
+												cx="50"
+												cy="50"
+												r="45"
+												pathLength="100"
+												stroke-dasharray="45 100"
+											/>
+										</svg>
+									</div>
+									<span class="font-monospace">45%</span>
+								</div>
+							</td>
+							<td class="text-end font-monospace">9</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">Larkspur Lines</th>
+							<td>
+								<div class="d-flex align-items-center gap-2">
+									<div
+										role="progressbar"
+										aria-label="Larkspur Lines booked"
+										aria-valuenow="10"
+										aria-valuemin="0"
+										aria-valuemax="100"
+									>
+										<svg
+											class="progress-ring text-primary"
+											viewBox="0 0 100 100"
+											width="2em"
+											aria-hidden="true"
+										>
+											<circle cx="50" cy="50" r="45" pathLength="100" />
+											<circle
+												class="progress-ring-bar"
+												cx="50"
+												cy="50"
+												r="45"
+												pathLength="100"
+												stroke-dasharray="10 100"
+											/>
+										</svg>
+									</div>
+									<span class="font-monospace">10%</span>
+								</div>
+							</td>
+							<td class="text-end font-monospace">3</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-cells-title" class="d-block fw-semibold">Rings in a table</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">progress-ring progress-ring-bar table align-middle</code>
+				<span class="d-block text-body-secondary"
+					>A small ring stands in a cell beside its percent as text. The
+					<code class="text-body-secondary">width</code> attribute of the ring counts in the font
+					size of the cell.</span
 				>
 			</figcaption>
 		</figure>

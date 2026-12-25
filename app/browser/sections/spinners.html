@@ -236,6 +236,86 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure
+			id="spinners-page-loader"
+			class="flex-fill mb-0"
+			aria-labelledby="spinners-page-loader-title"
+		>
+			<div class="bg-page border rounded-3 p-2 p-sm-3">
+				<div class="card shadow-sm overflow-hidden">
+					<div
+						class="position-relative"
+						role="region"
+						aria-label="Dispatch board"
+						aria-busy="false"
+						data-spinners-page
+					>
+						<div class="card-body">
+							<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								Dispatch board
+							</p>
+							<ul class="list-unstyled vstack gap-2 mb-0" aria-label="Loads">
+								<li class="d-flex justify-content-between gap-3">
+									<div class="form-check mb-0">
+										<input class="form-check-input" type="checkbox" id="spinners-page-oslo" />
+										<label class="form-check-label" for="spinners-page-oslo">Bremen to Oslo</label>
+									</div>
+									<span class="font-monospace">LF-4102</span>
+								</li>
+								<li class="d-flex justify-content-between gap-3">
+									<div class="form-check mb-0">
+										<input class="form-check-input" type="checkbox" id="spinners-page-bergen" />
+										<label class="form-check-label" for="spinners-page-bergen"
+											>Kiel to Bergen</label
+										>
+									</div>
+									<span class="font-monospace">LF-4103</span>
+								</li>
+								<li class="d-flex justify-content-between gap-3">
+									<div class="form-check mb-0">
+										<input class="form-check-input" type="checkbox" id="spinners-page-malmo" />
+										<label class="form-check-label" for="spinners-page-malmo"
+											>Hamburg to Malmo</label
+										>
+									</div>
+									<span class="font-monospace">LF-4104</span>
+								</li>
+							</ul>
+						</div>
+						<div
+							class="fade d-none vstack align-items-center justify-content-center gap-2 position-absolute top-0 start-0 w-100 h-100 bg-body"
+							aria-hidden="true"
+						>
+							<span class="spinner-border text-primary"></span>
+							<span>Loading</span>
+						</div>
+					</div>
+					<div class="card-footer d-flex align-items-center justify-content-between gap-3">
+						<div
+							class="d-flex align-items-center gap-2 flex-grow-1 rounded-2 text-secondary-emphasis px-2 py-1"
+							data-tone="secondary"
+						>
+							<span class="status-dot status-dot-secondary flex-shrink-0" aria-hidden="true"></span>
+							<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status">Loaded</span>
+						</div>
+						<button type="button" class="btn btn-body" data-spinners-reload>Reload</button>
+					</div>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="spinners-page-loader-title" class="d-block fw-semibold">Page loader</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>position-absolute top-0 start-0 w-100 h-100 bg-body fade spinner-border</code
+				>
+				<span class="d-block text-body-secondary"
+					>Reload covers the board until it is ready, and nothing under the cover takes the focus or
+					a press. The cover fades out, or leaves at once under reduced motion.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a href="#button-states">Button states</a>, <a href="#placeholders">Placeholders</a>,

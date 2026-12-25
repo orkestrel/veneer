@@ -16,6 +16,7 @@ import { Navbar } from './sections/Navbar.js'
 import { Navs } from './sections/Navs.js'
 import { Placeholders } from './sections/Placeholders.js'
 import { Popovers } from './sections/Popovers.js'
+import { Progress } from './sections/Progress.js'
 import { Questionnaire } from './sections/Questionnaire.js'
 import { Options } from './sections/Options.js'
 import { Search } from './sections/Search.js'
@@ -856,6 +857,10 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-placeholders]')) {
 			const placeholders = new Placeholders(host)
 			lifetime.signal.addEventListener('abort', () => placeholders.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-progress]')) {
+			const progress = new Progress(host)
+			lifetime.signal.addEventListener('abort', () => progress.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-form-state]')) {
 			const forms = new FormState(host)

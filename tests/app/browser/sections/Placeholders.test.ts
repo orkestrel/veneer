@@ -1,7 +1,8 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { clickAccessible, readContrast } from '@orkestrel/test/browser'
-import { Placeholders } from '@app/browser'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { clickAccessible, readClasses, readContrast, render } from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
+import { Placeholders, collectNames } from '@app/browser'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/placeholders.html?raw'
@@ -10,7 +11,10 @@ import {
 	applyPack,
 	applyTheme,
 	buildShowcase,
+	collectTextSubjects,
 	enterShowcaseRegion,
+	readLineBoxes,
+	readOffsetBoxes,
 	resetShowcase,
 	resolveSpecimen,
 	waitForPaint,
@@ -105,6 +109,162 @@ describe('Placeholders', () => {
 			await waitForPaint()
 			expect([...boxes]).toHaveLength(2)
 		})
+	})
+
+	describe.each([
+		['default', 'light', false],
+		['default', 'dark', false],
+		['One Half', 'light', true],
+		['One Half', 'dark', true],
+	] as const)(
+		'four loading layouts and their Reload button in the %s pack and %s mode at 390 px',
+		(_pack, mode, packed) => {
+			beforeAll(async () => {
+				await page.viewport(1280, 844)
+				await buildShowcase()
+				await enterShowcaseRegion('Placeholders')
+				await applyPack(packed)
+				await applyTheme(mode)
+				await page.viewport(390, 844)
+				await waitForPaint()
+			}, 120_000)
+
+			afterAll(async () => {
+				localStorage.removeItem(PACK_STORAGE)
+				await resetShowcase(VIEWPORT)
+			})
+
+			it('swaps a list, a paragraph, a table, and a product for placeholders of their form and back, says both, and holds every box and the focus', async () => {
+				const figure = resolveSpecimen('Loading layouts')
+				const reload = requireValue(figure.querySelector<HTMLElement>('[data-placeholders-reload]'))
+				const line = requireValue(figure.querySelector<HTMLElement>('[role="status"]'))
+				const layouts = [...figure.querySelectorAll<HTMLElement>('[data-placeholders-layout]')]
+				const held = [
+					figure,
+					...figure.querySelectorAll('.card, .card-body, .level, .btn, [role="status"]'),
+				]
+				const rest = readOffsetBoxes(held, figure)
+				const names = ['Drivers on shift', 'Handover note', 'Loads today', 'Packing supplies']
+				const content = ['Ines Duarte', 'Gate 4', 'LF-4102', 'Pallet wrap']
+				expect(layouts.map((layout) => layout.getAttribute('aria-label'))).toStrictEqual(names)
+				expect(
+					layouts.map((layout, index) => layout.innerText.includes(content[index] ?? '')),
+				).toStrictEqual([true, true, true, true])
+				expect(line.textContent).toBe('Loaded')
+
+				await clickAccessible('button', 'Reload the layouts')
+				await waitForPaint()
+				expect(line.textContent).toBe('Loading')
+				expect(figure.querySelectorAll('.spinner-border-sm')).toHaveLength(1)
+				expect(reload.getAttribute('aria-disabled')).toBe('true')
+				expect(layouts.map((layout) => layout.getAttribute('aria-busy'))).toStrictEqual(
+					names.map(() => 'true'),
+				)
+				// Each layout shows its placeholders alone, and says one Loading text for them.
+				expect(layouts.map((layout) => layout.innerText.trim())).toStrictEqual([
+					'Loading the drivers.',
+					'Loading the note.',
+					'Loading the loads.',
+					'Loading the product.',
+				])
+				for (const layout of layouts) {
+					const pane = requireValue(layout.querySelector('.tab-pane.active'))
+					const glow = requireValue(pane.querySelector('.placeholder-glow[aria-hidden="true"]'))
+					expect(pane.querySelectorAll('.visually-hidden')).toHaveLength(1)
+					const bars = [...glow.querySelectorAll('.placeholder')].map((bar) =>
+						bar.getBoundingClientRect(),
+					)
+					const frame = layout.getBoundingClientRect()
+					expect(bars.length).toBeGreaterThan(2)
+					expect(
+						bars.every(
+							(bar) =>
+								bar.width > 0 &&
+								bar.height > 0 &&
+								bar.left >= frame.left - 0.5 &&
+								bar.right <= frame.right + 0.5 &&
+								bar.bottom <= frame.bottom + 0.5,
+						),
+					).toBe(true)
+				}
+				expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
+				// A press while the layouts load starts no second load.
+				reload.click()
+				await waitForCondition(
+					'the layouts fill',
+					() => line.textContent === 'Loaded',
+					COMPONENT_WAIT,
+				)
+				await waitForPaint()
+				expect(layouts.map((layout) => layout.getAttribute('aria-busy'))).toStrictEqual(
+					names.map(() => 'false'),
+				)
+				expect(
+					layouts.map((layout, index) => layout.innerText.includes(content[index] ?? '')),
+				).toStrictEqual([true, true, true, true])
+				expect(reload.getAttribute('aria-disabled')).toBe('false')
+				expect(document.activeElement).toBe(reload)
+				expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
+			}, 60_000)
+
+			it('keeps the layouts inside their frame at 390 px and 1280 px and their text over 4.5:1', async () => {
+				const root = document.documentElement
+				const figure = resolveSpecimen('Loading layouts')
+				const frame = requireValue(figure.firstElementChild)
+				for (const [width, columns] of [
+					[390, 1],
+					[1280, 2],
+				] as const) {
+					await page.viewport(width, 844)
+					await waitForPaint()
+					expect(root.scrollWidth).toBe(root.clientWidth)
+					const edge = frame.getBoundingClientRect().right
+					expect(readLineBoxes(frame).filter((box) => box.right > edge)).toStrictEqual([])
+					expect(
+						new Set(
+							[...figure.querySelectorAll('[data-placeholders-layout]')].map(
+								(layout) => layout.getBoundingClientRect().left,
+							),
+						).size,
+					).toBe(columns)
+				}
+				expect(
+					collectTextSubjects(figure)
+						.filter((element) => readContrast(element) < 4.5)
+						.map((element) => element.outerHTML),
+				).toStrictEqual([])
+			}, 60_000)
+		},
+	)
+
+	it('carries no style attribute and only registry classes in the section', () => {
+		const host = document.createElement('div')
+		host.innerHTML = markup
+		const registry = new Set<string>(collectNames(CLASS_NAMES))
+		expect(host.querySelectorAll('[data-placeholders-layout]')).toHaveLength(4)
+		expect(host.querySelectorAll('[style]')).toHaveLength(0)
+		expect([...readClasses(host)].filter((name) => !registry.has(name))).toStrictEqual([])
+	})
+
+	it('drops the layouts in progress on destroy and answers no press after it', async () => {
+		const fixture = render(markup)
+		const host = requireValue(fixture.querySelector<HTMLElement>('[data-placeholders]'))
+		const placeholders = new Placeholders(host)
+		try {
+			const reload = requireValue(host.querySelector<HTMLElement>('[data-placeholders-reload]'))
+			const line = requireValue(reload.closest('figure')?.querySelector('[role="status"]'))
+			reload.click()
+			expect(line.textContent).toBe('Loading')
+			placeholders.destroy()
+			const held = host.innerHTML
+			reload.click()
+			// The answer is due 600 ms after the press, so its absence reads past that time.
+			await waitForDelay(700)
+			expect(host.innerHTML).toBe(held)
+		} finally {
+			placeholders.destroy()
+			fixture.remove()
+		}
 	})
 
 	it('starts nothing until a press and drops the load in progress on destroy', async () => {

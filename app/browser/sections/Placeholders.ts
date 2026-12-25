@@ -1,17 +1,18 @@
 import type { ComponentInterface } from '@src/browser'
-import { delayAnswer, showPane } from '../helpers.js'
+import { delayAnswer, showPane, writeState } from '../helpers.js'
 
-/** Runs the loading block from its own controls; nothing starts on load. */
+/** Runs the loading block and the loading layouts from their own controls; nothing starts on load. */
 export class Placeholders implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 
-	/** Binds every loading block inside the host.
+	/** Binds every loading block and every set of loading layouts inside the host.
 	 * @param element - The element that holds the placeholder specimens.
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
 		this.#block()
+		this.#layouts()
 	}
 
 	/** Returns the element that holds the placeholder specimens. */
@@ -27,6 +28,39 @@ export class Placeholders implements ComponentInterface {
 	/** Drops the load in progress and releases every listener. */
 	destroy(): void {
 		this.#lifetime.abort()
+	}
+
+	#layouts(): void {
+		for (const reload of this.#element.querySelectorAll<HTMLElement>(
+			'[data-placeholders-reload]',
+		)) {
+			const figure = reload.closest('figure')
+			const line = figure?.querySelector<HTMLElement>('[data-tone]')
+			const layouts = figure?.querySelectorAll<HTMLElement>('[data-placeholders-layout]')
+			if (!line || !layouts) continue
+			reload.addEventListener(
+				'click',
+				() => {
+					if (reload.ariaDisabled === 'true') return
+					this.#swap(reload, layouts, true)
+					writeState(line, 'Loading', 'primary', true)
+					delayAnswer(this.#lifetime.signal, () => {
+						this.#swap(reload, layouts, false)
+						writeState(line, 'Loaded', 'success')
+					})
+				},
+				{ signal: this.#lifetime.signal },
+			)
+		}
+	}
+
+	// Shows the placeholders of every layout while the load runs, and the content of each after it.
+	#swap(reload: HTMLElement, layouts: Iterable<HTMLElement>, busy: boolean): void {
+		reload.ariaDisabled = String(busy)
+		for (const layout of layouts) {
+			layout.ariaBusy = String(busy)
+			showPane(layout.firstElementChild, busy ? 0 : 1)
+		}
 	}
 
 	#block(): void {

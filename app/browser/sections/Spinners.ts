@@ -1,20 +1,21 @@
 import type { ComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { paintState, showPane, writeState } from '../helpers.js'
+import { delayAnswer, paintState, showPane, writeState } from '../helpers.js'
 
-/** Runs the working line from its own controls; nothing starts on load. */
+/** Runs the working line and the page loader from their own controls; nothing starts on load. */
 export class Spinners implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	// The work in progress, by the button that runs it.
 	readonly #timers = new Map<HTMLElement, number>()
 
-	/** Binds every working line inside the host.
+	/** Binds every working line and every page loader inside the host.
 	 * @param element - The element that holds the spinner specimens.
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
 		this.#work()
+		this.#page()
 	}
 
 	/** Returns the element that holds the spinner specimens. */
@@ -71,6 +72,43 @@ export class Spinners implements ComponentInterface {
 				{ signal: this.#lifetime.signal },
 			)
 		}
+	}
+
+	#page(): void {
+		for (const reload of this.#element.querySelectorAll<HTMLElement>('[data-spinners-reload]')) {
+			const card = reload.closest('.card')
+			const line = card?.querySelector<HTMLElement>('[data-tone]')
+			const page = card?.querySelector<HTMLElement>('[data-spinners-page]')
+			const [content, layer] = page?.children ?? []
+			if (!line || !page || !content || !layer) continue
+			reload.addEventListener(
+				'click',
+				() => {
+					if (page.ariaBusy === 'true') return
+					page.ariaBusy = 'true'
+					reload.setAttribute('aria-disabled', 'true')
+					content.toggleAttribute('inert', true)
+					layer.classList.remove('d-none')
+					layer.classList.add('show')
+					writeState(line, 'Loading', 'primary', true)
+					delayAnswer(this.#lifetime.signal, () => {
+						page.ariaBusy = 'false'
+						reload.setAttribute('aria-disabled', 'false')
+						content.toggleAttribute('inert', false)
+						writeState(line, 'Loaded', 'success')
+						void this.#leave(layer)
+					})
+				},
+				{ signal: this.#lifetime.signal },
+			)
+		}
+	}
+
+	// Takes the layer out after its fade. Reduced motion runs no fade, so the layer leaves at once.
+	async #leave(layer: Element): Promise<void> {
+		layer.classList.remove('show')
+		await Promise.allSettled(layer.getAnimations().map(({ finished }) => finished))
+		layer.classList.toggle('d-none', !layer.classList.contains('show'))
 	}
 
 	// Draws the working line for the time spent. Each step runs three checks of 200 ms.

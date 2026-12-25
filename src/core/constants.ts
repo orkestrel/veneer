@@ -4578,6 +4578,10 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				bar: /* @__PURE__ */ Object.freeze({
 					base: 'progress-bar' as const,
 				}),
+				ring: /* @__PURE__ */ Object.freeze({
+					base: 'progress-ring' as const,
+					bar: 'progress-ring-bar' as const,
+				}),
 				stacked: 'progress-stacked' as const,
 			}),
 			spinner: /* @__PURE__ */ Object.freeze({

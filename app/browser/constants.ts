@@ -2936,7 +2936,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'placeholders',
 				title: 'Placeholders',
 				group: 'components',
-				lead: 'Loading placeholders at each size with glow and wave animations, and a block that loads, fills, or fails in one box.',
+				lead: 'Loading placeholders with glow and wave animations, a block that loads or fails, and layouts of text, lists, tables, and products.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
@@ -2950,7 +2950,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'progress',
 				title: 'Progress',
 				group: 'components',
-				lead: 'Progress bars with labels, stripes, animation, and stacks, beside the native progress element.',
+				lead: 'Progress bars with labels, stripes, stacks, blocks, and goal marks, beside rings, a gauge, and the native progress element.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
@@ -2971,7 +2971,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'spinners',
 				title: 'Spinners',
 				group: 'components',
-				lead: 'Border and grow spinners at each size, and a working line that names each phase in words.',
+				lead: 'Border and grow spinners at each size, a working line that names each phase, and a loader that covers a page.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
