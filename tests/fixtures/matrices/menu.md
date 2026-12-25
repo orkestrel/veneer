@@ -11,26 +11,28 @@ Which requests open the action menu `VeneerMenu` owns, which element each sessio
 
 ## Axes
 
-| column  | part      | from                                                                                        |
-| ------- | --------- | ------------------------------------------------------------------------------------------- |
-| from    | condition | idle, plain, session, armed, or destroyed, read from the menu and from where a focus lands  |
-| event   | condition | a context request, a Dropdown call, an item click, a key, a press, or a focus on the toggle |
-| verdict | condition | allowed, or vetoed through `show.bs.dropdown`                                               |
-| input   | condition | secondary for a secondary click, or key for the Menu key and Shift+F10                      |
-| menu    | condition | closed or open when the request arrives                                                     |
-| toggle  | condition | enabled or disabled                                                                         |
-| items   | condition | whether the menu holds an enabled item                                                      |
-| focused | condition | control for one inside the target, owned for the toggle or the menu, or elsewhere           |
-| session | condition | whether an earlier request still holds the menu open                                        |
-| by      | condition | what closes the menu: escape, item, hide, toggle, page, or tab                              |
-| seat    | condition | menu or toggle, where focus is before the close                                             |
-| origin  | condition | live, or lost for a disconnected origin                                                     |
-| guard   | condition | nothing, composing, or prevented, read from the Escape event that closes the menu           |
-| to      | outcome   | idle, plain, session, armed for a closed menu with a return in force, or destroyed          |
-| native  | outcome   | whether the browser's own menu shows: prevented or kept                                     |
-| focus   | outcome   | where focus is after the request: item, toggle, or kept                                     |
-| returns | outcome   | which element the session returns focus to: control, earlier, or target                     |
-| lands   | outcome   | where focus is after the close: origin, toggle, or page, or kept for a menu that stays open |
+| column   | part      | from                                                                                            |
+| -------- | --------- | ----------------------------------------------------------------------------------------------- |
+| from     | condition | idle, plain, session, armed, or destroyed, read from the menu and from where a focus lands      |
+| event    | condition | a context request, a Dropdown call, an item click, a key, a press, or a focus on the toggle     |
+| verdict  | condition | allowed, or vetoed through `show.bs.dropdown`                                                   |
+| input    | condition | secondary for a secondary click, or key for the Menu key and Shift+F10                          |
+| menu     | condition | closed or open when the request or the teardown arrives                                         |
+| toggle   | condition | enabled or disabled                                                                             |
+| items    | condition | whether the menu holds an enabled item                                                          |
+| focused  | condition | control for one inside the target, owned for the toggle or the menu, or elsewhere               |
+| session  | condition | whether an earlier request still holds the menu open                                            |
+| by       | condition | what closes the menu: escape, item, hide, toggle, page, or tab                                  |
+| seat     | condition | menu or toggle, where focus is before the close                                                 |
+| origin   | condition | live, or lost for a disconnected origin                                                         |
+| guard    | condition | nothing, composing, or prevented, read from the Escape event that closes the menu               |
+| dropdown | condition | constructed by the menu, borrowed, or replacement for one that took the constructed one's place |
+| to       | outcome   | idle, plain, session, armed for a closed menu with a return in force, or destroyed              |
+| native   | outcome   | whether the browser's own menu shows: prevented or kept                                         |
+| focus    | outcome   | where focus is after the request: item, toggle, or kept                                         |
+| returns  | outcome   | which element the session returns focus to: control, earlier, or target                         |
+| lands    | outcome   | where focus is after the close: origin, toggle, or page, or kept for a menu that stays open     |
+| leaves   | outcome   | the menu after the teardown: closed or open                                                     |
 
 ## Lifecycle transitions
 
@@ -86,3 +88,10 @@ Which requests open the action menu `VeneerMenu` owns, which element each sessio
 | menu-33 | item \| hide |                        | toggle |        | toggle | A close other than Escape leaves focus on the toggle that holds it.              | holds |       |
 | menu-34 | toggle       |                        |        |        | toggle | A click on the toggle closes the menu and keeps focus there.                     | holds |       |
 | menu-35 | page \| tab  |                        |        |        | page   | Focus that left the menu before the close stays where the person took it.        | holds |       |
+
+## Teardown
+
+| id      | dropdown                | menu | leaves | why                                                                                        | state | today |
+| ------- | ----------------------- | ---- | ------ | ------------------------------------------------------------------------------------------ | ----- | ----- |
+| menu-36 | constructed             | open | closed | Teardown closes the open menu of a Dropdown the menu constructed.                          | holds |       |
+| menu-37 | borrowed \| replacement | open | open   | Teardown leaves an open menu that a borrowed or a replacement Dropdown shows as it stands. | holds |       |

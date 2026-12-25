@@ -440,6 +440,13 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(copies, writes, 'copy')).toStrictEqual([])
 		expect(scanMatrixIdle(copies, writes)).toStrictEqual([])
 		expect(scanMatrixSilent(dropMatrixRow(copies, 'palette-16'), writes, 'copy')).toHaveLength(2)
+		const prevention = filterMatrixRows(matrix, (row) => row.section === 'Prevented show')
+		const shows = buildMatrixSubjects({ show: ['prevented'] })
+		for (const key of ['active', 'reports']) {
+			expect(scanMatrixSilent(prevention, shows, key)).toStrictEqual([])
+			expect(scanMatrixSilent(dropMatrixRow(prevention, 'palette-19'), shows, key)).toHaveLength(1)
+		}
+		expect(scanMatrixIdle(prevention, shows)).toStrictEqual([])
 
 		expect(scanMatrixSilent(dropMatrixRow(activation, 'palette-12'), choices, 'runs')).toHaveLength(
 			doors.length,
@@ -1304,7 +1311,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const teardown = filterMatrixRows(matrix, (row) => row.section === 'Destroy inside a handler')
 		const flags = [true, false]
 		const states = ['resting', 'armed', 'destroyed']
-		const events = ['press', 'run', 'escape', 'leave', 'elapse', 'destroy']
+		const events = ['press', 'run', 'repeat', 'escape', 'leave', 'elapse', 'destroy']
 		const verdicts = ['accepts', 'declines', 'throws']
 		const guards = ['nothing', 'composing', 'prevented']
 		const durations = ['positive', 'zero', 'infinite', 'huge']
@@ -1319,7 +1326,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		}
 		const cells = buildMatrixSubjects({ from: states, event: events, ...axes })
 		const live = ['resting', 'armed']
-		const clicks = buildMatrixSubjects({ from: live, event: ['press', 'run'], ...axes })
+		const clicks = buildMatrixSubjects({ from: live, event: ['press', 'run', 'repeat'], ...axes })
 		const escapes = buildMatrixSubjects({ from: live, disabled: flags, guard: guards })
 		const lasting = buildMatrixSubjects({ duration: durations })
 		const ends = buildMatrixSubjects({ during: hooks })
@@ -1331,7 +1338,8 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixUnlisted(windows, 'duration', durations)).toStrictEqual([])
 		expect(scanMatrixUnlisted(teardown, 'during', hooks)).toStrictEqual([])
 		expect(scanMatrixSilent(lifecycle, cells, 'to')).toStrictEqual([])
-		expect(scanMatrixSilent(presses, clicks, 'page')).toStrictEqual([])
+		for (const key of ['page', 'native'])
+			expect(scanMatrixSilent(presses, clicks, key)).toStrictEqual([])
 		for (const key of ['label', 'default', 'reaches'])
 			expect(scanMatrixSilent(keys, escapes, key)).toStrictEqual([])
 		expect(scanMatrixSilent(windows, lasting, 'window')).toStrictEqual([])
@@ -1440,6 +1448,13 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixIdle(requests, asks)).toStrictEqual([])
 		expect(scanMatrixIdle(origins, holders)).toStrictEqual([])
 		expect(scanMatrixIdle(closes, ends)).toStrictEqual([])
+		const teardown = filterMatrixRows(matrix, (row) => row.section === 'Teardown')
+		const owners = ['constructed', 'borrowed', 'replacement']
+		const stops = buildMatrixSubjects({ dropdown: owners, menu: ['open'] })
+		expect(scanMatrixUnlisted(teardown, 'dropdown', owners)).toStrictEqual([])
+		expect(scanMatrixSilent(teardown, stops, 'leaves')).toStrictEqual([])
+		expect(scanMatrixIdle(teardown, stops)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(teardown, 'menu-37'), stops, 'leaves')).toHaveLength(2)
 		const spoken: Parameters<typeof scanMatrixSpoken>[1] = [
 			[/\bvetoed show\b/iu, ['verdict']],
 			[/\bdisabled toggle\b/iu, ['toggle']],

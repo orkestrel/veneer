@@ -88,6 +88,7 @@ import {
 	createBootstrapCarousel,
 	createBootstrapCollapse,
 	createBootstrapDropdown,
+	createBootstrapDropdownPlugin,
 	createVeneer,
 	createBootstrapModal,
 	createBootstrapOffcanvas,
@@ -1063,6 +1064,17 @@ const CONFIRM_STEPS: Readonly<Record<string, (confirm: VeneerConfirmInterface) =
 	leave: ({ element }) => element.blur(),
 	elapse: () => waitForDelay(40),
 	destroy: (confirm) => confirm.destroy(),
+	// Chromium clicks the focused button for a trusted key alone, so the browser sends this one.
+	repeat: async () => {
+		const enter = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }
+		await sendProtocol('Input.dispatchKeyEvent', {
+			...enter,
+			type: 'keyDown',
+			text: '\r',
+			autoRepeat: true,
+		})
+		await sendProtocol('Input.dispatchKeyEvent', { ...enter, type: 'keyUp' })
+	},
 }
 
 const CONFIRM_STATES: Readonly<Record<string, readonly string[]>> = {
@@ -2295,6 +2307,58 @@ describe('decision matrix parity', () => {
 					},
 				})
 			} finally {
+				palette.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('fills no list as palette.md rules when another listener prevents the show', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('palette', paletteMatrix),
+			(row) => row.section === 'Prevented show',
+		)
+		const cases: MatrixCase[] = []
+		for (const fade of [false, true]) {
+			const fixture = renderPaletteFixture({ fade })
+			const states = createRecorder<readonly [Event]>()
+			const palette = createVeneerPalette(fixture.host, { on: { state: states.handler } })
+			const stop = new AbortController()
+			try {
+				palette.modal.show()
+				await waitForCondition('the palette shows', () => palette.modal.phase === 'shown')
+				// The narrowed list outlives the close, so a show that fills the list changes its count.
+				fixture.input.value = 'print'
+				fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+				expect(palette.choices?.count).toBe(1)
+				palette.modal.hide()
+				await waitForCondition('the palette hides', () => palette.modal.phase === 'hidden')
+				// No event marks a report that never comes; a report waits one task, and this covers several.
+				await waitForDelay(30)
+				states.clear()
+				fixture.host.addEventListener('show.bs.modal', (event) => event.preventDefault(), {
+					signal: stop.signal,
+				})
+				palette.modal.show()
+				await waitForDelay(30)
+				expect(palette.modal.phase).toBe('hidden')
+				cases.push({
+					label: `a prevented show: fade=${String(fade)}`,
+					subject: { show: 'prevented' },
+					observed: {
+						active: requireValue(
+							[
+								{ name: 'nothing', held: palette.active === undefined },
+								{ name: 'first', held: palette.active === fixture.options[0] },
+								{ name: 'another', held: true },
+							].find(({ held }) => held),
+						).name,
+						reports: states.count > 0 ? 'yes' : 'no',
+					},
+				})
+			} finally {
+				stop.abort()
 				palette.destroy()
 				fixture.root.remove()
 			}
@@ -4352,6 +4416,11 @@ describe('decision matrix parity', () => {
 				document.body.append(button)
 				const clicks = createRecorder<readonly [Event]>()
 				button.addEventListener('click', clicks.handler)
+				const events = createRecorder<readonly [Event]>()
+				const stop = new AbortController()
+				// The gate stops the events it holds, so this listener registers ahead of it.
+				for (const name of ['click', 'keydown'])
+					window.addEventListener(name, events.handler, { capture: true, signal: stop.signal })
 				const confirm = createVeneerConfirm(button, {
 					duration: subject.event === 'elapse' ? 20 : 0,
 					when: (host) => {
@@ -4367,6 +4436,7 @@ describe('decision matrix parity', () => {
 					button.dataset.verdict = String(subject.verdict)
 					button.setAttribute('aria-disabled', String(subject.disabled))
 					clicks.clear()
+					events.clear()
 					await requireValue(CONFIRM_STEPS[String(subject.event)])(confirm)
 					states.push({
 						subject,
@@ -4374,8 +4444,15 @@ describe('decision matrix parity', () => {
 							to: confirm.destroyed ? 'destroyed' : confirm.armed ? 'armed' : 'resting',
 						},
 					})
-					pages.push({ subject, observed: { page: clicks.count > 0 ? 'acts' : 'held' } })
+					pages.push({
+						subject,
+						observed: {
+							page: clicks.count > 0 ? 'acts' : 'held',
+							native: events.calls[0]?.[0].defaultPrevented ? 'prevented' : 'kept',
+						},
+					})
 				} finally {
+					stop.abort()
 					confirm.destroy()
 					button.remove()
 				}
@@ -4384,16 +4461,16 @@ describe('decision matrix parity', () => {
 			release()
 		}
 		expect(errors.count).toBeGreaterThan(0)
-		expect(scanMatrixCases(lifecycle, states)).toStrictEqual([])
-		expect(
-			scanMatrixCases(
+		expect([
+			...scanMatrixCases(lifecycle, states),
+			...scanMatrixCases(
 				presses,
 				pages.filter(
 					({ subject: { from, event } }) =>
-						from !== 'destroyed' && (event === 'press' || event === 'run'),
+						from !== 'destroyed' && ['press', 'run', 'repeat'].includes(String(event)),
 				),
 			),
-		).toStrictEqual([])
+		]).toStrictEqual([])
 	})
 
 	it('answers Escape on the confirmation as confirm.md rules under every guard', () => {
@@ -4737,6 +4814,55 @@ describe('decision matrix parity', () => {
 					root.remove()
 				}
 			})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('leaves the open menu as menu.md rules on the teardown of the context menu', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('menu', menuMatrix),
+			(row) => row.section === 'Teardown',
+		)
+		const cases = buildMatrixSubjects({
+			dropdown: ['constructed', 'borrowed', 'replacement'],
+			menu: ['open'],
+		}).map((subject): MatrixCase => {
+			const root = render(MENU_MARKUP)
+			const toggle = requireValue(root.querySelector<HTMLElement>('.dropdown-toggle'))
+			const list = requireValue(root.querySelector<HTMLElement>('.dropdown-menu'))
+			const borrowed = subject.dropdown === 'borrowed' ? createBootstrapDropdown(toggle) : undefined
+			const scope = createVeneer(root, {
+				plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+			})
+			const registry = new VeneerRegistry(document)
+			const menu = requireValue(registry.component(createVeneerMenuPlugin(), toggle))
+			try {
+				expect(menu.dropdown === borrowed).toBe(subject.dropdown === 'borrowed')
+				menu.dropdown.show()
+				for (const target of subject.dropdown === 'replacement' ? [toggle] : [])
+					createBootstrapDropdown(target, { returnFocus: true })
+				expect(menu.dropdown.destroyed).toBe(subject.dropdown === 'replacement')
+				expect(list.classList.contains('show')).toBe(true)
+				requireValue(MENU_STEPS.destroy)(menu, toggle)
+				const shown = list.classList.contains('show')
+				const expanded = toggle.getAttribute('aria-expanded') === 'true'
+				return {
+					subject,
+					observed: {
+						leaves: requireValue(
+							[
+								{ name: 'open', held: shown && expanded },
+								{ name: 'closed', held: !shown && !expanded },
+								{ name: 'mixed', held: true },
+							].find(({ held }) => held),
+						).name,
+					},
+				}
+			} finally {
+				registry.component(createBootstrapDropdownPlugin(), toggle)?.destroy()
+				scope.destroy()
+				root.remove()
+			}
+		})
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 

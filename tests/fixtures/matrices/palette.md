@@ -23,11 +23,14 @@ When the `VeneerPalette` shortcut acts, and when an option the person or a scrip
 | by      | condition | `select`, a press, or a script's own `click()`                                      |
 | source  | condition | what the author did to a chosen option: kept, hidden, or disabled                   |
 | moment  | condition | whether the author writes while the modal is closed or shown                        |
+| show    | condition | prevented, when another listener prevents `show.bs.modal`                           |
 | act     | outcome   | opens, closes, or nothing                                                           |
 | default | outcome   | prevented or kept                                                                   |
 | runs    | outcome   | how often the option's own click runs: once or never                                |
 | shown   | outcome   | whether the modal ends shown or hidden                                              |
 | copy    | outcome   | how the Recent group draws the option: enabled, disabled, or absent                 |
+| active  | outcome   | the active option after the show: first, another, or nothing                        |
+| reports | outcome   | whether the show reports a state through `state.vn.palette`: yes or no              |
 
 ## Shortcut
 
@@ -61,3 +64,9 @@ When the `VeneerPalette` shortcut acts, and when an option the person or a scrip
 | palette-16 | hidden   |        | absent   | An option the author hides takes its recent copy with it.       | holds |       |
 | palette-17 | disabled | closed | disabled | The next opening draws the copy of a disabled option disabled.  | holds |       |
 | palette-18 | disabled | shown  | disabled | A copy that refuses a press must not be drawn as one that runs. | holds |       |
+
+## Prevented show
+
+| id         | show      | active  | reports | why                                                                                           | state | today |
+| ---------- | --------- | ------- | ------- | --------------------------------------------------------------------------------------------- | ----- | ----- |
+| palette-19 | prevented | nothing | no      | A show another listener prevents fills no list, so nothing is active and nothing is reported. | holds |       |
