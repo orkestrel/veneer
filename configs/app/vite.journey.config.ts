@@ -146,10 +146,7 @@ const FINAL = 'showcase journeys places every registered state and writes the va
 const FIRST = 'light-390'
 // Mixed framing is a defect only where a screen or an example is the frame's subject.
 const UNIFORM = Object.freeze(['pages', 'examples'])
-const PORTFOLIOS = Object.freeze([
-	{ portfolio: 'states', directory: ROOT, scoped: true },
-	{ portfolio: 'files-focused', directory: 'tmp/captures/files-focused', scoped: false },
-])
+const PORTFOLIOS = Object.freeze([{ portfolio: 'states', directory: ROOT, scoped: true }])
 const INPUTS = Object.freeze([
 	'src/**',
 	'dist/src/bootstrap/index.css',

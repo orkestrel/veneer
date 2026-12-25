@@ -6515,6 +6515,8 @@ describe('browser setup', () => {
 				'<span class="d-none d-sm-inline">Pin</span></button>',
 				'<ul><li>Review orders<button type="button" aria-label="Move Review orders to the next list"',
 				' title="Move Review orders to the next list"><svg class="bi bi-arrow-up"></svg></button></li></ul>',
+				'<a class="btn btn-body" href="#" aria-label="Mark" title="Mark"><svg class="bi bi-flag"></svg></a>',
+				'<button type="button" draggable="true" aria-label="Star" title="Star"><svg class="bi bi-flag"></svg></button>',
 				'</section>',
 				'<section id="allowed">',
 				'<ul><li>Review orders<button type="button" aria-label="Move Review orders up"',
@@ -6551,6 +6553,8 @@ describe('browser setup', () => {
 				'planted: Open shipment plans',
 				'planted: Pin',
 				'planted: Move Review orders to the next list',
+				'planted: Mark',
+				'planted: Star',
 			])
 		} finally {
 			host.remove()

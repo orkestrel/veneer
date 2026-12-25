@@ -7710,7 +7710,8 @@ export function readLabelDeparture(control: HTMLElement, width: number): string 
 	const own = name.split(' ').filter((word) => !object.has(word.replace(/,$/u, '')))
 	const admitted =
 		glyph === null ||
-		control.draggable ||
+		// A link is draggable by default, so the attribute is read, never the property.
+		(control.getAttribute('draggable') === 'true' && glyph.classList.contains('bi-grip-vertical')) ||
 		LABEL_GLYPHS.some((icon) => glyph.classList.contains(`bi-${icon}`))
 	return titled && own.length <= 2 && admitted ? undefined : name
 }
