@@ -1,17 +1,21 @@
-<div class="row row-cols-1 g-3">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-options>
 	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="autocomplete-ports-title">
+		<figure
+			id="autocomplete-text"
+			class="card flex-fill mb-0"
+			aria-labelledby="autocomplete-text-title"
+		>
 			<div class="card-body">
 				<label class="form-label" for="autocomplete-port">Destination port</label>
-				<div data-vn-autocomplete>
+				<div data-vn-autocomplete data-options-nouns="port,ports">
 					<input
 						class="form-control"
 						id="autocomplete-port"
 						type="text"
-						inputmode="text"
 						placeholder="For example, Gdańsk"
 						autocomplete="off"
 						autocapitalize="none"
+						autocorrect="off"
 						spellcheck="false"
 						enterkeyhint="done"
 					/>
@@ -36,17 +40,202 @@
 						</div>
 					</div>
 				</div>
-				<output
-					class="d-block small text-body-secondary mt-2"
-					aria-live="polite"
-					aria-label="Port status"
-				></output>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="autocomplete-ports-title" class="d-block fw-semibold">Port suggestions</span>
+				<span id="autocomplete-text-title" class="d-block fw-semibold">Free text</span>
 				<span class="d-block text-body-secondary"
-					>Type part of a port name, with or without accents. A pick writes the port's name into the
-					field; any other text stays as you typed it.</span
+					>A pick writes the port's name, and any other text stays as you typed it. To keep a value
+					apart from its label, such as a port code, use a <a href="#combobox">Combobox</a>.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="autocomplete-press"
+			class="card flex-fill mb-0"
+			aria-labelledby="autocomplete-press-title"
+		>
+			<div class="card-body">
+				<label class="form-label" for="autocomplete-terminal">Terminal</label>
+				<div data-vn-autocomplete data-vn-press data-options-nouns="terminal,terminals">
+					<input
+						class="form-control"
+						id="autocomplete-terminal"
+						type="text"
+						placeholder="For example, Container"
+						autocomplete="off"
+						autocapitalize="none"
+						autocorrect="off"
+						spellcheck="false"
+						enterkeyhint="done"
+					/>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Terminals">
+							<div role="option" class="dropdown-item">Bulk</div>
+							<div role="option" class="dropdown-item">Container</div>
+							<div role="option" class="dropdown-item">Ferry</div>
+							<div role="option" class="dropdown-item">Reefer</div>
+							<div role="option" class="dropdown-item">Tanker</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="autocomplete-press-title" class="d-block fw-semibold">List on a press</span>
+				<span class="d-block text-body-secondary"
+					>With <code class="text-body-secondary">data-vn-press</code> on the host, a press on the
+					empty field opens every terminal, and a press over text opens its matches.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="autocomplete-group"
+			class="card flex-fill mb-0"
+			aria-labelledby="autocomplete-group-title"
+		>
+			<div class="card-body">
+				<label class="form-label" for="autocomplete-mailbox">Crew mailbox</label>
+				<div data-vn-autocomplete data-options-nouns="mailbox,mailboxes">
+					<div class="input-group">
+						<input
+							class="form-control"
+							id="autocomplete-mailbox"
+							type="text"
+							placeholder="For example, dispatch"
+							autocomplete="off"
+							autocapitalize="none"
+							autocorrect="off"
+							spellcheck="false"
+							enterkeyhint="done"
+							aria-describedby="autocomplete-mailbox-domain"
+						/>
+						<span class="input-group-text" id="autocomplete-mailbox-domain">@harbor.test</span>
+					</div>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Crew mailboxes">
+							<div role="option" class="dropdown-item">accounts</div>
+							<div role="option" class="dropdown-item">claims</div>
+							<div role="option" class="dropdown-item">customs</div>
+							<div role="option" class="dropdown-item">dispatch</div>
+							<div role="option" class="dropdown-item">drivers</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="autocomplete-group-title" class="d-block fw-semibold"
+					>Field in an input group</span
+				>
+				<code class="text-body-secondary">input-group</code>
+				<span class="d-block text-body-secondary"
+					>The host wraps the group, and the list opens at the width of the whole group.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="autocomplete-recent"
+			class="card flex-fill mb-0"
+			aria-labelledby="autocomplete-recent-title"
+		>
+			<div class="card-body">
+				<label class="form-label" for="autocomplete-customer">Customer</label>
+				<div data-vn-autocomplete data-vn-press data-options-nouns="customer,customers">
+					<div class="input-group">
+						<input
+							class="form-control"
+							id="autocomplete-customer"
+							type="text"
+							placeholder="For example, Lumen Glass"
+							autocomplete="off"
+							autocapitalize="none"
+							autocorrect="off"
+							spellcheck="false"
+							enterkeyhint="done"
+						/>
+						<button
+							type="button"
+							class="btn btn-outline-secondary"
+							command="--clear"
+							commandfor="autocomplete-customer"
+							aria-label="Clear customer"
+						>
+							Clear
+						</button>
+					</div>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Customers">
+							<div role="group" aria-labelledby="autocomplete-customer-recent" data-options-recent>
+								<div id="autocomplete-customer-recent" class="dropdown-header" role="presentation">
+									Recent
+								</div>
+							</div>
+							<div role="group" aria-labelledby="autocomplete-customer-all" data-options-rest>
+								<div id="autocomplete-customer-all" class="dropdown-header" role="presentation">
+									All customers
+								</div>
+								<div role="option" class="dropdown-item">Alder Timber</div>
+								<div role="option" class="dropdown-item">Brightwater Foods</div>
+								<div role="option" class="dropdown-item">Cobalt Paints</div>
+								<div role="option" class="dropdown-item">Fjord Textiles</div>
+								<div role="option" class="dropdown-item">Lumen Glass</div>
+								<div role="option" class="dropdown-item">Marsh Ceramics</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="autocomplete-recent-title" class="d-block fw-semibold">Recent picks</span>
+				<span class="d-block text-body-secondary"
+					>The last three picks move to a group at the top of the list, newest first. Clear the
+					field and press it to see them.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="autocomplete-datalist"
+			class="card flex-fill mb-0"
+			aria-labelledby="autocomplete-datalist-title"
+		>
+			<div class="card-body">
+				<label class="form-label" for="autocomplete-transit">Transit port</label>
+				<div data-vn-autocomplete data-options-nouns="port,ports">
+					<input
+						class="form-control"
+						id="autocomplete-transit"
+						type="text"
+						placeholder="For example, Tallinn"
+						autocomplete="off"
+						autocapitalize="none"
+						autocorrect="off"
+						spellcheck="false"
+						enterkeyhint="done"
+						list="autocomplete-transit-ports"
+					/>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Transit ports"></div>
+					</div>
+				</div>
+				<datalist id="autocomplete-transit-ports">
+					<option value="Bergen" label="Norway"></option>
+					<option value="Hamburg" label="Germany"></option>
+					<option value="Klaipėda" label="Lithuania"></option>
+					<option value="Rīga" label="Latvia"></option>
+					<option value="Tallinn" label="Estonia"></option>
+				</datalist>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="autocomplete-datalist-title" class="d-block fw-semibold">Borrowed datalist</span>
+				<span class="d-block text-body-secondary"
+					>The list draws the options of the <code class="text-body-secondary">datalist</code> that
+					the input names, and a page without script keeps the browser's own list.</span
 				>
 			</figcaption>
 		</figure>
@@ -59,13 +248,13 @@
 		>
 			<div class="card-body">
 				<label class="form-label" for="autocomplete-note">Dispatch note</label>
-				<div data-vn-autocomplete data-vn-caret="@">
+				<div data-vn-autocomplete data-vn-caret="@" data-options-nouns="carrier,carriers">
 					<textarea
 						class="form-control"
 						id="autocomplete-note"
 						rows="4"
-						autocomplete="off"
 						placeholder="Type @ to name a carrier"
+						autocomplete="off"
 					></textarea>
 					<div class="dropdown-menu" popover="manual">
 						<div role="listbox" aria-label="Carriers">
@@ -88,4 +277,234 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure
+			id="autocomplete-minimum"
+			class="card flex-fill mb-0"
+			aria-labelledby="autocomplete-minimum-title"
+		>
+			<div class="card-body">
+				<label class="form-label" for="autocomplete-origin">Origin port</label>
+				<div
+					data-vn-autocomplete
+					data-vn-filter="none"
+					data-vn-debounce="150"
+					data-vn-min="2"
+					data-remote-suggestions="port,ports"
+				>
+					<input
+						class="form-control"
+						id="autocomplete-origin"
+						type="text"
+						placeholder="For example, Hamburg"
+						autocomplete="off"
+						autocapitalize="none"
+						autocorrect="off"
+						spellcheck="false"
+						enterkeyhint="search"
+					/>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Origin ports"></div>
+						<p class="dropdown-item-text mb-0" data-vn-short>Type 2 letters to search.</p>
+						<p class="dropdown-item-text mb-0" data-vn-loading>
+							<span class="d-flex align-items-center gap-2"
+								><span
+									class="spinner-border spinner-border-sm flex-shrink-0"
+									aria-hidden="true"
+								></span
+								>Searching ports…</span
+							>
+						</p>
+						<p class="dropdown-item-text mb-0" data-vn-empty>No matching ports</p>
+					</div>
+					<template>
+						<div role="option" class="dropdown-item">Rotterdam</div>
+						<div role="option" class="dropdown-item">Antwerp</div>
+						<div role="option" class="dropdown-item">Hamburg</div>
+						<div role="option" class="dropdown-item">Bremerhaven</div>
+						<div role="option" class="dropdown-item">Gdańsk</div>
+						<div role="option" class="dropdown-item">Rostock</div>
+					</template>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="autocomplete-minimum-title" class="d-block fw-semibold">Minimum length</span>
+				<span class="d-block text-body-secondary"
+					>With <code class="text-body-secondary">data-vn-min="2"</code> on the host, one letter
+					shows a row that asks for more, and two letters start the search of a sample source.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="autocomplete-failed"
+			class="card flex-fill mb-0"
+			aria-labelledby="autocomplete-failed-title"
+		>
+			<div class="card-body">
+				<label class="form-label" for="autocomplete-depot">Depot</label>
+				<div
+					data-vn-autocomplete
+					data-vn-filter="none"
+					data-vn-debounce="150"
+					data-remote-suggestions="depot,depots"
+					data-remote-fails
+				>
+					<input
+						class="form-control"
+						id="autocomplete-depot"
+						type="text"
+						placeholder="For example, Kiel"
+						autocomplete="off"
+						autocapitalize="none"
+						autocorrect="off"
+						spellcheck="false"
+						enterkeyhint="search"
+					/>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Depots"></div>
+						<p class="dropdown-item-text mb-0" data-vn-loading>
+							<span class="d-flex align-items-center gap-2"
+								><span
+									class="spinner-border spinner-border-sm flex-shrink-0"
+									aria-hidden="true"
+								></span
+								>Searching depots…</span
+							>
+						</p>
+						<p class="dropdown-item-text mb-0" data-vn-empty>No matching depots</p>
+						<div class="dropdown-item-text" data-vn-failed>
+							<span class="d-flex align-items-center gap-3"
+								><span class="flex-grow-1 min-w-0">The search failed.</span
+								><button type="button" class="btn btn-body py-2 flex-shrink-0" data-remote-retry>
+									Retry
+								</button></span
+							>
+						</div>
+					</div>
+					<template>
+						<div role="option" class="dropdown-item">Kiel</div>
+						<div role="option" class="dropdown-item">Klaipėda</div>
+						<div role="option" class="dropdown-item">Oslo</div>
+						<div role="option" class="dropdown-item">Tallinn</div>
+					</template>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="autocomplete-failed-title" class="d-block fw-semibold">Failed search</span>
+				<span class="d-block text-body-secondary"
+					>The sample source fails the first search of each text. The list then shows the failure
+					with Retry, which sends the same text again.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="autocomplete-options-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-autocomplete</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks the host that wraps the field and its list.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-press, press</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Opens the list on a press. Without it, a press moves the caret alone.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-min, min</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The least count of letters that lists a match or sends a search.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-short</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Beside the list, the row that shows while the text is shorter than that count.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-caret</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On a host that wraps a text area, the mark that opens the list at the caret.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">list</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On the input, names the datalist whose options an empty list draws.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">describe</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Words the count that a screen reader speaks, such as 2 ports.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">on</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Hooks for the events, by name. A rejected promise from query shows the failed row.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="autocomplete-options-title" class="d-block fw-semibold"
+					>Attributes and options</span
+				>
+				<span class="d-block text-body-secondary"
+					>An option goes to the factory and passes the attribute beside it. The attributes that
+					every list shares stand on the
+					<a href="#suggestion-lists">Suggestion lists</a> page.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="autocomplete-methods-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">show()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Opens the matches of the text, or every option over an empty field.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">hide()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Closes the list and stops a running search.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">select(option)</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Picks an option from code.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">fail()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Ends the running search and shows the failed row.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">retry()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Sends the last text again and returns the focus to the field.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">destroy()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Releases the field and leaves its text.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">query.vn.autocomplete</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Asks a source for options, with the text and a signal that a later search aborts.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">select.vn.autocomplete</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Runs before a pick writes the field. Cancelable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.autocomplete</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Follows a pick with its option, value, and label.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">state.vn.autocomplete</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Follows a change of the open list, the active option, or the count.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="autocomplete-methods-title" class="d-block fw-semibold">Methods and events</span>
+				<span class="d-block text-body-secondary"
+					>The factory returns the methods, and each event bubbles from the host.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#suggestion-lists">Suggestion lists</a>, <a href="#combobox">Combobox</a>,
+	<a href="#tags-input">Tags input</a>, <a href="#input-group">Input group</a>, and
+	<a href="#clear-button">Clear button</a>.
+</p>

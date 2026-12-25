@@ -1,21 +1,34 @@
 import type { ComponentInterface } from '@src/browser'
 import type { StatusTone } from '../types.js'
+import {
+	computeFolding,
+	createBootstrapModal,
+	createVeneerAutocomplete,
+	createVeneerCombobox,
+} from '@src/browser'
+import { describeMatches } from '../helpers.js'
 
-/** Runs the checkbox menu, chip field, and filter specimens from their own controls; nothing starts on load. */
+/** Runs the suggestion field, checkbox menu, chip field, and filter specimens from their own controls; nothing starts on load. */
 export class Options implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	// Holds what Undo restores in each figure, until the next change there.
 	readonly #restores = new Map<Element, () => void>()
+	// Holds the steps that return each specimen to its authored state.
+	readonly #resets: Array<() => void> = []
 
 	/** Binds every pattern inside the host.
 	 * @param element - The element that holds the option specimens.
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
+		this.#autocompletes()
+		this.#comboboxes()
+		this.#forms()
 		this.#menus()
 		this.#tokens()
 		this.#filters()
+		this.#lines()
 		for (const undo of element.querySelectorAll<HTMLElement>('[data-options-undo]'))
 			this.#listen(undo, 'click', () => {
 				const figure = undo.closest('figure')
@@ -33,10 +46,11 @@ export class Options implements ComponentInterface {
 		return this.#lifetime.signal.aborted
 	}
 
-	/** Releases every listener. */
+	/** Releases every listener and every suggestion field, and returns each specimen to its authored state. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
+		for (const reset of this.#resets) reset()
 		this.#restores.clear()
 	}
 
@@ -63,11 +77,150 @@ export class Options implements ComponentInterface {
 		figure.querySelector('[data-options-undo]')?.classList.toggle('invisible', !restore)
 	}
 
+	// Remembers the words and the tone of each state line as the page wrote them.
+	#lines(): void {
+		for (const line of this.#element.querySelectorAll<HTMLElement>('[data-options-state]')) {
+			const text = line.children[1]?.textContent ?? ''
+			const { optionsState } = line.dataset
+			const tone = (['success', 'warning', 'danger'] as const).find((name) => name === optionsState)
+			this.#resets.push(() => this.#report(line, text, tone ?? 'secondary'))
+		}
+	}
+
+	// Words the count of each text field that names its noun, and keeps the recent picks of a field
+	// that has a group for them.
+	#autocompletes(): void {
+		for (const host of this.#element.querySelectorAll<HTMLElement>(
+			'[data-vn-autocomplete][data-options-nouns]',
+		)) {
+			const nouns = host.dataset.optionsNouns ?? ''
+			const recent = host.querySelector('[data-options-recent]')
+			const rest = host.querySelector('[data-options-rest]')
+			const options = [...(rest?.querySelectorAll('[role="option"]') ?? [])]
+			const authored = [recent, rest].map((group) => [...(group?.childNodes ?? [])])
+			const field = createVeneerAutocomplete(host, {
+				describe: (count, query, barred) => describeMatches(nouns, count, query, barred),
+				on: {
+					change: (event) => {
+						if (!recent || !rest) return
+						const picks = [
+							event.detail.option,
+							...[...recent.querySelectorAll('[role="option"]')].filter(
+								(option) => option !== event.detail.option,
+							),
+						].slice(0, 3)
+						recent.append(...picks)
+						rest.append(...options.filter((option) => !picks.some((pick) => pick === option)))
+					},
+				},
+			})
+			this.#resets.push(() => {
+				field.destroy()
+				field.input.value = field.input.defaultValue
+				for (const [place, group] of [recent, rest].entries())
+					group?.replaceChildren(...(authored[place] ?? []))
+			})
+		}
+	}
+
+	// Words the count and the refusal of each searchable select that names its noun.
+	#comboboxes(): void {
+		for (const host of this.#element.querySelectorAll<HTMLElement>(
+			'[data-vn-combobox][data-options-nouns]',
+		)) {
+			const nouns = host.dataset.optionsNouns ?? ''
+			const field = createVeneerCombobox(host, {
+				describe: (count, query, barred) => describeMatches(nouns, count, query, barred),
+				message: host.querySelector('.invalid-feedback')?.textContent.trim() ?? '',
+				on: {
+					select: (event) => {
+						if (event.detail.value !== 'create' || !host.hasAttribute('data-options-create')) return
+						event.preventDefault()
+						// The field refuses to close until the pick it is settling has ended.
+						queueMicrotask(() => this.#create(host))
+					},
+				},
+			})
+			const { control, input } = field
+			const authored = [...control.childNodes]
+			this.#resets.push(() => {
+				field.destroy()
+				control.replaceChildren(...authored)
+				control.selectedIndex = 0
+				input.value = input.defaultValue
+			})
+		}
+	}
+
+	// Adds the typed name to the list as the chosen option, and offers to take it out again.
+	#create(host: HTMLElement): void {
+		if (this.destroyed) return
+		const field = createVeneerCombobox(host)
+		const { control, input } = field
+		const name = input.value.trim()
+		const folded = computeFolding(name).text
+		const listed = [...control.options].find(
+			(option) => option.value !== '' && computeFolding(option.label).text === folded,
+		)
+		field.hide()
+		if (name === '' || listed) {
+			this.#report(
+				host,
+				listed ? `${listed.label} is on the list.` : 'Type a name first.',
+				'warning',
+			)
+			return
+		}
+		const before = control.value
+		const option = new Option(name, name)
+		control.querySelector('[data-vn-pinned]')?.before(option)
+		this.#choose(control, name)
+		this.#report(host, `${name} added.`, 'success', () => {
+			const { value } = control
+			option.remove()
+			this.#choose(control, value === name ? before : value)
+			input.focus()
+			this.#report(host, `${name} taken out.`, 'secondary')
+		})
+	}
+
+	// Chooses an option as a script does: the event carries the choice to the field over the select.
+	#choose(control: HTMLSelectElement, value: string): void {
+		control.value = value
+		control.dispatchEvent(new Event('change', { bubbles: true }))
+	}
+
+	// Answers the submit of a form that holds one required field; a form inside a modal then closes it.
+	#forms(): void {
+		for (const form of this.#element.querySelectorAll<HTMLFormElement>('[data-options-form]')) {
+			const select = form.querySelector('select')
+			const modal = form.closest<HTMLElement>('.modal')
+			this.#listen(form, 'submit', (event) => {
+				event.preventDefault()
+				const valid = form.checkValidity()
+				form.classList.toggle('was-validated', !valid)
+				if (!valid) {
+					form.querySelector<HTMLElement>('[data-vn-combobox] > input')?.focus()
+					return
+				}
+				const label = select?.selectedOptions[0]?.label ?? ''
+				this.#report(form, `${form.dataset.optionsForm ?? ''} ${label}.`, 'success')
+				if (modal) createBootstrapModal(modal).hide()
+			})
+			this.#resets.push(() => form.classList.remove('was-validated'))
+		}
+	}
+
 	#menus(): void {
 		for (const menu of this.#element.querySelectorAll<HTMLElement>('[data-options-menu]')) {
 			const boxes = menu.querySelectorAll('input')
 			const clear = menu.querySelector<HTMLElement>('[data-options-clear]')
 			this.#listen(menu, 'change', () => this.#pick(menu))
+			this.#resets.push(() => {
+				for (const box of boxes) box.checked = box.defaultChecked
+				this.#pick(menu)
+				menu.querySelector('[role="status"]')?.replaceChildren()
+			})
 			if (!clear) continue
 			this.#listen(clear, 'click', () => {
 				if (clear.getAttribute('aria-disabled') === 'true') return
@@ -118,6 +271,12 @@ export class Options implements ComponentInterface {
 			const box = group.querySelector<HTMLElement>('.tags')
 			const input = box?.querySelector('input')
 			if (!box || !input) continue
+			const authored = [...box.childNodes]
+			this.#resets.push(() => {
+				box.replaceChildren(...authored)
+				input.value = input.defaultValue
+				this.#spend(group)
+			})
 			for (const button of group.querySelectorAll<HTMLElement>('[data-options-add]'))
 				this.#listen(button, 'click', () => {
 					if (button.getAttribute('aria-disabled') !== 'true')
@@ -223,6 +382,10 @@ export class Options implements ComponentInterface {
 			const row = group.querySelector<HTMLElement>('[data-options-applied]')
 			const clear = group.querySelector<HTMLElement>('[data-options-clear]')
 			if (!row || !clear) continue
+			this.#resets.push(() => {
+				for (const input of inputs) input.checked = input.defaultChecked
+				this.#apply(group)
+			})
 			for (const input of inputs)
 				this.#listen(input, 'change', () => this.#report(group, this.#apply(group), 'secondary'))
 			this.#listen(row, 'click', (event) => {

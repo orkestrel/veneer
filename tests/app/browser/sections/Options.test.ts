@@ -6,8 +6,15 @@ import {
 	readContrast,
 	readStyle,
 	render,
+	waitForAnimations,
 } from '@orkestrel/test/browser'
-import { CLASS_NAMES } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES } from '@src/core'
+import {
+	VENEER_AUTOCOMPLETE_EVENTS,
+	VENEER_COMBOBOX_EVENTS,
+	VeneerAutocomplete,
+	VeneerCombobox,
+} from '@src/browser'
 import { Options, collectNames } from '@app/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
@@ -18,6 +25,7 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterShowcaseRegion,
+	readSuggestionList,
 	resetShowcase,
 	resolveSpecimen,
 	waitForPaint,
@@ -34,12 +42,49 @@ const LOOKS = [
 const SPECIMENS = [
 	'suggestion-lists-lines',
 	'combobox-rich',
-	'combobox-checkbox-menu',
+	'dropdowns-checkbox',
 	'autocomplete-caret',
+	'tags-drivers',
 	'tags-forms',
 	'tags-filters',
 	'select-icon',
 ]
+
+// Names every field that opens a list of its own page, with the key that follows the press on it. The
+// Shift key types nothing, so its field opens on the press alone.
+const FIELDS = [
+	[
+		'Suggestion lists',
+		[
+			['#suggestion-lists-port', '{Shift}'],
+			['#suggestion-lists-parcel', '{Shift}'],
+			['#suggestion-lists-berth', '{Shift}'],
+			['#suggestion-lists-vessel', '{Shift}'],
+			['#suggestion-lists-anchorage', '{Shift}'],
+		],
+	],
+	[
+		'Autocomplete',
+		[
+			['#autocomplete-port', 'a'],
+			['#autocomplete-terminal', '{Shift}'],
+			['#autocomplete-mailbox', 'd'],
+			['#autocomplete-customer', '{Shift}'],
+			['#autocomplete-transit', 'a'],
+		],
+	],
+	[
+		'Combobox',
+		[
+			['#combobox-port ~ input', '{Shift}'],
+			['#combobox-cargo ~ input', '{Shift}'],
+			['#combobox-carrier ~ input', '{Shift}'],
+			['#combobox-terminal ~ input', '{Shift}'],
+			['#combobox-consignee ~ input', '{Shift}'],
+		],
+	],
+	['Tags input', [['#tags-drivers .tags-input', 'a']]],
+] as const
 
 // Names the elements whose boxes hold through every state. Chips and options come and go, so the
 // boxes that hold them stand for them.
@@ -117,6 +162,7 @@ describe('Options', () => {
 				'Suggestion lists',
 				'Autocomplete',
 				'Tags input',
+				'Dropdowns',
 				'Select',
 			]) {
 				await page.viewport(1280, 844)
@@ -162,7 +208,7 @@ describe('Options', () => {
 			expect(options.filter((option) => !option.hidden)).toHaveLength(1)
 			await waitForCondition(
 				'the count is spoken',
-				() => words.get(figure.id)?.at(-1) === '1 result',
+				() => words.get(figure.id)?.at(-1) === '1 parcel',
 				COMPONENT_WAIT,
 			)
 			await pressKeys('{ArrowDown}{Enter}')
@@ -171,9 +217,9 @@ describe('Options', () => {
 			expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)
 		})
 
-		it('shows an avatar, a code, and a second line in the searchable select and the tag field, and writes the name alone into each', async () => {
+		it('shows an avatar, a code, and a second line in the searchable select, and writes the name alone into it', async () => {
 			await page.viewport(390, 844)
-			const figure = resolveSpecimen('Options with an avatar and a code')
+			const figure = resolveSpecimen('Options with avatar and code')
 			figure.setAttribute('data-observed', '')
 			await waitForPaint()
 			const select = requireValue(figure.querySelector<HTMLElement>('[data-vn-combobox]'))
@@ -194,14 +240,22 @@ describe('Options', () => {
 				expect(readContrast(node)).toBeGreaterThan(4.5)
 			await waitForCondition(
 				'the count is spoken',
-				() => words.get(figure.id)?.at(-1) === '1 result',
+				() => words.get(figure.id)?.at(-1) === '1 carrier',
 				COMPONENT_WAIT,
 			)
 			await pressKeys('{Enter}')
 			expect(field.value).toBe('Tern Haulage')
 			expect(requireValue(select.querySelector('select')).value).toBe('TERN')
 			expect(document.activeElement).toBe(field)
+			expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)
+		})
 
+		it('shows an avatar and a second line in the list of a tag field, and writes the name alone into its chip', async () => {
+			await enterShowcaseRegion('Tags input')
+			await page.viewport(390, 844)
+			const figure = resolveSpecimen('Options with an avatar')
+			figure.setAttribute('data-observed', '')
+			await waitForPaint()
 			const tagger = requireValue(figure.querySelector<HTMLElement>('[data-vn-tagger]'))
 			const input = requireValue(tagger.querySelector('input'))
 			input.focus()
@@ -220,6 +274,7 @@ describe('Options', () => {
 		})
 
 		it('counts the picks of a closed checkbox menu, keeps it open through each press, and returns the focus on Escape', async () => {
+			await enterShowcaseRegion('Dropdowns')
 			await page.viewport(390, 844)
 			const figure = resolveSpecimen('Checkbox menu')
 			figure.setAttribute('data-observed', '')
@@ -239,6 +294,9 @@ describe('Options', () => {
 				toggle.getBoundingClientRect().width,
 				0,
 			)
+			// A finger takes the whole row through its label, so each label holds 44 px.
+			for (const label of menu.querySelectorAll('label'))
+				expect(label.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
 			await pressKeys('{Tab} {Tab} ')
 			expect(rows.map((row) => row.checked)).toStrictEqual([true, true, false, false, false])
 			expect(document.activeElement).toBe(rows[1])
@@ -295,7 +353,7 @@ describe('Options', () => {
 			expect(list.right).toBeLessThanOrEqual(box.right + 1)
 			await waitForCondition(
 				'the count is spoken',
-				() => words.get(figure.id)?.at(-1) === '1 result',
+				() => words.get(figure.id)?.at(-1) === '1 carrier',
 				COMPONENT_WAIT,
 			)
 			await pressKeys('{ArrowDown}{Enter}')
@@ -465,6 +523,507 @@ describe('Options', () => {
 		})
 	})
 
+	describe('suggestion fields at 390 px', { timeout: 60_000 }, () => {
+		beforeEach(async () => {
+			await page.viewport(1280, 844)
+			await buildShowcase()
+		})
+
+		afterEach(async () => {
+			await resetShowcase(VIEWPORT)
+		})
+
+		it.each(
+			FIELDS.flatMap(([section, fields]) =>
+				[844, 420].map((height) => [section, height, fields] as const),
+			),
+		)(
+			'opens every list of %s inside the view and clear of its field at 390 by %i, with rows of 44 px',
+			async (section, height, fields) => {
+				await enterShowcaseRegion(section)
+				await page.viewport(390, height)
+				await waitForPaint()
+				for (const [id, text] of fields) {
+					const field = requireValue(document.querySelector<HTMLElement>(id))
+					field.scrollIntoView({ behavior: 'instant', block: 'center' })
+					await page.elementLocator(field).click()
+					await pressKeys(text)
+					await waitForCondition(
+						`the list of ${id} opens`,
+						() => readSuggestionList(field).open,
+						COMPONENT_WAIT,
+					)
+					await waitForPaint()
+					const { inside, covers, least } = readSuggestionList(field)
+					expect([id, inside, covers, least >= 44]).toStrictEqual([id, true, false, true])
+					expect([id, document.documentElement.scrollWidth]).toStrictEqual([id, 390])
+					await pressKeys('{Escape}')
+					expect(readSuggestionList(field).open).toBe(false)
+					field.blur()
+				}
+			},
+		)
+
+		it('finds a port by its letters without accents and by a keyword, and speaks the count in ports', async () => {
+			await enterShowcaseRegion('Suggestion lists')
+			await page.viewport(390, 844)
+			const figure = resolveSpecimen('Matching')
+			const field = requireValue(figure.querySelector('input'))
+			const status = requireValue(figure.querySelector('output'))
+			await page.elementLocator(field).click()
+			expect(readSuggestionList(field).options).toHaveLength(24)
+			expect(status.textContent).toBe('')
+			await pressKeys('gd')
+			expect(readSuggestionList(field).options).toStrictEqual(['Gdańsk', 'Gdynia'])
+			await waitForCondition(
+				'the count is spoken',
+				() => status.textContent === '2 ports',
+				COMPONENT_WAIT,
+			)
+			expect(figure.querySelectorAll('[aria-live], [role="status"], output')).toHaveLength(1)
+			field.select()
+			await pressKeys('gothenburg')
+			expect(readSuggestionList(field).options).toStrictEqual(['Göteborg'])
+			await waitForCondition(
+				'the count is spoken for one port',
+				() => status.textContent === '1 port',
+				COMPONENT_WAIT,
+			)
+			await page.elementLocator(field).click()
+			await pressKeys('{ArrowDown}{Enter}')
+			expect(field.value).toBe('Göteborg')
+			expect(readSuggestionList(field).open).toBe(false)
+		})
+
+		it('keeps a disabled berth in the list with its reason, passes it by, and says that it is not available', async () => {
+			await enterShowcaseRegion('Suggestion lists')
+			await page.viewport(390, 844)
+			const figure = resolveSpecimen('Disabled option')
+			const field = requireValue(figure.querySelector('input'))
+			const barred = requireValue(figure.querySelector<HTMLElement>('[aria-disabled="true"]'))
+			await page.elementLocator(field).click()
+			expect(readSuggestionList(field).options).toHaveLength(4)
+			expect(barred.innerText.replace(/\s+/gu, ' ').trim()).toBe('South quay 1 Under repair')
+			await page.elementLocator(barred).click({ force: true })
+			expect([field.value, readSuggestionList(field).open]).toStrictEqual(['', true])
+			await pressKeys('{ArrowDown}{ArrowDown}{ArrowDown}')
+			expect(figure.querySelector('[aria-selected="true"]')?.textContent).toBe('South quay 2')
+			await pressKeys('south quay 1')
+			await waitForCondition(
+				'the barred berth is spoken',
+				() => figure.querySelector('output')?.textContent === '1 berth, not available',
+				COMPONENT_WAIT,
+			)
+		})
+
+		it('stops the short list at 160 px and the tall list at 384 px, and scrolls both', async () => {
+			await enterShowcaseRegion('Suggestion lists')
+			const figure = resolveSpecimen('Short and tall lists')
+			const heights = new Map([
+				['suggestion-lists-vessel', 160],
+				['suggestion-lists-anchorage', 384],
+			])
+			for (const field of figure.querySelectorAll('input')) {
+				field.scrollIntoView({ behavior: 'instant', block: 'start' })
+				await page.elementLocator(field).click()
+				await waitForPaint()
+				const frame = requireValue(field.parentElement?.querySelector<HTMLElement>('[popover]'))
+				expect([field.id, frame.getBoundingClientRect().height]).toStrictEqual([
+					field.id,
+					heights.get(field.id),
+				])
+				expect(frame.scrollHeight).toBeGreaterThan(frame.clientHeight)
+				await pressKeys('{Escape}')
+			}
+		})
+
+		it('names one field for each task and links the page that shows it', async () => {
+			await enterShowcaseRegion('Suggestion lists')
+			const rows = [...resolveSpecimen('Which field to use').querySelectorAll('tbody tr')]
+			expect(
+				rows.map((row) => [
+					row.querySelector('th')?.textContent,
+					row.querySelector('a')?.getAttribute('href'),
+				]),
+			).toStrictEqual([
+				['Few options', '#select'],
+				['One listed answer', '#combobox'],
+				['Free text with help', '#autocomplete'],
+				['Answers from a server', '#autocomplete'],
+				['Several answers', '#tags-input'],
+			])
+		})
+
+		it('writes a picked port into the free text field and leaves any other text as typed', async () => {
+			await enterShowcaseRegion('Autocomplete')
+			await page.viewport(390, 844)
+			const figure = resolveSpecimen('Free text')
+			const field = requireValue(figure.querySelector('input'))
+			await page.elementLocator(field).click()
+			expect(readSuggestionList(field).open).toBe(false)
+			await pressKeys('riga{ArrowDown}{Enter}')
+			expect(field.value).toBe('Rīga')
+			field.select()
+			await pressKeys('Port Arthur')
+			expect(readSuggestionList(field).open).toBe(false)
+			await pressKeys('{Enter}{Tab}')
+			expect(field.value).toBe('Port Arthur')
+			expect(field.validity.valid).toBe(true)
+			expect(figure.querySelector('figcaption a[href="#combobox"]')).not.toBeNull()
+		})
+
+		it('opens every terminal on a press, takes one on the next press, and closes on Escape', async () => {
+			await enterShowcaseRegion('Autocomplete')
+			await page.viewport(390, 844)
+			const figure = resolveSpecimen('List on a press')
+			const field = requireValue(figure.querySelector('input'))
+			expect(readSuggestionList(field).open).toBe(false)
+			await page.elementLocator(field).click()
+			expect(readSuggestionList(field).options).toHaveLength(5)
+			await pressKeys('{Escape}')
+			expect(readSuggestionList(field).open).toBe(false)
+			await page.elementLocator(field).click()
+			await page.elementLocator(figure).getByRole('option', { name: 'Reefer', exact: true }).click()
+			expect([field.value, document.activeElement]).toStrictEqual(['Reefer', field])
+			await page.elementLocator(field).click()
+			expect(readSuggestionList(field).options).toStrictEqual(['Reefer'])
+		})
+
+		it('opens the list of an input group at the width of the whole group', async () => {
+			await enterShowcaseRegion('Autocomplete')
+			await page.viewport(390, 844)
+			const figure = resolveSpecimen('Field in an input group')
+			const field = requireValue(figure.querySelector('input'))
+			const group = requireValue(figure.querySelector('.input-group'))
+			await page.elementLocator(field).click()
+			await pressKeys('d')
+			await waitForPaint()
+			const frame = requireValue(figure.querySelector('[popover]'))
+			expect(frame.getBoundingClientRect().width).toBeCloseTo(
+				group.getBoundingClientRect().width,
+				0,
+			)
+			expect(readSuggestionList(field).options).toStrictEqual(['dispatch', 'drivers'])
+			await pressKeys('{ArrowDown}{Enter}')
+			expect(field.value).toBe('dispatch')
+		})
+
+		it('moves the last three picks to the recent group, newest first, and returns the oldest to its place', async () => {
+			await enterShowcaseRegion('Autocomplete')
+			await page.viewport(390, 844)
+			const figure = resolveSpecimen('Recent picks')
+			const field = requireValue(figure.querySelector('input'))
+			const recent = requireValue(figure.querySelector<HTMLElement>('[data-options-recent]'))
+			const names = [
+				'Alder Timber',
+				'Brightwater Foods',
+				'Cobalt Paints',
+				'Fjord Textiles',
+				'Lumen Glass',
+				'Marsh Ceramics',
+			]
+			await page.elementLocator(field).click()
+			expect(readSuggestionList(field).options).toStrictEqual(names)
+			expect(recent.checkVisibility()).toBe(false)
+			for (const name of ['Lumen', 'Cobalt', 'Lumen', 'Marsh', 'Alder']) {
+				await pressKeys(`${name}{ArrowDown}{Enter}`)
+				expect(readSuggestionList(field).open).toBe(false)
+				field.select()
+			}
+			const clear = page.elementLocator(figure).getByRole('button', { name: 'Clear customer' })
+			await clear.click()
+			expect([field.value, document.activeElement]).toStrictEqual(['', field])
+			await page.elementLocator(field).click()
+			expect(recent.checkVisibility()).toBe(true)
+			expect(readSuggestionList(field).options).toStrictEqual([
+				'Alder Timber',
+				'Marsh Ceramics',
+				'Lumen Glass',
+				'Brightwater Foods',
+				'Cobalt Paints',
+				'Fjord Textiles',
+			])
+		})
+
+		it('draws the options of the datalist its input names and writes the picked value', async () => {
+			await enterShowcaseRegion('Autocomplete')
+			await page.viewport(390, 844)
+			const figure = resolveSpecimen('Borrowed datalist')
+			const field = requireValue(figure.querySelector('input'))
+			await page.elementLocator(field).click()
+			await pressKeys('ri')
+			expect(readSuggestionList(field).open).toBe(true)
+			const riga = page.elementLocator(figure).getByRole('option', { name: /^Rīga/u })
+			expect(riga.element().textContent).toContain('Latvia')
+			await riga.click()
+			expect(field.value).toBe('Rīga')
+		})
+
+		it('refuses text that names no port under the field without a button, and ends the refusal on Escape', async () => {
+			await enterShowcaseRegion('Combobox')
+			await page.viewport(390, 844)
+			const figure = resolveSpecimen('Searchable select')
+			const field = requireValue(
+				figure.querySelector<HTMLInputElement>('[data-vn-combobox] > input'),
+			)
+			const select = requireValue(figure.querySelector('select'))
+			const refusal = requireValue(figure.querySelector<HTMLElement>('.invalid-feedback'))
+			expect(refusal.checkVisibility()).toBe(false)
+			await page.elementLocator(field).click()
+			expect(readSuggestionList(field).options).toHaveLength(17)
+			await pressKeys('gdy')
+			expect(readSuggestionList(field).options).toStrictEqual(['Gdynia'])
+			await pressKeys('{Enter}')
+			expect([field.value, select.value]).toStrictEqual(['Gdynia', 'gdynia'])
+			field.select()
+			await pressKeys('Atlantis')
+			expect(readSuggestionList(field).rows).toStrictEqual(['No matching ports'])
+			await pressKeys('{Tab}')
+			expect(readSuggestionList(field).open).toBe(false)
+			expect(refusal.checkVisibility()).toBe(true)
+			expect(refusal.innerText).toBe('Choose a port from the list.')
+			expect(refusal.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+				field.getBoundingClientRect().bottom,
+			)
+			expect([field.value, select.value, select.validationMessage]).toStrictEqual([
+				'Atlantis',
+				'gdynia',
+				'Choose a port from the list.',
+			])
+			expect(field.getAttribute('aria-describedby')).toBe(refusal.id)
+			expect(figure.querySelectorAll('button')).toHaveLength(0)
+			field.focus()
+			await pressKeys('{Escape}')
+			expect([field.value, refusal.checkVisibility()]).toStrictEqual(['Gdynia', false])
+		})
+
+		it('hides a group that holds no match and commits an option of the other group', async () => {
+			await enterShowcaseRegion('Combobox')
+			await page.viewport(390, 844)
+			const figure = resolveSpecimen('Grouped options')
+			const field = requireValue(
+				figure.querySelector<HTMLInputElement>('[data-vn-combobox] > input'),
+			)
+			await page.elementLocator(field).click()
+			const groups = [...figure.querySelectorAll('[role="group"]')]
+			expect(groups.map((group) => group.checkVisibility())).toStrictEqual([true, true])
+			await pressKeys('goods')
+			expect(groups.map((group) => group.checkVisibility())).toStrictEqual([false, true])
+			expect(readSuggestionList(field).options).toStrictEqual(['Chilled goods', 'Hazardous goods'])
+			await pressKeys('{ArrowDown}{Enter}')
+			expect(field.value).toBe('Hazardous goods')
+			expect(requireValue(figure.querySelector('select')).value).toBe('hazardous')
+		})
+
+		it('refuses an empty required field on Book, returns the focus to it, and books a listed terminal', async () => {
+			await enterShowcaseRegion('Combobox')
+			await page.viewport(390, 844)
+			const figure = resolveSpecimen('Required field')
+			const field = requireValue(
+				figure.querySelector<HTMLInputElement>('[data-vn-combobox] > input'),
+			)
+			const refusal = requireValue(figure.querySelector<HTMLElement>('.invalid-feedback'))
+			const state = requireValue(figure.querySelector<HTMLElement>('[data-options-state]'))
+			const book = page.elementLocator(figure).getByRole('button', { name: 'Book', exact: true })
+			expect([state.innerText, refusal.checkVisibility()]).toStrictEqual(['Not booked.', false])
+			await book.click()
+			expect([
+				state.innerText,
+				refusal.checkVisibility(),
+				document.activeElement === field,
+			]).toStrictEqual(['Not booked.', true, true])
+			await pressKeys('zz')
+			await book.click()
+			expect([state.innerText, field.value]).toStrictEqual(['Not booked.', 'zz'])
+			expect(refusal.checkVisibility()).toBe(true)
+			field.select()
+			await pressKeys('ree{Enter}')
+			await book.click()
+			expect([state.innerText, refusal.checkVisibility()]).toStrictEqual([
+				'Booked to Reefer.',
+				false,
+			])
+		})
+
+		it.each([844, 420])(
+			'keeps the list of a field in a modal in the view at 390 by %i, closes it before the modal on Escape, and saves a listed berth',
+			async (height) => {
+				await enterShowcaseRegion('Combobox')
+				await page.viewport(390, height)
+				const figure = resolveSpecimen('Field in a modal')
+				const field = requireValue(
+					figure.querySelector<HTMLInputElement>('[data-vn-combobox] > input'),
+				)
+				const modal = requireValue(figure.querySelector<HTMLElement>('.modal'))
+				const state = requireValue(figure.querySelector<HTMLElement>('[data-options-state]'))
+				const assign = page
+					.elementLocator(figure)
+					.getByRole('button', { name: 'Assign', exact: true })
+				await assign.click()
+				await waitForCondition('the modal shows', () => modal.contains(document.activeElement))
+				await waitForAnimations(modal)
+				await page.elementLocator(field).click()
+				await waitForPaint()
+				const { open, inside, covers, least } = readSuggestionList(field)
+				expect([open, inside, covers, least >= 44]).toStrictEqual([true, true, false, true])
+				await pressKeys('{Escape}')
+				expect([readSuggestionList(field).open, modal.classList.contains('show')]).toStrictEqual([
+					false,
+					true,
+				])
+				await page.elementLocator(modal).getByRole('button', { name: 'Save', exact: true }).click()
+				expect(modal.querySelector('.invalid-feedback')?.checkVisibility()).toBe(true)
+				expect(state.innerText).toBe('No berth assigned.')
+				await pressKeys('west{Enter}')
+				await page.elementLocator(modal).getByRole('button', { name: 'Save', exact: true }).click()
+				await waitForCondition(
+					'the modal hides and hands the focus back',
+					() => !modal.checkVisibility() && document.activeElement === assign.element(),
+					COMPONENT_WAIT,
+				)
+				expect(state.innerText).toBe('Assigned to West pier 1.')
+			},
+		)
+
+		it('adds the typed name through the last row, chooses it, and takes it out again on Undo', async () => {
+			await enterShowcaseRegion('Combobox')
+			await page.viewport(390, 844)
+			const figure = resolveSpecimen('Row that creates a record')
+			const field = requireValue(
+				figure.querySelector<HTMLInputElement>('[data-vn-combobox] > input'),
+			)
+			const select = requireValue(figure.querySelector('select'))
+			const state = requireValue(figure.querySelector<HTMLElement>('[data-options-state]'))
+			const undo = requireValue(figure.querySelector<HTMLElement>('[data-options-undo]'))
+			const add = page
+				.elementLocator(figure)
+				.getByRole('option', { name: 'Add this name', exact: true })
+			await page.elementLocator(field).click()
+			await add.click()
+			expect([state.innerText, readSuggestionList(field).open]).toStrictEqual([
+				'Type a name first.',
+				false,
+			])
+			await pressKeys('cobalt paints')
+			await add.click()
+			expect(state.innerText).toBe('Cobalt Paints is on the list.')
+			field.select()
+			await pressKeys('Lumen Glass')
+			expect(readSuggestionList(field).options).toStrictEqual(['Add this name'])
+			await pressKeys('{Enter}')
+			expect([field.value, select.value, state.innerText]).toStrictEqual([
+				'Lumen Glass',
+				'Lumen Glass',
+				'Lumen Glass added.',
+			])
+			await page.elementLocator(field).click()
+			expect(readSuggestionList(field).options.slice(-2)).toStrictEqual([
+				'Lumen Glass',
+				'Add this name',
+			])
+			await pressKeys('{Escape}')
+			await page.elementLocator(undo).click()
+			expect([field.value, select.value, select.length, state.innerText]).toStrictEqual([
+				'',
+				'',
+				6,
+				'Lumen Glass taken out.',
+			])
+			expect([document.activeElement, readStyle(undo, 'visibility')]).toStrictEqual([
+				field,
+				'hidden',
+			])
+		})
+	})
+
+	it.each(['suggestion-lists', 'autocomplete', 'combobox'])(
+		'returns every specimen of %s to its authored markup on destroy',
+		async (id) => {
+			const root = render(requireValue(FRAGMENTS[id]))
+			try {
+				const host = requireValue(root.querySelector<HTMLElement>('[data-options]'))
+				const authored = root.innerHTML
+				const options = new Options(host)
+				expect(root.innerHTML).not.toBe(authored)
+				expect(host.querySelectorAll(':popover-open')).toHaveLength(0)
+				for (const field of host.querySelectorAll<HTMLInputElement>('[data-options-nouns] input')) {
+					field.focus()
+					await pressKeys('a{ArrowDown}{Enter}')
+				}
+				options.destroy()
+				expect(root.innerHTML).toBe(authored)
+				expect(
+					[...host.querySelectorAll('input, textarea, select')].map((field) =>
+						'value' in field ? field.value : undefined,
+					),
+				).toStrictEqual([...host.querySelectorAll('input, textarea, select')].map(() => ''))
+			} finally {
+				root.remove()
+			}
+		},
+	)
+
+	it('writes one attribute set on every suggestion input, with a search key on a remote one, and autocomplete alone on a text area', () => {
+		for (const id of ['suggestion-lists', 'autocomplete', 'combobox']) {
+			const root = document.createElement('div')
+			root.innerHTML = requireValue(FRAGMENTS[id])
+			const fields = [
+				...root.querySelectorAll(
+					'[data-vn-autocomplete] :is(input, textarea), [data-vn-combobox] > input',
+				),
+			]
+			expect(fields.length).toBeGreaterThan(5)
+			for (const field of fields)
+				expect([
+					field.id,
+					...['autocomplete', 'autocapitalize', 'autocorrect', 'spellcheck', 'enterkeyhint'].map(
+						(name) => field.getAttribute(name),
+					),
+				]).toStrictEqual(
+					field.localName === 'textarea'
+						? [field.id, 'off', null, null, null, null]
+						: [
+								field.id,
+								'off',
+								'none',
+								'off',
+								'false',
+								field.closest('[data-vn-filter="none"]') ? 'search' : 'done',
+							],
+				)
+			// A phone shows no arrow keys, so no instruction names one.
+			for (const line of root.querySelectorAll('.form-text, figcaption'))
+				expect(line.textContent).not.toMatch(/\barrow|\btab\b|\bctrl\b/iu)
+		}
+	})
+
+	it('names every attribute of the names table and every method and event of both engines', () => {
+		const root = document.createElement('div')
+		root.innerHTML = ['suggestion-lists', 'autocomplete', 'combobox']
+			.map((id) => requireValue(FRAGMENTS[id]))
+			.join('')
+		const terms = [...root.querySelectorAll('dl.row > dt')].flatMap((term) =>
+			term.textContent.trim().split(/,\s*/u),
+		)
+		const { listbox, autocomplete, combobox } = ATTRIBUTE_NAMES.veneer
+		const methods = [VeneerAutocomplete, VeneerCombobox].flatMap(({ prototype }) =>
+			Object.entries(Object.getOwnPropertyDescriptors(prototype))
+				.filter(([name, { value }]) => name !== 'constructor' && typeof value === 'function')
+				.map(([name]) => name),
+		)
+		expect(methods).toContain('retry')
+		expect(
+			[
+				...[listbox, autocomplete, combobox].flatMap((names) => Object.values(names)),
+				...Object.values(VENEER_AUTOCOMPLETE_EVENTS),
+				...Object.values(VENEER_COMBOBOX_EVENTS),
+			].filter((name) => !terms.includes(name)),
+		).toStrictEqual([])
+		expect(
+			methods.filter((name) => !terms.some((term) => term.startsWith(`${name}(`))),
+		).toStrictEqual([])
+	})
+
 	it.each(['suggestion-lists', 'combobox', 'tags-input', 'select', 'autocomplete'])(
 		'draws every element of %s, its templates included, from the class registry with no style attribute',
 		(id) => {
@@ -494,8 +1053,9 @@ describe('Options', () => {
 			requireValue(input).click()
 			expect(row.querySelectorAll('.chip')).toHaveLength(2)
 			options.destroy()
+			expect(row.querySelectorAll('.chip')).toHaveLength(3)
 			requireValue(input).click()
-			expect(row.querySelectorAll('.chip')).toHaveLength(2)
+			expect(row.querySelectorAll('.chip')).toHaveLength(3)
 		} finally {
 			root.remove()
 		}

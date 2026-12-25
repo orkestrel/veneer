@@ -592,6 +592,114 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
+		<figure id="tags-drivers" class="card flex-fill mb-0" aria-labelledby="tags-drivers-title">
+			<div class="card-body">
+				<label class="form-label" for="tags-driver">Drivers</label>
+				<div data-vn-tagger data-vn-strict>
+					<select
+						class="form-select"
+						id="tags-driver"
+						name="drivers"
+						multiple
+						autocomplete="off"
+					></select>
+					<div class="form-control tags">
+						<ul
+							class="d-flex flex-wrap gap-1 list-unstyled m-0"
+							data-vn-tokens
+							aria-label="Drivers"
+						></ul>
+						<input
+							class="tags-input"
+							type="text"
+							autocomplete="off"
+							autocapitalize="none"
+							autocorrect="off"
+							spellcheck="false"
+							enterkeyhint="done"
+							placeholder="For example, Ana Duarte"
+						/>
+					</div>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Drivers">
+							<div
+								role="option"
+								class="dropdown-item"
+								data-vn-value="ana"
+								data-vn-label="Ana Duarte"
+							>
+								<span class="d-flex align-items-center gap-2">
+									<span
+										class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+										aria-hidden="true"
+										data-vn-aside
+										>AD</span
+									>
+									<span class="flex-grow-1 min-w-0">
+										<span class="d-block">Ana Duarte</span>
+										<span class="d-block small text-truncate" data-vn-aside
+											>Harborline, Bergen</span
+										>
+									</span>
+								</span>
+							</div>
+							<div
+								role="option"
+								class="dropdown-item"
+								data-vn-value="jonas"
+								data-vn-label="Jonas Berg"
+							>
+								<span class="d-flex align-items-center gap-2">
+									<span
+										class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+										aria-hidden="true"
+										data-vn-aside
+										>JB</span
+									>
+									<span class="flex-grow-1 min-w-0">
+										<span class="d-block">Jonas Berg</span>
+										<span class="d-block small text-truncate" data-vn-aside
+											>Tern Haulage, Lisbon</span
+										>
+									</span>
+								</span>
+							</div>
+							<div
+								role="option"
+								class="dropdown-item"
+								data-vn-value="mette"
+								data-vn-label="Mette Lund"
+							>
+								<span class="d-flex align-items-center gap-2">
+									<span
+										class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+										aria-hidden="true"
+										data-vn-aside
+										>ML</span
+									>
+									<span class="flex-grow-1 min-w-0">
+										<span class="d-block">Mette Lund</span>
+										<span class="d-block small text-truncate" data-vn-aside
+											>Skagen Cargo, Oslo</span
+										>
+									</span>
+								</span>
+							</div>
+						</div>
+						<p class="dropdown-item-text mb-0" data-vn-empty>No matching drivers left</p>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tags-drivers-title" class="d-block fw-semibold">Options with an avatar</span>
+				<span class="d-block text-body-secondary"
+					>Each driver shows an avatar and a second line in the list, and the field matches and
+					keeps the name alone.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="tags-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">

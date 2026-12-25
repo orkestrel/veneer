@@ -58,7 +58,7 @@ Veneer edits no scaffold-owned file; a change to one is a scaffold commit and a 
 3. Otherwise the part is the destination id equal to the state, or the longest destination id that the state starts with followed by `-`. The destinations are `SECTIONS`, `EXAMPLE_SECTIONS`, `PAGE_SECTIONS`, and the shell parts. The state `details-open` matches `details`, `file-drop-over` matches `file-drop` and not `files`, and `go-to-empty` matches `shell:go-to`.
 4. When nothing matches, the always-on proof fails and names the state.
 
-**Capture-state names.** Every reference capture state is the section id, or the section id followed by a hyphen and a state name: `details-open`, `file-drop-over`, `remote-suggestions-loading`. The Remote suggestions states `remote-suggestions-loading`, `remote-suggestions-aborted`, `remote-suggestions-results`, and `remote-suggestions-empty` follow the rule and carry no exception row. The reference states `modal-entry-closed`, `overlay-screen`, and `reference-anchor` are exempt: each names what its frame shows and not its section, so the longest-prefix match misses or misplaces it (`modal-entry-closed` matches the `modal` section, and `reference-anchor` matches the `reference` shell part), and the exceptions table gives each one owner. Every other reference state follows the rule.
+**Capture-state names.** Every reference capture state is the section id, or the section id followed by a hyphen and a state name: `details-open`, `file-drop-over`, `combobox-refused`. The reference states `modal-entry-closed`, `overlay-screen`, and `reference-anchor` are exempt: each names what its frame shows and not its section, so the longest-prefix match misses or misplaces it (`modal-entry-closed` matches the `modal` section, and `reference-anchor` matches the `reference` shell part), and the exceptions table gives each one owner. Every other reference state follows the rule.
 
 **Exceptions.** The table lists the states the longest-prefix match misses or misplaces. Each target comes from what the frame shows.
 
@@ -138,7 +138,7 @@ A source change to that destination makes the frame stale. A pack-sheet change f
 | `shell`, `shell:<part>` | the shell, or one part |
 | `all` | every scope; explicit only where a chunk names it (S14, S16, and the gates; V1) |
 
-Selectors resolve from S2's accepted registry, for example `reference:content:data-tables`, `reference:search-selection:remote-suggestions`, `reference:components:steps-timeline`, `reference:helpers:stacks`, and `reference:utilities:colors`. A selector for a planned section (`avatars`, `sticky-offset`, `resize`) resolves when its registry entry lands. Refuse an owner path that names a section id S2 renamed. `test:journey` stays the whole-suite gate.
+Selectors resolve from S2's accepted registry, for example `reference:content:data-tables`, `reference:search-selection:combobox`, `reference:components:steps-timeline`, `reference:helpers:stacks`, and `reference:utilities:colors`. A selector for a planned section (`avatars`, `sticky-offset`, `resize`) resolves when its registry entry lands. Refuse an owner path that names a section id S2 renamed. `test:journey` stays the whole-suite gate.
 
 **Positive filters** (installed Vitest). The runner composes these `--tags-filter` expressions.
 

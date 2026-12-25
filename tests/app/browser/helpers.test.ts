@@ -31,6 +31,7 @@ import {
 	describeDate,
 	describeFileSize,
 	describeFileRefusal,
+	describeMatches,
 	describeSections,
 	describeState,
 	describeWakeRefusal,
@@ -1218,5 +1219,18 @@ describe('delayAnswer', () => {
 		await waitForCondition('the kept work runs', () => answers.length > 0, { budget: 5000 })
 		// The dropped work was due first, so its absence here is final.
 		expect(answers).toStrictEqual(['kept'])
+	})
+})
+
+describe('describeMatches', () => {
+	it.each([
+		[2, 'gd', 0, '2 berths'],
+		[1, 'gd', 3, '1 berth'],
+		[0, 'gd', 0, 'No berths'],
+		[0, 'gd', 1, '1 berth, not available'],
+		[0, 'gd', 2, '2 berths, not available'],
+		[4, ' ', 0, ''],
+	])('words %i matches of "%s" with %i barred as "%s"', (count, query, barred, words) => {
+		expect(describeMatches('berth,berths', count, query, barred)).toBe(words)
 	})
 })

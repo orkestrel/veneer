@@ -151,7 +151,6 @@ describe('run labels', () => {
 			'search-selection': [
 				'suggestion-lists',
 				'autocomplete',
-				'remote-suggestions',
 				'combobox',
 				'tags-input',
 				'clear-button',

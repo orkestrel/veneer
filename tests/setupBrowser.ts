@@ -2659,6 +2659,57 @@ export function resolveSpecimen(title: string): HTMLElement {
 	return figure
 }
 
+/**
+ * Reads the list a suggestion field opens: the words of its shown rows and the room it stands in.
+ *
+ * @param field - The input or text area of an Autocomplete, Combobox, or Tags input host.
+ * @returns Whether the list is open, the label of each shown option, the words of each shown row beside
+ * the options, the least height of a shown option, whether the list stands inside the view, and
+ * whether it covers any part of the field.
+ *
+ * @example
+ * ```ts
+ * readSuggestionList(input).options // ['Gdańsk', 'Gdynia']
+ * ```
+ */
+export function readSuggestionList(field: Element): {
+	readonly open: boolean
+	readonly options: readonly string[]
+	readonly rows: readonly string[]
+	readonly least: number
+	readonly inside: boolean
+	readonly covers: boolean
+} {
+	const host = field.closest('[data-vn-autocomplete], [data-vn-combobox], [data-vn-tagger]')
+	const frame = requireValue(host?.querySelector('[popover]'))
+	const shown = [...frame.querySelectorAll('[role="option"]')].filter((option) =>
+		option.checkVisibility(),
+	)
+	const box = field.getBoundingClientRect()
+	const list = frame.getBoundingClientRect()
+	return Object.freeze({
+		open: frame.matches(':popover-open'),
+		options: shown.map(
+			(option) =>
+				option.getAttribute('data-vn-label') ?? option.textContent.replace(/\s+/gu, ' ').trim(),
+		),
+		rows: [
+			...frame.querySelectorAll(
+				'[data-vn-empty], [data-vn-loading], [data-vn-short], [data-vn-failed]',
+			),
+		]
+			.filter((row) => row.checkVisibility())
+			.map((row) => row.textContent.replace(/\s+/gu, ' ').trim()),
+		least: Math.min(...shown.map((option) => option.getBoundingClientRect().height)),
+		inside:
+			list.top >= -0.5 &&
+			list.bottom <= innerHeight + 0.5 &&
+			list.left >= -0.5 &&
+			list.right <= innerWidth + 0.5,
+		covers: list.top < box.bottom - 0.5 && list.bottom > box.top + 0.5,
+	})
+}
+
 /** Holds a receipt longer than five lines at 320 px, with a word wider than the toast. */
 export const LONG_RECEIPT =
 	'Shipment NWF-20418 waits for its papers. The archive holds NWF-20418-commercial-invoice-packing-list-certificate-of-origin.pdf as a draft. Send the stamped copy to the customs desk by 16:00, or the shipment waits for the next sailing.'
@@ -5026,7 +5077,6 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'records',
 				'reference',
 				'relative-time',
-				'remote-suggestions',
 				'settings',
 				'sign-in',
 				'sortable-list',

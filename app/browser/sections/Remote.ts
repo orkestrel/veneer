@@ -5,17 +5,19 @@ import type {
 	VeneerListboxQuery,
 } from '@src/browser'
 import { createVeneerAutocomplete, computeMatch } from '@src/browser'
+import { delayAnswer, describeMatches } from '../helpers.js'
 
-/** Runs the remote-suggestion specimen against its delayed sample directory. */
+/** Answers the searches of one suggestion field from a sample source inside its host; it fetches nothing. */
 export class Remote implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #context: ComponentContext<Remote>
+	readonly #lifetime = new AbortController()
+	// The texts whose first search failed, on a host that shows a failure.
+	readonly #failed = new Set<string>()
 	#autocomplete: VeneerAutocompleteInterface | undefined
-	#timer: ReturnType<typeof setTimeout> | undefined
-	#destroyed = false
 
-	/** Binds the sample source to the field's production query event.
-	 * @param element - Remote suggestion host.
+	/** Binds the sample source to the field's query event, and Retry to the field.
+	 * @param element - The `data-vn-autocomplete` host that holds a template of options.
 	 * @param context - Registry ownership.
 	 */
 	constructor(element: HTMLElement, context: ComponentContext<Remote>) {
@@ -23,80 +25,61 @@ export class Remote implements ComponentInterface {
 		this.#context = context
 		context.own(this)
 		try {
+			const nouns = element.dataset.remoteSuggestions || 'result,results'
 			this.#autocomplete = createVeneerAutocomplete(element, {
+				describe: (count, query, barred) => describeMatches(nouns, count, query, barred),
 				on: { query: (event) => this.#query(event.detail) },
 			})
+			element
+				.querySelector('[data-remote-retry]')
+				?.addEventListener('click', () => this.#autocomplete?.retry(), {
+					signal: this.#lifetime.signal,
+				})
 		} catch (error) {
 			this.destroy()
 			throw error
 		}
 	}
 
-	/** Returns the specimen's host. */
+	/** Returns the field's host. */
 	get element(): HTMLElement {
 		return this.#element
 	}
-	/** Reports whether the specimen has released its source. */
+
+	/** Reports whether the field has released its source. */
 	get destroyed(): boolean {
-		return this.#destroyed
+		return this.#lifetime.signal.aborted
 	}
 
-	/** Cancels the sample source and releases the field. */
+	/** Cancels the running search, releases the field, and empties it and its list. */
 	destroy(): void {
-		if (this.#destroyed) return
-		this.#destroyed = true
-		this.#autocomplete?.destroy()
-		if (this.#timer !== undefined) clearTimeout(this.#timer)
+		if (this.destroyed) return
+		this.#lifetime.abort()
+		const field = this.#autocomplete
+		field?.destroy()
+		field?.listbox.replaceChildren()
+		if (field) field.input.value = field.input.defaultValue
 		this.#context.release(this)
 	}
 
-	// Returns the first output among the host's following siblings that matches the selector, and
-	// stops at the next Autocomplete host, so a neighbouring specimen's output is never taken.
-	#find(selector: string): HTMLOutputElement | null {
-		return this.#scan(this.#element.nextElementSibling, selector)
-	}
-
-	#scan(sibling: Element | null, selector: string): HTMLOutputElement | null {
-		if (sibling === null || sibling.matches('[data-vn-autocomplete]')) return null
-		return sibling instanceof HTMLOutputElement && sibling.matches(selector)
-			? sibling
-			: this.#scan(sibling.nextElementSibling, selector)
-	}
-
 	#query(request: VeneerListboxQuery): void {
-		const output = this.#find('[data-remote-status]')
-		if (output) output.value = `Searching for “${request.query}”…`
-		const timer = setTimeout(
-			() => {
-				if (request.signal.aborted || this.destroyed) return
-				this.#timer = undefined
-				const source = this.#element.querySelector('template')
-				const listbox = this.#autocomplete?.listbox
-				if (!source || !listbox) return
-				const options = Array.from(source.content.querySelectorAll('[role="option"]')).filter(
-					(option) => computeMatch(option.textContent, request.query) !== undefined,
-				)
-				listbox.replaceChildren(...options.map((option) => option.cloneNode(true)))
-				this.#element.setAttribute('aria-busy', 'false')
-				if (output)
-					output.value =
-						options.length === 0
-							? 'No matching ports. Try another name.'
-							: `${options.length} ports found.`
-			},
-			request.query === 'g' ? 1800 : 650,
+		delayAnswer(request.signal, () => {
+			if (!this.#element.hasAttribute('data-remote-fails') || this.#failed.has(request.query))
+				this.#answer(request.query)
+			else {
+				this.#failed.add(request.query)
+				this.#autocomplete?.fail()
+			}
+		})
+	}
+
+	// Draws the options of the template that hold the text, in the template's order.
+	#answer(query: string): void {
+		const source = this.#element.querySelector('template')
+		const options = [...(source?.content.querySelectorAll('[role="option"]') ?? [])].filter(
+			(option) => computeMatch(option.textContent, query) !== undefined,
 		)
-		this.#timer = timer
-		request.signal.addEventListener(
-			'abort',
-			() => {
-				clearTimeout(timer)
-				if (this.#timer !== timer) return
-				this.#timer = undefined
-				const canceled = this.#find('[data-remote-canceled]')
-				if (canceled && !this.destroyed) canceled.value = `Canceled search for “${request.query}”.`
-			},
-			{ once: true },
-		)
+		this.#autocomplete?.listbox.replaceChildren(...options.map((option) => option.cloneNode(true)))
+		this.#element.setAttribute('aria-busy', 'false')
 	}
 }

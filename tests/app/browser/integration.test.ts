@@ -3716,41 +3716,33 @@ describe('showcase journeys', () => {
 			await MOUNTS.section()
 			await clickContents('Combobox')
 			const region = page.getByRole('region', { name: 'Combobox', exact: true }).element()
-			await page
-				.getByRole('combobox', { name: 'Destination port (required)', exact: true })
-				.fill('Paris')
+			const terminal = page.getByRole('combobox', { name: 'Terminal (required)', exact: true })
+			await terminal.fill('Paris')
 			await pressKeys('{Tab}')
-			expect(readFocus()).toBe('Check')
+			expect(readFocus()).toBe('Book')
 			await pressKeys('{Enter}')
-			await waitForText(
-				'the refusal is reported',
-				() => readPerception('Port check'),
-				'Choose an option from the list.',
-				{ exact: true },
-			)
-			const field = resolveRendered('combobox', 'Destination port (required)')
-			expect(readControlValue('combobox', 'Destination port (required)')).toBe('Paris')
+			await expect
+				.element(page.getByText('Choose a terminal from the list.', { exact: true }))
+				.toBeVisible()
+			const field = resolveRendered('combobox', 'Terminal (required)')
+			expect(readControlValue('combobox', 'Terminal (required)')).toBe('Paris')
 			expect(field.getAttribute('aria-invalid')).toBe('true')
-			expect(page.getByRole('listbox', { name: 'Ports', exact: true }).elements()).toHaveLength(0)
+			expect(document.activeElement).toBe(field)
+			expect(page.getByText('Not booked.', { exact: true }).elements().some(isRendered)).toBe(true)
+			await pressKeys('{Escape}')
+			expect(
+				page.getByRole('listbox', { name: 'Terminals', exact: true }).elements().some(isRendered),
+			).toBe(false)
 			await parkPointer()
 			await placeShowcaseCapture(PORTFOLIO, 'combobox-refused', CAPTURE, region)
 			placed.add('combobox-refused')
-			// A name from the list ends the refusal, and Check reports its port.
-			await page
-				.getByRole('combobox', { name: 'Destination port (required)', exact: true })
-				.fill('Gdynia')
+			// A name from the list ends the refusal, and Book reports its terminal.
+			await terminal.fill('Reefer')
 			await pressKeys('{Tab}')
-			expect(readFocus()).toBe('Check')
+			expect(readFocus()).toBe('Book')
 			await pressKeys('{Enter}')
-			await waitForText(
-				'the port is reported',
-				() => readPerception('Port check'),
-				'Port: Gdynia',
-				{
-					exact: true,
-				},
-			)
-			expect(readControlValue('combobox', 'Destination port (required)')).toBe('Gdynia')
+			await expect.element(page.getByText('Booked to Reefer.', { exact: true })).toBeVisible()
+			expect(readControlValue('combobox', 'Terminal (required)')).toBe('Reefer')
 			expect(field.hasAttribute('aria-invalid')).toBe(false)
 			proven.add('Refusal')
 		},

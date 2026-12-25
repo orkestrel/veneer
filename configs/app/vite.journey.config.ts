@@ -66,7 +66,6 @@ const OWNERS: readonly string[] = Object.freeze([
 	'reference:forms:questionnaire',
 	'reference:search-selection:suggestion-lists',
 	'reference:search-selection:autocomplete',
-	'reference:search-selection:remote-suggestions',
 	'reference:search-selection:combobox',
 	'reference:search-selection:tags-input',
 	'reference:search-selection:clear-button',

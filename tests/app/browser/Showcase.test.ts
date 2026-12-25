@@ -1791,7 +1791,7 @@ describe('Go to', () => {
 					'#toast-queue',
 					'#log-tail',
 					'#clear-button',
-					'#remote-suggestions',
+					'#autocomplete',
 					'#tree',
 				]),
 			)

@@ -10,392 +10,625 @@
 		/>
 	</symbol>
 </svg>
-<div class="vstack gap-4">
-	<figure class="card mb-0" aria-labelledby="suggestion-lists-local-title">
-		<div class="card-body">
-			<label class="form-label" for="suggestion-lists-port">Port of call</label>
-			<div data-vn-autocomplete>
-				<input
-					class="form-control"
-					id="suggestion-lists-port"
-					type="text"
-					autocomplete="off"
-					autocapitalize="none"
-					spellcheck="false"
-					enterkeyhint="done"
-					aria-describedby="suggestion-lists-port-help"
-				/>
-				<div class="dropdown-menu" popover="manual">
-					<div role="listbox" aria-label="Ports of call">
-						<div role="option" class="dropdown-item">Aberdeen</div>
-						<div role="option" class="dropdown-item">Antwerp</div>
-						<div role="option" class="dropdown-item">Bergen</div>
-						<div role="option" class="dropdown-item">Bremerhaven</div>
-						<div role="option" class="dropdown-item">Cuxhaven</div>
-						<div role="option" class="dropdown-item">Dunkirk</div>
-						<div role="option" class="dropdown-item">Esbjerg</div>
-						<div role="option" class="dropdown-item">Felixstowe</div>
-						<div role="option" class="dropdown-item">Gdańsk</div>
-						<div role="option" class="dropdown-item">Gdynia</div>
-						<div role="option" class="dropdown-item">Göteborg</div>
-						<div role="option" class="dropdown-item">Hamburg</div>
-						<div role="option" class="dropdown-item">Helsinki</div>
-						<div role="option" class="dropdown-item">Kiel</div>
-						<div role="option" class="dropdown-item">Klaipėda</div>
-						<div role="option" class="dropdown-item">Le Havre</div>
-						<div role="option" class="dropdown-item">Liepāja</div>
-						<div role="option" class="dropdown-item">Oslo</div>
-						<div role="option" class="dropdown-item">Rīga</div>
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-options>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0 min-w-0" aria-labelledby="suggestion-lists-fields-title">
+			<div class="card-body">
+				<div class="table-responsive">
+					<table class="table table-sm align-middle mb-0">
+						<thead>
+							<tr>
+								<th scope="col">Task</th>
+								<th scope="col">Field</th>
+								<th scope="col">Answer</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">Few options</th>
+								<td><a href="#select">Native select</a></td>
+								<td>One listed option</td>
+							</tr>
+							<tr>
+								<th scope="row">One listed answer</th>
+								<td><a href="#combobox">Combobox</a></td>
+								<td>A value apart from its label</td>
+							</tr>
+							<tr>
+								<th scope="row">Free text with help</th>
+								<td><a href="#autocomplete">Autocomplete</a></td>
+								<td>The text itself</td>
+							</tr>
+							<tr>
+								<th scope="row">Answers from a server</th>
+								<td><a href="#autocomplete">Autocomplete with a source</a></td>
+								<td>The text itself</td>
+							</tr>
+							<tr>
+								<th scope="row">Several answers</th>
+								<td><a href="#tags-input">Tags input</a></td>
+								<td>One value for each tag</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="suggestion-lists-fields-title" class="d-block fw-semibold"
+					>Which field to use</span
+				>
+				<span class="d-block text-body-secondary"
+					>Choose a field by the answer the form has to keep. Every field but the native select
+					opens the list on this page.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="suggestion-lists-matching"
+			class="card flex-fill mb-0"
+			aria-labelledby="suggestion-lists-matching-title"
+		>
+			<div class="card-body">
+				<label class="form-label" for="suggestion-lists-port">Port of call</label>
+				<div data-vn-autocomplete data-vn-press data-options-nouns="port,ports">
+					<input
+						class="form-control"
+						id="suggestion-lists-port"
+						type="text"
+						autocomplete="off"
+						autocapitalize="none"
+						autocorrect="off"
+						spellcheck="false"
+						enterkeyhint="done"
+						aria-describedby="suggestion-lists-port-help"
+					/>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Ports of call">
+							<div role="option" class="dropdown-item">Aberdeen</div>
+							<div role="option" class="dropdown-item">Antwerp</div>
+							<div role="option" class="dropdown-item">Bergen</div>
+							<div role="option" class="dropdown-item">Bremerhaven</div>
+							<div role="option" class="dropdown-item">Cuxhaven</div>
+							<div role="option" class="dropdown-item">Dunkirk</div>
+							<div role="option" class="dropdown-item">Esbjerg</div>
+							<div role="option" class="dropdown-item">Felixstowe</div>
+							<div role="option" class="dropdown-item">Gdańsk</div>
+							<div role="option" class="dropdown-item">Gdynia</div>
+							<div role="option" class="dropdown-item" data-vn-keywords="Gothenburg">Göteborg</div>
+							<div role="option" class="dropdown-item">Hamburg</div>
+							<div role="option" class="dropdown-item">Helsinki</div>
+							<div role="option" class="dropdown-item">Kiel</div>
+							<div role="option" class="dropdown-item">Klaipėda</div>
+							<div role="option" class="dropdown-item">Le Havre</div>
+							<div role="option" class="dropdown-item">Liepāja</div>
+							<div role="option" class="dropdown-item">Oslo</div>
+							<div role="option" class="dropdown-item">Rīga</div>
+							<div role="option" class="dropdown-item">Rotterdam</div>
+							<div role="option" class="dropdown-item">Stockholm</div>
+							<div role="option" class="dropdown-item">Szczecin</div>
+							<div role="option" class="dropdown-item">Tallinn</div>
+							<div role="option" class="dropdown-item">Zeebrugge</div>
+						</div>
+					</div>
+				</div>
+				<p class="form-text mb-0" id="suggestion-lists-port-help">
+					Type hav, riga, or Gothenburg, or press the field to see every port.
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="suggestion-lists-matching-title" class="d-block fw-semibold">Matching</span>
+				<span class="d-block text-body-secondary"
+					>An option shows while it holds every typed word, with case and accents folded, and the
+					matched letters stand out. Göteborg also answers to a keyword that the list does not
+					show.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="suggestion-lists-lines"
+			class="card flex-fill mb-0"
+			aria-labelledby="suggestion-lists-lines-title"
+		>
+			<div class="card-body">
+				<label class="form-label" for="suggestion-lists-parcel">Parcel</label>
+				<div data-vn-autocomplete data-vn-press data-options-nouns="parcel,parcels">
+					<input
+						class="form-control font-monospace"
+						id="suggestion-lists-parcel"
+						type="text"
+						autocomplete="off"
+						autocapitalize="none"
+						autocorrect="off"
+						spellcheck="false"
+						enterkeyhint="done"
+						placeholder="For example, HB-2041"
+					/>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Parcels">
+							<div role="option" class="dropdown-item" data-vn-label="HB-2041">
+								<span class="d-flex gap-3">
+									<svg
+										class="flex-shrink-0 mt-1"
+										width="16"
+										height="16"
+										fill="currentColor"
+										aria-hidden="true"
+										focusable="false"
+									>
+										<use href="#suggestion-lists-glyph-train-freight-front" />
+									</svg>
+									<span class="flex-grow-1 min-w-0">
+										<span class="d-flex align-items-baseline gap-3">
+											<span class="flex-grow-1 font-monospace">HB-2041</span>
+											<span class="small font-monospace" data-vn-aside data-options-weight
+												>480 kg</span
+											>
+										</span>
+										<span class="d-block small text-truncate" data-vn-aside
+											>Harborline by rail to Bergen</span
+										>
+									</span>
+								</span>
+							</div>
+							<div role="option" class="dropdown-item" data-vn-label="HB-2057">
+								<span class="d-flex gap-3">
+									<svg
+										class="flex-shrink-0 mt-1"
+										width="16"
+										height="16"
+										fill="currentColor"
+										aria-hidden="true"
+										focusable="false"
+									>
+										<use href="#suggestion-lists-glyph-truck" />
+									</svg>
+									<span class="flex-grow-1 min-w-0">
+										<span class="d-flex align-items-baseline gap-3">
+											<span class="flex-grow-1 font-monospace">HB-2057</span>
+											<span class="small font-monospace" data-vn-aside data-options-weight
+												>1,250 kg</span
+											>
+										</span>
+										<span class="d-block small text-truncate" data-vn-aside
+											>Tern Haulage by road to Lisbon</span
+										>
+									</span>
+								</span>
+							</div>
+							<div role="option" class="dropdown-item" data-vn-label="HB-2063">
+								<span class="d-flex gap-3">
+									<svg
+										class="flex-shrink-0 mt-1"
+										width="16"
+										height="16"
+										fill="currentColor"
+										aria-hidden="true"
+										focusable="false"
+									>
+										<use href="#suggestion-lists-glyph-train-freight-front" />
+									</svg>
+									<span class="flex-grow-1 min-w-0">
+										<span class="d-flex align-items-baseline gap-3">
+											<span class="flex-grow-1 font-monospace">HB-2063</span>
+											<span class="small font-monospace" data-vn-aside data-options-weight
+												>320 kg</span
+											>
+										</span>
+										<span class="d-block small text-truncate" data-vn-aside
+											>Skagen Cargo by rail to Oslo</span
+										>
+									</span>
+								</span>
+							</div>
+							<div role="option" class="dropdown-item" data-vn-label="NF-1180">
+								<span class="d-flex gap-3">
+									<svg
+										class="flex-shrink-0 mt-1"
+										width="16"
+										height="16"
+										fill="currentColor"
+										aria-hidden="true"
+										focusable="false"
+									>
+										<use href="#suggestion-lists-glyph-truck" />
+									</svg>
+									<span class="flex-grow-1 min-w-0">
+										<span class="d-flex align-items-baseline gap-3">
+											<span class="flex-grow-1 font-monospace">NF-1180</span>
+											<span class="small font-monospace" data-vn-aside data-options-weight
+												>2,140 kg</span
+											>
+										</span>
+										<span class="d-block small text-truncate" data-vn-aside
+											>Northline Freight by road to Rīga</span
+										>
+									</span>
+								</span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="suggestion-lists-lines-title" class="d-block fw-semibold"
+					>Options with a second line</span
+				>
+				<span class="d-block text-body-secondary"
+					>Each parcel matches by its code alone, because its weight and its second line carry
+					<code class="text-body-secondary">data-vn-aside</code>.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="suggestion-lists-disabled"
+			class="card flex-fill mb-0"
+			aria-labelledby="suggestion-lists-disabled-title"
+		>
+			<div class="card-body">
+				<label class="form-label" for="suggestion-lists-berth">Berth</label>
+				<div data-vn-autocomplete data-vn-press data-options-nouns="berth,berths">
+					<input
+						class="form-control"
+						id="suggestion-lists-berth"
+						type="text"
+						autocomplete="off"
+						autocapitalize="none"
+						autocorrect="off"
+						spellcheck="false"
+						enterkeyhint="done"
+						placeholder="For example, North quay 2"
+					/>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Berths">
+							<div role="option" class="dropdown-item">North quay 1</div>
+							<div role="option" class="dropdown-item">North quay 2</div>
+							<div
+								role="option"
+								class="dropdown-item"
+								aria-disabled="true"
+								data-vn-label="South quay 1"
+							>
+								<span class="d-flex align-items-baseline gap-3">
+									<span class="flex-grow-1">South quay 1</span>
+									<span class="small" data-vn-aside>Under repair</span>
+								</span>
+							</div>
+							<div role="option" class="dropdown-item">South quay 2</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="suggestion-lists-disabled-title" class="d-block fw-semibold"
+					>Disabled option</span
+				>
+				<span class="d-block text-body-secondary"
+					>South quay 1 stays in the list with its reason, and
+					<code class="text-body-secondary">aria-disabled="true"</code> keeps it out of every pick
+					and out of the count.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="suggestion-lists-fitting"
+			class="card flex-fill mb-0"
+			aria-labelledby="suggestion-lists-fitting-title"
+		>
+			<div class="card-body vstack gap-3">
+				<div>
+					<label class="form-label" for="suggestion-lists-vessel">Vessel</label>
+					<div
+						data-vn-autocomplete
+						data-vn-press
+						data-options-nouns="vessel,vessels"
+						class="listbox-sm"
+					>
+						<input
+							class="form-control"
+							id="suggestion-lists-vessel"
+							type="text"
+							autocomplete="off"
+							autocapitalize="none"
+							autocorrect="off"
+							spellcheck="false"
+							enterkeyhint="done"
+						/>
+						<div class="dropdown-menu" popover="manual">
+							<div role="listbox" aria-label="Vessels">
+								<div role="option" class="dropdown-item">Amber Coast</div>
+								<div role="option" class="dropdown-item">Baltic Star</div>
+								<div role="option" class="dropdown-item">Daugava Bay</div>
+								<div role="option" class="dropdown-item">Elbe Runner</div>
+								<div role="option" class="dropdown-item">Gotland Spirit</div>
+								<div role="option" class="dropdown-item">Hanse Trader</div>
+								<div role="option" class="dropdown-item">Kattegat Light</div>
+								<div role="option" class="dropdown-item">Nordic Wave</div>
+								<div role="option" class="dropdown-item">North Pier</div>
+								<div role="option" class="dropdown-item">Oder Bridge</div>
+								<div role="option" class="dropdown-item">Skagen Breeze</div>
+								<div role="option" class="dropdown-item">Vistula Queen</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div>
+					<label class="form-label" for="suggestion-lists-anchorage">Anchorage</label>
+					<div
+						data-vn-autocomplete
+						data-vn-press
+						data-options-nouns="anchorage,anchorages"
+						class="listbox-lg"
+					>
+						<input
+							class="form-control"
+							id="suggestion-lists-anchorage"
+							type="text"
+							autocomplete="off"
+							autocapitalize="none"
+							autocorrect="off"
+							spellcheck="false"
+							enterkeyhint="done"
+						/>
+						<div class="dropdown-menu" popover="manual">
+							<div role="listbox" aria-label="Anchorages">
+								<div role="option" class="dropdown-item">Amrum Roads</div>
+								<div role="option" class="dropdown-item">Bornholm Roads</div>
+								<div role="option" class="dropdown-item">Brunsbüttel Roads</div>
+								<div role="option" class="dropdown-item">Copenhagen Roads</div>
+								<div role="option" class="dropdown-item">Cuxhaven Roads</div>
+								<div role="option" class="dropdown-item">Danzig Bay</div>
+								<div role="option" class="dropdown-item">Falsterbo Roads</div>
+								<div role="option" class="dropdown-item">Fehmarn Belt</div>
+								<div role="option" class="dropdown-item">Flensburg Fjord</div>
+								<div role="option" class="dropdown-item">Gotland East</div>
+								<div role="option" class="dropdown-item">Hanö Bay</div>
+								<div role="option" class="dropdown-item">Helgoland Roads</div>
+								<div role="option" class="dropdown-item">Kalmar Strait</div>
+								<div role="option" class="dropdown-item">Kieler Förde</div>
+								<div role="option" class="dropdown-item">Læsø Roads</div>
+								<div role="option" class="dropdown-item">Öresund North</div>
+								<div role="option" class="dropdown-item">Riga Gulf</div>
+								<div role="option" class="dropdown-item">Skagen Roads</div>
+								<div role="option" class="dropdown-item">Tallinn Bay</div>
+								<div role="option" class="dropdown-item">Warnemünde Roads</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="suggestion-lists-fitting-title" class="d-block fw-semibold"
+					>Short and tall lists</span
+				>
+				<code class="text-body-secondary">listbox-sm listbox-lg</code>
+				<span class="d-block text-body-secondary"
+					>The vessels stop at 10rem and the anchorages at 24rem, and each list scrolls past that
+					height. Without a class, a list stops at 16rem.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="suggestion-lists-source"
+			class="card flex-fill mb-0"
+			aria-labelledby="suggestion-lists-source-title"
+		>
+			<div class="card-body">
+				<label class="form-label" for="suggestion-lists-directory">Port directory</label>
+				<div
+					data-vn-autocomplete
+					data-vn-filter="none"
+					data-vn-debounce="150"
+					data-remote-suggestions="port,ports"
+				>
+					<input
+						class="form-control"
+						id="suggestion-lists-directory"
+						name="port-directory"
+						type="text"
+						autocomplete="off"
+						autocapitalize="none"
+						autocorrect="off"
+						spellcheck="false"
+						enterkeyhint="search"
+						aria-describedby="suggestion-lists-directory-help"
+					/>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Directory results"></div>
+						<p class="dropdown-item-text mb-0" data-vn-loading>
+							<span class="d-flex align-items-center gap-2"
+								><span
+									class="spinner-border spinner-border-sm flex-shrink-0"
+									aria-hidden="true"
+								></span
+								>Searching ports…</span
+							>
+						</p>
+						<p class="dropdown-item-text mb-0" data-vn-empty>No matching ports</p>
+					</div>
+					<template>
 						<div role="option" class="dropdown-item">Rotterdam</div>
-						<div role="option" class="dropdown-item">Stockholm</div>
-						<div role="option" class="dropdown-item">Szczecin</div>
-						<div role="option" class="dropdown-item">Tallinn</div>
-						<div role="option" class="dropdown-item">Zeebrugge</div>
-					</div>
+						<div role="option" class="dropdown-item">Rostock</div>
+						<div role="option" class="dropdown-item">Rosyth</div>
+						<div role="option" class="dropdown-item">Antwerp</div>
+						<div role="option" class="dropdown-item">Hamburg</div>
+						<div role="option" class="dropdown-item">Gdańsk</div>
+					</template>
 				</div>
+				<p class="form-text mb-0" id="suggestion-lists-directory-help">
+					Sample directory that ranks ports by traffic. Type ro.
+				</p>
 			</div>
-			<p class="form-text mb-0" id="suggestion-lists-port-help">
-				Type hav or riga, or press the Down Arrow key on an empty field to open every port.
-			</p>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="suggestion-lists-local-title" class="d-block fw-semibold">Local filter</span>
-			<span class="d-block text-body-secondary"
-				>With no <code class="text-body-secondary">data-vn-filter</code> attribute, an option shows
-				while it holds every typed word, with case and accents folded, and the matched text takes
-				the <code class="text-body-secondary">vn-match</code> highlight. The open list stops at the
-				<code class="text-body-secondary">--vn-listbox-height</code> token, 16rem by default, and
-				scrolls its options.</span
-			>
-		</figcaption>
-	</figure>
-	<figure
-		id="suggestion-lists-lines"
-		class="card mb-0"
-		aria-labelledby="suggestion-lists-lines-title"
-	>
-		<div class="card-body">
-			<label class="form-label" for="suggestion-lists-parcel">Parcel</label>
-			<div data-vn-autocomplete>
-				<input
-					class="form-control font-monospace"
-					id="suggestion-lists-parcel"
-					type="text"
-					autocomplete="off"
-					autocapitalize="none"
-					spellcheck="false"
-					enterkeyhint="done"
-					placeholder="For example, HB-2041"
-				/>
-				<div class="dropdown-menu" popover="manual">
-					<div role="listbox" aria-label="Parcels">
-						<div role="option" class="dropdown-item" data-vn-label="HB-2041">
-							<span class="d-flex gap-3">
-								<svg
-									class="flex-shrink-0 mt-1"
-									width="16"
-									height="16"
-									fill="currentColor"
-									aria-hidden="true"
-									focusable="false"
-								>
-									<use href="#suggestion-lists-glyph-train-freight-front" />
-								</svg>
-								<span class="flex-grow-1 min-w-0">
-									<span class="d-flex align-items-baseline gap-3">
-										<span class="flex-grow-1 font-monospace">HB-2041</span>
-										<span class="small font-monospace" data-vn-aside data-options-weight
-											>480 kg</span
-										>
-									</span>
-									<span class="d-block small text-truncate" data-vn-aside
-										>Harborline by rail to Bergen</span
-									>
-								</span>
-							</span>
-						</div>
-						<div role="option" class="dropdown-item" data-vn-label="HB-2057">
-							<span class="d-flex gap-3">
-								<svg
-									class="flex-shrink-0 mt-1"
-									width="16"
-									height="16"
-									fill="currentColor"
-									aria-hidden="true"
-									focusable="false"
-								>
-									<use href="#suggestion-lists-glyph-truck" />
-								</svg>
-								<span class="flex-grow-1 min-w-0">
-									<span class="d-flex align-items-baseline gap-3">
-										<span class="flex-grow-1 font-monospace">HB-2057</span>
-										<span class="small font-monospace" data-vn-aside data-options-weight
-											>1,250 kg</span
-										>
-									</span>
-									<span class="d-block small text-truncate" data-vn-aside
-										>Tern Haulage by road to Lisbon</span
-									>
-								</span>
-							</span>
-						</div>
-						<div role="option" class="dropdown-item" data-vn-label="HB-2063">
-							<span class="d-flex gap-3">
-								<svg
-									class="flex-shrink-0 mt-1"
-									width="16"
-									height="16"
-									fill="currentColor"
-									aria-hidden="true"
-									focusable="false"
-								>
-									<use href="#suggestion-lists-glyph-train-freight-front" />
-								</svg>
-								<span class="flex-grow-1 min-w-0">
-									<span class="d-flex align-items-baseline gap-3">
-										<span class="flex-grow-1 font-monospace">HB-2063</span>
-										<span class="small font-monospace" data-vn-aside data-options-weight
-											>320 kg</span
-										>
-									</span>
-									<span class="d-block small text-truncate" data-vn-aside
-										>Skagen Cargo by rail to Oslo</span
-									>
-								</span>
-							</span>
-						</div>
-						<div role="option" class="dropdown-item" data-vn-label="NF-1180">
-							<span class="d-flex gap-3">
-								<svg
-									class="flex-shrink-0 mt-1"
-									width="16"
-									height="16"
-									fill="currentColor"
-									aria-hidden="true"
-									focusable="false"
-								>
-									<use href="#suggestion-lists-glyph-truck" />
-								</svg>
-								<span class="flex-grow-1 min-w-0">
-									<span class="d-flex align-items-baseline gap-3">
-										<span class="flex-grow-1 font-monospace">NF-1180</span>
-										<span class="small font-monospace" data-vn-aside data-options-weight
-											>2,140 kg</span
-										>
-									</span>
-									<span class="d-block small text-truncate" data-vn-aside
-										>Northline Freight by road to Rīga</span
-									>
-								</span>
-							</span>
-						</div>
-					</div>
-				</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="suggestion-lists-source-title" class="d-block fw-semibold">Source filter</span>
+				<span class="d-block text-body-secondary"
+					>With <code class="text-body-secondary">data-vn-filter="none"</code>, the source matches
+					and orders the options, and a loading row shows until its answer is in place.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="suggestion-lists-attributes-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-filter</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On the host with the value none, leaves matching and order to a source.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-debounce</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On the host, the milliseconds a source search waits after the last typed letter.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-value</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On an option, the value a pick writes in place of the option's text.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-label</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On an option, its name where the option also holds other text.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-aside</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Inside an option, keeps a weight, a code, or a second line out of matching.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-keywords</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On an option, other words that find it. The list never shows them.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-pinned</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On an option, keeps it in the list for every text and out of the count.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">aria-disabled="true"</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On an option, keeps it in the list and refuses its pick.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-empty</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Beside the list, the row that shows while nothing matches.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-loading</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Beside the list, the row that shows while a source searches.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-failed</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Beside the list, the row that shows after a source search fails.
+					</dd>
+				</dl>
 			</div>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="suggestion-lists-lines-title" class="d-block fw-semibold"
-				>Options with a second line</span
-			>
-			<span class="d-block text-body-secondary"
-				>Each parcel matches by its code alone, because its weight and its second line carry
-				<code class="text-body-secondary">data-vn-aside</code>.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="suggestion-lists-source-title">
-		<div class="card-body">
-			<label class="form-label" for="suggestion-lists-directory">Port directory</label>
-			<div
-				data-vn-autocomplete
-				data-vn-filter="none"
-				data-vn-debounce="150"
-				data-remote-suggestions
-			>
-				<input
-					class="form-control"
-					id="suggestion-lists-directory"
-					name="port-directory"
-					type="text"
-					autocomplete="off"
-					autocapitalize="none"
-					spellcheck="false"
-					aria-describedby="suggestion-lists-directory-help"
-				/>
-				<div class="dropdown-menu" popover="manual">
-					<div role="listbox" aria-label="Directory results"></div>
-					<p class="dropdown-item-text mb-0" data-vn-loading>Searching the directory…</p>
-					<p class="dropdown-item-text mb-0" data-vn-empty>No ports match</p>
-				</div>
-				<template>
-					<div role="option" class="dropdown-item">Rotterdam</div>
-					<div role="option" class="dropdown-item">Rostock</div>
-					<div role="option" class="dropdown-item">Rosyth</div>
-					<div role="option" class="dropdown-item">Antwerp</div>
-					<div role="option" class="dropdown-item">Hamburg</div>
-					<div role="option" class="dropdown-item">Gdańsk</div>
-				</template>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="suggestion-lists-attributes-title" class="d-block fw-semibold"
+					>Shared attributes</span
+				>
+				<span class="d-block text-body-secondary"
+					>Write these attributes in the markup. Autocomplete and Combobox share them.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="suggestion-lists-state-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-expanded</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On the host, present while the list shows.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">aria-busy</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On the host, true while a source search runs. The source clears it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">aria-expanded</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On an input field, true while the list shows. A text area carries none.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">aria-activedescendant</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On the field, the id of the active option.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">aria-selected</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">On the active option, true.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-active</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On the active option, for a page's own selectors.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">hidden</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						On each option, group, and row the text leaves out. An option the page hides stays
+						hidden.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">output</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						A visually hidden sentence in the host, such as 2 ports, 500 ms after the last typed
+						letter.
+					</dd>
+				</dl>
 			</div>
-			<output
-				class="d-block small text-body-secondary mt-2"
-				aria-live="polite"
-				aria-label="Port directory status"
-				data-remote-status
-				>Ready to search.</output
-			>
-			<p class="form-text mb-0" id="suggestion-lists-directory-help">
-				Sample directory that ranks ports by traffic. Type ro.
-			</p>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="suggestion-lists-source-title" class="d-block fw-semibold">Source filter</span>
-			<span class="d-block text-body-secondary"
-				><code class="text-body-secondary">data-vn-filter="none"</code> leaves matching and order to
-				the source. Each search sets <code class="text-body-secondary">aria-busy="true"</code> on
-				the host, which shows the loading row and holds the count sentence, and the source clears it
-				when its options are in place.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="suggestion-lists-fitting-title">
-		<div class="card-body vstack row-gap-3">
-			<div>
-				<label class="form-label" for="suggestion-lists-vessel">Vessel</label>
-				<div data-vn-autocomplete class="listbox-sm">
-					<input
-						class="form-control"
-						id="suggestion-lists-vessel"
-						type="text"
-						autocomplete="off"
-						autocapitalize="none"
-						spellcheck="false"
-						enterkeyhint="done"
-					/>
-					<div class="dropdown-menu" popover="manual">
-						<div role="listbox" aria-label="Vessels">
-							<div role="option" class="dropdown-item">Amber Coast</div>
-							<div role="option" class="dropdown-item">Baltic Star</div>
-							<div role="option" class="dropdown-item">Daugava Bay</div>
-							<div role="option" class="dropdown-item">Elbe Runner</div>
-							<div role="option" class="dropdown-item">Gotland Spirit</div>
-							<div role="option" class="dropdown-item">Hanse Trader</div>
-							<div role="option" class="dropdown-item">Kattegat Light</div>
-							<div role="option" class="dropdown-item">Nordic Wave</div>
-							<div role="option" class="dropdown-item">North Pier</div>
-							<div role="option" class="dropdown-item">Oder Bridge</div>
-							<div role="option" class="dropdown-item">Skagen Breeze</div>
-							<div role="option" class="dropdown-item">Vistula Queen</div>
-						</div>
-					</div>
-				</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="suggestion-lists-state-title" class="d-block fw-semibold">State attributes</span>
+				<span class="d-block text-body-secondary"
+					>The engine writes these marks on every suggestion field and takes them back when it is
+					destroyed.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="suggestion-lists-placement-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">Room under the field</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The list opens under the field at the field's width.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">Room above it alone</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">The list opens above the field.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">View under 36rem</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The list stays under its field and shrinks to the room there; it opens above only when
+						three rows fit above and not under.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">Touch, or under md</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Each option pads its text by 0.625rem on both sides, so a finger finds it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--vn-listbox-height</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The tallest list, 16rem by default. Set another height in a page's own sheet.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">listbox-sm</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">On the host, stops the list at 10rem.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">listbox-lg</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						On the host, stops the list at 24rem.
+					</dd>
+				</dl>
 			</div>
-			<div>
-				<label class="form-label" for="suggestion-lists-anchorage">Anchorage</label>
-				<div data-vn-autocomplete class="listbox-lg">
-					<input
-						class="form-control"
-						id="suggestion-lists-anchorage"
-						type="text"
-						autocomplete="off"
-						autocapitalize="none"
-						spellcheck="false"
-						enterkeyhint="done"
-					/>
-					<div class="dropdown-menu" popover="manual">
-						<div role="listbox" aria-label="Anchorages">
-							<div role="option" class="dropdown-item">Amrum Roads</div>
-							<div role="option" class="dropdown-item">Bornholm Roads</div>
-							<div role="option" class="dropdown-item">Brunsbüttel Roads</div>
-							<div role="option" class="dropdown-item">Copenhagen Roads</div>
-							<div role="option" class="dropdown-item">Cuxhaven Roads</div>
-							<div role="option" class="dropdown-item">Danzig Bay</div>
-							<div role="option" class="dropdown-item">Falsterbo Roads</div>
-							<div role="option" class="dropdown-item">Fehmarn Belt</div>
-							<div role="option" class="dropdown-item">Flensburg Fjord</div>
-							<div role="option" class="dropdown-item">Gotland East</div>
-							<div role="option" class="dropdown-item">Hanö Bay</div>
-							<div role="option" class="dropdown-item">Helgoland Roads</div>
-							<div role="option" class="dropdown-item">Kalmar Strait</div>
-							<div role="option" class="dropdown-item">Kieler Förde</div>
-							<div role="option" class="dropdown-item">Læsø Roads</div>
-							<div role="option" class="dropdown-item">Öresund North</div>
-							<div role="option" class="dropdown-item">Riga Gulf</div>
-							<div role="option" class="dropdown-item">Skagen Roads</div>
-							<div role="option" class="dropdown-item">Tallinn Bay</div>
-							<div role="option" class="dropdown-item">Warnemünde Roads</div>
-						</div>
-					</div>
-				</div>
-			</div>
-			<dl class="row small mb-0">
-				<dt class="col-sm-4">Room below</dt>
-				<dd class="col-sm-8">The list opens under its field at the field's width.</dd>
-				<dt class="col-sm-4">Room above only</dt>
-				<dd class="col-sm-8">The list flips above the field.</dd>
-				<dt class="col-sm-4">Neither side</dt>
-				<dd class="col-sm-8">The list shrinks into the room above the field.</dd>
-				<dt class="col-sm-4"><code>listbox-sm</code>, <code>listbox-lg</code></dt>
-				<dd class="col-sm-8">
-					On the host, the list stops at 10rem or 24rem in place of 16rem. The vessels stop at 10rem
-					and the anchorages at 24rem.
-				</dd>
-				<dt class="col-sm-4">Viewport under 36rem</dt>
-				<dd class="col-sm-8">
-					The list stays under its field and shrinks to the room there. It opens above only when
-					three rows fit above and not under.
-				</dd>
-				<dt class="col-sm-4">Touch or under md</dt>
-				<dd class="col-sm-8 mb-0">Each option pads 0.625rem above and below its text.</dd>
-			</dl>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="suggestion-lists-fitting-title" class="d-block fw-semibold">Fitting</span>
-			<span class="d-block text-body-secondary"
-				>Anchor positioning in the styles sheet places the open list beside its field, or beside the
-				word it completes in a text area. Open the vessels with the field near the foot of the
-				window to see the list flip above it.</span
-			>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="suggestion-lists-state-title">
-		<div class="card-body">
-			<dl class="row small mb-0">
-				<dt class="col-sm-4"><code>aria-expanded</code></dt>
-				<dd class="col-sm-8">
-					On an input field, true while the list shows. A text area keeps its own role and carries
-					none.
-				</dd>
-				<dt class="col-sm-4"><code>data-vn-expanded</code></dt>
-				<dd class="col-sm-8">On the host, present while the list shows.</dd>
-				<dt class="col-sm-4"><code>aria-activedescendant</code></dt>
-				<dd class="col-sm-8">On the field, the id of the active option.</dd>
-				<dt class="col-sm-4"><code>aria-selected</code></dt>
-				<dd class="col-sm-8">On the active option, beside <code>data-vn-active</code>.</dd>
-				<dt class="col-sm-4"><code>hidden</code></dt>
-				<dd class="col-sm-8">
-					On each option, group, and empty row the filter leaves out. An option or group the page
-					hides stays hidden and out of the count under every query.
-				</dd>
-				<dt class="col-sm-4"><code>aria-busy</code></dt>
-				<dd class="col-sm-8">On the host, true while a source search runs.</dd>
-				<dt class="col-sm-4">Count sentence</dt>
-				<dd class="col-sm-8 mb-0">
-					A visually hidden polite output in the host reads 3 results, 1 result, or No results, 500
-					ms after the last keystroke.
-				</dd>
-			</dl>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="suggestion-lists-state-title" class="d-block fw-semibold">State</span>
-			<span class="d-block text-body-secondary"
-				>The engine writes these attributes and the count sentence on every suggestion field; a
-				<code class="text-body-secondary">describe</code> option rewords the sentence.</span
-			>
-		</figcaption>
-	</figure>
-	<p class="small text-body-secondary mb-0">
-		Related: <a href="#autocomplete">Autocomplete</a>,
-		<a href="#remote-suggestions">Remote suggestions</a>, <a href="#combobox">Combobox</a>,
-		<a href="#tags-input">Tags input</a>, and <a href="#command-palette">Command palette</a>.
-	</p>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="suggestion-lists-placement-title" class="d-block fw-semibold"
+					>Placement and height</span
+				>
+				<span class="d-block text-body-secondary"
+					>The styles sheet places each open list and bounds its height. The list hides while its
+					field is out of view.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#autocomplete">Autocomplete</a>, <a href="#combobox">Combobox</a>,
+	<a href="#tags-input">Tags input</a>, <a href="#select">Select</a>, and
+	<a href="#command-palette">Command palette</a>.
+</p>

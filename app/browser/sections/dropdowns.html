@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4">
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-options>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="dropdowns-content-title">
 			<div
@@ -360,6 +360,136 @@
 				><code class="text-body-secondary">dropdown dropdown-toggle dropdown-menu disabled</code
 				><span class="d-block text-body-secondary"
 					>The toggle remains focusable; the engine keeps its menu closed when activated.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="dropdowns-checkbox"
+			class="card flex-fill mb-0"
+			aria-labelledby="dropdowns-checkbox-title"
+		>
+			<div class="card-body">
+				<div class="dropdown" data-options-menu>
+					<span class="form-label d-inline-block" id="dropdowns-statuses-label">Statuses</span>
+					<button
+						type="button"
+						class="form-select text-start"
+						data-bs-toggle="dropdown"
+						data-bs-auto-close="outside"
+						data-bs-display="static"
+						aria-expanded="false"
+						aria-labelledby="dropdowns-statuses-label dropdowns-statuses-value"
+					>
+						<span class="d-flex align-items-center gap-2">
+							<span
+								id="dropdowns-statuses-value"
+								class="flex-grow-1 min-w-0 text-truncate"
+								data-options-value="Any status"
+								>Any status</span
+							>
+							<span
+								class="badge text-bg-secondary font-monospace flex-shrink-0 invisible"
+								data-options-count
+								>0</span
+							>
+						</span>
+					</button>
+					<div
+						class="dropdown-menu w-100 px-3"
+						role="group"
+						aria-labelledby="dropdowns-statuses-label"
+					>
+						<div class="form-check d-flex align-items-center mb-0">
+							<input
+								class="form-check-input flex-shrink-0 mt-0"
+								type="checkbox"
+								id="dropdowns-status-booked"
+								value="Booked"
+								autocomplete="off"
+							/>
+							<label
+								class="form-check-label flex-fill lh-lg ps-2 py-2 py-md-1"
+								for="dropdowns-status-booked"
+								>Booked</label
+							>
+						</div>
+						<div class="form-check d-flex align-items-center mb-0">
+							<input
+								class="form-check-input flex-shrink-0 mt-0"
+								type="checkbox"
+								id="dropdowns-status-transit"
+								value="In transit"
+								autocomplete="off"
+							/>
+							<label
+								class="form-check-label flex-fill lh-lg ps-2 py-2 py-md-1"
+								for="dropdowns-status-transit"
+								>In transit</label
+							>
+						</div>
+						<div class="form-check d-flex align-items-center mb-0">
+							<input
+								class="form-check-input flex-shrink-0 mt-0"
+								type="checkbox"
+								id="dropdowns-status-customs"
+								value="Customs hold"
+								autocomplete="off"
+							/>
+							<label
+								class="form-check-label flex-fill lh-lg ps-2 py-2 py-md-1"
+								for="dropdowns-status-customs"
+								>Customs hold</label
+							>
+						</div>
+						<div class="form-check d-flex align-items-center mb-0">
+							<input
+								class="form-check-input flex-shrink-0 mt-0"
+								type="checkbox"
+								id="dropdowns-status-delayed"
+								value="Delayed"
+								autocomplete="off"
+							/>
+							<label
+								class="form-check-label flex-fill lh-lg ps-2 py-2 py-md-1"
+								for="dropdowns-status-delayed"
+								>Delayed</label
+							>
+						</div>
+						<div class="form-check d-flex align-items-center mb-0">
+							<input
+								class="form-check-input flex-shrink-0 mt-0"
+								type="checkbox"
+								id="dropdowns-status-delivered"
+								value="Delivered"
+								autocomplete="off"
+							/>
+							<label
+								class="form-check-label flex-fill lh-lg ps-2 py-2 py-md-1"
+								for="dropdowns-status-delivered"
+								>Delivered</label
+							>
+						</div>
+						<button
+							type="button"
+							class="btn btn-body py-2 mt-1"
+							aria-disabled="true"
+							data-options-clear
+						>
+							Clear
+						</button>
+					</div>
+					<span class="visually-hidden" role="status" aria-label="Picked statuses"></span>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="dropdowns-checkbox-title" class="d-block fw-semibold">Checkbox menu</span
+				><code class="text-body-secondary">form-select dropdown-menu form-check</code
+				><span class="d-block text-body-secondary"
+					>The closed field names and counts the picked statuses, and
+					<code class="text-body-secondary">data-bs-auto-close="outside"</code> keeps the menu open
+					while you pick.</span
 				>
 			</figcaption>
 		</figure>

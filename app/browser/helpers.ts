@@ -1182,3 +1182,25 @@ export function delayAnswer(signal: AbortSignal, execute: () => void): void {
 	const timer = window.setTimeout(execute, 600)
 	signal.addEventListener('abort', () => window.clearTimeout(timer), { once: true })
 }
+
+/**
+ * Describes the matches of a suggestion list in the noun of its field, for a screen reader.
+ *
+ * @param nouns - The singular and the plural of the noun, parted by a comma.
+ * @param count - Number of options that match and can be picked.
+ * @param query - The text in the field.
+ * @param barred - Number of disabled options that match. Default: 0.
+ * @returns An empty string for a blank text, `No ports`, `1 port`, or `2 ports`, with `, not available` where disabled options alone match.
+ *
+ * @example
+ * ```ts
+ * describeMatches('port,ports', 2, 'gd') // '2 ports'
+ * ```
+ */
+export function describeMatches(nouns: string, count: number, query: string, barred = 0): string {
+	if (query.trim() === '') return ''
+	const [one = '', many = one] = nouns.split(',')
+	const shown = count === 0 ? barred : count
+	if (shown === 0) return `No ${many}`
+	return `${shown} ${shown === 1 ? one : many}${count === 0 ? ', not available' : ''}`
+}

@@ -159,6 +159,7 @@ describe('app browser entry', () => {
 			'describeFileRefusal',
 			'describeFileRow',
 			'describeFileSize',
+			'describeMatches',
 			'describePriceChanges',
 			'describeSections',
 			'describeState',

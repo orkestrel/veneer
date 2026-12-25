@@ -61,10 +61,10 @@ const ADMITTED: ReadonlySet<string> = new Set([
 // engine reveals the input; no other element of a section is hidden.
 const PROGRESSIVE_INPUT = '[data-vn-combobox] > input[type="text"]'
 const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT})`
-// The Combobox hosts each section holds: its own searchable, grouped, and avatar figures, and the
+// The Combobox hosts each section holds: one for each specimen of the Combobox section, and the
 // Clear button's combobox figure.
 const COMBOBOX_SECTIONS: ReadonlyMap<string, number> = new Map([
-	['combobox', 3],
+	['combobox', 6],
 	['clear-button', 1],
 ])
 
@@ -88,10 +88,14 @@ describe('section census', () => {
 			expect(owned.filter((name) => !tokens.has(name))).toStrictEqual([])
 			expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
 			expect(element.querySelectorAll('[style]')).toHaveLength(0)
+			// A figure that scrolls a table sideways can add min-w-0, which keeps it to its column.
 			expect(
 				[...element.querySelectorAll('figure.card')].filter(
 					(figure) =>
-						figure.className !==
+						figure.className.replace(
+							figure.querySelector('.table-responsive') === null ? '' : / min-w-0$/u,
+							'',
+						) !==
 						(figure.parentElement?.matches('.row > .col.d-flex, .row > .col-xl-12.d-flex') === true
 							? 'card flex-fill mb-0'
 							: 'card mb-0'),
