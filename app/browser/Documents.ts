@@ -91,14 +91,12 @@ export class Documents {
 		const media = (element.ownerDocument.defaultView ?? window).matchMedia('(min-width: 992px)')
 		media.addEventListener('change', () => this.#layout(media), { signal })
 		this.#layout(media)
-		// An armed Remove takes its resting icon and word back from the gate's warning glyph, and an armed
-		// Discard keeps its word alone, because a wider label moves the neighbor from under a press.
-		const label = Array.from(remove.childNodes)
+		// Remove and Discard keep their resting content while armed, because a wider label moves the
+		// neighbor from under a press.
 		this.#confirm = createVeneerConfirm(remove, {
-			describe: () => 'Remove',
+			keep: true,
 			on: {
 				arm: () => {
-					remove.replaceChildren(...label)
 					remove.classList.replace('btn-outline-danger', 'btn-danger')
 					this.#message = this.#warning()
 					this.#render()
@@ -113,10 +111,9 @@ export class Documents {
 		})
 		// Discard is disabled while the draft is clean, so every press that reaches it would lose work.
 		this.#discard = createVeneerConfirm(discard, {
-			describe: () => 'Discard',
+			keep: true,
 			on: {
 				arm: () => {
-					discard.querySelector('svg')?.remove()
 					discard.classList.replace('btn-outline-secondary', 'btn-danger')
 					this.#message = this.#caution()
 					this.#render()

@@ -529,16 +529,12 @@ export class Dispatch {
 		if (!(resolve instanceof HTMLButtonElement)) return
 		resolve.value = exception.id
 		const warning = `Press Resolve again to resolve ${exception.title}. It cannot be reopened.`
-		// An armed Resolve takes its word and hidden subject back from the gate's warning glyph, so its
-		// width and its accessible name stay.
-		const label = Array.from(resolve.childNodes)
 		this.#confirms.set(
 			resolve,
 			createVeneerConfirm(resolve, {
-				describe: () => 'Resolve',
+				keep: true,
 				on: {
 					arm: () => {
-						resolve.replaceChildren(...label)
 						resolve.classList.replace('btn-outline-secondary', 'btn-danger')
 						this.#arm(warning)
 					},

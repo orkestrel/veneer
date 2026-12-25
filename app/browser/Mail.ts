@@ -220,7 +220,7 @@ export class Mail implements PageInterface {
 		this.#note = note
 		this.#warning = warning
 		this.#confirm = createVeneerConfirm(cancel, {
-			describe: () => 'Cancel',
+			keep: true,
 			when: () => this.#draft?.dirty === true,
 			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
 		})
@@ -868,13 +868,12 @@ export class Mail implements PageInterface {
 		if (!this.#confirm.armed) this.#cancel.click()
 	}
 
-	// The footer note and the discard warning share one cell, and the armed Cancel keeps its word
-	// without the gate's warning glyph, so arming moves neither button.
+	// The footer note and the discard warning share one cell, and the armed Cancel keeps its word, so
+	// arming moves neither button.
 	#warn(): void {
 		const armed = this.#confirm.armed
 		this.#cancel.classList.toggle('btn-danger', armed)
 		this.#cancel.classList.toggle('btn-outline-secondary', !armed)
-		if (armed) this.#cancel.querySelector('svg')?.remove()
 		this.#warning.value = armed ? 'Press Cancel again to drop this message.' : ''
 		this.#note.classList.toggle('active', !armed)
 	}

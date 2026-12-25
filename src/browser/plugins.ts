@@ -605,7 +605,11 @@ export function createVeneerCopierPlugin(
  * Adopts every button that carries the confirmation marker at boot. A marked button the page adds later is adopted
  * on its first pointer press, focus, or key press, so its gate already listens when the click
  * arrives; a click that reaches a button with no earlier contact arms it through the click route.
- * @param options - Armed label wording, window, initial hooks, and which presses arm, shared by adopted buttons.
+ * A button this plugin adopts resolves `keep` as default, then these options, then the presence of
+ * the button's `data-vn-confirm-keep`. A factory call that passes options on that button rebuilds the
+ * confirmation from the defaults, the button's markup, and its own options alone, so these options do
+ * not carry over.
+ * @param options - Armed label wording, window, kept resting content, initial hooks, and which presses arm, shared by adopted buttons; the button's markup overrides `keep` on the boot path.
  * @returns The frozen confirmation plugin.
  * @example
  * createVeneerConfirmPlugin({ describe: () => 'Remove now' })
@@ -617,7 +621,11 @@ export function createVeneerConfirmPlugin(
 	return buildPlugin<VeneerConfirmInterface>({
 		name: 'confirm',
 		is: (value): value is VeneerConfirm => isInstance(value, VeneerConfirm),
-		create: (element, context) => new VeneerConfirm(element, context, options),
+		create: (element, context) =>
+			new VeneerConfirm(element, context, {
+				...options,
+				...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.keep) ? { keep: true } : {}),
+			}),
 		boot: { selector },
 		routes: ['pointerdown', 'focusin', 'keydown', 'click'].map<
 			PluginRouteInput<VeneerConfirmInterface>

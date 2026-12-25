@@ -262,7 +262,7 @@ export class Reference {
 			const authored = new Set(select.options)
 			const warning = 'Press Reset again to return the recipients to Harbor desk.'
 			const confirm = createVeneerConfirm(reset, {
-				describe: () => 'Reset',
+				keep: true,
 				when: () =>
 					Array.from(select.options).some(
 						(option) => !authored.has(option) || option.selected !== option.defaultSelected,
@@ -575,7 +575,7 @@ export class Reference {
 				reset === null
 					? undefined
 					: createVeneerConfirm(reset, {
-							describe: () => 'Reset',
+							keep: true,
 							on: {
 								arm: () => {
 									this.#fill(reset, true)
@@ -827,7 +827,7 @@ export class Reference {
 			// Reset drops every attached file, so it arms while the input holds one.
 			const warning = 'Press Reset again to remove every attached file.'
 			const confirm = createVeneerConfirm(reset, {
-				describe: () => 'Reset',
+				keep: true,
 				when: () => (input.files?.length ?? 0) > 0,
 				on: {
 					arm: () => {
@@ -1018,12 +1018,10 @@ export class Reference {
 		if (output !== null) output.value = `Choice: ${change.choice}. Mode: ${change.mode}.`
 	}
 
-	// Swaps a gated Reset between its resting class and the danger fill. The gate's warning glyph
-	// would widen the armed button and move its neighbor, so only the word stays.
+	// Swaps a gated Reset between its resting class and the danger fill.
 	#fill(reset: HTMLButtonElement, armed: boolean): void {
 		reset.classList.toggle('btn-danger', armed)
 		reset.classList.toggle('btn-outline-secondary', !armed)
-		if (armed) reset.querySelector('svg')?.remove()
 	}
 
 	#attached(output: HTMLOutputElement, count: number): void {

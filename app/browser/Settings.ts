@@ -100,20 +100,20 @@ export class Settings {
 		// armed button takes the danger fill. Each keeps its resting word, because a wider label moves
 		// its neighbor from under a press.
 		this.#discard = createVeneerConfirm(discard, {
-			describe: () => 'Discard',
+			keep: true,
 			on: { arm: () => this.#render(), disarm: () => this.#render() },
 		})
 		this.#reloads = Array.from(
 			content.querySelectorAll<HTMLButtonElement>('button[data-settings-reload]'),
 			(button) =>
 				createVeneerConfirm(button, {
-					describe: () => 'Reload',
+					keep: true,
 					when: () => this.#document?.dirty === true,
 					on: { arm: () => this.#render(), disarm: () => this.#render() },
 				}),
 		)
 		this.#reset = createVeneerConfirm(recover, {
-			describe: () => 'Reset',
+			keep: true,
 			on: { arm: () => this.#render(), disarm: () => this.#render() },
 		})
 		this.#preferences = new Preferences(options.database)
@@ -364,8 +364,6 @@ export class Settings {
 		for (const { element, armed } of [this.#discard, ...this.#reloads, this.#reset]) {
 			element.classList.toggle('btn-danger', armed)
 			element.classList.toggle('btn-body', !armed)
-			// The gate's warning glyph would widen the button and move its neighbor.
-			if (armed) element.querySelector('svg')?.remove()
 		}
 		// Nothing is left to save once the saved record matches the draft.
 		const clean = this.#record !== undefined && !dirty

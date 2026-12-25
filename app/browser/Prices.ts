@@ -127,11 +127,11 @@ export class Prices {
 			schema.fields.map((field) => [field.name, host.ownerDocument.createElement('div')]),
 		)
 		this.#discarding = createVeneerConfirm(discard, {
-			describe: () => 'Discard',
+			keep: true,
 			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
 		})
 		this.#resetting = createVeneerConfirm(reset, {
-			describe: () => 'Reset',
+			keep: true,
 			when: () => this.#changed(),
 			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
 		})
@@ -417,8 +417,6 @@ export class Prices {
 		for (const { element, armed } of [this.#discarding, this.#resetting]) {
 			element.classList.toggle('btn-danger', armed)
 			element.classList.toggle('btn-body', !armed)
-			// The gate's warning glyph would widen the button and move its neighbor.
-			if (armed) element.querySelector('svg')?.remove()
 		}
 		const clean = !document.dirty
 		const held = this.#host.ownerDocument.activeElement

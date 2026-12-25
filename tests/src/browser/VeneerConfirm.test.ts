@@ -668,6 +668,191 @@ describe('Confirm', () => {
 		}
 	})
 
+	it('writes only its armed marker on the button under keep, and arms, focuses, and acts as without it', async () => {
+		const root = render(
+			'<input aria-label="Elsewhere"><span id="keep-name">Remove record</span><button type="button" class="btn btn-danger" aria-label="Remove the Hamburg record" aria-labelledby="keep-name"><svg aria-hidden="true" width="16" height="16"></svg>Remove</button>',
+		)
+		document.body.append(root)
+		const button = requireValue(root.querySelector('button'))
+		const input = requireValue(root.querySelector('input'))
+		const clicks = createRecorder<readonly [Event]>()
+		const described = createRecorder<readonly []>()
+		const arms = createRecorder<readonly [VeneerConfirmEventMap['arm']]>()
+		const disarms = createRecorder<readonly [VeneerConfirmEventMap['disarm']]>()
+		button.addEventListener('click', clicks.handler)
+		const writes = new MutationObserver(() => undefined)
+		const width = button.getBoundingClientRect().width
+		const confirm = createVeneerConfirm(button, {
+			keep: true,
+			duration: 0,
+			describe: () => {
+				described.handler()
+				return 'Confirm the removal'
+			},
+			on: { arm: arms.handler, disarm: disarms.handler },
+		})
+		writes.observe(button, {
+			attributes: true,
+			childList: true,
+			characterData: true,
+			subtree: true,
+		})
+		try {
+			input.focus()
+			button.click()
+			expect([confirm.armed, clicks.count, arms.count]).toEqual([true, 0, 1])
+			expect(button.getAttribute('data-vn-armed')).toBe('')
+			expect(
+				writes.takeRecords().map((write) => [write.type, write.attributeName, write.target]),
+			).toEqual([['attributes', 'data-vn-armed', button]])
+			expect(described.count).toBe(0)
+			expect(document.activeElement).toBe(button)
+			expect(button.getBoundingClientRect().width).toBe(width)
+			await expect.element(button).toHaveAccessibleName('Remove record')
+			button.click()
+			expect([confirm.armed, clicks.count, disarms.count]).toEqual([false, 1, 1])
+			expect(
+				writes.takeRecords().map((write) => [write.type, write.attributeName, write.target]),
+			).toEqual([['attributes', 'data-vn-armed', button]])
+			expect(button.hasAttribute('data-vn-armed')).toBe(false)
+		} finally {
+			writes.disconnect()
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		{ end: 'a second press', duration: 0, keys: '{Enter}', clicks: 1 },
+		{ end: 'Escape', duration: 0, keys: '{Escape}', clicks: 0 },
+		{ end: 'focus leaving', duration: 0, keys: '{Tab}', clicks: 0 },
+		{ end: 'its window', duration: 40, keys: '{Shift}', clicks: 0 },
+	])(
+		'holds the same child nodes under keep through an arming that ends by $end',
+		async ({ duration, keys, clicks: expected }) => {
+			const root = render(
+				'<button type="button"><svg aria-hidden="true" width="16" height="16"></svg>Remove</button><input aria-label="Elsewhere">',
+			)
+			document.body.append(root)
+			const button = requireValue(root.querySelector('button'))
+			const clicks = createRecorder<readonly [Event]>()
+			const arms = createRecorder<readonly [readonly ChildNode[]]>()
+			const disarms = createRecorder<readonly [readonly ChildNode[]]>()
+			button.addEventListener('click', clicks.handler)
+			const resting = Array.from(button.childNodes)
+			const confirm = createVeneerConfirm(button, {
+				keep: true,
+				duration,
+				on: {
+					arm: () => arms.handler(Array.from(button.childNodes)),
+					disarm: () => disarms.handler(Array.from(button.childNodes)),
+				},
+			})
+			try {
+				button.focus()
+				await userEvent.keyboard('{Enter}')
+				expect(arms.count).toBe(1)
+				await userEvent.keyboard(keys)
+				await waitForCondition('the confirmation ends', () => disarms.count === 1)
+				expect([confirm.armed, clicks.count]).toEqual([false, expected])
+				for (const [nodes] of [...arms.calls, ...disarms.calls]) {
+					expect(nodes).toHaveLength(resting.length)
+					expect(nodes.every((node, index) => node === resting[index])).toBe(true)
+				}
+			} finally {
+				confirm.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('holds the same child nodes under keep through a destroy while armed, with no event', () => {
+		const root = render('<button type="button"><i></i>Remove</button>')
+		const button = requireValue(root.querySelector('button'))
+		const disarms = createRecorder<readonly [Event]>()
+		const writes = new MutationObserver(() => undefined)
+		const confirm = createVeneerConfirm(button, {
+			keep: true,
+			duration: 0,
+			on: { disarm: disarms.handler },
+		})
+		writes.observe(button, { childList: true, subtree: true })
+		try {
+			button.click()
+			expect(confirm.armed).toBe(true)
+			confirm.destroy()
+			expect([confirm.armed, disarms.count, writes.takeRecords().length]).toEqual([false, 0, 0])
+			expect(button.outerHTML).toBe('<button type="button"><i></i>Remove</button>')
+		} finally {
+			writes.disconnect()
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		{ name: 'the default', markup: '', factory: {}, text: ' Confirm' },
+		{ name: 'a factory option', markup: '', factory: { keep: true }, text: 'Remove' },
+		{
+			name: 'the markup under a factory',
+			markup: ' data-vn-confirm-keep',
+			factory: {},
+			text: 'Remove',
+		},
+		{
+			name: 'the markup presence whatever its value',
+			markup: ' data-vn-confirm-keep="false"',
+			factory: {},
+			text: 'Remove',
+		},
+		{
+			name: 'a factory option over the markup',
+			markup: ' data-vn-confirm-keep',
+			factory: { keep: false },
+			text: ' Confirm',
+		},
+		{
+			name: 'a factory rebuild without the plugin option',
+			plugin: { keep: true },
+			markup: '',
+			factory: { duration: 0 },
+			text: ' Confirm',
+		},
+		{
+			name: 'a plugin option',
+			plugin: { keep: true },
+			markup: '',
+			factory: undefined,
+			text: 'Remove',
+		},
+		{
+			name: 'the markup over a plugin option',
+			plugin: { keep: false },
+			markup: ' data-vn-confirm-keep',
+			factory: undefined,
+			text: 'Remove',
+		},
+	])('resolves keep from $name', ({ plugin, markup, factory, text }) => {
+		const root = render(`<button type="button" data-vn-confirm${markup}>Remove</button>`)
+		document.body.append(root)
+		const button = requireValue(root.querySelector('button'))
+		const scope = engines.createVeneer(root, {
+			plugins: plugin === undefined ? [] : [createVeneerConfirmPlugin(plugin)],
+		})
+		const confirm = createVeneerConfirm(button, factory)
+		try {
+			button.click()
+			expect(confirm.armed).toBe(true)
+			expect(button.textContent).toBe(text)
+			confirm.destroy()
+			expect(button.textContent).toBe('Remove')
+		} finally {
+			confirm.destroy()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
 	it('refuses a host that is not a native button', () => {
 		const host = document.createElement('div')
 		const caught = captureError(() =>

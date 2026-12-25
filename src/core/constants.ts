@@ -4848,6 +4848,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		confirm: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-confirm' as const,
 			armed: 'data-vn-armed' as const,
+			keep: 'data-vn-confirm-keep' as const,
 		}),
 		listbox: /* @__PURE__ */ Object.freeze({
 			filter: 'data-vn-filter' as const,

@@ -33,7 +33,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	 * Gates a native button and listens ahead of every page listener for its presses.
 	 * @param element - Native button whose action waits for a second press.
 	 * @param context - Registry ownership for this component kind.
-	 * @param options - Armed label wording, window, initial hooks, and which presses arm.
+	 * @param options - Armed label wording, window, kept resting content, initial hooks, and which presses arm; the `keep` option overrides the button's `data-vn-confirm-keep`.
 	 * @throws Thrown when the host is not a native button: VeneerError with code CONFIRM_BUTTON.
 	 */
 	constructor(
@@ -48,7 +48,11 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 			})
 		this.#element = element
 		this.#context = context
-		this.#options = Object.freeze({ ...VENEER_CONFIRM_DEFAULTS, ...options })
+		this.#options = Object.freeze({
+			...VENEER_CONFIRM_DEFAULTS,
+			...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.keep) ? { keep: true } : {}),
+			...options,
+		})
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_CONFIRM_EVENTS, this.#options.on)
@@ -76,7 +80,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
-	/** Reports whether the button shows its confirmation label and waits for the second press. */
+	/** Reports whether the button waits for its second press. */
 	get armed(): boolean {
 		return this.#hold !== undefined
 	}
@@ -90,8 +94,8 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	 * and every other event pass untouched. The `when` option decides whether a press of the resting
 	 * button arms it; a press it declines passes untouched and acts at once. A `when` that throws holds
 	 * the press back like an armed press and rethrows, so the error still reaches the error channel.
-	 * Arming moves focus to the button and sets the armed word as the name of a host that carries
-	 * `aria-label` or `aria-labelledby`.
+	 * Arming moves focus to the button. Without the `keep` option it also sets the armed word as the
+	 * name of a host that carries `aria-label` or `aria-labelledby`.
 	 * @param event - Event whose path the button may lie on.
 	 */
 	receive(event: Event): void {
@@ -132,7 +136,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		if (!this.armed && !this.destroyed) this.#arm()
 	}
 
-	/** Restores the resting label and releases listeners, hooks, and registry ownership. */
+	/** Restores the resting button and releases listeners, hooks, and registry ownership. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
@@ -143,12 +147,25 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 
 	#arm(): void {
 		const element = this.#element
-		const word = this.#options.describe?.(element) ?? 'Confirm'
+		const word = this.#options.keep ? undefined : (this.#options.describe?.(element) ?? 'Confirm')
 		if (this.destroyed) return
 		const hold = new VeneerHold()
-		holdWidth(element, hold)
+		if (word !== undefined) holdWidth(element, hold)
 		hold.attributes.acquire(element, ATTRIBUTE_NAMES.veneer.confirm.armed)
 		element.setAttribute(ATTRIBUTE_NAMES.veneer.confirm.armed, '')
+		if (word !== undefined) this.#relabel(word, hold)
+		this.#hold = hold
+		const duration = this.#options.duration ?? VENEER_CONFIRM_DEFAULTS.duration
+		if (duration > 0 && Number.isFinite(duration))
+			this.#timer = setTimeout(() => this.#disarm(), Math.min(duration, 2147483647))
+		emitEngineEvent(element, VENEER_CONFIRM_EVENTS.arm, {}, false)
+		if (this.armed && element.ownerDocument.activeElement !== element)
+			element.focus({ preventScroll: true })
+	}
+
+	// Shows the warning glyph and the armed word, and names the button by that word.
+	#relabel(word: string, hold: VeneerHoldInterface): void {
+		const element = this.#element
 		this.#rest = Array.from(element.childNodes)
 		element.replaceChildren(buildConfirmIcon(element.ownerDocument), ` ${word}`)
 		if (element.hasAttribute('aria-labelledby')) {
@@ -159,13 +176,6 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 			hold.attributes.acquire(element, 'aria-label')
 			element.setAttribute('aria-label', word)
 		}
-		this.#hold = hold
-		const duration = this.#options.duration ?? VENEER_CONFIRM_DEFAULTS.duration
-		if (duration > 0 && Number.isFinite(duration))
-			this.#timer = setTimeout(() => this.#disarm(), Math.min(duration, 2147483647))
-		emitEngineEvent(element, VENEER_CONFIRM_EVENTS.arm, {}, false)
-		if (this.armed && element.ownerDocument.activeElement !== element)
-			element.focus({ preventScroll: true })
 	}
 
 	#disarm(): void {
@@ -173,14 +183,14 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		emitEngineEvent(this.#element, VENEER_CONFIRM_EVENTS.disarm, {}, false)
 	}
 
-	// Returns whether an armed label was restored.
+	// Returns whether an armed button was restored.
 	#restore(): boolean {
 		const hold = this.#hold
 		if (hold === undefined) return false
 		clearTimeout(this.#timer)
 		this.#timer = undefined
 		this.#hold = undefined
-		this.#element.replaceChildren(...this.#rest)
+		if (!this.#options.keep) this.#element.replaceChildren(...this.#rest)
 		this.#rest = []
 		hold.release()
 		return true

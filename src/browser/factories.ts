@@ -433,7 +433,7 @@ export function createVeneerCopier(
 /**
  * Creates or returns the registered two-press confirmation for a native button.
  * @param element - Native button whose action waits for a second press.
- * @param options - Armed label wording, window, initial hooks, and which presses arm, applied when configuring the lifetime.
+ * @param options - Armed label wording, window, kept resting content, initial hooks, and which presses arm, applied when configuring the lifetime. A `keep` here overrides the button's `data-vn-confirm-keep`.
  * @returns The button's live confirmation.
  * @throws Thrown when the element is not a native button: VeneerError with code CONFIRM_BUTTON.
  * @example

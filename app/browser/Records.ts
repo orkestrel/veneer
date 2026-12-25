@@ -82,12 +82,10 @@ export class Records {
 		this.#resizer = createVeneerResizer(table)
 		const warning = 'Press Reset again to drop your reviews.'
 		this.#confirm = createVeneerConfirm(reset, {
-			describe: () => 'Reset',
+			keep: true,
 			when: () => this.#changed(),
 			on: {
 				arm: () => {
-					// The gate's warning glyph would widen Reset and move Clear from under a press.
-					reset.querySelector('svg')?.remove()
 					reset.classList.replace('btn-outline-secondary', 'btn-danger')
 					this.#rest = this.#status()?.value ?? ''
 					this.#announce(warning)

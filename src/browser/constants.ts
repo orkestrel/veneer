@@ -407,7 +407,10 @@ export const VENEER_CONFIRM_EVENTS: Readonly<Record<keyof VeneerConfirmEventMap,
 
 /** Supplies confirmation options with no initial hooks. */
 export const VENEER_CONFIRM_DEFAULTS: VeneerConfirmOptions &
-	Required<Pick<VeneerConfirmOptions, 'duration'>> = Object.freeze({ duration: 5000 })
+	Required<Pick<VeneerConfirmOptions, 'duration' | 'keep'>> = Object.freeze({
+	duration: 5000,
+	keep: false,
+})
 
 /** Sets how long an armed button waits for its second press, in milliseconds. */
 export const VENEER_CONFIRM_DURATION = VENEER_CONFIRM_DEFAULTS.duration

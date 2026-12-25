@@ -2947,8 +2947,10 @@ export interface VeneerCopierPaint {
  * disarm it without acting. Arming moves focus to the button, so Escape and focus leaving reach
  * it after a pointer press that did not focus it. The armed word becomes the accessible name of a
  * host named by its content, `aria-label`, or `aria-labelledby`, and the resting name returns on
- * disarm. The `when` option decides per press whether a resting press arms the button; a press it
- * declines acts at once, and one that throws holds the press back and rethrows.
+ * disarm. Under the `keep` option the button keeps its content, accessible name, and width while
+ * armed, and gains the armed marker alone. The `when` option decides per press whether a resting
+ * press arms the button; a press it declines acts at once, and one that throws holds the press back
+ * and rethrows.
  * @example
  * function readConfirmation(confirm: VeneerConfirmInterface): boolean { return confirm.armed }
  */
@@ -2957,7 +2959,7 @@ export interface VeneerConfirmInterface extends ComponentInterface {
 	readonly hold: VeneerHoldInterface | undefined
 	/** Returns the gated button. */
 	readonly element: HTMLButtonElement
-	/** Reports whether the button shows its confirmation label and waits for the second press. */
+	/** Reports whether the button waits for its second press. */
 	readonly armed: boolean
 	/** Gates one click or Escape key press that reaches the button; an event the gate already read passes untouched. */
 	receive(event: Event): void
@@ -2965,9 +2967,9 @@ export interface VeneerConfirmInterface extends ComponentInterface {
 
 /** Maps confirmation transitions to their notifications. */
 export interface VeneerConfirmEventMap {
-	/** Not cancelable. Reports that the button shows its confirmation label and waits for the second press. */
+	/** Not cancelable. Reports that the button is armed and waits for the second press. */
 	readonly arm: ComponentEvent<Record<string, never>>
-	/** Not cancelable. Reports that the button shows its resting label again, before a confirming press acts or without one. */
+	/** Not cancelable. Reports that the button rests again, before a confirming press acts or without one. */
 	readonly disarm: ComponentEvent<Record<string, never>>
 }
 
@@ -2977,6 +2979,8 @@ export interface VeneerConfirmOptions {
 	readonly describe?: (button: HTMLButtonElement) => string
 	/** Keeps the button armed for this duration in milliseconds. Default: 5000; zero or a value that is not finite keeps it armed until Escape, focus leaving, or the second press. */
 	readonly duration?: number
+	/** Keeps the button's resting content and accessible name while armed. Default: `false`, which shows the warning glyph and the armed word. */
+	readonly keep?: boolean
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<VeneerConfirmEventMap>
 	/** Reports whether a press of the resting button arms it. Default: every press arms. */
