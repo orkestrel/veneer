@@ -8143,6 +8143,7 @@ export const LABEL_GLYPHS: readonly string[] = Object.freeze([
 	'pencil',
 	'trash',
 	'copy',
+	'code-slash',
 	'download',
 	'upload',
 	'gear',

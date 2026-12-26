@@ -54,7 +54,9 @@ describe('Remote', () => {
 				() => figure.querySelector('output')?.textContent === '3 ports',
 				COMPONENT_WAIT,
 			)
-			expect(figure.querySelectorAll('[aria-live], [role="status"], output')).toHaveLength(1)
+			expect(
+				figure.querySelectorAll('.card-body :is([aria-live], [role="status"], output)'),
+			).toHaveLength(1)
 			await pressKeys('{ArrowDown}{Enter}')
 			expect(field.value).toBe('Rotterdam')
 		})

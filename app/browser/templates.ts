@@ -1,5 +1,4 @@
 import archive from 'bootstrap-icons/icons/archive.svg?raw'
-import arrowCounterclockwise from 'bootstrap-icons/icons/arrow-counterclockwise.svg?raw'
 import codeSlash from 'bootstrap-icons/icons/code-slash.svg?raw'
 import arrowClockwise from 'bootstrap-icons/icons/arrow-clockwise.svg?raw'
 import arrowDown from 'bootstrap-icons/icons/arrow-down.svg?raw'
@@ -118,7 +117,6 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 		Object.entries({
 			archive,
 			'arrow-clockwise': arrowClockwise,
-			'arrow-counterclockwise': arrowCounterclockwise,
 			'code-slash': codeSlash,
 			'arrow-down': arrowDown,
 			'arrow-left': arrowLeft,

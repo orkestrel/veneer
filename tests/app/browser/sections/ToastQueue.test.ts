@@ -74,9 +74,11 @@ describe('ToastQueue', () => {
 			const alert = requireValue(stack.querySelector<HTMLElement>('[data-vn-severity="alert"]'))
 			const glyph = requireValue(alert.querySelector<SVGElement>('svg'))
 			expect(glyph.getBoundingClientRect().width).toBeGreaterThan(12)
-			expect(
-				readPaintedContrast(requireValue(alert.querySelector('[data-vn-toast-text]'))),
-			).toBeGreaterThan(4.5)
+			const words = requireValue(alert.querySelector('[data-vn-toast-text]'))
+			await waitForCondition(
+				'the alert fades in to a readable text',
+				() => readPaintedContrast(words) > 4.5,
+			)
 			expect(stack.getAttribute('data-vn-hidden-count')).toBe('1')
 
 			expect(stack.hasAttribute('data-vn-paused')).toBe(false)
@@ -265,7 +267,10 @@ describe('ToastQueue', () => {
 				expect(text.getClientRects()).toHaveLength(1)
 				expect(text.clientHeight).toBeLessThan(50)
 				expect(toast.offsetWidth).toBeLessThan(350)
-				expect(readPaintedContrast(text)).toBeGreaterThan(4.5)
+				await waitForCondition(
+					'the receipt fades in to a readable text',
+					() => readPaintedContrast(text) > 4.5,
+				)
 				const line = requireValue(toast.querySelector('[data-vn-toast-time]'))
 				const [state] = line.getAnimations()
 				const time = requireValue(state)

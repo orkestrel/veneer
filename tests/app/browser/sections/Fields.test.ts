@@ -101,7 +101,9 @@ describe('Fields', () => {
 					if (records.some((record) => record.target === line && record.type === 'childList'))
 						spoken.push(line?.textContent ?? '')
 				})
-				observer.observe(figure, { attributes: true, childList: true, subtree: true })
+				observer.observe(figure, { attributes: true })
+				for (const body of figure.querySelectorAll(':scope > .card-body'))
+					observer.observe(body, { attributes: true, childList: true, subtree: true })
 				observers.add(observer)
 			}
 		})
@@ -587,7 +589,7 @@ describe('Fields', () => {
 				expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
 			}
 			expect(
-				[...document.querySelectorAll('[data-fields] figcaption > .fw-semibold')]
+				[...document.querySelectorAll('[data-fields] figcaption .fw-semibold')]
 					.map((title) => title.textContent.trim())
 					.filter((title) => SPECIMENS.includes(title)),
 			).toStrictEqual(SPECIMENS)

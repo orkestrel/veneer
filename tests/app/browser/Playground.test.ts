@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { SECTIONS } from '../../../app/browser/constants.js'
 import { createSection } from '../../../app/browser/factories.js'
+import { readLabelFindings } from '../../setupBrowser.js'
 import { Playground } from '../../../app/browser/Playground.js'
 
 describe('Playground', () => {
@@ -23,15 +24,16 @@ describe('Playground', () => {
 			playground.reveal(screen)
 			playground.reveal(screen)
 			const figure = requireValue(section.querySelector('figure.card'))
-			const title = requireValue(figure.querySelector('figcaption [id$="-title"]')).textContent
-			const toggles = figure.querySelectorAll<HTMLElement>(`[aria-label="Code of ${title}"]`)
+			const toggles = figure.querySelectorAll<HTMLElement>('[aria-label="Edit code"]')
 			expect(toggles).toHaveLength(1)
+			for (const caption of section.querySelectorAll('figcaption'))
+				expect(readLabelFindings(caption)).toStrictEqual([])
 			const specimen = requireValue(figure.querySelector<HTMLElement>('.card-body'))
 			const authored = [...specimen.childNodes]
 			await userEvent.click(requireValue(toggles[0]))
 			const editor = requireValue(figure.querySelector('textarea'))
 			const state = requireValue(figure.querySelector('output[for$="-editor"]'))
-			const reset = requireValue(figure.querySelector(`[aria-label="Reset ${title}"]`))
+			const reset = requireValue(figure.querySelector('[aria-label="Reset"]'))
 			expect(editor.value).not.toBe('')
 			editor.focus()
 			editor.select()

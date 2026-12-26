@@ -397,7 +397,7 @@ describe('Menus', () => {
 				])
 				expect(root.querySelectorAll('[style]')).toHaveLength(0)
 				expect([...readClasses(root)].filter((name) => !admitted.has(name))).toStrictEqual([])
-				const titles = [...root.querySelectorAll('figcaption > .fw-semibold')].map((title) =>
+				const titles = [...root.querySelectorAll('figcaption .fw-semibold')].map((title) =>
 					title.textContent.trim(),
 				)
 				expect(titles.slice(-1 - SPECIMENS.length)).toStrictEqual([...SPECIMENS, 'Attributes'])

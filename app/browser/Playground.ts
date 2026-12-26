@@ -89,12 +89,12 @@ export class Playground {
 		copy.id = `${id}-text`
 		copy.textContent = expandSource(source.text, source.folds)
 		const status = buildElement(document, 'output', 'visually-hidden')
-		const copier = this.#button(document, 'copy', `Copy the code of ${name}`)
+		const copier = this.#button(document, 'copy', 'Copy code')
 		copier.id = `${id}-copy`
 		copier.setAttribute('command', '--copy')
 		copier.setAttribute('commandfor', copy.id)
 		status.setAttribute('for', copier.id)
-		const toggle = this.#button(document, 'code-slash', `Code of ${name}`)
+		const toggle = this.#button(document, 'code-slash', 'Edit code')
 		toggle.classList.add('collapsed')
 		toggle.dataset.bsToggle = 'collapse'
 		toggle.dataset.bsTarget = `#${CSS.escape(id)}`
@@ -133,7 +133,7 @@ export class Playground {
 		)
 		words.setAttribute('for', editor.id)
 		state.append(glyph, words)
-		const reset = this.#button(document, 'arrow-counterclockwise', `Reset ${name}`)
+		const reset = this.#button(document, 'arrow-clockwise', 'Reset')
 		reset.disabled = true
 		const foot = buildElement(document, 'div', 'd-flex align-items-center gap-2')
 		foot.append(state, reset)

@@ -249,7 +249,7 @@ describe('FileDrop', () => {
 					).toStrictEqual([])
 				}
 				expect(
-					[...figure.querySelectorAll('p, label, li, [role="status"], button, figcaption > span')]
+					[...figure.querySelectorAll('p, label, li, [role="status"], button, figcaption span')]
 						.filter((element) => element.checkVisibility() && readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
