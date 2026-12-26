@@ -7,9 +7,10 @@ import type {
 	ScriptCommand,
 } from './setup.js'
 import type { MatrixSubject, TLACase } from '@orkestrel/test'
+import type { ScratchInterface } from '@orkestrel/test/server'
 import { execFile, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1364,6 +1365,18 @@ export function compileEntry(text: string): string {
 }
 
 /**
+ * Creates a scratch directory under the workspace's `tmp`, which a fresh clone does not hold.
+ * @returns The scratch directory; the caller destroys it.
+ * @example
+ * const scratch = createWorkspaceScratch()
+ */
+export function createWorkspaceScratch(): ScratchInterface {
+	const parent = join(WORKSPACE_ROOT, 'tmp')
+	mkdirSync(parent, { recursive: true })
+	return createScratch({ parent })
+}
+
+/**
  * Compiles a consumer's package imports against the workspace manifest and Sass sources.
  * @param text - Consumer Sass using the pkg: scheme.
  * @returns Expanded CSS from the real Node package importer.
@@ -1371,7 +1384,7 @@ export function compileEntry(text: string): string {
  * compilePublicSass("@use 'pkg:@orkestrel/veneer/bootstrap/scss' with ($layered: false);")
  */
 export function compilePublicSass(text: string): string {
-	const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+	const scratch = createWorkspaceScratch()
 	try {
 		scratch.write(
 			'node_modules/@orkestrel/veneer/package.json',
@@ -1499,7 +1512,7 @@ export function readModuleKeys(path: string, script: string): readonly string[] 
 	const cached = KEYS_CACHE.get(target)
 	if (cached !== undefined) return cached
 	if (!existsSync(target)) throw new Error(`The built file ${target} is missing; run \`${script}\``)
-	const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+	const scratch = createWorkspaceScratch()
 	try {
 		const driver = scratch.write('drive.mjs', MODULE_DRIVER_SOURCE)
 		const result = spawnSync(process.execPath, [driver, pathToFileURL(target).href], {

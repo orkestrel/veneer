@@ -1,7 +1,7 @@
 import type { GuideModule } from '@orkestrel/guide'
 import type * as Browser from '@src/browser'
 import { GuideCommand } from '@orkestrel/guide/server'
-import { createScratch, readInventory } from '@orkestrel/test/server'
+import { readInventory } from '@orkestrel/test/server'
 import { basename, resolve } from 'node:path'
 import { createVitest } from 'vitest/node'
 
@@ -55,8 +55,14 @@ await new GuideCommand({
 		readSkillTables,
 		SKILL_NAME_KINDS,
 	} = await import('./setup.js')
-	const { readCaseTitles, compilePublicSass, readSkill, roundTrip, WORKSPACE_ROOT } =
-		await import('./setupServer.js')
+	const {
+		createWorkspaceScratch,
+		readCaseTitles,
+		compilePublicSass,
+		readSkill,
+		roundTrip,
+		WORKSPACE_ROOT,
+	} = await import('./setupServer.js')
 	const { readNativeDiagnostics } = await import('./setupPolicy.js')
 
 	const entries = createSourceManager({ files, modules: MODULES })
@@ -669,7 +675,7 @@ await new GuideCommand({
 					'src/browser/index.ts',
 				]),
 			)
-			const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+			const scratch = createWorkspaceScratch()
 			try {
 				// The linter's own rule reads every call through the parser: a bare call, and one through
 				// `window` or `globalThis`, where a method of the same name on another object is not one.

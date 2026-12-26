@@ -3,7 +3,6 @@ import { cpSync, globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, relative, resolve } from 'node:path'
 import { createRecorder, requireValue } from '@orkestrel/test'
-import { createScratch } from '@orkestrel/test/server'
 import { compileString } from 'sass'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { viteSingleFile } from 'vite-plugin-singlefile'
@@ -25,6 +24,7 @@ import {
 	BOOTSTRAP_BUILD_SCRIPT,
 	BOOTSTRAP_SHEET_PATH,
 	WORKSPACE_ROOT,
+	createWorkspaceScratch,
 	compileContrastProbe,
 	compileEntry,
 	compilePublicSass,
@@ -273,7 +273,7 @@ describe('Bootstrap artifact conformance', () => {
 		const collapse = requireValue(record.writes.find(({ name }) => name === 'collapse'))
 		const site = requireValue(collapse.sites[0])
 		const lines = requireValue(sources[site.file]).split(/\r\n|\n/u)
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			const shifted = { ...site, line: site.line + 1 }
 			const other = { ...site, line: 151, text: requireValue(lines[150]).trim() }
@@ -458,7 +458,7 @@ describe('Bootstrap artifact conformance', () => {
 		expect(compiled).toBe(compiles.get('pass'))
 		expect(roundTrip(compiled)).toBe(compiles.get('trip'))
 		const fixture = readSheet('tests/fixtures/bootstrap/bundled.scss', 'fixture')
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			const entry = scratch.write(
 				'bundled.scss',
@@ -499,7 +499,7 @@ describe('Bootstrap artifact conformance', () => {
 		for (const { before, after } of reading.filter((pair) => pair.before.endsWith(' ;'))) {
 			expect(after).toBe(before.slice(0, -2) + ';')
 		}
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			const path = scratch.write(
 				'bootstrap.css',
@@ -526,7 +526,7 @@ describe('Bootstrap artifact conformance', () => {
 
 	it('detects a rule moved across adjacent partials while link 1 stays equal', () => {
 		const record = readBootstrapInventory()
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			cpSync(resolve(WORKSPACE_ROOT, 'src/bootstrap'), resolve(scratch.path, 'bootstrap'), {
 				recursive: true,
@@ -583,7 +583,7 @@ describe('Bootstrap artifact conformance', () => {
 		const expected = roundTrip(compiled)
 		expect(stripCharset(built).startsWith(LAYER_STATEMENT)).toBe(true)
 		expect(roundTrip(built)).toBe(expected)
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			const control = scratch.write('bootstrap.css', built + '\n.appended-control { color: red; }')
 			expect(roundTrip(readFileSync(control, 'utf8'))).not.toBe(expected)
@@ -625,7 +625,7 @@ describe('Bootstrap artifact conformance', () => {
 		expect(compiled).not.toContain('@layer')
 		expect(roundTrip(compiled)).toBe(roundTrip(readBootstrapSamples().dropin))
 		expect(compileSass('src/bootstrap/_mixins.scss')).toBe('')
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			scratch.write(
 				'_mixins.scss',
@@ -667,7 +667,7 @@ describe('Bootstrap artifact conformance', () => {
 	})
 
 	it('refuses the tokens-to-mixins-to-tokens module cycle', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			const tokens = scratch.write(
 				'_tokens.scss',
@@ -722,7 +722,7 @@ describe('Bootstrap artifact conformance', () => {
 		)
 		const boundary = source.indexOf('$breakpoints:')
 		expect(boundary).toBeGreaterThan(0)
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			scratch.write(
 				'_mixins.scss',
@@ -779,7 +779,7 @@ describe('Bootstrap artifact conformance', () => {
 		expect(start).toBeGreaterThan(0)
 		expect(middle).toBeGreaterThan(start)
 		expect(end).toBeGreaterThan(middle)
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			for (const changed of [
 				compiled.replace('--bs-blue: #0d6efd', '--bs-blue: #0d6efe'),
@@ -869,7 +869,7 @@ describe('bootstrap maps', () => {
 		const references = [...compiled.matchAll(/var\((--bs-[\w-]+)\)/gu)]
 		expect(references.length).toBeGreaterThan(0)
 		for (const reference of references) expect(root.has(requireValue(reference[1]))).toBe(true)
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			const control = scratch.write(
 				'_maps.scss',
@@ -1063,7 +1063,7 @@ describe('styles paint tokens', () => {
 
 describe('styles face boundaries', () => {
 	it('admits only the Bootstrap maps module from styles and reports every other crossing', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			scratch.write(
 				'src/styles/_allowed.scss',

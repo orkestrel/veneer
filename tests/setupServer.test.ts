@@ -2,7 +2,6 @@ import { existsSync, globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { requireValue } from '@orkestrel/test'
-import { createScratch } from '@orkestrel/test/server'
 import { describe, expect, it } from 'vitest'
 import {
 	BOOTSTRAP_LAYER_CONTROL,
@@ -14,6 +13,7 @@ import {
 import {
 	readCaseTitles,
 	WORKSPACE_ROOT,
+	createWorkspaceScratch,
 	compileSass,
 	loadSheet,
 	readBootstrapVersion,
@@ -59,7 +59,7 @@ describe('public Sass compilation', () => {
 
 describe('test title inventory', () => {
 	it('reads nested TypeScript registrations and excludes placeholder-only titles', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			scratch.write(
 				'tests/nested/cases.ts',
@@ -125,7 +125,7 @@ describe('test title inventory', () => {
 		}
 	})
 	it('returns no titles for an empty test tree and reports missing roots', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			scratch.ensure('tests')
 			expect(readCaseTitles(scratch.path)).toEqual({ titles: [], excluded: [], todo: [] })
@@ -135,7 +135,7 @@ describe('test title inventory', () => {
 		}
 	})
 	it('reports a lexed failure for a registration file without titles', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			scratch.write('tests/literals.ts', '// it(\nconst source = "test.todo(ghost)"')
 			expect(readCaseTitles(scratch.path)).toEqual({ titles: [], excluded: [], todo: [] })
@@ -172,7 +172,7 @@ describe('styles face disk inventory', () => {
 	})
 
 	it('excludes other extensions and faces from a supplied root', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			scratch.write('src/bootstrap/index.scss', "@use 'tokens';\n")
 			scratch.write('src/bootstrap/sheet.ts', "import './index.scss'\n")
@@ -193,7 +193,7 @@ describe('styles face disk inventory', () => {
 
 describe('package import census', () => {
 	it('reads value, type, re-exported, and destructured names under the package and its subpaths only', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			scratch.write(
 				'tests/a.test.ts',
@@ -276,7 +276,7 @@ describe('package import census', () => {
 	})
 
 	it('refuses a missing toolchain target and a file that does not parse', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			scratch.write('tests/a.ts', "import { alpha } from 'kit'\n")
 			scratch.write('configs/b.ts', 'export {}\n')
@@ -308,7 +308,7 @@ describe('package import census', () => {
 
 describe('package command readers', () => {
 	it('reads a string, record, and absent bin and refuses every other shape', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			scratch.write('named/package.json', '{ "name": "@scope/tool", "bin": "dist/main.js" }')
 			scratch.write(
@@ -346,7 +346,7 @@ describe('package command readers', () => {
 	})
 
 	it('reads the scripts a named command opens and refuses a manifest without string scripts', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			scratch.write(
 				'package.json',
@@ -477,7 +477,7 @@ describe('inventory oracle', () => {
 			record.nodes.find((node) => node.kind === 'comment' && /\r\n|\n/u.test(node.text)),
 		)
 		if (multiline.kind !== 'comment') throw new Error('Expected a multiline comment')
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			const readings = [
 				record,
@@ -567,7 +567,7 @@ describe('inventory oracle', () => {
 		expect(record).toBe(readBootstrapInventory())
 		expect(record.digest).toBe(BOOTSTRAP_DIGEST)
 		expect(Object.isFrozen(record.nodes)).toBe(true)
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			const wrong = scratch.write(
 				'wrong.json',
@@ -749,7 +749,7 @@ describe('server loaders', () => {
 		const record = readBootstrapEngine()
 		expect(record.version).toBe('5.3.8')
 		expect(record.writes.map(({ name }) => name)).toContain('bs-popover-auto')
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			expect(() => readBootstrapEngine(scratch.write('malformed.json', '{}'))).toThrow('malformed')
 			const file = requireValue(Object.keys(record.files)[0])
@@ -811,7 +811,7 @@ describe('server loaders', () => {
 		expect(samples.dropin).not.toContain('@layer')
 		expect(samples.layered).toContain('@layer bootstrap {')
 		expect(samples.layered).toContain('content: "" !important;')
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			expect(() => readBootstrapSamples(scratch.write('samples.json', '{"dropin":"a"}'))).toThrow(
 				'malformed',
@@ -840,7 +840,7 @@ describe('server loaders', () => {
 
 	it('refuses an unused foreign-layer mixin in a scratch tokens copy whose compile is unchanged', () => {
 		const original = readSheet('src/bootstrap/_tokens.scss', 'source')
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			scratch.write('_mixins.scss', readSheet('src/bootstrap/_mixins.scss', 'source'))
 			const path = scratch.write('_tokens.scss', original + BOOTSTRAP_LAYER_CONTROL)
@@ -861,7 +861,7 @@ describe('server loaders', () => {
 		expect(() => compileSass('tests/fixtures/styles/missing.scss')).toThrow(/missing\.scss/u)
 	})
 	it('reads fresh text and caches each sheet independently', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			const path = scratch.write('sheet.css', ':root { --control: before; }')
 			const other = scratch.write('other.css', ':root { --control: other; }')
@@ -877,7 +877,7 @@ describe('server loaders', () => {
 	})
 
 	it('names the missing sheet build command and permits a later successful load', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			const path = resolve(scratch.path, 'missing.css')
 			expect(() => readSheet(path, 'npm run build:fixture')).toThrow('npm run build:fixture')
@@ -890,7 +890,7 @@ describe('server loaders', () => {
 	})
 
 	it('drives a scratch module in a child Node process and keeps the first export list', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			const path = scratch.write(
 				'module with spaces.mjs',
@@ -908,7 +908,7 @@ describe('server loaders', () => {
 	})
 
 	it('names the missing module build command and reports a module that fails to load', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			const path = resolve(scratch.path, 'missing.mjs')
 			expect(() => readModuleKeys(path, 'npm run build:fixture')).toThrow('npm run build:fixture')
@@ -1032,7 +1032,7 @@ describe('part catalogs', () => {
 	})
 
 	it('reads the floor and the use of a platform part from the catalog and the workspace source', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			scratch.write(
 				'parts/chromium.json',
@@ -1086,7 +1086,7 @@ describe('part catalogs', () => {
 		['{"parts":[{"part":7}]}', 'Expected every planted part to be a record with a string part'],
 		['{"parts":["pagination"]}', 'Expected every planted part to be a record with a string part'],
 	] as const)('refuses the catalog %s', ([text, message]) => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			scratch.write('parts/planted.json', text)
 			expect(() =>
@@ -1098,7 +1098,7 @@ describe('part catalogs', () => {
 	})
 
 	it('collects the sections, the page modules, and the engines of a workspace as homes', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		const scratch = createWorkspaceScratch()
 		try {
 			scratch.write('app/browser/sections/steps-timeline.html', '')
 			scratch.write('app/browser/sections/index.ts', '')
