@@ -302,8 +302,8 @@ describe('Buttons', () => {
 
 		it('stands the five sizes in one row, rounds the pill to its half height, squares the glyph button at the stock height, and names its offer', async () => {
 			await enterShowcaseRegion('Buttons')
-			const sizes = [...resolveSpecimen('Size scale').querySelectorAll('.btn')].map((button) =>
-				button.getBoundingClientRect(),
+			const sizes = [...resolveSpecimen('Size scale').querySelectorAll('.card-body .btn')].map(
+				(button) => button.getBoundingClientRect(),
 			)
 			expect(sizes.map(({ height }) => height)).toStrictEqual([24, 31, 38, 48, 58])
 			// One row: every button crosses the middle of the tallest.

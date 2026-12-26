@@ -120,6 +120,7 @@ import {
 	TREE_FOLDERS,
 	WAKE_STATUS,
 } from './constants.js'
+import { Playground } from './Playground.js'
 import { createIcon } from './factories.js'
 import {
 	buildElement,
@@ -146,6 +147,7 @@ export class Reference {
 	readonly #timers = new WeakMap<HTMLElement, number>()
 	readonly #visibilities = new WeakMap<HTMLElement, DocumentVisibilityState>()
 	readonly #refusals = new WeakMap<HTMLElement, object>()
+	readonly #playground: Playground
 	readonly #editing = new WeakMap<HTMLElement, HTMLElement>()
 
 	/** Binds the reference within its owned page scope.
@@ -230,107 +232,107 @@ export class Reference {
 					{ signal: lifetime.signal },
 				)
 		}
-		createVeneer(root, {
-			plugins: [
-				...createBootstrapPlugins(),
-				createBootstrapTooltipPlugin({ boot: true }),
-				createBootstrapPopoverPlugin({ boot: true }),
-				createVeneerCopierPlugin(),
-				createRemotePlugin(),
-				createVeneerAutocompletePlugin(),
-				createVeneerComboboxPlugin(),
-				createVeneerTaggerPlugin(),
-				createVeneerPalettePlugin(),
-				createVeneerMenuPlugin(),
-				createVeneerDragPlugin(),
-				createVeneerFollowPlugin(),
-				createVeneerToasterPlugin(),
-				createVeneerFullscreenPlugin(),
-				createVeneerTimePlugin(),
-				createVeneerTimerPlugin(),
-				createVeneerPasswordPlugin(),
-				createVeneerCalendarPlugin(),
-				createVeneerWizardPlugin(),
-				createVeneerPlayerPlugin(),
-				createVeneerPopoutPlugin(),
-				createVeneerRovePlugin(),
-				createVeneerOverflowPlugin(),
-				createVeneerWakePlugin(),
-				createVeneerTreePlugin({
-					on: {
-						request: (event) => {
-							const { node } = event.detail
-							const labels = TREE_FOLDERS[node.dataset.folderSource ?? '']
-							const level = Number.parseInt(node.getAttribute('aria-level') ?? '1', 10) + 1
-							event.detail.respond(
-								labels === undefined
-									? Promise.reject(new Error('The archive is offline'))
-									: Promise.resolve(createTreeRows(document, level, labels)),
-							)
-						},
-						load: (event) => {
-							const { children, node } = event.detail
-							writeTreeStatus(node, `${children.length} folders opened`, 'secondary')
-						},
-						error: (event) => {
-							writeTreeStatus(
-								event.detail.node,
-								'The archive is offline. Open it to retry.',
-								'danger',
-							)
-						},
-						change: ({ detail }) => {
-							// A moved section carries no leaves, and its outline words the move itself.
-							if (!('leaves' in detail)) return
-							const { length } = detail.leaves
-							const count = length === 0 ? 'No' : String(length)
-							writeTreeStatus(
-								detail.node,
-								`${count} ${length === 1 ? 'lane' : 'lanes'} selected`,
-								'secondary',
-							)
-						},
+		const plugins = [
+			...createBootstrapPlugins(),
+			createBootstrapTooltipPlugin({ boot: true }),
+			createBootstrapPopoverPlugin({ boot: true }),
+			createVeneerCopierPlugin(),
+			createRemotePlugin(),
+			createVeneerAutocompletePlugin(),
+			createVeneerComboboxPlugin(),
+			createVeneerTaggerPlugin(),
+			createVeneerPalettePlugin(),
+			createVeneerMenuPlugin(),
+			createVeneerDragPlugin(),
+			createVeneerFollowPlugin(),
+			createVeneerToasterPlugin(),
+			createVeneerFullscreenPlugin(),
+			createVeneerTimePlugin(),
+			createVeneerTimerPlugin(),
+			createVeneerPasswordPlugin(),
+			createVeneerCalendarPlugin(),
+			createVeneerWizardPlugin(),
+			createVeneerPlayerPlugin(),
+			createVeneerPopoutPlugin(),
+			createVeneerRovePlugin(),
+			createVeneerOverflowPlugin(),
+			createVeneerWakePlugin(),
+			createVeneerTreePlugin({
+				on: {
+					request: (event) => {
+						const { node } = event.detail
+						const labels = TREE_FOLDERS[node.dataset.folderSource ?? '']
+						const level = Number.parseInt(node.getAttribute('aria-level') ?? '1', 10) + 1
+						event.detail.respond(
+							labels === undefined
+								? Promise.reject(new Error('The archive is offline'))
+								: Promise.resolve(createTreeRows(document, level, labels)),
+						)
 					},
-				}),
-				createVeneerSplitterPlugin(),
-				createVeneerIntakePlugin({
-					on: {
-						accept: (event) => {
-							if (event.target instanceof HTMLElement) this.#settle(event.target, event.detail)
-						},
-						refuse: (event) => {
-							if (event.target instanceof HTMLElement)
-								this.#settle(event.target, event.detail, event.detail.issues)
-						},
+					load: (event) => {
+						const { children, node } = event.detail
+						writeTreeStatus(node, `${children.length} folders opened`, 'secondary')
 					},
-				}),
-				// The Attachments form's status sits beside its host, so each hook writes to its form's output.
-				createVeneerAttachPlugin({
-					on: {
-						change: (event) => {
-							const output =
-								event.target instanceof HTMLElement
-									? event.target.closest('form')?.querySelector('output')
-									: undefined
-							if (output !== null && output !== undefined)
-								this.#attached(output, event.detail.files.length)
-						},
-						error: (event) => {
-							const host = event.target instanceof HTMLElement ? event.target : undefined
-							const output = host?.closest('form')?.querySelector('output')
-							if (host === undefined || output === null || output === undefined) return
-							this.#say(
-								output,
-								event.detail.reason === 'limit'
-									? `Nothing attached. This form holds up to ${readAttachMarkup(host).limit} files; remove one to attach another.`
-									: 'Nothing changed. The browser refused the new file list.',
-								'danger',
-							)
-						},
+					error: (event) => {
+						writeTreeStatus(
+							event.detail.node,
+							'The archive is offline. Open it to retry.',
+							'danger',
+						)
 					},
-				}),
-			],
-		})
+					change: ({ detail }) => {
+						// A moved section carries no leaves, and its outline words the move itself.
+						if (!('leaves' in detail)) return
+						const { length } = detail.leaves
+						const count = length === 0 ? 'No' : String(length)
+						writeTreeStatus(
+							detail.node,
+							`${count} ${length === 1 ? 'lane' : 'lanes'} selected`,
+							'secondary',
+						)
+					},
+				},
+			}),
+			createVeneerSplitterPlugin(),
+			createVeneerIntakePlugin({
+				on: {
+					accept: (event) => {
+						if (event.target instanceof HTMLElement) this.#settle(event.target, event.detail)
+					},
+					refuse: (event) => {
+						if (event.target instanceof HTMLElement)
+							this.#settle(event.target, event.detail, event.detail.issues)
+					},
+				},
+			}),
+			// The Attachments form's status sits beside its host, so each hook writes to its form's output.
+			createVeneerAttachPlugin({
+				on: {
+					change: (event) => {
+						const output =
+							event.target instanceof HTMLElement
+								? event.target.closest('form')?.querySelector('output')
+								: undefined
+						if (output !== null && output !== undefined)
+							this.#attached(output, event.detail.files.length)
+					},
+					error: (event) => {
+						const host = event.target instanceof HTMLElement ? event.target : undefined
+						const output = host?.closest('form')?.querySelector('output')
+						if (host === undefined || output === null || output === undefined) return
+						this.#say(
+							output,
+							event.detail.reason === 'limit'
+								? `Nothing attached. This form holds up to ${readAttachMarkup(host).limit} files; remove one to attach another.`
+								: 'Nothing changed. The browser refused the new file list.',
+							'danger',
+						)
+					},
+				},
+			}),
+		]
+		createVeneer(root, { plugins })
+		this.#playground = new Playground({ plugins })
 		for (const host of root.querySelectorAll<HTMLElement>('#tags-input [data-tags-maximum]')) {
 			const maximum = Number.parseInt(host.dataset.tagsMaximum ?? '', 10)
 			const tags = createVeneerTagger(host, {
@@ -1145,6 +1147,7 @@ export class Reference {
 	 */
 	reveal(root: HTMLElement): void {
 		if (this.#lifetime.signal.aborted) return
+		this.#playground.reveal(root)
 		const registry = new VeneerRegistry(root.ownerDocument)
 		for (const element of root.querySelectorAll<HTMLElement>('[data-bs-spy="scroll"]'))
 			registry.component(createBootstrapScrollspyPlugin(), element)?.refresh()
@@ -1196,6 +1199,7 @@ export class Reference {
 			const wake = registry.component(createVeneerWakePlugin(), element)
 			if (wake !== undefined && (wake.active || wake.pressed)) void wake.release()
 		}
+		this.#playground.destroy()
 		this.#lifetime.abort()
 		this.#cycling.clear()
 	}

@@ -827,8 +827,8 @@ describe('Phone specimens', () => {
 		const button = requireValue(section.querySelector('button[command="--follow"]'))
 		expect(button.textContent.trim()).toBe('Follow')
 		expect(
-			requireValue(document.getElementById('log-tail-activity-title')).nextElementSibling
-				?.textContent,
+			requireValue(document.getElementById('log-tail-activity-title')).closest('figcaption')
+				?.lastElementChild?.textContent,
 		).toBe('Scroll up to read earlier activity. Follow returns to the end and focuses the log.')
 		expect(section.textContent).not.toMatch(/newest/iu)
 	})

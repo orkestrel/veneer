@@ -45,8 +45,9 @@ const SPECIMENS = [
 	['Notification center', 'Page of notifications'],
 	['Task list', 'Tasks for a shift'],
 ] as const
+// The caption holds the page's own code buttons, which no specimen owns.
 const CONTROLS =
-	'button, input:not([type="checkbox"], [type="radio"]), label.btn, .form-check-label'
+	':is(button, input:not([type="checkbox"], [type="radio"]), label.btn, .form-check-label):not(figcaption *)'
 // A visually-hidden run is clipped to one pixel, so its text box says nothing about the frame.
 const DRAWN = ':not(.visually-hidden, :has(.visually-hidden))'
 
@@ -476,7 +477,7 @@ describe('Apps specimens', () => {
 			const held = [
 				field,
 				...figure.querySelectorAll('form button[type="submit"].btn-primary, label.btn'),
-				line,
+				requireValue(line.parentElement),
 			]
 			const rest = readOffsetBoxes(held, figure)
 			const spoken: string[] = []
@@ -609,7 +610,12 @@ describe('Apps specimens', () => {
 			const before = list.innerText.trim().split(/\s*\n\s*/u)
 			const [first = '', second = ''] = before
 			const last = before.at(-1) ?? ''
-			const held = [field, line, undo, ...figure.querySelectorAll('label.btn')]
+			const held = [
+				field,
+				requireValue(line.parentElement),
+				undo,
+				...figure.querySelectorAll('label.btn'),
+			]
 			const rest = readOffsetBoxes(held, figure)
 			expect(undo.checkVisibility({ visibilityProperty: true })).toBe(false)
 			// The words of each state fit the room of the line, so no state moves a box.

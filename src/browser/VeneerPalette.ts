@@ -151,7 +151,8 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			})
 		const document = element.ownerDocument
 		const claims = VeneerPalette.#claims.get(document) ?? new Map<string, VeneerPalette>()
-		if (key !== undefined && claims.has(key))
+		// A palette outside the document answers no key, so it holds no claim against one inside.
+		if (key !== undefined && claims.get(key)?.element.isConnected === true)
 			throw new VeneerError('A live palette in this document claims the key', {
 				code: 'PALETTE_KEY',
 				context: { key },
@@ -907,6 +908,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#shortcut(event: KeyboardEvent): void {
 		if (
 			this.destroyed ||
+			!this.#element.isConnected ||
 			event.defaultPrevented ||
 			event.repeat ||
 			event.isComposing ||

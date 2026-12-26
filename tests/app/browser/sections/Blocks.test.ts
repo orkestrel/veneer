@@ -133,7 +133,7 @@ describe('Blocks specimens', () => {
 				expect(Number.parseFloat(readStyle(heading, 'font-size'))).toBeGreaterThan(24)
 				expect(figure.querySelectorAll('.btn-primary')).toHaveLength(1)
 				expect(
-					[...figure.querySelectorAll('.btn, input')]
+					[...figure.querySelectorAll(':is(.btn, input):not(figcaption *)')]
 						.map((control) => control.getBoundingClientRect().height)
 						.filter((height) => height < 44),
 				).toStrictEqual([])

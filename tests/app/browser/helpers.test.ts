@@ -58,6 +58,9 @@ import {
 	widenStrayCells,
 	writeState,
 	writeTreeStatus,
+	expandSource,
+	inspectSource,
+	readSource,
 } from '../../../app/browser/helpers.js'
 import { collectLeaves } from '../../setup.js'
 import { buildCommandRow, readLabelledButton } from '../../setupBrowser.js'
@@ -1356,5 +1359,29 @@ describe('bindSubmission', () => {
 			lifetime.abort()
 			frame.remove()
 		}
+	})
+
+	it('reads the authored code of an example, folds each long path, and expands the same markup back', () => {
+		const path = `M0 0${'h1v1'.repeat(40)}`
+		const template = document.createElement('template')
+		template.innerHTML = `<div>\n\t\t\t<button\n\t\t\t\ttype="button"\n\t\t\t\tdisabled\n\t\t\t>\n\t\t\t\t<svg>\n\t\t\t\t\t<path d="${path}" />\n\t\t\t\t</svg>Save\n\t\t\t</button>\n\t\t</div>`
+		const { text, folds } = readSource(requireValue(template.content.firstElementChild), false)
+		expect(text).toBe(
+			'<button type="button" disabled>\n  <svg><path d="[path 1]"/></svg>Save\n</button>',
+		)
+		expect(folds).toStrictEqual([path])
+		expect(expandSource(text, folds)).toContain(`<path d="${path}"/>`)
+		expect(expandSource('[path 2]', folds)).toBe('[path 2]')
+	})
+
+	it.each([
+		['<p>One</p>\n<br><input value="a > b">', undefined],
+		['<!-- <p> -->\n<svg><path d="M0"/></svg>', undefined],
+		['<div>\n<p>One', 'Line 1: div has no closing tag.'],
+		['<div>\n<p>One</div>', 'Line 2: p has no closing tag.'],
+		['One\n</p>', 'Line 2: p closes and never opened.'],
+		['<div>\n<p class="a', 'Line 2: p has no end of its tag.'],
+	])('finds the first tag that does not stand complete in %j', (text, expected) => {
+		expect(inspectSource(text)).toBe(expected)
 	})
 })

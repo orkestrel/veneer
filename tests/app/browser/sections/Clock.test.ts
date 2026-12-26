@@ -82,7 +82,7 @@ describe('Clock', () => {
 				await page.viewport(390, 844)
 				await waitForPaint()
 				expect(
-					[...figure.querySelectorAll('button')].filter(
+					[...figure.querySelectorAll<HTMLElement>('button:not(figcaption *)')].filter(
 						({ offsetHeight, offsetWidth }) => Math.min(offsetHeight, offsetWidth) < 44,
 					),
 				).toStrictEqual([])

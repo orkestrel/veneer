@@ -15,6 +15,7 @@ import type {
 	Theme,
 	Variant,
 	WakeReading,
+	PlaygroundSource,
 } from './types.js'
 import { isError } from '@orkestrel/contract'
 import { describeListboxCount, isRealmElement } from '@src/browser'
@@ -27,6 +28,10 @@ import {
 	RECORD_TONES,
 	THEMES,
 	WAKE_STATUS,
+	PLAYGROUND_FOLD,
+	PLAYGROUND_REFERENCES,
+	PLAYGROUND_REFUSED,
+	PLAYGROUND_VOID,
 } from './constants.js'
 import { PRICE_ROW_TEMPLATE, RECORD_ROW_TEMPLATE } from './templates.js'
 
@@ -1316,4 +1321,154 @@ export function bindSubmission(root: HTMLElement, signal: AbortSignal): void {
 		},
 		{ signal },
 	)
+}
+
+/**
+ * Reads the authored markup of an example, as a person reads and edits it.
+ *
+ * @param element - The element whose markup to read, from the parsed fragment.
+ * @param whole - If `true`, the markup holds the element itself; if `false`, what stands inside it.
+ * @returns The markup with two spaces for each level, no common indentation, and a numbered token
+ * in place of each path and each `data:` address longer than `PLAYGROUND_FOLD`.
+ *
+ * @example
+ * ```ts
+ * readSource(template.content.querySelector('.card-body'), false).text // '<button type="button">…'
+ * ```
+ */
+export function readSource(element: Element, whole: boolean): PlaygroundSource {
+	const copy = element.cloneNode(true)
+	const folds: string[] = []
+	if (!isRealmElement(copy)) return { text: '', folds }
+	for (const icon of copy.querySelectorAll('svg'))
+		for (const node of [icon, ...icon.querySelectorAll('*')])
+			for (const child of [...node.childNodes])
+				if (child.nodeType === Node.TEXT_NODE && child.textContent?.trim() === '') child.remove()
+	for (const node of [copy, ...copy.querySelectorAll('*')])
+		for (const { name, value } of [...node.attributes]) {
+			if (value.length <= PLAYGROUND_FOLD || (name !== 'd' && !value.startsWith('data:'))) continue
+			folds.push(value)
+			node.setAttribute(name, `[${name === 'd' ? 'path' : 'data'} ${folds.length}]`)
+		}
+	const lines = (whole ? copy.outerHTML : copy.innerHTML)
+		.replaceAll(/><\/(?:path|circle|rect|line|polyline|polygon|use|ellipse)>/gu, '/>')
+		.replaceAll(/ (?!alt=|value=)([\w-]+)=""/gu, ' $1')
+		.split('\n')
+		.map((line) => line.trimEnd().replace(/^\t+/u, (tabs) => '  '.repeat(tabs.length)))
+	// The first line of a whole element starts at its tag, so the last line tells its depth.
+	const depths = lines
+		.slice(whole ? -1 : 0)
+		.filter((line) => line !== '')
+		.map((line) => line.length - line.trimStart().length)
+	const depth = Math.min(...depths)
+	const text = lines
+		.map((line) => (line.startsWith(' ') ? line.slice(depth) : line))
+		.join('\n')
+		.replaceAll(/\n{2,}/gu, '\n')
+		.trim()
+	return { text, folds }
+}
+
+/**
+ * Puts the long values back in the place of their tokens.
+ *
+ * @param text - The markup that the editor holds.
+ * @param folds - The long values, in the order of their tokens.
+ * @returns The whole markup. A token with no value stays as written.
+ *
+ * @example
+ * ```ts
+ * expandSource('<path d="[path 1]"/>', ['M0 0h16']) // '<path d="M0 0h16"/>'
+ * ```
+ */
+export function expandSource(text: string, folds: readonly string[]): string {
+	return text.replaceAll(
+		/\[(?:path|data) (\d+)\]/gu,
+		(token, index: string) => folds[Number(index) - 1] ?? token,
+	)
+}
+
+/**
+ * Finds the first tag of a markup that does not stand complete.
+ *
+ * @param text - The markup that the editor holds.
+ * @returns What to repair and on which line, or `undefined` where every element that needs a
+ * closing tag has one.
+ *
+ * @example
+ * ```ts
+ * inspectSource('<p>One') // 'Line 1: p has no closing tag.'
+ * ```
+ */
+export function inspectSource(text: string): string | undefined {
+	const open: Array<readonly [name: string, line: number]> = []
+	// A comment holds no tag, so it blanks in its place and keeps its lines.
+	const markup = text.replaceAll(/<!--[\s\S]*?-->/gu, (part) => part.replaceAll(/[^\n]/gu, ' '))
+	const tags = /<(\/?)([a-z][\w-]*)((?:"[^"]*"|'[^']*'|[^"'<>])*)(>?)/giu
+	for (const match of markup.matchAll(tags)) {
+		const [, close, word = '', rest = '', end] = match
+		const name = word.toLowerCase()
+		const line = markup.slice(0, match.index).split('\n').length
+		if (end === '') return `Line ${line}: ${name} has no end of its tag.`
+		if (close === '') {
+			if (!PLAYGROUND_VOID.has(name) && !rest.endsWith('/')) open.push([name, line])
+			continue
+		}
+		const last = open.pop()
+		if (last === undefined) return `Line ${line}: ${name} closes and never opened.`
+		if (last[0] !== name) return `Line ${last[1]}: ${last[0]} has no closing tag.`
+	}
+	const [left] = open
+	return left === undefined ? undefined : `Line ${left[1]}: ${left[0]} has no closing tag.`
+}
+
+/**
+ * Removes from an edited example what runs a script or reaches past the example.
+ *
+ * @param root - The parsed markup, which this function changes.
+ * @returns How many elements and attributes left.
+ *
+ * @example
+ * ```ts
+ * cleanSource(template.content) // 1 for '<button onclick="run()">Run</button>'
+ * ```
+ */
+export function cleanSource(root: DocumentFragment): number {
+	const refused = [...root.querySelectorAll(PLAYGROUND_REFUSED)]
+	for (const element of refused) element.remove()
+	const attributes = [...root.querySelectorAll('*')].flatMap((element) =>
+		[...element.attributes]
+			.filter(({ name, value }) => name.startsWith('on') || /^\s*javascript:/iu.test(value))
+			.map(({ name }) => {
+				element.removeAttribute(name)
+				return name
+			}),
+	)
+	// A frame that holds its own page runs no script there either.
+	for (const frame of root.querySelectorAll('iframe[srcdoc]')) frame.setAttribute('sandbox', '')
+	return refused.length + attributes.length
+}
+
+/**
+ * Finds the first id of an example that repeats, or that an attribute names and no element has.
+ *
+ * @param root - The example, in its document.
+ * @returns One sentence that names the id, or `undefined` where every id resolves.
+ *
+ * @example
+ * ```ts
+ * findStrayId(stage) // 'for names email, and no element has that id.'
+ * ```
+ */
+export function findStrayId(root: HTMLElement): string | undefined {
+	const document = root.ownerDocument
+	for (const { id } of root.querySelectorAll('[id]'))
+		if (id !== '' && document.querySelectorAll(`#${CSS.escape(id)}`).length > 1)
+			return `Two elements have the id ${id}.`
+	for (const name of PLAYGROUND_REFERENCES)
+		for (const element of root.querySelectorAll(`[${name}]`))
+			for (const id of (element.getAttribute(name) ?? '').split(/\s+/u))
+				if (id !== '' && document.getElementById(id) === null)
+					return `${name} names ${id}, and no element has that id.`
+	return undefined
 }

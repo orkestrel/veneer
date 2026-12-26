@@ -570,7 +570,7 @@ describe('Cards', () => {
 			).toStrictEqual(['None in the cart.', 'None in the cart.', 'None in the cart.'])
 			expect(readName(requireValue(add))).toBe('Add Ratchet strap')
 			expect(
-				[...figure.querySelectorAll<HTMLElement>('.btn, .form-swatch')]
+				[...figure.querySelectorAll<HTMLElement>(':is(.btn, .form-swatch):not(figcaption *)')]
 					.map((control) => control.closest('label:not(.btn)') ?? control)
 					.map((control) => control.getBoundingClientRect())
 					.filter((box) => Math.min(box.width, box.height) < 44),

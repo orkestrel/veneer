@@ -604,7 +604,7 @@ describe('Questionnaire', () => {
 				}
 				for (const line of figure.querySelectorAll('li .small, li .d-block'))
 					expect(readPaintedContrast(line)).toBeGreaterThan(4.5)
-				const glyphs = [...figure.querySelectorAll('svg')]
+				const glyphs = [...figure.querySelectorAll('.card-body svg')]
 				expect(glyphs.map((glyph) => glyph.checkVisibility())).toStrictEqual(
 					glyphs.map(() => false),
 				)
@@ -681,10 +681,11 @@ describe('Questionnaire', () => {
 				}
 				expect(seen).toStrictEqual([0, 0])
 				expect(summary.getBoundingClientRect().height).toBeCloseTo(375, 0)
-				expect(summary.scrollHeight).toBeGreaterThan(summary.clientHeight)
+				const card = requireValue(summary.querySelector(':scope > .card'))
+				expect(card.scrollHeight).toBeGreaterThan(card.clientHeight)
 				const held = scrollY
-				summary.scrollTo({ top: 60, behavior: 'instant' })
-				expect(summary.scrollTop).toBe(60)
+				card.scrollTo({ top: 60, behavior: 'instant' })
+				expect(card.scrollTop).toBe(60)
 				expect(scrollY).toBe(held)
 				await page.viewport(1280, 1000)
 				await waitForPaint()

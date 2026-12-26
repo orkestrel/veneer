@@ -6255,7 +6255,9 @@ panel wears, and a frozen `modal show` drawn in flow never carries it, so it ref
 that is not one letter or digit, or a key another live palette
 of the document holds, throws `PALETTE_KEY` from the constructor and the factory. A host the plugin
 boots comes to life without the shortcut instead, and the window's `error` event reports
-`PALETTE_KEY`, so a second palette still opens by its button. The palette projects
+`PALETTE_KEY`, so a second palette still opens by its button. A palette whose host is outside the
+document answers no key and holds none; the
+`gives the key of a palette that left the document to one inside it` case pins it. The palette projects
 `aria-keyshortcuts`, such as
 `Control+K Meta+K`, on the field and restores it on `destroy`. The
 `opens on Control+K and Meta+K, suppresses the default, and closes on the second press`,
@@ -15008,6 +15010,34 @@ Fragment caption class lists pass through `createClassList`, and caption code re
 case pins the parts. A `Section` entry has no caption field, and an `Owner` row
 has no note field; explanatory content belongs to the retained fragments. See the
 `app/browser/factories.ts`, `app/browser/constants.ts`, and `app/browser/types.ts`.
+
+The `Playground` class gives each authored example its code when `Reference.reveal` shows the
+section. The caption's title row takes a copy button and a code button. The code button opens a
+Collapse panel in the caption with the markup in a `textarea`, a state line, and Reset. A figure that
+`createSection` generates, and a figure whose fragment leaves a table body for a script to fill,
+takes no controls. The markup comes from the fragment through `readSource`, before an engine writes
+to it, with two spaces for each level. A path and a `data:` address longer than 80 characters show as
+`[path 1]` and `[data 1]`, and `expandSource` puts them back in the example and in the copied text.
+Enter keeps the indentation of its line, and Tab leaves the editor.
+
+The example takes an edit 300 ms after the last keystroke:
+
+- While `inspectSource` finds a tag that is not complete, the example keeps its last result and the
+  state line names the tag and its line.
+- `cleanSource` removes `script`, `style`, `link`, `meta`, and `base` elements, `on*` attributes, and
+  `javascript:` addresses, and it puts an empty `sandbox` on a frame with `srcdoc`.
+- The first edit sets the authored nodes aside with their components and listeners. The edited
+  example starts its components in a `createVeneer` scope of its own with the plugins of the page.
+- The state line names an id that repeats, or an attribute that names an absent id. For an example
+  with `data-*` hooks of a page script, it says that the script is off until Reset.
+- Reset ends the scope of the edit and returns the authored nodes.
+
+No edit is stored. The
+`shows an edit in the example, starts its components, and returns the authored nodes on Reset` case
+types into a real example; see the
+[playground proof](../tests/app/browser/Playground.test.ts). The
+`reads the authored code of an example, folds each long path, and expands the same markup back` case
+pins the text; see the [helper proofs](../tests/app/browser/helpers.test.ts).
 
 The following cases pin the coverage:
 

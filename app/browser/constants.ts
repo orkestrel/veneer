@@ -5074,3 +5074,41 @@ export const PREFERENCES_SCHEMA: FormSchema = cloneFormSchema({
 		},
 	],
 })
+
+/** Sets how long the playground waits after a keystroke before the example takes the edit, in
+ * milliseconds. */
+export const PLAYGROUND_PAUSE = 300
+
+/** Sets the longest attribute value the playground shows whole, in characters. */
+export const PLAYGROUND_FOLD = 80
+
+/** Lists the attributes that name another element of the page by its id. */
+export const PLAYGROUND_REFERENCES: readonly string[] = Object.freeze([
+	'for',
+	'aria-controls',
+	'aria-describedby',
+	'aria-labelledby',
+	'commandfor',
+	'list',
+	'popovertarget',
+])
+
+/** Lists the elements that take no closing tag. */
+export const PLAYGROUND_VOID: ReadonlySet<string> = new Set([
+	'area',
+	'base',
+	'br',
+	'col',
+	'embed',
+	'hr',
+	'img',
+	'input',
+	'link',
+	'meta',
+	'source',
+	'track',
+	'wbr',
+])
+
+/** Selects the elements that an edited example drops, because they reach past it. */
+export const PLAYGROUND_REFUSED = 'script, style, link, meta, base'

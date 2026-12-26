@@ -1,6 +1,7 @@
 import type { FormValues } from '@orkestrel/form'
 import type { GridRow } from '@orkestrel/table'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
+import type { PluginInterface, VeneerInterface } from '@src/browser'
 
 /** Describes a full-page session destination inside the showcase. */
 export interface PageSection extends ExampleSection {
@@ -804,4 +805,40 @@ export type AnswerState = 'Unanswered' | 'Answered' | 'To check'
 export interface BoardMovement {
 	readonly label: string
 	readonly commands: ReadonlyArray<readonly [command: string, label: string]>
+}
+
+/** Holds the markup of an example as a person reads and edits it. */
+export interface PlaygroundSource {
+	/** The markup, where a numbered token stands for each long value. */
+	readonly text: string
+	/** The long values, in the order of their tokens. */
+	readonly folds: readonly string[]
+}
+
+/** Configures the playground of the reference examples. */
+export interface PlaygroundOptions {
+	/** The plugins that start the components of an edited example. */
+	readonly plugins: readonly PluginInterface[]
+}
+
+/** Holds the controls that one example shows, and what its edit replaces. */
+export interface PlaygroundExample {
+	readonly source: PlaygroundSource
+	/** The element whose markup the source holds. */
+	readonly specimen: HTMLElement
+	/** If `true`, the source holds the specimen itself; if `false`, what stands inside it. */
+	readonly whole: boolean
+	readonly editor: HTMLTextAreaElement
+	readonly copy: HTMLElement
+	readonly reset: HTMLButtonElement
+	readonly state: HTMLElement
+}
+
+/** Holds an edited example: the authored nodes that wait for Reset and the scope of the edit. */
+export interface PlaygroundEdit {
+	readonly stage: HTMLElement
+	readonly nodes: readonly Node[]
+	readonly scope: VeneerInterface
+	/** The sentence about an id that the authored example leaves unresolved. */
+	readonly absent: string | undefined
 }

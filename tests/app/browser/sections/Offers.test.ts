@@ -53,8 +53,9 @@ const SPECIMENS = [
 	['Error pages', 'Refused page'],
 	['Error pages', 'Fault page'],
 ] as const
+// The caption holds the page's own code buttons, which no specimen owns.
 const CONTROLS =
-	'a.btn, button, input:not([type="checkbox"], [type="radio"]), .form-check, label.btn, label.list-group-item'
+	':is(a.btn, button, input:not([type="checkbox"], [type="radio"]), .form-check, label.btn, label.list-group-item):not(figcaption *)'
 const MARKS = 'svg, .status-dot'
 // A visually-hidden run is clipped to one pixel, so its text box says nothing about the frame.
 const DRAWN = ':not(.visually-hidden, :has(.visually-hidden))'

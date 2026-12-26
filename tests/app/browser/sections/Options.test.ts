@@ -121,7 +121,7 @@ describe('Options', () => {
 			for (const id of SPECIMENS) {
 				const figure = requireValue(document.getElementById(id))
 				const held = [...figure.querySelectorAll(HELD)].filter(
-					(node) => !node.closest('.dropdown-menu'),
+					(node) => !node.closest('.dropdown-menu, figcaption .collapse'),
 				)
 				const line = figure.querySelector('[role="status"], output')
 				const shapes = new Set<string>()
@@ -580,7 +580,9 @@ describe('Options', () => {
 				() => status.textContent === '2 ports',
 				COMPONENT_WAIT,
 			)
-			expect(figure.querySelectorAll('[aria-live], [role="status"], output')).toHaveLength(1)
+			expect(
+				figure.querySelectorAll('.card-body :is([aria-live], [role="status"], output)'),
+			).toHaveLength(1)
 			field.select()
 			await pressKeys('gothenburg')
 			expect(readSuggestionList(field).options).toStrictEqual(['Göteborg'])
@@ -811,7 +813,7 @@ describe('Options', () => {
 				'Choose a port from the list.',
 			])
 			expect(field.getAttribute('aria-describedby')).toBe(refusal.id)
-			expect(figure.querySelectorAll('button')).toHaveLength(0)
+			expect(figure.querySelectorAll('.card-body button')).toHaveLength(0)
 			field.focus()
 			await pressKeys('{Escape}')
 			expect([field.value, refusal.checkVisibility()]).toStrictEqual(['Gdynia', false])

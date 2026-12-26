@@ -215,7 +215,9 @@ describe('Planning specimens', () => {
 		it('gives every control of the three sections a target of 44 px on a phone', async () => {
 			for (const [section, title] of SPECIMENS) {
 				await enterShowcaseRegion(section)
-				const targets = [...resolveSpecimen(title).querySelectorAll('a, button, label')]
+				const targets = [
+					...resolveSpecimen(title).querySelectorAll('.card-body :is(a, button, label)'),
+				]
 				expect(
 					targets
 						.filter((target) => target.checkVisibility())

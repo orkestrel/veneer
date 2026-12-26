@@ -716,6 +716,22 @@ describe('Palette', () => {
 		}
 	})
 
+	it('gives the key of a palette that left the document to one inside it', async () => {
+		const first = renderPaletteFixture()
+		const second = renderPaletteFixture()
+		const absent = createVeneerPalette(first.host, { key: 'k' })
+		first.root.remove()
+		const palette = createVeneerPalette(second.host, { key: 'k' })
+		try {
+			await userEvent.keyboard('{Control>}k{/Control}')
+			expect([absent.modal.phase, palette.modal.phase]).toEqual(['hidden', 'shown'])
+		} finally {
+			palette.destroy()
+			absent.destroy()
+			second.root.remove()
+		}
+	})
+
 	it('refuses a second live palette claiming the same key in one document', () => {
 		const first = renderPaletteFixture()
 		const second = renderPaletteFixture()
