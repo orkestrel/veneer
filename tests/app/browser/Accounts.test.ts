@@ -36,6 +36,22 @@ describe('Accounts', () => {
 		expect(readStyle(receipt, 'background-color').split(',')).toHaveLength(3)
 	})
 
+	it('keeps the cards in place while a selection counts itself and the stages scroll in one row', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Accounts')
+		const list = page.getByRole('list', { name: 'Customer accounts', exact: true })
+		const top = list.element().getBoundingClientRect().top
+		await page.getByRole('checkbox', { name: 'Select this page', exact: true }).click()
+		await expect.element(page.getByText('5 selected', { exact: true })).toBeVisible()
+		expect(list.element().getBoundingClientRect().top).toBe(top)
+		const stages = page.getByRole('list', { name: 'Account stages', exact: true }).element()
+		expect(stages.scrollWidth).toBeGreaterThan(stages.clientWidth)
+		const tops = [...stages.children].map((stage) => stage.getBoundingClientRect().top)
+		expect(new Set(tops).size).toBe(1)
+		expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
+	})
+
 	// D9
 	it('shows the same accounts as cards at 390 with Owner and Clear in Filters', async () => {
 		await page.viewport(390, 844)
@@ -98,7 +114,7 @@ describe('Accounts', () => {
 			'the editor closes',
 			() => cancel.closest('.modal')?.classList.contains('show') === false,
 		)
-		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-outline-secondary'])
+		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-body'])
 		expect(readPerception('Accounts status')).not.toContain('Amber Coast Freight')
 	})
 
@@ -120,9 +136,7 @@ describe('Accounts', () => {
 		).toHaveProperty('checked', false)
 		await page.getByRole('button', { name: 'Move', exact: true }).click()
 		await page.getByRole('button', { name: 'Contract', exact: true }).click()
-		expect(readPerception('Accounts status')).toBe(
-			'1 account moved to Contract. It no longer matches these filters.',
-		)
+		expect(readPerception('Accounts status')).toBe('1 account moved to Contract, 1 hidden.')
 		await expect
 			.element(page.getByRole('button', { name: 'Proposal 2 accounts', exact: true }))
 			.toBeVisible()

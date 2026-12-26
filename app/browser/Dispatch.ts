@@ -8,7 +8,7 @@ import type {
 	VeneerToasterInterface,
 	VeneerTableInterface,
 } from '@src/browser'
-import type { DispatchException, DispatchMetrics } from './types.js'
+import type { DispatchException, DispatchMetrics, SpecimenTone } from './types.js'
 import { createGrid } from '@orkestrel/table'
 import { readTableSchema } from '@orkestrel/table/browser'
 import {
@@ -32,7 +32,7 @@ import {
 	DISPATCH_SHIPMENTS,
 } from './constants.js'
 import { createIcon } from './factories.js'
-import { describeDate } from './helpers.js'
+import { describeDate, writeState } from './helpers.js'
 
 /**
  * Runs the operations page: period metrics, the shipments Table with saved views and delivery
@@ -43,9 +43,8 @@ import { describeDate } from './helpers.js'
  * it stamps reach the scope's relative-time plugin. It owns the shipments Table document, its
  * Bootstrap binding, its column resizer, the delivery toast, the drawer, any tab it had to create,
  * the confirmation of each exception's Resolve, and the time controllers of the entries it adds
- * after boot. Shipment changes use the polite Dispatch status; period changes use the Dispatch
- * figures output beside Period. Resolve cannot be undone, so it confirms with a second press, and
- * the status names the exception while it is armed.
+ * after boot. Every result goes to the one state strip under the bar. Resolve cannot be undone, so it
+ * confirms with a second press, and the strip names the exception while it is armed.
  *
  * @example
  * ```ts
@@ -58,6 +57,7 @@ export class Dispatch {
 	readonly #owner: Document
 	readonly #stage: HTMLElement
 	readonly #panes: HTMLElement
+	readonly #strip: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #document: GridInterface
 	readonly #binding: VeneerTableInterface
@@ -74,14 +74,14 @@ export class Dispatch {
 	#undo: readonly GridRow[] | undefined
 	#origin: HTMLElement | undefined
 	#receipt: HTMLElement | undefined
-	// The status sentence an armed Resolve replaced, which returns when it disarms.
-	#rest = ''
+	// The last state an armed Resolve covers, which returns when it disarms.
+	#rest: readonly [text: string, tone: SpecimenTone] = ['', 'secondary']
 
 	/**
 	 * Mounts the Dispatch behavior on the page stage before shared engine discovery.
 	 * @param document - The owning document.
 	 * @param stage - The mounted page stage holding the Dispatch fragment.
-	 * @throws An `Error` when the fragment lacks its shipments table or its panes.
+	 * @throws An `Error` when the fragment lacks its shipments table, its panes, or its state strip.
 	 */
 	constructor(document: Document, stage: HTMLElement) {
 		this.#owner = document
@@ -89,8 +89,11 @@ export class Dispatch {
 		const signal = this.#lifetime.signal
 		const table = stage.querySelector<HTMLTableElement>('table[data-dispatch-table]')
 		const panes = stage.querySelector<HTMLElement>('[data-dispatch-panes]')
-		if (table === null || panes === null) throw new Error('Dispatch fragment is incomplete')
+		const strip = stage.querySelector<HTMLElement>('[data-dispatch-strip]')
+		if (table === null || panes === null || strip === null)
+			throw new Error('Dispatch fragment is incomplete')
 		this.#panes = panes
+		this.#strip = strip
 		const media = (document.defaultView ?? window).matchMedia('(min-width: 992px)')
 		table.classList.toggle('text-nowrap', !media.matches)
 		media.addEventListener('change', () => table.classList.toggle('text-nowrap', !media.matches), {
@@ -130,10 +133,8 @@ export class Dispatch {
 				describe: {
 					sort: ({ column, direction, priority, count }) =>
 						`Sorted by ${this.#document.schema.columns.find((entry) => entry.key === column)?.label ?? column}, ${direction}. Sort priority ${priority} of ${count}.`,
-					range: ({ first, last, count, page, pages }) =>
-						count === 0
-							? 'No matching shipments'
-							: `${first}–${last} of ${count} shipments · Page ${page} of ${pages}`,
+					range: ({ first, last, count }) =>
+						count === 0 ? 'No matching shipments' : `${first}–${last} of ${count} shipments`,
 				},
 			},
 		})
@@ -189,7 +190,7 @@ export class Dispatch {
 			'change',
 			(event) => {
 				if (!(event.target instanceof HTMLSelectElement)) return
-				if (event.target.hasAttribute('data-dispatch-period')) this.#measure()
+				if (event.target.hasAttribute('data-dispatch-period')) this.#measure(true)
 				if (event.target.hasAttribute('data-dispatch-status')) {
 					if (this.#view !== 'due')
 						this.#view = event.target.value === 'Delayed' ? 'delayed' : 'all'
@@ -213,6 +214,7 @@ export class Dispatch {
 			{ signal },
 		)
 		this.#refresh()
+		this.#announce(`${this.#remaining()} to resolve.`, 'warning')
 	}
 
 	/**
@@ -258,12 +260,7 @@ export class Dispatch {
 		else if (button.hasAttribute('data-dispatch-clear')) this.#clear()
 		else if (button.hasAttribute('data-dispatch-deliver'))
 			this.#deliver(Array.from(table.selection.keys), button)
-		else if (button.hasAttribute('data-dispatch-deliver-row'))
-			this.#deliver(
-				[button.value],
-				button.closest('.dropdown')?.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]') ??
-					undefined,
-			)
+		else if (button.hasAttribute('data-dispatch-deliver-row')) this.#deliver([button.value], button)
 		else if (button.hasAttribute('data-dispatch-undo')) this.#restore()
 		else if (button.hasAttribute('data-dispatch-resolve')) this.#resolve(button)
 	}
@@ -306,7 +303,7 @@ export class Dispatch {
 			this.#view === 'delayed'
 				? `Delayed view: ${shipments}.`
 				: this.#view === 'due'
-					? `Due today: ${shipments} with an ETA on ${describeDate(this.#day)}, the sample's dispatch day.`
+					? `Due today: ${shipments}, ETA ${describeDate(this.#day)}.`
 					: `All shipments: ${shipments}.`,
 		)
 	}
@@ -345,8 +342,9 @@ export class Dispatch {
 		const count = this.#document.count
 		this.#announce(
 			count === 0
-				? 'No shipments match these filters. Clear the filters to see every shipment.'
+				? 'No shipments match these filters.'
 				: `${count} ${count === 1 ? 'shipment matches' : 'shipments match'}.`,
+			count === 0 ? 'warning' : 'secondary',
 		)
 	}
 
@@ -368,7 +366,7 @@ export class Dispatch {
 			this.#announce(
 				keys.length === 1
 					? 'That shipment is already delivered.'
-					: 'The selected shipments are already delivered.',
+					: 'Those shipments are already delivered.',
 			)
 			return
 		}
@@ -378,7 +376,7 @@ export class Dispatch {
 		const message = `${prior.length} ${prior.length === 1 ? 'shipment' : 'shipments'} marked delivered.`
 		this.#receipt?.remove()
 		this.#receipt = this.#toaster?.push({ text: message })
-		this.#announce(`${message} Undo is in the notification.`)
+		this.#announce(message, 'success')
 		this.#focus(origin)
 	}
 
@@ -388,7 +386,7 @@ export class Dispatch {
 		this.#undo = undefined
 		this.#document.rows.replace(prior)
 		this.#announce(
-			`Delivery undone. ${prior.length} ${prior.length === 1 ? 'shipment returns' : 'shipments return'} to the previous status.`,
+			`Delivery undone for ${prior.length} ${prior.length === 1 ? 'shipment' : 'shipments'}.`,
 		)
 		this.#focus(this.#origin)
 		this.#origin = undefined
@@ -423,16 +421,21 @@ export class Dispatch {
 		this.#stage.querySelector('[data-dispatch-activity]')?.prepend(entry)
 		const time = entry.querySelector('time')
 		if (time !== null) this.#times.add(createVeneerTime(time))
-		const remaining = this.#stage.querySelectorAll('[data-dispatch-exception-item]').length
 		const empty = this.#stage.querySelector<HTMLElement>('[data-dispatch-resolved]')
-		if (empty !== null) empty.hidden = remaining !== 0
-		this.#announce(
-			`${exception.title} resolved. ${remaining === 0 ? 'No' : remaining} open ${remaining === 1 ? 'exception' : 'exceptions'} left; Activity lists the change.`,
-		)
+		if (empty !== null)
+			empty.hidden = this.#stage.querySelector('[data-dispatch-exception-item]') !== null
+		const left = this.#stage.querySelectorAll('[data-dispatch-exception-item]').length
+		this.#announce(`${exception.title} resolved. ${left === 0 ? 'None' : left} left.`, 'success')
 		next?.focus()
 	}
 
-	#measure(): void {
+	// Counts the exceptions that still wait, in the words the state strip uses.
+	#remaining(): string {
+		const count = this.#stage.querySelectorAll('[data-dispatch-exception-item]').length
+		return `${count === 0 ? 'No' : count} open ${count === 1 ? 'exception' : 'exceptions'}`
+	}
+
+	#measure(announce = false): void {
 		const select = this.#stage.querySelector<HTMLSelectElement>('[data-dispatch-period]')
 		const period = select?.value ?? 'today'
 		const metrics: DispatchMetrics =
@@ -443,25 +446,23 @@ export class Dispatch {
 					: DISPATCH_METRICS.today
 		const comparison =
 			period === 'week' ? 'vs. last week' : period === 'month' ? 'vs. last month' : 'vs. yesterday'
-		this.#write('shipments', this.#numbers.format(metrics.shipments), comparison, metrics)
-		this.#write('punctuality', `${metrics.punctuality}%`, comparison, metrics)
-		this.#write('exceptions', this.#numbers.format(metrics.exceptions), comparison, metrics)
-		this.#write('parcels', this.#numbers.format(metrics.parcels), comparison, metrics)
-		const note = this.#stage.querySelector('[data-dispatch-figures]')
-		if (note !== null)
-			note.textContent = `Showing ${period === 'week' ? "this week's" : period === 'month' ? "this month's" : "today's"} figures.`
+		this.#write('shipments', this.#numbers.format(metrics.shipments), metrics)
+		this.#write('punctuality', `${metrics.punctuality}%`, metrics)
+		this.#write('exceptions', this.#numbers.format(metrics.exceptions), metrics)
+		this.#write('parcels', this.#numbers.format(metrics.parcels), metrics)
+		const note = this.#stage.querySelector('[data-dispatch-comparison]')
+		if (note !== null) note.textContent = comparison
+		if (announce)
+			this.#announce(
+				`Showing ${period === 'week' ? "this week's" : period === 'month' ? "this month's" : "today's"} figures.`,
+			)
 	}
 
-	#write(
-		key: keyof DispatchMetrics['changes'],
-		value: string,
-		comparison: string,
-		metrics: DispatchMetrics,
-	): void {
+	#write(key: keyof DispatchMetrics['changes'], value: string, metrics: DispatchMetrics): void {
 		const figure = this.#stage.querySelector(`[data-dispatch-metric="${key}"]`)
 		if (figure !== null) figure.textContent = value
-		const change = this.#stage.querySelector(`[data-dispatch-change="${key}"]`)
-		if (change === null) return
+		const badge = this.#stage.querySelector(`[data-dispatch-change="${key}"]`)
+		if (badge === null) return
 		const delta = metrics.changes[key]
 		const size = Math.abs(delta)
 		const unit =
@@ -472,14 +473,8 @@ export class Dispatch {
 					: '%'
 		// Fewer exceptions is the good direction; every other metric improves as it rises.
 		const better = key === 'exceptions' ? delta < 0 : delta > 0
-		const badge = this.#owner.createElement('span')
-		badge.className = 'badge'
 		badge.textContent = delta === 0 ? 'No change' : `${delta > 0 ? 'Up' : 'Down'} ${size}${unit}`
 		this.#paint(badge, delta === 0 ? 'secondary' : better ? 'success' : 'danger')
-		const context = this.#owner.createElement('span')
-		context.className = 'text-body-secondary'
-		context.textContent = comparison
-		change.replaceChildren(badge, ' ', context)
 	}
 
 	#chart(): void {
@@ -490,11 +485,7 @@ export class Dispatch {
 			if (title !== null) title.textContent = route.title
 			const value = row.querySelector('[data-dispatch-route-value]')
 			if (value !== null) value.textContent = `${route.punctuality}%`
-			const progress = row.querySelector('progress')
-			if (progress !== null) {
-				progress.value = route.punctuality
-				progress.setAttribute('aria-label', `${route.title} on time`)
-			}
+			row.querySelector('.chart-bar')?.setAttribute('data-vn-share', String(route.punctuality))
 			const band = row.querySelector('[data-dispatch-route-band]')
 			if (band !== null) {
 				band.textContent =
@@ -510,50 +501,40 @@ export class Dispatch {
 
 	#raise(exception: DispatchException): void {
 		const item = this.#clone('template[data-dispatch-exception]')
-		item
-			.querySelector('[data-workbench-icon]')
-			?.replaceWith(createIcon(this.#owner, 'exclamation-triangle-fill'))
-		const section = item.querySelector('[data-dispatch-exception-item]')
-		section?.setAttribute('aria-labelledby', `dispatch-exception-${exception.id}`)
 		const title = item.querySelector('[data-dispatch-exception-title]')
-		if (title !== null) {
-			title.id = `dispatch-exception-${exception.id}`
-			title.textContent = exception.title
-		}
+		if (title !== null) title.textContent = exception.title
 		const text = item.querySelector('[data-dispatch-exception-text]')
-		if (text !== null) text.textContent = `${exception.description} Shipment ${exception.shipment}.`
+		if (text !== null) text.textContent = exception.description
+		const shipment = item.querySelector('[data-dispatch-exception-shipment]')
+		if (shipment !== null) shipment.textContent = `Shipment ${exception.shipment}.`
 		const subject = item.querySelector('[data-dispatch-exception-subject]')
 		if (subject !== null) subject.textContent = ` ${exception.title}`
 		const resolve = item.querySelector('button[data-dispatch-resolve]')
 		this.#stage.querySelector('[data-dispatch-exceptions]')?.append(item)
 		if (!(resolve instanceof HTMLButtonElement)) return
 		resolve.value = exception.id
-		const warning = `Press Resolve again to resolve ${exception.title}. It cannot be reopened.`
 		this.#confirms.set(
 			resolve,
 			createVeneerConfirm(resolve, {
 				keep: true,
 				on: {
 					arm: () => {
-						resolve.classList.replace('btn-outline-secondary', 'btn-danger')
-						this.#arm(warning)
+						resolve.classList.replace('btn-body', 'btn-danger')
+						writeState(this.#strip, 'Press Resolve again. It cannot be reopened.', 'warning')
 					},
 					disarm: () => {
-						resolve.classList.replace('btn-danger', 'btn-outline-secondary')
-						this.#disarm(warning)
+						resolve.classList.replace('btn-danger', 'btn-body')
+						this.#disarm()
 					},
 				},
 			}),
 		)
 	}
 
-	#arm(warning: string): void {
-		this.#rest = this.#statusline()?.value ?? ''
-		this.#announce(warning)
-	}
-
-	#disarm(warning: string): void {
-		if (this.#statusline()?.value === warning) this.#announce(this.#rest)
+	// Arming a second Resolve disarms the first, so the strip keeps the warning while one stays armed.
+	#disarm(): void {
+		if (this.#stage.querySelector('[data-dispatch-resolve].btn-danger') === null)
+			writeState(this.#strip, ...this.#rest)
 	}
 
 	#entry(text: string, instant: string): HTMLElement {
@@ -567,7 +548,12 @@ export class Dispatch {
 	}
 
 	#draw(element: HTMLTableRowElement, row: GridRow): void {
-		if (element.cells.length === 0) element.append(this.#clone('template[data-dispatch-row]'))
+		if (element.cells.length === 0) {
+			element.append(this.#clone('template[data-dispatch-row]'))
+			element
+				.querySelector('[data-dispatch-copy] [data-workbench-icon]')
+				?.replaceWith(createIcon(this.#owner, 'copy'))
+		}
 		const id = String(row.id ?? '')
 		const status = String(row.status ?? '')
 		for (const cell of element.querySelectorAll<HTMLElement>('[data-dispatch-cell]')) {
@@ -581,7 +567,11 @@ export class Dispatch {
 			else cell.textContent = String(value ?? '')
 		}
 		const tracking = element.querySelector('[data-dispatch-cell="id"]')
-		if (tracking !== null) tracking.id = `dispatch-tracking-${id}`
+		if (tracking !== null) {
+			tracking.id = `dispatch-tracking-${id}`
+			// The row header names the row by its number alone, without the Copy button beside it.
+			tracking.closest('th')?.setAttribute('aria-labelledby', tracking.id)
+		}
 		const badge = element.querySelector('[data-dispatch-cell="status"]')
 		if (badge !== null)
 			this.#paint(
@@ -597,8 +587,6 @@ export class Dispatch {
 		element.querySelector('[data-table-select]')?.setAttribute('aria-label', `Select ${id}`)
 		const subject = element.querySelector('[data-dispatch-subject]')
 		if (subject !== null) subject.textContent = ` for ${id}`
-		const copied = element.querySelector('[data-dispatch-copy-subject]')
-		if (copied !== null) copied.textContent = ` ${id}`
 		const deliver = element.querySelector('button[data-dispatch-deliver-row]')
 		if (deliver instanceof HTMLButtonElement) {
 			deliver.value = id
@@ -608,6 +596,8 @@ export class Dispatch {
 		if (copy instanceof HTMLButtonElement) {
 			copy.id = `dispatch-copy-${id}`
 			copy.setAttribute('commandfor', `dispatch-tracking-${id}`)
+			copy.setAttribute('aria-label', `Copy ${id}`)
+			copy.title = `Copy ${id}`
 			const output = copy.nextElementSibling
 			if (output instanceof HTMLOutputElement) output.htmlFor.value = copy.id
 		}
@@ -617,9 +607,20 @@ export class Dispatch {
 		const table = this.#document
 		const size = table.selection.keys.size
 		const selected = this.#stage.querySelector('[data-dispatch-selected]')
-		if (selected !== null) selected.textContent = `${size} selected across pages`
+		if (selected !== null)
+			selected.textContent = size === 0 ? 'Select this page' : `${size} selected`
 		const deliver = this.#stage.querySelector<HTMLButtonElement>('button[data-dispatch-deliver]')
 		if (deliver !== null) deliver.disabled = size === 0
+		this.#stage
+			.querySelector('[data-dispatch-wipe]')
+			?.classList.toggle(
+				'invisible',
+				this.#stage.querySelector<HTMLInputElement>('[data-dispatch-search]')?.value === '',
+			)
+		const clear = this.#stage.querySelector<HTMLButtonElement>(
+			'[data-dispatch-toolbar] button[data-dispatch-clear]',
+		)
+		if (clear !== null) clear.disabled = table.filter.filters().length === 0
 		const empty = this.#stage.querySelector<HTMLElement>('[data-dispatch-empty]')
 		if (empty !== null) empty.hidden = table.count !== 0
 		const checkbox = this.#stage.querySelector<HTMLInputElement>('[data-table-page]')
@@ -627,29 +628,19 @@ export class Dispatch {
 		const views = [...this.#stage.querySelectorAll<HTMLElement>('[data-dispatch-view]')]
 		for (const button of views) {
 			const current = button.dataset.dispatchView === this.#view
-			button.classList.toggle('active', current)
+			// The tab list paints the one active entry, so the saved view carries a check mark alone.
+			button.querySelector('[data-dispatch-check]')?.classList.toggle('invisible', !current)
 			if (current) button.setAttribute('aria-current', 'true')
 			else button.removeAttribute('aria-current')
 		}
-		const name =
-			views.findLast((button) => button.dataset.dispatchView === this.#view)?.textContent.trim() ??
-			'All'
 		const label = this.#stage.querySelector('[data-dispatch-viewname]')
-		if (label !== null) label.textContent = `Saved view: ${name}`
+		if (label !== null)
+			label.textContent =
+				this.#view === 'delayed' ? 'Delayed' : this.#view === 'due' ? 'Due today' : ''
 	}
 
-	#paint(element: Element, tone: string): void {
-		const classes = element.classList
-		classes.toggle('bg-primary-subtle', tone === 'primary')
-		classes.toggle('text-primary-emphasis', tone === 'primary')
-		classes.toggle('bg-secondary-subtle', tone === 'secondary')
-		classes.toggle('text-secondary-emphasis', tone === 'secondary')
-		classes.toggle('bg-success-subtle', tone === 'success')
-		classes.toggle('text-success-emphasis', tone === 'success')
-		classes.toggle('bg-warning-subtle', tone === 'warning')
-		classes.toggle('text-warning-emphasis', tone === 'warning')
-		classes.toggle('bg-danger-subtle', tone === 'danger')
-		classes.toggle('text-danger-emphasis', tone === 'danger')
+	#paint(badge: Element, tone: SpecimenTone): void {
+		badge.className = `badge bg-${tone}-subtle text-${tone}-emphasis`
 	}
 
 	#clone(selector: string): DocumentFragment {
@@ -658,12 +649,8 @@ export class Dispatch {
 		return this.#owner.importNode(template.content, true)
 	}
 
-	#statusline(): HTMLOutputElement | null {
-		return this.#stage.querySelector<HTMLOutputElement>('output[aria-label="Dispatch status"]')
-	}
-
-	#announce(message: string): void {
-		const output = this.#statusline()
-		if (output !== null) output.value = message
+	#announce(message: string, tone: SpecimenTone = 'secondary'): void {
+		this.#rest = [message, tone]
+		writeState(this.#strip, message, tone)
 	}
 }

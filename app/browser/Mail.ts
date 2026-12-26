@@ -26,7 +26,7 @@ import {
 } from '@src/browser'
 import { ACCESS_ACCOUNT, MAIL_CONTACTS, MAIL_FOLDERS, MAIL_MESSAGES } from './constants.js'
 import { createIcon } from './factories.js'
-import { buildElement } from './helpers.js'
+import { buildElement, writeState } from './helpers.js'
 
 /**
  * Composes the inbox page: folders, search, a reader, filing with Undo, and validated compose.
@@ -40,19 +40,22 @@ import { buildElement } from './helpers.js'
  * field suggests the correspondents in `MAIL_CONTACTS` and admits any address; the field is
  * created once with the dialog and destroyed with the page. While the draft differs from what the
  * dialog opened with, Cancel confirms with a second press, and Close, Escape, and the backdrop arm
- * Cancel instead of closing; the footer note gives way to the discard warning while it is armed.
+ * Cancel instead of closing; the footer strip shows the discard warning while it is armed. The strip
+ * under the bar counts the messages of the folder, and the strip beside the reader's buttons tells
+ * the result of the last one, because the reader covers the bar below `lg`.
  */
 export class Mail implements PageInterface {
 	readonly #stage: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #folderList: HTMLElement
 	readonly #title: HTMLElement
-	readonly #results: HTMLOutputElement
+	readonly #strip: HTMLElement
 	readonly #list: HTMLElement
 	readonly #scroller: HTMLElement
 	readonly #empty: HTMLElement
 	readonly #reader: HTMLElement
 	readonly #body: HTMLElement
+	readonly #header: HTMLElement
 	readonly #subject: HTMLElement
 	readonly #content: HTMLElement
 	readonly #track: HTMLElement
@@ -63,11 +66,11 @@ export class Mail implements PageInterface {
 	readonly #archive: HTMLButtonElement
 	readonly #more: HTMLButtonElement
 	readonly #menu: HTMLElement
-	readonly #status: HTMLOutputElement
+	readonly #status: HTMLElement
 	readonly #form: HTMLFormElement
 	readonly #cancel: HTMLButtonElement
-	readonly #note: HTMLElement
-	readonly #warning: HTMLOutputElement
+	readonly #clear: HTMLButtonElement
+	readonly #warning: HTMLElement
 	readonly #confirm: VeneerConfirmInterface
 	readonly #folders: BootstrapOffcanvasInterface
 	readonly #drawer: BootstrapOffcanvasInterface
@@ -136,7 +139,7 @@ export class Mail implements PageInterface {
 	constructor(document: Document, stage: HTMLElement) {
 		const folderList = stage.querySelector<HTMLElement>('[data-mail-folderlist]')
 		const title = stage.querySelector<HTMLElement>('[data-mail-foldername]')
-		const results = stage.querySelector<HTMLOutputElement>('output[data-mail-results]')
+		const strip = stage.querySelector<HTMLElement>('[data-mail-strip]')
 		const list = stage.querySelector<HTMLElement>('[data-mail-messages]')
 		const scroller = stage.querySelector<HTMLElement>('[data-mail-scroller]')
 		const empty = stage.querySelector<HTMLElement>('[data-mail-empty]')
@@ -144,6 +147,7 @@ export class Mail implements PageInterface {
 		const folders = stage.querySelector<HTMLElement>('[data-mail-folders]')
 		const reader = stage.querySelector<HTMLElement>('[data-mail-reader]')
 		const body = stage.querySelector<HTMLElement>('[data-mail-body]')
+		const header = stage.querySelector<HTMLElement>('[data-mail-header]')
 		const subject = stage.querySelector<HTMLElement>('[data-mail-subject]')
 		const content = stage.querySelector<HTMLElement>('[data-mail-content]')
 		const track = stage.querySelector<HTMLElement>('[data-mail-track]')
@@ -154,19 +158,21 @@ export class Mail implements PageInterface {
 		const archive = stage.querySelector<HTMLButtonElement>('button[data-mail-archive]')
 		const more = stage.querySelector<HTMLButtonElement>('button[data-mail-more]')
 		const menu = stage.querySelector<HTMLElement>('[data-mail-menu]')
-		const status = stage.querySelector<HTMLOutputElement>('output[data-mail-status]')
+		const status = stage.querySelector<HTMLElement>('[data-mail-note]')
 		const dialog = stage.querySelector<HTMLElement>('[data-mail-modal]')
 		const form = stage.querySelector<HTMLFormElement>('form[data-mail-form]')
 		const recipient = stage.querySelector<HTMLElement>('[data-mail-recipient]')
 		const contacts = stage.querySelector<HTMLElement>('[data-mail-contacts]')
 		const notifications = stage.querySelector<HTMLElement>('[data-mail-notifications]')
 		const cancel = stage.querySelector<HTMLButtonElement>('button[data-mail-cancel]')
-		const note = stage.querySelector<HTMLElement>('[data-mail-note]')
-		const warning = stage.querySelector<HTMLOutputElement>('output[data-mail-warning]')
+		const clear = stage.querySelector<HTMLButtonElement>(
+			'[data-mail-searchbar] button[data-mail-clear]',
+		)
+		const warning = stage.querySelector<HTMLElement>('[data-mail-warning]')
 		if (
 			folderList === null ||
 			title === null ||
-			results === null ||
+			strip === null ||
 			list === null ||
 			scroller === null ||
 			empty === null ||
@@ -174,6 +180,7 @@ export class Mail implements PageInterface {
 			folders === null ||
 			reader === null ||
 			body === null ||
+			header === null ||
 			subject === null ||
 			content === null ||
 			track === null ||
@@ -191,19 +198,20 @@ export class Mail implements PageInterface {
 			contacts === null ||
 			notifications === null ||
 			cancel === null ||
-			note === null ||
+			clear === null ||
 			warning === null
 		)
 			throw new Error('Mail fragment is incomplete')
 		this.#stage = stage
 		this.#folderList = folderList
 		this.#title = title
-		this.#results = results
+		this.#strip = strip
 		this.#list = list
 		this.#scroller = scroller
 		this.#empty = empty
 		this.#reader = reader
 		this.#body = body
+		this.#header = header
 		this.#subject = subject
 		this.#content = content
 		this.#track = track
@@ -217,7 +225,7 @@ export class Mail implements PageInterface {
 		this.#status = status
 		this.#form = form
 		this.#cancel = cancel
-		this.#note = note
+		this.#clear = clear
 		this.#warning = warning
 		this.#confirm = createVeneerConfirm(cancel, {
 			keep: true,
@@ -292,7 +300,7 @@ export class Mail implements PageInterface {
 			settings,
 		)
 		for (const control of stage.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
-			'[data-mail-search], [data-mail-compose], [data-mail-clear], [data-mail-archive], [data-mail-reply]',
+			'[data-mail-search], [data-mail-compose], [data-mail-archive], [data-mail-reply]',
 		))
 			control.disabled = false
 		this.#render()
@@ -324,7 +332,7 @@ export class Mail implements PageInterface {
 		this.#toaster.destroy()
 		this.#filed = undefined
 		this.#notification = undefined
-		this.#status.value = ''
+		writeState(this.#status, '')
 	}
 
 	// Below lg the stock offcanvas-lg panel is fixed; from lg it is static page flow.
@@ -385,14 +393,32 @@ export class Mail implements PageInterface {
 			'span',
 			message.unread ? 'text-truncate fw-semibold' : 'text-truncate',
 		)
+		const topic = buildElement(document, 'span', 'd-flex align-items-center gap-2')
+		topic.append(
+			buildElement(
+				document,
+				'span',
+				message.unread
+					? 'flex-grow-1 min-w-0 text-truncate fw-semibold'
+					: 'flex-grow-1 min-w-0 text-truncate',
+				message.subject,
+			),
+		)
 		if (message.unread) {
-			const dot = buildElement(document, 'span', 'text-primary-emphasis me-1', '●')
+			// On the active row the mark takes the row's own ink.
+			const dot = buildElement(
+				document,
+				'span',
+				selected
+					? 'status-dot small flex-shrink-0'
+					: 'status-dot status-dot-primary small flex-shrink-0',
+			)
 			dot.setAttribute('aria-hidden', 'true')
-			sender.append(dot, buildElement(document, 'span', 'visually-hidden', 'Unread. '))
+			topic.append(dot)
+			sender.append(buildElement(document, 'span', 'visually-hidden', 'Unread. '))
 		}
 		sender.append(message.sender)
 		const when = buildElement(document, 'small', 'text-nowrap')
-		if (message.flagged) when.append(createIcon(document, 'flag'), ' ')
 		if (time !== undefined) when.append(time)
 		const head = buildElement(
 			document,
@@ -403,12 +429,7 @@ export class Mail implements PageInterface {
 		const body = buildElement(document, 'span', 'd-block flex-grow-1 min-w-0')
 		body.append(
 			head,
-			buildElement(
-				document,
-				'span',
-				message.unread ? 'd-block text-truncate fw-semibold' : 'd-block text-truncate',
-				message.subject,
-			),
+			topic,
 			buildElement(document, 'span', 'd-block small text-truncate', message.body[0] ?? ''),
 		)
 		const labels = buildElement(document, 'span', 'd-flex flex-wrap gap-1 mt-1')
@@ -417,20 +438,19 @@ export class Mail implements PageInterface {
 			...(message.tracking === undefined ? [] : ['Shipment']),
 			...(message.attachment === undefined ? [] : ['Attachment']),
 		])
-			labels.append(
-				buildElement(
-					document,
-					'span',
-					'badge bg-secondary-subtle text-secondary-emphasis fw-normal',
-					label,
-				),
-			)
+			labels.append(buildElement(document, 'span', 'badge border text-reset fw-normal', label))
 		body.append(labels)
+		button.replaceChildren(this.#avatar(message.sender), body)
+		return button
+	}
+
+	// Draws the initials of a sender, whose name always stands beside them.
+	#avatar(sender: string): HTMLElement {
 		const avatar = buildElement(
-			document,
+			this.#stage.ownerDocument,
 			'span',
-			'd-inline-flex align-items-center justify-content-center flex-shrink-0 align-self-start rounded-circle bg-secondary-subtle text-secondary-emphasis small fw-semibold p-2',
-			message.sender
+			'avatar bg-secondary-subtle text-secondary-emphasis small fw-semibold',
+			sender
 				.split(/\s+/u)
 				.map((word) => word[0] ?? '')
 				.slice(0, 2)
@@ -438,8 +458,7 @@ export class Mail implements PageInterface {
 				.toLocaleUpperCase('en'),
 		)
 		avatar.setAttribute('aria-hidden', 'true')
-		button.replaceChildren(avatar, body)
-		return button
+		return avatar
 	}
 
 	#render(): void {
@@ -460,7 +479,7 @@ export class Mail implements PageInterface {
 				badge.hidden = count === 0
 				badge.replaceChildren(
 					String(count),
-					buildElement(this.#stage.ownerDocument, 'span', '', ' unread'),
+					buildElement(this.#stage.ownerDocument, 'span', 'visually-hidden', ' unread'),
 				)
 			}
 		}
@@ -476,14 +495,18 @@ export class Mail implements PageInterface {
 			focused.focus({ preventScroll: true })
 		const query = this.#query.trim()
 		const unread = all.filter((message) => message.unread).length
-		this.#results.value =
+		writeState(
+			this.#strip,
 			query === ''
 				? all.length === 0
 					? `No messages in ${folder}.`
 					: `${all.length} ${this.#noun(all.length)} in ${folder}, ${unread} unread.`
 				: view.length === 0
 					? `No messages in ${folder} match “${query}”.`
-					: `${view.length} of ${all.length} ${this.#noun(all.length)} in ${folder} match “${query}”.`
+					: `${view.length} of ${all.length} ${this.#noun(all.length)} in ${folder} match “${query}”.`,
+			query !== '' && view.length === 0 ? 'warning' : 'secondary',
+		)
+		this.#clear.classList.toggle('invisible', this.#query === '')
 		this.#empty.hidden = query === '' || view.length > 0
 	}
 
@@ -503,8 +526,9 @@ export class Mail implements PageInterface {
 		return option
 	}
 
-	// Counts the contacts the typed text matches; a blank field says nothing.
+	// Counts the contacts the typed text matches; a blank field and a fresh draft say nothing.
 	#describe(notice: VeneerTaggerNotice): string {
+		if (notice.reason === 'reset') return ''
 		if (notice.reason !== 'suggestions') return describeTaggerNotice(notice)
 		if (notice.label.trim() === '') return ''
 		if (notice.count === 0) return 'No matching contacts'
@@ -523,8 +547,10 @@ export class Mail implements PageInterface {
 		}
 		this.#clock?.destroy()
 		this.#clock = undefined
+		this.#header.hidden = message === undefined
+		// The words for no message stand in the middle of the pane; a message starts at its top.
+		this.#content.classList.toggle('flex-grow-1', message === undefined)
 		if (message === undefined) {
-			this.#subject.textContent = 'Select a message'
 			const empty = buildElement(
 				document,
 				'div',
@@ -535,7 +561,7 @@ export class Mail implements PageInterface {
 			icon.append(createIcon(document, 'envelope-open'))
 			empty.append(
 				icon,
-				buildElement(document, 'h3', 'h6 mb-1', 'Select a message'),
+				buildElement(document, 'h2', 'h6 mb-1', 'Select a message'),
 				buildElement(
 					document,
 					'p',
@@ -551,36 +577,36 @@ export class Mail implements PageInterface {
 			return
 		}
 		this.#subject.textContent = message.subject
-		const from = buildElement(document, 'p', 'mb-1')
-		from.append(
-			'From ',
-			buildElement(document, 'span', 'fw-semibold', message.sender),
-			`, ${message.email}`,
-		)
-		const time = buildElement(document, 'time')
-		time.dateTime = this.#stamps.get(message.id) ?? ''
-		time.setAttribute('data-vn-time', '')
-		const to = buildElement(document, 'p', 'small text-body-secondary')
-		to.append(`To ${message.recipient.join(', ')} · `, time)
-		const nodes: HTMLElement[] = [
-			buildElement(document, 'h2', 'h5 d-none d-lg-block text-break', message.subject),
-			from,
-			to,
-		]
+		const from = buildElement(document, 'p', 'd-flex align-items-center gap-2 mb-0')
+		from.append(buildElement(document, 'span', 'fw-semibold text-break', message.sender))
 		if (message.flagged) {
 			const flag = buildElement(
 				document,
 				'span',
-				'badge bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+				'badge bg-warning-subtle text-warning-emphasis ms-auto',
 			)
 			flag.append(createIcon(document, 'flag'), ' Flagged')
-			const line = buildElement(document, 'p')
-			line.append(flag)
-			nodes.push(line)
+			from.append(flag)
 		}
-		for (const paragraph of message.body)
-			nodes.push(buildElement(document, 'p', 'text-break', paragraph))
-		this.#content.replaceChildren(...nodes)
+		const time = buildElement(document, 'time')
+		time.dateTime = this.#stamps.get(message.id) ?? ''
+		time.setAttribute('data-vn-time', '')
+		const to = buildElement(document, 'p', 'small text-body-secondary mb-0 text-break')
+		to.append(`To ${message.recipient.join(', ')} · `, time)
+		const people = buildElement(document, 'div', 'flex-grow-1 min-w-0')
+		people.append(
+			from,
+			buildElement(document, 'p', 'small text-body-secondary mb-0 text-break', message.email),
+			to,
+		)
+		const head = buildElement(document, 'div', 'd-flex gap-2 mb-3')
+		head.append(this.#avatar(message.sender), people)
+		this.#content.replaceChildren(
+			head,
+			...message.body.map((paragraph) =>
+				buildElement(document, 'p', 'mw-measure text-break', paragraph),
+			),
+		)
 		this.#clock = createVeneerTime(time)
 		this.#track.hidden = message.tracking === undefined
 		this.#tracking.textContent = message.tracking ?? ''
@@ -632,7 +658,7 @@ export class Mail implements PageInterface {
 		if (this.#selected === undefined || this.#view().some((entry) => entry.id === this.#selected))
 			return
 		this.#selected = undefined
-		this.#status.value = ''
+		writeState(this.#status, '')
 		this.#read()
 	}
 
@@ -646,7 +672,7 @@ export class Mail implements PageInterface {
 	}
 
 	#choose(id: string, button: HTMLButtonElement): void {
-		if (id !== this.#selected) this.#status.value = ''
+		if (id !== this.#selected) writeState(this.#status, '')
 		this.#selected = id
 		this.#update(id, { unread: false })
 		this.#render()
@@ -661,7 +687,7 @@ export class Mail implements PageInterface {
 		this.#update(message.id, { flagged: !message.flagged })
 		this.#render()
 		this.#read()
-		this.#status.value = message.flagged ? 'Flag removed.' : 'Flagged.'
+		writeState(this.#status, message.flagged ? 'Flag removed.' : 'Flagged.', 'success')
 		this.#more.focus()
 	}
 
@@ -671,7 +697,7 @@ export class Mail implements PageInterface {
 		this.#update(message.id, { unread: true })
 		this.#render()
 		this.#read()
-		this.#status.value = 'Marked as unread.'
+		writeState(this.#status, 'Marked as unread.', 'success')
 		this.#more.focus()
 	}
 
@@ -689,7 +715,7 @@ export class Mail implements PageInterface {
 			// A closed drawer has shown the neighbour to no one, so it stays unread there.
 			if (nearest !== undefined && !this.#drawn()) this.#update(nearest.id, { unread: false })
 		}
-		this.#status.value = ''
+		writeState(this.#status, '')
 		this.#render()
 		this.#read()
 		const focused = this.#stage.ownerDocument.activeElement
@@ -711,7 +737,7 @@ export class Mail implements PageInterface {
 		this.#filed = undefined
 		this.#update(message.id, { folder: filed.folder })
 		this.#selected = message.id
-		this.#status.value = ''
+		writeState(this.#status, '')
 		this.#render()
 		this.#read()
 		const title = MAIL_FOLDERS.find((entry) => entry.id === filed.folder)?.title ?? filed.folder
@@ -868,14 +894,19 @@ export class Mail implements PageInterface {
 		if (!this.#confirm.armed) this.#cancel.click()
 	}
 
-	// The footer note and the discard warning share one cell, and the armed Cancel keeps its word, so
-	// arming moves neither button.
+	// The footer strip holds one line in both states, and the armed Cancel keeps its word, so arming
+	// moves neither button.
 	#warn(): void {
 		const armed = this.#confirm.armed
 		this.#cancel.classList.toggle('btn-danger', armed)
-		this.#cancel.classList.toggle('btn-outline-secondary', !armed)
-		this.#warning.value = armed ? 'Press Cancel again to drop this message.' : ''
-		this.#note.classList.toggle('active', !armed)
+		this.#cancel.classList.toggle('btn-body', !armed)
+		writeState(
+			this.#warning,
+			armed
+				? 'Press Cancel again to drop this message.'
+				: 'Send files this message in Sent on this page.',
+			armed ? 'warning' : 'secondary',
+		)
 	}
 
 	#forget(): void {

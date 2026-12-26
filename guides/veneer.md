@@ -11584,8 +11584,9 @@ case reads the declaration; see the [constant proofs](../tests/app/browser/const
 `frames every page with a Page heading row and prefixed, resolving fragment ids` case reads the
 frames; see the [factory proofs](../tests/app/browser/factories.test.ts).
 
-Each app bar sits on `bg-body-tertiary border-bottom rounded-top-3` and lays its controls out on the
-same column classes as the body below it, so its content edges align with the body's columns. A
+Each app bar sits on `bg-body-tertiary border-bottom rounded-top-3` as one flex row: the brand first, then the controls. A state strip
+under the bar carries the status sentence of the Dispatch, Mail, and Accounts pages in its tone, and
+holds one line; a rare long sentence grows it. A
 copy button is an icon that shows its result on itself alone: a successful copy turns the icon to a check in
 the success paint for two seconds, and a failure turns it to an x in the danger paint for the same
 two seconds. The words `Copied` and `Failed` become its name. Its authored `output[for]` is
@@ -11596,45 +11597,36 @@ shared identity.
 Dispatch runs Offcanvas, Tab, Tooltip, Dropdown, Toaster, Table with `createVeneerTable`, column
 widths with `createVeneerResizer`, Relative time, and Copy over the sample shipments. Its `offcanvas-lg`
 sidebar holds Overview, Shipments, and Exceptions as icon pills with Bootstrap's solid active
-fill; it takes a quarter of the window from `lg` and a sixth from `xl`, as the app bar's brand
-column does, so the Shipments table takes the width its columns need at 1280 px. Saved views labels
-its own pill group of Delayed, Due today, and All. Below `lg`, Views opens the drawer; choosing a tab or saved view
+fill; it takes a quarter of the window from `lg` and a sixth from `xl`, so the Shipments table takes the
+width its columns need at 1280 px. Saved views labels a quiet group of Delayed, Due today, and All,
+where a check marks the one in use. Below `lg`, Views opens the drawer; choosing a tab or saved view
 closes it and returns focus to Views. Switch keeps its links to Mail, Accounts, and Article.
-The `svh-lg-75` window holds its height from `lg`, with one scrolling pane under the reserved
-Dispatch status line. Below `lg` the pane takes its natural height. Shipments fits at 1280 without
+The `svh-lg-75` window holds its height from `lg`, with one scrolling pane under the state strip. Below `lg` the pane takes its natural height. Shipments fits at 1280 without
 sideways scrolling. Below `lg` its table alone scrolls sideways under a hint. The `caption-top`
 class keeps the hidden caption from adding vertical overflow to that table region.
-Overview places the figures note beside Period and reprices its metric cards when Period changes.
-Its info buttons keep their tooltips, and `row-cols-2 g-2` keeps the cards inside the narrow frame.
-Each route carries its percentage, a named native `progress` with that value, and an On target,
-Watch, or Behind badge. Activity writes relative times.
-Shipments searches tracking numbers and destinations, with the search hint directly under its
-input, filters by status, sorts Destination, Ships, and ETA, and retains selection across pages.
+Overview states the compared period once beside its heading and reprices its metric cards when
+Period changes.
+Its info buttons keep their tooltips, and `row-cols-2 row-cols-xl-4` keeps the cards inside the
+narrow frame. Each route is one row of a `chart-bar`, its percentage, and an On target, Watch, or
+Behind badge. Activity is a `timeline` with relative times.
+Shipments searches tracking numbers and destinations, filters by status, sorts Destination, Ships, and ETA, and retains selection across pages.
 The table keeps its headers on one line and its Parcels gutter; below `lg`, cells stay on one line
 inside the table's horizontal scroller. From `lg` a date wraps only where the window is too narrow
-for it, and at 1280 px every cell holds one line. The selection column takes `ps-3` and the Actions
-column `pe-3`, so the check boxes line up with Select this page above the table and neither edge
+for it, and at 1280 px every cell holds one line. The selection column takes `ps-3` and the action column `pe-3`, so the check boxes line up with Select this page above the table and neither edge
 column sits on the region's border. The Tracking number, Destination, Carrier, Status, Ships, and
 ETA headers end in separators that resize each column against the next one. At 1280 px most columns
 hold little more than their one-line width, so a trade moves the width a wrapping column such as
-ETA holds above its content minimum. A small outline
-Actions dropdown holds Deliver and Copy, which reports on itself in the open menu while its
-visually hidden output announces the copy.
-Ships
+ETA holds above its content minimum. Copy is an icon button beside the tracking number and reports on itself, while its visually hidden
+output announces the copy. Ships
 and ETA print in the one date form, `Oct 10, 2026` and `Oct 12, 2026, 10:00 UTC`, with the instant in
 the cell's `datetime`. Clear empties the filters and returns focus to the search. Deliver, in
-the bulk strip and in each row's Actions menu, sets the chosen shipments to Delivered and shows a
+the selection row and in each table row, sets the chosen shipments to Delivered and shows a
 toast with Undo that restores their previous status, and each row's Copy writes its tracking number
-and reports on itself. Exceptions lists each open exception as a warning alert with Resolve,
+and reports on itself. Exceptions lists each open exception as a `list-group` row with a warning `status-dot` and Resolve,
 which removes it and adds an Activity entry. Nothing reopens an exception, so each Resolve confirms
-through its own `createVeneerConfirm` gate with a second press, and the status names the exception while
-it is armed. The armed button keeps its word and its hidden subject; the gate is destroyed with
-its exception and with the page. The
-polite Dispatch status reports each change in
-`text-body-secondary`, in a row an `invisible` sizer holds at the longest sentence the page writes,
-with the sentence on the row's bottom edge from `lg`. Below `lg`, the sizer leaves layout and
-the sentence takes its natural height. Period stays beside its select; the phone toolbar keeps
-Views beside Switch by showing the brand glyph with its full accessible name. The
+through its own `createVeneerConfirm` gate with a second press, and the status asks for that press while it is armed. The armed button keeps its word and its hidden subject; the gate is destroyed with
+its exception and with the page. The polite Dispatch status in the state strip reports each change. The phone bar keeps Views beside
+Switch by showing the short brand with its full accessible name. The
 `resolves every exception into Activity without changing shipment status` case drives it; see the
 [Dispatch proofs](../tests/app/browser/Dispatch.test.ts).
 
@@ -11644,16 +11636,13 @@ over the sample messages. The Inbox, Flagged, Sent, and Archive folders carry de
 in an `offcanvas-lg offcanvas-start` panel that Folders opens below `lg`. The folders, the list, and
 the reader share one `row g-0 flex-lg-nowrap svh-lg-75` window from `lg`, with one scroller per pane.
 Below `lg` the list takes its natural height and the page scrolls; the folders and reader are drawers,
-each with one scroller. The folder name and the results line share one block above the list's
-scroller, a folder or a query opens the list at its first message, and another message opens the
-reader at its top, while Flag and Mark unread keep the reader where it was. The app bar's search
-filters the current folder by sender, address, subject, and body, and the results line reports the
-count or that nothing matches, with Clear. Choosing a message marks it read and shows it in the
+each with one scroller. The search field and the folder name stay above the list's scroller, a folder or a query opens the list at its first message, and another message opens the
+reader at its top, while Flag and Mark unread keep the reader where it was. The search filters the current folder by sender, address, subject, and body, its Clear shows only
+beside typed text, and the state strip reports the count or that nothing matches. Choosing a message marks it read and shows it in the
 `offcanvas-lg offcanvas-end` reader, a drawer below `lg` that returns focus to the message when it
 closes; reader actions stay hidden until a message is chosen. A folder or a search that leaves out
 the chosen message empties the reader, so it never shows a message the list does not hold, and a
-search that still matches it keeps it open. The results line and the Mail status read in
-`text-body-secondary`. Archive files the message, selects its nearest neighbor, and shows a toast
+search that still matches it keeps it open. Archive files the message, selects its nearest neighbor, and shows a toast
 with Undo; the neighbor reads as read only where the reader shows it inline, so a drawer that stays
 closed leaves it unread. More offers Flag or Unflag, Mark unread, and To Inbox; a
 tracking number has its own Copy. Reply opens Compose with the recipient and a
@@ -11681,10 +11670,11 @@ drawer is open, and the visible receipt stays through both. The container's `z-1
 receipts below those overlays. Queued admission under an overlay is read by the
 `holds admission under an open modal and resumes after it releases aria-modal` case; see the
 [stack proof](../tests/src/browser/VeneerToaster.test.ts).
-Mail rows carry initials, an announced unread dot, and badges derived from Flagged, Shipment, and
+Mail rows carry an `avatar` with initials, an announced unread `status-dot` at the end
+of the subject row, and badges derived from Flagged, Shipment, and
 Attachment state. Folder unread badges state their meaning visibly. The current folder and the
-selected message take Bootstrap's solid active fill. Compose is the primary action and matches the search field height; Clear joins the
-text search input group. Reply leads the outlined reader actions. Empty states center an icon,
+selected message take Bootstrap's solid active fill. Compose is the one primary action. Reply leads the icon-only reader actions, each with its name in
+`aria-label` and `title`. Empty states center an icon,
 heading, and quiet sentence.
 The To field uses Tags input over `MAIL_CONTACTS`, one suggestion per distinct correspondent
 in message order with the account's own address left out, and its empty field shows the example
@@ -11708,27 +11698,24 @@ Find account, and Owner filter the table, and Clear empties all three; the table
 Value, and Contacted, selects across pages, and pages through Previous and Next. Claim
 sets each selected account's owner to Dana Ortiz, and Move sets its stage; each shows a receipt
 with Undo, which restores the previous owner or stage of every changed account that still holds the
-bulk value. The polite Accounts
-status reports each change and how many changed accounts the filters no longer show, in a row an
-`invisible` sizer holds at the longest sentence from `md`, with the sentence on the row's bottom edge
-so a short one leaves the reserved line above it and no gap before the account list.
-The selection summary reserves its longest sentence from `md` too; below `md`, both take natural
-height. Below `sm`, the pager stacks its range, page-size row, and equal-width Previous and Next. With no
+bulk value. The polite Accounts status in the state strip reports each change and how many changed accounts the
+filters no longer show. The label of the page check box reads Select this page at rest and the
+count, such as `2 selected`, while rows are selected; the check box keeps the name `Select this page`.
+A filter that hides selected accounts says how many in the state strip. The pager holds its range, page size, and icon-only Previous and Next in
+one row. With no
 filter set the status reads `12 accounts, no filters set.`, because the pager states how many of
-them the page shows. From `md`, the table region, `table-responsive border rounded-3 bg-body-tertiary svh-md-50`,
+them the page shows. From `lg`, the table region, `table-responsive border rounded-3 svh-lg-50`,
 holds the no-match sentence and scrolls on both axes, so no stage, filter, or page moves the pager,
 and a page, filter, or sort change opens the rows at their top. The region is the window's one
-vertical scroller, and nothing inside it scrolls vertically. Its `bg-body-tertiary` surface shows
-as the band under a page shorter than the region, so the band reads as space and not as a missing
-row. Each row draws its rule above its cells (`border-top border-bottom-0`), so the region's own
+vertical scroller, and nothing inside it scrolls vertically. Between `md` and `lg` the region takes its natural height and the page scrolls. Each row draws its rule above its cells (`border-top border-bottom-0`), so the region's own
 border is the only bottom edge where the rows fill it. The header row holds one line
 (`text-nowrap` on the `thead`), and so do the Account, Region, and Owner cells. The Account column
 is `w-100`, so it takes the slack and the others take their content: where the table fits, as it
 does at 1280 px, a longer name moves no column. The Account, Region, Stage, Owner, and Value
 headers end in separators that resize each column against the next one, so the Account column's
-slack can widen the columns after it. Between `md` and `xl` its hint explains sideways scrolling. Below `md` a `d-md-none` list-group shows the same accounts as cards with selection,
-Open, identity, stage, owner, region, annual value, and last contact. Owner and Clear sit behind
-Filters. The cards share the table model and take their natural height. The
+slack can widen the columns after it. Below `md` a `d-md-none` list-group shows the same accounts as cards with selection,
+Open, identity, stage, owner, region, annual value, and last contact. Below `lg` Owner and Clear sit behind
+Filters, and the stage pills scroll sideways in one row where they do not fit. The cards share the table model and take their natural height. The
 `shows the same accounts as cards at 390 with Owner and Clear in Filters` case drives them. The Value header and cells take `pe-4`, which sets the figures
 a full gutter clear of the dates, and the Account and Contacted sort buttons carry the
 `text-start` class and the Value button the `text-end` class, so each header sits on its
@@ -11745,8 +11732,7 @@ The editor validates a Name of up to 80 characters that no other account uses an
 in whole dollars of 0 or more. Save writes through the Form into the Table, shows a receipt toast,
 and reports the page that holds the account or that the filters hide it. The editor guards its
 draft as Compose does: while the draft is `dirty`, Cancel confirms with a second press, Close,
-Escape, and a backdrop click arm it instead of hiding, and the footer note gives way to
-`Press Cancel again to drop your changes.` in the polite Editor status. The
+Escape, and a backdrop click arm it instead of hiding, and the footer strip shows `Press Cancel again to drop your changes.` in the polite Editor status. The
 `moves a selected proposal to Contract while an unselected account stays in Proposal` case drives it; see the
 [Accounts proofs](../tests/app/browser/Accounts.test.ts).
 

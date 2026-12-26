@@ -18,7 +18,7 @@ import type {
 	VeneerFormInterface,
 	VeneerTableInterface,
 } from '@src/browser'
-import type { AccountChange, AccountContact, PageActivity } from './types.js'
+import type { AccountChange, AccountContact, PageActivity, SpecimenTone } from './types.js'
 import { Form } from '@orkestrel/form'
 import { createGrid, filterGridRows, isGridError, sortGridRows } from '@orkestrel/table'
 import {
@@ -36,7 +36,7 @@ import {
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 } from '@src/browser'
 import { ACCOUNT_OWNERS, ACCOUNT_ROWS, ACCOUNT_SCHEMA } from './constants.js'
-import { buildElement, describeDate } from './helpers.js'
+import { buildElement, describeDate, writeState } from './helpers.js'
 
 /**
  * Composes the customer page: a managed table, a detail drawer, and a validated editor.
@@ -44,8 +44,8 @@ import { buildElement, describeDate } from './helpers.js'
  * @remarks
  * Bulk Assign and Move write every selected row and offer Undo in their notification. While the
  * editor's draft differs from what it opened with, Cancel confirms with a second press, and Close,
- * Escape, and the backdrop arm Cancel instead of closing; the footer note gives way to the discard
- * warning while it is armed.
+ * Escape, and the backdrop arm Cancel instead of closing; the footer strip shows the discard warning
+ * while it is armed. Every other result goes to the state strip under the bar.
  */
 export class Accounts {
 	readonly #host: HTMLElement
@@ -61,11 +61,11 @@ export class Accounts {
 	readonly #form: HTMLFormElement
 	readonly #search: HTMLInputElement
 	readonly #owner: HTMLSelectElement
-	readonly #output: HTMLOutputElement
+	readonly #wipe: HTMLButtonElement
+	readonly #strip: HTMLElement
 	readonly #region: HTMLElement
 	readonly #cancel: HTMLButtonElement
-	readonly #note: HTMLElement
-	readonly #warning: HTMLOutputElement
+	readonly #warning: HTMLElement
 	readonly #confirm: VeneerConfirmInterface
 	readonly #matchers: Readonly<Record<string, CellMatcher>>
 	readonly #stages: readonly string[]
@@ -104,13 +104,13 @@ export class Accounts {
 		const tab = stage.querySelector<HTMLElement>('#accounts-overview-tab')
 		const search = stage.querySelector<HTMLInputElement>('input[data-accounts-search]')
 		const owner = stage.querySelector<HTMLSelectElement>('select[data-accounts-owner]')
-		const output = stage.querySelector<HTMLOutputElement>('output[data-accounts-status]')
+		const wipe = stage.querySelector<HTMLButtonElement>('button[data-accounts-wipe]')
+		const strip = stage.querySelector<HTMLElement>('[data-accounts-strip]')
 		const region = stage.querySelector<HTMLElement>('[data-accounts-region]')
 		const pills = stage.querySelector<HTMLElement>('[data-accounts-stages]')
 		const moves = stage.querySelector<HTMLElement>('[data-accounts-moves]')
 		const cancel = stage.querySelector<HTMLButtonElement>('button[data-accounts-cancel]')
-		const note = stage.querySelector<HTMLElement>('[data-accounts-note]')
-		const warning = stage.querySelector<HTMLOutputElement>('output[data-accounts-warning]')
+		const warning = stage.querySelector<HTMLElement>('[data-accounts-warning]')
 		if (
 			table === null ||
 			detail === null ||
@@ -121,12 +121,12 @@ export class Accounts {
 			tab === null ||
 			search === null ||
 			owner === null ||
-			output === null ||
+			wipe === null ||
+			strip === null ||
 			region === null ||
 			pills === null ||
 			moves === null ||
 			cancel === null ||
-			note === null ||
 			warning === null
 		)
 			throw new Error(
@@ -135,10 +135,10 @@ export class Accounts {
 		this.#form = form
 		this.#search = search
 		this.#owner = owner
-		this.#output = output
+		this.#wipe = wipe
+		this.#strip = strip
 		this.#region = region
 		this.#cancel = cancel
-		this.#note = note
 		this.#warning = warning
 		this.#confirm = createVeneerConfirm(cancel, {
 			keep: true,
@@ -156,7 +156,11 @@ export class Accounts {
 		}
 		for (const value of ['', ...this.#stages]) {
 			const item = buildElement(document, 'li', 'nav-item')
-			const pill = buildElement(document, 'button', 'nav-link d-flex align-items-center gap-2')
+			const pill = buildElement(
+				document,
+				'button',
+				'nav-link d-flex align-items-center gap-2 px-2 px-md-3',
+			)
 			pill.type = 'button'
 			pill.setAttribute('data-accounts-filter', value)
 			const count = buildElement(document, 'span', 'badge rounded-pill text-bg-secondary')
@@ -228,10 +232,8 @@ export class Accounts {
 				row: (element, row) => this.#paint(element, row),
 				scope: stage,
 				describe: {
-					range: ({ first, last, count, page, pages }) =>
-						count === 0
-							? 'No matching accounts'
-							: `${first}–${last} of ${count} accounts · Page ${page} of ${pages}`,
+					range: ({ first, last, count }) =>
+						count === 0 ? 'No matching accounts' : `${first}–${last} of ${count} accounts`,
 				},
 			},
 		})
@@ -276,7 +278,7 @@ export class Accounts {
 		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.hide, (event) => this.#guard(event), { signal })
 		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.close, () => this.#dismiss(), { signal })
 		this.#render()
-		this.#output.value = this.#describe()
+		this.#announce(this.#describe())
 	}
 
 	/** Rewrites the relative activity times after the page becomes visible again. */
@@ -379,7 +381,7 @@ export class Accounts {
 		if (filters.length > 0) this.#table.filter.set(filters)
 		this.#table.pagination.move(1)
 		this.#render()
-		this.#announce(this.#describe())
+		this.#announce(this.#describe(), this.#table.count === 0 ? 'warning' : 'secondary')
 	}
 
 	// Writes one value into every selected row, reports which rows the filters drop, and offers Undo
@@ -401,13 +403,7 @@ export class Accounts {
 		const after = this.#matching(keys)
 		const left = [...before].filter((key) => !after.has(key)).length
 		const subject = keys.length === 1 ? '1 account' : `${keys.length} accounts`
-		const consequence =
-			left === 0
-				? ''
-				: keys.length === 1
-					? ' It no longer matches these filters.'
-					: ` ${left} no longer ${left === 1 ? 'matches' : 'match'} these filters.`
-		this.#announce(`${subject} ${action}.${consequence}`)
+		this.#announce(`${subject} ${action}${left === 0 ? '' : `, ${left} hidden`}.`, 'success')
 		this.#receipt?.remove()
 		this.#receipt = undefined
 		this.#undo = { column, value, prior }
@@ -425,7 +421,7 @@ export class Accounts {
 		)
 		this.#table.rows.update(rows)
 		this.#announce(
-			`${undo.column === 'owner' ? 'Assignment' : 'Move'} undone. ${rows.length} ${rows.length === 1 ? 'account returns' : 'accounts return'} to the previous ${undo.column}.`,
+			`${undo.column === 'owner' ? 'Assignment' : 'Move'} undone for ${rows.length} ${rows.length === 1 ? 'account' : 'accounts'}.`,
 		)
 		const origin = this.#origin
 		;(origin !== undefined && origin.isConnected && !origin.matches(':disabled')
@@ -463,9 +459,6 @@ export class Accounts {
 		this.#cards()
 		const rows = table.rows.rows()
 		const filters = table.filter.filters()
-		const visible = new Set(
-			filterGridRows(table.schema, rows, filters, this.#matchers).map((row) => String(row.id)),
-		)
 		const base = filterGridRows(
 			table.schema,
 			rows,
@@ -484,19 +477,16 @@ export class Accounts {
 				)
 		}
 		const selected = table.selection.keys
-		const hidden = [...selected].filter((key) => !visible.has(key)).length
 		const summary = this.#host.querySelector('[data-accounts-selected]')
 		if (summary !== null)
-			summary.textContent =
-				selected.size === 0
-					? 'No accounts selected.'
-					: `${selected.size === 1 ? '1 account' : `${selected.size} accounts`} selected${hidden === 0 ? '' : `, ${hidden} hidden by these filters`}.`
+			summary.textContent = selected.size === 0 ? 'Select this page' : `${selected.size} selected`
 		for (const button of this.#host.querySelectorAll<HTMLButtonElement>(
 			'[data-accounts-assign], [data-accounts-move]',
 		))
 			button.disabled = selected.size === 0
 		const empty = this.#host.querySelector<HTMLElement>('[data-accounts-empty]')
 		if (empty !== null) empty.hidden = table.count !== 0
+		this.#wipe.classList.toggle('invisible', this.#search.value === '')
 		const page = this.#host.querySelector<HTMLInputElement>('input[data-table-page]')
 		if (page !== null) page.disabled = table.view.length === 0
 	}
@@ -505,9 +495,10 @@ export class Accounts {
 		const table = this.#table
 		const total = table.rows.rows().length
 		if (table.filter.filters().length === 0) return `${total} accounts, no filters set.`
-		return table.count === 0
-			? 'No accounts match these filters.'
-			: `${table.count} of ${total} accounts match these filters.`
+		const found = `${table.count === 0 ? 'No' : `${table.count} of ${total}`} accounts match`
+		const keys = [...table.selection.keys]
+		const hidden = keys.length - this.#matching(keys).size
+		return hidden === 0 ? `${found} these filters.` : `${found}, ${hidden} selected hidden.`
 	}
 
 	#paint(element: HTMLTableRowElement, row: GridRow): void {
@@ -536,12 +527,12 @@ export class Accounts {
 			stage.append(badge)
 			const owner = buildElement(document, 'td', 'text-nowrap')
 			owner.setAttribute('data-accounts-cell', 'owner')
-			const value = buildElement(document, 'td', 'text-end text-nowrap pe-4')
+			const value = buildElement(document, 'td', 'text-end text-nowrap font-tabular pe-4')
 			value.setAttribute('data-accounts-cell', 'value')
 			const contacted = buildElement(document, 'td', 'text-nowrap')
 			contacted.append(buildElement(document, 'time'))
 			const action = buildElement(document, 'td', 'text-end')
-			const open = buildElement(document, 'button', 'btn btn-sm btn-outline-secondary', 'Open')
+			const open = buildElement(document, 'button', 'btn btn-sm btn-body', 'Open')
 			open.type = 'button'
 			action.append(open)
 			element.append(check, identity, region, stage, owner, value, contacted, action)
@@ -669,12 +660,25 @@ export class Accounts {
 				...(people.length === 0
 					? [buildElement(document, 'li', 'list-group-item', 'No contacts yet.')]
 					: people.map((person) => {
-							const item = buildElement(document, 'li', 'list-group-item text-break')
-							item.append(
-								buildElement(document, 'div', 'fw-semibold', person.name),
-								buildElement(document, 'div', 'small', person.role),
-								buildElement(document, 'div', 'small', `${person.email} · ${person.phone}`),
+							const item = buildElement(document, 'li', 'list-group-item d-flex gap-2 px-0')
+							const avatar = buildElement(
+								document,
+								'span',
+								'avatar bg-secondary-subtle text-secondary-emphasis small fw-semibold',
+								person.name
+									.split(' ')
+									.map((word) => word[0] ?? '')
+									.join(''),
 							)
+							avatar.setAttribute('aria-hidden', 'true')
+							const lines = buildElement(document, 'div', 'min-w-0 text-break')
+							lines.append(
+								buildElement(document, 'div', 'fw-semibold', person.name),
+								buildElement(document, 'div', 'small text-body-secondary', person.role),
+								buildElement(document, 'div', 'small', person.email),
+								buildElement(document, 'div', 'small font-tabular', person.phone),
+							)
+							item.append(avatar, lines)
 							return item
 						})),
 			)
@@ -686,21 +690,17 @@ export class Accounts {
 				(left, right) => left.minutes - right.minutes,
 			)
 			const items = entries.map((entry) => {
-				const item = buildElement(
-					document,
-					'li',
-					'list-group-item d-flex justify-content-between align-items-start gap-3',
-				)
+				const item = buildElement(document, 'li', 'list-group-item')
 				const instant = new Date(this.#mounted - entry.minutes * 60_000)
 				const time = buildElement(
 					document,
 					'time',
-					'small text-body-secondary text-nowrap flex-shrink-0',
+					'small text-body-secondary',
 					instant.toISOString().slice(0, 16).replace('T', ' '),
 				)
 				time.dateTime = instant.toISOString()
 				time.setAttribute('data-vn-time', '')
-				item.append(buildElement(document, 'span', 'text-break', entry.text), time)
+				item.append(buildElement(document, 'p', 'mb-0 text-balance text-break', entry.text), time)
 				return item
 			})
 			activity.replaceChildren(
@@ -919,18 +919,19 @@ export class Accounts {
 				? clear
 				: (this.#host.querySelector<HTMLElement>('[data-accounts-filters-trigger]') ?? this.#region)
 			this.#announce(
-				created
-					? 'Account created. It does not match these filters. Clear the filters to see it.'
-					: 'Account saved. It no longer matches these filters. Clear the filters to see it.',
+				`Account ${created ? 'created' : 'saved'}, hidden by these filters.`,
+				'warning',
 			)
 			return
 		}
 		const limit = table.pagination.limit
 		const page = limit === undefined ? 1 : Math.floor(index / limit) + 1
-		if (page !== table.pagination.page) {
-			table.pagination.move(page)
-			this.#announce(`Account ${created ? 'created' : 'saved'}. It is on page ${page}.`)
-		}
+		const moved = page !== table.pagination.page
+		if (moved) table.pagination.move(page)
+		this.#announce(
+			`Account ${created ? 'created' : 'saved'}.${moved ? ` It is on page ${page}.` : ''}`,
+			'success',
+		)
 		// The binding renders on a later task; render now so the row's controls exist to focus. The
 		// row's selection box takes focus because it sits at the table start: where the table scrolls
 		// sideways, focusing Open would carry the saved name out of view.
@@ -957,14 +958,17 @@ export class Accounts {
 		if (!this.#confirm.armed) this.#cancel.click()
 	}
 
-	// The footer note and the discard warning share one cell, and the armed Cancel keeps its word, so
-	// arming moves neither button.
+	// The footer strip holds one line in both states, and the armed Cancel keeps its word, so arming
+	// moves neither button.
 	#warn(): void {
 		const armed = this.#confirm.armed
 		this.#cancel.classList.toggle('btn-danger', armed)
-		this.#cancel.classList.toggle('btn-outline-secondary', !armed)
-		this.#warning.value = armed ? 'Press Cancel again to drop your changes.' : ''
-		this.#note.classList.toggle('active', !armed)
+		this.#cancel.classList.toggle('btn-body', !armed)
+		writeState(
+			this.#warning,
+			armed ? 'Press Cancel again to drop your changes.' : 'Changes last for this page session.',
+			armed ? 'warning' : 'secondary',
+		)
 	}
 
 	// Aborts an unsaved receipt, releases the editor document, and restores focus.
@@ -984,7 +988,7 @@ export class Accounts {
 		this.#document = undefined
 	}
 
-	#announce(message: string): void {
-		this.#output.value = message
+	#announce(message: string, tone: SpecimenTone = 'secondary'): void {
+		writeState(this.#strip, message, tone)
 	}
 }

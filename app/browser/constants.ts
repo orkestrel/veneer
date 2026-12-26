@@ -110,7 +110,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				name: 'createBootstrapDropdownPlugin',
 				label: 'Dropdown',
 				source: 'veneer',
-				role: 'Shipment actions and destinations.',
+				role: 'Destinations.',
 			}),
 			Object.freeze({
 				name: 'createVeneerToaster',

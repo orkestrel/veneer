@@ -30,7 +30,10 @@ describe('Article', () => {
 		expect(copies.map((copy) => readName(copy))).toStrictEqual(['Copy snippet', 'Copy link'])
 		// Each button shows its icon alone.
 		expect(copies.map((copy) => hasButtonText(copy))).toStrictEqual([false, false])
-		expect(copies.map((copy) => copy.getAttribute('title'))).toStrictEqual(['Copy snippet', 'Copy link'])
+		expect(copies.map((copy) => copy.getAttribute('title'))).toStrictEqual([
+			'Copy snippet',
+			'Copy link',
+		])
 		const tree = describeTree(page.getByRole('main').element())
 			.split('\n')
 			.map((line) => line.trim())

@@ -64,6 +64,26 @@ describe('Mail', () => {
 		expect(readPerception('Search results')).toBe('2 messages in Flagged, 1 unread.')
 	})
 
+	it('shows Clear only beside typed text and leaves the field and the list in place', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Mail')
+		const search = page.getByRole('searchbox', { name: 'Search mail', exact: true })
+		const form = page.getByRole('search', { name: 'Search mail', exact: true })
+		const list = page.getByRole('region', { name: 'Inbox', exact: true })
+		const clear = form.getByRole('button', { name: 'Clear', exact: true })
+		expect(clear.elements()).toHaveLength(0)
+		const field = search.element().getBoundingClientRect().toJSON()
+		const top = list.element().getBoundingClientRect().top
+		await search.fill('customs')
+		await expect.element(clear).toBeVisible()
+		expect(search.element().getBoundingClientRect().toJSON()).toStrictEqual(field)
+		expect(list.element().getBoundingClientRect().top).toBe(top)
+		await clear.click()
+		await expect.element(search).toHaveFocus()
+		expect(clear.elements()).toHaveLength(0)
+	})
+
 	it('stops a long receipt at five lines and keeps its Undo and close buttons whole at 320 px', async () => {
 		await page.viewport(320, 844)
 		await buildShowcase()
@@ -108,7 +128,7 @@ describe('Mail compose recipient', () => {
 			() => cancel.closest('.modal')?.classList.contains('show') === false,
 			COMPONENT_WAIT,
 		)
-		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-outline-secondary'])
+		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-body'])
 	})
 
 	it('sends a free-text address that matches no contact', async () => {
