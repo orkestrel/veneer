@@ -146,6 +146,7 @@ describe('paint components', () => {
 			'.btn',
 			...THEME_KEYS.flatMap((key) => [`.btn-${key}`, `.btn-outline-${key}`, `.table-${key}`]),
 			'.btn-body',
+			'.btn-body:where(.active, .btn-check:checked + *)',
 			'.btn-link',
 			'.dropdown-menu',
 			'.dropdown-menu:not(.dropdown-menu-dark)',
@@ -554,6 +555,12 @@ describe('paint components', () => {
 			expect(neutral?.map(({ box }) => [box.width, box.height])).toEqual(
 				outline?.map(({ box }) => [box.width, box.height]),
 			)
+			// A held toggle draws its edge in the emphasis ink, which no other state does.
+			const held = requireValue(fixture.querySelector<HTMLElement>('.btn-body'))
+			held.classList.add('active')
+			await waitForAnimations(held)
+			expect(readStyle(held, 'border-color')).toBe(readStyle(held, 'color'))
+			expect(readStyle(held, 'border-color')).not.toBe(readStyle(field, 'border-color'))
 			// Control: the outline button paints another ink and no fill at rest.
 			expect(outline?.[0]?.paint.slice(0, 2)).not.toEqual(neutral?.[0]?.paint.slice(0, 2))
 			console.info(

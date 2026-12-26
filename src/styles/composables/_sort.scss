@@ -4,31 +4,31 @@ $stroke: calc(var(--bs-border-width) * 2);
 
 @layer composables {
 	// A line can break before the mark's atomic inline box, so the sorted name keeps one line.
-	[data-vn-table] th > button {
+	[data-vn-table] th > button:where([data-table-sort]) {
 		white-space: nowrap;
 	}
 
 	// The borders are physical because the rotation is physical.
-	[data-vn-table] th > button::after {
+	[data-vn-table] th > button:where([data-table-sort])::after {
 		@include mark;
 		border-color: var(--bs-secondary-color);
 		border-width: $stroke 0;
 		clip-path: polygon(50% 0, 100% 40%, 0 40%, 0 60%, 100% 60%, 50% 100%, 0 60%, 0 40%);
 	}
 
-	[data-vn-table] th[aria-sort='ascending'] > button::after,
-	[data-vn-table] th[aria-sort='descending'] > button::after {
+	[data-vn-table] th[aria-sort='ascending'] > button:where([data-table-sort])::after,
+	[data-vn-table] th[aria-sort='descending'] > button:where([data-table-sort])::after {
 		border-color: currentcolor;
 		border-width: 0 $stroke $stroke 0;
 		clip-path: none;
 	}
 
 	// The chevron's center sits a quarter diagonal from the box center, so each shift centers it.
-	[data-vn-table] th[aria-sort='ascending'] > button::after {
+	[data-vn-table] th[aria-sort='ascending'] > button:where([data-table-sort])::after {
 		transform: translateY(35%) rotate(-135deg);
 	}
 
-	[data-vn-table] th[aria-sort='descending'] > button::after {
+	[data-vn-table] th[aria-sort='descending'] > button:where([data-table-sort])::after {
 		transform: translateY(-35%) rotate(45deg);
 	}
 }

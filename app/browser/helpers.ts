@@ -1,5 +1,5 @@
 import type { FormField, FormSchema, FormValues } from '@orkestrel/form'
-import type { GridCell, GridRow } from '@orkestrel/table'
+import type { GridCell, GridFilter, GridRow } from '@orkestrel/table'
 import type { GridRange } from '@orkestrel/table/browser'
 import type { VeneerIntakeIssue } from '@src/browser'
 import type {
@@ -1471,4 +1471,24 @@ export function findStrayId(root: HTMLElement): string | undefined {
 				if (id !== '' && document.getElementById(id) === null)
 					return `${name} names ${id}, and no element has that id.`
 	return undefined
+}
+
+/**
+ * Reports whether a text cell contains the text of a filter, in any letter case.
+ *
+ * @param cell - The cell a filter reads.
+ * @param filter - The filter; an operator other than `contains` matches nothing.
+ * @returns True when the cell is text that contains the filter's text.
+ *
+ * @example
+ * ```ts
+ * matchesText('Navigation', { column: 'title', operator: 'contains', text: 'nav' }) // true
+ * ```
+ */
+export function matchesText(cell: GridCell | undefined, filter: GridFilter): boolean {
+	return (
+		filter.operator === 'contains' &&
+		typeof cell === 'string' &&
+		cell.toLocaleLowerCase('en').includes(filter.text.toLocaleLowerCase('en'))
+	)
 }

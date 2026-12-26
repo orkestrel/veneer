@@ -36,7 +36,7 @@ import {
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 } from '@src/browser'
 import { ACCOUNT_OWNERS, ACCOUNT_ROWS, ACCOUNT_SCHEMA } from './constants.js'
-import { buildElement, describeDate, writeState } from './helpers.js'
+import { buildElement, describeDate, matchesText, writeState } from './helpers.js'
 
 /**
  * Composes the customer page: a managed table, a detail drawer, and a validated editor.
@@ -145,7 +145,7 @@ export class Accounts {
 			when: () => this.#document?.dirty === true,
 			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
 		})
-		this.#matchers = Object.freeze({ name: this.#contains.bind(this) })
+		this.#matchers = Object.freeze({ name: matchesText })
 		const column = ACCOUNT_SCHEMA.columns.find((entry) => entry.key === 'stage')
 		this.#stages = column?.cell === 'choice' ? column.choices.map((choice) => choice.value) : []
 		this.#regions = [...new Set(ACCOUNT_ROWS.map((account) => account.region))].sort()
@@ -314,15 +314,6 @@ export class Accounts {
 	// A page, filter, or order change opens the rows at their top; the region keeps its sideways offset.
 	#rewind(): void {
 		this.#region.scrollTop = 0
-	}
-
-	// Searches account names case-insensitively, as a person types them.
-	#contains(cell: GridCell | undefined, filter: GridFilter): boolean {
-		return (
-			filter.operator === 'contains' &&
-			typeof cell === 'string' &&
-			cell.toLocaleLowerCase().includes(filter.text.toLocaleLowerCase())
-		)
 	}
 
 	#act(event: Event): void {

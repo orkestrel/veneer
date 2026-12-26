@@ -80,6 +80,11 @@
 		--bs-btn-disabled-border-color: var(--bs-border-color);
 	}
 
+	// A held toggle draws its edge in the emphasis ink, because its fill is the one a pointer draws.
+	.btn-body:where(.active, .btn-check:checked + *) {
+		border-color: var(--bs-emphasis-color);
+	}
+
 	// Bootstrap's Sass source for these four grays is `$gray-600`, which the root declares.
 	.btn-link {
 		--bs-btn-disabled-color: var(--bs-gray-600);

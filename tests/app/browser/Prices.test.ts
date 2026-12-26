@@ -104,7 +104,7 @@ describe('Prices', () => {
 		await task.getByRole('button', { name: 'Previous', exact: true }).click()
 		await waitForCondition('page 1 draws', () => price.isConnected)
 		expect(price).toHaveProperty('value', '1.50')
-		await search.fill('Large')
+		await search.fill('large')
 		await waitForCondition('the search hides the row', () => !price.isConnected)
 		await search.fill('')
 		await waitForCondition('the cleared search shows the row', () => price.isConnected)

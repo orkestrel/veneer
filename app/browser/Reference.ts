@@ -1307,8 +1307,8 @@ export class Reference {
 	}
 
 	// Writes each reading's resolved value: the property named by `data-workbench-read` on the first
-	// element `data-workbench-probe` matches in the reading's section, the page, or the document, or
-	// on the reading itself. A color prints as hex, and a reading with no value keeps the text it was
+	// element `data-workbench-probe` matches in the reading's section, on the root, in the page, or in
+	// the document, or on the reading itself. A color prints as hex, and a reading with no value keeps the text it was
 	// authored with.
 	#read(scope: ParentNode): void {
 		const document = this.#root.ownerDocument
@@ -1320,7 +1320,9 @@ export class Reference {
 				selector === undefined
 					? reading
 					: (reading.closest('section')?.querySelector(selector) ??
-						this.#root.querySelector(selector) ??
+						(document.documentElement.matches(selector)
+							? document.documentElement
+							: this.#root.querySelector(selector)) ??
 						document.querySelector(selector))
 			const value =
 				probe === null

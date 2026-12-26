@@ -60,6 +60,7 @@ import {
 	writeTreeStatus,
 	expandSource,
 	inspectSource,
+	matchesText,
 	readSource,
 } from '../../../app/browser/helpers.js'
 import { collectLeaves } from '../../setup.js'
@@ -1383,5 +1384,15 @@ describe('bindSubmission', () => {
 		['<div>\n<p class="a', 'Line 2: p has no end of its tag.'],
 	])('finds the first tag that does not stand complete in %j', (text, expected) => {
 		expect(inspectSource(text)).toBe(expected)
+	})
+})
+
+describe('matchesText', () => {
+	it('finds text in any letter case, and refuses a cell that is no text and another operator', () => {
+		const contains = { column: 'title', operator: 'contains', text: 'nAv' } as const
+		expect(matchesText('Main Navigation', contains)).toBe(true)
+		expect(matchesText('Footer', contains)).toBe(false)
+		expect(matchesText(undefined, contains)).toBe(false)
+		expect(matchesText('nav', { column: 'title', operator: 'equals', value: 'nav' })).toBe(false)
 	})
 })

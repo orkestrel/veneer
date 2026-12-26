@@ -783,7 +783,10 @@ export function buildSortTable(theme: string): string {
 	const { btn, table } = CLASS_NAMES.bootstrap.components
 	const button = [btn.base, btn.link, CLASS_NAMES.bootstrap.utilities.p['0']].join(' ')
 	const headers = ['Reference', 'Service', 'Parcels']
-		.map((name) => `<th scope="col"><button type="button" class="${button}">${name}</button></th>`)
+		.map(
+			(name) =>
+				`<th scope="col"><button type="button" class="${button}" data-table-sort="${name.toLowerCase()}">${name}</button></th>`,
+		)
 		.join('')
 	return `<div data-bs-theme="${theme}"><table class="${table.base}" data-vn-table><caption>Dispatch table</caption><thead><tr>${headers}<th scope="col">Destination</th></tr></thead><tbody><tr><td>Bay</td><td>Air</td><td>9</td><td>Oslo</td></tr><tr><td>Pier</td><td>Sea</td><td></td><td>Bergen</td></tr></tbody></table></div>`
 }

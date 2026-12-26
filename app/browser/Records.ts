@@ -10,6 +10,7 @@ import { createVeneerConfirm, createVeneerResizer, createVeneerTable } from '@sr
 import { RECORD_ROWS, RECORD_SCHEMA } from './constants.js'
 import {
 	buildElement,
+	matchesText,
 	renderRecordDetail,
 	renderRecordRow,
 	showPane,
@@ -59,6 +60,7 @@ export class Records {
 		this.#wipe = wipe
 		this.#document = createGrid(RECORD_SCHEMA, {
 			rows: RECORD_ROWS,
+			matchers: { title: matchesText },
 			limit: 5,
 			on: {
 				write: () => this.#refresh(),

@@ -23,6 +23,7 @@ import {
 	buildPriceValues,
 	describePriceChanges,
 	extractPriceCell,
+	matchesText,
 	renderPriceRow,
 } from './helpers.js'
 import { PRICES_TEMPLATE } from './templates.js'
@@ -112,6 +113,7 @@ export class Prices {
 		this.#table = createGrid(PRICE_SCHEMA, {
 			rows: PRICE_ROWS,
 			limit: 5,
+			matchers: { name: matchesText },
 			on: {
 				filter: () => this.#rewind(),
 				paginate: () => this.#rewind(),

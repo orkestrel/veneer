@@ -103,9 +103,11 @@
 		}
 
 		// The neutral button draws a field's edge, so the edge lifts with it. The button changes no edge
-		// in keyboard focus, so it stays lifted there, and a disabled or pending button drops it.
+		// in keyboard focus, so it stays lifted there, and a disabled or pending button drops it. A held
+		// toggle keeps its own edge.
 		.btn-body:not(:disabled, .disabled, [aria-disabled='true'], [aria-busy='true']):not(
-				:where(fieldset:disabled) *
+				:where(fieldset:disabled) *,
+				:where(.active, .btn-check:checked + *)
 			) {
 			border-color: var(--bs-secondary-color);
 		}

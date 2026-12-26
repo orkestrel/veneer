@@ -66,7 +66,7 @@ describe('Records', () => {
 		await region.getByRole('checkbox', { name: 'Select Navigation labels', exact: true }).click()
 		await region.getByRole('button', { name: 'Review', exact: true }).click()
 		expect(clear.elements()).toHaveLength(0)
-		await search.fill('Navigation')
+		await search.fill('navigation')
 		expect(readPerception('Records status')).toBe('1 matching record.')
 		clear.element().scrollIntoView({ block: 'center', behavior: 'instant' })
 		const rest = clear.element().getBoundingClientRect().toJSON()
