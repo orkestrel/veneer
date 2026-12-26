@@ -5,6 +5,7 @@ import { attempt } from '@orkestrel/contract'
 import {
 	bindEventMap,
 	buildButtonLabel,
+	buildCopierIcon,
 	describeCopyResult,
 	emitEngineEvent,
 	holdWidth,
@@ -12,7 +13,12 @@ import {
 	readCopierMarkup,
 	sanitizeMarkup,
 } from './helpers.js'
-import { HTML_ALLOWLIST, VENEER_COPIER_DEFAULTS, VENEER_COPIER_EVENTS } from './constants.js'
+import {
+	HTML_ALLOWLIST,
+	VENEER_COPIER_DEFAULTS,
+	VENEER_COPIER_DELAY,
+	VENEER_COPIER_EVENTS,
+} from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
 import { ATTRIBUTE_NAMES } from '@src/core'
 import {
@@ -52,6 +58,8 @@ export class VeneerCopier implements VeneerCopierInterface {
 	#alerts = new Map<HTMLOutputElement, VeneerHoldInterface>()
 	#hooks = new Map<HTMLButtonElement, VeneerHoldInterface>()
 	#timers = new Map<HTMLButtonElement, ReturnType<typeof setTimeout>>()
+	// The revision of the write that each button waits on, so a write clears its own spinner alone.
+	#waits = new Map<HTMLButtonElement, number>()
 
 	/**
 	 * Registers a text host and binds its initial hooks.
@@ -85,7 +93,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 		return new Map(this.#alerts)
 	}
 
-	/** Returns a fresh snapshot of result feedback buttons, success or failure, and their restoration owners. Empty before result feedback and after restoration; the parent owns the live values and releases them on restoration or destruction. */
+	/** Returns a fresh snapshot of the buttons that show a slow write, a success, or a failure, and their restoration owners. Empty before feedback and after restoration; the parent owns the live values and releases them on restoration or destruction. */
 	get buttons(): ReadonlyMap<HTMLButtonElement, VeneerHoldInterface> {
 		return new Map(this.#hooks)
 	}
@@ -152,9 +160,12 @@ export class VeneerCopier implements VeneerCopierInterface {
 					),
 				).filter((button) => button.commandForElement === element)
 		const refusal = this.#refuse(realm)
+		const delay = setTimeout(() => this.#wait(buttons, revision), VENEER_COPIER_DELAY)
 		const written: Result<VeneerCopierFormat | undefined> = refusal
 			? { success: false, error: refusal }
 			: await this.#write(realm, text, revision)
+		clearTimeout(delay)
+		for (const [button, wait] of [...this.#waits]) if (wait === revision) this.#rest(button)
 		if (this.destroyed) return
 		if (written.success) {
 			await this.#result(text, buttons, revision, written.value)
@@ -322,50 +333,31 @@ export class VeneerCopier implements VeneerCopierInterface {
 			}
 			for (const button of buttons) {
 				this.#rest(button)
-				const duration = this.#options.duration ?? VENEER_COPIER_DEFAULTS.duration
-				// A button that wears another role, such as a palette option, names an action and keeps it.
-				const role = button.getAttribute('role')
-				if (duration > 0 && Number.isFinite(duration) && (role === null || role === 'button')) {
-					// A failure mirrors success with its own word, state attribute, and danger class.
-					const word = error
-						? (this.#options.failure ?? VENEER_COPIER_DEFAULTS.failure)
-						: describe(undefined)
-					if (this.destroyed) return
-					const holder = VeneerCopier.#holders.get(button)
-					if (holder) holder.#rest(button)
-					const hold = new VeneerHold()
-					holdWidth(button, hold)
-					hold.attributes.acquire(
-						button,
-						error ? ATTRIBUTE_NAMES.veneer.copier.failed : ATTRIBUTE_NAMES.veneer.copier.copied,
-					)
-					// Each state name sits at its own write, where the sheet census reads it.
-					if (error) button.setAttribute(ATTRIBUTE_NAMES.veneer.copier.failed, '')
-					else button.setAttribute(ATTRIBUTE_NAMES.veneer.copier.copied, '')
-					const paint = inferCopierPaint(button)
-					if (paint) {
-						// A button that already rests in the result's class keeps it: the trade replaces it with itself.
-						const worn = error ? paint.failure : paint.success
-						hold.classes.acquire(button, paint.rest)
-						hold.classes.acquire(button, worn)
-						button.classList.replace(paint.rest, worn)
-					}
-					// The result holds the name too: a labeled button would otherwise keep naming the old action.
-					for (const name of ['aria-labelledby', 'aria-label'])
-						if (button.hasAttribute(name)) hold.attributes.acquire(button, name)
-					button.removeAttribute('aria-labelledby')
-					if (button.hasAttribute('aria-label')) button.setAttribute('aria-label', word)
-					// The resting label belongs to the button, so a second copier never keeps result nodes as it.
-					if (!VeneerCopier.#labels.has(button))
-						VeneerCopier.#labels.set(button, Array.from(button.childNodes))
-					VeneerCopier.#holders.set(button, this)
-					button.replaceChildren(...buildButtonLabel(button, word))
-					this.#hooks.set(button, hold)
-					this.#timers.set(
-						button,
-						setTimeout(() => this.#rest(button), duration),
-					)
-				}
+				if (!this.#reports(button)) continue
+				// A failure mirrors success with its own word, state attribute, icon, and danger class.
+				const word = error
+					? (this.#options.failure ?? VENEER_COPIER_DEFAULTS.failure)
+					: describe(undefined)
+				if (this.destroyed) return
+				const hold = this.#hold(button, error ? 'failure' : 'success')
+				hold.attributes.acquire(
+					button,
+					error ? ATTRIBUTE_NAMES.veneer.copier.failed : ATTRIBUTE_NAMES.veneer.copier.copied,
+				)
+				// Each state name sits at its own write, where the sheet census reads it.
+				if (error) button.setAttribute(ATTRIBUTE_NAMES.veneer.copier.failed, '')
+				else button.setAttribute(ATTRIBUTE_NAMES.veneer.copier.copied, '')
+				// The result holds the name too: a labeled button would otherwise keep naming the old action.
+				for (const name of ['aria-labelledby', 'aria-label', 'title'])
+					if (button.hasAttribute(name)) hold.attributes.acquire(button, name)
+				button.removeAttribute('aria-labelledby')
+				for (const name of ['aria-label', 'title'])
+					if (button.hasAttribute(name)) button.setAttribute(name, word)
+				this.#mark(button, buildButtonLabel(button, word), error ? 'failed' : 'copied')
+				this.#timers.set(
+					button,
+					setTimeout(() => this.#rest(button), this.#options.duration),
+				)
 			}
 		} finally {
 			if (!this.destroyed)
@@ -376,6 +368,59 @@ export class VeneerCopier implements VeneerCopierInterface {
 					false,
 				)
 		}
+	}
+
+	// A button that wears another role, such as a palette option, names an action and keeps it.
+	#reports(button: HTMLButtonElement): boolean {
+		const duration = this.#options.duration ?? VENEER_COPIER_DEFAULTS.duration
+		const role = button.getAttribute('role')
+		return duration > 0 && Number.isFinite(duration) && (role === null || role === 'button')
+	}
+
+	// Shows a spinner on each button of a write that runs on; the words and the name stay.
+	#wait(buttons: readonly HTMLButtonElement[], revision: number): void {
+		if (this.destroyed || revision !== this.#revision) return
+		for (const button of buttons.filter((held) => this.#reports(held))) {
+			this.#rest(button)
+			const hold = this.#hold(button, 'wait')
+			hold.attributes.acquire(button, 'aria-busy')
+			button.setAttribute('aria-busy', 'true')
+			this.#mark(button, [...button.childNodes], 'wait')
+			this.#waits.set(button, revision)
+		}
+	}
+
+	// Takes a button over from any copier that holds it, keeps its width, and trades its paint. A button
+	// that already rests in the class it takes keeps it: the trade replaces the class with itself.
+	#hold(button: HTMLButtonElement, state: 'wait' | 'success' | 'failure'): VeneerHold {
+		const holder = VeneerCopier.#holders.get(button)
+		if (holder) holder.#rest(button)
+		const hold = new VeneerHold()
+		holdWidth(button, hold)
+		// The paint is read after the release, from the class the author gave.
+		const paint = inferCopierPaint(button)
+		if (paint) {
+			hold.classes.acquire(button, paint.rest)
+			hold.classes.acquire(button, paint[state])
+			button.classList.replace(paint.rest, paint[state])
+		}
+		this.#hooks.set(button, hold)
+		return hold
+	}
+
+	// Writes a label with the mark of a state in the place of the button's first icon.
+	#mark(
+		button: HTMLButtonElement,
+		label: readonly Node[],
+		state: 'wait' | 'copied' | 'failed',
+	): void {
+		// The resting label belongs to the button, so a second copier never keeps result nodes as it.
+		if (!VeneerCopier.#labels.has(button))
+			VeneerCopier.#labels.set(button, Array.from(button.childNodes))
+		VeneerCopier.#holders.set(button, this)
+		const icon = [...button.children].find((child) => child.textContent.trim() === '')
+		const mark = icon && buildCopierIcon(icon, state)
+		button.replaceChildren(...label.map((node) => (mark && node === icon ? mark : node)))
 	}
 
 	#copySelection(text: string): boolean {
@@ -435,6 +480,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 	#rest(button: HTMLButtonElement): void {
 		clearTimeout(this.#timers.get(button))
 		this.#timers.delete(button)
+		this.#waits.delete(button)
 		if (VeneerCopier.#holders.get(button) === this) {
 			const label = VeneerCopier.#labels.get(button)
 			if (label !== undefined) button.replaceChildren(...label)

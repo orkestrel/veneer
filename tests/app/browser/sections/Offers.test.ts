@@ -572,39 +572,6 @@ describe('Offers specimens', () => {
 			30_000,
 		)
 
-		it('stands the Copy glyph of each error page as far from its word as the Clipboard copy section does', async () => {
-			const gaps: number[] = []
-			for (const [section, title] of [
-				['Clipboard copy', 'Text block with a copy button'],
-				['Error pages', 'Missing page'],
-				['Error pages', 'Refused page'],
-				['Error pages', 'Fault page'],
-			] as const) {
-				await enterShowcaseRegion(section)
-				const button = requireValue(
-					[...resolveSpecimen(title).querySelectorAll('button')].find(
-						(control) => control.innerText.trim() === 'Copy',
-					),
-				)
-				const word = requireValue(
-					[...button.childNodes].find(
-						(node) => node instanceof Text && node.data.trim() === 'Copy',
-					),
-				)
-				const range = document.createRange()
-				range.setStart(word, requireValue(word.textContent).indexOf('Copy'))
-				range.setEnd(word, requireValue(word.textContent).indexOf('Copy') + 4)
-				const glyph = requireValue(button.querySelector('svg')).getBoundingClientRect()
-				// The two sections size the button apart, so the gap is read against its text size.
-				gaps.push(
-					(range.getBoundingClientRect().left - glyph.right) /
-						Number.parseFloat(readStyle(button, 'font-size')),
-				)
-			}
-			expect(gaps[0]).toBeGreaterThan(0.2)
-			for (const gap of gaps) expect(gap).toBeCloseTo(requireValue(gaps[0]), 1)
-		})
-
 		it('searches from the missing page, and refuses an empty search in the same line', async () => {
 			await enterShowcaseRegion('Error pages')
 			const figure = resolveSpecimen('Missing page')

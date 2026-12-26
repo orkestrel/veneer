@@ -448,10 +448,10 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `describeCopyResult`             | function  | `(error: DOMException \| undefined) => string`                                                                                                                                                                                                        | Describes a clipboard result with English wording derived from its platform error name.                                                                                               |
 | `buildButtonLabel`               | function  | `(button: Element, word: string) => readonly Node[]`                                                                                                                                                                                                  | Builds the nodes that label a button with one word while keeping its icons.                                                                                                           |
 | `hasButtonText`                  | function  | `(button: Element) => boolean`                                                                                                                                                                                                                        | Checks whether a button has visible nonblank text.                                                                                                                                    |
-| `inferCopierPaint`               | function  | `(button: Element) => VeneerCopierPaint \| undefined`                                                                                                                                                                                                 | Infers the success and danger classes a button wears in place of its resting theme variant.                                                                                           |
+| `inferCopierPaint`               | function  | `(button: Element) => VeneerCopierPaint \| undefined`                                                                                                                                                                                                 | Infers the classes a copy button wears in place of its resting variant while a write runs, succeeds, or fails.                                                                        |
 | `readCopierMarkup`               | function  | `(element: HTMLElement) => VeneerCopierOptions`                                                                                                                                                                                                       | Reads the copier format a host declares, for the layer between the plugin record and the instance record.                                                                             |
 | `holdWidth`                      | function  | `(element: HTMLElement, hold: VeneerHoldInterface) => void`                                                                                                                                                                                           | Keeps an element at no less than its rendered width until the owner releases its inline style.                                                                                        |
-| `VeneerCopierPaint`              | interface | `{ rest, success, failure }`                                                                                                                                                                                                                          | Maps a button's resting theme variant class to the success and danger classes of the same fill.                                                                                       |
+| `VeneerCopierPaint`              | interface | `{ rest, wait, success, failure }`                                                                                                                                                                                                                    | Maps a button's resting variant class to the classes of the same fill it wears while a write runs, succeeds, or fails.                                                                |
 | `VENEER_COPIER_DURATION`         | const     | `number`                                                                                                                                                                                                                                              | Sets how long a copy button shows its result label and paint, success or failure, in milliseconds.                                                                                    |
 | `VeneerConfirm`                  | class     | `new (element: HTMLElement, context: ComponentContext<VeneerConfirmInterface>, options?: VeneerConfirmOptions) => VeneerConfirmInterface`                                                                                                             | Owns a button's two-press confirmation, its armed label, and the window that ends it.                                                                                                 |
 | `VeneerConfirmInterface`         | interface | `{ hold, element, armed, receive() }`                                                                                                                                                                                                                 | Describes a button whose action waits for a second press.                                                                                                                             |
@@ -460,6 +460,9 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VENEER_CONFIRM_EVENTS`          | const     | `Readonly<Record<keyof VeneerConfirmEventMap, string>>`                                                                                                                                                                                               | Maps confirmation hooks to their wire events.                                                                                                                                         |
 | `VENEER_CONFIRM_DEFAULTS`        | const     | `VeneerConfirmOptions & Required<Pick<VeneerConfirmOptions, 'duration' \| 'keep'>>`                                                                                                                                                                   | Supplies confirmation options with no initial hooks.                                                                                                                                  |
 | `VENEER_CONFIRM_DURATION`        | const     | `number`                                                                                                                                                                                                                                              | Sets how long an armed button waits for its second press, in milliseconds.                                                                                                            |
+| `VENEER_COPIER_DELAY`            | const     | `200`                                                                                                                                                                                                                                                 | Sets how long a clipboard write runs before its button shows a spinner, in milliseconds.                                                                                              |
+| `VENEER_COPIER_ICONS`            | const     | `Readonly<Record<'copied' \| 'failed', string>>`                                                                                                                                                                                                      | Holds the glyph paths a copy button shows in the place of its icon: a check for `copied` and an x for `failed`, Bootstrap Icons `check-lg` and `x-lg` on a 16 by 16 grid.             |
+| `buildCopierIcon`                | function  | `(icon: Element, state: 'wait' \| 'copied' \| 'failed') => Element`                                                                                                                                                                                   | Builds the mark that takes the place of a copy button's icon while the button waits or reports.                                                                                       |
 | `VENEER_CONFIRM_ICON`            | const     | `"M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"`          | Draws the armed button's warning glyph, Bootstrap Icons 1.13.2 `exclamation-triangle-fill`, on a 16 by 16 view box.                                                                   |
 | `buildConfirmIcon`               | function  | `(document: Document) => SVGSVGElement`                                                                                                                                                                                                               | Builds the warning glyph an armed confirmation button shows before its label.                                                                                                         |
 | `createVeneerConfirm`            | function  | `(element: HTMLButtonElement, options?: VeneerConfirmOptions) => VeneerConfirmInterface`                                                                                                                                                              | Creates or returns the registered two-press confirmation for a native button.                                                                                                         |
@@ -883,7 +886,7 @@ Keep `placement` for the resolved placement value and `position` for its control
 | `VeneerConfirmInterface`      | `hold`      | `VeneerHoldInterface \| undefined`                     | Returns the armed restoration owner, absent while unarmed and after disarm or destruction. The parent owns its lifetime; each arming creates a replacement without reading this property allocating one.                                                                         |
 | `VeneerToasterInterface`      | `hold`      | `VeneerHoldInterface`                                  | Returns the stack restoration owner, distinct from each toast entry owner. Present from construction and retained after release; the parent owns its lifetime.                                                                                                                   |
 | `VeneerCopierInterface`       | `alerts`    | `ReadonlyMap<HTMLOutputElement, VeneerHoldInterface>`  | Returns a fresh snapshot of error feedback outputs and their restoration owners. Empty before error feedback and after cleanup; the parent owns the live values and releases them when feedback clears or the parent is destroyed.                                               |
-| `VeneerCopierInterface`       | `buttons`   | `ReadonlyMap<HTMLButtonElement, VeneerHoldInterface>`  | Returns a fresh snapshot of result feedback buttons, success or failure, and their restoration owners. Empty before result feedback and after restoration; the parent owns the live values and releases them on restoration or destruction.                                      |
+| `VeneerCopierInterface`       | `buttons`   | `ReadonlyMap<HTMLButtonElement, VeneerHoldInterface>`  | Returns a fresh snapshot of the buttons that show a slow write, a success, or a failure, and their restoration owners. Empty before feedback and after restoration; the parent owns the live values and releases them on restoration or destruction.                             |
 | `VeneerToasterInterface`      | `toasts`    | `ReadonlyMap<HTMLElement, BootstrapToastInterface>`    | Returns a fresh snapshot of queued and admitted toast controllers, excluding unrelated registry incumbents. Empty when no entries are managed and after destruction; the parent owns each controller lifetime.                                                                   |
 | `VeneerToasterInterface`      | `holds`     | `ReadonlyMap<HTMLElement, VeneerHoldInterface>`        | Returns a fresh snapshot of queued and admitted toast restoration owners. Empty when no entries are managed and after destruction; the parent owns their lifetimes and releases them with their entries.                                                                         |
 | `VeneerTableInterface`        | `collapses` | `ReadonlyMap<HTMLElement, BootstrapCollapseInterface>` | Returns a fresh snapshot of live controllers for tracked detail panels without constructing any. Includes borrowed and created controllers; empty before tracking and after teardown. The parent destroys only controllers it created; borrowed controllers remain caller-owned. |
@@ -1703,14 +1706,7 @@ Every family proof runs Bootstrap 5.3.8's own engine as the oracle. `bootstrap.b
 
 The alert proofs compare data API dismissal with and without fade, programmatic close, a prevented close, a delegated anchor dismissing its `href` target, reduced motion, and destruction during close. Reduced motion is emulated with a `transition: none` rule on the alert. The delegated-anchor case names its completion host by selector, so the recorder keeps the completion listener after the alert leaves the document. The alert's error and synthetic-transition counts are supplemental readings from native event recorders, compared through the same departure matcher. The button proofs compare button, nested child, anchor, repeated, and method toggles, each against the `button-toggle` rows for its host tag; a missing event observation and an emitted event field whose value is absent remain distinct transcript entries. The toast proofs compare show and hide with and without animation, automatic dismissal after a 30 ms delay, the hover and focus pauses, repeated show, a prevented hide, data API dismissal, and disposal during a scheduled hide. See the [alert proofs](../tests/src/browser/bootstrap/BootstrapAlert.test.ts), [button proofs](../tests/src/browser/bootstrap/BootstrapButton.test.ts), and [toast proofs](../tests/src/browser/bootstrap/BootstrapToast.test.ts).
 
-A Collapse panel moves the page smoothly only where every space beside it lies inside it, as padding of one child:
-
-```html
-<button class="btn btn-body" data-bs-toggle="collapse" data-bs-target="#hours">Hours</button>
-<div class="collapse" id="hours">
-	<div class="pt-3">Gate 4 opens at 07:00.</div>
-</div>
-```
+A Collapse panel moves the page smoothly only where every space beside it lies inside it, as padding of one child: `div class="collapse"` holds `div class="pt-3"`, which holds the content.
 
 A `gap` of the parent, a margin on the content, and a border on the panel each appear or leave in one frame, so the page jumps at an end of the motion. A `collapse-horizontal` panel needs a row that does not wrap, or it drops under its button as it grows. The `opens and closes every collapse panel with no jump of the page at %i px` case of the [section proofs](../tests/app/browser/sections/integration.test.ts) reads every panel of the reference against this rule.
 
@@ -4183,8 +4179,8 @@ reads and places as `form-state-invalid`.
 ### Copy button
 
 Compose `createVeneerCopierPlugin()` after the page's Bootstrap plugins. Use
-`<button type="button" commandfor="HOST_ID" command="--copy">Copy</button>`, where `HOST_ID` is
-the text host's `id`. The plugin routes the button's click to the element its `commandfor`
+`<button type="button" commandfor="HOST_ID" command="--copy" aria-label="Copy" title="Copy">` around a copy
+icon, where `HOST_ID` is the text host's `id`. The plugin routes the button's click to the element its `commandfor`
 attribute names, through the platform's `commandForElement`, and a host that receives any other
 command gains no copier; the browser also dispatches its native `command` event on the host for
 the page's own listeners. An `input` or `textarea` supplies its current
@@ -4229,7 +4225,7 @@ read each result by a real paste; see the
 
 Give each copy button an `id` and author an `<output for="BUTTON_ID">` beside it. When the button
 reports success on itself, as the showcase's buttons do, give the output `visually-hidden`, so the
-button alone shows Copied and the output stays the polite announcement. The engine clears
+button alone shows the result and the output stays the polite announcement. The engine clears
 the output before each fill, writes `Copied` on success, and describes a failure from its
 `DOMException.name`. Pass `describe(error)` to the factory or plugin to translate those sentences;
 `error` is absent for success. Failure temporarily assigns `role="alert"`; success or teardown
@@ -4237,13 +4233,14 @@ restores the authored role.
 
 After a successful write, the button reports the copy itself for `duration` milliseconds,
 `VENEER_COPIER_DURATION` (2000) by default. Its label becomes `describe(undefined)`, `Copied` by default:
-`buildButtonLabel` keeps every icon child and replaces the text, and an icon button whose name sits in
-a `visually-hidden` span keeps its look and takes the word in a new `visually-hidden` span.
-`inferCopierPaint` trades a `btn-KEY` class for `btn-success` and a `btn-outline-KEY` class for
+`buildCopierIcon` puts a check in the box of the button's first icon, so an icon button keeps its size.
+`buildButtonLabel` keeps every other icon child and replaces the text, and an icon button whose name sits in
+a `visually-hidden` span takes the word in a new `visually-hidden` span.
+`inferCopierPaint` trades a `btn-KEY` class for `btn-success`, and a `btn-outline-KEY` class or `btn-body` for
 `btn-outline-success`, so a fill stays a fill and an outline stays an outline; a button without a
-theme variant, such as a `dropdown-item`, keeps its paint. The button carries `data-vn-copied`, and
+variant, such as a `dropdown-item`, keeps its paint. The button carries `data-vn-copied`, and
 `holdWidth` keeps it at no less than its resting width, so a longer success word may widen it. A
-button that carries `aria-label` takes the success word as that name, and one that carries
+button that carries `aria-label` or `title` takes the success word there, and one that carries
 `aria-labelledby` drops the reference, until the feedback ends. `buildButtonLabel` judges a
 connected button's text by rendering, so an icon button whose text a breakpoint utility hides stays
 icon-only. A button shows one copy result at a time: a later copier returns the button to rest
@@ -4251,13 +4248,18 @@ before it paints its own result. When the duration ends, `VeneerHold` restores t
 attributes, and inline style; a later copy or teardown restores them at once. A zero or non-finite `duration` turns this feedback off, for success and failure alike. The authored output
 stays the accessible channel.
 
+A write that runs longer than `VENEER_COPIER_DELAY` (200) milliseconds, such as the drawing of a large
+picture, shows its wait: the button carries `aria-busy="true"`, wears the secondary class of its fill, and
+holds a spinner in the box of its icon until the write settles. Its words and its name stay. The
+`shows a spinner in the box of the icon while a write runs on, then its result` case pins it.
+
 After a failed write, the button reports the failure the same way for the same `duration`, beside
-the alert its output writes. Its label becomes the `failure` option, `Failed` by default, and that
+the alert its output writes. An x takes the place of its icon. Its label becomes the `failure` option, `Failed` by default, and that
 word becomes the name of a labeled button. `inferCopierPaint` names the danger class of the same
 fill, `btn-danger` for a fill and `btn-outline-danger` for an outline, and a button that rests in a
 success class takes it as well. The button carries `data-vn-failed` instead of `data-vn-copied`,
 and `holdWidth` keeps its resting width. A button that already rests in the class its result wears
-keeps that class. `buttons` lists the held buttons of either result.
+keeps that class. `buttons` lists the held buttons of a wait or of either result.
 
 With the styles sheet loaded, a copied `btn-outline-success` rests on `--bs-success-bg-subtle` with
 `--bs-success-text-emphasis` ink, and a failed `btn-outline-danger` rests on
@@ -11584,9 +11586,9 @@ frames; see the [factory proofs](../tests/app/browser/factories.test.ts).
 
 Each app bar sits on `bg-body-tertiary border-bottom rounded-top-3` and lays its controls out on the
 same column classes as the body below it, so its content edges align with the body's columns. A
-copy button shows its result on itself alone: a successful copy labels the button `Copied` in its
-success paint for two seconds, and a failure labels it `Failed` in its danger paint for the same
-two seconds. Its authored `output[for]` is
+copy button is an icon that shows its result on itself alone: a successful copy turns the icon to a check in
+the success paint for two seconds, and a failure turns it to an x in the danger paint for the same
+two seconds. The words `Copied` and `Failed` become its name. Its authored `output[for]` is
 `visually-hidden` and carries the announcement: Copier writes `Copied` or the failure reason to the
 output associated with the invoking button's id. Dispatch assigns each row's button and output a
 shared identity.
@@ -11851,10 +11853,10 @@ beyond the row gutter. Footnotes are popovers that stay open until their own tri
 elsewhere, or another footnote closes them, which `data-bs-auto-close="outside"` and
 `data-bs-persistent="true"` on their triggers select, as the
 `leaves $open.length footnotes open after $act` cases read. Full screen shows the carrier event
-figure on its own. The snippet's Copy and the Share card's Copy each report on themselves, reading `Copied` in the success paint of their own
+figure on its own. The snippet's Copy and the Share card's Copy each report on themselves, with a check in the success paint of their own
 style for two seconds while the visually hidden output beside each carries the announcement, and
 keep the word Copy first in a name of their own, Copy snippet and Copy link, as the
-`names the snippet Copy and the Share card Copy apart while each still shows the word Copy` case
+`names the snippet Copy and the Share card Copy apart while each shows its icon alone` case
 reads. The Share card holds the fixed sample address
 `https://harborline.example/journal/shipment-timeline` in a readonly small input group. The snippet
 Copy sits in its code wrapper's corner with its output immediately after it. Initials identify the
@@ -14633,8 +14635,8 @@ light and dark:
 | Ways onward               | A search form and a Home link, or Retry with `aria-disabled="true"` through its wait                                                                      | `searches from the missing page, and refuses an empty search in the same line`, `tries the %s again one time for each press, and keeps the focus and the boxes through the wait`                  |
 
 Write a price as one number, with its currency before it and its period in words after it. An annual
-price costs ten monthly payments in these specimens, as it does on the Launch page. Give the Copy
-button of an error page a column of its own with `w-100`, because the word Copied is wider than Copy. The
+price costs ten monthly payments in these specimens, as it does on the Launch page. The Copy
+button of an error page is an icon beside the heading of its facts. The
 `keeps, in the section %s, the specimen %s inside its frame at 390 px and 1280 px, with targets of 44 px on the phone, one primary action at most, its text over 4.5:1, and its marks over 3:1`,
 `opens the order page of the one plan from its one action`,
 `carries no style attribute and only registry classes in the section %s`, and

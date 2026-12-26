@@ -19,12 +19,14 @@ import {
 import {
 	VENEER_COPIER_DEFAULTS,
 	VENEER_COPIER_EVENTS,
+	VENEER_COPIER_ICONS,
 	createVeneerCopier,
 	createVeneerCopierPlugin,
 	VeneerRegistry,
 	BootstrapTrap,
 } from '@src/browser'
 import { userEvent } from 'vitest/browser'
+import { readFace } from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
@@ -225,6 +227,55 @@ describe('Copier', () => {
 			copier.destroy()
 			root.remove()
 			await parkPointer()
+		}
+	})
+
+	it('shows a spinner in the box of the icon while a write runs on, then its result', async () => {
+		const root = render(
+			'<pre id="wait-host">Dispatch note</pre><button id="wait-copy" class="btn btn-sm btn-body" aria-label="Copy" title="Copy" command="--copy" commandfor="wait-host"><svg class="bi" aria-hidden="true" width="16" height="16"></svg></button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#wait-host'))
+		const button = requireValue(root.querySelector('button'))
+		const copier = createVeneerCopier(host, { duration: 400 })
+		const rest = readFace(button)
+		const held = Promise.withResolvers<undefined>()
+		const listeners = new AbortController()
+		document.addEventListener('copy', (event) => event.preventDefault(), {
+			signal: listeners.signal,
+		})
+		// A clipboard whose write settles when the case says so stands in for a slow one.
+		Object.defineProperty(navigator, 'clipboard', {
+			value: { writeText: () => held.promise },
+			configurable: true,
+		})
+		try {
+			const settled = copier.copy(button)
+			expect(button.className).toBe('btn btn-sm btn-body')
+			await waitForCondition('the spinner shows', () => button.ariaBusy === 'true')
+			expect(button.querySelector('.spinner-border')).not.toBeNull()
+			expect(button.className).toBe('btn btn-sm btn-outline-secondary')
+			expect(readFace(button)).toStrictEqual(rest)
+			expect(copier.buttons.has(button)).toBe(true)
+			held.resolve(undefined)
+			await settled
+			expect(button.hasAttribute('aria-busy')).toBe(false)
+			expect(button.querySelector('path')?.getAttribute('d')).toBe(VENEER_COPIER_ICONS.copied)
+			expect(button.className).toBe('btn btn-sm btn-outline-success')
+			expect(readFace(button)).toStrictEqual([rest[0], rest[1], 'Copied', 'Copied'])
+			await waitForCondition('the button rests', () => copier.buttons.size === 0)
+			expect(readFace(button)).toStrictEqual(rest)
+			expect(button.className).toBe('btn btn-sm btn-body')
+			Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+			await copier.copy(button)
+			expect(button.querySelector('path')?.getAttribute('d')).toBe(VENEER_COPIER_ICONS.failed)
+			expect(button.className).toBe('btn btn-sm btn-outline-danger')
+			expect(readFace(button)).toStrictEqual([rest[0], rest[1], 'Failed', 'Failed'])
+		} finally {
+			Reflect.deleteProperty(navigator, 'clipboard')
+			listeners.abort()
+			copier.destroy()
+			root.remove()
 		}
 	})
 

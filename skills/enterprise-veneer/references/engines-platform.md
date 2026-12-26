@@ -26,8 +26,16 @@
 
 ```html
 <code id="reference">NWF-55120-RT</code>
-<button type="button" class="btn btn-body" id="copy" commandfor="reference" command="--copy">
-	Copy reference
+<button
+	type="button"
+	class="btn btn-body"
+	id="copy"
+	commandfor="reference"
+	command="--copy"
+	aria-label="Copy reference"
+	title="Copy reference"
+>
+	<svg aria-hidden="true" width="16" height="16" fill="currentColor"><use href="#copy-icon" /></svg>
 </button>
 <output class="visually-hidden" for="copy" aria-label="Copy status"></output>
 ```
@@ -36,6 +44,7 @@
 | ---------------------------------- | ------------------------- | ---------- | -------------------------------------------------------- |
 | `for`                              | An empty `output` you add | You        | The `id` of the button; receives the words of the result |
 | `data-vn-copied`, `data-vn-failed` | The button                | Engine     | The result that the button shows                         |
+| `aria-busy`                        | The button                | Engine     | A write runs longer than 200 ms                          |
 
 | Option     | Attribute        | Default              | Effect                                                                                         |
 | ---------- | ---------------- | -------------------- | ---------------------------------------------------------------------------------------------- |
@@ -61,6 +70,8 @@ Teardown: `destroy()` restores the buttons and the role of each output, and drop
 
 Rules:
 
+- Write the button as a copy icon with `aria-label` and `title`, and no visible word. Refuse a script that trades its icon or its class: the engine shows a spinner, a check on the success color, or an x on the danger color in the box of the icon.
+- Give the button `btn-body` or a `btn-KEY` or `btn-outline-KEY` class. Refuse `btn-link`: it takes no result color.
 - Keep the button and the `output` out of the host. Put the `output` after an `input-group`, not in it.
 - Write `data-vn-format="text/html"` on a `table`, `image/png` on an `img` with an `alt`, and `image/svg+xml` on the parent of an `svg` with an `aria-label`: the `alt` or the `aria-label` is the plain text.
 - Give an `img` of another origin `crossorigin="anonymous"`.

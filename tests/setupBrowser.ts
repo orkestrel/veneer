@@ -11022,6 +11022,18 @@ export function renderCatalogSection(
 }
 
 /**
+ * Reads the box and the name that a button shows.
+ * @param button - The button.
+ * @returns Its width and its height in whole pixels, its `aria-label`, and its `title`.
+ */
+export function readFace(
+	button: HTMLButtonElement,
+): readonly [number, number, string | null, string] {
+	const { width, height } = button.getBoundingClientRect()
+	return [Math.round(width), Math.round(height), button.ariaLabel, button.title]
+}
+
+/**
  * Reads where the page stands beside a Collapse panel that holds one state of its motion.
  * @param root - The element that holds the panel and grows with it.
  * @param panel - The panel, which keeps the state.

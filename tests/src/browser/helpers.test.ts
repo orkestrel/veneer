@@ -87,10 +87,12 @@ import {
 	describeCopyResult,
 	buildButtonLabel,
 	buildConfirmIcon,
+	buildCopierIcon,
 	inferCopierPaint,
 	holdWidth,
 	VeneerHold,
 	VENEER_CONFIRM_ICON,
+	VENEER_COPIER_ICONS,
 	resolveClearTargets,
 	isBrowserElement,
 	findNext,
@@ -535,16 +537,34 @@ describe('touch workaround ownership', () => {
 				'btn btn-sm btn-outline-secondary',
 				{
 					rest: 'btn-outline-secondary',
+					wait: 'btn-outline-secondary',
 					success: 'btn-outline-success',
 					failure: 'btn-outline-danger',
 				},
 			],
-			['btn btn-primary', { rest: 'btn-primary', success: 'btn-success', failure: 'btn-danger' }],
-			['btn btn-danger', { rest: 'btn-danger', success: 'btn-success', failure: 'btn-danger' }],
+			[
+				'btn btn-primary',
+				{
+					rest: 'btn-primary',
+					wait: 'btn-secondary',
+					success: 'btn-success',
+					failure: 'btn-danger',
+				},
+			],
+			[
+				'btn btn-danger',
+				{
+					rest: 'btn-danger',
+					wait: 'btn-secondary',
+					success: 'btn-success',
+					failure: 'btn-danger',
+				},
+			],
 			[
 				'btn btn-outline-danger',
 				{
 					rest: 'btn-outline-danger',
+					wait: 'btn-outline-secondary',
 					success: 'btn-outline-success',
 					failure: 'btn-outline-danger',
 				},
@@ -553,11 +573,29 @@ describe('touch workaround ownership', () => {
 				'btn btn-outline-success',
 				{
 					rest: 'btn-outline-success',
+					wait: 'btn-outline-secondary',
 					success: 'btn-outline-success',
 					failure: 'btn-outline-danger',
 				},
 			],
-			['btn btn-success', { rest: 'btn-success', success: 'btn-success', failure: 'btn-danger' }],
+			[
+				'btn btn-success',
+				{
+					rest: 'btn-success',
+					wait: 'btn-secondary',
+					success: 'btn-success',
+					failure: 'btn-danger',
+				},
+			],
+			[
+				'btn btn-body',
+				{
+					rest: 'btn-body',
+					wait: 'btn-outline-secondary',
+					success: 'btn-outline-success',
+					failure: 'btn-outline-danger',
+				},
+			],
 			['btn btn-link', undefined],
 			['dropdown-item', undefined],
 			['btn-outline-primary-subtle', undefined],
@@ -566,6 +604,29 @@ describe('touch workaround ownership', () => {
 			const button = document.createElement('button')
 			button.className = className
 			expect(inferCopierPaint(button)).toEqual(expected)
+		}
+	})
+	it('builds a spinner, a check, and an x in the box and the alignment of an icon', () => {
+		const root = render(
+			'<svg class="bi bi-copy flex-shrink-0" width="20" height="18" style="vertical-align: -3px"></svg>',
+		)
+		try {
+			const icon = requireValue(root.querySelector('svg'))
+			for (const state of ['copied', 'failed'] as const) {
+				const mark = buildCopierIcon(icon, state)
+				expect(mark.querySelector('path')?.getAttribute('d')).toBe(VENEER_COPIER_ICONS[state])
+				expect([mark.getAttribute('width'), mark.getAttribute('height')]).toEqual(['20', '18'])
+				expect([...mark.classList]).toEqual(['bi', 'flex-shrink-0'])
+				expect(mark.getAttribute('aria-hidden')).toBe('true')
+			}
+			const spinner = buildCopierIcon(icon, 'wait')
+			icon.after(spinner)
+			expect([...spinner.classList]).toEqual(['spinner-border', 'flex-shrink-0'])
+			expect(getComputedStyle(spinner).verticalAlign).toBe('-3px')
+			expect(getComputedStyle(spinner).getPropertyValue('--bs-spinner-width')).toBe('20px')
+			expect(spinner.getAttribute('aria-hidden')).toBe('true')
+		} finally {
+			root.remove()
 		}
 	})
 	it('reads a known copier format from the host and nothing from an absent, empty, or unknown one', () => {

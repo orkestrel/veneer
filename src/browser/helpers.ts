@@ -106,6 +106,7 @@ import {
 	VENEER_DRAG_SCROLL,
 	VENEER_INTAKE_MIME,
 	VENEER_CONFIRM_ICON,
+	VENEER_COPIER_ICONS,
 } from './constants.js'
 import { parseIntakeAccept, parseMarkupNumber, parsePopper } from './parsers.js'
 import {
@@ -2024,26 +2025,77 @@ export function buildConfirmIcon(document: Document): SVGSVGElement {
 }
 
 /**
- * Infers the success and danger classes a button wears in place of its resting theme variant.
+ * Builds the mark that takes the place of a copy button's icon while the button waits or reports.
+ * @remarks
+ * The mark takes the box, the alignment, and the layout classes of the icon, so the button keeps its
+ * size and its look.
+ * @param icon - Icon whose place the mark takes.
+ * @param state - `wait` for a spinner, `copied` for a check, or `failed` for an x.
+ * @returns A decorative spinner, or a decorative SVG drawn in the current text color.
+ * @example
+ * buildCopierIcon(icon, 'copied').querySelector('path')?.getAttribute('d') === VENEER_COPIER_ICONS.copied // true
+ */
+export function buildCopierIcon(icon: Element, state: 'wait' | 'copied' | 'failed'): Element {
+	const document = icon.ownerDocument
+	const box = icon.getBoundingClientRect()
+	const width = box.width || 16
+	const height = box.height || 16
+	const align = document.defaultView?.getComputedStyle(icon).verticalAlign ?? ''
+	const classes = [...icon.classList].filter((name) => !name.startsWith('bi'))
+	if (state === 'wait') {
+		const spinner = document.createElement('span')
+		spinner.classList.add(CLASS_NAMES.bootstrap.components.spinner.border.base, ...classes)
+		spinner.style.cssText = `--bs-spinner-width: ${width}px; --bs-spinner-height: ${height}px; --bs-spinner-border-width: 0.2em; vertical-align: ${align}`
+		spinner.setAttribute('aria-hidden', 'true')
+		return spinner
+	}
+	const namespace = 'http://www.w3.org/2000/svg'
+	const mark = document.createElementNS(namespace, 'svg')
+	const path = document.createElementNS(namespace, 'path')
+	for (const [name, value] of Object.entries({
+		width: String(width),
+		height: String(height),
+		viewBox: '0 0 16 16',
+		fill: 'currentColor',
+		'aria-hidden': 'true',
+		focusable: 'false',
+	}))
+		mark.setAttribute(name, value)
+	mark.classList.add('bi', ...classes)
+	mark.style.verticalAlign = align
+	path.setAttribute('d', VENEER_COPIER_ICONS[state])
+	mark.append(path)
+	return mark
+}
+
+/**
+ * Infers the classes a copy button wears in place of its resting variant while a write runs, succeeds, or fails.
  * @remarks
  * A button that rests in the success or the danger class of its fill names that class as its
- * resting one too, so the button keeps that class for that result.
+ * resting one too, so the button keeps that class for that result. The neutral `btn-body` draws an
+ * edge on the page's own fill, so it takes the outline classes.
  * @param button - Button whose classes are read.
- * @returns The resting `btn-KEY` or `btn-outline-KEY` class with its success and danger
- * counterparts of the same fill, or undefined when the button carries no theme variant.
+ * @returns The resting `btn-KEY`, `btn-outline-KEY`, or `btn-body` class with its secondary, success, and
+ * danger counterparts, or undefined when the button carries no variant.
  * @example
  * const button = document.createElement('button')
- * button.className = 'btn btn-outline-secondary'
- * inferCopierPaint(button) // { rest: 'btn-outline-secondary', success: 'btn-outline-success', failure: 'btn-outline-danger' }
+ * button.className = 'btn btn-outline-primary'
+ * inferCopierPaint(button) // { rest: 'btn-outline-primary', wait: 'btn-outline-secondary', success: 'btn-outline-success', failure: 'btn-outline-danger' }
  */
 export function inferCopierPaint(button: Element): VeneerCopierPaint | undefined {
 	const btn = CLASS_NAMES.bootstrap.components.btn
+	const edge = {
+		wait: btn.outline.secondary,
+		success: btn.outline.success,
+		failure: btn.outline.danger,
+	}
+	const body = CLASS_NAMES.veneer.components.btn.body
+	if (button.classList.contains(body)) return { rest: body, ...edge }
 	for (const [key, outline] of Object.entries(btn.outline)) {
-		if (button.classList.contains(outline))
-			return { rest: outline, success: btn.outline.success, failure: btn.outline.danger }
+		if (button.classList.contains(outline)) return { rest: outline, ...edge }
 		const fill = `${btn.base}-${key}`
 		if (button.classList.contains(fill))
-			return { rest: fill, success: btn.success, failure: btn.danger }
+			return { rest: fill, wait: btn.secondary, success: btn.success, failure: btn.danger }
 	}
 	return undefined
 }

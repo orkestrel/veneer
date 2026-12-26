@@ -436,6 +436,21 @@ export const VENEER_COPIER_DEFAULTS: VeneerCopierOptions &
 /** Sets how long a copy button shows its result label and paint, success or failure, in milliseconds. */
 export const VENEER_COPIER_DURATION = VENEER_COPIER_DEFAULTS.duration
 
+/** Sets how long a clipboard write runs before its button shows a spinner, in milliseconds. */
+export const VENEER_COPIER_DELAY = 200
+
+/**
+ * Holds the glyph paths a copy button shows in the place of its icon: a check for `copied` and an x for `failed`, Bootstrap Icons `check-lg` and `x-lg` on a 16 by 16 grid.
+ * @example
+ * VENEER_COPIER_ICONS.copied.startsWith('M12.736') // true
+ */
+export const VENEER_COPIER_ICONS: Readonly<Record<'copied' | 'failed', string>> = Object.freeze({
+	copied:
+		'M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z',
+	failed:
+		'M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z',
+})
+
 /** Maps confirmation hooks to their wire events. */
 export const VENEER_CONFIRM_EVENTS: Readonly<Record<keyof VeneerConfirmEventMap, string>> =
 	Object.freeze({

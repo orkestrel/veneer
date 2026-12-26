@@ -3121,13 +3121,15 @@ export interface VeneerCopierOptions {
 }
 
 /**
- * Maps a button's resting theme variant class to the success and danger classes of the same fill.
+ * Maps a button's resting variant class to the classes of the same fill it wears while a write runs, succeeds, or fails.
  * @example
- * const paint: VeneerCopierPaint = { rest: 'btn-outline-secondary', success: 'btn-outline-success', failure: 'btn-outline-danger' }
+ * const paint: VeneerCopierPaint = { rest: 'btn-outline-primary', wait: 'btn-outline-secondary', success: 'btn-outline-success', failure: 'btn-outline-danger' }
  */
 export interface VeneerCopierPaint {
 	/** Names the resting variant class. */
 	readonly rest: string
+	/** Names the secondary class the button wears while a slow write runs. */
+	readonly wait: string
 	/** Names the success class the button wears while it reports success. */
 	readonly success: string
 	/** Names the danger class the button wears while it reports a failed write. */

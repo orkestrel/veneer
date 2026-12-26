@@ -1,5 +1,6 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { describeTree, readName, waitForAnimations } from '@orkestrel/test/browser'
+import { hasButtonText } from '@src/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
@@ -20,24 +21,16 @@ describe('Article', () => {
 
 	afterAll(() => resetShowcase(VIEWPORT))
 
-	it('names the snippet Copy and the Share card Copy apart while each still shows the word Copy', () => {
+	it('names the snippet Copy and the Share card Copy apart while each shows its icon alone', () => {
 		const copies = [...document.querySelectorAll('[data-article-copy]')]
 		expect(copies.map((copy) => copy.getAttribute('data-article-copy'))).toStrictEqual([
 			'snippet',
 			'link',
 		])
 		expect(copies.map((copy) => readName(copy))).toStrictEqual(['Copy snippet', 'Copy link'])
-		expect(
-			copies.map((copy) =>
-				[...copy.childNodes]
-					.filter(
-						(node) => !(node instanceof Element && node.classList.contains('visually-hidden')),
-					)
-					.map((node) => node.textContent)
-					.join('')
-					.trim(),
-			),
-		).toStrictEqual(['Copy', 'Copy'])
+		// Each button shows its icon alone.
+		expect(copies.map((copy) => hasButtonText(copy))).toStrictEqual([false, false])
+		expect(copies.map((copy) => copy.getAttribute('title'))).toStrictEqual(['Copy snippet', 'Copy link'])
 		const tree = describeTree(page.getByRole('main').element())
 			.split('\n')
 			.map((line) => line.trim())
