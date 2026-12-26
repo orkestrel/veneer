@@ -25,6 +25,12 @@ $contextual: ();
 }
 
 @layer reset {
+	// Bootstrap names the scheme of dark alone, and a scheme is inherited, so without this rule a light
+	// part of a dark page keeps dark native controls, and a page that supports both draws them by the device.
+	:where(:root, [data-bs-theme='light']) {
+		color-scheme: light;
+	}
+
 	// The floor: this layer precedes `bootstrap`, so the rule replaces the browser's outline and
 	// loses to every focus rule Bootstrap or a later layer writes. The ring sits half inside the box's
 	// edge and half outside it, so a clipping ancestor leaves the inner half, and content that covers

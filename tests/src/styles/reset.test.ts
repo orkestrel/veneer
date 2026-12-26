@@ -137,7 +137,7 @@ const PLACES: ReadonlyArray<readonly [string, string, 'none' | 'solid' | 'shadow
 describe('reset layer', () => {
 	afterEach(() => teardown.destroy())
 
-	it('writes the reset partial in one reset block of zero-specificity outline rules, beside a planted bootstrap control', () => {
+	it('writes the reset partial in one reset block of zero-specificity rules, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer reset', '@layer bootstrap')
 		expect(control).not.toBe(partial)
 		const readings = [partial, control].map((text) => {
@@ -165,6 +165,7 @@ describe('reset layer', () => {
 				important: false,
 				properties: [
 					'clip-path',
+					'color-scheme',
 					'outline-color',
 					'outline-offset',
 					'outline-style',
@@ -178,6 +179,7 @@ describe('reset layer', () => {
 				important: false,
 				properties: [
 					'clip-path',
+					'color-scheme',
 					'outline-color',
 					'outline-offset',
 					'outline-style',
@@ -533,5 +535,44 @@ describe('reset layer', () => {
 			}
 		}
 		expect(readings).toEqual(expected)
+	})
+
+	it('names the scheme of each mode, so a light part of a dark page keeps light native controls, where Bootstrap alone keeps them dark', () => {
+		const readings = [[bootstrap], [bootstrap, styles, themes]].map((sheets) => {
+			const adopted = sheets.map((text) => adoptSheet(text))
+			const fixture = render(
+				MODES.map(
+					(outer) =>
+						`<div data-bs-theme="${outer}">${MODES.map(
+							(inner) =>
+								`<div data-bs-theme="${inner}"><p data-scheme="${inner} in ${outer}">Quay</p></div>`,
+						).join('')}</div>`,
+				).join(''),
+			)
+			const schemes = Array.from(
+				fixture.querySelectorAll('[data-scheme]'),
+				(part) => `${part.getAttribute('data-scheme')}: ${readStyle(part, 'color-scheme')}`,
+			)
+			const root = readStyle(document.documentElement, 'color-scheme')
+			fixture.remove()
+			for (const sheet of adopted) sheet.release()
+			return [...schemes, `root: ${root}`]
+		})
+		expect(readings).toStrictEqual([
+			[
+				'light in light: normal',
+				'dark in light: dark',
+				'light in dark: dark',
+				'dark in dark: dark',
+				'root: normal',
+			],
+			[
+				'light in light: light',
+				'dark in light: dark',
+				'light in dark: light',
+				'dark in dark: dark',
+				'root: light',
+			],
+		])
 	})
 })

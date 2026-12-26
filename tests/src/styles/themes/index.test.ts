@@ -800,7 +800,7 @@ describe('theme packs', () => {
 		// Bootstrap's light rule declares no color scheme, so its root keeps the initial `normal`; its
 		// dark rule redeclares a subset, and every other name keeps the root value.
 		const expected: Readonly<Record<string, string>> = {
-			'color-scheme': 'normal',
+			'color-scheme': 'light',
 			...bootstrapLight,
 			...defaults,
 			...lightDefaults,

@@ -1429,6 +1429,7 @@ describe('showcase journeys', () => {
 			placed.add('splitter-vertical')
 			// The disabled separator keeps its tab stop and refuses every key.
 			await pressKeys('{Tab}')
+			await walkFocus((focused) => readName(focused) === 'Archive list size')
 			const disabled = requireValue(document.activeElement)
 			expect([readName(disabled), disabled.getAttribute('aria-disabled')]).toStrictEqual([
 				'Archive list size',

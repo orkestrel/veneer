@@ -215,6 +215,47 @@ describe('Showcase', () => {
 		}
 	})
 
+	it('lays the links of each area switcher in equal columns below lg and in one line from lg, with no sideways scroll', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		const readings: string[] = []
+		try {
+			showcase.start()
+			for (const { area, name } of [
+				{ area: 'board', name: 'Examples' },
+				{ area: 'dispatch', name: 'Pages' },
+			]) {
+				location.hash = `#${area}`
+				const nav = page.getByRole('navigation', { name, exact: true })
+				await waitForCondition(`the ${name} switcher shows`, () => nav.elements().length === 1)
+				for (const width of [320, 390, 700, 1280]) {
+					await page.viewport(width, 800)
+					await waitForPaint()
+					const boxes = Array.from(nav.element().querySelectorAll('a'), (link) =>
+						link.getBoundingClientRect(),
+					)
+					const lines = new Set(boxes.map(({ top }) => Math.round(top))).size
+					const columns = new Set(boxes.map(({ left }) => Math.round(left))).size
+					const widths = new Set(boxes.map((box) => Math.round(box.width))).size
+					readings.push(
+						`${name} ${width}: ${columns} by ${lines}, equal ${widths === 1}, scroll ${document.documentElement.scrollWidth > innerWidth}`,
+					)
+				}
+			}
+			expect(readings).toStrictEqual(
+				['Examples', 'Pages'].flatMap((name) => [
+					`${name} 320: 2 by 3, equal true, scroll false`,
+					`${name} 390: 2 by 3, equal true, scroll false`,
+					`${name} 700: 3 by 2, equal true, scroll false`,
+					`${name} 1280: 6 by 1, equal false, scroll false`,
+				]),
+			)
+		} finally {
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	})
+
 	it('projects direct, repeated, descendant, missing, and malformed destinations with truthful focus and titles', async () => {
 		const showcase = new Showcase(document)
 		try {

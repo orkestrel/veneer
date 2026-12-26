@@ -5,9 +5,9 @@
 // Bootstrap 5.3.8's compiled values for every Bootstrap name the One Half pack retunes, so a Default
 // subtree inside a One Half page keeps none of One Half's values. Each value is a string, which Sass
 // emits byte for byte as `bootstrap.css` writes it. Bootstrap's light rule declares no color scheme,
-// so the light map carries the root's own, `normal`.
+// so the light map carries the one that the reset layer gives the root.
 $light: (
-	'color-scheme': normal,
+	'color-scheme': light,
 	'--bs-blue': '#0d6efd',
 	'--bs-indigo': '#6610f2',
 	'--bs-purple': '#6f42c1',

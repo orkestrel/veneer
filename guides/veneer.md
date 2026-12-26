@@ -7628,6 +7628,13 @@ that is `active` rings in white, Bootstrap's ink on the solid primary, at `--vn-
 A contextual row, whose active fill and ink swap with the color mode, rings as the floor does, over
 its neighbors.
 
+The `reset` layer also gives the root and each `data-bs-theme="light"` part `color-scheme: light`.
+Bootstrap names the scheme of dark alone, and a part inherits its scheme, so on Bootstrap's sheet a
+light part of a dark page keeps dark date icons and scrollbars, as the
+`names the scheme of each mode, so a light part of a dark page keeps light native controls, where Bootstrap alone keeps them dark`
+case reads. To give the first frame of a page the mode of the device before any sheet or script
+loads, write `<meta name="color-scheme" content="light dark">` in its `head`.
+
 The browser draws its own outline on two parts that it focuses itself, the picker button inside a
 native date, time, month, or week field and an option of a list-box `select`. Chromium matches no
 author selector on either state, so the layer leaves the outline's style and sets the ring's color on
@@ -11193,6 +11200,10 @@ The Primary navigation's Overview, Examples, Pages, and Reference links open `#o
 `aria-current="true"` and carries `active`. The Examples switcher shows only on examples and the
 Pages switcher only on pages, as the
 `marks exact destinations and containing areas while showing only their switcher` case reads.
+Below `lg` a switcher is a `row` of equal columns, two on a phone and three from `sm`, and from `lg`
+its links stand in one line, as the
+`lays the links of each area switcher in equal columns below lg and in one line from lg, with no sideways scroll`
+case reads.
 Destroy restores the previous root attributes, inline style, and body class.
 
 ### Contents

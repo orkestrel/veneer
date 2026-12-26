@@ -2349,12 +2349,16 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const examples = buildElement(document, 'nav', 'mb-3 sticky-target')
 	examples.setAttribute('data-workbench-examples', '')
 	examples.setAttribute('aria-label', 'Examples')
-	const switcher = buildElement(document, 'ul', 'nav nav-pills gap-1')
+	const switcher = buildElement(
+		document,
+		'ul',
+		'nav nav-pills row row-cols-2 row-cols-sm-3 row-cols-lg-auto g-1',
+	)
 	for (const example of EXAMPLE_SECTIONS) {
 		const link = buildElement(
 			document,
 			'a',
-			'nav-link d-inline-flex align-items-center gap-2 py-1 small',
+			'nav-link d-flex align-items-center gap-2 py-2 py-lg-1 small',
 		)
 		link.href = `#${example.id}`
 		if (example.id === 'board') {
@@ -2371,12 +2375,16 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	pages.setAttribute('data-workbench-pages', '')
 	pages.setAttribute('aria-label', 'Pages')
 	pages.hidden = true
-	const pageLinks = buildElement(document, 'ul', 'nav nav-pills gap-1')
+	const pageLinks = buildElement(
+		document,
+		'ul',
+		'nav nav-pills row row-cols-2 row-cols-sm-3 row-cols-lg-auto g-1',
+	)
 	for (const section of PAGE_SECTIONS) {
 		const link = buildElement(
 			document,
 			'a',
-			'nav-link d-inline-flex align-items-center gap-2 py-1 small',
+			'nav-link d-flex align-items-center gap-2 py-2 py-lg-1 small',
 		)
 		link.href = `#${section.id}`
 		link.append(createIcon(document, section.icon), section.title)
