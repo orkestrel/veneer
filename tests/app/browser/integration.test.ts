@@ -155,6 +155,7 @@ import {
 	readStageOverflow,
 	readTheme,
 	readTokenCatalog,
+	SUMMONED_CLASS_NAMES,
 	settleShowcaseScroll,
 	traverseFocus,
 	visitPackScreen,
@@ -1078,8 +1079,9 @@ describe('showcase matrix', () => {
 					new Set([
 						...REGISTRY.filter(
 							(name) =>
-								!collectNames(CLASS_NAMES.veneer.modifiers).includes(name) ||
-								census.tokens.includes(name),
+								![...collectNames(CLASS_NAMES.veneer.modifiers), ...SUMMONED_CLASS_NAMES].includes(
+									name,
+								) || census.tokens.includes(name),
 						),
 						...undeclared,
 						'language-ts',
@@ -1129,11 +1131,13 @@ describe('showcase matrix', () => {
 			expect(splitters.map((host) => host.style.getPropertyPriority('--vn-splitter-size'))).toEqual(
 				splitters.map(() => ''),
 			)
-			const palette = requireValue(document.getElementById('go-to'))
-			expect([...palette.style]).toEqual(['display'])
-			expect(palette.style.getPropertyValue('display')).toBe('none')
-			expect(palette.style.getPropertyPriority('display')).toBe('')
-			const styled = [...document.querySelectorAll('[data-vn-splitter], #go-to')].map(
+			// Bootstrap leaves `display: none` on each dialog the walk opened and closed.
+			const dialogs = [...document.querySelectorAll('.modal[style]')]
+			expect(dialogs).toContain(document.getElementById('go-to'))
+			expect(dialogs.map((dialog) => dialog.getAttribute('style'))).toEqual(
+				dialogs.map(() => 'display: none;'),
+			)
+			const styled = [...document.querySelectorAll('[data-vn-splitter], .modal[style]')].map(
 				(element) => element.outerHTML,
 			)
 			expect(extractStyles(document.body)).toEqual(styled)

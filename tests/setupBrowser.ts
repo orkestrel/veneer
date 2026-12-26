@@ -8171,6 +8171,17 @@ export const LABEL_GLYPHS: readonly string[] = Object.freeze([
 	'circle-half',
 ])
 
+/**
+ * Lists the registry classes no element of the page holds at rest: an open popover takes three, and a
+ * script writes `paper-alone` for the time of a print.
+ */
+export const SUMMONED_CLASS_NAMES: readonly string[] = Object.freeze([
+	CLASS_NAMES.veneer.components.popover.sm,
+	CLASS_NAMES.veneer.components.popover.lg,
+	CLASS_NAMES.veneer.components.popover.scrollable,
+	CLASS_NAMES.veneer.components.paper.alone,
+])
+
 /** Lists the breakpoint part of Bootstrap's display classes from the narrowest width up, the base first. */
 export const DISPLAY_INFIXES: readonly string[] = Object.freeze([
 	'',
