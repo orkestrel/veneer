@@ -2839,7 +2839,7 @@ describe('showcase journeys', () => {
 			// the panel reads the group names alone.
 			expect(readOpenGroups()).toEqual([])
 			expect(contents).toContain(
-				'GETTING STARTED CUSTOMIZE LAYOUT CONTENT FORMS SEARCH AND SELECTION COMPONENTS HELPERS UTILITIES PLATFORM',
+				'Getting started Customize Layout Content Forms Search and selection Components Page blocks Helpers Utilities Platform',
 			)
 			expect(contents).not.toContain('Containers')
 			await openContents()
@@ -4101,7 +4101,12 @@ describe('showcase journeys', () => {
 							MOUNT.opened.add(section.group)
 							expect([...readOpenGroups()].sort()).toEqual([...MOUNT.opened].sort())
 							expect(document.title).toContain(section.title)
-							expect(readPage()).not.toMatch(LEAKED_VALUES)
+							// The Syntax page names the constants null and undefined of a language, so both words are its content.
+							expect(
+								section.id === 'syntax'
+									? readPage().replaceAll(/\b(?:null|undefined)\b/gu, '')
+									: readPage(),
+							).not.toMatch(LEAKED_VALUES)
 							expect(document.activeElement).toBe(heading)
 							expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
 							expect(
@@ -4153,7 +4158,9 @@ describe('showcase journeys', () => {
 									),
 								'the Both axes specimen scrolls inline at phone width',
 							)
+							// A line of code runs past the edge by custom, so a code block needs no hint.
 							const unhinted = scrollers
+								.filter((scroller) => !scroller.matches('pre, .syntax-field'))
 								.filter((scroller) => {
 									// The hint is the paragraph before the scroller, or the last line of the header before it.
 									const before = scroller.previousElementSibling

@@ -1,5 +1,5 @@
-// Traces: app/browser/Showcase.ts:477-482, app/browser/Showcase.ts:529-579, app/browser/Showcase.ts:685-693, app/browser/Showcase.ts:749-766
-// Contract boundary: app/browser/Showcase.ts:577
+// Traces: app/browser/Showcase.ts:506-511, app/browser/Showcase.ts:558-608, app/browser/Showcase.ts:712-720, app/browser/Showcase.ts:776-793
+// Contract boundary: app/browser/Showcase.ts:606
 interface ArrivalState {
 	turn: 0 | 1 | 2
 	address: 0 | 1 | 2

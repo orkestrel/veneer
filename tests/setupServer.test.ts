@@ -1013,6 +1013,7 @@ describe('part catalogs', () => {
 		['html.global_attributes.inert', '.a[inert] { }', '', true],
 		['html.global_attributes.inert', '', 'const inertia = 1', false],
 		['javascript.builtins.Array.at', '.at { }', 'list.at(0)', false],
+		['css.types.corner-shape-value.round', '.a { inline-size: round(1ch, 1px); }', '', false],
 	] as const)('reads %s in %j and %j as used %j', ([key, sheets, scripts, used]) => {
 		expect(readPlatformUse(key, sheets, scripts)).toBe(used)
 	})

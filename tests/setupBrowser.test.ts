@@ -101,6 +101,13 @@ import {
 	startTouchDrag,
 	visitPackScreen,
 	writePreferenceFixture,
+	SIDEBAR_FIGURES,
+	SIDEBAR_WIDTHS,
+	readSidebar,
+	restSidebar,
+	sendSidebar,
+	startSidebar,
+	isolateElement,
 } from './setupBrowser.js'
 import {
 	createRecorder,
@@ -385,6 +392,14 @@ import {
 	runSteps,
 	traverseFocus,
 	waitForPaint,
+	collectContentsRows,
+	driveContents,
+	driveContentsSearch,
+	readContents,
+	readContentsLook,
+	readContentsSearch,
+	stageContents,
+	typeContents,
 } from './setupBrowser.js'
 
 const teardown = createTeardown()
@@ -7422,5 +7437,165 @@ describe('tip readers', () => {
 		// Control: a class one element drops leaves the reading.
 		stage.querySelector('button')?.removeAttribute('data-bs-custom-class')
 		expect([...collectShownClasses(stage)]).toStrictEqual(['btn', 'chip'])
+	})
+})
+
+describe('contents drivers', () => {
+	const viewport = { width: innerWidth, height: innerHeight }
+
+	beforeEach(async () => {
+		await stageMedia({ motion: false })
+		await page.viewport(1280, 860)
+		await buildShowcase()
+	})
+
+	afterEach(async () => {
+		await parkPointer()
+		await releaseMedia()
+		await resetShowcase(viewport)
+	})
+
+	it('stages a closed drawer, an open drawer, and a standing panel, and answers no where no control reaches', async () => {
+		await stageContents('phone', false)
+		expect(readContents()).toMatchObject({ to: 'closed', focus: 'heading', backdrop: 'hidden' })
+		expect(await driveContents('close-button')).toBe('no')
+		expect(await driveContents('open')).toBe('yes')
+		expect(readContents()).toMatchObject({ to: 'open', focus: 'panel', backdrop: 'shown' })
+		await stageContents('rail', false)
+		expect(readContents()).toMatchObject({ to: 'standing', focus: 'heading' })
+		expect(await driveContents('open')).toBe('no')
+		await expect(driveContents('paste')).rejects.toThrow('Value is required')
+		await expect(stageContents('tablet', false)).rejects.toThrow('Value is required')
+	}, 60_000)
+
+	it('reads the rows a query leaves, a ring that a fill covers, and words out of their column', async () => {
+		await stageContents('rail', false)
+		const before = collectContentsRows()
+		await typeContents('matching')
+		expect(collectContentsRows()).not.toStrictEqual(before)
+		expect(readContentsSearch(before)).toMatchObject({ rows: 'matches', view: 'first' })
+		await driveContentsSearch('clear')
+		expect(readContentsSearch(before)).toMatchObject({ rows: 'restored', after: 'empty' })
+		await expect(driveContentsSearch('paste')).rejects.toThrow('Value is required')
+		expect(await readContentsLook('current', 'focus')).toStrictEqual({
+			surface: 'primary',
+			ink: 'pill',
+			ring: 'shown',
+			place: 'column',
+		})
+		// Control: without the padding of its row the pill covers the ring, and an indent moves its words.
+		const link = requireValue(document.querySelector('#contents-panel a[aria-current]'))
+		requireValue(link.parentElement).classList.remove('py-1')
+		link.classList.replace('ps-4', 'ps-5')
+		expect(await readContentsLook('current', 'focus')).toMatchObject({
+			ring: 'covered',
+			place: 'off',
+		})
+	}, 60_000)
+
+	it.each([
+		['0.75rem', 'centered'],
+		['0.5rem', 'off'],
+	])(
+		'reads the caret of a closed and an open group with a gap of %s as %s',
+		async (gap, place) => {
+			await stageContents('rail', false)
+			const planted = adoptSheet(`[data-vn-tree] { --vn-caret-gap: ${gap}; }`)
+			try {
+				expect(await readContentsLook('group', 'rest')).toMatchObject({ place })
+				expect(await readContentsLook('opened', 'rest')).toMatchObject({ place })
+			} finally {
+				planted.release()
+			}
+		},
+		60_000,
+	)
+})
+
+describe('readSidebar', () => {
+	it('names the state, the panel, the current link, the focus, and the open groups that the attributes of a figure tell', () => {
+		const base = adoptSheet(bootstrap)
+		const stage = render(`<div>${requireValue(FRAGMENTS.sidebars)}</div>`)
+		try {
+			const [application, settings, rail] = Object.values(SIDEBAR_FIGURES).map((id) =>
+				requireValue(document.getElementById(id)),
+			)
+			const figure = requireValue(application)
+			const account = requireValue(figure.querySelector('.dropup > button'))
+			const panel = requireValue(figure.querySelector('.offcanvas-lg'))
+			expect(readSidebar(figure)).toMatchObject({
+				to: 'rest',
+				focus: 'page',
+				line: '',
+				groups: 1,
+			})
+			expect(readSidebar(figure).current).toContain('Parcels')
+			panel.classList.add('show')
+			expect(readSidebar(figure)).toMatchObject({ to: 'open', panel: 'open' })
+			account.setAttribute('aria-expanded', 'true')
+			expect(readSidebar(figure).to).toBe('account')
+			expect(readSidebar(requireValue(settings))).toMatchObject({ to: 'rest', current: 'Profile' })
+			const toggle = requireValue(rail?.querySelector('button'))
+			toggle.setAttribute('aria-expanded', 'false')
+			toggle.focus()
+			expect(readSidebar(requireValue(rail))).toMatchObject({
+				to: 'folded',
+				panel: 'standing',
+				focus: 'toggle',
+			})
+		} finally {
+			stage.remove()
+			base.release()
+		}
+	})
+})
+
+describe('sendSidebar', () => {
+	it('presses a control that the pointer reaches, reports a covered or an absent one, and restSidebar presses the fold back', async () => {
+		const stage = render(
+			'<div><figure><ul class="nav"></ul><button type="button" data-navbar-rail-toggle aria-expanded="true">Fold</button><div style="position:relative"><button type="button" class="btn-close">Close</button><p style="position:absolute;inset:0;margin:0">Cover</p></div></figure></div>',
+		)
+		const figure = requireValue(stage.querySelector('figure'))
+		const toggle = requireValue(figure.querySelector('[data-navbar-rail-toggle]'))
+		toggle.addEventListener('click', () =>
+			toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true')),
+		)
+		const width = innerWidth
+		const height = innerHeight
+		try {
+			expect(await sendSidebar(figure, 'toggle')).toBe(true)
+			expect(readSidebar(figure).to).toBe('folded')
+			expect(await sendSidebar(figure, 'close')).toBe(false)
+			expect(await sendSidebar(figure, 'account')).toBe(false)
+			await restSidebar(figure, 'phone')
+			expect(await startSidebar(figure, ['toggle', 'close'])).toBe(false)
+			expect(readSidebar(figure)).toMatchObject({ to: 'folded', focus: 'toggle' })
+			await restSidebar(figure, 'phone')
+			expect(readSidebar(figure).to).toBe('rest')
+			expect(innerWidth).toBe(SIDEBAR_WIDTHS.phone)
+			expect(await sendSidebar(figure, 'narrow')).toBe(false)
+		} finally {
+			stage.remove()
+			await page.viewport(width, height)
+		}
+	})
+})
+
+describe('isolateElement', () => {
+	it('removes each hidden part apart from the element and keeps the parts that hold it or stand inside it', () => {
+		const stage = render(
+			'<div><section hidden id="apart"></section><section hidden id="around"><p id="shown"><span hidden id="inside"></span></p></section><p id="beside"></p></div>',
+		)
+		try {
+			isolateElement(requireValue(stage.querySelector('#shown')))
+			expect([...stage.querySelectorAll('[id]')].map(({ id }) => id)).toStrictEqual([
+				'around',
+				'shown',
+				'inside',
+				'beside',
+			])
+		} finally {
+			stage.remove()
+		}
 	})
 })

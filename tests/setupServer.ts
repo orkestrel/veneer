@@ -213,7 +213,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 	Object.freeze({
 		name: 'arrival',
 		subjects: Object.freeze(['app/browser/Showcase.ts']),
-		contract: 'app/browser/Showcase.ts:577',
+		contract: 'app/browser/Showcase.ts:606',
 		deadlock: false,
 		invariants: Object.freeze([
 			'arrivesAtAddress',
@@ -811,6 +811,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'collapse',
 	'combobox',
 	'confirm',
+	'contents',
 	'copier',
 	'drag',
 	'dropdown',
@@ -825,6 +826,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'playground',
 	'resizer',
 	'rove',
+	'sidebars',
 	'splitter',
 	'table',
 	'tagger',
@@ -908,6 +910,8 @@ export function readPlatformUse(key: string, sheets: string, scripts: string): b
 		).test(sheets)
 	if (domain === 'css' && kind === 'selectors')
 		return new RegExp(`::?${quotePattern(name)}(?![\\w-])`, 'u').test(sheets)
+	// A type whose name ends in `-value` holds keywords, and each of its properties shows them.
+	if (domain === 'css' && kind === 'types' && name?.endsWith('-value')) return false
 	if (domain === 'css' && kind === 'types')
 		return new RegExp(`(?<![\\w.-])${quotePattern(value ?? name)}\\(`, 'u').test(sheets)
 	if (domain === 'api' && name === undefined)

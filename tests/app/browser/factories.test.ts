@@ -1384,9 +1384,13 @@ describe('page and overview composition', () => {
 			[...shell.querySelectorAll('#go-to .modal-footer kbd')].map((key) => key.textContent),
 		).toEqual(['↑', '↓', 'Enter', 'Esc'])
 		const empty = requireValue(shell.querySelector('#contents-empty'))
-		expect(empty.querySelector('svg')).not.toBeNull()
-		expect(empty.querySelector('.h6')?.textContent).toBe('No matching sections')
-		expect(empty.classList.contains('text-center')).toBe(true)
+		expect(empty.querySelector('svg')).toBeNull()
+		expect(empty.querySelector('p')?.textContent).toBe('Check the spelling, or clear the search.')
+		const restore = requireValue(empty.querySelector('button'))
+		expect(readName(restore)).toBe('Clear search')
+		expect(restore.className).toBe('btn btn-body btn-sm')
+		expect(restore.getAttribute('command')).toBe('--clear')
+		expect(restore.getAttribute('commandfor')).toBe('contents-search')
 	})
 
 	it('joins one Contents clear to the shell field and indents its links', () => {
@@ -1613,6 +1617,9 @@ describe('createContents', () => {
 						document.getElementById(row.getAttribute('aria-describedby') ?? '')?.textContent,
 					).toBe(marked ? 'Veneer addition' : undefined)
 				}
+				// The mark of a Veneer addition is one glyph at the end of the row, with no badge.
+				expect(link.querySelectorAll('svg.bi-layers-half')).toHaveLength(marked ? 1 : 0)
+				expect(link.querySelector('.badge')).toBeNull()
 				const screen = requireValue(shell.querySelector(`[data-workbench-screen="${section.id}"]`))
 				const navigation = requireValue(
 					screen.querySelector(`nav[aria-label="${section.title} reference navigation"]`),
@@ -1668,23 +1675,35 @@ describe('createContents', () => {
 		const clear = requireValue(shell.querySelector('#contents-clear'))
 		expect(clear.getAttribute('command')).toBe('--clear')
 		expect(clear.getAttribute('commandfor')).toBe('contents-search')
-		// The tree is a pills scope: each leaf's link is a padded nav-link pill in a row that paints
-		// nothing of its own, and each group row drops only the flush divider.
+		// The tree is a neutral pills scope: each group row and each leaf's link is a padded nav-link
+		// pill whose words start in one column.
 		expect(tree.classList.contains('nav-pills')).toBe(true)
+		expect(tree.classList.contains('nav-body')).toBe(true)
 		for (const parent of parents) {
-			expect(parent.classList.contains('border-bottom-0')).toBe(true)
-			expect(parent.classList.contains('border-0')).toBe(false)
+			expect(
+				['nav-link', 'fw-semibold', 'ps-4', 'py-2'].every((name) =>
+					parent.classList.contains(name),
+				),
+			).toBe(true)
+			expect(parent.classList.contains('text-uppercase')).toBe(false)
+			expect(parent.querySelector('svg')).toBeNull()
 		}
+		for (const row of [...parents, ...leaves])
+			expect(row.classList.contains('list-group-item')).toBe(false)
 		for (const leaf of leaves) {
-			expect(leaf.classList.contains('list-group-item')).toBe(false)
 			const link = requireValue(leaf.querySelector('a'))
-			expect(['nav-link', 'px-2', 'py-1'].every((name) => link.classList.contains(name))).toBe(true)
-			expect(link.classList.contains('ps-0')).toBe(false)
+			expect(
+				['nav-link', 'ps-4', 'py-2', 'py-lg-1'].every((name) => link.classList.contains(name)),
+			).toBe(true)
+			expect(link.classList.contains('link-body-emphasis')).toBe(false)
 		}
-		// The count under the field reserves no band while it is empty.
-		expect(requireValue(shell.querySelector('#contents-results')).className).toBe(
-			'd-block small text-body-secondary mt-2',
+		// The count stands in the row of the title and holds its line while it is empty, so a query
+		// moves no row.
+		const results = requireValue(shell.querySelector('#contents-results'))
+		expect(results.className).toBe(
+			'flex-grow-1 text-end small text-body-secondary min-lh-1 ms-2 me-2 me-lg-0',
 		)
+		expect(results.previousElementSibling?.id).toBe('contents-title')
 	})
 	it('names its navigation Sections, apart from the Contents region that holds it', () => {
 		const navigation = createContents(document, GROUPS, SECTIONS)
@@ -2215,7 +2234,8 @@ describe('createShell', () => {
 		expect(ICON_TOKENS).toContain('bi-box-seam')
 		expect([...readClasses(page)].filter((token) => !admitted.has(token))).toStrictEqual([])
 		expect(page.querySelectorAll('[style]')).toHaveLength(0)
-		expect(page.querySelectorAll('[inert]')).toHaveLength(0)
+		// The block under a code field repeats the text of the field, so it alone is inert.
+		expect(page.querySelectorAll('[inert]:not(.syntax-field pre)')).toHaveLength(0)
 		const ids = [...page.querySelectorAll('[id]')].map((element) => element.id)
 		expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toStrictEqual([])
 		const references = [...page.querySelectorAll('[aria-labelledby]')].flatMap((element) =>

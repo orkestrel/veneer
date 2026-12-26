@@ -1,4 +1,19 @@
-import { requireValue, waitForCondition } from '@orkestrel/test'
+import type { MatrixCase } from '@orkestrel/test'
+import {
+	appendMatrixConflict,
+	buildMatrixSubjects,
+	dropMatrixRow,
+	parseMatrix,
+	renderMatrixFindings,
+	replaceMatrixObserved,
+	requireValue,
+	scanMatrix,
+	scanMatrixCases,
+	scanMatrixIdle,
+	scanMatrixSilent,
+	scanMatrixUnlisted,
+	waitForCondition,
+} from '@orkestrel/test'
 import {
 	pressKeys,
 	readAccessibilityNode,
@@ -6,6 +21,8 @@ import {
 	readName,
 	readPixels,
 	readStyle,
+	releaseMedia,
+	stageMedia,
 	typeInput,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
@@ -16,13 +33,20 @@ import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import navbar from '../../../../app/browser/sections/navbar.html?raw'
 import headers from '../../../../app/browser/sections/page-headers.html?raw'
 import sidebars from '../../../../app/browser/sections/sidebars.html?raw'
+import sidebarsMatrix from '../../../fixtures/matrices/sidebars.md?raw'
 import {
 	readPaintedContrast,
 	COMPONENT_WAIT,
+	SIDEBAR_EVENTS,
+	SIDEBAR_FIGURES,
+	SIDEBAR_PATHS,
+	SIDEBAR_WIDTHS,
 	applyPack,
 	applyTheme,
 	buildShowcase,
+	driveSidebar,
 	enterShowcaseRegion,
+	isolateElement,
 	resetShowcase,
 	resolveSpecimen,
 	waitForPaint,
@@ -53,9 +77,18 @@ const HELD = new Map([
 	['page-headers-search', '.card, .navbar, search, search *, .btn, [role="status"]'],
 	['page-headers-controls', '.card, .navbar, .navbar .btn, .nav-link, [role="status"]'],
 	['page-headers-footer', '.card, footer, footer *, [role="status"], figcaption'],
-	['sidebars-sections', '.card, .card .btn[data-bs-toggle="offcanvas"], [role="status"]'],
-	['sidebars-rail', '.card, [data-navbar-rail-toggle], [data-navbar-rail] svg, figcaption'],
+	['sidebars-sections', '.card, .card .btn[data-bs-toggle="offcanvas"], [data-navbar-title]'],
+	['sidebars-settings', '.card, ul, [data-navbar-title], .tab-content, figcaption'],
+	['sidebars-rail', '.card, [data-navbar-rail] svg, figcaption'],
 ])
+
+const SIDEBARS = parseMatrix('sidebars', sidebarsMatrix)
+const SIDEBAR_AXES = Object.freeze({
+	example: Object.keys(SIDEBAR_FIGURES),
+	width: Object.keys(SIDEBAR_WIDTHS),
+	from: Object.keys(SIDEBAR_PATHS),
+	event: SIDEBAR_EVENTS,
+})
 
 describe('Navbar', () => {
 	describe.each(LOOKS)(
@@ -512,11 +545,11 @@ describe('Navbar', () => {
 				expect(requireValue(boxes.get('page-headers-footer')).size).toBe(1)
 			})
 
-			it('holds a depot switcher, counts, folding groups, a meter, and foot links in a drawer at 390 px and beside the page at 1280 px', async () => {
+			it('holds a depot switcher, counts, folding groups, and an account menu in one panel, a drawer at 390 px and a sidebar at 1280 px', async () => {
 				await enterShowcaseRegion('Sidebars')
 				await page.viewport(390, 844)
 				await waitForPaint()
-				const figure = resolveSpecimen('Sidebar with counts and groups')
+				const figure = resolveSpecimen('Application sidebar')
 				const panel = requireValue(figure.querySelector<HTMLElement>('.offcanvas-lg'))
 				const opener = requireValue(
 					figure.querySelector<HTMLElement>('[data-bs-toggle="offcanvas"]'),
@@ -572,8 +605,17 @@ describe('Navbar', () => {
 				expect(marks.map((mark) => mark.classList.contains('active'))).toStrictEqual([false, true])
 				expect(lanes.getBoundingClientRect().top).toBe(top)
 				expect(document.activeElement).toBe(lanes)
-				const meter = requireValue(panel.querySelector('meter'))
-				expect([meter.value, meter.max]).toStrictEqual([7.2, 10])
+				const account = requireValue(scope.getByRole('button', { name: 'Mara Ellison' }).element())
+				const choices = requireValue(account.parentElement?.querySelector('.dropdown-menu'))
+				await page.elementLocator(account).click()
+				await waitForPaint()
+				const raised = choices.getBoundingClientRect()
+				expect(raised.width).toBe(account.getBoundingClientRect().width)
+				expect(raised.bottom).toBeLessThanOrEqual(account.getBoundingClientRect().top)
+				expect(raised.top).toBeGreaterThan(panel.getBoundingClientRect().top)
+				await page.elementLocator(account).click()
+				await waitForPaint()
+				expect(choices.checkVisibility()).toBe(false)
 				expect(spoken).toStrictEqual([])
 
 				await scope.getByRole('link', { name: 'Baltic' }).click()
@@ -584,6 +626,7 @@ describe('Navbar', () => {
 				)
 				await waitForPaint()
 				expect(spoken).toStrictEqual(['Page: Baltic'])
+				expect(figure.querySelector('[data-navbar-title]')?.textContent).toBe('Baltic')
 				expect(document.activeElement).toBe(opener)
 				expect(requireValue(boxes.get('sidebars-sections')).size).toBe(1)
 				expect(document.documentElement.scrollWidth).toBe(390)
@@ -593,7 +636,7 @@ describe('Navbar', () => {
 				expect(readStyle(panel, 'position')).toBe('static')
 				expect(readStyle(opener, 'display')).toBe('none')
 				expect(panel.getBoundingClientRect().right).toBeLessThanOrEqual(
-					requireValue(figure.querySelector('[role="status"]')).getBoundingClientRect().left,
+					requireValue(figure.querySelector('[data-navbar-title]')).getBoundingClientRect().left,
 				)
 				for (const link of panel.querySelectorAll('.nav-link'))
 					expect(readPaintedContrast(link)).toBeGreaterThan(4.5)
@@ -605,9 +648,54 @@ describe('Navbar', () => {
 				await beside.getByRole('button', { name: 'Gdańsk' }).click()
 				expect(spoken.at(-1)).toBe('Depot: Gdańsk')
 				expect(document.activeElement).toBe(toggle)
+				await beside.getByRole('button', { name: 'Mara Ellison' }).click()
 				await beside.getByRole('link', { name: 'Settings' }).click()
 				expect(spoken.at(-1)).toBe('Page: Settings')
 				expect(panel.querySelectorAll('[aria-current="page"]')).toHaveLength(1)
+			})
+
+			it('scrolls the settings sections sideways inside their own row at 390 px, stacks them at 1280 px, and shows the part that each link names', async () => {
+				await enterShowcaseRegion('Sidebars')
+				await page.viewport(390, 844)
+				await waitForPaint()
+				const figure = resolveSpecimen('Settings sections')
+				const list = requireValue(figure.querySelector('ul'))
+				const links = [...list.querySelectorAll('a')]
+				const names = ['Profile', 'Carriers', 'Documents', 'Members', 'Docks']
+				expect(links.map((link) => readName(link))).toStrictEqual(names)
+				expect(list.scrollWidth).toBeGreaterThan(list.clientWidth)
+				expect(new Set(links.map((link) => link.getBoundingClientRect().top)).size).toBe(1)
+				expect(document.documentElement.scrollWidth).toBe(390)
+				requireValue(links[0]).focus()
+				for (const name of names) {
+					await pressKeys('{Enter}')
+					const pane = requireValue(
+						figure.querySelector(requireValue(document.activeElement?.getAttribute('href'))),
+					)
+					expect(words.get('sidebars-settings')?.at(-1)).toBe(`Page: ${name}`)
+					expect(figure.querySelector('[data-navbar-title]')?.textContent).toBe(name)
+					expect([...figure.querySelectorAll('.tab-pane.active')]).toStrictEqual([pane])
+					expect(pane.checkVisibility({ visibilityProperty: true })).toBe(true)
+					expect(
+						[...list.querySelectorAll('[aria-current="page"]')].map((link) => readName(link)),
+					).toStrictEqual([name])
+					expect([...list.querySelectorAll('.active')]).toStrictEqual([document.activeElement])
+					await waitForPaint()
+					const box = requireValue(document.activeElement).getBoundingClientRect()
+					expect(box.left).toBeGreaterThanOrEqual(list.getBoundingClientRect().left)
+					expect(box.right).toBeLessThanOrEqual(list.getBoundingClientRect().right)
+					await pressKeys('{Tab}')
+				}
+				expect(requireValue(boxes.get('sidebars-settings')).size).toBe(1)
+
+				await page.viewport(1280, 844)
+				await waitForPaint()
+				expect(list.scrollWidth).toBe(list.clientWidth)
+				expect(new Set(links.map((link) => link.getBoundingClientRect().left)).size).toBe(1)
+				expect(list.getBoundingClientRect().right).toBeLessThanOrEqual(
+					requireValue(figure.querySelector('[data-navbar-title]')).getBoundingClientRect().left,
+				)
+				for (const link of links) expect(readPaintedContrast(link)).toBeGreaterThan(4.5)
 			})
 
 			it('folds the sidebar to a rail that holds every glyph in place and names each one in a tooltip under focus', async () => {
@@ -619,7 +707,9 @@ describe('Navbar', () => {
 				const toggle = requireValue(rail.querySelector<HTMLElement>('button'))
 				const links = [...rail.querySelectorAll<HTMLElement>('a')]
 				const names = ['Overview', 'Parcels', 'Carriers', 'Invoices']
+				const glyphs = [toggle, ...links].map((host) => requireValue(host.querySelector('svg')))
 				const wide = rail.offsetWidth
+				expect(new Set(glyphs.map((glyph) => glyph.getBoundingClientRect().left)).size).toBe(1)
 				expect(toggle.getAttribute('aria-expanded')).toBe('true')
 				toggle.focus()
 				await pressKeys('{Tab}')
@@ -633,7 +723,8 @@ describe('Navbar', () => {
 				expect(document.activeElement).toBe(toggle)
 				const narrow = rail.offsetWidth
 				expect(narrow).toBeLessThan(wide / 1.5)
-				expect(links.map((link) => readName(link))).toStrictEqual(names)
+				expect(new Set(glyphs.map((glyph) => glyph.getBoundingClientRect().left)).size).toBe(1)
+				expect([toggle, ...links].map((link) => readName(link))).toStrictEqual(['Unfold', ...names])
 				for (const name of names) {
 					await pressKeys('{Tab}')
 					await waitForCondition(
@@ -660,6 +751,7 @@ describe('Navbar', () => {
 				await pressKeys('{Enter}')
 				await waitForPaint()
 				expect(rail.offsetWidth).toBe(wide)
+				expect(toggle.innerText.trim()).toBe('Fold')
 				expect(document.querySelectorAll('body > .tooltip')).toHaveLength(0)
 				await pressKeys('{Tab}')
 				await waitForPaint()
@@ -667,7 +759,8 @@ describe('Navbar', () => {
 				expect(links.some((link) => link.hasAttribute('aria-describedby'))).toBe(false)
 				expect(requireValue(boxes.get('sidebars-rail')).size).toBe(1)
 				expect(document.documentElement.scrollWidth).toBe(390)
-				for (const link of links) expect(readPaintedContrast(link)).toBeGreaterThan(4.5)
+				for (const link of [toggle, ...links])
+					expect(readPaintedContrast(link)).toBeGreaterThan(4.5)
 			})
 		},
 	)
@@ -676,7 +769,7 @@ describe('Navbar', () => {
 		// The brand of the first navbar names its box glyph with an icon token, which `ICONS` holds.
 		['navbar', navbar, ['bi-box-seam'], 11],
 		['page-headers', headers, [], 5],
-		['sidebars', sidebars, [], 2],
+		['sidebars', sidebars, [], 3],
 	] as const)(
 		'carries no style attribute and only registry classes in the %s section',
 		(_id, markup, admitted, count) => {
@@ -720,4 +813,52 @@ describe('Navbar', () => {
 			host.remove()
 		}
 	})
+
+	it('rules on every example, width, state, and event of sidebars.md with no conflict, no gap, and no idle row, beside one planted fault for each scanner', () => {
+		const subjects = buildMatrixSubjects(SIDEBAR_AXES)
+		expect(scanMatrix(SIDEBARS)).toStrictEqual([])
+		for (const [column, values] of Object.entries(SIDEBAR_AXES))
+			expect(scanMatrixUnlisted(SIDEBARS, column, values)).toStrictEqual([])
+		expect(scanMatrixSilent(SIDEBARS, subjects, 'to')).toStrictEqual([])
+		expect(scanMatrixIdle(SIDEBARS, subjects)).toStrictEqual([])
+
+		expect(
+			scanMatrix(appendMatrixConflict(SIDEBARS, 'sidebars-1', 'to', 'rest')).length,
+		).toBeGreaterThan(0)
+		expect(scanMatrixUnlisted(SIDEBARS, 'event', ['menu', 'planted'])).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(SIDEBARS, 'sidebars-1'), subjects, 'to')).toHaveLength(1)
+		expect(
+			scanMatrixIdle(
+				SIDEBARS,
+				subjects.filter((subject) => subject.event !== 'widen'),
+			).length,
+		).toBeGreaterThan(0)
+	})
+
+	it(
+		'shows in each example what sidebars.md rules for every event, in every state and at both widths',
+		{ timeout: 240_000 },
+		async () => {
+			const cases: MatrixCase[] = []
+			await stageMedia({ motion: false })
+			try {
+				await page.viewport(SIDEBAR_WIDTHS.wide, 900)
+				await buildShowcase()
+				await enterShowcaseRegion('Sidebars')
+				isolateElement(requireValue(document.getElementById('sidebars')))
+				for (const example of ['application', 'settings', 'rail'] as const)
+					for (const width of ['phone', 'wide'] as const)
+						for (const from of ['rest', 'open', 'account', 'depot', 'folded'] as const)
+							cases.push(...(await driveSidebar({ example, width, from })))
+			} finally {
+				await releaseMedia()
+				await resetShowcase(VIEWPORT)
+			}
+			expect(cases).toHaveLength(buildMatrixSubjects(SIDEBAR_AXES).length)
+			expect(renderMatrixFindings(scanMatrixCases(SIDEBARS, cases))).toBe('')
+			expect(
+				scanMatrixCases(SIDEBARS, [replaceMatrixObserved(requireValue(cases[0]), 'to', 'planted')]),
+			).toHaveLength(1)
+		},
+	)
 })

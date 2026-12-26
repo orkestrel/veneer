@@ -1133,15 +1133,17 @@ export function createStrip(
  * Creates the contents navigation: one labelled list of section links per group.
  *
  * @param document - The document that owns the navigation.
- * @param groups - The groups in page order; a group's `icon`, when given, precedes its label.
+ * @param groups - The groups in page order.
  * @param sections - The sections in page order.
  * @returns A `nav` named "Sections" containing a flat navigation Tree; empty groups are omitted.
  * Every leaf row starts `hidden` under its collapsed group.
  *
  * @remarks
  * Each group is a collapsed parent row, so the Tree hides its leaf rows until the reader or the
- * shell opens it. Its leaf rows retain native destination links, each a `nav-link` inside the
- * tree's `nav-pills` scope, so the current section reads as Bootstrap's active pill.
+ * shell opens it. Its leaf rows retain native destination links. The tree is a `nav-pills nav-body`
+ * scope, so each row takes a pill under the pointer and the current section reads as Bootstrap's
+ * active pill. The words of a group and of its links start in one column. A Veneer addition closes
+ * its row with the `bi-layers-half` glyph, which its description spells out.
  *
  * @example
  * ```ts
@@ -1150,7 +1152,7 @@ export function createStrip(
  */
 export function createContents(
 	document: Document,
-	groups: ReadonlyArray<Pick<Group, 'id' | 'title'> & Partial<Pick<Group, 'icon'>>>,
+	groups: ReadonlyArray<Pick<Group, 'id' | 'title'>>,
 	sections: readonly Section[],
 ): HTMLElement {
 	const navigation = buildElement(document, 'nav')
@@ -1159,42 +1161,33 @@ export function createContents(
 	navigation.append(provenance)
 	// The Contents region names the drawer, so the navigation inside it names what it lists.
 	navigation.setAttribute('aria-label', 'Sections')
-	// The current section's link is a Bootstrap pill, so the tree carries the pills scope.
-	const tree = buildElement(
-		document,
-		'div',
-		'list-group list-group-flush nav nav-pills flex-column small',
-	)
+	// The current section's link is a Bootstrap pill, and every other row wears the page's own ink.
+	const tree = buildElement(document, 'div', 'nav nav-pills nav-body flex-column small')
 	tree.setAttribute('role', 'tree')
 	tree.setAttribute('aria-label', 'Sections')
 	tree.setAttribute('data-vn-tree', '')
 	for (const group of groups) {
 		const members = sections.filter((section) => section.group === group.id)
 		if (members.length === 0) continue
-		// The group row drops the flush divider, so the rail reads as one list under its labels.
+		// The group row is a pill too, so it answers the pointer as its links do. Its padding holds the
+		// Tree's chevron, and its height is all padding and line, so no strip between two rows misses a
+		// press.
 		const label = buildElement(
 			document,
 			'p',
-			'list-group-item border-bottom-0 fw-semibold text-uppercase text-body-secondary mb-0 mt-2',
+			'nav-link fw-semibold text-body-emphasis lh-lg ps-4 pe-2 py-2 py-lg-1 mx-2 mb-0',
+			group.title,
 		)
 		label.setAttribute('role', 'treeitem')
 		label.setAttribute('aria-level', '1')
 		label.setAttribute('aria-expanded', 'false')
 		label.dataset.contentsGroup = group.id
-		if (group.icon !== undefined) {
-			const icon = createIcon(document, group.icon)
-			icon.classList.add('me-2')
-			label.append(icon)
-		}
-		label.append(group.title)
 		tree.append(label)
 		for (const section of members) {
-			// The link is the row's pill: Bootstrap's pill radius and its own inset, so the current
-			// section's solid fill sits inside the row's indent and the rail's gutter.
 			const link = buildElement(
 				document,
 				'a',
-				'nav-link link-body-emphasis py-1 px-2 flex-grow-1 min-w-0',
+				'nav-link d-flex align-items-center gap-2 flex-grow-1 min-w-0 ps-4 pe-2 py-2 py-lg-1',
 				section.title,
 			)
 			link.href = `#${section.id}`
@@ -1205,13 +1198,15 @@ export function createContents(
 				) &&
 				(section.kind === 'veneer-class' || section.kind === 'native')
 			) {
-				const mark = buildElement(document, 'span', 'badge text-bg-secondary ms-2', 'Veneer')
-				mark.setAttribute('aria-hidden', 'true')
+				const mark = createIcon(document, 'layers-half')
+				mark.classList.add('ms-auto', 'flex-shrink-0', 'opacity-75')
 				link.setAttribute('aria-describedby', provenance.id)
 				link.append(mark)
 			}
-			// A leaf row is no list item, so the current row paints nothing and leaves the fill to its pill.
-			const item = buildElement(document, 'div', 'hstack')
+			// The row drops the Tree's level indent, so its pill is as wide as the field and the group row.
+			// The Tree draws its focus ring inside the row, so the row's padding keeps the ring clear of
+			// the pill, whose fill would cover it.
+			const item = buildElement(document, 'div', 'hstack rounded px-2 py-1')
 			item.setAttribute('role', 'treeitem')
 			item.setAttribute('aria-level', '2')
 			item.dataset.contentsGroup = group.id
@@ -2060,16 +2055,19 @@ export function createFooter(document: Document): HTMLElement {
  *
  * @remarks
  * The header holds the brand link with its `bi-layers-half` mark, the Bootstrap pin from `lg`, the
- * Primary navigation from `md`, the Color mode group and the Theme group from `createChoices`, the
- * Go to button from `md`, the Contents button below `lg`, and the status line that reads
- * `describeState(theme, pack)`. Its only `.btn` elements are the Light and Dark buttons, the One
- * Half button, Go to, and Contents. A pack with a description points its button at a visually hidden
- * `span` that follows the status line, and carries the sentence as the button's `title`. The first
- * contents group is Getting started. The contents region `section#contents` renders search, a
- * `type="search"` field with every `SEARCH_ATTRIBUTES` entry beside its Clear button, and one
- * navigation inside `div#contents-panel`, an `offcanvas-lg offcanvas-start` panel: below
- * the `lg` breakpoint it is a hidden fixed drawer that the header's `Contents` button controls.
- * From `lg` it is a sticky rail on reference destinations. The main region holds the
+ * Primary navigation, which takes a second row below `md`, the Color mode group and the Theme group
+ * from `createChoices`, the Go to button from `md`, the Contents button below `lg`, and the status
+ * line that reads `describeState(theme, pack)`. Its only `.btn` elements are the Light, Dark, and
+ * System buttons, the One Half button, Go to, and Contents. A pack with a description points its
+ * button at a visually hidden `span` that follows the status line, and carries the sentence as the
+ * button's `title`. The first contents group is Getting started. The contents region
+ * `section#contents` renders search, a `type="search"` field with every `SEARCH_ATTRIBUTES` entry,
+ * its search glyph, and its Clear button in one box, and one navigation inside
+ * `div#contents-panel`, an
+ * `offcanvas-lg offcanvas-start offcanvas-titled` panel on the page's own surface: below the `lg`
+ * breakpoint it is a hidden fixed drawer that the header's `Contents` button controls. From `lg` it
+ * is a sticky rail on reference destinations. At every width the same element holds the title and
+ * the search in place while its list scrolls. The main region holds the
  * `createOverview` opening, the Examples switcher, one `createExample` stage per example, the
  * `createReferenceIndex` index, each section between its breadcrumb and its `createNeighbors`
  * navigation, and the missing page; `createFooter` closes the page, and the `createGoTo` palette
@@ -2105,15 +2103,15 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	// The banner is fixed through the stock helper, whose z-index sits above every sticky element,
 	// so the rail and any sticky part of a page pass under its opaque surface instead of painting
 	// over it. Its marker hands its rendered height to the root's sticky size, which the body's top
-	// margin, the rail's sticky offset, and the root's scroll padding read. From md its bar carries
-	// no vertical padding; below md the nav is hidden and py-1 keeps the brand row comfortable.
+	// margin, the rail's sticky offset, and the root's scroll padding read. Below lg the Primary nav
+	// takes a second row under the brand and the controls, and from lg it stands between them.
 	const header = buildElement(document, 'header', 'fixed-top bg-body border-bottom')
 	header.setAttribute('data-workbench-banner', '')
 	header.setAttribute(ATTRIBUTE_NAMES.veneer.sticky.host, '')
 	const bar = buildElement(
 		document,
 		'div',
-		'container-xxl d-flex flex-wrap flex-md-nowrap align-items-center column-gap-1 column-gap-lg-3 row-gap-2 px-2 px-sm-3 py-1 py-md-0',
+		'container-xxl d-flex flex-wrap flex-lg-nowrap align-items-center column-gap-1 column-gap-lg-3 px-2 px-sm-3 pt-1 pt-lg-0',
 	)
 	const brand = buildElement(document, 'div', 'd-flex align-items-center column-gap-2 text-nowrap')
 	const title = buildElement(
@@ -2125,18 +2123,15 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const mark = buildElement(document, 'span', 'd-inline-flex rounded-2 text-bg-primary p-1')
 	mark.append(createIcon(document, 'layers-half'))
 	// Below sm the mark stands for the name, which the link's label keeps at every width, so the
-	// one-row banner holds from 320 beside the three choices and the Contents glyph.
+	// brand row holds from 320 beside the choices and the Contents glyph.
 	title.setAttribute('aria-label', 'Veneer')
-	title.append(
-		mark,
-		buildElement(document, 'span', 'd-none d-sm-inline d-md-none d-lg-inline', 'Veneer'),
-	)
+	title.append(mark, buildElement(document, 'span', 'd-none d-sm-inline', 'Veneer'))
 	brand.append(
 		title,
 		buildElement(
 			document,
 			'span',
-			'd-none d-lg-inline-block rounded-pill border px-2 small font-monospace text-body-secondary',
+			'd-none d-xl-inline-block rounded-pill border px-2 small font-monospace text-body-secondary',
 			`Bootstrap ${VERSIONS.bootstrap}`,
 		),
 	)
@@ -2147,8 +2142,8 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		'd-flex flex-shrink-0 align-items-center gap-1 gap-sm-2 ms-auto btn-group-sm text-nowrap',
 	)
 	const disclosure = buildElement(document, 'div', 'd-lg-none')
-	// The row has no room for the word at 320 or beside the nav at md, so the button shows the list
-	// glyph alone wherever it renders, and the one-row banner holds from 320.
+	// The row has no room for the word at 320, so the button shows the list glyph alone wherever it
+	// renders.
 	const summary = buildElement(document, 'button', 'btn btn-sm btn-body')
 	summary.append(createIcon(document, 'list'))
 	summary.setAttribute('aria-label', 'Contents')
@@ -2159,7 +2154,8 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	summary.setAttribute('data-bs-toggle', 'offcanvas')
 	summary.setAttribute('data-bs-target', '#contents-panel')
 	disclosure.append(summary)
-	// Below md the Contents drawer is the route to every destination, and the 390px row has no room.
+	// Below md the Primary row and the Contents drawer reach every destination, and the brand row has
+	// no room for the button.
 	const jump = buildElement(
 		document,
 		'button',
@@ -2216,10 +2212,18 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		return [note]
 	})
 	controls.append(modes, themes, jump, disclosure, status, ...notes)
-	const primary = buildElement(document, 'nav', 'd-none d-md-block mx-md-auto')
+	const primary = buildElement(
+		document,
+		'nav',
+		'order-last order-lg-0 col-12 col-lg-auto mx-lg-auto',
+	)
 	primary.setAttribute('aria-label', 'Primary')
 	primary.setAttribute('data-workbench-primary', '')
-	const areas = buildElement(document, 'ul', 'nav nav-underline gap-1 gap-lg-3')
+	const areas = buildElement(
+		document,
+		'ul',
+		'nav nav-underline nav-fill flex-nowrap gap-1 gap-lg-3',
+	)
 	for (const [id, label] of [
 		['overview', 'Overview'],
 		['board', 'Examples'],
@@ -2245,83 +2249,88 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const contents = buildElement(document, 'section', 'col-lg-3')
 	contents.id = 'contents'
 	contents.setAttribute('aria-label', 'Contents')
-	// From lg the panel sticks flush under the banner and stops at the viewport's bottom, and the
-	// body below its header is the scroller, so its pills start level with the main content at rest
-	// and scroll inside the rail once it sticks.
+	// One panel is the drawer below lg and the sticky rail from lg, on the page's own surface at both.
+	// The rail sticks flush under the banner and stops at the viewport's bottom. The head and the
+	// search hold their place, and the list alone scrolls.
 	const panel = buildElement(
 		document,
 		'div',
-		'offcanvas-lg offcanvas-start sticky-lg-below vh-100 d-flex flex-column',
+		'offcanvas-lg offcanvas-start offcanvas-titled bg-page sticky-lg-below svh-lg-100 d-flex flex-column',
 	)
 	panel.id = 'contents-panel'
 	panel.tabIndex = -1
 	panel.setAttribute('aria-labelledby', 'contents-title')
-	const panelHeader = buildElement(document, 'div', 'offcanvas-header')
-	const panelTitle = buildElement(document, 'h2', 'offcanvas-title h5', 'Contents')
+	const panelHeader = buildElement(document, 'div', 'offcanvas-header px-lg-3')
+	const panelTitle = buildElement(document, 'h2', 'offcanvas-title h6', 'Contents')
 	panelTitle.id = 'contents-title'
 	const close = buildElement(document, 'button', 'btn-close')
 	close.type = 'button'
 	close.setAttribute('data-bs-dismiss', 'offcanvas')
 	close.setAttribute('data-bs-target', '#contents-panel')
 	close.setAttribute('aria-label', 'Close contents')
-	panelHeader.append(panelTitle, close)
-	const searchLabel = buildElement(document, 'label', 'form-label small', 'Find a section')
+	close.title = 'Close contents'
+	// The count stands at the end of the title's row and holds its line while it is empty, so a query
+	// moves no row and an idle field keeps no empty band under it.
+	const results = buildElement(
+		document,
+		'output',
+		'flex-grow-1 text-end small text-body-secondary min-lh-1 ms-2 me-2 me-lg-0',
+	)
+	results.id = 'contents-results'
+	results.setAttribute('aria-live', 'polite')
+	panelHeader.append(panelTitle, results, close)
+	const finder = buildElement(document, 'div', 'px-3 pb-2')
+	const searchLabel = buildElement(document, 'label', 'visually-hidden', 'Find a section')
 	searchLabel.htmlFor = 'contents-search'
-	const searchGroup = buildElement(document, 'div', 'input-group input-group-sm')
-	const searchIcon = buildElement(document, 'span', 'input-group-text')
+	const searchGroup = buildElement(document, 'div', 'form-control tags flex-nowrap')
+	const searchIcon = buildElement(document, 'span', 'd-inline-flex text-body-secondary')
+	searchIcon.setAttribute('aria-hidden', 'true')
 	searchIcon.append(createIcon(document, 'search'))
-	const search = buildElement(document, 'input', 'form-control')
+	const search = buildElement(document, 'input', 'tags-input min-h-0')
 	search.id = 'contents-search'
 	search.type = 'search'
 	search.name = 'query'
+	search.placeholder = 'Find a section'
 	for (const [name, value] of Object.entries(SEARCH_ATTRIBUTES)) search.setAttribute(name, value)
 	search.spellcheck = false
 	search.setAttribute('autocapitalize', 'none')
 	search.setAttribute('enterkeyhint', 'next')
 	searchGroup.append(searchIcon, search)
-	const clear = buildElement(document, 'button', 'btn btn-body', 'Clear')
+	// Clear keeps its place in the field at rest, so the field's words never move.
+	const clear = buildElement(document, 'button', 'btn-close invisible')
 	clear.type = 'button'
 	clear.id = 'contents-clear'
 	clear.setAttribute('command', '--clear')
 	clear.setAttribute('commandfor', 'contents-search')
-	clear.hidden = true
+	clear.setAttribute('aria-label', 'Clear')
+	clear.title = 'Clear'
 	searchGroup.append(clear)
-	// The count is empty until a query filters, so it reserves no band under the field at rest.
-	const results = buildElement(document, 'output', 'd-block small text-body-secondary mt-2')
-	results.id = 'contents-results'
-	results.setAttribute('aria-live', 'polite')
-	const empty = buildElement(document, 'div', 'text-center')
-	const emptyBody = buildElement(
-		document,
-		'div',
-		'd-flex flex-column align-items-center text-center py-5',
-	)
+	finder.append(searchLabel, searchGroup)
+	// The count over the field reads that nothing matched, so the block holds the way back alone.
+	const empty = buildElement(document, 'div', 'px-2 pt-1')
 	empty.id = 'contents-empty'
 	empty.hidden = true
-	const emptyIcon = createIcon(document, 'search')
-	emptyIcon.classList.add('fs-1', 'lh-1', 'mb-2', 'text-body-secondary')
-	emptyIcon.setAttribute('aria-hidden', 'true')
-	emptyBody.append(
-		emptyIcon,
-		buildElement(document, 'h3', 'h6 mb-1', 'No matching sections'),
+	const restore = buildElement(document, 'button', 'btn btn-body btn-sm', 'Clear')
+	restore.type = 'button'
+	restore.setAttribute('command', '--clear')
+	restore.setAttribute('commandfor', 'contents-search')
+	restore.append(buildElement(document, 'span', 'visually-hidden', ' search'))
+	empty.append(
 		buildElement(
 			document,
 			'p',
-			'small text-body-secondary mb-0',
-			'Clear your search to see all sections.',
+			'small text-body-secondary mb-2',
+			'Check the spelling, or clear the search.',
 		),
+		restore,
 	)
-	empty.append(emptyBody)
 	const panelBody = buildElement(
 		document,
 		'div',
-		'offcanvas-body d-block flex-grow-1 overflow-y-auto p-3 ps-lg-0',
+		'offcanvas-body d-block flex-grow-1 overflow-y-lg-auto position-relative px-2 pt-0 pb-3',
 	)
 	const destinations = GROUPS.flatMap((group) => group.sections)
 	panelBody.append(
-		searchLabel,
-		searchGroup,
-		results,
 		createContents(
 			document,
 			GROUPS.filter((group) => !group.area),
@@ -2329,7 +2338,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		),
 		empty,
 	)
-	panel.append(panelHeader, panelBody)
+	panel.append(panelHeader, finder, panelBody)
 	contents.append(panel)
 
 	// Each arrival carrier lands one spacer below the banner, the gap the body's top padding keeps

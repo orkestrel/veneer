@@ -3202,7 +3202,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'sidebars',
 				title: 'Sidebars',
 				group: 'components',
-				lead: 'A sidebar with counts and folding groups, and the rail of icons it folds to.',
+				lead: 'Sidebars for an application, its settings, and a rail, one element at every width.',
 				kind: 'bootstrap-class',
 			}),
 		]),

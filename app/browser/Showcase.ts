@@ -131,7 +131,8 @@ export class Showcase {
 	 * document's window destroys the mount only when `persisted` is false.
 	 * Every Contents group starts collapsed; each arrival opens the group that holds the destination
 	 * and leaves the others as the reader left them. A Contents query opens every group that holds a
-	 * match, and a blank field gives the groups back as they stood before the query.
+	 * match and starts the list at the first one, and a blank field gives the groups back as they stood
+	 * before the query. An arrival brings a current row outside the list's view to its middle.
 	 * The first arrival scrolls the current destination into view and moves no focus, so a fresh
 	 * load leaves focus on the body; every later arrival focuses the destination's heading.
 	 * The title, the root element's `data-bs-theme`, `data-vn-theme`, and inline style, and the
@@ -252,6 +253,19 @@ export class Showcase {
 					},
 					{ signal },
 				)
+			// A change of width to lg closes the drawer and hides the button that would take focus back,
+			// while the same panel stays beside the page, so the panel keeps the focus it held.
+			panel.addEventListener(
+				BOOTSTRAP_OFFCANVAS_EVENTS.close,
+				() => {
+					if (
+						document.activeElement === document.body &&
+						panel.checkVisibility({ visibilityProperty: true })
+					)
+						panel.focus({ preventScroll: true })
+				},
+				{ signal },
+			)
 		}
 		// The palette exists before the reference scope boots, so the scope keeps it and its key.
 		const jump = page.querySelector<HTMLElement>('#go-to')
@@ -414,10 +428,18 @@ export class Showcase {
 	}
 
 	// The Tree filters the rows, opens each group that holds a match, and gives the groups back when
-	// the field is blank.
+	// the field is blank. The list keeps its scroll offset through a filter, so a query starts it at
+	// its first match, and a blank field returns it to the current row.
 	#search(): void {
 		const input = this.#page?.querySelector<HTMLInputElement>('#contents-search')
-		if (input !== undefined && input !== null) this.#tree?.filter(input.value)
+		if (input === undefined || input === null) return
+		this.#tree?.filter(input.value)
+		if (input.value.trim() !== '') {
+			input.closest('#contents-panel')?.querySelector('.offcanvas-body')?.scrollTo({ top: 0 })
+			return
+		}
+		const current = this.#contents.find((row) => row.hasAttribute('aria-current'))
+		if (current !== undefined) this.#center(current)
 	}
 
 	// Each Tree projection sets the field's Clear, its empty state, and its count sentence.
@@ -437,15 +459,11 @@ export class Showcase {
 		const count = detail.count
 		const blank = query.trim() === ''
 		const clear = page.querySelector<HTMLButtonElement>('#contents-clear')
-		if (clear !== null) clear.hidden = blank
+		if (clear !== null) clear.classList.toggle('invisible', blank)
 		const empty = page.querySelector<HTMLElement>('#contents-empty')
 		if (empty !== null) empty.hidden = blank || count !== 0
 		const output = page.querySelector<HTMLOutputElement>('#contents-results')
-		if (output !== null)
-			output.value =
-				!blank && count === 0
-					? `${describeSections(count, query)}. Clear your search to see all sections.`
-					: describeSections(count, query)
+		if (output !== null) output.value = describeSections(count, query)
 	}
 
 	// Enter takes focus to the first visible match, so a phone's keyboard closes over the results.
@@ -471,7 +489,18 @@ export class Showcase {
 	// Opens the Contents group that holds a current row and leaves every other group as the reader
 	// left it. During a search the Tree keeps the group open for the cleared field.
 	#unfold(row: HTMLElement): void {
-		this.#tree?.reveal(row)
+		if (this.#tree?.reveal(row) === true) this.#center(row)
+	}
+
+	// A row outside the list's scroller moves to its middle, and a row in view stays where it is. The
+	// list scrolls on its own offset, because a `scrollIntoView` moves the page too.
+	#center(row: HTMLElement): void {
+		const scroller = row.closest<HTMLElement>('.offcanvas-body')
+		if (scroller === null || row.hidden) return
+		const frame = scroller.getBoundingClientRect()
+		const box = row.getBoundingClientRect()
+		if (box.top >= frame.top && box.bottom <= frame.bottom) return
+		scroller.scrollTop += box.top + box.height / 2 - (frame.top + frame.height / 2)
 	}
 
 	#locate(initial = false): void {
@@ -633,11 +662,9 @@ export class Showcase {
 				link.classList.toggle('active', here)
 				link.classList.toggle('link-body-emphasis', !here)
 			}
-			// The current Contents link is Bootstrap's active pill inside its row, so it drops the body
-			// link ink that would override the pill's own and keeps its weight.
+			// The current Contents link is Bootstrap's active pill inside its row and keeps its weight.
 			if (link.parentElement?.matches('[role="treeitem"]')) {
 				const here = link.hash === location
-				link.classList.toggle('link-body-emphasis', !here)
 				link.classList.toggle('active', here)
 				if (here) {
 					link.parentElement.setAttribute('aria-current', 'location')

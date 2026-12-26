@@ -2,6 +2,7 @@ import type { BootstrapTooltipInterface, ComponentInterface } from '@src/browser
 import {
 	BOOTSTRAP_COLLAPSE_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
+	createBootstrapDropdown,
 	createBootstrapOffcanvas,
 	createBootstrapTooltip,
 } from '@src/browser'
@@ -10,7 +11,7 @@ import {
 export class Navbar implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
-	// Holds the tooltip of each link in a folded rail.
+	// Holds the tooltip of each link and of the toggle in a folded rail.
 	readonly #tooltips = new Map<HTMLElement, BootstrapTooltipInterface>()
 
 	/**
@@ -25,6 +26,7 @@ export class Navbar implements ComponentInterface {
 		this.#depots()
 		this.#groups()
 		this.#rail()
+		this.#menus()
 	}
 
 	/** Returns the element that holds the specimens. */
@@ -81,7 +83,8 @@ export class Navbar implements ComponentInterface {
 	}
 
 	// Stands for the application's navigation: a press moves the current mark, where the group holds
-	// one, and names the page. A choice in a drawer closes the drawer.
+	// one, shows the pane that the link addresses and the title of the page, where the specimen holds
+	// them, and names the page. A choice in a drawer closes the drawer.
 	#links(): void {
 		for (const group of this.#element.querySelectorAll('[data-navbar-links]'))
 			this.#listen(group, 'click', (event) => {
@@ -94,6 +97,13 @@ export class Navbar implements ComponentInterface {
 						if (other === link) other.setAttribute('aria-current', 'page')
 						else other.removeAttribute('aria-current')
 					}
+				// Focus alone leaves a link cut at the edge of a row that scrolls sideways.
+				link.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+				const pane = group.closest('figure')?.querySelector(`.tab-pane[id="${link.hash.slice(1)}"]`)
+				for (const other of pane?.parentElement?.children ?? [])
+					other.classList.toggle('active', other === pane)
+				const title = group.closest('figure')?.querySelector('[data-navbar-title]')
+				if (title) title.textContent = this.#name(link)
 				this.#report(link, `Page: ${this.#name(link)}`)
 				const panel = this.#panel(link)
 				if (panel) createBootstrapOffcanvas(panel).hide()
@@ -165,6 +175,7 @@ export class Navbar implements ComponentInterface {
 	}
 
 	// Folds a sidebar to its glyphs. The words stay in the accessible name, and a tooltip shows them.
+	// The word of the toggle names what the next press does.
 	#rail(): void {
 		for (const rail of this.#element.querySelectorAll('[data-navbar-rail]')) {
 			const toggle = rail.querySelector('[data-navbar-rail-toggle]')
@@ -172,7 +183,9 @@ export class Navbar implements ComponentInterface {
 			this.#listen(toggle, 'click', () => {
 				const folded = toggle.getAttribute('aria-expanded') === 'true'
 				toggle.setAttribute('aria-expanded', String(!folded))
-				for (const link of rail.querySelectorAll('a')) {
+				const word = toggle.querySelector('[data-navbar-name]')
+				if (word) word.textContent = folded ? 'Unfold' : 'Fold'
+				for (const link of rail.querySelectorAll<HTMLElement>('.nav-link')) {
 					link.querySelector('[data-navbar-name]')?.classList.toggle('visually-hidden', folded)
 					if (folded)
 						this.#tooltips.set(
@@ -189,5 +202,17 @@ export class Navbar implements ComponentInterface {
 				}
 			})
 		}
+	}
+
+	// Closes the menus of a drawer with the drawer: a press on the backdrop reaches no menu, which
+	// would stand open at the next opening.
+	#menus(): void {
+		for (const panel of this.#element.querySelectorAll('.offcanvas, .offcanvas-lg'))
+			this.#listen(panel, BOOTSTRAP_OFFCANVAS_EVENTS.close, () => {
+				for (const toggle of panel.querySelectorAll<HTMLElement>(
+					'[data-bs-toggle="dropdown"][aria-expanded="true"]',
+				))
+					createBootstrapDropdown(toggle).hide()
+			})
 	}
 }

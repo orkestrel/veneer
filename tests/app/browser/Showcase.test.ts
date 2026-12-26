@@ -2,8 +2,26 @@ import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import themesSheet from '../../../dist/src/styles/themes/index.css?raw'
 import derived from '../../fixtures/styles/one-half.json'
+import contentsMatrix from '../../fixtures/matrices/contents.md?raw'
 
-import { createRecorder, createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
+import type { MatrixCase } from '@orkestrel/test'
+import {
+	appendMatrixConflict,
+	buildMatrixSubjects,
+	createRecorder,
+	createTeardown,
+	dropMatrixRow,
+	filterMatrixRows,
+	parseMatrix,
+	replaceMatrixOutcome,
+	requireValue,
+	scanMatrix,
+	scanMatrixCases,
+	scanMatrixIdle,
+	scanMatrixSilent,
+	scanMatrixUnlisted,
+	waitForCondition,
+} from '@orkestrel/test'
 import {
 	MEDIA_STAGE,
 	buildContrast,
@@ -45,6 +63,17 @@ import {
 } from '../../../app/browser/constants.js'
 import { collectFigures } from '../../../app/browser/helpers.js'
 import {
+	CONTENTS_QUERIES,
+	CONTENTS_WIDTHS,
+	collectContentsRows,
+	driveContents,
+	driveContentsSearch,
+	readContents,
+	readContentsLook,
+	readContentsSearch,
+	resetShowcase,
+	stageContents,
+	typeContents,
 	readPaintedContrast,
 	COMPONENT_WAIT,
 	PACK_LABEL,
@@ -158,7 +187,7 @@ describe('Showcase', () => {
 						// A link outside the Contents tree has no row to read.
 						for (const owned of row === null ? [] : [row]) {
 							assert.equal(owned.getAttribute('aria-current'), current ? 'location' : null)
-							assert.equal(link.classList.contains('link-body-emphasis'), !current)
+							assert.isFalse(link.classList.contains('link-body-emphasis'))
 							assert.isFalse(link.classList.contains('fw-semibold'))
 						}
 					}
@@ -1152,9 +1181,7 @@ describe('Showcase', () => {
 			await region
 				.getByRole('searchbox', { name: 'Find a section', exact: true })
 				.fill('harbor zzz')
-			expect(results.textContent).toBe(
-				'No matching sections. Clear your search to see all sections.',
-			)
+			expect(results.textContent).toBe('No matching sections')
 			await pressKeys('{Enter}')
 			expect(document.activeElement).toBe(field)
 			await region
@@ -1182,7 +1209,7 @@ describe('Showcase', () => {
 			expect(document.activeElement).toBe(field)
 			expect(field).toHaveProperty('value', '')
 			expect(results.textContent).toBe('')
-			expect(clear.hidden).toBe(true)
+			expect(isRendered(clear)).toBe(false)
 			// The cleared field gives back the collapsed groups, with the Forms group the arrival at
 			// Form controls opened.
 			expect(readDestinations().contents).toStrictEqual(
@@ -1267,6 +1294,8 @@ describe('Showcase', () => {
 			await pressKeys('{Tab}'.repeat(strip))
 			expect(document.activeElement).toBe(resolveRendered('button', 'Shipping and delivery'))
 			await openContents()
+			// The drawer opens with the current row in the view of its list, before any scroll here.
+			expect(readContents().current).toBe('inside')
 			const shown = [...panel.querySelectorAll('nav a')].filter(
 				(link) => link.closest('[hidden]') === null,
 			)
@@ -1687,7 +1716,7 @@ describe('shell', () => {
 	)
 
 	it.each([320, 390])(
-		'keeps the shell header on one row with each mode button named at %i px',
+		'keeps each mode button named on one row of the shell header, over one row of the areas that share its width, at %i px',
 		async (width) => {
 			await page.viewport(width, 844)
 			await buildShowcase()
@@ -1701,11 +1730,52 @@ describe('shell', () => {
 				'Contents',
 			])
 			expect(new Set(buttons.map((button) => button.getBoundingClientRect().top)).size).toBe(1)
-			// One row is a button's 31 px, the bar's 4 px above and below, and the bottom border.
-			expect(header.getBoundingClientRect().height).toBe(40)
+			const navigation = page
+				.getByRole('navigation', { name: 'Primary', exact: true })
+				.element()
+				.getBoundingClientRect()
+			const areas = Array.from(header.querySelectorAll('nav a'))
+			expect(areas.map((area) => [area.textContent, isRendered(area)])).toStrictEqual([
+				['Overview', true],
+				['Examples', true],
+				['Pages', true],
+				['Reference', true],
+			])
+			const boxes = areas.map((area) => area.getBoundingClientRect())
+			expect(new Set(boxes.map((box) => box.top))).toStrictEqual(new Set([navigation.top]))
+			// Each area is a target of 42 px, and the row runs from the first one to the last one.
+			expect(new Set(boxes.map((box) => box.height))).toStrictEqual(new Set([42]))
+			expect(boxes.at(0)?.left).toBeCloseTo(navigation.left, 0)
+			expect(boxes.at(-1)?.right).toBeCloseTo(navigation.right, 0)
+			// The brand row is a button's 31 px and the bar's 4 px over it, and the bottom border closes
+			// the row of the areas.
+			expect(navigation.top).toBe(35)
+			expect(header.getBoundingClientRect().height).toBe(35 + navigation.height + 1)
 			expect(document.documentElement.scrollWidth).toBe(width)
 		},
 	)
+
+	it('keeps every control of the header inside the page and the areas on one row at each side of each breakpoint', async () => {
+		await buildShowcase()
+		const header = requireValue(document.querySelector('header'))
+		const readings = []
+		for (const width of [320, 575, 576, 767, 768, 991, 992, 1199, 1200]) {
+			await page.viewport(width, 844)
+			await waitForFrame()
+			const areas = Array.from(header.querySelectorAll('nav a'))
+			readings.push({
+				width,
+				outside: Array.from(header.querySelectorAll('.btn, a:not(.visually-hidden-focusable)'))
+					.filter(isRendered)
+					.filter((control) => control.getBoundingClientRect().right > width)
+					.map((control) => readName(control)),
+				rows: new Set(areas.map((area) => area.getBoundingClientRect().top)).size,
+			})
+		}
+		expect(readings.filter(({ outside, rows }) => outside.length > 0 || rows !== 1)).toStrictEqual(
+			[],
+		)
+	})
 
 	it('sets every shell pretitle in the structural label and every shell action but the primary in the neutral button', async () => {
 		await buildShowcase()
@@ -1759,6 +1829,222 @@ describe('shell', () => {
 		])
 			expect(resolution.test(line)).toBe(true)
 	})
+})
+
+describe('contents.md', () => {
+	const viewport = { width: innerWidth, height: innerHeight }
+	const matrix = parseMatrix('contents', contentsMatrix)
+	const events = [
+		...['open', 'close-button', 'escape', 'backdrop'],
+		...['choose', 'arrive', 'widen', 'narrow'],
+	]
+	const acts = ['type', 'clear', 'clear-result', 'choose', 'enter', 'down']
+
+	beforeEach(async () => {
+		localStorage.removeItem(THEME_STORAGE)
+		localStorage.removeItem(PACK_STORAGE)
+		await stageMedia({ motion: false })
+		await page.viewport(1280, 860)
+		await buildShowcase()
+	})
+	afterEach(async () => {
+		await parkPointer()
+		await releaseMedia()
+		await resetShowcase(viewport)
+		localStorage.removeItem(THEME_STORAGE)
+		localStorage.removeItem(PACK_STORAGE)
+	})
+
+	it('moves the one panel, its backdrop, and focus on each event as contents.md rules', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Panel')
+		const subjects = [
+			...buildMatrixSubjects({ width: ['phone'], panel: ['closed', 'open'], event: events }),
+			...buildMatrixSubjects({ width: ['rail'], panel: ['standing'], event: events }),
+		]
+		const cases: MatrixCase[] = []
+		for (const subject of subjects) {
+			await stageContents(String(subject.width), subject.panel === 'open')
+			expect(readContents().to).toBe(subject.panel)
+			const offered = await driveContents(String(subject.event))
+			cases.push({ subject, observed: { offered, ...readContents() } })
+		}
+		expect(scanMatrix(matrix)).toStrictEqual([])
+		expect(scanMatrixCases(table, cases)).toStrictEqual([])
+		expect(scanMatrixUnlisted(table, 'width', Object.keys(CONTENTS_WIDTHS))).toStrictEqual([])
+		expect(scanMatrixUnlisted(table, 'panel', ['closed', 'open', 'standing'])).toStrictEqual([])
+		expect(scanMatrixUnlisted(table, 'event', events)).toStrictEqual([])
+		expect(scanMatrixIdle(table, subjects)).toStrictEqual([])
+		for (const key of ['offered', 'to', 'focus', 'current', 'backdrop'])
+			expect(scanMatrixSilent(table, subjects, key)).toStrictEqual([])
+		// Controls: each scanner names one planted fault.
+		expect(scanMatrix(appendMatrixConflict(table, 'contents-1', 'to', 'closed'))).not.toHaveLength(
+			0,
+		)
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'contents-3', 'focus', 'panel'), cases),
+		).not.toHaveLength(0)
+		expect(scanMatrixUnlisted(table, 'event', ['swipe']).map(({ id }) => id)).toStrictEqual([
+			'swipe',
+		])
+		expect(
+			scanMatrixIdle(
+				table,
+				subjects.filter(({ width }) => width !== 'rail'),
+			).map(({ id }) => id),
+		).toStrictEqual(['contents-9', 'contents-10', 'contents-11'])
+		expect(scanMatrixSilent(dropMatrixRow(table, 'contents-10'), subjects, 'to')).toHaveLength(1)
+	}, 120_000)
+
+	it.each(Object.keys(CONTENTS_WIDTHS))(
+		'filters, counts, clears, and follows the rows of the list at the %s width as contents.md rules',
+		async (width) => {
+			const table = filterMatrixRows(matrix, (row) => row.section === 'Search')
+			const subjects = buildMatrixSubjects({ query: Object.keys(CONTENTS_QUERIES), event: acts })
+			const cases: MatrixCase[] = []
+			for (const subject of subjects) {
+				await stageContents(width, width === 'phone')
+				const before = collectContentsRows()
+				await typeContents(String(subject.query))
+				await driveContentsSearch(String(subject.event))
+				cases.push({ subject, observed: readContentsSearch(before) })
+			}
+			expect(scanMatrixCases(table, cases)).toStrictEqual([])
+			expect(scanMatrixUnlisted(table, 'query', Object.keys(CONTENTS_QUERIES))).toStrictEqual([])
+			expect(scanMatrixUnlisted(table, 'event', acts)).toStrictEqual([])
+			expect(scanMatrixIdle(table, subjects)).toStrictEqual([])
+			for (const key of ['rows', 'count', 'clear', 'result', 'view', 'lands', 'after'])
+				expect(scanMatrixSilent(table, subjects, key)).toStrictEqual([])
+			// Controls: a wrong word, an event no row names, and a dropped row are findings.
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(table, 'contents-17', 'view', 'cut'), cases),
+			).toHaveLength(3)
+			expect(scanMatrixUnlisted(table, 'event', ['paste'])).toHaveLength(1)
+			expect(scanMatrixSilent(dropMatrixRow(table, 'contents-22'), subjects, 'lands')).toHaveLength(
+				2,
+			)
+			expect(
+				scanMatrixIdle(
+					table,
+					subjects.filter(({ query }) => query !== 'empty'),
+				).map(({ id }) => id),
+			).toStrictEqual(['contents-14', 'contents-15', 'contents-16'])
+		},
+		120_000,
+	)
+
+	it.each(['light', 'dark'])(
+		'paints each row alike on a phone and a desktop, in both themes of the %s mode, as contents.md rules',
+		async (mode) => {
+			const table = filterMatrixRows(matrix, (row) => row.section === 'Look')
+			const axes = {
+				row: ['group', 'destination', 'current'],
+				pointer: ['rest', 'hover', 'focus'],
+			}
+			const looks = buildMatrixSubjects({
+				mode: [mode],
+				pack: ['default', 'one-half'],
+				width: Object.keys(CONTENTS_WIDTHS),
+			})
+			const cases: MatrixCase[] = []
+			await stageContents('rail', false)
+			requireValue(document.querySelector<HTMLElement>(`header button[value="${mode}"]`)).click()
+			await waitForPaint()
+			expect(document.documentElement.getAttribute('data-bs-theme')).toBe(mode)
+			for (const look of looks) {
+				const width = String(look.width)
+				await stageContents(width, false)
+				await applyPack(look.pack === 'one-half')
+				await stageContents(width, width === 'phone')
+				for (const { row, pointer } of buildMatrixSubjects(axes))
+					cases.push({
+						subject: { ...look, row: requireValue(row), pointer: requireValue(pointer) },
+						observed: await readContentsLook(String(row), String(pointer)),
+					})
+				// The Veneer mark reads as a graphic on the pill of its row, current or not.
+				const marks = ['a[aria-current] svg', 'a[href="#syntax"] svg'].map((selector) =>
+					requireValue(document.querySelector(`#contents-panel ${selector}`)),
+				)
+				for (const mark of marks) expect(readPaintedContrast(mark)).toBeGreaterThanOrEqual(3)
+				cases.push({
+					subject: { ...look, row: 'opened', pointer: 'rest' },
+					observed: await readContentsLook('opened', 'rest'),
+				})
+				await typeContents('matching')
+				cases.push({
+					subject: { ...look, row: 'count', pointer: 'rest' },
+					observed: await readContentsLook('count', 'rest'),
+				})
+			}
+			const subjects = cases.map(({ subject }) => subject)
+			expect(subjects).toHaveLength(44)
+			expect(scanMatrixCases(table, cases)).toStrictEqual([])
+			expect(scanMatrixUnlisted(table, 'row', [...axes.row, 'opened', 'count'])).toStrictEqual([])
+			expect(scanMatrixUnlisted(table, 'pointer', axes.pointer)).toStrictEqual([])
+			expect(scanMatrixIdle(table, subjects)).toStrictEqual([])
+			for (const key of ['surface', 'ink', 'ring', 'place'])
+				expect(scanMatrixSilent(table, subjects, key)).toStrictEqual([])
+			// No rule names a width, a mode, or a theme, so no look can differ between them.
+			expect(
+				table.rows.flatMap((row) =>
+					row.checks.filter(({ field }) => ['width', 'mode', 'pack'].includes(field)),
+				),
+			).toStrictEqual([])
+			// Controls: a wrong word, a pointer no row names, a dropped row, and an absent row are findings.
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(table, 'contents-30', 'ring', 'covered'), cases),
+			).toHaveLength(4)
+			expect(scanMatrixUnlisted(table, 'pointer', ['press'])).toHaveLength(1)
+			expect(scanMatrixSilent(dropMatrixRow(table, 'contents-24'), subjects, 'ink')).toHaveLength(4)
+			expect(
+				scanMatrixIdle(
+					table,
+					subjects.filter(({ pointer }) => pointer !== 'hover'),
+				).map(({ id }) => id),
+			).toStrictEqual(['contents-24', 'contents-27'])
+		},
+		120_000,
+	)
+
+	it('keeps one element, one set of classes, and one set of columns on a phone and a desktop', async () => {
+		const panel = requireValue(document.getElementById('contents-panel'))
+		const list = requireValue(panel.querySelector('.offcanvas-body'))
+		const readings = []
+		for (const width of Object.keys(CONTENTS_WIDTHS)) {
+			await stageContents(width, width === 'phone')
+			expect(document.getElementById('contents-panel')).toBe(panel)
+			const edge = panel.getBoundingClientRect().left
+			const [title, field, group, link, mark] = [
+				'#contents-title',
+				'.form-control',
+				'[aria-level="1"]',
+				'a[aria-current]',
+				'a svg',
+			].map((selector) => requireValue(panel.querySelector(selector)))
+			expect(isRendered(requireValue(title))).toBe(true)
+			expect(list.scrollWidth).toBe(list.clientWidth)
+			// Every point down the middle of the list belongs to a row, so no press falls between two.
+			const { left, width: span } = requireValue(link).getBoundingClientRect()
+			const { top } = requireValue(group).getBoundingClientRect()
+			const bottom = Math.min(innerHeight, list.getBoundingClientRect().bottom)
+			expect(
+				Array.from({ length: Math.floor(bottom - top) }, (_, index) =>
+					document.elementFromPoint(left + span / 2, top + index)?.closest('[role="treeitem"]'),
+				).filter((row) => row === null || row === undefined),
+			).toStrictEqual([])
+			readings.push({
+				classes: Array.from(panel.querySelectorAll('*'), (element) =>
+					element.getAttribute('class'),
+				),
+				starts: [title, field, group, link].map(
+					(part) => requireValue(part).getBoundingClientRect().left - edge,
+				),
+				glyph: readStyle(requireValue(mark), 'width'),
+			})
+		}
+		expect(readings[1]).toStrictEqual(readings[0])
+		// The title, the field, and the pills start on one line.
+		expect(new Set(requireValue(readings[0]).starts)).toStrictEqual(new Set([16]))
+	}, 60_000)
 })
 
 describe('Go to', () => {
@@ -2001,7 +2287,9 @@ describe('workbench styles', () => {
 				await releasePointer()
 				const idle = requireValue(document.querySelector('#contents-panel a:not([aria-current])'))
 				expect(idle.hasAttribute('aria-current')).toBe(false)
-				expect(idle.classList.contains('link-body-emphasis')).toBe(true)
+				// An idle link takes the ink of the nav, so no class of its own names a color.
+				expect(idle.closest('.nav-body')).not.toBeNull()
+				expect(idle.classList.contains('link-body-emphasis')).toBe(false)
 			} finally {
 				await releasePointer()
 				await page.viewport(original.width, original.height)

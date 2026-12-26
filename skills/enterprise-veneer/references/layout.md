@@ -148,8 +148,13 @@
 				aria-label="Close"
 			></button>
 		</div>
-		<nav class="offcanvas-body d-block px-lg-3" aria-labelledby="depot-title">
-			<a class="nav-link" href="/docks">Docks</a>
+		<nav class="offcanvas-body d-block pt-0 px-lg-3 pb-lg-3" aria-labelledby="depot-title">
+			<ul class="nav nav-pills nav-body flex-column gap-1">
+				<li class="nav-item">
+					<a class="nav-link active" aria-current="page" href="/docks">Docks</a>
+				</li>
+				<li class="nav-item"><a class="nav-link" href="/lanes">Lanes</a></li>
+			</ul>
 		</nav>
 	</div>
 	<main class="flex-grow-1 min-w-0 border-lg-start p-3">Docks</main>
@@ -157,4 +162,58 @@
 ```
 
 - Write one breakpoint on the panel, on the opener, and on each class that serves one side of it. Refuse `offcanvas` beside `offcanvas-lg`.
+- Turn the one panel from a drawer into a column by classes. Refuse a second panel, a second list, and a script for the phone.
+- Write `nav-body` on each `nav`, a nested one too. Put an icon at the start of a link, and a count or a caret at its end with `ms-auto`.
+- Put the menu of the person at the foot with `mt-auto border-top pt-3`, on an `offcanvas-body` that is `d-flex flex-column flex-lg-grow-1`.
+- Write `data-bs-display="static"` and `w-100` on a menu inside the panel. Hide the menu on `hide.bs.offcanvas`.
 - Show a panel from a press in a list by `createBootstrapOffcanvas(element)`: call its `show(link)` only while its `modal` is `true`.
+
+## Turn a column of links into a row
+
+```html
+<nav class="col-lg-3" aria-label="Depot settings">
+	<ul
+		class="nav nav-pills nav-body flex-nowrap flex-lg-column text-nowrap overflow-x-auto position-relative gap-1 p-2"
+	>
+		<li class="nav-item">
+			<a class="nav-link active" aria-current="page" href="#profile">Profile</a>
+		</li>
+		<li class="nav-item"><a class="nav-link" href="#members">Members</a></li>
+	</ul>
+</nav>
+```
+
+- Use a row for a few links with short names. Use a drawer for groups, counts, or more links.
+- Call `scrollIntoView({ block: 'nearest', inline: 'nearest' })` on a link after its press.
+
+## Fold a sidebar to its icons
+
+```html
+<nav class="flex-shrink-0 border-end p-2" aria-label="Depot">
+	<ul class="nav nav-pills nav-body flex-column gap-1" id="rail">
+		<li class="nav-item">
+			<button
+				class="nav-link d-flex align-items-center gap-2"
+				type="button"
+				aria-expanded="true"
+				aria-controls="rail"
+			>
+				<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+					<use href="#layout-sidebar" /></svg
+				><span>Fold</span>
+			</button>
+		</li>
+		<li class="nav-item">
+			<a class="nav-link d-flex align-items-center gap-2" href="/docks"
+				><svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+					<use href="#box-seam" /></svg
+				><span>Docks</span></a
+			>
+		</li>
+	</ul>
+</nav>
+```
+
+- Fold on a press: put `visually-hidden` on each word, write `aria-expanded="false"`, change `Fold` to `Unfold`, and construct `createBootstrapTooltip(link, { content: { title: NAME }, position: { side: 'right' } })` on each row. `NAME` is the word of the row.
+- Unfold on the next press: undo each step, and call `destroy()` on each tooltip.
+- Refuse a rail that hides a link, and a second list of icons.

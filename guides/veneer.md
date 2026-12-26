@@ -11136,16 +11136,18 @@ The shell carries `contrast-outline` with its check, field, and disabled scopes 
 The banner is `header[data-workbench-banner][data-vn-sticky].fixed-top.bg-body.border-bottom`, so
 Bootstrap's fixed z-index of 1030 holds it above every sticky element, which Bootstrap stacks at 1020. `Showcase` composes `createVeneerSticky` on it as soon as the page mounts, so the root's
 `--vn-sticky-size` carries its rendered height, as § Sticky offset states. Its bar
-holds the skip link first, then the Overview brand link with the Bootstrap version pill from `lg`,
-the Primary navigation from `md`, the Color mode group with Light, Dark, and System, the Theme group
+holds the skip link first, then the Overview brand link with the Bootstrap version pill from `xl`,
+the Primary navigation, the Color mode group with Light, Dark, and System, the Theme group
 with One Half, the Go to button from `md`, the Contents button below `lg`, and the visually hidden
 `Showcase state` status. Its only `.btn` elements are Light, Dark, System, One Half, Go to, and
 Contents. The toggles, Light, Dark, System, and One Half, wear the outline variant of the mode in
 force, `btn-outline-dark` or `btn-outline-light`, and each change of the mode repaints them. Go to
-and Contents wear `btn-body`. The bar carries `py-1 py-md-0`, so the banner is a 40 px row below
-`md`. Under `sm`, each Color mode button shows its glyph alone, which § Label a command lists for
-light, dark, and system, and keeps its name in `aria-label` and an equal `title`, so from 320 px the brand, the four toggles, and Contents share that one row, as the
-`keeps the shell header on one row with each mode button named at %i px` case reads. The One Half button keeps its name
+and Contents wear `btn-body`. Below `lg` the banner has two rows: the brand and the buttons on the first, and the four Primary links, each a quarter of the width, on the second. From
+`lg` it is one row. Under `sm`, each Color mode button shows its glyph alone, which § Label a command
+lists for light, dark, and system, and keeps its name in `aria-label` and an equal `title`, so both
+rows hold from 320 px, as the
+`keeps each mode button named on one row of the shell header, over one row of the areas that share its width, at %i px`
+case reads. The One Half button keeps its name
 and explains the pack to a reader who does not know it: the button takes `PACKS`' description, A
 second color palette that works with Light or Dark, as its `title` and as an `aria-describedby`
 sentence in a visually hidden `span` beside the group, because a sibling inside a button group would
@@ -11168,16 +11170,19 @@ One searchable navigation, named Sections inside Contents, lists the populated r
 Showcase, Examples, and Pages stay outside the rail. Go to and the area switchers reach those
 destinations by their bare titles. The `names its navigation Sections, apart from the Contents region that holds it`
 case reads the navigation's name; see the [factory proofs](../tests/app/browser/factories.test.ts).
-Find a section filters only the navigation; Clear, a `btn btn-body` in the input group,
-restores it and returns focus to the field. The text input carries `role="searchbox"` so no native
-search clear duplicates the visible action. The count under the field, `output#contents-results`,
-takes `mt-2` and stays empty at rest, so it reserves no band between the field and the tree. The
-navigation indents entries under their group labels inside a tree that carries `nav-pills`. Each
-entry's link is a `nav-link` with `px-2 py-1`, and the current entry's link takes `active` in place
-of `link-body-emphasis`, so it reads as Bootstrap's active pill: the pill's radius, its padding,
-and the solid primary fill, sized to its own row inside the rail's gutter and never flush to the
-rail's edge, at the weight of every other entry. A filtered-empty block shows its search
-icon, heading, and guidance. `Showcase` creates the Contents tree before the reference scope boots,
+Find a section filters only the navigation; Clear, a `btn-close` inside the field's box, restores it
+and returns focus to the field. The field carries `type="search"`, a search glyph at its start, and
+one Clear. Clear takes `invisible` at rest, so the box keeps its size. The count,
+`output#contents-results`, stands on the line of the title, so it takes no row of the list.
+
+The tree is a `nav nav-pills nav-body` scope. A group row and a link are both a `nav-link` with
+`ps-4 pe-2`, so their words start in one column, and the padding of the group row holds the Tree's
+chevron at the caret space of § Additions. A row is 44 px high in the drawer through `py-2` and lower
+from `lg` through `py-lg-1`. The current entry's link takes `active`, so it reads as Bootstrap's
+active pill: the pill's radius, its padding, and the solid primary fill, as wide as the field. A
+Veneer addition closes its row with an `aria-hidden` `bi-layers-half` glyph, and `aria-describedby`
+names it Veneer. With no match, the count reads that
+nothing matched, and the list holds one line of guidance and its own Clear button. `Showcase` creates the Contents tree before the reference scope boots,
 with a `match` option that tests only a row's link text through `computeMatch`, the engine's listbox
 matcher: it folds case and accents and matches when every word of the query occurs in any order, so
 `controls form` finds Form controls as `form controls` does. A group row has no link, so it never
@@ -11185,29 +11190,33 @@ matches on its own, never counts, and shows only as the holder of a matching sec
 tree keeps the default matcher. The field declares `autocomplete="off"`, `autocapitalize="none"`,
 `spellcheck="false"`, and `enterkeyhint="next"`. Enter, outside composition, moves focus to the
 first visible link, so a phone's keyboard closes over the results; with no visible link it leaves
-focus in the field. The count sentence reads `N matching sections`, or `1 matching section` for
-one, and an empty result reads
-`No matching sections. Clear your search to see all sections.` without hiding the current task.
-Native hash links mark their destination with `aria-current="location"`, and the current link
-trades `link-body-emphasis` for `active`. The
+focus in the field. The count reads `N matching sections`, or `1 matching section` for one, without
+hiding the current task. A query starts the list at its first match, and a blank field returns the
+list to the current row. Native hash links mark their destination with `aria-current="location"`. The
 `moves focus from the Contents search to the first match on Enter and keeps Clear and the count sentence`
 case drives the field; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
-The same `div#contents-panel.offcanvas-lg.offcanvas-start` panel is a real Veneer Offcanvas below
-992 px and, from that breakpoint, a sticky rail in a `col-lg-3` column on reference destinations.
+One `div#contents-panel.offcanvas-lg.offcanvas-start.offcanvas-titled` panel serves every width: a
+Veneer Offcanvas below 992 px and, from that breakpoint, a sticky rail in a `col-lg-3` column on
+reference destinations. Both show the same title, field, rows, and `bg-page` surface, and classes
+alone turn one into the other, as the
+`keeps one element, one set of classes, and one set of columns on a phone and a desktop` case reads.
 On Overview, examples, and pages the column carries `d-lg-none` and the main column keeps the
-complete container width. From `lg` the panel is
-`sticky-lg-below vh-100 d-flex flex-column`: it sticks flush under the banner at the height the
-banner renders, with no clearance band, and stops at the viewport's bottom, and its
-`offcanvas-body d-block flex-grow-1 overflow-y-auto p-3 ps-lg-0` body is the scroller, so the pills
-start level with the main content at rest, scroll inside the rail once it sticks, and keep `pe-3`
-between them and the scrollbar. Below `lg` the panel stays Bootstrap's
-fixed drawer from the top edge to the bottom edge.
+complete container width. The panel is `sticky-lg-below svh-lg-100 d-flex flex-column`: from `lg` it
+sticks flush under the banner at the height the banner renders, with no clearance band, and stops at
+the viewport's bottom. The title and the field hold their place at every width, and the
+`offcanvas-body` under them is the scroller. An arrival brings a current row that stands outside the
+scroller to its middle, and leaves a row in view where it is.
+
+`tests/fixtures/matrices/contents.md` rules on every phase, width, event, query, and row, and the
+`moves the one panel, its backdrop, and focus on each event as contents.md rules` and
+`paints each row alike on a phone and a desktop, in both themes of the %s mode, as contents.md rules`
+cases read its rows in a browser; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 The narrow trigger keeps the label Contents. The drawer owns its dialog role, focus trap, backdrop,
 body lock, Escape, and dismiss controls. A link pick closes it and transfers focus to the
 destination section, so the next Tab reaches the section's first control. Crossing `lg` releases
-modal state, as the
+modal state and leaves focus in the panel that stays, as the
 `follows a drawer link to its section, keeps every shown link clear, and releases the drawer across lg`
 case reads; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
@@ -14488,8 +14497,9 @@ The [notification and task proofs](../tests/app/browser/sections/Apps.test.ts) d
 
 The Navbar, Page headers, and Sidebars references show the parts that stand around a page: a drawer,
 a menu over the whole screen, an item that opens headed columns, tabs at the foot of a phone screen,
-a round button with a set of actions, four site headers, a page footer, a sidebar, and the rail of
-icons it folds to. Each one uses Bootstrap and Veneer classes alone, with no `style` attribute, and
+a round button with a set of actions, four site headers, a page footer, an application sidebar, the
+sections of a settings page, and a rail of icons. Each one uses Bootstrap and Veneer classes alone,
+with no `style` attribute, and
 holds its geometry through its states at 390 px. The markup in this section is the part of each
 pattern that carries the technique; the `navbar.html`, `page-headers.html`, and `sidebars.html`
 fragments in `app/browser/sections/` hold every specimen whole, and the `Navbar` class in
@@ -14681,53 +14691,88 @@ after a `border-top`. Its links take `link-body-emphasis`, which stands apart fr
 `closes a page with a name, three headed columns of links, and a legal line, and speaks the chosen page with no change of any box`
 case proves it.
 
-#### Sidebar
+#### Application sidebar
 
-Use one `offcanvas-lg` panel, which is a drawer under `lg` and a column beside the page from `lg`:
+Use one `offcanvas-lg` panel at every width: a drawer under `lg`, and a column beside the page from
+`lg`. One element keeps the two alike:
 
 ```text
 <div class="d-lg-flex">
-	<div id="sections" class="offcanvas-lg offcanvas-start col-lg-4" tabindex="-1" aria-labelledby="title">
-		<div class="offcanvas-header">HEADING</div>
-		<div class="offcanvas-body d-flex flex-column gap-3 p-lg-3">
+	<div
+		id="sections"
+		class="offcanvas-lg offcanvas-start offcanvas-titled col-lg-4 d-lg-flex flex-lg-column"
+		tabindex="-1"
+		aria-labelledby="title"
+	>
+		<div class="offcanvas-header p-lg-3">HEADING</div>
+		<div class="offcanvas-body d-flex flex-column flex-lg-grow-1 gap-3 pt-0 p-lg-3 pt-lg-0">
 			SWITCHER
-			<nav class="d-flex flex-column flex-grow-1 gap-3" aria-label="Depot sections">
-				<ul class="nav nav-pills flex-column gap-1">LINKS</ul>
-				<ul class="nav nav-pills flex-column gap-1 border-top mt-auto pt-3">FOOT</ul>
+			<nav aria-label="Depot sections">
+				<ul class="nav nav-pills nav-body flex-column gap-1">LINKS</ul>
 			</nav>
+			<div class="nav nav-pills nav-body flex-column mt-auto border-top pt-3">ACCOUNT</div>
 		</div>
 	</div>
-	<div class="flex-grow-1 border-lg-start p-3">PAGE</div>
+	<div class="flex-grow-1 min-w-0 border-lg-start">PAGE</div>
 </div>
 ```
 
-`SWITCHER` stands for the depot menu, `FOOT` for the links at the foot, and `PAGE` for the page. Put
-a count at the end of its link with `badge bg-body-secondary text-body font-monospace ms-auto`, and
-add the word it counts in `visually-hidden`. A folding group is a `nav-link` button that opens a
-`collapse`, and its two arrows share one `tab-content level`, so the button keeps its size.
+`HEADING` stands for the title and the Close button, `SWITCHER` for the depot menu, `ACCOUNT` for the
+menu of the person at the foot, and `PAGE` for the page. `offcanvas-titled` keeps the heading beside
+the page, and `nav-body` gives the links the ink of the page. Put a count at the end of its link with
+`badge rounded-pill bg-body-secondary text-body font-tabular ms-auto`, and add the word it counts in
+`visually-hidden`. A folding group is a `nav-link` button that opens a `collapse`, and its two arrows
+share one `tab-content level`, so the button keeps its size.
 
-Give the switcher `data-bs-display="static"` and its menu `w-100`. The menu then stays in the box of
-its `dropdown` and takes the switcher's width; a menu that the placement engine anchors measures
-`w-100` from a wider box. The
-`holds a depot switcher, counts, folding groups, a meter, and foot links in a drawer at 390 px and beside the page at 1280 px`
+Give each menu in the panel `data-bs-display="static"` and `w-100`. The menu then stays in the box of
+its `dropdown` and takes the width of its toggle; a menu that the placement engine anchors measures
+`w-100` from a wider box. Close an open menu when the drawer closes, because a press on the backdrop
+does not reach the menu. The
+`holds a depot switcher, counts, folding groups, and an account menu in one panel, a drawer at 390 px and a sidebar at 1280 px`
+case proves the panel.
+
+#### Settings sections
+
+Turn one list by a class: a row that scrolls sideways under `lg`, and a column from `lg`:
+
+```text
+<div class="d-lg-flex">
+	<nav class="col-lg-3" aria-label="Depot settings">
+		<ul
+			class="nav nav-pills nav-body flex-nowrap flex-lg-column text-nowrap overflow-x-auto position-relative gap-1 p-2"
+		>
+			<li class="nav-item">
+				<a class="nav-link active" aria-current="page" href="#profile">Profile</a>
+			</li>
+		</ul>
+	</nav>
+	<div class="flex-grow-1 min-w-0 border-lg-start">PART</div>
+</div>
+```
+
+`PART` stands for the section that the current link names. Call `scrollIntoView` with
+`{ block: 'nearest', inline: 'nearest' }` on the link after a press, because focus alone leaves a link
+cut at the edge of the row. The
+`scrolls the settings sections sideways inside their own row at 390 px, stacks them at 1280 px, and shows the part that each link names`
 case proves it.
 
 #### Rail of icons
 
-Fold a sidebar by hiding its words, never its links:
+Fold a sidebar by hiding its words, never its links. The first row of the list is the button that
+folds it:
 
 ```text
-<button
-	type="button"
-	class="btn btn-body d-inline-flex align-items-center px-3 mb-2"
-	aria-expanded="true"
-	aria-controls="rail"
-	aria-label="Sidebar"
-	title="Sidebar"
->
-	GLYPH
-</button>
-<ul id="rail" class="nav nav-pills flex-column gap-1">
+<ul id="rail" class="nav nav-pills nav-body flex-column gap-1">
+	<li class="nav-item">
+		<button
+			type="button"
+			class="nav-link d-flex align-items-center gap-2"
+			aria-expanded="true"
+			aria-controls="rail"
+		>
+			GLYPH<span>Fold</span>
+		</button>
+	</li>
 	<li class="nav-item">
 		<a class="nav-link d-flex align-items-center gap-2" href="/parcels">GLYPH<span>Parcels</span></a>
 	</li>
@@ -14735,11 +14780,12 @@ Fold a sidebar by hiding its words, never its links:
 ```
 
 Draw each `svg` with `height="1.5em"`, which is the height of the line beside it, so a row keeps its
-height without its words. On a press, set `aria-expanded`, put `visually-hidden` on each word, and
-give each link a tooltip at its right side; on the next press, destroy the tooltips:
+height without its words. On a press, set `aria-expanded`, change the word of the button to what the
+next press does, put `visually-hidden` on each word, and give each row a tooltip at its right side; on
+the next press, destroy the tooltips:
 
 ```ts
-for (const link of rail.querySelectorAll('a')) {
+for (const link of rail.querySelectorAll('.nav-link')) {
 	const name = link.querySelector('span')
 	name?.classList.toggle('visually-hidden', folded)
 	if (folded)
@@ -14757,6 +14803,11 @@ for (const link of rail.querySelectorAll('a')) {
 The
 `folds the sidebar to a rail that holds every glyph in place and names each one in a tooltip under focus`
 case proves it.
+
+`tests/fixtures/matrices/sidebars.md` rules on every example, width, state, and event, and the
+`shows in each example what sidebars.md rules for every event, in every state and at both widths`
+case reads each row in a browser; see the
+[navbar proofs](../tests/app/browser/sections/Navbar.test.ts).
 
 ### Print patterns
 

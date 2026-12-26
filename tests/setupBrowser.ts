@@ -13,6 +13,7 @@ import {
 	createBootstrapButton,
 	createBootstrapCarousel,
 	createBootstrapCollapse,
+	createBootstrapOffcanvas,
 	createBootstrapToast,
 	createVeneerTable,
 } from '@src/browser'
@@ -31,7 +32,7 @@ import type {
 	VeneerWizardInterface,
 	VeneerPlayerInterface,
 } from '../src/browser/types.js'
-import type { JourneyVariant, RecorderInterface, WaitOptions } from '@orkestrel/test'
+import type { JourneyVariant, MatrixCase, RecorderInterface, WaitOptions } from '@orkestrel/test'
 import type { PortfolioInterface, ProtocolPoint, RGBA, ScopeHandler } from '@orkestrel/test/browser'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/browser'
@@ -5468,6 +5469,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'records',
 				'reference',
 				'relative-time',
+				'rich-text',
 				'settings',
 				'sign-in',
 				'sortable-list',
@@ -5561,6 +5563,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'stretched-link',
 				'stylesheets',
 				'suggestion-lists',
+				'syntax',
 				'tables',
 				'testimonials',
 				'text',
@@ -12245,4 +12248,814 @@ export function scanMonthDates({ root }: SectionReading): readonly string[] {
 				),
 			)
 		})
+}
+
+/** Names the width in px of each `width` that `contents.md` rules on. */
+export const CONTENTS_WIDTHS: Readonly<Record<string, number>> = Object.freeze({
+	phone: 412,
+	rail: 1280,
+})
+
+/** Maps each `query` that `contents.md` rules on to the text it stands for. */
+export const CONTENTS_QUERIES: Readonly<Record<string, string>> = Object.freeze({
+	empty: '',
+	matching: 'ta',
+	matchless: 'zzz',
+})
+
+// The section each Contents driver starts from, a Veneer addition whose row carries the mark.
+const CONTENTS_ORIGIN = 'image-compare'
+
+// The parts of the mounted Contents panel that its drivers press and its readers read.
+function resolveContents(): Readonly<Record<'panel' | 'list' | 'trigger', HTMLElement>> & {
+	readonly field: HTMLInputElement
+} {
+	const panel = requireValue(document.getElementById('contents-panel'))
+	return {
+		panel,
+		list: requireValue(panel.querySelector<HTMLElement>('.offcanvas-body')),
+		trigger: requireValue(
+			document.querySelector<HTMLElement>('button[aria-controls="contents-panel"]'),
+		),
+		field: requireValue(panel.querySelector<HTMLInputElement>('#contents-search')),
+	}
+}
+
+// Presses a control through the pointer where a person reaches it, and reports whether one does. The
+// pointer goes to the point itself, because a locator searches the whole page for the control first.
+async function pressContents(control: HTMLElement | undefined): Promise<boolean> {
+	if (control === undefined || !isRendered(control)) return false
+	control.scrollIntoView({ behavior: 'instant', block: 'nearest' })
+	const hit = readHit(control)
+	if (hit === undefined || !control.contains(hit)) return false
+	const point = readProtocolPoint(control)
+	await pressMouse(point)
+	await releaseMouse(point)
+	return true
+}
+
+async function waitForContents(): Promise<void> {
+	const { panel } = resolveContents()
+	// A change of width reaches the panel in the frame that follows it.
+	await waitForFrame()
+	await waitForCondition(
+		'the Contents panel and its backdrop settle',
+		() =>
+			!['showing', 'hiding'].some((name) => panel.classList.contains(name)) &&
+			collectOverlays().length > 0 === panel.classList.contains('show'),
+		COMPONENT_WAIT,
+	)
+	await waitForAnimations(panel, COMPONENT_WAIT)
+	await waitForFrame()
+}
+
+async function arriveContents(id: string): Promise<void> {
+	location.hash = `#${id}`
+	await waitForCondition(
+		`the ${id} heading takes focus`,
+		() => document.activeElement?.id === `${id}-title`,
+		COMPONENT_WAIT,
+	)
+}
+
+/**
+ * Collects the rows that the Contents list of the mounted showcase shows.
+ * @returns Each group row and each destination row that no `hidden` attribute withholds, in order.
+ * @example
+ * ```ts
+ * collectContentsRows().length // 10 on the Overview, where every group is closed
+ * ```
+ */
+export function collectContentsRows(): readonly HTMLElement[] {
+	return Object.freeze(
+		Array.from(
+			resolveContents().list.querySelectorAll<HTMLElement>('[role="treeitem"]:not([hidden])'),
+		),
+	)
+}
+
+/**
+ * Puts the Contents panel of the mounted showcase in one start state, at the Image compare
+ * section with an empty search field.
+ * @param width - A key of `CONTENTS_WIDTHS`.
+ * @param open - If `true`, opens the drawer; if `false`, leaves it closed. A sidebar takes `false`.
+ * @returns A promise that resolves after the panel settles. Focus stands on the panel in an open
+ * drawer, and on the heading of the section otherwise.
+ * @throws Thrown when the width is not a key, or the panel does not settle within `COMPONENT_WAIT`.
+ * @example
+ * ```ts
+ * await stageContents('phone', true)
+ * readContents() // { to: 'open', focus: 'panel', current: 'inside', backdrop: 'shown' }
+ * ```
+ */
+export async function stageContents(width: string, open: boolean): Promise<void> {
+	const { panel, trigger, field } = resolveContents()
+	const target = requireValue(CONTENTS_WIDTHS[width])
+	const arrived = location.hash === `#${CONTENTS_ORIGIN}`
+	if (field.value !== '') {
+		field.value = ''
+		field.dispatchEvent(new InputEvent('input', { bubbles: true }))
+	}
+	// A drawer that already stands as asked keeps standing, and takes focus as an opened one does.
+	if (panel.classList.contains('show') && open && arrived && innerWidth === target) {
+		panel.focus({ preventScroll: true })
+		return
+	}
+	if (panel.classList.contains('show')) {
+		panel.focus({ preventScroll: true })
+		await pressKeys('{Escape}')
+		await waitForContents()
+	}
+	if (innerWidth !== target) await page.viewport(target, 860)
+	await waitForContents()
+	if (arrived)
+		requireValue(document.getElementById(`${CONTENTS_ORIGIN}-title`)).focus({ preventScroll: true })
+	else await arriveContents(CONTENTS_ORIGIN)
+	if (open) await pressContents(trigger)
+	await waitForContents()
+}
+
+/**
+ * Reads what the Contents panel of the mounted showcase shows and where focus stands, in the words of
+ * the Panel table of `contents.md`.
+ * @returns The `to`, `focus`, `current`, and `backdrop` outcomes. `focus` reads `page` when no control
+ * the matrix names holds focus.
+ * @example
+ * ```ts
+ * readContents() // { to: 'standing', focus: 'heading', current: 'inside', backdrop: 'hidden' }
+ * ```
+ */
+export function readContents(): Readonly<Record<string, string>> {
+	const { panel, list, trigger, field } = resolveContents()
+	const active = document.activeElement
+	const row = list.querySelector('[role="treeitem"][aria-current]')
+	const holder = list.querySelector(
+		`[aria-level="1"][data-contents-group="${row?.getAttribute('data-contents-group') ?? ''}"]`,
+	)
+	return Object.freeze({
+		to:
+			readStyle(panel, 'position') === 'sticky'
+				? 'standing'
+				: panel.classList.contains('show')
+					? 'open'
+					: 'closed',
+		focus:
+			active === panel
+				? 'panel'
+				: active === trigger
+					? 'trigger'
+					: active === field
+						? 'field'
+						: active?.matches('#contents-panel nav a')
+							? 'destination'
+							: active !== null && active.id === `${location.hash.slice(1)}-title`
+								? 'heading'
+								: 'page',
+		current:
+			row !== null &&
+			holder?.getAttribute('aria-expanded') === 'true' &&
+			matchesContentsView(row, list)
+				? 'inside'
+				: 'outside',
+		backdrop: collectOverlays().length > 0 ? 'shown' : 'hidden',
+	})
+}
+
+// A row stands in the view when the scroller of the list cuts neither of its edges.
+function matchesContentsView(row: Element, list: Element): boolean {
+	const box = row.getBoundingClientRect()
+	const frame = list.getBoundingClientRect()
+	return box.height > 0 && box.top >= frame.top - 1 && box.bottom <= frame.bottom + 1
+}
+
+/**
+ * Drives one event of the Panel table of `contents.md` on the mounted showcase.
+ * @param event - The event: open, close-button, escape, backdrop, choose, arrive, widen, or narrow.
+ * @returns `yes` after the event reaches the panel, and `no` where the panel offers no way to it: no
+ * control that a pointer reaches, no drawer that Escape closes, or no other width in that direction.
+ * @throws Thrown when the event is not one of them, or the panel does not settle within
+ * `COMPONENT_WAIT`.
+ * @example
+ * ```ts
+ * await stageContents('rail', false)
+ * await driveContents('escape') // 'no'
+ * ```
+ */
+export async function driveContents(event: string): Promise<'yes' | 'no'> {
+	const { panel, list, trigger } = resolveContents()
+	const before = readContents()
+	const pressed = await requireValue(
+		new Map<string, () => Promise<boolean>>([
+			['open', async () => pressContents(trigger)],
+			[
+				'close-button',
+				async () =>
+					pressContents(
+						panel.querySelector<HTMLElement>('[data-bs-dismiss="offcanvas"]') ?? undefined,
+					),
+			],
+			[
+				'escape',
+				async () => {
+					await pressKeys('{Escape}')
+					await waitForContents()
+					return readContents().to !== before.to
+				},
+			],
+			[
+				'backdrop',
+				async () => {
+					const backdrop = collectOverlays()[0]
+					const edge = panel.getBoundingClientRect().right
+					if (backdrop === undefined || edge >= innerWidth) return false
+					const point = readProtocolPoint(document.documentElement, {
+						x: (edge + innerWidth) / 2 - document.documentElement.getBoundingClientRect().left,
+						y: innerHeight / 2 - document.documentElement.getBoundingClientRect().top,
+					})
+					await pressMouse(point)
+					await releaseMouse(point)
+					return true
+				},
+			],
+			[
+				'choose',
+				async () => {
+					const link = list.querySelector<HTMLElement>('a[href="#gallery"]') ?? undefined
+					if (!(await pressContents(link))) return false
+					await arriveContents('gallery')
+					return true
+				},
+			],
+			[
+				'arrive',
+				async () => {
+					await arriveContents('accordion')
+					return true
+				},
+			],
+			['widen', async () => resizeContents('rail')],
+			['narrow', async () => resizeContents('phone')],
+		]).get(event),
+	)()
+	await waitForContents()
+	return pressed ? 'yes' : 'no'
+}
+
+async function resizeContents(width: string): Promise<boolean> {
+	const target = requireValue(CONTENTS_WIDTHS[width])
+	if (innerWidth === target) return false
+	await page.viewport(target, 860)
+	return true
+}
+
+/**
+ * Types a query in the Contents search of the mounted showcase after the reader scrolls the list to
+ * its end.
+ * @param query - A key of `CONTENTS_QUERIES`. The empty query clears a typed text by the keyboard.
+ * @returns A promise that resolves after the list filters.
+ * @throws Thrown when the query is not a key, or the field is not reachable.
+ * @example
+ * ```ts
+ * await typeContents('matchless')
+ * collectContentsRows() // []
+ * ```
+ */
+export async function typeContents(query: string): Promise<void> {
+	const { list, field } = resolveContents()
+	const text = requireValue(CONTENTS_QUERIES[query])
+	list.scrollTop = list.scrollHeight
+	field.focus({ preventScroll: true })
+	field.select()
+	if (text === '') await pressKeys('a{Backspace}')
+	else await pressKeys(text)
+	await waitForFrame()
+}
+
+/**
+ * Drives one event of the Search table of `contents.md` on the mounted showcase. An event whose
+ * control does not show presses nothing.
+ * @param event - The event: type, clear, clear-result, choose, enter, or down. `typeContents` types
+ * the query that each event starts from, so `type` adds nothing to it.
+ * @returns A promise that resolves after the panel settles.
+ * @throws Thrown when the event is not one of them, or the panel does not settle within
+ * `COMPONENT_WAIT`.
+ * @example
+ * ```ts
+ * await typeContents('matching')
+ * await driveContentsSearch('clear')
+ * ```
+ */
+export async function driveContentsSearch(event: string): Promise<void> {
+	const { panel, list } = resolveContents()
+	const link = collectContentsRows()
+		.map((row) => row.querySelector<HTMLElement>('a'))
+		.find((candidate) => candidate !== null)
+	await requireValue(
+		new Map<string, () => Promise<void>>([
+			['type', waitForFrame],
+			[
+				'clear',
+				async () => {
+					await pressContents(panel.querySelector<HTMLElement>('#contents-clear') ?? undefined)
+				},
+			],
+			[
+				'clear-result',
+				async () => {
+					await pressContents(
+						list.querySelector<HTMLElement>('#contents-empty button') ?? undefined,
+					)
+				},
+			],
+			[
+				'choose',
+				async () => {
+					if (await pressContents(link ?? undefined))
+						await waitForCondition(
+							'the chosen heading takes focus',
+							() => readContents().focus === 'heading',
+							COMPONENT_WAIT,
+						)
+				},
+			],
+			['enter', async () => pressKeys('{Enter}')],
+			['down', async () => pressKeys('{ArrowDown}')],
+		]).get(event),
+	)()
+	await waitForContents()
+}
+
+/**
+ * Reads the Contents search of the mounted showcase in the words of the Search table of
+ * `contents.md`.
+ * @param before - The rows that `collectContentsRows` read before the query.
+ * @returns The `rows`, `count`, `clear`, `result`, `view`, `lands`, and `after` outcomes. `rows` reads
+ * `other` when the rows are neither the earlier rows nor the matches, and `count` keeps a number that
+ * is not the number of destinations in the list.
+ * @example
+ * ```ts
+ * const before = collectContentsRows()
+ * await typeContents('matchless')
+ * readContentsSearch(before).count // 'No matching sections'
+ * ```
+ */
+export function readContentsSearch(
+	before: readonly HTMLElement[],
+): Readonly<Record<string, string>> {
+	const { panel, list, field } = resolveContents()
+	const rows = collectContentsRows()
+	const links = rows.flatMap((row) => Array.from(row.querySelectorAll('a')))
+	const query = field.value.trim()
+	const matched =
+		query !== '' &&
+		links.length > 0 &&
+		links.every((link) => link.textContent.toLowerCase().includes(query))
+	const restored =
+		rows.length === before.length && rows.every((row, index) => row === before[index])
+	const words = panel.querySelector('#contents-results')?.textContent ?? ''
+	const [first] = rows
+	return Object.freeze({
+		rows: rows.length === 0 ? 'nothing' : restored ? 'restored' : matched ? 'matches' : 'other',
+		count: words === '' ? 'nothing' : words.replace(new RegExp(`^${links.length}\\b`, 'u'), 'N'),
+		clear: panel.querySelector('#contents-clear.invisible') === null ? 'shown' : 'hidden',
+		result: list.querySelector('#contents-empty:not([hidden])') === null ? 'hidden' : 'shown',
+		view:
+			first === undefined
+				? 'nothing'
+				: query === ''
+					? readContents().current === 'inside'
+						? 'current'
+						: 'cut'
+					: matchesContentsView(first, list)
+						? 'first'
+						: 'cut',
+		lands: requireValue(readContents().focus),
+		after: field.value === '' ? 'empty' : 'kept',
+	})
+}
+
+// The box of the words of a part, without its padding, its chevron, and its glyphs.
+function readContentsWords(part: Element): DOMRect {
+	const range = document.createRange()
+	range.selectNodeContents(
+		requireValue(document.createTreeWalker(part, NodeFilter.SHOW_TEXT).nextNode()),
+	)
+	return range.getBoundingClientRect()
+}
+
+// The Tree draws the chevron in a pseudo-element, which gives no box, so the pixels of the row give
+// its place: its middle on the middle of the row, and 0.75rem of clear surface before the words, less
+// 1 px for the blended edge. The strip leaves out the edge of the row, where the focus ring stands.
+async function matchesContentsChevron(row: Element): Promise<boolean> {
+	const box = row.getBoundingClientRect()
+	const end = readContentsWords(row).left - box.left
+	const context = requireValue(
+		await paintImage(await page.screenshot({ element: row, save: false })),
+	)
+	const { canvas } = context
+	const scale = canvas.width / box.width
+	const edge = Math.ceil(readRingWidth(row) * scale)
+	const width = Math.floor(end * scale) - edge
+	// The ring turns round the corners of the row, so the strip starts a second ring lower.
+	const top = edge * 2
+	const { data } = context.getImageData(edge, top, width, canvas.height - top * 2)
+	const [red = 0, green = 0, blue = 0] = data
+	const inked = Array.from({ length: data.length / 4 }, (_, index) => index).filter((index) => {
+		const [first = 0, second = 0, third = 0] = data.subarray(index * 4, index * 4 + 3)
+		return Math.abs(first - red) + Math.abs(second - green) + Math.abs(third - blue) > 150
+	})
+	if (inked.length === 0) return false
+	const rows = inked.map((index) => Math.floor(index / width))
+	const middle = top + (Math.min(...rows) + Math.max(...rows) + 1) / 2
+	const right = edge + Math.max(...inked.map((index) => index % width)) + 1
+	return Math.abs(middle / scale - box.height / 2) <= 1.5 && end - right / scale >= 11
+}
+
+/**
+ * Puts the pointer or the keyboard focus on one Contents row of the mounted showcase, and reads the
+ * paint of the row in the words of the Look table of `contents.md`.
+ * @param row - The row: group, opened, destination, current, or count. The Content group is open,
+ * and the count reads under a typed query.
+ * @param pointer - What the row holds: rest, hover, or focus. The opened group and the
+ * count take rest alone.
+ * @returns The `surface`, `ink`, `ring`, and `place` outcomes, a color as it resolves when no word
+ * fits it, and `off` for a part that stands out of its place.
+ * @throws Thrown when the row is not in the panel, or the browser hands out no 2D canvas.
+ * @example
+ * ```ts
+ * await readContentsLook('current', 'rest') // { surface: 'primary', ink: 'pill', ring: 'nothing' }
+ * ```
+ */
+export async function readContentsLook(
+	row: string,
+	pointer: string,
+): Promise<Readonly<Record<string, string>>> {
+	const { panel, field } = resolveContents()
+	const holder = requireValue(
+		panel
+			.querySelector<HTMLElement>(
+				requireValue(
+					new Map([
+						['group', '[aria-level="1"][data-contents-group="customize"]'],
+						['opened', '[aria-level="1"][data-contents-group="content"]'],
+						['destination', 'a[href="#typography"]'],
+						['current', 'a[aria-current]'],
+						['count', '#contents-results'],
+					]).get(row),
+				),
+			)
+			?.closest<HTMLElement>('[role="treeitem"], output'),
+	)
+	const pill = holder.querySelector<HTMLElement>('a') ?? holder
+	await parkPointer()
+	// Tab puts the keyboard's focus in the tree, so the row it moves to shows its ring.
+	field.focus({ preventScroll: true })
+	if (pointer === 'focus') {
+		await pressKeys('{Tab}')
+		holder.focus({ preventScroll: true })
+	} else field.blur()
+	holder.scrollIntoView({ behavior: 'instant', block: 'nearest' })
+	if (pointer === 'hover')
+		await sendProtocol('Input.dispatchMouseEvent', {
+			type: 'mouseMoved',
+			...readProtocolPoint(pill),
+		})
+	await waitForFrame()
+	await waitForAnimations(holder, COMPONENT_WAIT)
+	const surface = readBackdrop(pill, CANVAS_COLOR)
+	const ink = readStyle(pill, 'color')
+	const surfaces = [
+		['page', readStyle(document.body, 'background-color')],
+		['secondary', readToken(document.body, '--bs-secondary-bg')],
+		['primary', readToken(pill, '--bs-nav-pills-link-active-bg')],
+	] as const
+	// One Half paints the body and the emphasis words one color, so the word the row asks for is read
+	// first.
+	const plain = [
+		['body', readToken(document.body, '--bs-body-color')] as const,
+		['emphasis', readToken(document.body, '--bs-emphasis-color')] as const,
+	]
+	const inks = [
+		...(row === 'current'
+			? [['pill', readToken(pill, '--bs-nav-pills-link-active-color')] as const]
+			: []),
+		...(row === 'count'
+			? [['quiet', readToken(document.body, '--bs-secondary-color')] as const]
+			: []),
+		...(pill.matches('.text-body-emphasis, :hover') ? plain.toReversed() : plain),
+	]
+	const room = pill.getBoundingClientRect().top - holder.getBoundingClientRect().top
+	const words = readContentsWords(holder)
+	const title = readContentsWords(requireValue(panel.querySelector('#contents-title')))
+	const column = readContentsWords(requireValue(panel.querySelector('[aria-level="1"]')))
+	const held =
+		row === 'count'
+			? Math.abs(words.top + words.height / 2 - (title.top + title.height / 2)) <= 2 &&
+				words.left > title.right &&
+				Math.abs(words.right - holder.getBoundingClientRect().right) <= 1
+			: pill === holder
+				? await matchesContentsChevron(holder)
+				: Math.abs(words.left - column.left) < 0.5
+	return Object.freeze({
+		place: held ? (row === 'count' ? 'head' : pill === holder ? 'centered' : 'column') : 'off',
+		surface:
+			surfaces.find(([, color]) => matchesColor(surface, color))?.[0] ??
+			`rgb(${surface.slice(0, 3).join(', ')})`,
+		ink: inks.find(([, color]) => matchesColor(ink, color))?.[0] ?? ink,
+		ring:
+			readStyle(holder, 'box-shadow') === 'none'
+				? 'nothing'
+				: pill === holder || room >= readRingWidth(holder)
+					? 'shown'
+					: 'covered',
+	})
+}
+
+/** Maps each example of the Sidebars section to the id of its figure. */
+export const SIDEBAR_FIGURES = Object.freeze({
+	application: 'sidebars-sections',
+	settings: 'sidebars-settings',
+	rail: 'sidebars-rail',
+})
+
+/** Maps each side of the `lg` breakpoint to a viewport width; the phone leaves a strip of the page beside an open drawer. */
+export const SIDEBAR_WIDTHS = Object.freeze({ phone: 412, wide: 1280 })
+
+/** Maps each state of a sidebar to the presses that reach it from rest at each width. */
+export const SIDEBAR_PATHS = Object.freeze({
+	rest: Object.freeze({ phone: [], wide: [] }),
+	open: Object.freeze({ phone: ['menu'], wide: ['menu'] }),
+	account: Object.freeze({ phone: ['menu', 'account'], wide: ['account'] }),
+	depot: Object.freeze({ phone: ['menu', 'depot'], wide: ['depot'] }),
+	folded: Object.freeze({ phone: ['toggle'], wide: ['toggle'] }),
+}) satisfies Readonly<
+	Record<string, Readonly<Record<keyof typeof SIDEBAR_WIDTHS, readonly string[]>>>
+>
+
+/** Maps each control of the sidebars to its selector inside a figure; a press takes the first match that the pointer reaches. */
+export const SIDEBAR_CONTROLS: Readonly<Record<string, string>> = Object.freeze({
+	menu: '[data-bs-toggle="offcanvas"]',
+	close: '.btn-close',
+	choose: 'nav a:not([aria-current])',
+	unfold: '[data-navbar-group][aria-expanded="false"]',
+	fold: '[data-navbar-group][aria-expanded="true"]',
+	account: '.dropup > button',
+	depot: '[data-navbar-depot] > button',
+	settings: '.dropup .dropdown-item',
+	select: '[data-navbar-depot] .dropdown-item:not(.active)',
+	toggle: '[data-navbar-rail-toggle]',
+})
+
+/** Lists each event that a sidebar answers: a press of each control, Escape, a press on the page, and each change of width. */
+export const SIDEBAR_EVENTS = Object.freeze([
+	...Object.keys(SIDEBAR_CONTROLS),
+	'escape',
+	'beside',
+	'widen',
+	'narrow',
+])
+
+/** Maps each place that holds the focus in a sidebar figure to its selector. */
+export const SIDEBAR_STOPS: Readonly<Record<string, string>> = Object.freeze({
+	menu: '[data-bs-toggle="offcanvas"]',
+	close: '.btn-close',
+	group: '[data-navbar-group]',
+	account: '.dropup > button',
+	depot: '[data-navbar-depot] > button',
+	toggle: '[data-navbar-rail-toggle]',
+	link: 'nav a',
+	choice: '.dropdown-item',
+	panel: '.offcanvas-lg',
+})
+
+/** Describes what a sidebar figure shows and where the focus stands. */
+export interface SidebarReading {
+	readonly to: string
+	readonly panel: string
+	readonly current: string
+	readonly focus: string
+	readonly line: string
+	readonly groups: number
+}
+
+/**
+ * Reads what a sidebar figure shows: its state, its panel, its current link, its words, and its open groups.
+ * @param figure - One figure of the Sidebars section.
+ * @returns The reading, whose `panel` is `closed`, `open`, or `standing`, or the `row` or `column` of a list with no panel, and whose `focus` is a key of `SIDEBAR_STOPS`, or `page` for a focus outside the figure.
+ */
+export function readSidebar(figure: HTMLElement): SidebarReading {
+	const states = [
+		['account', `${SIDEBAR_STOPS.account}[aria-expanded="true"]`],
+		['depot', `${SIDEBAR_STOPS.depot}[aria-expanded="true"]`],
+		['folded', `${SIDEBAR_STOPS.toggle}[aria-expanded="false"]`],
+		['open', '.offcanvas-lg.show'],
+	] as const
+	const panel = figure.querySelector('.offcanvas-lg')
+	const list = requireValue(figure.querySelector('.nav'))
+	const focused = figure.contains(document.activeElement) ? document.activeElement : null
+	return Object.freeze({
+		to: states.find(([, selector]) => figure.querySelector(selector) !== null)?.[0] ?? 'rest',
+		panel:
+			panel === null
+				? list.matches('.flex-nowrap')
+					? readStyle(list, 'flex-direction')
+					: 'standing'
+				: panel.matches('.show')
+					? 'open'
+					: isRendered(panel)
+						? 'standing'
+						: 'closed',
+		current: [...figure.querySelectorAll('a[aria-current="page"]')]
+			.map((link) => readName(link))
+			.join(' and '),
+		focus:
+			Object.entries(SIDEBAR_STOPS).find(
+				([, selector]) => focused?.matches(selector) === true,
+			)?.[0] ?? 'page',
+		line: figure.querySelector('[role="status"]')?.textContent.trim() ?? '',
+		groups: figure.querySelectorAll('[data-navbar-group][aria-expanded="true"]').length,
+	})
+}
+
+/** Removes every hidden part of a mounted showcase that holds no part of an element, so each frame lays out the shown section alone. */
+export function isolateElement(element: Element): void {
+	for (const part of document.querySelectorAll('[hidden]'))
+		if (!part.contains(element) && !element.contains(part)) part.remove()
+}
+
+/** Waits until no drawer, menu, or group of a sidebar figure moves, after the frame that carries a change of width. */
+export async function settleSidebar(figure: HTMLElement): Promise<void> {
+	await waitForFrame()
+	await waitForCondition(
+		'the sidebar stands still',
+		() =>
+			figure.querySelector('.showing, .hiding, .collapsing') === null &&
+			(document.querySelector('.offcanvas-backdrop:not(.position-absolute)') === null) ===
+				(figure.querySelector('.offcanvas-lg.show') === null),
+		COMPONENT_WAIT,
+	)
+}
+
+/** Finds the first control of a sidebar figure that a selector names and the pointer reaches at its center. */
+export function findSidebarControl(figure: HTMLElement, selector: string): HTMLElement | undefined {
+	return [...figure.querySelectorAll<HTMLElement>(selector)].find((candidate) => {
+		if (!isRendered(candidate)) return false
+		candidate.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+		const hit = readHit(candidate)
+		return hit !== undefined && candidate.contains(hit)
+	})
+}
+
+/**
+ * Sends one event to a sidebar figure as a person sends it, with the real pointer, the real keyboard, or a real viewport.
+ * @param figure - One figure of the Sidebars section.
+ * @param event - One of `SIDEBAR_EVENTS`.
+ * @returns True if the event reached the figure; false if no control for it stands in reach of the pointer, or the viewport has that width.
+ */
+export async function sendSidebar(figure: HTMLElement, event: string): Promise<boolean> {
+	const width = event === 'widen' ? SIDEBAR_WIDTHS.wide : SIDEBAR_WIDTHS.phone
+	if (event === 'widen' || event === 'narrow') {
+		if (innerWidth === width) return false
+		await page.viewport(width, 900)
+		// The frame that hides a focused control moves the focus only at its end.
+		await waitForFrame()
+	} else if (event === 'escape') await userEvent.keyboard('{Escape}')
+	else {
+		// A width change moves the page and its frame until the next paint, so the control is found after it.
+		await waitForPaint()
+		const drawer = figure.querySelector('.offcanvas-lg.show')
+		const selector = event === 'beside' ? 'figcaption' : SIDEBAR_CONTROLS[event]
+		const target = findSidebarControl(figure, selector ?? ':not(*)')
+		if (target === undefined && (drawer === null || event !== 'beside')) return false
+		// An open drawer covers the caption, and its backdrop shows from the edge of the drawer on.
+		const point =
+			target === undefined && drawer !== null
+				? readProtocolPoint(drawer, {
+						x: (drawer.getBoundingClientRect().right + innerWidth) / 2,
+						y: innerHeight / 2,
+					})
+				: readProtocolPoint(requireValue(target))
+		await pressMouse(point)
+		await releaseMouse(point)
+	}
+	await settleSidebar(figure)
+	return true
+}
+
+/** Brings a sidebar figure from rest to the start of a subject, with the focus on each control that it activates.
+ * @param steps - Keys of `SIDEBAR_CONTROLS` in order, as `SIDEBAR_PATHS` lists them.
+ * @returns True if the pointer reaches each control in its turn; false at the first one that it does not reach.
+ */
+export async function startSidebar(
+	figure: HTMLElement,
+	steps: readonly string[],
+): Promise<boolean> {
+	for (const step of steps) {
+		const control = findSidebarControl(figure, SIDEBAR_CONTROLS[step] ?? ':not(*)')
+		if (control === undefined) return false
+		control.focus()
+		control.click()
+		await settleSidebar(figure)
+	}
+	return true
+}
+
+/** Checks whether two readings of a sidebar figure tell the same state, words, and focus. */
+export function matchesReading(left: SidebarReading, right: SidebarReading): boolean {
+	return JSON.stringify(left) === JSON.stringify(right)
+}
+
+/** Returns a sidebar figure to rest at a width: its menus and its drawer closed, its first group and its first link as they stood. */
+export async function restSidebar(
+	figure: HTMLElement,
+	width: keyof typeof SIDEBAR_WIDTHS,
+): Promise<void> {
+	const groups = [...figure.querySelectorAll('[data-navbar-group]')]
+	for (const control of [
+		...figure.querySelectorAll('[data-bs-toggle="dropdown"][aria-expanded="true"]'),
+		...figure.querySelectorAll('[data-navbar-rail-toggle][aria-expanded="false"]'),
+		...groups.filter(
+			(group, index) => (group.getAttribute('aria-expanded') === 'true') !== (index === 0),
+		),
+	])
+		if (control instanceof HTMLElement) control.click()
+	for (const panel of figure.querySelectorAll<HTMLElement>('.offcanvas-lg.show')) {
+		createBootstrapOffcanvas(panel).hide()
+		await settleSidebar(figure)
+	}
+	figure.querySelector<HTMLElement>('nav a')?.click()
+	if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+	if (innerWidth !== SIDEBAR_WIDTHS[width]) await page.viewport(SIDEBAR_WIDTHS[width], 900)
+	await settleSidebar(figure)
+}
+
+/** Describes one start of `sidebars.md`: an example in a state at a width. */
+export interface SidebarStart {
+	readonly example: keyof typeof SIDEBAR_FIGURES
+	readonly width: keyof typeof SIDEBAR_WIDTHS
+	readonly from: keyof typeof SIDEBAR_PATHS
+}
+
+/**
+ * Drives every event of `sidebars.md` from one start over the live section.
+ * @param start - The example, the width, and the state before each event.
+ * @returns One case for each of `SIDEBAR_EVENTS` that holds what the example shows after the event, or `refused` alone where the state or the event stands out of a person's reach.
+ * @remarks An event that leaves the whole reading as it stood starts the next event from the same figure; any other event returns the figure to its start by its controls.
+ */
+export async function driveSidebar({
+	example,
+	width,
+	from,
+}: SidebarStart): Promise<readonly MatrixCase[]> {
+	const figure = requireValue(document.getElementById(SIDEBAR_FIGURES[example]))
+	const cases: MatrixCase[] = []
+	const starts: SidebarReading[] = []
+	for (const event of SIDEBAR_EVENTS) {
+		const subject = { example, width, from, event }
+		const [start] = starts
+		if (
+			innerWidth !== SIDEBAR_WIDTHS[width] ||
+			start === undefined ||
+			!matchesReading(start, readSidebar(figure))
+		) {
+			await restSidebar(figure, width)
+			const reached = await startSidebar(figure, SIDEBAR_PATHS[from][width])
+			if (!reached)
+				return SIDEBAR_EVENTS.map((name) => ({
+					subject: { ...subject, event: name },
+					observed: { to: 'refused' },
+				}))
+		}
+		const before = readSidebar(figure)
+		starts.splice(0, 1, before)
+		const sent = await sendSidebar(figure, event)
+		const after = readSidebar(figure)
+		cases.push({
+			subject,
+			observed: sent
+				? {
+						to: after.to,
+						panel: after.panel,
+						current: after.current === before.current ? 'kept' : 'moved',
+						focus: after.focus,
+						line:
+							after.line === before.line
+								? 'kept'
+								: (['page', 'depot'].find((word) => after.line.toLowerCase().startsWith(word)) ??
+									after.line),
+						...(example === 'application'
+							? {
+									groups:
+										after.groups === before.groups
+											? 'kept'
+											: after.groups > before.groups
+												? 'opened'
+												: 'closed',
+								}
+							: {}),
+					}
+				: { to: 'refused' },
+		})
+	}
+	return cases
 }
