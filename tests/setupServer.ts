@@ -186,6 +186,41 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		]),
 	}),
 	Object.freeze({
+		name: 'arrival',
+		subjects: Object.freeze(['app/browser/Showcase.ts']),
+		contract: 'app/browser/Showcase.ts:577',
+		deadlock: false,
+		invariants: Object.freeze([
+			'arrivesAtAddress',
+			'arrivesBesideClosedDrawer',
+			'staysSilentAfterDestroy',
+			'settlesAtAddress',
+		]),
+		states: 350,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'arrivesAtAddress',
+				from: '	if (!matchesAddress(visit)) return\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'arrivesBesideClosedDrawer',
+				from: "	if (state.drawer !== 'hidden') return\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'staysSilentAfterDestroy',
+				from: '	if (state.live !== visit) return\n	if (state.drawer',
+				to: '	if (state.drawer',
+			}),
+			Object.freeze({
+				target: 'settlesAtAddress',
+				from: '	if (matchesAddress(visit)) state.address = state.screen\n',
+				to: '',
+			}),
+		]),
+	}),
+	Object.freeze({
 		name: 'offcanvas',
 		subjects: Object.freeze([
 			'src/browser/bootstrap/BootstrapOffcanvas.ts',
