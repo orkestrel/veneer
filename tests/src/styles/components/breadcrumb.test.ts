@@ -162,6 +162,8 @@ describe('breadcrumb components', () => {
 				.filter(({ value }) => !['""', 'none'].includes(value))
 				.map(({ selector, value }) => `${selector} | ${value}`),
 		).toStrictEqual([
+			'.prose[aria-placeholder]:empty::before | attr(aria-placeholder)/""',
+			'.syntax-numbered > .syntax-line::before | counter(vn-syntax-line) / ""',
 			'.breadcrumb-item + .breadcrumb-item::before | var(--bs-breadcrumb-divider, "/")/""',
 			'.breadcrumb-chevron > .breadcrumb-item + .breadcrumb-item::before | var(--bs-breadcrumb-divider, "\\203A")/""',
 			'.blockquote-footer::before | var(--vn-blockquote-footer-dash, "\\2014\\00A0")/""',

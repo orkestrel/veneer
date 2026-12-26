@@ -1,7 +1,7 @@
 @use '../mixins' as *;
 
 // The chevron's box and the gap after it, the space a row's text starts past.
-$reserve: calc(var(--bs-border-width) * 7 + 0.375em);
+$reserve: calc(var(--bs-border-width) * 7 + #{$caret-gap});
 
 @layer composables {
 	[data-vn-tree] {
@@ -23,7 +23,7 @@ $reserve: calc(var(--bs-border-width) * 7 + 0.375em);
 	[data-vn-tree] > [role='treeitem']::before {
 		@include chevron($side: start);
 		margin-inline-start: calc(-1 * #{$reserve});
-		transform: rotate(-45deg);
+		transform: translateX(-35%) rotate(-45deg);
 		visibility: hidden;
 	}
 
@@ -32,7 +32,7 @@ $reserve: calc(var(--bs-border-width) * 7 + 0.375em);
 	}
 
 	[data-vn-tree]:dir(rtl) > [aria-expanded='false']::before {
-		transform: rotate(135deg);
+		transform: translateX(35%) rotate(135deg);
 	}
 
 	[data-vn-tree] > [aria-expanded='true']::before {

@@ -134,7 +134,10 @@ describe('element-local controls', () => {
 			const base = adoptSheet(bootstrap)
 			teardown.add(() => base.release())
 			for (const markup of buildControlComponents()) {
-				const fixture = render(`<div data-bs-theme="${theme}">${markup}</div>`)
+				// The sheet widens Bootstrap's caret space, and the token gives Bootstrap's own space back.
+				const fixture = render(
+					`<div data-bs-theme="${theme}" style="--vn-caret-gap: 0.255em">${markup}</div>`,
+				)
 				try {
 					const control = requireValue(fixture.querySelector('[data-control]'))
 					const before = readControlStyles(control)

@@ -782,6 +782,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'attach',
 	'autocomplete',
 	'calendar',
+	'caret',
 	'closer',
 	'collapse',
 	'combobox',

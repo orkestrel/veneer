@@ -2027,3 +2027,118 @@ export function collectMisplacedNames(
 		)
 		.map(({ name }) => name)
 }
+
+/** Carries the markup of one control that draws a caret, with the side and the state its caret takes. */
+export interface CaretControl {
+	/** Carries the markup, whose subject carries `data-subject`. */
+	readonly markup: string
+	/** Carries the pseudo-element that draws the caret. */
+	readonly caret: '::before' | '::after'
+}
+
+/** Maps each control of `caret.md` that draws a caret to its markup, closed. */
+export const CARET_CONTROLS: Readonly<Record<string, CaretControl>> = Object.freeze({
+	summary: {
+		markup: '<details><summary data-subject>Route</summary></details>',
+		caret: '::before',
+	},
+	tree: {
+		markup:
+			'<div data-vn-tree role="tree" aria-label="Files"><div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="false" data-subject>Route</div></div>',
+		caret: '::before',
+	},
+	expand: {
+		markup:
+			'<table class="table" data-vn-table><tbody><tr data-table-key="oslo"><td><button type="button" class="btn" data-table-expand="oslo" aria-expanded="false" data-subject>Route</button></td></tr></tbody></table>',
+		caret: '::after',
+	},
+	sort: {
+		markup:
+			'<table class="table" data-vn-table><thead><tr><th aria-sort="ascending"><button type="button" class="btn" data-table-sort="route" data-subject>Route</button></th></tr></thead></table>',
+		caret: '::after',
+	},
+	accordion: {
+		markup:
+			'<div class="accordion"><div class="accordion-item"><h2 class="accordion-header"><button type="button" class="accordion-button collapsed" data-subject>Route</button></h2></div></div>',
+		caret: '::after',
+	},
+	plus: {
+		markup:
+			'<div class="accordion accordion-plus"><div class="accordion-item"><h2 class="accordion-header"><button type="button" class="accordion-button collapsed" data-subject>Route</button></h2></div></div>',
+		caret: '::after',
+	},
+	dropdown: {
+		markup:
+			'<div class="dropdown"><button type="button" class="btn dropdown-toggle" data-subject>Route</button></div>',
+		caret: '::after',
+	},
+	dropup: {
+		markup:
+			'<div class="dropup"><button type="button" class="btn dropdown-toggle" data-subject>Route</button></div>',
+		caret: '::after',
+	},
+	dropend: {
+		markup:
+			'<div class="dropend"><button type="button" class="btn dropdown-toggle" data-subject>Route</button></div>',
+		caret: '::after',
+	},
+	dropstart: {
+		markup:
+			'<div class="dropstart"><button type="button" class="btn dropdown-toggle" data-subject>Route</button></div>',
+		caret: '::before',
+	},
+	nav: {
+		markup:
+			'<ul class="nav"><li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="#route" data-subject>Route</a></li></ul>',
+		caret: '::after',
+	},
+	submenu: {
+		markup:
+			'<div class="dropend"><button type="button" class="dropdown-item dropdown-toggle" data-subject>Route</button></div>',
+		caret: '::after',
+	},
+	split: {
+		markup:
+			'<div class="btn-group"><button type="button" class="btn dropdown-toggle dropdown-toggle-split" data-subject><span class="visually-hidden">Open</span></button></div>',
+		caret: '::after',
+	},
+	empty: {
+		markup:
+			'<div class="dropdown"><button type="button" class="btn dropdown-toggle" aria-label="Open" data-subject></button></div>',
+		caret: '::after',
+	},
+})
+
+/**
+ * Reads the space a control keeps between its text and its caret's box.
+ * @param control - The control that draws the caret.
+ * @param caret - The pseudo-element that draws it: `::before` stands before the text and `::after` after it.
+ * @returns The caret's margin toward the text, with the control's own gap where the control is a flex row, in pixels.
+ */
+export function measureCaretSpace(control: Element, caret: '::before' | '::after'): number {
+	const mirrored = control.matches(':dir(rtl)')
+	const toward = (caret === '::after') === mirrored ? 'marginRight' : 'marginLeft'
+	const own = getComputedStyle(control)
+	const row = /flex$/u.test(own.display) && caret === '::after'
+	// A flex row gives the marker the free space, so its margin is no fixed space.
+	return Number.parseFloat(row ? own.columnGap : getComputedStyle(control, caret)[toward])
+}
+
+/**
+ * Reads how far the ink of a two-stroke chevron stands from the middle of its box, sideways.
+ * @param control - The control that draws the chevron.
+ * @param caret - The pseudo-element that draws it.
+ * @returns The distance in pixels, 0 for a chevron whose ink is centered.
+ */
+export function measureCaretOffset(control: Element, caret: '::before' | '::after'): number {
+	const style = getComputedStyle(control, caret)
+	const half = Number.parseFloat(style.width) / 2
+	const turn = new DOMMatrix(style.transform)
+	// The strokes run along the bottom and the right edge, so three corners bound the ink.
+	const reach = [
+		[-half, half],
+		[half, half],
+		[half, -half],
+	].map(([x = 0, y = 0]) => turn.a * x + turn.c * y + turn.e)
+	return Math.abs(Math.min(...reach) + Math.max(...reach)) / 2
+}

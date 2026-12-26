@@ -1,4 +1,5 @@
 @use '../../bootstrap/maps';
+@use '../mixins' as *;
 
 // Bootstrap compiles its variant and state paint as literal colors, which no root token reaches. Each
 // routing rule here points a component's own custom property, or a state declaration Bootstrap
@@ -107,6 +108,21 @@
 			+ [class~='show'][class~='position-static'][class~='ms-3'][class~='py-0'][class~='border-0']
 		)::after {
 		rotate: 90deg;
+	}
+
+	// Bootstrap gives a caret a physical margin of 0.255em. An empty toggle and a split toggle hold no
+	// text, so each keeps its zero.
+	.dropdown-toggle:not(:empty, .dropdown-toggle-split)::after {
+		margin-inline: $caret-gap 0;
+	}
+
+	.dropstart .dropdown-toggle:not(:empty, .dropdown-toggle-split)::before {
+		margin-inline: 0 $caret-gap;
+	}
+
+	// The marker of an accordion header takes the free space before it, which a long title uses up.
+	.accordion-button {
+		gap: $caret-gap;
 	}
 
 	.nav-pills {

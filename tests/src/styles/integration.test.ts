@@ -1,7 +1,15 @@
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import themes from '../../../dist/src/styles/themes/index.css?raw'
-import { createTeardown, requireValue } from '@orkestrel/test'
+import caretMatrix from '../../fixtures/matrices/caret.md?raw'
+import type { MatrixCase } from '@orkestrel/test'
+import {
+	createTeardown,
+	filterMatrixRows,
+	parseMatrix,
+	requireValue,
+	scanMatrixCases,
+} from '@orkestrel/test'
 import {
 	CANVAS_COLOR,
 	adoptSheet,
@@ -47,7 +55,15 @@ import {
 	renderSurfaceLook,
 	renderTagsFixture,
 } from '../../setupBrowser.js'
-import { THEME_KEYS, buildSortTable, readSequences, readSortMark } from '../../setupStyles.js'
+import {
+	CARET_CONTROLS,
+	THEME_KEYS,
+	buildSortTable,
+	measureCaretOffset,
+	measureCaretSpace,
+	readSequences,
+	readSortMark,
+} from '../../setupStyles.js'
 
 const teardown = createTeardown()
 // The ink a badge of each key wears, for the keys whose status glyph holds a sign.
@@ -69,6 +85,83 @@ describe('design library integration', () => {
 		}
 		await stageMedia({ motion: false })
 		teardown.add(() => releaseMedia())
+	})
+
+	it('keeps the space caret.md rules between a text and its caret, at each size, in each direction, and under a host with a wider gap', () => {
+		const spaces: Readonly<Record<string, string>> = { '12': 'even', '24': 'given', '0': 'zero' }
+		const cases: MatrixCase[] = []
+		for (const [control, { markup, caret }] of Object.entries(CARET_CONTROLS)) {
+			for (const dir of ['ltr', 'rtl']) {
+				for (const size of ['14', '16', '20']) {
+					for (const [gap, host] of Object.entries({
+						default: '',
+						wide: '--vn-caret-gap: 24px',
+					})) {
+						const fixture = render(`<div dir="${dir}" style="${host}">${markup}</div>`)
+						teardown.add(() => fixture.remove())
+						const subject = requireValue(fixture.querySelector<HTMLElement>('[data-subject]'))
+						subject.style.fontSize = `${size}px`
+						const space = measureCaretSpace(subject, caret)
+						cases.push({
+							subject: { control, dir, size, gap },
+							observed: { space: spaces[String(space)] ?? `${space}px` },
+						})
+					}
+				}
+			}
+		}
+		const matrix = filterMatrixRows(
+			parseMatrix('caret', caretMatrix),
+			(row) => row.section === 'Space',
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		// Control: Bootstrap alone sets a caret of its own space, so each default case differs.
+		const stock = adoptSheet(
+			'@layer utilities { .dropdown-toggle.dropdown-toggle::after { margin-inline: 0.255em 0 } }',
+		)
+		teardown.add(() => stock.release())
+		const planted = render(requireValue(CARET_CONTROLS['dropdown']).markup)
+		teardown.add(() => planted.remove())
+		expect(
+			measureCaretSpace(requireValue(planted.querySelector('[data-subject]')), '::after'),
+		).toBeCloseTo(4.08, 1)
+	})
+
+	it('turns each chevron in place as caret.md rules, beside one that turns with no shift', () => {
+		const cases: MatrixCase[] = []
+		const loose: number[] = []
+		for (const control of ['summary', 'tree', 'expand']) {
+			const { markup, caret } = requireValue(CARET_CONTROLS[control])
+			for (const dir of ['ltr', 'rtl']) {
+				for (const [turn, turned] of Object.entries({
+					closed: markup,
+					open: markup
+						.replace('<details>', '<details open>')
+						.replace('aria-expanded="false"', 'aria-expanded="true"'),
+				})) {
+					const fixture = render(`<div dir="${dir}">${turned}</div>`)
+					teardown.add(() => fixture.remove())
+					const subject = requireValue(fixture.querySelector('[data-subject]'))
+					cases.push({
+						subject: { control, dir, turn },
+						observed: { ink: measureCaretOffset(subject, caret) < 0.1 ? 'centered' : 'aside' },
+					})
+				}
+			}
+			const planted = render(`<div class="planted">${markup}</div>`)
+			teardown.add(() => planted.remove())
+			const bare = adoptSheet(
+				'.planted [data-subject]::before, .planted [data-subject]::after { transform: rotate(-45deg) !important }',
+			)
+			loose.push(measureCaretOffset(requireValue(planted.querySelector('[data-subject]')), caret))
+			bare.release()
+		}
+		const matrix = filterMatrixRows(
+			parseMatrix('caret', caretMatrix),
+			(row) => row.section === 'Turn',
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(loose.every((offset) => offset > 2)).toBe(true)
 	})
 
 	it.each(CONTRAST_LOOKS)(

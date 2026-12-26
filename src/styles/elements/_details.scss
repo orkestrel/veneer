@@ -19,11 +19,11 @@
 	// takes the summary's system color, LinkText in Chromium, with no override.
 	:where(summary)::before {
 		@include chevron($side: start);
-		transform: rotate(-45deg);
+		transform: translateX(-35%) rotate(-45deg);
 	}
 
 	:where(summary:dir(rtl))::before {
-		transform: rotate(135deg);
+		transform: translateX(35%) rotate(135deg);
 	}
 
 	:where(details[open] > summary)::before {

@@ -1333,6 +1333,9 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 		tree: /* @__PURE__ */ Object.freeze({
 			indent: '--vn-tree-indent' as const,
 		} as const),
+		caret: /* @__PURE__ */ Object.freeze({
+			gap: '--vn-caret-gap' as const,
+		} as const),
 		splitter: /* @__PURE__ */ Object.freeze({
 			size: '--vn-splitter-size' as const,
 			handle: '--vn-splitter-handle' as const,
@@ -4633,7 +4636,12 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					base: 'dropdown-menu' as const,
 					dark: 'dropdown-menu-dark' as const,
 				}),
+				toggle: /* @__PURE__ */ Object.freeze({
+					base: 'dropdown-toggle' as const,
+					split: 'dropdown-toggle-split' as const,
+				}),
 			}),
+			dropstart: 'dropstart' as const,
 			focus: /* @__PURE__ */ Object.freeze({
 				ring: /* @__PURE__ */ Object.freeze({
 					base: 'focus-ring' as const,

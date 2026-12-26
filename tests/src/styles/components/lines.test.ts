@@ -86,7 +86,10 @@ describe('tree line components', () => {
 				`<div data-bs-theme="${mode}"${pack ? ' data-vn-theme="one-half"' : ''} dir="${direction}" class="bg-body text-body"><div class="list-group tree-lines" role="tree" aria-label="Files" data-vn-tree>${ROWS}</div></div>`,
 			)
 			teardown.add(() => fixture.remove())
-			// Forced colors paint a name in the ink of a line, so the names leave the picture.
+			// Forced colors paint a name and a chevron in the ink of a line, so both leave the picture.
+			teardown.add(
+				adoptSheet('[role="treeitem"]::before { visibility: hidden !important }').release,
+			)
 			for (const name of fixture.querySelectorAll('span')) name.classList.add('invisible')
 			const host = requireValue(fixture.querySelector('[role="tree"]'))
 			const shot = requireValue(
@@ -96,7 +99,7 @@ describe('tree line components', () => {
 			const scale = shot.canvas.width / frame.width
 			const rows = [...host.children]
 			// The chevron's box is seven border widths wide and the line runs down its middle one.
-			const start = readPixels(requireValue(rows[0]), 'padding-inline-start') - 13 + 3 + 1
+			const start = readPixels(requireValue(rows[0]), 'padding-inline-start') - 19 + 3 + 1
 			const paint = [0, 20, 10, 30].map((offset) => {
 				const x = start + offset
 				const column = Math.floor((direction === 'ltr' ? x : frame.width - x - 1) * scale)

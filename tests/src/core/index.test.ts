@@ -110,6 +110,8 @@ describe('src core entry', () => {
 		expect(TOKEN_NAMES.veneer.palette).toStrictEqual({ height: '--vn-palette-height' })
 		expectTypeOf(TOKEN_NAMES.veneer.palette.height).toEqualTypeOf<'--vn-palette-height'>()
 		expect(TOKEN_NAMES.veneer.tree).toStrictEqual({ indent: '--vn-tree-indent' })
+		expect(TOKEN_NAMES.veneer.caret).toStrictEqual({ gap: '--vn-caret-gap' })
+		expectTypeOf(TOKEN_NAMES.veneer.caret.gap).toEqualTypeOf<'--vn-caret-gap'>()
 		expect(TOKEN_NAMES.veneer.toast).toStrictEqual({
 			bg: '--vn-toast-bg',
 			lines: '--vn-toast-lines',
@@ -210,6 +212,7 @@ describe('src core entry', () => {
 			'--vn-btn-warning-focus-rgb',
 			'--vn-btn-warning-hover-bg',
 			'--vn-btn-warning-hover-border',
+			'--vn-caret-gap',
 			'--vn-carousel-opacity',
 			'--vn-content-visibility-size',
 			'--vn-drag-color',
@@ -499,6 +502,11 @@ describe('src core entry', () => {
 			base: CLASS_NAMES.bootstrap.components.dropdown.menu.base,
 			dark: CLASS_NAMES.bootstrap.components.dropdown.menu.dark,
 		})
+		expect(CLASS_NAMES.veneer.components.dropdown.toggle).toStrictEqual({
+			base: CLASS_NAMES.bootstrap.components.dropdown.toggle.base,
+			split: CLASS_NAMES.bootstrap.components.dropdown.toggle.split,
+		})
+		expect(CLASS_NAMES.veneer.components.dropstart).toBe(CLASS_NAMES.bootstrap.components.dropstart)
 		expect(CLASS_NAMES.veneer.components.was.validated).toBe('was-validated')
 		// The forced-colors partial restores a fill and a focus ring on these Bootstrap classes.
 		expect([
@@ -518,7 +526,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(233)
+		expect(leaves).toHaveLength(236)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['avatar', 'base'], 'avatar'],
 			[['avatar', 'group'], 'avatar-group'],

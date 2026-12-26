@@ -1118,6 +1118,47 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		}
 	})
 
+	it('proves caret.md for every control, direction, size, gap, and turn, with a planted loss of each', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'caret')
+		const drawn = [
+			...['summary', 'tree', 'expand', 'sort', 'accordion', 'plus', 'dropdown'],
+			...['dropup', 'dropend', 'dropstart', 'nav', 'submenu', 'split', 'empty'],
+		]
+		const sections = [
+			{
+				section: 'Space',
+				outcome: 'space',
+				axes: { control: drawn, gap: ['default', 'wide'] },
+				open: { dir: ['ltr', 'rtl'], size: ['14', '16', '20'] },
+				dropped: { id: 'caret-3', silent: 24 },
+			},
+			{
+				section: 'Turn',
+				outcome: 'ink',
+				axes: { control: ['summary', 'tree', 'expand'] },
+				open: { dir: ['ltr', 'rtl'], turn: ['closed', 'open'] },
+				dropped: { id: 'caret-4', silent: 12 },
+			},
+		]
+		for (const { section, outcome, axes, open, dropped } of sections) {
+			const rows = filterMatrixRows(matrix, (row) => row.section === section)
+			const subjects = buildMatrixSubjects({ ...axes, ...open })
+			for (const [axis, values] of Object.entries(axes)) {
+				expect(scanMatrixUnlisted(rows, axis, values), `${section} ${axis}`).toStrictEqual([])
+				expect(
+					scanMatrixUnlisted(rows, axis, [...values, 'phantom']).map(({ id }) => id),
+					`${section} ${axis}`,
+				).toStrictEqual(['phantom'])
+			}
+			expect(scanMatrixSilent(rows, subjects, outcome), `${section} rows`).toStrictEqual([])
+			expect(scanMatrixIdle(rows, subjects), `${section} idle`).toStrictEqual([])
+			expect(
+				scanMatrixSilent(dropMatrixRow(rows, dropped.id), subjects, outcome),
+				`${section} ${dropped.id}`,
+			).toHaveLength(dropped.silent)
+		}
+	})
+
 	it('proves splitter.md transitions, gesture endings, requests, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'splitter')
 		const lifecycle = filterMatrixRows(matrix, (row) => row.section === 'Lifecycle transitions')

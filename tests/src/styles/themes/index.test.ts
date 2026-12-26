@@ -814,12 +814,18 @@ describe('theme packs', () => {
 		expect(names.filter((name) => !(name in expected))).toEqual([])
 		expect(light).toStrictEqual(Object.fromEntries(names.map((name) => [name, expected[name]])))
 		expect(dark).toStrictEqual(Object.fromEntries(names.map((name) => [name, expectedDark[name]])))
-		// The Default pack's paint values equal the root defaults the styles sheet ships, in both modes.
-		expect(Object.keys(defaults).length).toBeGreaterThan(0)
+		// The Default pack's paint values equal the root defaults the styles sheet ships, in both modes. The
+		// caret gap is no paint, so no pack declares it and a value on the root holds under each pack.
+		const paint = Object.fromEntries(
+			Object.entries(defaults).filter(([name]) => name !== TOKEN_NAMES.veneer.caret.gap),
+		)
+		expect(Object.keys(defaults).length - Object.keys(paint).length).toBe(1)
+		expect(Object.keys(paint).length).toBeGreaterThan(0)
 		for (const map of [light, dark]) {
 			expect(
-				Object.fromEntries(Object.keys(defaults).map((name) => [name, map?.[name]])),
-			).toStrictEqual(defaults)
+				Object.fromEntries(Object.keys(paint).map((name) => [name, map?.[name]])),
+			).toStrictEqual(paint)
+			expect(map).not.toHaveProperty([TOKEN_NAMES.veneer.caret.gap])
 		}
 	})
 

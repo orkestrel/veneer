@@ -349,8 +349,14 @@ $icons: (
 	}
 }
 
+// The clear space between a text and the caret beside it: a disclosure chevron, a sort mark, an
+// accordion marker, or a dropdown caret.
+$caret-space: 0.75rem;
+$caret-gap: var(--vn-caret-gap, #{$caret-space});
+
 // Emits the inline box of a border-drawn mark on one side of a control's text: `end` sets it after
-// the text and `start` before it, with the gap toward the text. Its lengths follow the theme's border
+// the text and `start` before it, with the caret gap toward the text, and its middle stands at half
+// the cap height of the line. Its lengths follow the theme's border
 // width and Bootstrap's border-box sizing puts the stroke inside the extent; empty content keeps the
 // control's accessible name its text, and a border survives forced colors where a box-shadow does not.
 @mixin mark($side: end) {
@@ -361,11 +367,11 @@ $icons: (
 	inline-size: calc(var(--bs-border-width) * 7);
 	block-size: calc(var(--bs-border-width) * 7);
 	@if $side == end {
-		margin-inline-start: 0.375em;
+		margin-inline-start: $caret-gap;
 	} @else {
-		margin-inline-end: 0.375em;
+		margin-inline-end: $caret-gap;
 	}
-	vertical-align: middle;
+	vertical-align: calc((1cap - var(--bs-border-width) * 7) / 2);
 	pointer-events: none;
 	content: '';
 	border-style: solid;
@@ -374,7 +380,8 @@ $icons: (
 // Draws a disclosure chevron as a mark: the two-stroke corner in the text color, which a caller turns
 // toward the reading direction or down, over Bootstrap's accordion chevron transition. Each
 // disclosure draws this one chevron, so a summary, a tree row, and a table detail row share its box,
-// stroke, and turn.
+// stroke, and turn. The corner's ink sits a quarter diagonal from the box center, so each turn shifts
+// it back and the chevron turns in place.
 @mixin chevron($side: end) {
 	@include mark($side);
 	border-color: currentcolor;

@@ -129,16 +129,19 @@ describe('element-local details', () => {
 			const right = line.left - gap
 			const left = right - side
 			expect(side, 'the chevron draws a box').toBeGreaterThan(0)
-			// Its turn moves its corners outward, so the extents come from the resolved transform.
+			// Its turn moves its corners outward, so the extents come from the resolved transform. The
+			// strokes meet at the bottom right, so the top left corner holds no ink.
 			const turn = new DOMMatrix(readStyle(summary, 'transform', '::before'))
 			const centerX = (left + right) / 2
 			const centerY = (line.top + line.bottom) / 2
-			const corners = [-side / 2, side / 2].flatMap((x) =>
-				[-side / 2, side / 2].map((y) => ({
-					x: centerX + turn.a * x + turn.c * y + turn.e,
-					y: centerY + turn.b * x + turn.d * y + turn.f,
-				})),
-			)
+			const corners = [
+				[-side / 2, side / 2],
+				[side / 2, side / 2],
+				[side / 2, -side / 2],
+			].map(([x = 0, y = 0]) => ({
+				x: centerX + turn.a * x + turn.c * y + turn.e,
+				y: centerY + turn.b * x + turn.d * y + turn.f,
+			}))
 			const horizontal = corners.map((corner) => corner.x)
 			const vertical = corners.map((corner) => corner.y)
 			expect(

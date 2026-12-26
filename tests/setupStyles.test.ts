@@ -11,6 +11,7 @@ import lossy from './fixtures/styles/lossy.css?inline'
 import reduced from './fixtures/styles/reduced.css?inline'
 import placement from './fixtures/styles/placement.css?inline'
 import {
+	CARET_CONTROLS,
 	SYNTAX_FAMILIES,
 	THEME_INKS,
 	THEME_KEYS,
@@ -47,6 +48,8 @@ import {
 	scanSheetRules,
 	scanSyntaxRulings,
 	visitDragCells,
+	measureCaretOffset,
+	measureCaretSpace,
 } from './setupStyles.js'
 import { CLASS_SHEET_SAMPLE, CLASS_SHEET_NAMES, collectLeaves } from './setup.js'
 
@@ -1410,5 +1413,39 @@ describe('sheet placement readers', () => {
 		)
 		expect(leaves).toEqual([['.inner', '.outer', '.stop'], [], []])
 		expect(readScopeBounds(null)).toEqual([])
+	})
+
+	it('measures the space toward the text on both sides and in both directions, a flex row by its gap, and the offset of a chevron that turns with no shift', () => {
+		const sheet = adoptSheet(
+			'.probe::before, .probe::after { content: ""; display: inline-block; width: 10px; margin: 0 3px 0 5px } .probe-row { display: flex; column-gap: 7px } .probe-turn::before { transform: rotate(-45deg) } .probe-shift::before { transform: translateX(-35.36%) rotate(-45deg) }',
+		)
+		teardown.add(() => sheet.release())
+		const fixture = render(
+			'<div dir="ltr"><p class="probe">Oslo</p></div><div dir="rtl"><p class="probe">Oslo</p></div><p class="probe probe-row">Oslo</p><p class="probe probe-turn">Oslo</p><p class="probe probe-shift">Oslo</p>',
+		)
+		teardown.add(() => fixture.remove())
+		const probes = Array.from(fixture.querySelectorAll('.probe'))
+		const [upright, mirrored, row, turned, shifted] = probes.map((probe) => requireValue(probe))
+		expect([
+			measureCaretSpace(requireValue(upright), '::before'),
+			measureCaretSpace(requireValue(upright), '::after'),
+			measureCaretSpace(requireValue(mirrored), '::before'),
+			measureCaretSpace(requireValue(mirrored), '::after'),
+			measureCaretSpace(requireValue(row), '::after'),
+		]).toEqual([3, 5, 5, 3, 7])
+		expect(measureCaretOffset(requireValue(turned), '::before')).toBeCloseTo(3.54, 1)
+		expect(measureCaretOffset(requireValue(shifted), '::before')).toBeCloseTo(0, 1)
+	})
+
+	it('lists each caret control with one subject', () => {
+		const fixture = render(
+			Object.values(CARET_CONTROLS)
+				.map(({ markup }) => markup)
+				.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		expect(fixture.querySelectorAll('[data-subject]')).toHaveLength(
+			Object.keys(CARET_CONTROLS).length,
+		)
 	})
 })
