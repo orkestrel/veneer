@@ -35,7 +35,7 @@ Use the catalog strictly for release layer order (`.agents/skills/orkestrel-publ
 | `@orkestrel/csv`        | `0.0.26`  | L2    |
 | `@orkestrel/database`   | `0.0.39`  | L2    |
 | `@orkestrel/emitter`    | `0.0.25`  | L1    |
-| `@orkestrel/form`       | `0.0.28`  | L2    |
+| `@orkestrel/form`       | `0.0.29`  | L2    |
 | `@orkestrel/foundry`    | `0.0.7`   | L8    |
 | `@orkestrel/guide`      | `0.0.44`  | L4    |
 | `@orkestrel/html`       | `0.0.30`  | L1    |
@@ -64,7 +64,7 @@ Use the catalog strictly for release layer order (`.agents/skills/orkestrel-publ
 | `@orkestrel/reason`     | `0.0.33`  | L2    |
 | `@orkestrel/relation`   | `0.0.38`  | L3    |
 | `@orkestrel/router`     | `0.0.33`  | L2    |
-| `@orkestrel/scaffold`   | `0.0.176` | L5    |
+| `@orkestrel/scaffold`   | `0.0.177` | L5    |
 | `@orkestrel/sea`        | `0.0.33`  | L3    |
 | `@orkestrel/server`     | `0.0.39`  | L3    |
 | `@orkestrel/sqlite`     | `0.0.27`  | L1    |
@@ -126,7 +126,7 @@ Use the catalog strictly for release layer order (`.agents/skills/orkestrel-publ
 - `@orkestrel/reason`: runtime `@orkestrel/emitter` `^0.0.25`, `@orkestrel/contract` `^0.0.33`
 - `@orkestrel/relation`: runtime `@orkestrel/emitter` `^0.0.25`, `@orkestrel/contract` `^0.0.33`, `@orkestrel/database` `^0.0.39`
 - `@orkestrel/router`: runtime `@orkestrel/abort` `^0.0.26`, `@orkestrel/emitter` `^0.0.25`, `@orkestrel/contract` `^0.0.33`
-- `@orkestrel/scaffold`: runtime `@orkestrel/console` `^0.0.29`, `@orkestrel/emitter` `^0.0.24`, `@orkestrel/process` `^0.0.28`, `@orkestrel/contract` `^0.0.32`, `@orkestrel/markdown` `^0.0.42`, `@orkestrel/template` `^0.0.27`
+- `@orkestrel/scaffold`: runtime `@orkestrel/console` `^0.0.30`, `@orkestrel/emitter` `^0.0.25`, `@orkestrel/process` `^0.0.29`, `@orkestrel/contract` `^0.0.33`, `@orkestrel/markdown` `^0.0.43`, `@orkestrel/template` `^0.0.28`
 - `@orkestrel/sea`: runtime `@orkestrel/emitter` `^0.0.25`, `@orkestrel/process` `^0.0.29`, `@orkestrel/contract` `^0.0.33`
 - `@orkestrel/server`: runtime `@orkestrel/abort` `^0.0.26`, `@orkestrel/codec` `^0.0.21`, `@orkestrel/router` `^0.0.33`, `@orkestrel/emitter` `^0.0.25`, `@orkestrel/timeout` `^0.0.26`, `@orkestrel/contract` `^0.0.33`
 - `@orkestrel/sqlite`: runtime `@orkestrel/contract` `^0.0.33`

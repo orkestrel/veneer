@@ -183,7 +183,7 @@
 		"@orkestrel/indexeddb": "^0.0.28",
 		"@orkestrel/markdown": "^0.0.43",
 		"@orkestrel/probe": "^0.0.41",
-		"@orkestrel/scaffold": "^0.0.176",
+		"@orkestrel/scaffold": "^0.0.177",
 		"@orkestrel/test": "^0.0.68",
 		"@orkestrel/workspace": "^0.0.31",
 		"@types/node": "^26.6.12",
@@ -196,7 +196,7 @@
 		"sass": "^1.109.0",
 		"tla": "0.0.22",
 		"typescript": "^7.1.2",
-		"vite": "^8.4.5",
+		"vite": "^8.4.6",
 		"vite-plugin-singlefile": "2.3.3",
 		"vitest": "^5.1.2"
 	},
