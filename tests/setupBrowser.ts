@@ -11474,6 +11474,7 @@ export const SECTION_FORMS = Object.freeze({
 	column: 'div.col.d-flex',
 	wide: 'div.col-xl-12.d-flex',
 	related: 'p.small.text-body-secondary.mt-4.mb-0',
+	reference: 'a.link-body-emphasis',
 	card: 'figure.card.flex-fill.mb-0',
 	bare: 'figure.flex-fill.mb-0',
 	footer: 'figcaption.card-footer.bg-transparent.small',
@@ -11712,6 +11713,12 @@ export function scanRelatedLine({ root, hashes }: SectionReading): readonly stri
 						? []
 						: [`Related line: ${links.length} links, the line holds one to five`]),
 					...(text === asked ? [] : [`Related line: "${text}", the line reads "${asked}"`]),
+					...links
+						.filter((link) => !matchesForm(link, SECTION_FORMS.reference))
+						.map(
+							(link) =>
+								`Related line a "${readPlainText(link)}": ${describeForm(link)}, each link is ${SECTION_FORMS.reference}`,
+						),
 					...links
 						.filter((link) => !hashes.has(link.getAttribute('href') ?? ''))
 						.map(

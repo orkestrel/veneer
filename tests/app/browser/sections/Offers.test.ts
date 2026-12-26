@@ -554,6 +554,11 @@ describe('Offers specimens', () => {
 					expect(area.value.split(/\n+/u)).toStrictEqual(
 						[...facts.querySelectorAll('dt, dd')].map((part) => part.textContent.trim()),
 					)
+					await waitForCondition(
+						'the button says Copy again',
+						() => copy.textContent.trim() === 'Copy',
+						COMPONENT_WAIT,
+					)
 				} finally {
 					paste.remove()
 				}

@@ -1592,11 +1592,10 @@ describe('browser setup', () => {
 			const connection = await openPreferenceFixture(name)
 			try {
 				const pending = new Promise<unknown>((resolve, reject) => {
-					const request = connection
-						.transaction('preferences')
-						.objectStore('preferences')
-						.get('workspace')
-					request.addEventListener('success', () => resolve(request.result))
+					const transaction = connection.transaction('preferences')
+					const request = transaction.objectStore('preferences').get('workspace')
+					// A connection closes after its last transaction, so the delete waits for that end.
+					transaction.addEventListener('complete', () => resolve(request.result))
 					request.addEventListener('error', () => reject(request.error))
 				})
 				expect(await pending).toEqual({ id: 'workspace', value: 7 })
@@ -6995,7 +6994,7 @@ describe('section standard readers', () => {
 		'<dd class="col-12 col-md-8 text-body-secondary mb-0">Names the list.</dd></dl></div>',
 		'<figcaption class="card-footer bg-transparent small"><span id="options-title" class="d-block fw-semibold">Options and events</span>',
 		'<span class="d-block text-body-secondary">Each row names one option.</span></figcaption></figure></div></div>',
-		'<p class="small text-body-secondary mt-4 mb-0">Related: <a href="#alpha">Alpha</a>, <a href="#beta">Beta</a>, and <a href="#gamma">Gamma</a>.</p>',
+		'<p class="small text-body-secondary mt-4 mb-0">Related: <a class="link-body-emphasis" href="#alpha">Alpha</a>, <a class="link-body-emphasis" href="#beta">Beta</a>, and <a class="link-body-emphasis" href="#gamma">Gamma</a>.</p>',
 	].join('')
 
 	it('reads each section with a file outside the areas, parses its markup without running it, and names every destination', () => {
@@ -7077,10 +7076,11 @@ describe('section standard readers', () => {
 		[
 			'scanRelatedLine',
 			scanRelatedLine,
-			'<p class="small mb-0">Related: <a href="#alpha">Alpha</a>, <a href="#delta">Delta</a>, <a>Beta</a>.</p>',
+			'<p class="small mb-0">Related: <a class="link-body-emphasis" href="#alpha">Alpha</a>, <a class="link-body-emphasis" href="#delta">Delta</a>, <a>Beta</a>.</p>',
 			[
 				'Related line: p.small.mb-0, the line is p.small.text-body-secondary.mt-4.mb-0',
 				'Related line: "Related: Alpha, Delta, Beta.", the line reads "Related: Alpha, Delta, and Beta."',
+				'Related line a "Beta": a, each link is a.link-body-emphasis',
 				'Related line a "Delta": href #delta, each link names the hash of a destination the registry holds',
 				'Related line a "Beta": href absent, each link names the hash of a destination the registry holds',
 			],
@@ -7088,7 +7088,7 @@ describe('section standard readers', () => {
 		[
 			'scanRelatedLine with six links',
 			scanRelatedLine,
-			'<p class="small text-body-secondary mt-4 mb-0">Related: <a href="#alpha">A</a>, <a href="#alpha">B</a>, <a href="#alpha">C</a>, <a href="#alpha">D</a>, <a href="#alpha">E</a>, and <a href="#alpha">F</a>.</p>',
+			'<p class="small text-body-secondary mt-4 mb-0">Related: <a class="link-body-emphasis" href="#alpha">A</a>, <a class="link-body-emphasis" href="#alpha">B</a>, <a class="link-body-emphasis" href="#alpha">C</a>, <a class="link-body-emphasis" href="#alpha">D</a>, <a class="link-body-emphasis" href="#alpha">E</a>, and <a class="link-body-emphasis" href="#alpha">F</a>.</p>',
 			['Related line: 6 links, the line holds one to five'],
 		],
 		[

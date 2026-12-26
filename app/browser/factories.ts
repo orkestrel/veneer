@@ -750,7 +750,7 @@ export function createTabs(
 		const button = buildElement(
 			document,
 			'button',
-			index === 0 ? 'nav-link active' : 'nav-link',
+			index === 0 ? 'nav-link link-body-emphasis active' : 'nav-link link-body-emphasis',
 			entry.title,
 		)
 		button.id = `${id}-tab-${slug}`

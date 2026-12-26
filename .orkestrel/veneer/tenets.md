@@ -102,7 +102,7 @@ Standing directives for the Veneer campaign. `.orkestrel/veneer/README.md` holds
 
 ## Showcase (H)
 
-- **H1.** Build the showcase as a Bootstrap workbench, judged by independent verdict lanes on captured evidence; `.orkestrel/veneer/plan.md` § Goal states the closing condition.
+- **H1.** Build the showcase as a Bootstrap workbench, judged on its rendered pages: the Orchestrator's look at each changed page, the release sweep of every destination, and the subjective lane of the release `orkestrel-falsify` round. `.orkestrel/veneer/plan.md` § Goal states the closing condition.
 - **H2.** Author the showcase from these alone: Bootstrap registry classes, Veneer registry classes, the markers in `UNDECLARED_CLASS_NAMES`, and Bootstrap Icons tokens. Load no application stylesheet, write no `style` attribute and no script-written style, and hook script and tests to `data-*` attributes. Engine writes, such as Splitter's size and the palette's `display`, are the only inline styles. The user's standing ruling of 2026-11-17 governs: the app writes no inline style and no custom style, and `skills/enterprise-veneer/SKILL.md` § Styling law applies it.
 - **H3.** When those classes cannot express a need, compose the nearest stock answer and record the need in `.orkestrel/veneer/gaps.md`. Never patch it with application CSS.
 - **H4.** Add a library class, token, or engine only through a concrete showcase use. Prove it, register it in `src/core/constants.ts`, and document it in `guides/veneer.md`, as the consistency rules list.
