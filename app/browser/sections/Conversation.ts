@@ -136,7 +136,7 @@ export class Conversation implements ComponentInterface {
 			if (!(event instanceof KeyboardEvent) || event.key !== 'Enter') return
 			if (event.shiftKey || event.isComposing) return
 			event.preventDefault()
-			form.requestSubmit()
+			form.querySelector<HTMLButtonElement>('[type="submit"]')?.click()
 		})
 	}
 

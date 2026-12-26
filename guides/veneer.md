@@ -4147,7 +4147,8 @@ call `document.accept(receipt)` only after persistence succeeds. On failure, the
 invalidate fields or abort the receipt. Acceptance leaves newer in-flight edits dirty and permits
 later saves. A canceled native submit does not acknowledge anything. Native reset synchronously
 restores the acknowledged baseline, and prior reset prevention is honored. Calling the platform's
-`form.submit()` fires no submit event and cannot acknowledge application persistence.
+`form.submit()` fires no submit event and cannot acknowledge application persistence. A frame whose `sandbox`
+leaves out `allow-forms` drops each submission before its event, so no engine and no page listener hears it.
 
 Both factory and plugin borrow the explicit document. Destroying a scope or adapter releases
 listeners, binding, and owned presentation while leaving that document available to its caller.
@@ -6131,9 +6132,10 @@ focusable fragment target while it follows the link, before `hashchange`. The
 the order.
 
 Write `data-vn-stay` on an option that acts in place, such as a switch of the color mode. The palette
-dispatches `select.vn.palette`, clicks the option while the modal shows, and leaves the field focused
-with its text selected, so the next letter starts the next search. The
-`runs a data-vn-stay option in place, with the field focused and its text selected` case pins it.
+dispatches `select.vn.palette`, makes the option the active one, clicks it while the modal shows, and leaves
+the field focused with its text selected, so the next letter starts the next search. The
+`runs a data-vn-stay option in place, with the field focused and its text selected` and
+`moves the active option to the data-vn-stay option that a press or a script runs` cases pin it.
 
 Write `data-vn-confirm` on an option that destroys something. Its first commit runs nothing: the
 option takes `data-vn-armed`, stays in the list whatever the query, shows the words "Press again to

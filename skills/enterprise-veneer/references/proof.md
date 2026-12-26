@@ -73,6 +73,7 @@ export function readPage() {
 
 - Open the built page, with every sheet on its own origin, in a browser that reports `prefers-reduced-motion: reduce`. Call `readPage()` in the page, in each state that a rule of this file reaches.
 - Before you trust a list, plant its fault in the page, read it in the list, and remove it: a class that no sheet holds, an `input` with no `autocomplete`, a `div` wider than the page, a region that scrolls inside another, and a pale word.
+- Open the page in a tab of its own. Refuse a preview frame whose `sandbox` lacks `allow-forms`: the browser drops each submission in it, and Save does nothing.
 - Act by real presses, taps, and keys. Refuse `click()`, `dispatchEvent()`, and a method of the engine in their place.
 
 | Check   | Do                                                                             | Passes when                                                                                             |

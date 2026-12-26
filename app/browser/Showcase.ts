@@ -53,7 +53,7 @@ import {
 	THEME_STORAGE,
 } from './constants.js'
 import { createPages, createShell } from './factories.js'
-import { describeSections, describeState, resolvePack } from './helpers.js'
+import { bindSubmission, describeSections, describeState, resolvePack } from './helpers.js'
 
 /** Mounts the workbench, reference controllers, and persisted color mode and theme pack.
  * Owns one responsive Offcanvas navigation scope and releases every child on departure.
@@ -233,6 +233,8 @@ export class Showcase {
 			{ signal },
 		)
 		document.body.append(page)
+		// A preview that opens this file in a sandboxed frame can hold every form back.
+		bindSubmission(document.body, signal)
 		this.#page = page
 		this.#controller = controller
 		// The banner's height reaches the root in the same task that mounts it, before the first paint

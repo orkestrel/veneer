@@ -879,7 +879,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				const name = this.#name(page)
 				return this.#enter(page, name === page ? label : name)
 			}
-			if (source.hasAttribute(names.stay)) return this.#stay(source)
+			if (source.hasAttribute(names.stay)) return this.#stay(option, source)
 			this.#pending = source
 			this.#modal.hide()
 			if (this.destroyed || this.#modal.destroyed || this.#modal.phase === 'shown') {
@@ -892,10 +892,12 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		}
 	}
 
-	#stay(option: HTMLElement): boolean {
+	// A tap marks no row on its way, so the row that runs takes the mark here.
+	#stay(option: HTMLElement, source: HTMLElement): boolean {
 		const { input } = this.#anatomy
-		this.#record(option)
-		this.#run(option)
+		this.#listbox?.activate(option)
+		this.#record(source)
+		this.#run(source)
 		if (this.destroyed || this.#modal.destroyed || this.#modal.phase !== 'shown') return true
 		input.focus()
 		input.select()

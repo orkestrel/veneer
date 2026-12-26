@@ -17,7 +17,7 @@ import type {
 	WakeReading,
 } from './types.js'
 import { isError } from '@orkestrel/contract'
-import { describeListboxCount } from '@src/browser'
+import { describeListboxCount, isRealmElement } from '@src/browser'
 import {
 	BREAKPOINTS,
 	DATE_FORMS,
@@ -1259,4 +1259,61 @@ export function describeFound(
  */
 export function inferModifier(agent: string): string {
 	return /Mac/u.test(agent) ? '⌘' : 'Ctrl'
+}
+
+/**
+ * Answers the press of a submit button where the browser holds submissions back, as it does in a
+ * frame whose `sandbox` leaves `allow-forms` out.
+ *
+ * @remarks
+ * Such a frame drops a submission before the `submit` event, so the page hears nothing. A probe form
+ * reads whether the event arrives. Where it does, this helper listens to nothing. Where it does not,
+ * each press that no listener prevented checks the form and dispatches the event on it, and no
+ * request leaves the page.
+ * @param root - A connected element of the page that holds the forms.
+ * @param signal - Releases the listener at its abort.
+ *
+ * @example
+ * ```ts
+ * bindSubmission(document.body, lifetime.signal)
+ * ```
+ */
+export function bindSubmission(root: HTMLElement, signal: AbortSignal): void {
+	const view = root.ownerDocument.defaultView
+	if (view === null) return
+	const probe = root.ownerDocument.createElement('form')
+	probe.hidden = true
+	probe.addEventListener('submit', (event) => {
+		event.preventDefault()
+		event.stopPropagation()
+		probe.remove()
+	})
+	root.append(probe)
+	probe.requestSubmit()
+	// The event that arrives takes the probe away.
+	if (!probe.isConnected) return
+	probe.remove()
+	// The window hears a press last, after every listener that can prevent it.
+	view.addEventListener(
+		'click',
+		(event) => {
+			const submitter = isRealmElement(event.target)
+				? event.target.closest<HTMLButtonElement | HTMLInputElement>('button, input')
+				: null
+			const form = submitter?.form
+			if (
+				event.defaultPrevented ||
+				!submitter ||
+				!form ||
+				!/^(submit|image)$/u.test(submitter.type)
+			)
+				return
+			event.preventDefault()
+			if (form.noValidate || submitter.formNoValidate || form.reportValidity())
+				form.dispatchEvent(
+					new view.SubmitEvent('submit', { bubbles: true, cancelable: true, submitter }),
+				)
+		},
+		{ signal },
+	)
 }

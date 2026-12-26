@@ -1,7 +1,7 @@
 import type { WakeReading } from '../../../app/browser/types.js'
 import { auditSchema, evaluateField, Form } from '@orkestrel/form'
 import { createGrid } from '@orkestrel/table'
-import { requireValue, waitForCondition } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { render, waitForFrame } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
@@ -14,6 +14,7 @@ import {
 	RECORD_TONES,
 } from '../../../app/browser/constants.js'
 import {
+	bindSubmission,
 	buildElement,
 	buildPricePatches,
 	buildPriceSchema,
@@ -1310,5 +1311,50 @@ describe('inferModifier', () => {
 		['Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36', 'Ctrl'],
 	])('names the key of %s as %s', (agent, name) => {
 		expect(inferModifier(agent)).toBe(name)
+	})
+})
+
+describe('bindSubmission', () => {
+	it.each([
+		['holds submissions back', 'allow-scripts allow-same-origin'],
+		['takes submissions', 'allow-scripts allow-same-origin allow-forms'],
+	])('sends one submit event for a press in a frame that %s', async (_, sandbox) => {
+		const frame = document.createElement('iframe')
+		frame.setAttribute('sandbox', sandbox)
+		frame.srcdoc =
+			'<form><input name="lane" value="north" required><button>Book</button></form><form novalidate><input required><button name="answer">Save</button></form>'
+		const loaded = new Promise((resolve) => {
+			frame.addEventListener('load', resolve, { once: true })
+		})
+		document.body.append(frame)
+		const lifetime = new AbortController()
+		try {
+			await loaded
+			const page = requireValue(frame.contentDocument)
+			const [book, save] = page.querySelectorAll('button')
+			const lane = requireValue(page.querySelector('input'))
+			const heard = createRecorder<readonly [SubmitEvent]>()
+			page.addEventListener('submit', (event) => {
+				event.preventDefault()
+				heard.handler(event)
+			})
+			bindSubmission(page.body, lifetime.signal)
+			expect([heard.count, page.forms.length]).toStrictEqual([0, 2])
+			book?.click()
+			save?.click()
+			expect(heard.calls.map(([{ submitter }]) => submitter)).toStrictEqual([book, save])
+			// The form keeps its own check, and a listener that prevents the press keeps its answer.
+			lane.value = ''
+			book?.click()
+			lane.value = 'south'
+			book?.addEventListener('click', (event) => event.preventDefault(), { once: true })
+			book?.click()
+			expect(heard.count).toBe(2)
+			book?.click()
+			expect(heard.count).toBe(3)
+		} finally {
+			lifetime.abort()
+			frame.remove()
+		}
 	})
 })

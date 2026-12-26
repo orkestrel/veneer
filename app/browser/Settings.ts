@@ -145,7 +145,7 @@ export class Settings {
 				if (event.target.closest('[data-settings-retry]') !== null) {
 					if (this.#state === 'unavailable') void this.#load(true)
 					else if (this.#document === undefined) void this.#load()
-					else this.#form.requestSubmit()
+					else this.#content.querySelector<HTMLButtonElement>('[data-settings-save]')?.click()
 				}
 			},
 			{ signal: this.#listeners.signal },

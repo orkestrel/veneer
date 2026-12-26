@@ -2240,6 +2240,33 @@ describe('Palette', () => {
 		}
 	})
 
+	it('moves the active option to the data-vn-stay option that a press or a script runs', () => {
+		const fixture = renderPaletteFixture()
+		const [first, second] = fixture.options
+		for (const option of [first, second]) option?.setAttribute('data-vn-stay', '')
+		const palette = createVeneerPalette(fixture.host)
+		try {
+			palette.modal.show()
+			// A press with no pointer move before it stands in for a tap.
+			for (const option of [second, first, second]) {
+				option?.click()
+				expect([palette.active, fixture.input.getAttribute('aria-activedescendant')]).toStrictEqual(
+					[option, option?.id],
+				)
+			}
+			expect(palette.select(requireValue(first))).toBe(true)
+			expect(palette.active).toBe(first)
+			fixture.host.addEventListener('select.vn.palette', (event) => event.preventDefault(), {
+				once: true,
+			})
+			second?.click()
+			expect(palette.active).toBe(first)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('reads its shortcut from data-vn-key between the plugin option and the instance option', () => {
 		const fixture = renderPaletteFixture()
 		fixture.host.setAttribute('data-vn-key', 'j')
