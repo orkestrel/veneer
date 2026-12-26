@@ -1,6 +1,12 @@
 import type { PlaygroundEdit, PlaygroundExample, PlaygroundOptions } from './types.js'
 import { createVeneer } from '@src/browser'
-import { FRAGMENTS, PLAYGROUND_PAUSE } from './constants.js'
+import { CLASS_NAMES } from '@src/core'
+import {
+	FRAGMENTS,
+	PLAYGROUND_FIELD,
+	PLAYGROUND_INVITATION,
+	PLAYGROUND_PAUSE,
+} from './constants.js'
 import { createIcon } from './factories.js'
 import {
 	buildElement,
@@ -9,7 +15,9 @@ import {
 	expandSource,
 	findStrayId,
 	inspectSource,
+	matchesToken,
 	readSource,
+	tokenizeSource,
 	writeState,
 } from './helpers.js'
 
@@ -20,8 +28,8 @@ import {
  * @remarks
  * The first edit sets the authored nodes aside with their components and listeners, and Reset
  * returns the same nodes. An edited example runs in a scope of its own, so a page script that holds
- * the authored nodes does not reach it. The editor is a `textarea`, whose value is exact text, so a
- * highlighter can paint that text on a layer behind it.
+ * the authored nodes does not reach it. The editor is a `textarea`, whose value is exact text, over a
+ * `code` that shows the same text in color, so typing, undo, and a screen reader meet one field.
  *
  * @example
  * ```ts
@@ -103,9 +111,17 @@ export class Playground {
 		const tools = buildElement(document, 'div', 'd-flex flex-shrink-0 gap-1')
 		tools.append(copier, status, toggle, copy)
 
+		// The code and the editor lay out one text in one place, and one box scrolls both.
+		const layer = buildElement(document, 'code', 'syntax')
+		const block = buildElement(
+			document,
+			'pre',
+			`${PLAYGROUND_FIELD} position-absolute top-0 start-0 h-100 mb-0 overflow-hidden`,
+		)
+		block.inert = true
+		block.append(layer)
 		const editor = document.createElement('textarea')
-		editor.className =
-			'form-control form-control-sm font-monospace bg-body field-sizing-content max-svh-50 resize-none'
+		editor.className = `${PLAYGROUND_FIELD} position-relative shadow-none field-sizing-content resize-none`
 		editor.id = `${id}-editor`
 		editor.wrap = 'off'
 		editor.spellcheck = false
@@ -113,6 +129,14 @@ export class Playground {
 		editor.setAttribute('autocorrect', 'off')
 		editor.translate = false
 		editor.ariaLabel = `Edit the code of ${name}`
+		const frame = buildElement(document, 'div', 'position-relative min-w-max')
+		frame.append(block, editor)
+		const field = buildElement(
+			document,
+			'div',
+			'form-control form-control-sm syntax-field overflow-auto max-svh-50 p-0',
+		)
+		field.append(frame)
 		const state = buildElement(
 			document,
 			'div',
@@ -125,12 +149,7 @@ export class Playground {
 			'status-dot status-dot-secondary flex-shrink-0 mt-1',
 		)
 		glyph.ariaHidden = 'true'
-		const words = buildElement(
-			document,
-			'output',
-			'min-w-0',
-			'Edit the code and the example follows.',
-		)
+		const words = buildElement(document, 'output', 'min-w-0', PLAYGROUND_INVITATION)
 		words.setAttribute('for', editor.id)
 		state.append(glyph, words)
 		const reset = this.#button(document, 'arrow-clockwise', 'Reset')
@@ -138,7 +157,7 @@ export class Playground {
 		const foot = buildElement(document, 'div', 'd-flex align-items-center gap-2')
 		foot.append(state, reset)
 		const inner = buildElement(document, 'div', 'vstack gap-2 pt-2')
-		inner.append(editor, foot)
+		inner.append(field, foot)
 		const panel = buildElement(document, 'div', 'collapse')
 		panel.id = id
 
@@ -151,7 +170,7 @@ export class Playground {
 		head.append(title, tools)
 		head.after(panel)
 
-		const example = { source, specimen, whole, editor, copy, reset, state }
+		const example = { source, specimen, whole, editor, layer, copy, reset, state }
 		this.#examples.set(figure, example)
 		// The editor joins the page on the first opening, so closed examples lay out nothing.
 		panel.addEventListener(
@@ -161,6 +180,7 @@ export class Playground {
 				toggle.classList.add('active')
 				if (inner.isConnected) return
 				editor.value = source.text
+				this.#paint(layer, source.text)
 				panel.append(inner)
 			},
 			{ signal },
@@ -196,8 +216,42 @@ export class Playground {
 		editor.ownerDocument.execCommand('insertText', false, `\n${indent}`)
 	}
 
+	// A key changes few tokens of a long source, so the tokens before and after them keep their nodes.
+	#paint(layer: HTMLElement, text: string): void {
+		const document = layer.ownerDocument
+		const names = CLASS_NAMES.veneer.components.syntax
+		const tokens = tokenizeSource(text)
+		const nodes = [...layer.childNodes]
+		const start = tokens.findIndex((token, index) => !matchesToken(nodes[index], token))
+		const head = start === -1 ? tokens.length : start
+		const room = Math.min(tokens.length, nodes.length) - head
+		const end = tokens
+			.slice(tokens.length - room)
+			.findLastIndex((token, index) => !matchesToken(nodes[nodes.length - room + index], token))
+		const tail = room - 1 - end
+		const stale = nodes.slice(head, nodes.length - tail)
+		const fresh = tokens.slice(head, tokens.length - tail)
+		const [node] = stale
+		const [token] = fresh
+		// Most keys change the text of one token, and new text in a standing node costs no style work.
+		if (stale.length === 1 && fresh.length === 1 && node && token) {
+			if (matchesToken(node, { text: node.textContent ?? '', family: token.family })) {
+				const holder = node.firstChild ?? node
+				holder.nodeValue = token.text
+				return
+			}
+		}
+		const code = document.createDocumentFragment()
+		for (const { family, text: part } of fresh)
+			code.append(family === undefined ? part : buildElement(document, 'span', names[family], part))
+		for (const old of stale) old.remove()
+		layer.insertBefore(code, nodes[nodes.length - tail] ?? null)
+	}
+
 	#wait(example: PlaygroundExample): void {
-		const { copy, editor, reset, source } = example
+		const { copy, editor, layer, reset, source } = example
+		// The color follows each key, because the text of the editor itself is transparent.
+		this.#paint(layer, editor.value)
 		copy.textContent = expandSource(editor.value, source.folds)
 		reset.disabled = editor.value === source.text && !this.#edits.has(example)
 		window.clearTimeout(this.#pauses.get(example))
@@ -209,6 +263,11 @@ export class Playground {
 
 	#apply(example: PlaygroundExample): void {
 		const { editor, source, specimen, state, whole } = example
+		// A change that a person takes back is no edit, so the authored nodes stand and Reset stays off.
+		if (editor.value === source.text && !this.#edits.has(example)) {
+			writeState(state, PLAYGROUND_INVITATION, 'secondary')
+			return
+		}
 		const fault = inspectSource(editor.value)
 		if (fault !== undefined) {
 			writeState(state, `${fault} The example keeps its last result.`, 'warning')
@@ -238,7 +297,7 @@ export class Playground {
 
 	#restore(example: PlaygroundExample): void {
 		window.clearTimeout(this.#pauses.get(example))
-		const { copy, editor, reset, source, state, whole } = example
+		const { copy, editor, layer, reset, source, state, whole } = example
 		const edit = this.#edits.get(example)
 		if (edit !== undefined) {
 			this.#edits.delete(example)
@@ -247,6 +306,7 @@ export class Playground {
 			else edit.stage.replaceChildren(...edit.nodes)
 		}
 		editor.value = source.text
+		this.#paint(layer, source.text)
 		copy.textContent = expandSource(source.text, source.folds)
 		// The focus moves before the button turns off, so it does not fall to the page.
 		if (editor.ownerDocument.activeElement === reset) editor.focus({ preventScroll: true })

@@ -15,10 +15,13 @@ import type {
 	Theme,
 	Variant,
 	WakeReading,
+	PlaygroundGrammar,
 	PlaygroundSource,
+	PlaygroundToken,
 } from './types.js'
 import { isError } from '@orkestrel/contract'
 import { describeListboxCount, isRealmElement } from '@src/browser'
+import { CLASS_NAMES } from '@src/core'
 import {
 	BREAKPOINTS,
 	DATE_FORMS,
@@ -29,6 +32,7 @@ import {
 	THEMES,
 	WAKE_STATUS,
 	PLAYGROUND_FOLD,
+	PLAYGROUND_GRAMMARS,
 	PLAYGROUND_REFERENCES,
 	PLAYGROUND_REFUSED,
 	PLAYGROUND_VOID,
@@ -1328,7 +1332,7 @@ export function bindSubmission(root: HTMLElement, signal: AbortSignal): void {
  *
  * @param element - The element whose markup to read, from the parsed fragment.
  * @param whole - If `true`, the markup holds the element itself; if `false`, what stands inside it.
- * @returns The markup with two spaces for each level, no common indentation, and a numbered token
+ * @returns The markup with two spaces for each level, no common indentation, and a numbered fold
  * in place of each path and each `data:` address longer than `PLAYGROUND_FOLD`.
  *
  * @example
@@ -1370,11 +1374,11 @@ export function readSource(element: Element, whole: boolean): PlaygroundSource {
 }
 
 /**
- * Puts the long values back in the place of their tokens.
+ * Puts the long values back in the place of their folds.
  *
  * @param text - The markup that the editor holds.
- * @param folds - The long values, in the order of their tokens.
- * @returns The whole markup. A token with no value stays as written.
+ * @param folds - The long values, in the order of their folds.
+ * @returns The whole markup. A fold with no value stays as written.
  *
  * @example
  * ```ts
@@ -1384,7 +1388,66 @@ export function readSource(element: Element, whole: boolean): PlaygroundSource {
 export function expandSource(text: string, folds: readonly string[]): string {
 	return text.replaceAll(
 		/\[(?:path|data) (\d+)\]/gu,
-		(token, index: string) => folds[Number(index) - 1] ?? token,
+		(fold, index: string) => folds[Number(index) - 1] ?? fold,
+	)
+}
+
+/**
+ * Splits a text into the tokens of one grammar.
+ *
+ * @param text - The text to split.
+ * @param grammar - The pattern to match and the family of each of its groups.
+ * @returns The tokens in the order of the text, which join to the text. None for an empty text.
+ *
+ * @example
+ * ```ts
+ * tokenizeText('Oslo &rarr;', PLAYGROUND_GRAMMARS.source)
+ * // [{ text: 'Oslo ', family: undefined }, { text: '&rarr;', family: 'escape' }]
+ * ```
+ */
+export function tokenizeText(text: string, grammar: PlaygroundGrammar): readonly PlaygroundToken[] {
+	return Array.from(text.matchAll(grammar.pattern), (match) => ({
+		text: match[0],
+		family: grammar.families[match.slice(1).findIndex((group) => group !== undefined)],
+	}))
+}
+
+/**
+ * Splits a markup into the tokens that the playground shows in color.
+ *
+ * @param text - The markup that the editor holds, complete or half typed.
+ * @returns The tokens in the order of the text, which join to the text. None for an empty text.
+ *
+ * @example
+ * ```ts
+ * tokenizeSource('<br>').map(({ family }) => family) // ['punctuation', 'tag', 'punctuation']
+ * ```
+ */
+export function tokenizeSource(text: string): readonly PlaygroundToken[] {
+	return tokenizeText(text, PLAYGROUND_GRAMMARS.source).flatMap((token) =>
+		token.family === 'tag' ? tokenizeText(token.text, PLAYGROUND_GRAMMARS.tag) : [token],
+	)
+}
+
+/**
+ * Checks whether a node of a painted source shows a token as it stands.
+ *
+ * @param node - The node at the place of the token.
+ * @param token - The token to show.
+ * @returns True if the node holds the text of the token in the ink of its family; false otherwise,
+ * and for no node.
+ *
+ * @example
+ * ```ts
+ * matchesToken(document.createTextNode('Oslo'), { text: 'Oslo', family: undefined }) // true
+ * ```
+ */
+export function matchesToken(node: Node | undefined, token: PlaygroundToken): boolean {
+	if (node === undefined || node.textContent !== token.text) return false
+	if (token.family === undefined) return node.nodeType === Node.TEXT_NODE
+	return (
+		isRealmElement(node) &&
+		node.classList.contains(CLASS_NAMES.veneer.components.syntax[token.family])
 	)
 }
 

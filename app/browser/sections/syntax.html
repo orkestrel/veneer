@@ -296,6 +296,36 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
+		<figure id="syntax-editor" class="card flex-fill mb-0" aria-labelledby="syntax-editor-title">
+			<div class="card-body vstack gap-3">
+				<div class="form-control form-control-sm syntax-field overflow-auto max-svh-50 p-0">
+					<div class="position-relative min-w-max">
+						<pre
+							class="form-control form-control-sm font-monospace min-h-0 border-0 bg-transparent position-absolute top-0 start-0 h-100 mb-0 overflow-hidden"
+							inert
+						><code class="syntax"><span class="syntax-punctuation">&lt;</span><span class="syntax-tag">p</span> <span class="syntax-attribute">class</span><span class="syntax-punctuation">=</span><span class="syntax-string">"mb-0"</span><span class="syntax-punctuation">&gt;</span>Berth 4 opens at 06:00<span class="syntax-punctuation">&lt;/</span><span class="syntax-tag">p</span><span class="syntax-punctuation">&gt;</span></code></pre>
+						<textarea
+							class="form-control form-control-sm font-monospace min-h-0 border-0 bg-transparent position-relative shadow-none field-sizing-content resize-none"
+							aria-label="Notice in HTML"
+							wrap="off"
+							spellcheck="false"
+							readonly
+						>
+&lt;p class="mb-0"&gt;Berth 4 opens at 06:00&lt;/p&gt;</textarea>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="syntax-editor-title" class="d-block fw-semibold">Code in a field</span
+				><code class="text-body-secondary">syntax-field field-sizing-content</code
+				><span class="d-block text-body-secondary"
+					>The code shows through the text of the field. Paint it at each key, or keep the field
+					read only.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
 		<figure id="syntax-inline" class="card flex-fill mb-0" aria-labelledby="syntax-inline-title">
 			<div class="card-body vstack gap-3">
 				<p class="mb-0">

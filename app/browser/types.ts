@@ -809,10 +809,28 @@ export interface BoardMovement {
 
 /** Holds the markup of an example as a person reads and edits it. */
 export interface PlaygroundSource {
-	/** The markup, where a numbered token stands for each long value. */
+	/** The markup, where a numbered fold stands for each long value. */
 	readonly text: string
-	/** The long values, in the order of their tokens. */
+	/** The long values, in the order of their folds. */
 	readonly folds: readonly string[]
+}
+
+/** Names the `syntax` class that inks a token of a source. */
+export type PlaygroundFamily = 'attribute' | 'comment' | 'escape' | 'punctuation' | 'string' | 'tag'
+
+/** Holds one stretch of a source, in the order of the text. */
+export interface PlaygroundToken {
+	readonly text: string
+	/** The family that inks the text, or `undefined` for the ink of the page. */
+	readonly family: PlaygroundFamily | undefined
+}
+
+/** Holds how one pass reads a text: a pattern and the family of each of its groups. */
+export interface PlaygroundGrammar {
+	/** A global pattern that matches every text whole, so its matches join to the text. */
+	readonly pattern: RegExp
+	/** The families, in the order of the groups of the pattern. */
+	readonly families: readonly PlaygroundFamily[]
 }
 
 /** Configures the playground of the reference examples. */
@@ -829,6 +847,8 @@ export interface PlaygroundExample {
 	/** If `true`, the source holds the specimen itself; if `false`, what stands inside it. */
 	readonly whole: boolean
 	readonly editor: HTMLTextAreaElement
+	/** The `code` that shows the text of the editor in color, behind it. */
+	readonly layer: HTMLElement
 	readonly copy: HTMLElement
 	readonly reset: HTMLButtonElement
 	readonly state: HTMLElement

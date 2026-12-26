@@ -16,6 +16,7 @@ import {
 	releaseMedia,
 	render,
 	stageMedia,
+	waitForAnimations,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -56,6 +57,7 @@ describe('syntax components', () => {
 			base: 'syntax',
 			...Object.fromEntries(
 				[
+					'field',
 					'line',
 					'numbered',
 					'marked',
@@ -115,8 +117,8 @@ describe('syntax components', () => {
 		const targets = Object.values(SYNTAX_RULINGS).flatMap((ruling) => Object.values(ruling))
 		expect(
 			[...new Set(targets.filter((target) => typeof target === 'string'))].sort(),
-		).toStrictEqual(LEAVES.filter((leaf) => !['line', 'numbered'].includes(leaf)).sort())
-		expect(SYNTAX_PARTS).toStrictEqual(['line', 'numbered'])
+		).toStrictEqual(LEAVES.filter((leaf) => !['field', 'line', 'numbered'].includes(leaf)).sort())
+		expect(SYNTAX_PARTS).toStrictEqual(['field', 'line', 'numbered'])
 		expect(
 			[
 				...new Set(
@@ -276,6 +278,76 @@ describe('syntax components', () => {
 		selection.selectAllChildren(code)
 		teardown.add(() => selection.removeAllRanges())
 		expect(selection.toString().trimEnd()).toBe(SOURCE.trimEnd())
+	})
+
+	it('shows the code of a field through its text with a caret and a ring, and leaves a field with no painted code its ink', async () => {
+		teardown.add(() => releaseMedia())
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const field = 'form-control form-control-sm font-monospace min-h-0 border-0 bg-transparent'
+		// Hundreds of tokens on one line part the code from the text wherever each box rounds alone.
+		const line = 'a=b '.repeat(400)
+		const parts = line.replaceAll('=', '<span>=</span>').replaceAll('b', '<span>b</span>')
+		const [painted, bare] = [parts, ''].map(
+			(code) =>
+				`<div class="form-control form-control-sm ${NAMES.field} overflow-auto p-0"><div class="position-relative min-w-max"><pre class="${field} position-absolute top-0 start-0 h-100 mb-0 overflow-hidden" inert><code class="${NAMES.base}">${code}</code></pre><textarea class="${field} position-relative shadow-none field-sizing-content resize-none" wrap="off">${line}</textarea></div></div>`,
+		)
+		const fixture = render(
+			`<div style="width: 320px">${painted}${bare}<input class="form-control form-control-sm"><p style="color: FieldText">Quay</p></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const [area, plain] = Array.from(fixture.querySelectorAll('textarea'))
+		if (!area || !plain) throw new Error('Missing text area')
+		const box = requireValue(area.closest(`.${NAMES.field}`))
+		const code = requireValue(box.querySelector('code'))
+		const stock = requireValue(fixture.querySelector('input'))
+		const ink = readToken(box, '--bs-body-color')
+		expect(readStyle(area, 'color')).toBe('rgba(0, 0, 0, 0)')
+		expect(matchesColor(readStyle(area, 'caret-color'), ink)).toBe(true)
+		expect(matchesColor(readStyle(plain, 'color'), ink)).toBe(true)
+
+		// The text stands on the code at every column, and the box alone scrolls.
+		const range = document.createRange()
+		range.selectNodeContents(code)
+		const edge = readPixels(area, 'padding-right') - area.getBoundingClientRect().right
+		expect(Math.abs(range.getBoundingClientRect().right + edge)).toBeLessThan(1)
+		expect(box.scrollWidth).toBeGreaterThan(box.clientWidth)
+		const loose = adoptSheet(
+			`@layer utilities { .${NAMES.field} :is(code, textarea) { letter-spacing: normal } }`,
+		)
+		const apart =
+			range.getBoundingClientRect().right +
+			readPixels(area, 'padding-right') -
+			area.getBoundingClientRect().right
+		loose.release()
+		expect(Math.abs(apart)).toBeGreaterThan(1)
+
+		// The box takes the focus of a stock field, and the text area inside draws none.
+		stock.focus()
+		await waitForAnimations(stock)
+		const look = ['border-color', 'box-shadow'].map((property) => readStyle(stock, property))
+		area.focus()
+		await waitForAnimations(box)
+		expect(
+			['border-color', 'box-shadow'].map((property) => readStyle(box, property)),
+		).toStrictEqual(look)
+		expect([readStyle(area, 'box-shadow'), readStyle(area, 'color')]).toStrictEqual([
+			'none',
+			'rgba(0, 0, 0, 0)',
+		])
+
+		await stageMedia({ forced: true })
+		const system = readStyle(requireValue(fixture.querySelector('p')), 'color')
+		expect(['color', 'caret-color'].map((property) => readStyle(area, property))).toStrictEqual([
+			system,
+			system,
+		])
+		expect([readStyle(box, 'outline-style'), readStyle(area, 'outline-style')]).toStrictEqual([
+			'solid',
+			'none',
+		])
 	})
 
 	it('numbers each line from one in the comment ink and keeps the numbers out of the text and the accessible name', async () => {

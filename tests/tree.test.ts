@@ -2136,6 +2136,106 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		).toStrictEqual(['confirm-23'])
 	})
 
+	it('proves playground.md transitions, state line, controls, color, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'playground')
+		const lifecycle = filterMatrixRows(matrix, (row) => row.section === 'Lifecycle transitions')
+		const line = filterMatrixRows(matrix, (row) => row.section === 'State line')
+		const controls = filterMatrixRows(matrix, (row) => row.section === 'Controls')
+		const color = filterMatrixRows(matrix, (row) => row.section === 'Color')
+		const states = ['authored', 'waiting', 'edited', 'faulty', 'destroyed']
+		const events = ['type', 'settle', 'reset', 'destroy']
+		const texts = ['same', 'clean', 'fault']
+		const findings = ['nothing', 'page', 'removed', 'stray']
+		const views = ['unopened', 'open', 'closed', 'away']
+		const axes = { text: texts, held: [true, false] }
+		const chart = {
+			states,
+			events,
+			initial: ['authored'],
+			terminal: ['destroyed'],
+			guards: buildMatrixSubjects(axes),
+		}
+		const cells = buildMatrixSubjects({ from: states, event: events, ...axes })
+		// A pause that updates no example reads no finding, and an update always reads one.
+		const words = [
+			...buildMatrixSubjects({ event: ['type', 'reset', 'destroy'], ...axes }),
+			...buildMatrixSubjects({ event: ['settle'], text: ['fault'], held: [true, false] }),
+			...buildMatrixSubjects({ event: ['settle'], text: ['same'], held: [false] }),
+		].map((subject) => ({ ...subject, finding: 'unread' }))
+		const updates = [
+			...buildMatrixSubjects({ event: ['settle'], text: ['clean'], held: [true, false] }),
+			...buildMatrixSubjects({ event: ['settle'], text: ['same'], held: [true] }),
+		].flatMap((subject) => findings.map((finding) => ({ ...subject, finding })))
+		const lines = [...words, ...updates]
+		const combinations = buildMatrixSubjects(axes)
+		const panels = buildMatrixSubjects({ view: views })
+		expect(scanMatrixTransitions(lifecycle, chart)).toStrictEqual([])
+		expect(scanMatrixUnlisted(lifecycle, 'from', states)).toStrictEqual([])
+		expect(scanMatrixUnlisted(lifecycle, 'event', events)).toStrictEqual([])
+		expect(scanMatrixUnlisted(lifecycle, 'text', texts)).toStrictEqual([])
+		expect(scanMatrixUnlisted(line, 'event', events)).toStrictEqual([])
+		expect(scanMatrixUnlisted(line, 'finding', [...findings, 'unread'])).toStrictEqual([])
+		expect(scanMatrixSilent(lifecycle, cells, 'to')).toStrictEqual([])
+		expect(scanMatrixSilent(line, lines, 'words')).toStrictEqual([])
+		for (const key of ['reset', 'runs', 'copies'])
+			expect(scanMatrixSilent(controls, combinations, key)).toStrictEqual([])
+		expect(scanMatrixSilent(color, panels, 'ink')).toStrictEqual([])
+		expect(scanMatrixIdle(lifecycle, cells)).toStrictEqual([])
+		expect(scanMatrixIdle(line, lines)).toStrictEqual([])
+		expect(scanMatrixIdle(controls, combinations)).toStrictEqual([])
+		expect(scanMatrixIdle(color, panels)).toStrictEqual([])
+		const spoken: Parameters<typeof scanMatrixSpoken>[1] = [
+			[/\btakes? back\b/iu, ['text']],
+			[/\bhalf-typed\b/iu, ['text', 'from']],
+			[/\bheld (?:example|edit)\b/iu, ['held', 'from']],
+			[/\bsettled phase\b/iu, ['from']],
+			[/\bfirst opening\b/iu, ['view']],
+			[/\bpage script\b/iu, ['finding']],
+		]
+		expect(scanMatrixSpoken(matrix, spoken)).toStrictEqual([])
+
+		expect(
+			scanMatrixTransitions(dropMatrixRow(lifecycle, 'playground-2'), chart).map(
+				({ detail }) => detail,
+			),
+		).toContainEqual(expect.stringContaining('missing transition cell'))
+		expect(
+			scanMatrixTransitions(lifecycle, { ...chart, states: [...states, 'phantom'] }).map(
+				({ id, detail }) => `${id}: ${detail}`,
+			),
+		).toContain('phantom: state is unreachable from initial')
+		expect(
+			scanMatrixTransitions(lifecycle, { ...chart, terminal: [] }).map(
+				({ id, detail }) => `${id}: ${detail}`,
+			),
+		).toStrictEqual(['destroyed: reachable non-terminal state has no outgoing exit'])
+		expect(
+			scanMatrix(appendMatrixConflict(lifecycle, 'playground-2', 'to', 'edited')).map(
+				({ rule }) => rule,
+			),
+		).toContain('conflict')
+		expect(
+			scanMatrixUnlisted(line, 'finding', [...findings, 'phantom']).map(({ id }) => id),
+		).toStrictEqual(['phantom'])
+		expect(scanMatrixSilent(dropMatrixRow(line, 'playground-18'), lines, 'words')).toHaveLength(1)
+		expect(
+			scanMatrixSilent(dropMatrixRow(controls, 'playground-29'), combinations, 'reset'),
+		).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(color, 'playground-32'), panels, 'ink')).toHaveLength(1)
+		expect(
+			scanMatrixIdle(
+				line,
+				lines.filter(({ finding }) => finding !== 'stray'),
+			).map(({ id }) => id),
+		).toStrictEqual(['playground-23'])
+		expect(
+			scanMatrixSpoken(
+				replaceMatrixWhy(matrix, 'playground-32', 'A page script fills the layer.'),
+				spoken,
+			).map(({ id }) => id),
+		).toStrictEqual(['playground-32'])
+	})
+
 	it('proves closer.md single layers, stacked layers, Escape, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'closer')
 		const single = filterMatrixRows(matrix, (row) => row.section === 'One layer')

@@ -660,6 +660,30 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		]),
 	}),
 	Object.freeze({
+		name: 'playground',
+		subjects: Object.freeze(['app/browser/Playground.ts']),
+		deadlock: false,
+		invariants: Object.freeze(['resetsWhatRuns', 'showsRunningScript', 'endsEveryScope']),
+		states: 26,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'resetsWhatRuns',
+				from: "	if (state.text === 'authored' && !state.held) return\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'showsRunningScript',
+				from: "	state.script = 'authored'\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'endsEveryScope',
+				from: '	state.destroyed = true\n	state.timer = false\n',
+				to: '	state.destroyed = true\n',
+			}),
+		]),
+	}),
+	Object.freeze({
 		name: 'popout',
 		subjects: Object.freeze(['src/browser/VeneerPopout.ts']),
 		contract: 'src/browser/VeneerPopout.ts:185',
@@ -798,6 +822,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'palette',
 	'password',
 	'player',
+	'playground',
 	'resizer',
 	'rove',
 	'splitter',

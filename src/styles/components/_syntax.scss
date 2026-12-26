@@ -1,3 +1,5 @@
+@use '../mixins' as *;
+
 // The families a token of code can take. Each reads one root token, which a color mode and a pack retune.
 $families: (
 	'comment',
@@ -49,6 +51,40 @@ $diagnostics: (
 	// A line holds its own line feed, so the text of the block is the source and an empty line keeps its row.
 	.syntax-line {
 		display: block;
+	}
+
+	// The box around a block of code and the text area over it. The box scrolls, so it draws the focus
+	// that the text area would carry out of sight. The block shows through the text of the text area,
+	// which keeps its caret; an empty block hides nothing, so text shows where no script painted it.
+	.syntax-field {
+		scroll-padding: 0.25rem 0.5rem;
+
+		&:focus-within {
+			border-color: var(--vn-form-focus-border);
+			@include ring;
+
+			textarea {
+				outline: 0;
+			}
+		}
+
+		// The browser rounds the box of each token up, so a long line of tokens would leave the caret
+		// behind. A character on a quarter of a pixel has nothing to round at the common device scales,
+		// and a tab of a set length stops at one column in both.
+		.syntax,
+		textarea {
+			tab-size: calc(round(1ch, 0.25px) * 8);
+			letter-spacing: calc(round(1ch, 0.25px) - 1ch);
+		}
+
+		&:has(.syntax:not(:empty)) textarea {
+			color: transparent;
+			caret-color: var(--bs-body-color);
+
+			@media (forced-colors: active) {
+				caret-color: auto;
+			}
+		}
 	}
 
 	.syntax-numbered {

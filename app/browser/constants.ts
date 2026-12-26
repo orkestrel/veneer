@@ -31,6 +31,7 @@ import type {
 	Group,
 	Owner,
 	Pack,
+	PlaygroundGrammar,
 	Section,
 	SettingsPane,
 	Template,
@@ -5096,6 +5097,9 @@ export const PREFERENCES_SCHEMA: FormSchema = cloneFormSchema({
  * milliseconds. */
 export const PLAYGROUND_PAUSE = 300
 
+/** Holds the words of an example that no edit changes. */
+export const PLAYGROUND_INVITATION = 'Edit the code and the example follows.'
+
 /** Sets the longest attribute value the playground shows whole, in characters. */
 export const PLAYGROUND_FOLD = 80
 
@@ -5129,3 +5133,34 @@ export const PLAYGROUND_VOID: ReadonlySet<string> = new Set([
 
 /** Selects the elements that an edited example drops, because they reach past it. */
 export const PLAYGROUND_REFUSED = 'script, style, link, meta, base'
+
+/** Names the classes of the editor and of the code behind it, so both lay out one text alike. */
+export const PLAYGROUND_FIELD =
+	'form-control form-control-sm font-monospace min-h-0 border-0 bg-transparent'
+
+/**
+ * Holds how the playground reads a source: the `source` pass finds each tag, comment, entity, and
+ * fold, and the `tag` pass reads the parts of one tag.
+ *
+ * @remarks
+ * Each pattern takes a half-typed text. A tag with no end stops before the next `<`. A quoted value
+ * can cross a line where its quote closes before a `<`; an open quote ends with its line. An open
+ * comment runs to the end of the text.
+ *
+ * @example
+ * ```ts
+ * PLAYGROUND_GRAMMARS.tag.families // ['punctuation', 'tag', 'escape', 'string', 'attribute']
+ * ```
+ */
+export const PLAYGROUND_GRAMMARS = Object.freeze({
+	source: Object.freeze({
+		pattern:
+			/(<!--[\s\S]*?(?:-->|$))|(<![^>]*>?)|(<\/?[a-z](?:"(?:[^"\n]*"|[^"<]*"|[^"\n]*)|'(?:[^'\n]*'|[^'<]*'|[^'\n]*)|[^"'<>])*>?)|(&#?\w+;)|(\[(?:path|data) \d+\])|[^<&[]+|[\s\S]/giu,
+		families: Object.freeze(['comment', 'comment', 'tag', 'escape', 'escape'] as const),
+	}),
+	tag: Object.freeze({
+		pattern:
+			/(<\/?|\/?>|=)|((?<=^<\/?)[^\s/>=]+)|("\[(?:path|data) \d+\]")|("(?:[^"\n]*"|[^"<]*"|[^"\n]*)|'(?:[^'\n]*'|[^'<]*'|[^'\n]*)|(?<==)[^\s"'>]+)|([^\s"'<>/=]+)|\s+|[\s\S]/gu,
+		families: Object.freeze(['punctuation', 'tag', 'escape', 'string', 'attribute'] as const),
+	}),
+}) satisfies Readonly<Record<string, PlaygroundGrammar>>

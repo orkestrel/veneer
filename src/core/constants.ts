@@ -4500,6 +4500,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			keycap: 'keycap' as const,
 			syntax: /* @__PURE__ */ Object.freeze({
 				base: 'syntax' as const,
+				field: 'syntax-field' as const,
 				line: 'syntax-line' as const,
 				numbered: 'syntax-numbered' as const,
 				marked: 'syntax-marked' as const,

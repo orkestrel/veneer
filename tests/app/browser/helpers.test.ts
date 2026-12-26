@@ -7,6 +7,7 @@ import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import {
 	BREAKPOINTS,
+	FRAGMENTS,
 	PRICE_CATEGORIES,
 	PRICE_MESSAGES,
 	PRICE_ROWS,
@@ -61,7 +62,10 @@ import {
 	expandSource,
 	inspectSource,
 	matchesText,
+	matchesToken,
 	readSource,
+	tokenizeSource,
+	tokenizeText,
 } from '../../../app/browser/helpers.js'
 import { collectLeaves } from '../../setup.js'
 import { buildCommandRow, readLabelledButton } from '../../setupBrowser.js'
@@ -1384,6 +1388,107 @@ describe('bindSubmission', () => {
 		['<div>\n<p class="a', 'Line 2: p has no end of its tag.'],
 	])('finds the first tag that does not stand complete in %j', (text, expected) => {
 		expect(inspectSource(text)).toBe(expected)
+	})
+})
+
+describe('tokenizeSource', () => {
+	it.each([
+		[
+			'<p class="a">One</p>',
+			'<~punctuation p~tag class~attribute =~punctuation "a"~string >~punctuation </~punctuation p~tag >~punctuation',
+		],
+		[
+			'<input disabled value=a />',
+			'<~punctuation input~tag disabled~attribute value~attribute =~punctuation a~string />~punctuation',
+		],
+		['<!doctype html><!-- a -->', '<!doctype html>~comment <!-- a -->~comment'],
+		['Oslo &rarr; &#38; &', '&rarr;~escape &#38;~escape'],
+		[
+			'<path d="[path 1]"/>[data 2]',
+			'<~punctuation path~tag d~attribute =~punctuation "[path 1]"~escape />~punctuation [data 2]~escape',
+		],
+		[
+			'<b title="a > b">',
+			'<~punctuation b~tag title~attribute =~punctuation "a > b"~string >~punctuation',
+		],
+		[
+			'<img srcset="a 1x,\n b 2x" alt>',
+			'<~punctuation img~tag srcset~attribute =~punctuation "a 1x,\n b 2x"~string alt~attribute >~punctuation',
+		],
+		[
+			'<div class="a\n<p>',
+			'<~punctuation div~tag class~attribute =~punctuation "a~string <~punctuation p~tag >~punctuation',
+		],
+		["<div class='a", "<~punctuation div~tag class~attribute =~punctuation 'a~string"],
+		['<div', '<~punctuation div~tag'],
+		['</', ''],
+		['<!-- open\n<p>', '<!-- open\n<p>~comment'],
+		['a < b', ''],
+		['', ''],
+	])('names the family of each token of %j and joins to it', (text, expected) => {
+		const tokens = tokenizeSource(text)
+		expect(
+			tokens
+				.flatMap((token) => (token.family === undefined ? [] : [`${token.text}~${token.family}`]))
+				.join(' '),
+		).toBe(expected)
+		expect(tokens.map((token) => token.text).join('')).toBe(text)
+	})
+
+	it('joins to every example source with no empty token and names a syntax class for each family', () => {
+		const sources = Object.values(FRAGMENTS).flatMap((markup) => {
+			const template = document.createElement('template')
+			template.innerHTML = markup
+			return Array.from(
+				template.content.querySelectorAll('figure[aria-labelledby] > :not(figcaption)'),
+				(element) => readSource(element, element.classList.contains('card')).text,
+			)
+		})
+		const tokens = sources.map((text) => tokenizeSource(text))
+		expect(sources.length).toBeGreaterThan(100)
+		expect(tokens.map((list) => list.map(({ text }) => text).join(''))).toStrictEqual(sources)
+		expect(tokens.flat().filter(({ text }) => text === '')).toStrictEqual([])
+		const families = [
+			...new Set(tokens.flat().flatMap(({ family }) => (family === undefined ? [] : [family]))),
+		]
+		expect(families.toSorted()).toStrictEqual([
+			'attribute',
+			'escape',
+			'punctuation',
+			'string',
+			'tag',
+		])
+		expect(families.map((family) => CLASS_NAMES.veneer.components.syntax[family])).toStrictEqual(
+			families.map((family) => `syntax-${family}`),
+		)
+	})
+})
+
+describe('tokenizeText', () => {
+	it('gives each match the family of its first group, and no family outside every group', () => {
+		const grammar = { pattern: /(\d+)|([a-z]+)|[\s\S]/gu, families: ['string', 'tag'] } as const
+		expect(tokenizeText('7 ab', grammar)).toStrictEqual([
+			{ text: '7', family: 'string' },
+			{ text: ' ', family: undefined },
+			{ text: 'ab', family: 'tag' },
+		])
+	})
+})
+
+describe('matchesToken', () => {
+	it('matches a node with the text and the ink of a token, and no other node', () => {
+		const text = document.createTextNode('Oslo')
+		const span = buildElement(document, 'span', 'syntax-tag', 'Oslo')
+		const tag = { text: 'Oslo', family: 'tag' } as const
+		expect([
+			matchesToken(text, { text: 'Oslo', family: undefined }),
+			matchesToken(span, tag),
+			matchesToken(text, tag),
+			matchesToken(span, { text: 'Oslo', family: undefined }),
+			matchesToken(span, { text: 'Oslo', family: 'string' }),
+			matchesToken(span, { text: 'Kiel', family: 'tag' }),
+			matchesToken(undefined, { text: '', family: undefined }),
+		]).toStrictEqual([true, true, false, false, false, false, false])
 	})
 })
 

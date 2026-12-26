@@ -1837,7 +1837,7 @@ export const SYNTAX_RULINGS: Readonly<
 })
 
 /** Names the leaves that lay out code and answer to no token name. */
-export const SYNTAX_PARTS: readonly SyntaxLeaf[] = Object.freeze(['line', 'numbered'])
+export const SYNTAX_PARTS: readonly SyntaxLeaf[] = Object.freeze(['field', 'line', 'numbered'])
 
 /** Names the leaves that ink a token, in the order the partial writes them. */
 export const SYNTAX_FAMILIES = Object.freeze([

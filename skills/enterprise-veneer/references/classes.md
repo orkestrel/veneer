@@ -26,6 +26,7 @@ People, notes, and states:
 | `status-dot`             | A mark takes the color of the text around it     | `aria-hidden="true"` beside a word, or `role="img"` with `aria-label`        | `--vn-status-color` | A dot as the one sign of a state               |
 | `keycap`                 | The text names keys to press together            | `kbd` that holds one `kbd` for each key                                      | none                | `code` for a key; a glyph with no name         |
 | `syntax`                 | Code shows its tokens in color                   | `code` in a `pre`; `syntax-FAMILY` on one `span` for each token              | `--vn-syntax-*`     | `bg-body-secondary` under a marked line        |
+| `syntax-field`           | A `textarea` must show its code in color         | The markup of the fence; a script that paints the `code` at each `input`     | none                | `contenteditable`; a `textarea` that wraps     |
 | `syntax-line`            | Lines of code need numbers or a tint             | Its line feed inside it; `syntax-numbered` on the `code`; `syntax-marked`    | none                | A number or a line feed outside the lines      |
 | `syntax-match`           | A token is a hit, or carries a finding           | `syntax-danger`, `syntax-warning`, or `syntax-info` for a finding, and words | none                | An underline as the one sign of a finding      |
 
@@ -51,6 +52,20 @@ People, notes, and states:
 </div>
 
 <kbd class="keycap"><kbd>Ctrl</kbd> + <kbd>K</kbd></kbd>
+
+<div class="form-control form-control-sm syntax-field overflow-auto p-0">
+	<div class="position-relative min-w-max">
+		<pre
+			class="form-control form-control-sm font-monospace min-h-0 border-0 bg-transparent position-absolute top-0 start-0 h-100 mb-0 overflow-hidden"
+			inert
+		><code class="syntax"></code></pre>
+		<textarea
+			class="form-control form-control-sm font-monospace min-h-0 border-0 bg-transparent position-relative shadow-none field-sizing-content resize-none"
+			aria-label="Label template"
+			wrap="off"
+		></textarea>
+	</div>
+</div>
 ```
 
 Cards and grids:
