@@ -186,6 +186,31 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		]),
 	}),
 	Object.freeze({
+		name: 'alert',
+		subjects: Object.freeze(['src/browser/bootstrap/BootstrapAlert.ts']),
+		contract: 'src/browser/bootstrap/BootstrapAlert.ts:81',
+		deadlock: false,
+		invariants: Object.freeze(['removesOneTime', 'staysAfterDestroy', 'removesAfterFade']),
+		states: 30,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'removesOneTime',
+				from: '	if (state.aborted[attempt]) return\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'staysAfterDestroy',
+				from: '	if (state.pending[1]) state.aborted[1] = true\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'removesAfterFade',
+				from: '	state.shown = false\n	state.pending',
+				to: '	state.pending',
+			}),
+		]),
+	}),
+	Object.freeze({
 		name: 'arrival',
 		subjects: Object.freeze(['app/browser/Showcase.ts']),
 		contract: 'app/browser/Showcase.ts:577',
@@ -596,6 +621,76 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 				target: 'releasesOnDestroy',
 				from: '	state.shown = false\n	state.focused = false\n	cancel()\n',
 				to: '	state.shown = false\n	state.focused = false\n',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'player',
+		subjects: Object.freeze(['src/browser/VeneerPlayer.ts']),
+		contract: 'src/browser/VeneerPlayer.ts:163',
+		deadlock: false,
+		invariants: Object.freeze([
+			'reportsRefusalOneTime',
+			'reportsEachRefusal',
+			'staysSilentAfterDestroy',
+			'projectsActive',
+		]),
+		states: 260,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'reportsRefusalOneTime',
+				from: "	if (state.settle === 'broken') return\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'reportsEachRefusal',
+				from: '	state.refusals += 1\n	report()\n',
+				to: '	state.refusals += 1\n',
+			}),
+			Object.freeze({
+				target: 'staysSilentAfterDestroy',
+				from: '	if (state.destroyed) return\n	state.reports',
+				to: '	state.reports',
+			}),
+			Object.freeze({
+				target: 'projectsActive',
+				from: '	if (state.destroyed) return\n	state.pressed',
+				to: '	state.pressed',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'popout',
+		subjects: Object.freeze(['src/browser/VeneerPopout.ts']),
+		contract: 'src/browser/VeneerPopout.ts:185',
+		deadlock: false,
+		invariants: Object.freeze([
+			'keepsLaterWindow',
+			'returnsHostAfterWindow',
+			'closesWindowOnDestroy',
+			'projectsPlace',
+		]),
+		states: 40,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'keepsLaterWindow',
+				from: '	if (turn === 2) state.notices[1] = false\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'returnsHostAfterWindow',
+				from: '	state.stay = 0\n	state.home = true\n',
+				to: '	state.stay = 0\n',
+			}),
+			Object.freeze({
+				target: 'closesWindowOnDestroy',
+				from: '		close(turn)\n		return\n',
+				to: '		return\n',
+			}),
+			Object.freeze({
+				target: 'projectsPlace',
+				from: '	state.stay = turn\n	state.home = false\n	change()\n',
+				to: '	state.stay = turn\n	state.home = false\n',
 			}),
 		]),
 	}),

@@ -197,6 +197,25 @@ describe('VeneerPopout', () => {
 		expect(root.contains(host)).toBe(true)
 	})
 
+	it('keeps a window that opens straight after the last one closed', async () => {
+		const press = render('<button>Press</button>')
+		teardown.add(() => press.remove())
+		const { root } = renderAlone('<section>Northline Freight</section>')
+		teardown.add(() => root.remove())
+		const host = requireValue(root.querySelector('section'))
+		const states = createRecorder<readonly [VeneerPopoutEventMap['change']]>()
+		const popout = createVeneerPopout(host, { on: { change: states.handler } })
+		teardown.add(() => popout.destroy())
+		await userEvent.click(requireValue(press.querySelector('button')))
+		await popout.enter()
+		await userEvent.click(requireValue(press.querySelector('button')))
+		await popout.exit()
+		await popout.enter()
+		// A close reports a task later, and the browser drops the report of a window that the next one replaces.
+		await waitForDelay(100)
+		expect([popout.active, states.count]).toStrictEqual([true, 3])
+	})
+
 	it('boots from its button alone, and creates the controller of a host added later at its first press', async () => {
 		const root = render(
 			'<video id="first"></video><button commandfor="first" command="--popout">Small window</button>',
