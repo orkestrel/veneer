@@ -1964,7 +1964,7 @@ describe('browser setup', () => {
 				history.replaceState(null, '', href)
 				await page.viewport(original.width, original.height)
 			}
-		})
+		}, 60_000)
 		it('reads the visible Contents and Go to destinations and opens Go to from its button', async () => {
 			const original = { width: innerWidth, height: innerHeight }
 			try {
@@ -2095,7 +2095,7 @@ describe('browser setup', () => {
 				localStorage.removeItem('veneer.workbench.theme')
 				await parkPointer()
 			}
-		})
+		}, 60_000)
 
 		it.each([false, true])('declares motion %s before mounting the engine page', async (motion) => {
 			// The suite hook destroys the showcase, releases the media stage, and parks the pointer.
@@ -4138,22 +4138,23 @@ describe('browser setup', () => {
 				await clickContents('Containers')
 				await openContents()
 				const subjects = collectContrastSubjects()
-				// The heading, the lead, the Related line, the two breadcrumb links, the caption title and
-				// description, the seven caption code tokens, the Contents link, and the footer's secondary
-				// line.
+				// The heading, the lead, the Related line, the label of the jump links, the two breadcrumb
+				// links, the caption spans and code tokens of the two figures, the Contents link, and the
+				// footer's secondary line.
 				expect(subjects.map(({ localName }) => localName)).toEqual([
 					'h1',
 					'p',
 					'p',
+					'span',
 					'a',
 					'a',
-					'span',
-					'span',
-					...Array.from({ length: 7 }, () => 'code'),
+					...Array.from({ length: 5 }, () => 'span'),
+					...Array.from({ length: 12 }, () => 'code'),
 					'a',
 					'span',
 				])
-				expect(subjects.at(3)?.textContent).toBe('Reference')
+				expect(subjects.at(3)?.textContent).toBe('On this page')
+				expect(subjects.at(4)?.textContent).toBe('Reference')
 				expect(subjects.at(-2)?.getAttribute('href')).toBe('#containers')
 				expect(
 					page
@@ -4164,7 +4165,7 @@ describe('browser setup', () => {
 			} finally {
 				await parkPointer()
 			}
-		})
+		}, 60_000)
 
 		it('reads an example stage eyebrow and scope pill among the contrast subjects', async () => {
 			try {

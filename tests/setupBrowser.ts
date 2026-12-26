@@ -5146,7 +5146,7 @@ export function collectShowcaseReferences(): readonly string[] {
 			if (!value || (attribute === 'href' && !value.startsWith('#'))) continue
 			const targets = attribute.startsWith('aria-')
 				? value.split(/\s+/u)
-				: value.split(',').map((target) => target.trim().replace(/^#/u, ''))
+				: value.split(',').map((target) => target.trim().replace(/^#/u, '').replace(/:~:.*$/u, ''))
 			for (const target of targets)
 				if (target && !ids.includes(target))
 					findings.push(`${element.id || element.localName} ${attribute}: ${target}`)
