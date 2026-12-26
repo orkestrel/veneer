@@ -707,6 +707,9 @@ describe('Navbar', () => {
 				const toggle = requireValue(rail.querySelector<HTMLElement>('button'))
 				const links = [...rail.querySelectorAll<HTMLElement>('a')]
 				const names = ['Overview', 'Parcels', 'Carriers', 'Invoices']
+				// A link that crosses the foot of the view turns its tooltip to the top, so the rail stands clear of it.
+				rail.scrollIntoView({ behavior: 'instant', block: 'center' })
+				await waitForPaint()
 				const glyphs = [toggle, ...links].map((host) => requireValue(host.querySelector('svg')))
 				const wide = rail.offsetWidth
 				expect(new Set(glyphs.map((glyph) => glyph.getBoundingClientRect().left)).size).toBe(1)

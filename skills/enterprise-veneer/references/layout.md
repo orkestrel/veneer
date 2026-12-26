@@ -165,7 +165,7 @@
 - Turn the one panel from a drawer into a column by classes. Refuse a second panel, a second list, and a script for the phone.
 - Write `nav-body` on each `nav`, a nested one too. Put an icon at the start of a link, and a count or a caret at its end with `ms-auto`.
 - Put the menu of the person at the foot with `mt-auto border-top pt-3`, on an `offcanvas-body` that is `d-flex flex-column flex-lg-grow-1`.
-- Write `data-bs-display="static"` and `w-100` on a menu inside the panel. Hide the menu on `hide.bs.offcanvas`.
+- Write `data-bs-display="static"` and `w-100` on a menu inside the panel. Write no script that closes the menu: it closes with the panel, and when the page narrows into the closed drawer.
 - Show a panel from a press in a list by `createBootstrapOffcanvas(element)`: call its `show(link)` only while its `modal` is `true`.
 
 ## Turn a column of links into a row

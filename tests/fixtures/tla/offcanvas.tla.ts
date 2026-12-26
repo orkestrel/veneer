@@ -1,4 +1,4 @@
-// Traces: src/browser/bootstrap/BootstrapOffcanvas.ts:144-152, src/browser/bootstrap/BootstrapOffcanvas.ts:164-205, src/browser/bootstrap/BootstrapOffcanvas.ts:217-234, src/browser/bootstrap/BootstrapOffcanvas.ts:236-272, src/browser/bootstrap/BootstrapBackdrop.ts:36-85
+// Traces: src/browser/bootstrap/BootstrapOffcanvas.ts:144-152, src/browser/bootstrap/BootstrapOffcanvas.ts:164-205, src/browser/bootstrap/BootstrapOffcanvas.ts:217-234, src/browser/bootstrap/BootstrapOffcanvas.ts:236-272, src/browser/bootstrap/BootstrapBackdrop.ts:36-85, src/browser/bootstrap/BootstrapDropdown.ts:309-322, src/browser/bootstrap/BootstrapDropdown.ts:338-340
 // Contract boundary: src/browser/bootstrap/BootstrapOffcanvas.ts:175
 interface OffcanvasState {
 	turn: 0 | 1 | 2 | 3 | 4
@@ -13,6 +13,7 @@ interface OffcanvasState {
 	trap: boolean
 	backdrop: 'absent' | 'shown' | 'fading' | 'reshown'
 	reopenedAt: boolean
+	menu: boolean
 }
 
 const state: OffcanvasState = {
@@ -28,6 +29,7 @@ const state: OffcanvasState = {
 	trap: false,
 	backdrop: 'absent',
 	reopenedAt: false,
+	menu: false,
 }
 
 function visible(): boolean {
@@ -78,6 +80,11 @@ export function close(turn: 2 | 4): void {
 	if (!visible()) state.lock = false
 	state.settled = turn
 	if (turn === state.turn) state.resting = true
+	state.menu = false
+}
+
+export function unfold(): void {
+	if (!state.destroyed && visible()) state.menu = true
 }
 
 export function fade(): void {
@@ -128,6 +135,10 @@ export function settlesOpen(): boolean {
 
 export function dimsWhileOpen(): boolean {
 	return state.destroyed || !visible() || state.backdrop === 'shown' || state.reopenedAt
+}
+
+export function closesMenuWithPanel(): boolean {
+	return state.destroyed || !state.resting || visible() || !state.menu
 }
 
 export function releasesOnDestroy(): boolean {

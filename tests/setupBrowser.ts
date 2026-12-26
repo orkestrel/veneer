@@ -5731,6 +5731,17 @@ export async function dragMouse(point: ProtocolPoint): Promise<void> {
 	})
 }
 
+/** Resizes the tester's window and waits until its document reports the resize.
+ * @param width - The width of the window in pixels, which must differ from its present width.
+ * @returns Completion after the resize event.
+ */
+export async function resizeWindow(width: number): Promise<void> {
+	const sized = createRecorder<readonly [Event]>()
+	window.addEventListener('resize', sized.handler, { once: true })
+	await page.viewport(width, 600)
+	await waitForCondition(`the window is ${width} px wide`, () => sized.count === 1)
+}
+
 /** Releases the held mouse at a point of the protocol's top-level viewport.
  * @param point - Coordinates in the protocol's top-level viewport, as `readProtocolPoint` returns them.
  * @returns Completion after the release.

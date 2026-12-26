@@ -5,6 +5,7 @@ import {
 	createBootstrapDropdownPlugin,
 	VeneerRegistry,
 	createBootstrapDropdown,
+	createBootstrapModal,
 	createVeneer,
 	createBootstrapTooltip,
 } from '@src/browser'
@@ -2237,6 +2238,164 @@ describe('Dropdown oracle', () => {
 			])
 		} finally {
 			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('records the panel departures: a menu closes with the panel that holds it, whatever its auto-close', async () => {
+		const markup =
+			'<div class="offcanvas offcanvas-start" id="offcanvas" tabindex="-1"><button type="button" class="btn" data-bs-dismiss="offcanvas">Close</button>MENU</div><div class="modal" id="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><button type="button" class="btn" data-bs-dismiss="modal">Close</button>MENU</div></div></div><div class="collapse" id="collapse">MENU</div>'.replaceAll(
+				'MENU',
+				'<div class="dropdown"><button type="button" class="btn" data-bs-toggle="dropdown" data-bs-auto-close="false">Account</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Profile</button></div></div>',
+			) +
+			['offcanvas', 'modal', 'collapse']
+				.map(
+					(family) =>
+						`<button type="button" class="btn" data-bs-toggle="${family}" data-bs-target="#${family}">Panel</button>`,
+				)
+				.join('')
+		const oracle = await createOracle({ plugin: 'Dropdown', markup })
+		const root = render(markup)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		try {
+			const transcripts: TranscriptCheckpoint[][] = []
+			for (const container of [oracle.root, root]) {
+				const readings: Array<{ path: string; property: string; value: string }> = []
+				for (const family of ['offcanvas', 'modal', 'collapse']) {
+					const host = requireValue(container.querySelector<HTMLElement>(`#${family}`))
+					const opener = requireValue(
+						container.querySelector<HTMLElement>(`[data-bs-target="#${family}"]`),
+					)
+					const toggle = requireValue(
+						host.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]'),
+					)
+					const closer = host.querySelector<HTMLElement>('[data-bs-dismiss]') ?? opener
+					const settled = createRecorder<readonly [Event]>()
+					for (const phase of ['shown', 'hidden'])
+						host.addEventListener(`${phase}.bs.${family}`, settled.handler)
+					opener.click()
+					await waitForCondition(`the ${family} is shown`, () => settled.count === 1)
+					toggle.click()
+					closer.click()
+					await waitForCondition(`the ${family} is hidden`, () => settled.count === 2)
+					readings.push({
+						path: '$',
+						property: family,
+						value: requireValue(toggle.getAttribute('aria-expanded')),
+					})
+				}
+				transcripts.push([{ label: 'dropdown:panel', readings }])
+			}
+			const expected = requireValue(transcripts[0])
+			const actual = requireValue(transcripts[1])
+			const rows = ledger.rows.filter((row) => row.scenario === 'dropdown:panel')
+			expect(rows).toHaveLength(3)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(3)
+		} finally {
+			scope.destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
+
+	it('records the resize departures: a menu closes when a narrower window hides its toggle', async () => {
+		const menu =
+			'<div class="dropdown"><button type="button" class="btn" data-bs-toggle="dropdown">Account</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Profile</button></div></div>'
+		const markup = `<div class="offcanvas-lg offcanvas-start" id="drawer" tabindex="-1">${menu}</div><nav class="navbar navbar-expand-lg"><div class="collapse navbar-collapse" id="navbar">${menu}</div></nav><div class="d-none d-lg-block" id="utility">${menu}</div>`
+		await page.viewport(1200, 600)
+		const oracle = await createOracle({
+			plugin: 'Dropdown',
+			markup,
+			frame: { width: 1200, height: 600 },
+		})
+		const root = render(markup)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		try {
+			const transcripts: TranscriptCheckpoint[][] = []
+			for (const container of [oracle.root, root]) {
+				const realm = requireValue(container.ownerDocument.defaultView)
+				const readings: Array<{ path: string; property: string; value: string }> = []
+				for (const home of ['drawer', 'navbar', 'utility']) {
+					const toggle = requireValue(
+						container.querySelector<HTMLElement>(`#${home} [data-bs-toggle="dropdown"]`),
+					)
+					const sized = createRecorder<readonly [Event]>()
+					toggle.click()
+					expect(toggle.getAttribute('aria-expanded')).toBe('true')
+					realm.addEventListener('resize', sized.handler)
+					oracle.frame.width = '800'
+					await page.viewport(800, 600)
+					await waitForCondition(`the ${home} is narrow`, () => sized.count === 1)
+					readings.push({
+						path: '$',
+						property: home,
+						value: requireValue(toggle.getAttribute('aria-expanded')),
+					})
+					oracle.frame.width = '1200'
+					await page.viewport(1200, 600)
+					await waitForCondition(`the ${home} is wide`, () => sized.count === 2)
+					realm.removeEventListener('resize', sized.handler)
+				}
+				transcripts.push([{ label: 'dropdown:resize', readings }])
+			}
+			const expected = requireValue(transcripts[0])
+			const actual = requireValue(transcripts[1])
+			const rows = ledger.rows.filter((row) => row.scenario === 'dropdown:resize')
+			expect(rows).toHaveLength(3)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(3)
+		} finally {
+			scope.destroy()
+			root.remove()
+			oracle.destroy()
+			await page.viewport(414, 896)
+		}
+	})
+
+	it('closes a menu with its panel under a disabled toggle, sends its events, and holds no close request after', async () => {
+		const root = render(
+			'<div class="modal"><div class="modal-dialog"><div class="modal-content"><div class="dropdown"><button type="button" class="btn">Account</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Profile</button></div></div></div></div></div>',
+		)
+		const toggle = requireValue(root.querySelector<HTMLElement>('.dropdown > button'))
+		const modal = createBootstrapModal(requireValue(root.querySelector<HTMLElement>('.modal')))
+		const dropdown = createBootstrapDropdown(toggle)
+		const sent: string[] = []
+		const refused = new AbortController()
+		for (const name of [
+			'hide.bs.modal',
+			'hidden.bs.modal',
+			'hide.bs.dropdown',
+			'hidden.bs.dropdown',
+		])
+			root.addEventListener(name, (event) => sent.push(event.type))
+		try {
+			modal.show()
+			await waitForCondition('the modal is shown', () => modal.phase === 'shown')
+			dropdown.show()
+			toggle.classList.add('disabled')
+			toggle.addEventListener('hide.bs.dropdown', (event) => event.preventDefault(), {
+				signal: refused.signal,
+			})
+			modal.hide()
+			await waitForCondition('the modal is hidden', () => modal.phase === 'hidden')
+			expect([dropdown.visible, dropdown.closer.active]).toStrictEqual([true, true])
+			refused.abort()
+			sent.length = 0
+			modal.show()
+			await waitForCondition('the modal is shown again', () => modal.phase === 'shown')
+			modal.hide()
+			await waitForCondition('the modal is hidden again', () => modal.phase === 'hidden')
+			expect(sent).toStrictEqual([
+				'hide.bs.modal',
+				'hidden.bs.modal',
+				'hide.bs.dropdown',
+				'hidden.bs.dropdown',
+			])
+			expect([dropdown.visible, dropdown.closer.active]).toStrictEqual([false, false])
+		} finally {
+			dropdown.destroy()
+			modal.destroy()
 			root.remove()
 		}
 	})

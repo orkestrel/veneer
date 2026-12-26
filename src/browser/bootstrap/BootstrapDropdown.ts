@@ -11,10 +11,13 @@ import type {
 import { parseInput } from '../parsers.js'
 import { CLASS_NAMES, VeneerError } from '@src/core'
 import {
+	BOOTSTRAP_COLLAPSE_EVENTS,
 	BOOTSTRAP_DROPDOWN_EVENTS,
 	BOOTSTRAP_DROPDOWN_HOVER_DELAY,
 	BOOTSTRAP_DROPDOWN_INLINE,
 	BOOTSTRAP_DROPDOWN_SUBMENU,
+	BOOTSTRAP_MODAL_EVENTS,
+	BOOTSTRAP_OFFCANVAS_EVENTS,
 } from '../constants.js'
 import {
 	bindEventMap,
@@ -52,7 +55,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	#navbar: boolean
 	#closer: BootstrapCloserInterface
 	#unbind: () => void
-	#pointer: AbortController | undefined
+	#opening: AbortController | undefined
 	#resting: HTMLElement | undefined
 	#timer: number | undefined
 	#inline: readonly string[] = []
@@ -304,11 +307,36 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	}
 
 	#watch(menu: HTMLElement): void {
-		if (this.#pointer || collectSubmenus(menu).length === 0) return
-		this.#pointer = new AbortController()
-		const settings = { signal: this.#pointer.signal }
+		if (this.#opening) return
+		this.#opening = new AbortController()
+		const settings = { signal: this.#opening.signal }
+		for (const events of [
+			BOOTSTRAP_COLLAPSE_EVENTS,
+			BOOTSTRAP_MODAL_EVENTS,
+			BOOTSTRAP_OFFCANVAS_EVENTS,
+		])
+			this.#element.ownerDocument.addEventListener(
+				events.close,
+				(event) => this.#follow(event.target),
+				settings,
+			)
+		// A toggle that was out of view as its menu opened, as under a menu at a point, rules no resize.
+		if (isVisible(this.#element))
+			this.#element.ownerDocument.defaultView?.addEventListener(
+				'resize',
+				() => {
+					if (this.visible && !isVisible(this.#element)) this.#close()
+				},
+				settings,
+			)
+		if (collectSubmenus(menu).length === 0) return
 		menu.addEventListener('pointermove', (event) => this.#rest(event, menu), settings)
 		menu.addEventListener('pointerleave', () => this.#rest(undefined, menu), settings)
+	}
+
+	// A press on a backdrop that leaves before its release sends no click, so the panel's end closes the menu.
+	#follow(panel: EventTarget | null): void {
+		if (isRealmElement(panel) && panel.contains(this.#element) && this.visible) this.#close()
 	}
 
 	// Chromium sends no pointermove for a layout shift, so a row that slides under a still mouse opens nothing.
@@ -352,8 +380,8 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	}
 
 	#leave(): void {
-		this.#pointer?.abort()
-		this.#pointer = undefined
+		this.#opening?.abort()
+		this.#opening = undefined
 		this.#resting = undefined
 		this.#element.ownerDocument.defaultView?.clearTimeout(this.#timer)
 		// An empty removal still writes the class attribute, which the oracle compares.

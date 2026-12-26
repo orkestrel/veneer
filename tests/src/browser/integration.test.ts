@@ -61,8 +61,10 @@ import {
 	parkPointer,
 	pressKeys,
 	readProtocolPoint,
+	releaseMedia,
 	render,
 	sendProtocol,
+	stageMedia,
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import {
@@ -142,7 +144,7 @@ import {
 } from '@src/browser'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, isVeneerError } from '@src/core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { commands, server, userEvent } from 'vitest/browser'
+import { page as browserPage, commands, server, userEvent } from 'vitest/browser'
 import {
 	BROWSER_PROOFS,
 	buildButton,
@@ -161,6 +163,7 @@ import {
 	readOverflow,
 	readRove,
 	resizeOverflow,
+	resizeWindow,
 	buildSilence,
 	observePlayer,
 	renderAlone,
@@ -887,6 +890,85 @@ const CLOSER_LAYERS: Readonly<
 		if (!escape) toggle.addEventListener('hide.bs.dropdown', (event) => event.preventDefault())
 		return createBootstrapDropdown(toggle)
 	},
+}
+
+const PANEL_MARKUP =
+	'<button type="button" data-seat="opener" data-bs-toggle="collapse" data-bs-target="#collapse">Depots</button><div id="KIND" class="CLASSES" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><button type="button" data-bs-dismiss="KIND" data-bs-target="#KIND">Close</button><div class="dropdown" data-place="inside"><button type="button" data-seat="toggle" data-bs-toggle="dropdown">Account</button><div class="dropdown-menu"><button type="button" class="dropdown-item" data-seat="item">Profile</button></div></div></div></div></div><div class="dropdown" data-place="beside"><button type="button" data-bs-toggle="dropdown">Lanes</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Fjord</button></div></div>'
+
+const PANEL_WIDTHS = { narrow: 800, near: 1100, wide: 1200 }
+
+const PANELS: Readonly<
+	Record<
+		string,
+		{
+			readonly kind: string
+			readonly classes: string
+			readonly create: (
+				element: HTMLElement,
+			) => BootstrapOffcanvasInterface | BootstrapModalInterface | BootstrapCollapseInterface
+		}
+	>
+> = {
+	offcanvas: {
+		kind: 'offcanvas',
+		classes: 'offcanvas offcanvas-start',
+		create: (element) => createBootstrapOffcanvas(element, { returnFocus: true }),
+	},
+	responsive: {
+		kind: 'offcanvas',
+		classes: 'offcanvas-lg offcanvas-start',
+		create: (element) => createBootstrapOffcanvas(element, { returnFocus: true }),
+	},
+	modal: {
+		kind: 'modal',
+		classes: 'modal fade',
+		create: (element) => createBootstrapModal(element, { returnFocus: true }),
+	},
+	collapse: {
+		kind: 'collapse',
+		classes: 'collapse',
+		create: (element) => createBootstrapCollapse(element, { toggle: false }),
+	},
+}
+
+const PANEL_WAYS: Readonly<
+	Record<
+		string,
+		(
+			root: HTMLElement,
+			panel: BootstrapOffcanvasInterface | BootstrapModalInterface | BootstrapCollapseInterface,
+		) => Promise<void>
+	>
+> = {
+	backdrop: async () => {
+		const point = readProtocolPoint(document.documentElement, { x: 700, y: 500 })
+		await pressMouse(point)
+		await waitForFrame()
+		await releaseMouse(point)
+	},
+	call: async (_root, panel) => panel.hide(),
+	reopen: async (_root, panel) => {
+		panel.hide()
+		panel.show()
+	},
+	button: async (root) =>
+		requireValue(
+			root.querySelector<HTMLElement>('[data-bs-dismiss="offcanvas"], [data-bs-dismiss="modal"]') ??
+				root.querySelector<HTMLElement>('[data-seat="opener"]'),
+		).click(),
+	escape: async () => void (await pressKeys('{Escape}')),
+	widen: async () => resizeWindow(PANEL_WIDTHS.wide),
+}
+
+const TOGGLE_MARKUP =
+	'<div class="dropdown"><button type="button" class="btn CLASSES" data-bs-toggle="dropdown">Account</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Profile</button></div></div>'
+
+const TOGGLE_HOMES: Readonly<Record<string, string>> = {
+	drawer: `<div class="offcanvas-lg offcanvas-start" tabindex="-1">${TOGGLE_MARKUP}</div>`,
+	navbar: `<nav class="navbar navbar-expand-lg"><div class="collapse navbar-collapse">${TOGGLE_MARKUP}</div></nav>`,
+	utility: `<div class="d-none d-lg-block">${TOGGLE_MARKUP}</div>`,
+	page: TOGGLE_MARKUP,
+	unseen: TOGGLE_MARKUP.replace('CLASSES', 'd-none'),
 }
 
 const SUBMENU_MARKUP =
@@ -6963,6 +7045,144 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it.each([
+		['offcanvas', 'Panel closes'],
+		['responsive', 'Panel closes'],
+		['modal', 'Panel closes'],
+		['collapse', 'Panel closes'],
+		['offcanvas', 'Panel closes beside the menu'],
+		['responsive', 'Panel closes beside the menu'],
+		['modal', 'Panel closes beside the menu'],
+		['collapse', 'Panel closes beside the menu'],
+	])('closes the menus dropdown.md rules as a panel closes: %s, %s', async (name, section) => {
+		const matrix = filterMatrixRows(
+			parseMatrix('dropdown', dropdownMatrix),
+			(row) => row.section === section,
+		)
+		const beside = section === 'Panel closes beside the menu'
+		const { kind, classes, create } = requireValue(PANELS[name])
+		const cases: MatrixCase[] = []
+		const paced = document.createElement('style')
+		paced.textContent =
+			'.offcanvas,.offcanvas-lg,.offcanvas-backdrop,.modal,.modal-dialog,.collapsing{transition-duration:60ms!important}'
+		for (const subject of buildMatrixSubjects({
+			panel: [name],
+			way: beside
+				? ['call']
+				: name === 'collapse'
+					? ['call', 'reopen', 'button']
+					: Object.keys(PANEL_WAYS),
+			motion: [true, false],
+			...(beside ? {} : { vetoed: [true, false] }),
+		})) {
+			await browserPage.viewport(PANEL_WIDTHS.narrow, 600)
+			await stageMedia({ motion: subject.motion === true })
+			const root = render(PANEL_MARKUP.replaceAll('KIND', kind).replaceAll('CLASSES', classes))
+			for (const style of subject.motion === true ? [paced] : []) root.append(style)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const host = requireValue(root.querySelector<HTMLElement>(`#${kind}`))
+			const panel = create(host)
+			const toggle = requireValue(
+				root.querySelector<HTMLElement>(
+					`[data-place="${beside ? 'beside' : 'inside'}"] [data-bs-toggle="dropdown"]`,
+				),
+			)
+			const menu = createBootstrapDropdown(toggle)
+			const tells = createRecorder<readonly [Event]>()
+			toggle.addEventListener('hidden.bs.dropdown', tells.handler)
+			try {
+				requireValue(root.querySelector<HTMLElement>('[data-seat="opener"]')).focus()
+				panel.show()
+				await waitForCondition('the panel is shown', () => panel.phase === 'shown')
+				menu.show()
+				for (const item of beside ? [] : root.querySelectorAll<HTMLElement>('[data-seat="item"]'))
+					item.focus()
+				for (const wire of subject.vetoed === true ? [`hide.bs.${kind}`] : [])
+					host.addEventListener(wire, (event) => event.preventDefault())
+				await requireValue(PANEL_WAYS[String(subject.way)])(root, panel)
+				await waitForCondition(
+					'the panel settles',
+					() => panel.phase === 'shown' || panel.phase === 'hidden',
+				)
+				// The browser takes focus from an element that lost its box in the frame after it.
+				await waitForFrame()
+				await waitForFrame()
+				const seat = document.activeElement
+				cases.push({
+					subject,
+					observed: beside
+						? { apart: menu.visible ? 'open' : 'closed' }
+						: {
+								ends: panel.visible ? 'open' : 'closed',
+								held: menu.visible ? 'open' : 'closed',
+								tells: ['never', 'once'][tells.count] ?? 'again',
+								rests:
+									seat === host
+										? 'panel'
+										: (seat?.getAttribute('data-seat') ??
+											(seat === document.body ? 'page' : 'another')),
+							},
+				})
+			} finally {
+				scope.destroy()
+				menu.destroy()
+				panel.destroy()
+				root.remove()
+				await releaseMedia()
+				await browserPage.viewport(414, 896)
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('closes a menu whose toggle leaves the view as dropdown.md rules for every resize', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('dropdown', dropdownMatrix),
+			(row) => row.section === 'Toggle leaves the view',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			home: Object.keys(TOGGLE_HOMES),
+			resize: ['narrow', 'near'],
+			motion: [true, false],
+			vetoed: [true, false],
+		})) {
+			await browserPage.viewport(PANEL_WIDTHS.wide, 600)
+			await stageMedia({ motion: subject.motion === true })
+			const root = render(
+				requireValue(TOGGLE_HOMES[String(subject.home)]).replace('CLASSES', 'btn-secondary'),
+			)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const toggle = requireValue(root.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]'))
+			const menu = createBootstrapDropdown(toggle)
+			const tells = createRecorder<readonly [Event]>()
+			toggle.addEventListener('hidden.bs.dropdown', tells.handler)
+			for (const wire of subject.vetoed === true ? ['hide.bs.dropdown'] : [])
+				toggle.addEventListener(wire, (event) => event.preventDefault())
+			try {
+				menu.show()
+				expect(menu.visible).toBe(true)
+				await resizeWindow(subject.resize === 'narrow' ? PANEL_WIDTHS.narrow : PANEL_WIDTHS.near)
+				cases.push({
+					subject,
+					observed: {
+						stays: menu.visible ? 'open' : 'closed',
+						sends: ['never', 'once'][tells.count] ?? 'again',
+					},
+				})
+			} finally {
+				scope.destroy()
+				menu.destroy()
+				root.remove()
+				await releaseMedia()
+				await browserPage.viewport(414, 896)
+			}
+		}
+		expect(
+			scanMatrixCases(matrix, cases).map(({ id, detail }) => `${id}: ${detail}`),
+		).toStrictEqual([])
+	})
+
 	it('moves the drag host between the states drag.md rules for every event', () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('drag', dragMatrix),
@@ -7785,6 +8005,7 @@ describe('decision matrix parity', () => {
 					host.remove()
 				}
 			}
+			await browserPage.viewport(414, 896)
 			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 		},
 	)

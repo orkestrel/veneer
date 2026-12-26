@@ -250,6 +250,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		subjects: Object.freeze([
 			'src/browser/bootstrap/BootstrapOffcanvas.ts',
 			'src/browser/bootstrap/BootstrapBackdrop.ts',
+			'src/browser/bootstrap/BootstrapDropdown.ts',
 		]),
 		contract: 'src/browser/bootstrap/BootstrapOffcanvas.ts:175',
 		deadlock: false,
@@ -259,9 +260,10 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'settlesClosed',
 			'settlesOpen',
 			'dimsWhileOpen',
+			'closesMenuWithPanel',
 			'releasesOnDestroy',
 		]),
-		states: 421,
+		states: 729,
 		controls: Object.freeze([
 			Object.freeze({
 				target: 'trapsOnlyVisible',
@@ -286,6 +288,11 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			Object.freeze({
 				target: 'dimsWhileOpen',
 				from: "	else state.backdrop = 'shown'\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'closesMenuWithPanel',
+				from: '	state.menu = false\n',
 				to: '',
 			}),
 			Object.freeze({

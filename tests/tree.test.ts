@@ -1019,7 +1019,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		).toStrictEqual(['dropdown-4'])
 	})
 
-	it('proves dropdown.md submenu keys, pointer, presses, closes, layout, locked items, and planted faults', () => {
+	it('proves dropdown.md submenu keys, pointer, presses, closes, layout, locked items, panels, views, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'dropdown')
 		const flags = [true, false]
 		const ends = ['closed', 'open']
@@ -1038,6 +1038,14 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const presses = { inside: flags, outside: flags, press: ['opener', 'item', 'page'] }
 		const rooms = { room: ['end', 'start', 'both', 'neither'] }
 		const locks = { mark: ['locked', 'plain'], act: ['press', 'enter', 'space', 'arrow'] }
+		const panels = {
+			panel: ['offcanvas', 'responsive', 'modal', 'collapse'],
+			way: ['backdrop', 'call', 'reopen', 'button', 'escape', 'widen'],
+		}
+		const views = {
+			home: ['drawer', 'navbar', 'utility', 'page', 'unseen'],
+			resize: ['narrow', 'near'],
+		}
 		// Each section drops one row and loses one value of an axis, and the scans name what either leaves.
 		const sections = [
 			{
@@ -1091,6 +1099,38 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 				outcomes: ['answers'],
 				dropped: { id: 'dropdown-66', silent: 4 },
 				lost: { axis: 'mark', value: 'locked', idle: ['dropdown-64'] },
+			},
+			{
+				section: 'Panel closes',
+				axes: panels,
+				// A collapse has no backdrop, and neither a key nor a width closes it.
+				subjects: buildMatrixSubjects({ ...panels, motion: flags, vetoed: flags }).filter(
+					({ panel, way }) =>
+						panel !== 'collapse' || way === 'call' || way === 'reopen' || way === 'button',
+				),
+				outcomes: ['ends', 'held', 'tells', 'rests'],
+				dropped: { id: 'dropdown-71', silent: 2 },
+				lost: {
+					axis: 'way',
+					value: 'reopen',
+					idle: ['dropdown-69', 'dropdown-70'],
+				},
+			},
+			{
+				section: 'Panel closes beside the menu',
+				axes: { panel: panels.panel },
+				subjects: buildMatrixSubjects({ panel: panels.panel, way: ['call'], motion: flags }),
+				outcomes: ['apart'],
+				dropped: { id: 'dropdown-79', silent: 8 },
+				lost: { axis: 'way', value: 'call', idle: ['dropdown-79'] },
+			},
+			{
+				section: 'Toggle leaves the view',
+				axes: views,
+				subjects: buildMatrixSubjects({ ...views, motion: flags, vetoed: flags }),
+				outcomes: ['stays', 'sends'],
+				dropped: { id: 'dropdown-80', silent: 6 },
+				lost: { axis: 'home', value: 'page', idle: ['dropdown-82'] },
 			},
 		]
 		for (const { section, axes, subjects, outcomes, dropped, lost } of sections) {

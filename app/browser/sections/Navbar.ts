@@ -2,7 +2,6 @@ import type { BootstrapTooltipInterface, ComponentInterface } from '@src/browser
 import {
 	BOOTSTRAP_COLLAPSE_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
-	createBootstrapDropdown,
 	createBootstrapOffcanvas,
 	createBootstrapTooltip,
 } from '@src/browser'
@@ -26,7 +25,6 @@ export class Navbar implements ComponentInterface {
 		this.#depots()
 		this.#groups()
 		this.#rail()
-		this.#menus()
 	}
 
 	/** Returns the element that holds the specimens. */
@@ -202,17 +200,5 @@ export class Navbar implements ComponentInterface {
 				}
 			})
 		}
-	}
-
-	// Closes the menus of a drawer with the drawer: a press on the backdrop reaches no menu, which
-	// would stand open at the next opening.
-	#menus(): void {
-		for (const panel of this.#element.querySelectorAll('.offcanvas, .offcanvas-lg'))
-			this.#listen(panel, BOOTSTRAP_OFFCANVAS_EVENTS.close, () => {
-				for (const toggle of panel.querySelectorAll<HTMLElement>(
-					'[data-bs-toggle="dropdown"][aria-expanded="true"]',
-				))
-					createBootstrapDropdown(toggle).hide()
-			})
 	}
 }
