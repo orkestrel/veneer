@@ -8,7 +8,6 @@ import {
 	pressKeys,
 	readBackdrop,
 	readClasses,
-	readContrast,
 	readRing,
 	readStyle,
 	readToken,
@@ -26,6 +25,7 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterShowcaseRegion,
+	readPaintedContrast,
 	readLineBoxes,
 	resetShowcase,
 	resolveSpecimen,
@@ -185,7 +185,7 @@ describe('Badge', () => {
 					}
 					expect(
 						texts
-							.filter((element) => readContrast(element) < 4.5)
+							.filter((element) => readPaintedContrast(element) < 4.5)
 							.map((element) => element.outerHTML),
 					).toStrictEqual([])
 				},

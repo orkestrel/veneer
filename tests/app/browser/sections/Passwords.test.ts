@@ -4,7 +4,6 @@ import {
 	readAccessibilityNode,
 	readClasses,
 	readColorContrast,
-	readContrast,
 	readRing,
 	readStyle,
 	render,
@@ -17,6 +16,7 @@ import { page, userEvent } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import passwordFields from '../../../../app/browser/sections/password-fields.html?raw'
 import {
+	readPaintedContrast,
 	applyPack,
 	applyTheme,
 	buildShowcase,
@@ -122,7 +122,7 @@ describe('Passwords', () => {
 				expect(texts.some((element) => element.closest('.card-body') !== null)).toBe(true)
 				expect(
 					texts
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 			},
@@ -156,7 +156,7 @@ describe('Passwords', () => {
 				for (const readings of [looks, glyphs]) expect(new Set(readings.flat()).size).toBe(2)
 				expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
 				for (const text of [...rules, hint]) {
-					expect(readContrast(text)).toBeGreaterThanOrEqual(4.5)
+					expect(readPaintedContrast(text)).toBeGreaterThanOrEqual(4.5)
 					expect(readColorContrast(text, readStyle(text, 'color'))).toBeGreaterThanOrEqual(4.5)
 				}
 				expect(
@@ -199,7 +199,7 @@ describe('Passwords', () => {
 					form.requestSubmit()
 					await waitForPaint()
 					tints.push(readStyle(line, 'background-color'))
-					expect(readContrast(requireValue(line.children[1]))).toBeGreaterThanOrEqual(4.5)
+					expect(readPaintedContrast(requireValue(line.children[1]))).toBeGreaterThanOrEqual(4.5)
 					expect(readMarkContrast(requireValue(line.children[0]))).toBeGreaterThanOrEqual(3)
 					expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
 				}

@@ -4,7 +4,6 @@ import {
 	matchesColor,
 	pressKeys,
 	readClasses,
-	readContrast,
 	readRing,
 	readStyle,
 	readToken,
@@ -22,6 +21,7 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterShowcaseRegion,
+	readPaintedContrast,
 	readLineBoxes,
 	resetShowcase,
 	resolveSpecimen,
@@ -145,7 +145,7 @@ describe('Alerts', () => {
 				expect(texts.some((element) => element.closest('.card-body') !== null)).toBe(true)
 				expect(
 					texts
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 			},
@@ -264,7 +264,9 @@ describe('Alerts', () => {
 						open,
 					)
 					expect(
-						[...panel.querySelectorAll('*')].filter((element) => readContrast(element) < 4.5),
+						[...panel.querySelectorAll('*')].filter(
+							(element) => readPaintedContrast(element) < 4.5,
+						),
 					).toStrictEqual([])
 					expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
 				}

@@ -1,0 +1,449 @@
+# Classes
+
+## Read a family
+
+- Find the class by its `Take when`. Write the element, the role, the attribute, and the Bootstrap class of `Pair with`: the look is wrong without them.
+- Put a value in the place of an uppercase word in a name. `KEY` is `primary`, `secondary`, `success`, `info`, `warning`, `danger`, `light`, or `dark`. `BREAKPOINT` is `sm`, `md`, `lg`, `xl`, or `xxl`. `SIDE` is `top`, `end`, `bottom`, or `start`.
+- Take the `N` of a Veneer class from the `Token` cell of its row, and the `N` of a Bootstrap class from Bootstrap's scale.
+- Copy the fence of a family that has more than one part, then replace its ids, names, and words.
+- Write no `style` attribute and no color literal. Tune a look by the token of the row: `paint.md` § Set a token.
+- Open the card of the engine that a row names, and take its markup in the place of a fence of your own.
+- Refuse a class that no row and no Bootstrap reference names.
+- Say each state in words or in an `aria-*` attribute: a class draws it and speaks nothing.
+
+## Components
+
+People, notes, and states:
+
+| Class                    | Take when                                        | Pair with                                                                   | Token               | Refuse                                         |
+| ------------------------ | ------------------------------------------------ | --------------------------------------------------------------------------- | ------------------- | ---------------------------------------------- |
+| `avatar`                 | A person or a company needs a small picture      | `img` with `alt`, or `span` with an initial, `role="img"`, and `aria-label` | `--vn-avatar-size`  | `width` and `height` for the size; take `fs-N` |
+| `avatar-group`           | Several people share one place                   | `role="group"`, `aria-label`; an `avatar avatar-ring` for each person       | none                | A negative margin on each picture              |
+| `avatar-ring`            | A round part lies over another                   | An `avatar` in a group; `bg-body rounded-circle` around a dot               | `--bs-body-bg`      | A ring that marks a story: take `border`       |
+| `callout`, `callout-KEY` | A note stands in the text and asks for no action | `role="note"`, `aria-labelledby`; a first line in `text-KEY-emphasis`       | none                | A result or a fault: take `alert`              |
+| `status-dot`             | A mark takes the color of the text around it     | `aria-hidden="true"` beside a word, or `role="img"` with `aria-label`       | `--vn-status-color` | A dot as the one sign of a state               |
+| `keycap`                 | The text names keys to press together            | `kbd` that holds one `kbd` for each key                                     | none                | `code` for a key; a glyph with no name         |
+
+```html
+<div class="avatar-group" role="group" aria-label="Drivers from Hamburg to Oslo">
+	<span class="avatar avatar-ring bg-primary-subtle" role="img" aria-label="Kai Ito">K</span>
+	<span class="avatar avatar-ring bg-secondary-subtle">
+		<span aria-hidden="true">+3</span><span class="visually-hidden">3 more drivers</span>
+	</span>
+</div>
+
+<div class="d-inline-flex position-relative">
+	<span class="avatar bg-info-subtle" role="img" aria-label="Tomas Reyes">T</span>
+	<span class="avatar-ring bg-body rounded-circle position-absolute bottom-0 end-0 d-flex">
+		<span class="status-dot status-dot-success" aria-hidden="true"></span>
+		<span class="visually-hidden">Online</span>
+	</span>
+</div>
+
+<div class="callout callout-info" role="note" aria-labelledby="label-note">
+	<p id="label-note" class="fw-semibold text-info-emphasis mb-1">Note</p>
+	<p class="mb-0">A label stays valid for 7 days.</p>
+</div>
+
+<kbd class="keycap"><kbd>Ctrl</kbd> + <kbd>K</kbd></kbd>
+```
+
+Cards and grids:
+
+| Class                                                            | Take when                                              | Pair with                                                          | Token               | Refuse                                            |
+| ---------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------ | ------------------- | ------------------------------------------------- |
+| `row-cols-fit`                                                   | As many equal columns as fit must fill the row         | `row` with `g-N` and `col` children                                | `--vn-row-cols-min` | `col-N` or `row-cols-N` in the same row           |
+| `pane`                                                           | The width of a part, not of the window, sets columns   | A parent of the `row` or the `bento`, with a width of its own      | none                | `pane` on the `row`, or on a `d-inline-block`     |
+| `row-cols-pane-sm-2`, `row-cols-pane-md-3`, `row-cols-pane-lg-4` | The columns change with the width of the `pane`        | `row row-cols-1` with `g-N`, in a `pane`                           | none                | `row-cols-lg-4` in a narrow part                  |
+| `card-subgrid`                                                   | Headers, bodies, and footers of the cards must line up | `card`, the direct child of a `col` of a `row row-cols-fit`        | none                | `card-img-top` or any fourth part; `h-100`        |
+| `list-group-subgrid`                                             | The rows of a list must line up from card to card      | `list-group list-group-flush` in a `card-subgrid`; 10 rows at most | none                | A left-out row: write it, and say what is missing |
+| `bento`                                                          | Tiles of unequal size make one block                   | A `pane` around it; `gap-N`                                        | none                | Tiles of one size: take `row-cols-fit`            |
+| `bento-wide`, `bento-tall`                                       | A tile takes two columns, two rows, or both            | A direct child of a `bento`                                        | none                | Sizes that leave a hole in 4 columns or in 2      |
+| `gap-rule`                                                       | A line must stand in each gap of a grid                | `d-grid` or `d-flex` with `gap-N`; a `row` in an `overflow-hidden` | `--bs-border-color` | A border on each item; for two items, take `vr`   |
+
+```html
+<div class="row row-cols-fit g-3">
+	<div class="col">
+		<article class="card card-subgrid">
+			<div class="card-header">Box trailer</div>
+			<ul class="list-group list-group-flush list-group-subgrid">
+				<li class="list-group-item">33 pallets</li>
+				<li class="list-group-item">No cooling</li>
+			</ul>
+			<div class="card-footer">€1.20 a kilometer</div>
+		</article>
+	</div>
+</div>
+
+<div class="pane">
+	<div class="bento gap-3">
+		<div class="card bento-wide bento-tall"><div class="card-body">Lanes</div></div>
+		<div class="card bento-wide"><div class="card-body">Delays</div></div>
+		<div class="card"><div class="card-body">Drivers</div></div>
+		<div class="card"><div class="card-body">Docks</div></div>
+	</div>
+</div>
+```
+
+Orders, trees, and dates:
+
+| Class                                         | Take when                                        | Pair with                                                                                   | Token              | Refuse                                             |
+| --------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------- |
+| `steps`                                       | A process has an order and one step in progress  | `ol` with the classes of the fence; `aria-current="step"`; `aria-invalid="true"` on a fault | none               | A form in steps: `engines-forms.md` § VeneerWizard |
+| `timeline`                                    | Events follow each other in time                 | `ol` with `list-group`; `aria-current="step"` on the present event                          | none               | A color class on the time of the present event     |
+| `timeline-alternate`                          | Events stand on both sides of the line from `md` | `timeline`                                                                                  | none               | A narrow column                                    |
+| `timeline-horizontal`                         | A few short events share one line                | `timeline list-group-horizontal`, in a named `overflow-auto` region                         | none               | Events with long text                              |
+| `tree-lines`                                  | Lines must join the rows of a tree               | A nested `ul`, or the `list-group` host of `engines-components.md` § VeneerTree             | `--vn-tree-indent` | A border on each level                             |
+| `org-chart`                                   | People stand under the person who leads them     | `tree-lines list-unstyled` on a named `ul`; one element, the box, first in each `li`        | none               | A tree of files: take `tree-lines` alone           |
+| `calendar`                                    | A month stands on the page                       | `engines-components.md` § VeneerCalendar; a still month is a `table` with a `caption`       | none               | A grid of `div` elements                           |
+| `calendar-day`, `calendar-day-outside`        | A day of the month, or of the month beside it    | The engine; in a still month, the part in the `td`, with `active`, `aria-current="date"`    | none               | A write on a day that the engine draws             |
+| `calendar-day-between`, `calendar-day-marked` | A day lies in a range, or holds an entry         | `calendar-day`; the engine writes both; in a still month, `visually-hidden` words           | none               | The mark as the one sign of an entry               |
+| `table-schedule`                              | Bookings stand under hours and docks             | `table table-sm table-bordered`; a `th` for each half hour; `rowspan`; `h-100` on the block | none               | Two bookings of one time in one column             |
+
+```html
+<ol class="list-group list-group-numbered list-group-horizontal-sm steps" aria-label="Booking">
+	<li class="list-group-item">Route<span class="visually-hidden"> Completed</span></li>
+	<li class="list-group-item" aria-current="step">Cargo</li>
+	<li class="list-group-item">Payment</li>
+</ol>
+
+<div class="overflow-auto" role="region" aria-label="Trip of NL-4108" tabindex="0">
+	<ol class="list-group list-group-horizontal timeline timeline-horizontal">
+		<li class="list-group-item"><time datetime="2027-01-11">2027-01-11</time> Loaded</li>
+		<li class="list-group-item" aria-current="step">At the border</li>
+	</ol>
+</div>
+
+<ul class="org-chart tree-lines list-unstyled mb-0" aria-label="Operations team">
+	<li>
+		<div>Mara Ellison</div>
+		<ul>
+			<li><div>Tomas Reyes</div></li>
+			<li><div>Kai Ito</div></li>
+		</ul>
+	</li>
+</ul>
+```
+
+Pictures, charts, and paper:
+
+| Class                                       | Take when                                        | Pair with                                                                                    | Token | Refuse                                                    |
+| ------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------- | ----- | --------------------------------------------------------- |
+| `chart`                                     | A few values need a line or an area              | `svg` with `role="img"`; `text-KEY` on a `g` for each series; the values in words            | none  | Two series that differ by color alone                     |
+| `chart-bar`                                 | A share stands beside its number                 | Empty `span` with `data-vn-share`, a percent; `text-KEY`                                     | none  | A task in progress: take `progress`                       |
+| `progress-ring`, `progress-ring-bar`        | Progress or a share is a ring                    | `svg` in a `role="progressbar"`; `pathLength="100"`; a script that writes `stroke-dasharray` | none  | An unknown length: take `spinner-border`                  |
+| `image-compare`, `image-compare-pane`       | Two pictures of one place share one crop         | The range; `data-vn-share` on the pane, its width in percent                                 | none  | Parts side by side: `engines-content.md` § VeneerSplitter |
+| `image-compare-range`, `image-compare-grip` | The reader moves the line between the pictures   | A script that, on `input`, writes the value in `data-vn-share` and `aria-valuetext`          | none  | A drag handler of your own                                |
+| `video-caption`                             | Captions of the page's look lie over a video     | A `ratio`; `p` with `data-vn-player-captions`: `engines-content.md` § VeneerPlayer           | none  | Captions that a script of yours times                     |
+| `paper`                                     | A part of the page prints as a sheet             | `section` with `bg-body border shadow-sm p-3`; each state in words                           | none  | A mark as the one sign of a state: paper drops it         |
+| `paper-links`                               | The printed sheet must show where links lead     | `paper`; `a` with an address that starts with `http`                                         | none  | Addresses typed after each link                           |
+| `paper-alone`                               | A button prints the sheet with nothing around it | `paper`; a script that adds it before `window.print()` and removes it on `afterprint`        | none  | The class in the markup; a second page for print          |
+
+```html
+<svg class="chart w-100" viewBox="0 0 120 40" role="img" aria-label="Loads rose from 12 to 31">
+	<line x1="0" y1="38" x2="120" y2="38" />
+	<g class="text-primary"><polyline points="0,30 60,20 120,6" /></g>
+	<g class="text-success"><polyline points="0,34 60,28 120,18" stroke-dasharray="4 3" /></g>
+</svg>
+
+<div
+	class="position-relative w-25"
+	role="progressbar"
+	aria-label="Dock 2 loaded"
+	aria-valuenow="60"
+	aria-valuemin="0"
+	aria-valuemax="100"
+>
+	<svg class="progress-ring text-primary" viewBox="0 0 100 100" aria-hidden="true">
+		<circle cx="50" cy="50" r="45" pathLength="100" />
+		<circle
+			class="progress-ring-bar"
+			cx="50"
+			cy="50"
+			r="45"
+			pathLength="100"
+			stroke-dasharray="60 100"
+		/>
+	</svg>
+	<span class="position-absolute top-50 start-50 translate-middle">60%</span>
+</div>
+
+<div class="image-compare rounded">
+	<img class="img-fluid d-block w-100" src="yard-after.jpg" alt="After: a full yard" />
+	<div class="image-compare-pane" data-vn-share="50">
+		<img
+			class="w-100 h-100 object-fit-cover object-position-start"
+			src="yard-before.jpg"
+			alt="Before: an empty yard"
+		/>
+		<span class="image-compare-grip" aria-hidden="true"></span>
+	</div>
+	<input
+		class="image-compare-range"
+		type="range"
+		value="50"
+		aria-label="Divider"
+		aria-valuetext="Before 50%, after 50%"
+	/>
+</div>
+```
+
+Fields:
+
+| Class                 | Take when                                        | Pair with                                                                                     | Token  | Refuse                                           |
+| --------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------ |
+| `form-check-default`  | A group must show the choice that it starts with | A `badge` in the label of each `form-check`                                                   | none   | The badge on one label alone                     |
+| `form-control-code`   | The reader types a code of a known length        | `form-control`; `inputmode="numeric"`, `autocomplete="one-time-code"`, `pattern`, `maxlength` | none   | One `input` for each digit                       |
+| `form-control-flush`  | A field shows an edge under its text alone       | `form-control` and a `label`                                                                  | none   | `border-0` on the field                          |
+| `form-rating`         | The reader gives stars                           | 5 radios of one `name` in a `fieldset` with a `legend`; `aria-label` on each; `text-KEY`      | `fs-N` | Buttons with a script                            |
+| `rating`              | The page shows a score                           | `meter` with `min`, `max`, `value`, `aria-valuetext`, in a `text-KEY`; the digits beside it   | `fs-N` | `low`, `high`, or `optimum`; a row of glyphs     |
+| `form-rule`           | A password shows each rule that it meets         | `engines-forms.md` § VeneerPassword, which writes `is-valid`; a word for the state            | none   | `valid-feedback` for each rule                   |
+| `form-swatch`         | The reader picks a color of a fixed set          | A radio in a `label` that names the color; `text-bg-KEY`                                      | none   | A swatch with no name; any color: `type="color"` |
+| `range-vertical`      | A slider or a gauge stands upright               | `form-range` on an `input`; a native `progress` or `meter`; `h-100` in a frame                | none   | Bootstrap's `progress`; a `rotate` of your own   |
+| `tags`, `tags-input`  | One box holds chips and a text input             | `form-control` on the box; for a list of values, `engines-lists.md` § VeneerTagger            | none   | `input-group` for more than one chip             |
+| `chip`, `chip-remove` | A value can leave a field                        | `span` with a `btn-close` that carries an `aria-label`; the engine writes its own             | none   | A value that stays: take `badge`                 |
+| `drop-zone`           | Files drop on one box                            | The host of `engines-forms.md` § VeneerIntake or § VeneerAttach; `rounded-3 p-3`              | none   | A host as wide as the page                       |
+
+```html
+<div class="form-check">
+	<input class="form-check-input" type="radio" name="speed" id="standard" checked />
+	<label class="form-check-label" for="standard">
+		Standard <span class="badge text-bg-secondary form-check-default">Default</span>
+	</label>
+</div>
+
+<fieldset>
+	<legend class="fs-6">Rate Harbor Haulage</legend>
+	<div class="form-rating fs-2 text-primary">
+		<input type="radio" name="score" value="1" aria-label="1 star" />
+		<input type="radio" name="score" value="2" aria-label="2 stars" />
+		<input type="radio" name="score" value="3" aria-label="3 stars" />
+		<input type="radio" name="score" value="4" aria-label="4 stars" />
+		<input type="radio" name="score" value="5" aria-label="5 stars" />
+	</div>
+</fieldset>
+
+<label class="form-label" for="parcel">Parcel</label>
+<div class="form-control tags">
+	<span class="chip">
+		HB-2041
+		<button type="button" class="btn-close chip-remove" aria-label="Remove HB-2041"></button>
+	</span>
+	<input id="parcel" class="tags-input" type="text" />
+</div>
+```
+
+Buttons, navigation, and panels:
+
+| Class                                | Take when                                            | Pair with                                                                       | Token                     | Refuse                                                 |
+| ------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------ |
+| `btn-body`                           | An action is not the main one, or a tile is a choice | `btn`; for a choice, `btn-check` and a second sign such as a check mark         | none                      | The button of `engines-platform.md` § VeneerCopier     |
+| `btn-xs`, `btn-xl`                   | A dense row, or one large action                     | `btn`; on each button of a `btn-group`                                          | none                      | `btn-xs` for a finger: take `btn-sm`                   |
+| `accordion-plus`                     | A plus and a minus fit better than an arrow          | `accordion`                                                                     | none                      | A glyph of your own in the button                      |
+| `breadcrumb-chevron`                 | A chevron must stand between the crumbs              | `ol` with `breadcrumb`                                                          | `--bs-breadcrumb-divider` | A glyph typed between the crumbs                       |
+| `nav-indicator`                      | A line must slide to the current link or tab         | `nav`; `nav-link` children with `active` or `aria-current` on one               | none                      | `nav-tabs`, `nav-pills`, or `nav-underline` with it    |
+| `list-group-rows`                    | Each row is one control                              | `ul` with `list-group`; one `list-group-item` control in each `li`              | none                      | `list-group-numbered`, `list-group-horizontal`         |
+| `offcanvas-titled`                   | A drawer keeps its title where it stands in the page | `offcanvas-BREAKPOINT`: `layout.md` § Open a drawer under a breakpoint          | none                      | `offcanvas`, a drawer at each width                    |
+| `popover-KEY`, `tooltip-KEY`         | A panel must carry the color of a role               | `data-bs-custom-class` on the trigger, or the root of its `template`            | none                      | Color as the one sign of the role                      |
+| `popover-sm`, `popover-lg`           | The text is short, or needs a wider panel            | The same                                                                        | none                      | A long form: take `modal`                              |
+| `popover-scrollable`                 | The body can outgrow the room beside the trigger     | The same                                                                        | none                      | A text of several screens: take `offcanvas`            |
+| `sticky-raised`                      | A held heading needs a surface and a line of its own | `sticky-top bg-body` on the heading of each `section`, in a region that scrolls | `--bs-tertiary-bg`        | A `scroll` handler that adds a class                   |
+| `table-sticky`, `table-sticky-start` | The head, or the first column, stays in view         | `table` in a named `table-responsive` with `svh-N` and `tabindex="0"`           | none                      | `sticky-top` on the cells; a second table for the head |
+
+Bootstrap's names that Veneer paints again. Take their markup from `enterprise-bootstrap`:
+
+| Class                                                                                                | Take when                                    | Pair with                                                    | Token                         | Refuse                                             |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------ | ----------------------------- | -------------------------------------------------- |
+| `h1`, `h2`, `h3`, `h4`, `h5`, `h6`                                                                   | The look of a heading differs from its rank  | A heading element, or a `p`                                  | `--vn-heading-N-size`         | A rank picked for its size                         |
+| `row`, `card-header`, `card-body`, `card-footer`                                                     | A grid, or the parts of a card               | `col`; `card`                                                | none                          | A `row` with no `col`                              |
+| `btn`, `btn-KEY`, `btn-outline-KEY`, `btn-link`, `btn-check`, `btn-close`                            | An action, or a choice drawn as a button     | `type="button"`; `aria-label` on a glyph                     | `--vn-btn-KEY-hover-bg`       | `btn-link` on a tint with no `link-body-emphasis`  |
+| `accordion`, `accordion-button`                                                                      | Panels open one by one                       | `accordion-item`, `accordion-collapse`                       | none                          | One panel: take `collapse`                         |
+| `breadcrumb-item`, `blockquote-footer`                                                               | A path of pages; the source of a quotation   | `breadcrumb`; `blockquote`                                   | `--vn-blockquote-footer-dash` | A dash or a slash typed in the text                |
+| `carousel-control-prev`, `carousel-control-next`, `carousel-indicators`, `carousel-caption`          | A carousel needs arrows, points, or captions | `carousel`                                                   | `--vn-carousel-opacity`       | `carousel-dark`                                    |
+| `carousel-control-prev-icon`, `carousel-control-next-icon`                                           | An arrow of a carousel needs its glyph       | `aria-hidden="true"`; a `visually-hidden` name beside it     | none                          | A glyph with no name                               |
+| `dropdown-menu`, `dropdown-menu-dark`, `dropdown-item`                                               | A button opens a list of actions             | `dropdown`                                                   | none                          | `dropdown-menu-dark`: write `data-bs-theme="dark"` |
+| `form-control`, `form-select`, `form-floating`, `form-range`, `input-group-text`                     | The reader types, picks, or slides a value   | A `label`                                                    | `--vn-form-focus-border`      | A placeholder in the place of a label              |
+| `form-check`, `form-check-input`, `form-check-label`                                                 | The reader checks a box or a radio           | `type="checkbox"` or `type="radio"`                          | none                          | A `div` with a `click` handler                     |
+| `is-valid`, `is-invalid`, `was-validated`                                                            | A field shows the result of a check          | `aria-invalid`; `engines-forms.md` § VeneerForm              | `--vn-form-invalid-icon`      | `was-validated` before the first submit            |
+| `list-group`, `list-group-item`, `list-group-item-action`, `list-group-flush`, `list-group-numbered` | Rows of one kind stand together              | `ul`, `ol`, or a `div` of links; `aria-current` on one       | none                          | Rows and columns: take `table`                     |
+| `list-group-horizontal`, `list-group-horizontal-BREAKPOINT`                                          | A few short rows share one line              | `list-group`                                                 | none                          | `list-group-flush` with it                         |
+| `modal-header`, `modal-footer`                                                                       | A dialog has a title or closing actions      | `modal-content`                                              | none                          | A `btn-close` with no name                         |
+| `offcanvas`, `offcanvas-BREAKPOINT`, `offcanvas-SIDE`, `offcanvas-header`                            | A drawer opens over the page                 | `offcanvas-title`, `offcanvas-body`, `tabindex="-1"`         | none                          | A second copy of the menu for phones               |
+| `nav-link`, `nav-tabs`, `nav-pills`, `nav-underline`                                                 | The reader moves between views               | `nav`; `aria-current` on a link, `aria-selected` on a tab    | none                          | Two of the three looks on one `nav`                |
+| `navbar`, `navbar-nav`, `navbar-toggler`, `navbar-dark`                                              | The reader moves between pages               | A named `nav`; `aria-current="page"`                         | `--vn-navbar-opacity`         | `navbar-dark`: write `data-bs-theme="dark"`        |
+| `tab-content`, `tab-pane`                                                                            | One of several views shows                   | `role="tabpanel"`; `level` for one height                    | none                          | Views to compare: show both                        |
+| `pagination`, `page-link`                                                                            | A long result stands on pages                | `page-item`; `aria-current="page"`                           | none                          | A link that leads nowhere                          |
+| `progress`, `progress-bar`, `progress-stacked`                                                       | A task moves to a known end                  | `role="progressbar"`, its name, and its values               | none                          | An unknown length: take `spinner-border`           |
+| `spinner-border`, `spinner-grow`                                                                     | A short wait has no known length             | `role="status"` and a word                                   | none                          | A wait for a known layout: take `placeholder`      |
+| `placeholder`, `placeholder-glow`, `placeholder-wave`                                                | A known layout waits for its data            | `aria-hidden="true"`; `col-N` for the width                  | none                          | A `placeholder` with no word that says the wait    |
+| `table-KEY`, `table-group-divider`                                                                   | A row carries a role; a line ends the head   | A word in the row; `tbody`                                   | `--vn-table-KEY-bg`           | `table-dark` for dark mode                         |
+| `popover-arrow`, `popover-body`, `tooltip-arrow`                                                     | A `template` of your own draws the panel     | `popover`; `tooltip`                                         | none                          | Markup of the panel in the page                    |
+| `toast`, `toast-container`                                                                           | A short result shows and leaves              | `engines-components.md` § VeneerToaster                      | `--vn-toast-bg`               | A fault that must stay: take `alert`               |
+| `fixed-top`, `fixed-bottom`                                                                          | A bar holds to an edge of the screen         | `layout.md` § Clear a fixed banner, § Place a bar at an edge | `--vn-inset-bottom`           | `sticky-bottom` for a bar of the screen            |
+| `vr`, `focus-ring`                                                                                   | A line between two items; a ring on a part   | `d-flex` or `hstack`; a part that takes the focus            | `--bs-focus-ring-color`       | A ring of your own                                 |
+
+## Composables
+
+| Class      | Take when                                            | Pair with                                                                                    | Token | Refuse                                                                |
+| ---------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----- | --------------------------------------------------------------------- |
+| `active`   | A link, a tab, a row, or a toggle is the current one | `aria-current`, `aria-selected`, or `aria-pressed`; on a link or a row, `aria-current` alone | none  | A write of it on a part that an engine or a Bootstrap family switches |
+| `disabled` | A link or a row must refuse a press and stay in view | `aria-disabled="true"`, `tabindex="-1"` on a link; on a `button`, the `disabled` attribute   | none  | A control that never applies: leave it out                            |
+
+- Write `aria-busy="true"` or `aria-disabled="true"` on a `btn` that must keep the focus: it paints as disabled. Refuse its action in the script.
+- Read the state of an engine from its event and its controller, never from a class.
+
+## Modifiers
+
+| Class                                     | Take when                                              | Pair with                                                             | Token                   | Refuse                                           |
+| ----------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------- | ----------------------- | ------------------------------------------------ |
+| `status-dot-KEY`                          | A mark carries the color and the glyph of a role       | `status-dot`, with its word: `paint.md` § Ink a mark                  | none                    | `text-bg-KEY` of the same key: take `status-dot` |
+| `carousel-body-emphasis`                  | The slides wear the color of the page                  | `carousel`                                                            | `--vn-carousel-opacity` | Slides of photos                                 |
+| `contrast-outline`                        | Outline buttons need a stronger edge and word          | The root or a container: `paint.md` § Hold the contrast bars          | none                    | A border color for each button                   |
+| `contrast-check`                          | Empty boxes and radios need a stronger edge            | The same                                                              | none                    | `border-dark` on each box                        |
+| `contrast-field`                          | Fields and `btn-body` need a stronger edge             | The same                                                              | none                    | `border-dark` on each field                      |
+| `contrast-disabled`                       | The words of disabled buttons must read clearly        | The same                                                              | none                    | A disabled part with no reason beside it         |
+| `contrast-progress`                       | The fill of a bar must stand out in the dark mode      | The same; a `progress-bar` with no `bg-KEY`, or a native `progress`   | none                    | A color for each bar                             |
+| `contrast-none`                           | A part, or the page, stays out of the raised contrast  | The part, or the root                                                 | none                    | A part whose edges fall under the bar            |
+| `drag-KEY`                                | A list needs a color for its drop line and its tint    | The host of `engines-components.md` § VeneerDrag                      | `--vn-drag-color`       | `bg-KEY-subtle` written during a drag            |
+| `level`                                   | Views in one place must hold the height of the tallest | `tab-content` with `tab-pane`: `layout.md` § Hold panes at one height | none                    | A height in a script; `d-none` on a view         |
+| `listbox-sm`, `listbox-lg`                | The list under a field is too tall, or too short       | The host of a list engine: `engines-lists.md` § VeneerCombobox        | `--vn-listbox-height`   | A height on the list                             |
+| `sticky-below`, `sticky-BREAKPOINT-below` | A part must hold under a sticky banner of any height   | On the banner, `engines-platform.md` § VeneerSticky                   | none                    | `sticky-top` beside it; an offset of your own    |
+| `sticky-offset`                           | Content starts under a fixed banner                    | The same: `layout.md` § Clear a fixed banner                          | none                    | `pt-N` picked by eye                             |
+| `sticky-target`                           | A `#` link leads to a part that a banner would cover   | The same; an element with an `id`                                     | none                    | An empty anchor before the heading               |
+
+- Add `overflow-y-auto` to a `sticky-below` part that can outgrow the window.
+
+## Utilities
+
+Color and edges:
+
+| Class                                                              | Take when                                              | Pair with                                                 | Token                   | Refuse                                       |
+| ------------------------------------------------------------------ | ------------------------------------------------------ | --------------------------------------------------------- | ----------------------- | -------------------------------------------- |
+| `bg-page`                                                          | The page must stand apart from its cards               | The `body` or a frame of cards; `text-KEY-emphasis` on it | `--vn-page-bg`          | `text-KEY` on it                             |
+| `bg-purple-subtle`, `border-purple-subtle`, `text-purple-emphasis` | A mark needs a color that means no role                | All three on one element, with `border`                   | `--vn-purple-bg-subtle` | A state: take a `KEY`                        |
+| `border-dashed`                                                    | An empty place or a draft needs a light edge           | `border`                                                  | `--bs-border-color`     | A place for files: take `drop-zone`          |
+| `border-BREAKPOINT-SIDE`                                           | An edge must change sides with the width of the screen | `border-0`, with `border-SIDE` for the narrow screen      | `--bs-border-color`     | `border-KEY` or `border-N`, which it ignores |
+
+Size and scroll:
+
+| Class                                             | Take when                                              | Pair with                                                                | Token                          | Refuse                                           |
+| ------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------ | ------------------------------------------------ |
+| `svh-N`, `svh-BREAKPOINT-N`                       | A region takes a share of the window's height          | `overflow-auto`: `layout.md` § Hold a window at one height               | `N`: 25, 50, 75, 100           | `vh-100` on a phone; `h-N` on the same element   |
+| `max-svh-N`, `max-svh-BREAKPOINT-N`               | A region grows with its content up to a share          | `overflow-auto`                                                          | `N`: 25, 50, 75, 100           | A region that must hold its height: take `svh-N` |
+| `min-w-0`, `min-h-0`                              | A flex child must shrink under its content             | A child of `d-flex`; `text-truncate` or `overflow-auto` in it            | none                           | A fixed width                                    |
+| `min-w-max`                                       | A cell or a select must show its longest word          | `form-select` in a cell of a `table-responsive`                          | none                           | A paragraph                                      |
+| `min-lh-N`                                        | A line that fills later must hold its room             | The status or feedback line                                              | `N`: 1, 2, 3                   | Filler text under `invisible`                    |
+| `max-lh-N`                                        | A text ends after some lines                           | `overflow-hidden` with a button that shows the rest; no padding on it    | `N`: 2, 3, 6                   | A cut in a script                                |
+| `mw-measure`                                      | Running text must keep a readable line                 | `p`, or the element around the text                                      | none                           | `mw-100` beside it; a table or a grid            |
+| `field-sizing-content`                            | A `textarea` grows with its text                       | `min-lh-N`, `max-lh-N`, `resize-none`, `rows`, in the frame of the fence | none                           | A `select`; a field in a table cell              |
+| `resize-none`, `resize-y`                         | The reader must not resize a box, or can in height     | `textarea`, or an element with `overflow-auto`                           | none                           | Panes: `engines-content.md` § VeneerSplitter     |
+| `appearance-textfield`                            | Two buttons of the page step a number                  | `type="number"`; a minus and a plus `button`                             | none                           | A number field with no buttons                   |
+| `content-visibility-auto`                         | A list of many rows opens slowly                       | Each row of the list                                                     | `--vn-content-visibility-size` | Rows with a menu; `list-group-numbered`          |
+| `scrollbar-width-thin`, `scrollbar-gutter-stable` | A region needs a thin bar, or a bar that moves no text | A region with `overflow-auto`                                            | none                           | The root of the page                             |
+| `scroll-snap-type-x`, `scroll-snap-align-start`   | Cards scroll sideways and stop at an edge              | The region; each child, with `flex-shrink-0 col-10`                      | none                           | One slide at a time: take `carousel`             |
+
+Scroll at some widths:
+
+| Class                                                                                                                         | Take when                                     | Pair with                                              | Token | Refuse                       |
+| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------ | ----- | ---------------------------- |
+| `overflow-BREAKPOINT-auto`, `overflow-BREAKPOINT-hidden`, `overflow-BREAKPOINT-scroll`, `overflow-BREAKPOINT-visible`         | A region scrolls from a breakpoint, both ways | `svh-BREAKPOINT-N`; a named region with `tabindex="0"` | none  | A region in a region         |
+| `overflow-x-BREAKPOINT-auto`, `overflow-x-BREAKPOINT-hidden`, `overflow-x-BREAKPOINT-scroll`, `overflow-x-BREAKPOINT-visible` | The same, sideways alone                      | A named region with `tabindex="0"`                     | none  | A page that scrolls sideways |
+| `overflow-y-BREAKPOINT-auto`, `overflow-y-BREAKPOINT-hidden`, `overflow-y-BREAKPOINT-scroll`, `overflow-y-BREAKPOINT-visible` | The same, up and down alone                   | `layout.md` § Own one scroll region                    | none  | A region in a region         |
+
+```html
+<div class="form-control">
+	<textarea
+		class="d-block w-100 min-lh-2 max-lh-6 p-0 border-0 bg-transparent resize-none field-sizing-content"
+		rows="2"
+		aria-label="Handover note"
+	></textarea>
+</div>
+
+<div
+	class="d-flex gap-3 overflow-x-auto scroll-snap-type-x"
+	role="region"
+	aria-label="Open lanes"
+	tabindex="0"
+>
+	<div class="card flex-shrink-0 col-10 scroll-snap-align-start">
+		<div class="card-body">Rotterdam to Dresden</div>
+	</div>
+	<div class="card flex-shrink-0 col-10 scroll-snap-align-start">
+		<div class="card-body">Antwerp to Lyon</div>
+	</div>
+</div>
+```
+
+Text:
+
+| Class                               | Take when                                               | Pair with                                                          | Token     | Refuse                            |
+| ----------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------ | --------- | --------------------------------- |
+| `text-balance`                      | A heading of a few lines ends in one word               | A heading or a caption                                             | none      | `br` for looks; a long paragraph  |
+| `text-pretty`                       | A paragraph ends in one word                            | `p`                                                                | none      | A field that the reader types in  |
+| `text-trim`                         | A label sits off center beside an icon                  | The label, in equal padding                                        | none      | A negative margin                 |
+| `text-fit`                          | A headline must fill its column                         | A headline of several words                                        | none      | One short word; running text      |
+| `text-hanging`                      | The later lines of a source stand in                    | Each entry of a list of sources                                    | none      | Spaces or a tab                   |
+| `font-tabular`                      | Digits must line up, or change in place                 | `text-end` in a column of amounts                                  | none      | `font-monospace` for an amount    |
+| `font-slashed-zero`                 | A code holds both a zero and an O                       | The code                                                           | none      | An amount                         |
+| `font-small-caps`                   | An acronym or a short label must stay quiet             | A `span`                                                           | none      | A sentence                        |
+| `font-ligatures-none`               | Each letter must stand alone                            | `code` or a serial number                                          | none      | Running text                      |
+| `hyphens-auto`, `hyphens-none`      | Long words fill a narrow column; a name must stay whole | `lang` on the element or the page; `hyphens-none` inside the other | none      | A hyphen typed in a word          |
+| `columns-N`, `columns-BREAKPOINT-N` | Short items or notes fill a wide block                  | `d-inline-block w-100` or `break-inside-avoid` on each item        | `N`: 2, 3 | Controls in tab order: take `row` |
+| `column-span-all`                   | A heading crosses all the columns                       | A child of `columns-N`                                             | none      | A second block for each heading   |
+| `box-decoration-clone`              | A mark runs over a line end                             | `mark` with padding or `rounded`                                   | none      | A `br` in the mark                |
+| `writing-vertical`                  | A narrow label or an Asian text runs down               | The label; `lang` for its language                                 | none      | A `rotate` of your own            |
+| `text-upright`                      | Letters of a vertical line stand up                     | `writing-vertical`; a short code                                   | none      | A word of more than a few letters |
+| `text-emphasis-dot`                 | An Asian text stresses a word                           | `em` with `fst-normal`, in an element with `lang`                  | none      | Latin text: take `em`             |
+
+Lists, links, pictures, print, and order:
+
+| Class                                           | Take when                                             | Pair with                                                           | Token                     | Refuse                                              |
+| ----------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------- | ------------------------- | --------------------------------------------------- |
+| `list-check`, `list-dash`                       | Points are done or included; points need a quiet mark | `ul`                                                                | none                      | A glyph typed in each `li`; a task that can be open |
+| `list-multilevel`                               | Clauses need numbers such as 2.1                      | `ol`, with `ol` in its `li`; `start` and `value` for another number | none                      | Numbers typed in the text                           |
+| `link-external`                                 | A link opens in another tab                           | `a` with `target="_blank"`, or the text around several              | `--vn-link-external-text` | An arrow glyph beside it                            |
+| `link-visited`                                  | The reader works through a list of links              | The list around the links                                           | none                      | `link-KEY` on the links; navigation                 |
+| `link-underline-dotted`, `link-underline-thick` | A link names a term; a link needs a heavier line      | `a`                                                                 | none                      | `text-decoration-none` in running text              |
+| `object-position-SIDE`                          | The crop cuts the part that matters                   | `object-fit-cover` on an `img` in a `ratio`                         | none                      | A second crop of the file                           |
+| `image-rendering-pixelated`                     | A small pixel picture shows large                     | `width` and `height` at a whole multiple of the file                | none                      | A photo                                             |
+| `break-inside-avoid`                            | A block must stay whole on a sheet or in a column     | A `card`, a figure, or an item of `columns-N`                       | none                      | A block longer than a sheet                         |
+| `break-before-page`, `break-after-page`         | A part starts a sheet, or ends one                    | A `section` of a `paper`                                            | none                      | Empty lines                                         |
+| `flex-wrap-balance`                             | Chips or buttons wrap and leave one alone on a line   | `d-flex flex-wrap` with `gap-N`                                     | none                      | A width on each item                                |
+| `reading-flow-visual`                           | `order-N` moves items out of the order of the source  | `d-flex` or `d-grid` on the parent of the moved items               | none                      | A positive `tabindex`                               |
+
+## Tokens a class reads
+
+| Token                                                                                                          | Set on                                   | Effect                                                                        |
+| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------- |
+| `--vn-page-bg`                                                                                                 | The root or a theme scope                | The color of `bg-page`                                                        |
+| `--vn-purple-text-emphasis`, `--vn-purple-bg-subtle`, `--vn-purple-border-subtle`                              | The root or a theme scope                | The three colors of the purple mark                                           |
+| `--vn-status-color`, `--vn-status-icon`, `--vn-status-shape`, `--vn-status-ink`                                | A `status-dot` with no key               | Its color, its glyph, the shape around the glyph, the ink of the glyph        |
+| `--vn-avatar-size`                                                                                             | The `avatar`                             | Its side; `2.5em` without it                                                  |
+| `--vn-heading-N-size`, with `N` from 1 to 6                                                                    | The root or a container                  | The size of the heading; write `clamp()` for a size that follows the screen   |
+| `--vn-row-cols-min`                                                                                            | The `row-cols-fit` row                   | The least width of a column; `16rem` without it                               |
+| `--vn-content-visibility-size`                                                                                 | The `content-visibility-auto` row        | The height that a row holds before it draws; `1.5rem` without it              |
+| `--vn-listbox-height`                                                                                          | The host of a list engine                | The most height of the open list; `16rem` without it                          |
+| `--vn-tree-indent`                                                                                             | The `data-vn-tree` host or a nested list | The step of each level; `1.25rem` without it                                  |
+| `--vn-splitter-handle`                                                                                         | The `data-vn-splitter` host              | The width of the separator; `1.5rem` without it                               |
+| `--vn-drag-color`, `--vn-drag-tint`                                                                            | The `data-vn-drag` host                  | The drop line; the surface of the list under a drag                           |
+| `--vn-drag-size`, `--vn-drag-opacity`, `--vn-drag-empty`                                                       | The `data-vn-drag` host                  | The width of the line; the opacity of a dragged item; the height with no item |
+| `--vn-toast-bg`                                                                                                | The root or a theme scope                | The surface of a `toast`                                                      |
+| `--vn-toast-lines`                                                                                             | The `data-vn-toaster` host               | The lines that a toast shows; `5` without it                                  |
+| `--vn-carousel-opacity`                                                                                        | A `carousel-body-emphasis`               | The opacity of an arrow or a point at rest                                    |
+| `--vn-navbar-opacity`, `--vn-navbar-toggler-focus-ring`                                                        | The root or a theme scope                | The ink of the links at rest; the ring of the toggler                         |
+| `--vn-blockquote-footer-dash`                                                                                  | The root or the `blockquote`             | The mark before the source; `''` draws none                                   |
+| `--bs-breadcrumb-divider`                                                                                      | The `breadcrumb`                         | The mark between two crumbs; it wins over `breadcrumb-chevron`                |
+| `--vn-link-external-text`                                                                                      | The `link-external` element              | The words that a screen reader adds; keep the space before them               |
+| `--vn-inset-top`, `--vn-inset-right`, `--vn-inset-bottom`, `--vn-inset-left`, `--vn-inset-keyboard`            | The root, for a test alone               | The room that the device takes; write `viewport-fit=cover` in the `meta`      |
+| `--bs-border-color`, `--bs-border-width`, `--bs-border-style`                                                  | The element with the `gap-rule`          | The line                                                                      |
+| `--vn-btn-KEY-hover-bg`, `--vn-btn-KEY-hover-border`, `--vn-btn-KEY-active-bg`, `--vn-btn-KEY-active-border`   | The scope that sets the color of the key | The fill and the edge under the pointer, and under a press                    |
+| `--vn-btn-outline-KEY-ink`                                                                                     | The same                                 | The word and the edge of a `btn-outline-KEY`                                  |
+| `--vn-btn-KEY-focus-rgb`, `--vn-btn-outline-KEY-focus-rgb`, `--vn-btn-focus-opacity`                           | The same                                 | The ring of a focused button, as three numbers; its opacity                   |
+| `--vn-table-KEY-bg`, `--vn-table-KEY-ink`, `--vn-table-KEY-border`                                             | The same                                 | The surface, the text, and the lines of a `table-KEY`                         |
+| `--vn-table-KEY-striped-bg`, `--vn-table-KEY-hover-bg`, `--vn-table-KEY-active-bg`                             | The same                                 | The surface of a striped, a hovered, and an `active` row                      |
+| `--vn-form-focus-border`, `--vn-form-range-active-bg`, `--vn-form-floating-label-opacity`                      | The root or a theme scope                | The edge of a focused field; the thumb under a press; a floated label         |
+| `--vn-form-valid-icon`, `--vn-form-invalid-icon`, `--vn-form-valid-focus-ring`, `--vn-form-invalid-focus-ring` | The root or a theme scope                | The glyph and the ring of a checked field                                     |
+
+- Write a color for the light and the dark mode, and measure it: `paint.md` § Hold the contrast bars.
+- Refuse a write of `--vn-sticky-size`, `--vn-splitter-size`, `--vn-toaster-size`, `--vn-toast-delay`, and `--vn-palette-height`: their engines write them.
+- Set `navigator.virtualKeyboard.overlaysContent` to `true` before you read `--vn-inset-keyboard`.

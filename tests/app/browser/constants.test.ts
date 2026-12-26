@@ -137,6 +137,7 @@ describe('run labels', () => {
 				'log-tail',
 				'relative-time',
 				'clock',
+				'media-player',
 				'figures',
 				'writing-systems',
 			],

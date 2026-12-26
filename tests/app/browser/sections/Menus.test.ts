@@ -3,7 +3,6 @@ import {
 	parkPointer,
 	pressKeys,
 	readClasses,
-	readContrast,
 	readRing,
 	readStyle,
 	render,
@@ -15,6 +14,7 @@ import { page, userEvent } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/dropdowns.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -40,6 +40,7 @@ const SPECIMENS = [
 	'Menu with a person',
 	'Second lines and a locked item',
 	'Submenus',
+	'Menu bar',
 ] as const
 
 describe('Menus', () => {
@@ -86,7 +87,7 @@ describe('Menus', () => {
 				expect(readRing(toggle)).toBeDefined()
 				expect(
 					[...figure.querySelectorAll('p, .btn, [role="status"], figcaption *')].filter(
-						(element) => element.checkVisibility() && readContrast(element) < 4.5,
+						(element) => element.checkVisibility() && readPaintedContrast(element) < 4.5,
 					),
 				).toStrictEqual([])
 			},
@@ -131,7 +132,7 @@ describe('Menus', () => {
 			expect(requireValue(menus[0]).getBoundingClientRect().right).toBeLessThanOrEqual(390)
 			expect(
 				[...requireValue(menus[0]).querySelectorAll('.dropdown-header, .dropdown-item')].filter(
-					(element) => element.checkVisibility() && readContrast(element) < 4.5,
+					(element) => element.checkVisibility() && readPaintedContrast(element) < 4.5,
 				),
 			).toStrictEqual([])
 			expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
@@ -245,7 +246,7 @@ describe('Menus', () => {
 			expect(Math.max(avatar.bottom, name.bottom)).toBeLessThan(item.top)
 			expect(
 				[...menu.querySelectorAll('.d-block, .dropdown-item')].filter(
-					(element) => readContrast(element) < 4.5,
+					(element) => readPaintedContrast(element) < 4.5,
 				),
 			).toStrictEqual([])
 			expect(menu.getBoundingClientRect().right).toBeLessThanOrEqual(390)
@@ -312,7 +313,7 @@ describe('Menus', () => {
 					requireValue(name).getBoundingClientRect().bottom - 1,
 				)
 				expect(
-					[name, reason].filter((element) => readContrast(requireValue(element)) < 4.5),
+					[name, reason].filter((element) => readPaintedContrast(requireValue(element)) < 4.5),
 				).toStrictEqual([])
 			}
 			expect(locked.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1)

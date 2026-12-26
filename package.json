@@ -17,6 +17,7 @@
 		"!dist/src/styles/themes/index.js",
 		"src/bootstrap/**/*.scss",
 		"src/styles/**/*.scss",
+		"skills/enterprise-veneer",
 		"README.md"
 	],
 	"type": "module",

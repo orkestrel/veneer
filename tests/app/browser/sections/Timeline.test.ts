@@ -1,12 +1,5 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import {
-	pressKeys,
-	readClasses,
-	readContrast,
-	readPixels,
-	readStyle,
-	render,
-} from '@orkestrel/test/browser'
+import { pressKeys, readClasses, readPixels, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { Timeline, collectNames } from '@app/browser'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -15,6 +8,7 @@ import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import questions from '../../../../app/browser/sections/accordion.html?raw'
 import sequences from '../../../../app/browser/sections/steps-timeline.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -111,7 +105,9 @@ describe('Timeline', () => {
 				)
 				expect(texts.some((element) => element.closest('.card-body') !== null)).toBe(true)
 				expect(
-					texts.filter((element) => readContrast(element) < 4.5).map(({ outerHTML }) => outerHTML),
+					texts
+						.filter((element) => readPaintedContrast(element) < 4.5)
+						.map(({ outerHTML }) => outerHTML),
 				).toStrictEqual([])
 			},
 			60_000,

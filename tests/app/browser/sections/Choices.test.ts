@@ -1,12 +1,5 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import {
-	pressKeys,
-	readClasses,
-	readContrast,
-	readRing,
-	readStyle,
-	render,
-} from '@orkestrel/test/browser'
+import { pressKeys, readClasses, readRing, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { Choices, collectNames } from '@app/browser'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -21,6 +14,7 @@ import {
 	buildShowcase,
 	collectTextSubjects,
 	enterShowcaseRegion,
+	readPaintedContrast,
 	readLineBoxes,
 	resetShowcase,
 	resolveSpecimen,
@@ -155,9 +149,14 @@ describe('Choices', () => {
 							(element) =>
 								!(element instanceof HTMLLabelElement && element.control?.matches(':disabled')),
 						)
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
+				// A faint ink planted in the body fails this reading.
+				const ink = requireValue(painted[0])
+				ink.classList.add('opacity-25')
+				expect(painted.filter((element) => readPaintedContrast(element) < 4.5)).toContain(ink)
+				ink.classList.remove('opacity-25')
 			},
 			60_000,
 		)
@@ -237,7 +236,7 @@ describe('Choices', () => {
 			for (const property of ['background-color', 'border-top-color'])
 				expect(readStyle(third, property)).not.toBe(readStyle(first, property))
 			expect(readRing(flatbed, third)).toBeDefined()
-			expect(readContrast(requireValue(third.querySelector('.small')))).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(requireValue(third.querySelector('.small')))).toBeGreaterThan(4.5)
 			expect([...requireValue(boxes.get('Choice cards'))]).toHaveLength(1)
 		}, 60_000)
 
@@ -370,7 +369,7 @@ describe('Choices', () => {
 			])
 			const line = requireValue(figure.querySelector('[data-tone]'))
 			expect(line.classList.contains('bg-danger-subtle')).toBe(true)
-			expect(readContrast(line)).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(line)).toBeGreaterThan(4.5)
 			expect([...requireValue(boxes.get('Switch that saves'))]).toHaveLength(1)
 		}, 60_000)
 
@@ -428,7 +427,7 @@ describe('Choices', () => {
 						document.getElementById(field.getAttribute('aria-describedby') ?? ''),
 					)
 					expect(readStyle(message, 'visibility')).toBe('visible')
-					expect(readContrast(message)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(message)).toBeGreaterThan(4.5)
 				}
 				const typed = fields.filter((field) => field.type !== 'checkbox')
 				expect(typed).toHaveLength(values.length)

@@ -1,0 +1,313 @@
+import type {
+	ComponentContext,
+	VeneerPopoutInterface,
+	VeneerPopoutOpener,
+	VeneerPopoutOptions,
+	VeneerPopoutStay,
+} from './types.js'
+import { attempt, isString } from '@orkestrel/contract'
+import { VENEER_POPOUT_DEFAULTS, VENEER_POPOUT_EVENTS } from './constants.js'
+import { bindEventMap, emitEngineEvent, isDisabled } from './helpers.js'
+import {
+	isBrowserButton,
+	isBrowserElement,
+	isBrowserVideo,
+	isPopoutOpener,
+	isRealmElement,
+} from './validators.js'
+import { VeneerHold } from './VeneerHold.js'
+
+/** Moves a host, or a video, to a small window over other windows, and back to its place. */
+export class VeneerPopout implements VeneerPopoutInterface {
+	#element: HTMLElement
+	#context: ComponentContext<VeneerPopoutInterface>
+	// The document of the page, which a moved host leaves.
+	#home: Document
+	#lifetime = new AbortController()
+	#unbind: (() => void) | undefined
+	#hold = new VeneerHold()
+	// Retains the last notified state, so a change notifies once per transition; active always reads the platform.
+	#observed: boolean
+	#stay: VeneerPopoutStay | undefined
+	readonly #moves = new Set<Promise<void>>()
+
+	/**
+	 * Registers a host, listens for its commands and its platform transitions, and hides each bound button where the page has no small window.
+	 * @param element - Host to move: a `video`, or any other element.
+	 * @param context - Registry ownership for this component kind.
+	 * @param options - Initial lifecycle hooks.
+	 */
+	constructor(
+		element: HTMLElement,
+		context: ComponentContext<VeneerPopoutInterface>,
+		options: VeneerPopoutOptions = {},
+	) {
+		const resolved = Object.freeze({ ...VENEER_POPOUT_DEFAULTS, ...options })
+		this.#element = element
+		this.#context = context
+		this.#home = element.ownerDocument
+		this.#observed = this.active
+		context.own(this)
+		try {
+			this.#unbind = bindEventMap(element, VENEER_POPOUT_EVENTS, resolved.on)
+			const settings = { signal: this.#lifetime.signal }
+			for (const name of ['enterpictureinpicture', 'leavepictureinpicture'])
+				element.addEventListener(name, () => this.#change(), settings)
+			// The command event reaches the host in the small window too, where no scope of the page listens.
+			element.addEventListener('command', (event) => this.#command(event), settings)
+			if (!this.#supports())
+				for (const button of this.#buttons()) {
+					this.#hold.attributes.acquire(button, 'hidden')
+					button.hidden = true
+				}
+		} catch (error) {
+			attempt(() => this.destroy())
+			throw error
+		}
+	}
+
+	/** Returns the host. */
+	get element(): HTMLElement {
+		return this.#element
+	}
+
+	/** Reports whether teardown ran. */
+	get destroyed(): boolean {
+		return this.#lifetime.signal.aborted
+	}
+
+	/** Reports whether this host stands in the small window. */
+	get active(): boolean {
+		return isBrowserVideo(this.#element)
+			? this.#home.pictureInPictureElement === this.#element
+			: this.#element.ownerDocument !== this.#home
+	}
+
+	/**
+	 * Requests the small window after a cancelable notification and reports any rejection.
+	 * @remarks
+	 * Requires transient user activation. A host other than a `video` also requires a page that stands in
+	 * no frame. Rejections retain the platform's value in the error event and never reject this promise; a
+	 * page without the window reports a `NotSupportedError` DOMException. The change notification precedes
+	 * settlement.
+	 * @returns Completion of the attempt, including prevention or failure.
+	 */
+	async enter(): Promise<void> {
+		if (this.destroyed || this.active) return
+		await this.#move('enter', () => this.#open())
+	}
+
+	/**
+	 * Returns this host to the page after a cancelable notification.
+	 * @remarks The change notification precedes settlement.
+	 * @returns Completion of the attempt, including prevention or failure.
+	 */
+	async exit(): Promise<void> {
+		if (this.destroyed || !this.active) return
+		await this.#move('exit', () => this.#leave())
+	}
+
+	/**
+	 * Enters or exits according to where the host stands.
+	 * @returns Completion of the selected attempt.
+	 */
+	async toggle(): Promise<void> {
+		if (this.active) await this.exit()
+		else await this.enter()
+	}
+
+	/** Returns a moved host to its place, releases listeners and the projected attributes, and releases registry ownership last. A video stays in its window. */
+	destroy(): void {
+		if (this.destroyed) return
+		this.#lifetime.abort()
+		this.#land()
+		this.#unbind?.()
+		this.#hold.release()
+		this.#context.release(this)
+	}
+
+	// Runs one move at a time, and joins a second call to the one that runs.
+	async #move(event: 'enter' | 'exit', execute: () => Promise<void>): Promise<void> {
+		if (this.#moves.size > 0) {
+			await Promise.all(this.#moves)
+			return
+		}
+		if (
+			emitEngineEvent(this.#element, VENEER_POPOUT_EVENTS[event], null, true).defaultPrevented ||
+			this.destroyed
+		)
+			return
+		const move = this.#attempt(execute)
+		this.#moves.add(move)
+		try {
+			await move
+		} finally {
+			this.#moves.delete(move)
+		}
+	}
+
+	async #attempt(execute: () => Promise<void>): Promise<void> {
+		try {
+			await execute()
+			this.#change()
+		} catch (error) {
+			if (!this.destroyed)
+				emitEngineEvent(this.#element, VENEER_POPOUT_EVENTS.error, { error }, false)
+		}
+	}
+
+	#supports(): boolean {
+		return isBrowserVideo(this.#element)
+			? this.#home.pictureInPictureEnabled && !this.#element.disablePictureInPicture
+			: this.#opener() !== undefined
+	}
+
+	// Returns what opens the window of a document, which the platform gives a page that stands in no frame.
+	#opener(): VeneerPopoutOpener | undefined {
+		const view = this.#home.defaultView
+		if (view === null || view.top !== view || !('documentPictureInPicture' in view))
+			return undefined
+		const opener = view.documentPictureInPicture
+		return isPopoutOpener(opener) ? opener : undefined
+	}
+
+	async #open(): Promise<void> {
+		const element = this.#element
+		if (isBrowserVideo(element) && this.#supports()) {
+			await element.requestPictureInPicture()
+			return
+		}
+		const opener = this.#opener()
+		if (isBrowserVideo(element) || opener === undefined)
+			throw new (this.#home.defaultView ?? window).DOMException(
+				'This page has no small window for the host',
+				'NotSupportedError',
+			)
+		const { width, height } = element.getBoundingClientRect()
+		const small = await opener.requestWindow({
+			width: Math.ceil(width),
+			height: Math.ceil(height),
+		})
+		if (this.destroyed) small.close()
+		else this.#settle(small)
+	}
+
+	async #leave(): Promise<void> {
+		if (isBrowserVideo(this.#element)) await this.#home.exitPictureInPicture()
+		else this.#land()
+	}
+
+	// Moves the host into the small window with the page's sheets, root attributes, and drawings, and holds its place.
+	#settle(small: Window): void {
+		const element = this.#element
+		const target = small.document
+		target.title = this.#home.title
+		target.body.className = this.#home.body.className
+		for (const sheet of this.#home.querySelectorAll('link[rel~="stylesheet"], style'))
+			target.head.append(target.importNode(sheet, true))
+		this.#reflect(target)
+		const observer = new MutationObserver(() => this.#reflect(target))
+		observer.observe(this.#home.documentElement, { attributes: true })
+		this.#draw(target)
+		const frame = this.#home.createElement('div')
+		frame.className = element.className
+		frame.ariaHidden = 'true'
+		frame.style.boxSizing = 'border-box'
+		frame.style.blockSize = `${element.offsetHeight}px`
+		const focus = this.#focused(this.#home)
+		this.#stay = Object.freeze({ window: small, frame, observer })
+		element.replaceWith(frame)
+		target.body.append(element)
+		focus?.focus()
+		small.addEventListener(
+			'pagehide',
+			() => {
+				this.#land()
+				this.#change()
+			},
+			{ once: true },
+		)
+	}
+
+	// Returns the host to its place, with the focus it holds, and closes the window.
+	#land(): void {
+		const stay = this.#stay
+		if (stay === undefined) return
+		this.#stay = undefined
+		stay.observer.disconnect()
+		const focus = this.#focused(stay.window.document)
+		stay.frame.replaceWith(this.#element)
+		focus?.focus()
+		stay.window.close()
+	}
+
+	#focused(document: Document): HTMLElement | undefined {
+		const focus = document.activeElement
+		return isBrowserElement(focus) && this.#element.contains(focus) ? focus : undefined
+	}
+
+	// Copies the language, the direction, the color mode, and the pack, which the page can change while the window stands open.
+	#reflect(target: Document): void {
+		const root = target.documentElement
+		for (const name of root.getAttributeNames())
+			if (!this.#home.documentElement.hasAttribute(name)) root.removeAttribute(name)
+		for (const { name, value } of this.#home.documentElement.attributes)
+			root.setAttribute(name, value)
+	}
+
+	// Copies each symbol the host draws from a sprite elsewhere in the page.
+	#draw(target: Document): void {
+		const symbols = new Set(
+			[...this.#element.querySelectorAll('use')].flatMap((use) => {
+				const id = /^#(.+)$/u.exec(use.getAttribute('href') ?? '')?.[1]
+				const symbol = id === undefined ? null : this.#home.getElementById(id)
+				return symbol === null || this.#element.contains(symbol) ? [] : [symbol]
+			}),
+		)
+		if (symbols.size === 0) return
+		const sprite = target.createElementNS('http://www.w3.org/2000/svg', 'svg')
+		sprite.style.display = 'none'
+		sprite.append(...[...symbols].map((symbol) => target.importNode(symbol, true)))
+		target.body.append(sprite)
+	}
+
+	#command(event: Event): void {
+		if ('source' in event && isRealmElement(event.source) && isDisabled(event.source, true)) return
+		if ('command' in event && isString(event.command) && event.command === '--popout')
+			void this.toggle()
+	}
+
+	#change(): void {
+		const active = this.active
+		if (this.destroyed || active === this.#observed) return
+		this.#observed = active
+		this.#project(active)
+		if (this.destroyed) return
+		emitEngineEvent(this.#element, VENEER_POPOUT_EVENTS.change, { active }, false)
+		this.#project(this.active)
+	}
+
+	// Lists the bound buttons of the page and of the small window. ARIA admits `aria-pressed` on a button only.
+	#buttons(): readonly HTMLButtonElement[] {
+		return [...new Set([this.#home, this.#element.ownerDocument])]
+			.flatMap((document) => [
+				...document.querySelectorAll('button[command="--popout"][commandfor]'),
+			])
+			.flatMap((button) =>
+				isBrowserButton(button) &&
+				button.commandForElement === this.#element &&
+				['button', null].includes(button.getAttribute('role'))
+					? [button]
+					: [],
+			)
+	}
+
+	#project(active: boolean): void {
+		if (this.destroyed) return
+		for (const button of this.#buttons()) {
+			if (this.destroyed) return
+			this.#hold.attributes.acquire(button, 'aria-pressed')
+			button.setAttribute('aria-pressed', String(active))
+		}
+	}
+}

@@ -56,6 +56,10 @@ import type {
 	VeneerCalendarOptions,
 	VeneerWizardInterface,
 	VeneerWizardOptions,
+	VeneerPlayerInterface,
+	VeneerPlayerOptions,
+	VeneerPopoutInterface,
+	VeneerPopoutOptions,
 	VeneerWakeInterface,
 	VeneerWakeOptions,
 	VeneerIntakeInterface,
@@ -122,6 +126,8 @@ import {
 	createVeneerPasswordPlugin,
 	createVeneerCalendarPlugin,
 	createVeneerWizardPlugin,
+	createVeneerPlayerPlugin,
+	createVeneerPopoutPlugin,
 	createVeneerWakePlugin,
 	createVeneerIntakePlugin,
 	createVeneerAttachPlugin,
@@ -141,6 +147,8 @@ import { VeneerTimer } from './VeneerTimer.js'
 import { VeneerPassword } from './VeneerPassword.js'
 import { VeneerCalendar } from './VeneerCalendar.js'
 import { VeneerWizard } from './VeneerWizard.js'
+import { VeneerPlayer } from './VeneerPlayer.js'
+import { VeneerPopout } from './VeneerPopout.js'
 import { Veneer } from './Veneer.js'
 import { VeneerWake } from './VeneerWake.js'
 import { VeneerError } from '@src/core'
@@ -771,6 +779,55 @@ export function createVeneerWizard(
 }
 
 /**
+ * Creates or returns the registered player for a host.
+ * @param element - Host that holds one `audio` or `video` element and the controls around it.
+ * @param options - Whether another player pauses this one, and initial hooks, applied when configuring the lifetime.
+ * @returns The host's live player.
+ * @throws Thrown for a host without a single `audio` or `video` element: VeneerError with code PLAYER_ANATOMY.
+ * @example
+ * const host = document.createElement('div')
+ * host.innerHTML = '<audio controls></audio>'
+ * const player = createVeneerPlayer(host)
+ * player.active // false
+ * player.destroy()
+ */
+export function createVeneerPlayer(
+	element: HTMLElement,
+	options: VeneerPlayerOptions = {},
+): VeneerPlayerInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	return registry.settle(
+		createVeneerPlayerPlugin(),
+		element,
+		options,
+		(context) => new VeneerPlayer(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered small window controller for a host.
+ * @param element - Host to move: a `video`, or any other element.
+ * @param options - Initial hooks applied when configuring the lifetime.
+ * @returns The host's live small window controller.
+ * @example
+ * const popout = createVeneerPopout(document.createElement('section'))
+ * popout.active // false
+ * popout.destroy()
+ */
+export function createVeneerPopout(
+	element: HTMLElement,
+	options: VeneerPopoutOptions = {},
+): VeneerPopoutInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	return registry.settle(
+		createVeneerPopoutPlugin(),
+		element,
+		options,
+		(context) => new VeneerPopout(element, context, options),
+	)
+}
+
+/**
  * Creates or returns the registered screen wake lock controller for a host.
  * @param element - Wake host.
  * @param options - Initial hooks, applied when configuring the lifetime.
@@ -986,7 +1043,7 @@ export function createVeneerToaster(
  * @param element - Marked `data-vn-tagger` host. It must have a parent node, because the status output is placed directly after it; a host inside a fragment qualifies.
  * @param options - Initial token limit, listed-values rule, wording, and hooks, laid over the host's `data-vn-strict` presence.
  * @returns The host's live token field.
- * @throws Thrown with `LISTBOX_ANATOMY` for a host with no parent, before any work.
+ * @throws Thrown with `TAGGER_PARENT` for a host with no parent, before any work.
  * @example
  * createVeneerTagger(host, { maximum: 5 }).add('desk@example.test')
  */

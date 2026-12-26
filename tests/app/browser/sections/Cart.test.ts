@@ -3,7 +3,6 @@ import {
 	pressKeys,
 	readClasses,
 	readColorContrast,
-	readContrast,
 	readName,
 	readRing,
 	readStyle,
@@ -23,6 +22,7 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterShowcaseRegion,
+	readPaintedContrast,
 	readLabelledButton,
 	readLineBoxes,
 	readMarkContrast,
@@ -52,27 +52,31 @@ const CONTROLS = 'button, input, select, a.btn'
 const DRAWN = ':not(.visually-hidden, :has(.visually-hidden))'
 const SUMS = ['subtotal', 'shipping', 'tax', 'total'] as const
 
-describe('Cart', () => {
-	describe.each(LOOKS)('specimens in the %s pack and %s mode at 390 px', (_pack, mode, packed) => {
-		// One mount serves every case of a look: each case returns the cart it changes to its first state.
+describe('Cart specimens', () => {
+	// One mount serves every look and the behavior: a look changes the paint alone, and each case
+	// returns the cart it changes to its first state.
+	beforeAll(async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('Cart')
+	}, 120_000)
+
+	beforeEach(async () => {
+		await page.viewport(390, 844)
+		await waitForPaint()
+	})
+
+	afterAll(async () => {
+		localStorage.removeItem(PACK_STORAGE)
+		await resetShowcase(VIEWPORT)
+	})
+
+	describe.each(LOOKS)('in the %s pack and %s mode at 390 px', (_pack, mode, packed) => {
 		beforeAll(async () => {
 			await page.viewport(1280, 844)
-			await buildShowcase()
 			await applyPack(packed)
 			await applyTheme(mode)
-			await enterShowcaseRegion('Cart')
-			await waitForPaint()
-		}, 120_000)
-
-		beforeEach(async () => {
-			await page.viewport(390, 844)
-			await waitForPaint()
-		})
-
-		afterAll(async () => {
-			localStorage.removeItem(PACK_STORAGE)
-			await resetShowcase(VIEWPORT)
-		})
+		}, 60_000)
 
 		it('keeps every specimen inside its frame at 390 px and 1280 px with a gap between its blocks, targets of 44 px on the phone, its text over 4.5:1, and its marks over 3:1', async () => {
 			const root = document.documentElement
@@ -131,7 +135,7 @@ describe('Cart', () => {
 				expect(texts.some((element) => element.closest('.card-body') !== null)).toBe(true)
 				expect(
 					texts
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 				expect(
@@ -150,6 +154,63 @@ describe('Cart', () => {
 				).toStrictEqual([])
 			}
 		}, 60_000)
+
+		it('keeps the open drawer inside its width, with targets of 44 px and its text over 4.5:1, and reads the need of a refused field over 4.5:1', async () => {
+			const figure = resolveSpecimen('Cart drawer')
+			const panel = requireValue(figure.querySelector<HTMLElement>('.offcanvas'))
+			requireValue(figure.querySelector<HTMLElement>('[data-bs-toggle="offcanvas"]')).click()
+			await waitForCondition(
+				'the drawer is open',
+				() => panel.matches('.show:not(.showing)'),
+				COMPONENT_WAIT,
+			)
+			await waitForPaint()
+			expect(panel.scrollWidth).toBe(panel.clientWidth)
+			expect(
+				[...panel.querySelectorAll<HTMLElement>(CONTROLS)]
+					.filter(
+						(control) =>
+							control.checkVisibility() && Math.min(control.offsetHeight, control.offsetWidth) < 44,
+					)
+					.map((control) => control.outerHTML),
+			).toStrictEqual([])
+			const texts = [...panel.querySelectorAll('*')].filter(
+				(element) =>
+					element.checkVisibility({ visibilityProperty: true }) &&
+					element.closest('[aria-disabled="true"]') === null &&
+					[...element.childNodes].some((node) => node instanceof Text && node.data.trim() !== ''),
+			)
+			expect(texts.length).toBeGreaterThan(4)
+			expect(
+				texts
+					.filter((element) => readPaintedContrast(element) < 4.5)
+					.map((element) => element.outerHTML),
+			).toStrictEqual([])
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'the drawer is closed',
+				() => !panel.matches('.show, .hiding'),
+				COMPONENT_WAIT,
+			)
+			const form = requireValue(resolveSpecimen('One-page checkout').querySelector('form'))
+			requireValue(form.querySelector<HTMLElement>('[type="submit"]')).click()
+			await waitForPaint()
+			const need = requireValue(form.querySelector<HTMLElement>('#cart-code-need'))
+			expect(need.innerText).toBe('Enter 3 digits')
+			expect(readPaintedContrast(need)).toBeGreaterThan(4.5)
+			form.reset()
+		}, 60_000)
+	})
+
+	// A look changes no box and no answer, so the states of a control run in one look, on their own mount.
+	describe('behavior', () => {
+		beforeAll(async () => {
+			await page.viewport(1280, 844)
+			localStorage.removeItem(PACK_STORAGE)
+			await buildShowcase()
+			await applyTheme('light')
+			await enterShowcaseRegion('Cart')
+		}, 120_000)
 
 		it('steps and types a quantity between its floor and its ceiling by a pointer, a touch, and keys, and moves the line total and the summary with one spoken line', async () => {
 			const figure = resolveSpecimen('Cart page')
@@ -306,28 +367,6 @@ describe('Cart', () => {
 			await waitForPaint()
 			expect(readName(panel)).toBe('Cart')
 			expect(panel.contains(document.activeElement)).toBe(true)
-			expect(panel.scrollWidth).toBe(panel.clientWidth)
-			expect(
-				[...panel.querySelectorAll<HTMLElement>(CONTROLS)]
-					.filter(
-						(control) =>
-							control.checkVisibility() && Math.min(control.offsetHeight, control.offsetWidth) < 44,
-					)
-					.map((control) => control.outerHTML),
-			).toStrictEqual([])
-			expect(
-				[...panel.querySelectorAll('*')]
-					.filter(
-						(element) =>
-							element.checkVisibility({ visibilityProperty: true }) &&
-							element.closest('[aria-disabled="true"]') === null &&
-							[...element.childNodes].some(
-								(node) => node instanceof Text && node.data.trim() !== '',
-							) &&
-							readContrast(element) < 4.5,
-					)
-					.map((element) => element.outerHTML),
-			).toStrictEqual([])
 			const more = readLabelledButton(panel, 'More Cargo blanket')
 			await userEvent.click(more)
 			expect(document.activeElement).toBe(more)
@@ -415,7 +454,6 @@ describe('Cart', () => {
 				line.textContent,
 			]).toStrictEqual([0, code, '1 field needs an answer.'])
 			await expect.element(code).toHaveAccessibleDescription('Enter 3 digits')
-			expect(readContrast(requireValue(form.querySelector('#cart-code-need')))).toBeGreaterThan(4.5)
 			await userEvent.fill(email, 'mara')
 			await userEvent.click(review)
 			expect([document.activeElement, line.textContent]).toStrictEqual([
@@ -543,7 +581,9 @@ describe('Cart', () => {
 			}
 		}, 60_000)
 	})
+})
 
+describe('Cart', () => {
 	it('carries no style attribute and only registry classes', () => {
 		const host = document.createElement('div')
 		host.innerHTML = markup

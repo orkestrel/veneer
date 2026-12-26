@@ -3,7 +3,6 @@ import {
 	clickAccessible,
 	pressKeys,
 	readClasses,
-	readContrast,
 	readStyle,
 	sendProtocol,
 	typeInput,
@@ -21,6 +20,7 @@ import focus from '../../../../app/browser/sections/focus-management.html?raw'
 import javascript from '../../../../app/browser/sections/javascript.html?raw'
 import tokens from '../../../../app/browser/sections/tokens.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -211,7 +211,7 @@ describe('ButtonStates', () => {
 			)
 			expect(document.activeElement).toBe(cancel.element())
 			expect(readOffsetBoxes(held, figure)).toStrictEqual(boxes)
-			expect(readContrast(requireValue(question.querySelector('span')))).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(requireValue(question.querySelector('span')))).toBeGreaterThan(4.5)
 			for (const button of figure.querySelectorAll('button'))
 				expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
 			await pressKeys('{Enter}')
@@ -247,7 +247,7 @@ describe('ButtonStates', () => {
 				loads,
 				figure.querySelector('[data-button-states-badge] > :last-child'),
 			])
-				expect(readContrast(requireValue(words))).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(requireValue(words))).toBeGreaterThan(4.5)
 
 			// The way back asks nothing, because a booking loses nothing.
 			await pressKeys('{Enter}')
@@ -386,7 +386,7 @@ describe('ButtonStates', () => {
 				['details-pane', 'example-collapse', 'notes-pane'],
 			])
 			for (const words of inner.querySelectorAll('.collapse > p, #notes-pane > p'))
-				expect(readContrast(words)).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(words)).toBeGreaterThan(4.5)
 			expect(requireValue(inner.scrollingElement).scrollWidth).toBeLessThanOrEqual(390)
 		}, 30_000)
 
@@ -455,7 +455,7 @@ describe('ButtonStates', () => {
 				['true', null, true],
 			])
 			expect(document.activeElement).toBe(term)
-			expect(readContrast(term)).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(term)).toBeGreaterThan(4.5)
 			expect(readOffsetBoxes([trigger], figure)).toStrictEqual([box])
 			expect(trigger.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
 			expect(figure.scrollWidth).toBeLessThanOrEqual(figure.clientWidth)

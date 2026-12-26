@@ -320,7 +320,6 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 			const end = day === value?.start || day === value?.end
 			button.classList.toggle(CLASS_NAMES.bootstrap.composables.active, chosen && end)
 			button.classList.toggle(between, chosen && !end)
-			button.setAttribute('aria-pressed', String(chosen))
 			button.parentElement?.setAttribute('aria-selected', String(chosen))
 			button.tabIndex = day === this.#active ? 0 : -1
 		}

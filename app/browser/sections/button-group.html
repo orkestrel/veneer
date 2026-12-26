@@ -110,7 +110,8 @@
 					role="toolbar"
 					aria-label="Label text"
 					aria-controls="button-group-roving-text"
-					data-buttons-roving
+					data-vn-rove
+					data-vn-rove-wrap
 				>
 					<div class="btn-group" role="group" aria-label="Style">
 						<button
@@ -127,7 +128,6 @@
 						<button
 							type="button"
 							class="btn btn-body"
-							tabindex="-1"
 							aria-pressed="false"
 							data-buttons-mark
 							data-buttons-style="fst-italic"
@@ -139,7 +139,6 @@
 						<button
 							type="button"
 							class="btn btn-body"
-							tabindex="-1"
 							aria-pressed="false"
 							data-buttons-mark
 							data-buttons-style="text-decoration-underline"
@@ -153,7 +152,6 @@
 						<button
 							type="button"
 							class="btn btn-body active"
-							tabindex="-1"
 							aria-pressed="true"
 							data-buttons-mark="on"
 							data-buttons-style="text-start"
@@ -164,7 +162,6 @@
 						<button
 							type="button"
 							class="btn btn-body"
-							tabindex="-1"
 							aria-pressed="false"
 							data-buttons-mark
 							data-buttons-style="text-center"
@@ -175,7 +172,6 @@
 						<button
 							type="button"
 							class="btn btn-body"
-							tabindex="-1"
 							aria-pressed="false"
 							data-buttons-mark
 							data-buttons-style="text-end"
@@ -215,8 +211,9 @@
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">btn-toolbar btn-group btn-body active</code>
 				<span class="d-block text-body-secondary"
-					>The toolbar takes one Tab stop. The arrow keys, Home, and End move between its buttons,
-					and each pressed button stays pressed.</span
+					>With <code class="text-body-secondary">data-vn-rove</code>, the toolbar takes one Tab
+					stop, and the arrow keys, Home, and End move between its buttons. Each pressed button
+					stays pressed.</span
 				>
 			</figcaption>
 		</figure>

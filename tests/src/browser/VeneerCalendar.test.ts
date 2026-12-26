@@ -225,11 +225,10 @@ describe('VeneerCalendar', () => {
 				),
 			)
 			expect(readCalendarDays(host, '.active')).toStrictEqual(['2027-03-05'])
-			expect(readCalendarDays(host, '[aria-pressed="true"]')).toStrictEqual(['2027-03-05'])
-			expect(readCalendarDays(host, '[aria-pressed="false"]')).toHaveLength(41)
-			expect(host.querySelector('[aria-selected="true"]')).toBe(
-				findCalendarDay(host, '2027-03-05').parentElement,
-			)
+			// The cell alone says the state, as calendar-34 and calendar-35 of calendar.md rule.
+			expect(readCalendarDays(host, 'td[aria-selected="true"] > *')).toStrictEqual(['2027-03-05'])
+			expect(readCalendarDays(host, 'td[aria-selected="false"] > *')).toHaveLength(41)
+			expect(host.querySelectorAll('[aria-pressed]')).toHaveLength(0)
 			// A day that is chosen already changes nothing.
 			events.clear()
 			expect(calendar.select('2027-03-05')).toBe(true)
@@ -285,7 +284,14 @@ describe('VeneerCalendar', () => {
 				'2027-03-09',
 				'2027-03-10',
 			])
-			expect(readCalendarDays(host, '[aria-pressed="true"]')).toHaveLength(4)
+			expect(readCalendarDays(host, 'td[aria-selected="true"] > *')).toStrictEqual([
+				'2027-03-08',
+				'2027-03-09',
+				'2027-03-10',
+				'2027-03-11',
+			])
+			expect(readCalendarDays(host, 'td[aria-selected="false"] > *')).toHaveLength(38)
+			expect(host.querySelectorAll('[aria-pressed]')).toHaveLength(0)
 			await userEvent.click(findCalendarDay(host, '2027-03-15'))
 			expect(calendar.value).toStrictEqual({ start: '2027-03-15', end: '2027-03-15' })
 			expect(readCalendarDays(host, '.calendar-day-between')).toStrictEqual([])

@@ -3,7 +3,6 @@ import {
 	pressKeys,
 	readAccessibilityNode,
 	readClasses,
-	readContrast,
 	readPixels,
 	readStyle,
 	releaseMedia,
@@ -25,6 +24,7 @@ import {
 	buildShowcase,
 	collectTextSubjects,
 	enterShowcaseRegion,
+	readPaintedContrast,
 	resetShowcase,
 	resolveSpecimen,
 	waitForPaint,
@@ -176,9 +176,14 @@ describe('Navs', () => {
 				expect(painted.length).toBeGreaterThan(0)
 				expect(
 					[...collectTextSubjects(figure), ...painted]
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
+				// A faint ink planted in the body fails this reading.
+				const ink = requireValue(painted[0])
+				ink.classList.add('opacity-25')
+				expect(painted.filter((element) => readPaintedContrast(element) < 4.5)).toContain(ink)
+				ink.classList.remove('opacity-25')
 			},
 			60_000,
 		)

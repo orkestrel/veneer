@@ -2,7 +2,6 @@ import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	clickAccessible,
 	readClasses,
-	readContrast,
 	readStyle,
 	releaseMedia,
 	render,
@@ -15,6 +14,7 @@ import { page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/spinners.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -159,7 +159,7 @@ describe('Spinners', () => {
 				'Skipped',
 			])
 			await waitForPaint()
-			for (const badge of badges) expect(readContrast(badge)).toBeGreaterThan(4.5)
+			for (const badge of badges) expect(readPaintedContrast(badge)).toBeGreaterThan(4.5)
 			expect([...boxes]).toHaveLength(1)
 		})
 	})
@@ -217,7 +217,7 @@ describe('Spinners', () => {
 					expect(document.activeElement).toBe(reload)
 					expect(readOffsetBoxes([layer], frame)).toStrictEqual(readOffsetBoxes([frame], frame))
 					expect(layer.innerText.trim()).toBe('Loading')
-					expect(readContrast(requireValue(layer.lastElementChild))).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(requireValue(layer.lastElementChild))).toBeGreaterThan(4.5)
 					// The layer paints over the page, so the point of its first check box reads the layer.
 					const box = check.getBoundingClientRect()
 					const covered = document.elementsFromPoint(
@@ -265,7 +265,7 @@ describe('Spinners', () => {
 				}
 				expect(
 					collectTextSubjects(figure)
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 			}, 60_000)

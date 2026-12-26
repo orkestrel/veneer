@@ -1,12 +1,5 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import {
-	parkPointer,
-	pressKeys,
-	readClasses,
-	readContrast,
-	readStyle,
-	render,
-} from '@orkestrel/test/browser'
+import { parkPointer, pressKeys, readClasses, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { createBootstrapModal, createBootstrapOffcanvas } from '@src/browser'
 import { Modals, collectNames } from '@app/browser'
@@ -16,6 +9,7 @@ import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import modal from '../../../../app/browser/sections/modal.html?raw'
 import offcanvas from '../../../../app/browser/sections/offcanvas.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -129,7 +123,7 @@ describe('Modals', () => {
 						expect(texts.length).toBeGreaterThan(1)
 						expect(
 							texts
-								.filter((element) => readContrast(element) < 4.5)
+								.filter((element) => readPaintedContrast(element) < 4.5)
 								.map((element) => element.outerHTML),
 						).toStrictEqual([])
 						requireValue(layer.querySelector<HTMLElement>('[data-bs-dismiss]')).click()
@@ -154,7 +148,7 @@ describe('Modals', () => {
 				)
 				expect(
 					texts
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 			},

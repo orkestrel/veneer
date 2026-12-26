@@ -3415,3 +3415,309 @@ export const TREE_STEP_CASES: ReadonlyArray<
 	['Install', 'down', 'boundary'],
 	['Notes', 'up', 'missing'],
 ])
+
+/** Lists the kinds of name a skill file holds that a registry of the package owns. */
+export const SKILL_NAME_KINDS = Object.freeze([
+	'attribute',
+	'token',
+	'class',
+	'event',
+	'code',
+	'export',
+] as const)
+
+/** Names one kind of name a skill file holds. */
+export type SkillNameKind = (typeof SKILL_NAME_KINDS)[number]
+
+/** Describes one fenced block of a skill file. */
+export interface SkillFence {
+	readonly language: string
+	readonly code: string
+}
+
+/** Describes one row of a skill's layer table: the layer, its file, and what the file holds. */
+export interface SkillLayer {
+	readonly title: string
+	readonly file: string
+	readonly holds: string
+}
+
+/** Describes one engine card: its fields, its host markup, and the names its tables list. */
+export interface SkillCard {
+	readonly engine: string
+	readonly path: string
+	readonly fields: Readonly<Record<string, string>>
+	readonly markup: string
+	readonly options: readonly string[]
+	readonly members: readonly string[]
+	readonly events: readonly string[]
+}
+
+/** Describes the host part of an engine card: its form, the name it goes by, and the fence without it. */
+export interface SkillHost {
+	readonly form: 'attribute' | 'command' | 'role'
+	readonly name: string
+	readonly stripped: string
+}
+
+const SKILL_FENCE = /^```(\S*)[^\n]*\n([\s\S]*?)^```[ \t]*$/gmu
+const SKILL_PLACEHOLDER = /(?<![A-Za-z_])[A-Z]+(?![A-Za-z_])|\*/gu
+
+/**
+ * Reads the fenced blocks of a Markdown file in source order.
+ *
+ * @param markdown - The file's text.
+ * @returns Each block's language tag and code.
+ */
+export function readSkillFences(markdown: string): readonly SkillFence[] {
+	return Array.from(markdown.matchAll(SKILL_FENCE), ([, language = '', code = '']) => ({
+		language,
+		code,
+	}))
+}
+
+/**
+ * Reads the pipe tables of a Markdown file outside its fences, each body row keyed by column title.
+ *
+ * @param markdown - The file's text.
+ * @returns Each table's rows, with the source text of each cell.
+ */
+export function readSkillTables(
+	markdown: string,
+): ReadonlyArray<ReadonlyArray<Readonly<Record<string, string>>>> {
+	return Array.from(
+		markdown.replaceAll(SKILL_FENCE, '').matchAll(/(?:^\|[^\n]*\n?)+/gmu),
+		([block]) => {
+			const [columns = [], , ...rows] = block
+				.trim()
+				.split('\n')
+				.map((row) => splitTableRow(row).map((cell) => cell.trim()))
+			return rows.map((row) =>
+				Object.fromEntries(columns.map((column, index) => [column, row[index] ?? ''])),
+			)
+		},
+	)
+}
+
+/**
+ * Reads the code spans of one text in source order.
+ *
+ * @param text - A cell, a line, or a whole file.
+ * @returns The text of each span.
+ */
+export function readSkillSpans(text: string): readonly string[] {
+	return Array.from(text.matchAll(/`([^`\n]+)`/gu), ([, span = '']) => span)
+}
+
+/**
+ * Reads the headings of a Markdown file outside its fences.
+ *
+ * @param markdown - The file's text.
+ * @returns The text of each heading, without its markers.
+ */
+export function readSkillHeadings(markdown: string): readonly string[] {
+	return Array.from(
+		markdown.replaceAll(SKILL_FENCE, '').matchAll(/^#{1,6} +(.+?)[ \t]*$/gmu),
+		([, heading = '']) => heading,
+	)
+}
+
+/**
+ * Reads the layer table of a skill's main file.
+ *
+ * @param markdown - The text of `SKILL.md`.
+ * @returns One entry for each row, with the file path relative to the skill's directory.
+ * @throws Thrown when no table opens with the columns `Layer`, `File`, and `Holds`.
+ */
+export function readSkillLayers(markdown: string): readonly SkillLayer[] {
+	const rows = requireValue(
+		readSkillTables(markdown).find(([row]) => row?.File !== undefined && row.Holds !== undefined),
+	)
+	return rows.map(({ Layer = '', File = '', Holds = '' }) => ({
+		title: Layer,
+		file: /\]\(([^)]+)\)/u.exec(File)?.[1] ?? File.replaceAll('`', ''),
+		holds: Holds,
+	}))
+}
+
+/**
+ * Reads the engine cards of one skill file: every `## Veneer<Name>` section.
+ *
+ * @remarks
+ * A first cell can hold several names. A member cell that opens with `command=` names a button's
+ * attribute and no member, so it adds none.
+ *
+ * @param path - The file's path relative to the skill's directory.
+ * @param markdown - The file's text.
+ * @returns One card for each section, in source order.
+ * @throws Thrown when a section lacks its field table or its `html` fence.
+ */
+export function readSkillCards(path: string, markdown: string): readonly SkillCard[] {
+	return markdown
+		.split(/^(?=## )/mu)
+		.filter((section) => section.startsWith('## Veneer'))
+		.map((section) => {
+			const tables = readSkillTables(section)
+			const [options = [], members = [], events = []] = ['Option', 'Member', 'Event'].map(
+				(column) =>
+					(tables.find(([row]) => row?.[column] !== undefined) ?? [])
+						.map((row) => row[column] ?? '')
+						.filter((cell) => !cell.startsWith('`command='))
+						.flatMap(readSkillSpans),
+			)
+			return {
+				engine: requireValue(readSkillHeadings(section)[0]),
+				path,
+				fields: Object.fromEntries(
+					requireValue(tables.find(([row]) => row?.Field !== undefined)).map(
+						({ Field = '', Value = '' }) => [Field, Value],
+					),
+				),
+				markup: requireValue(readSkillFences(section).find(({ language }) => language === 'html'))
+					.code,
+				options,
+				members: members.map((member) => member.replace(/\(.*$/u, '')),
+				events: events.map((event) => event.replace(/\..*$/u, '')),
+			}
+		})
+}
+
+/**
+ * Reads the host part an engine card names, and takes it out of the card's fence.
+ *
+ * @remarks
+ * The `Host` cell opens with the host attribute, or names the command of the button whose
+ * `commandfor` holds the host's `id`. A cell with neither leaves the host to another engine, and the
+ * part is then the `role` the engine's anatomy reads.
+ *
+ * @param card - The card to read.
+ * @returns The host part and the fence without it.
+ * @throws Thrown when the card's fence holds no button for the command its `Host` cell names.
+ */
+export function readSkillHost(card: SkillCard): SkillHost {
+	const cell = card.fields.Host ?? ''
+	const attribute = /^`(data-vn-[a-z-]+)/u.exec(cell)?.[1]
+	if (attribute !== undefined) {
+		return {
+			form: 'attribute',
+			name: attribute,
+			stripped: card.markup.replace(new RegExp(`\\s${attribute}(?:="[^"]*")?(?=[\\s>])`, 'u'), ''),
+		}
+	}
+	const command = /`(--[a-z]+)` button/u.exec(cell)?.[1]
+	if (command === undefined) {
+		return { form: 'role', name: 'listbox', stripped: card.markup.replace(' role="listbox"', '') }
+	}
+	const button = requireValue(
+		card.markup.match(/<button\b[^>]*>/gu)?.find((tag) => tag.includes(`command="${command}"`)),
+	)
+	const id = requireValue(/commandfor="([^"]+)"/u.exec(button)?.[1])
+	return { form: 'command', name: command, stripped: card.markup.replace(` id="${id}"`, '') }
+}
+
+/**
+ * Reads the heading each `§` citation of one skill file names, and reports each that no file holds.
+ *
+ * @remarks
+ * The file of a citation is, in this order: the code span before the mark, the layer title that
+ * opens the cell before the mark, the file after `of`, the file of the citation that the mark
+ * continues with a comma, a semicolon, `or`, or `and`, the guide in a card's `Guide` row, and the
+ * citing file. A heading in a cell ends at punctuation, at the cell's edge, or at a joining word; a
+ * heading in a sentence can also stand before a word in lower case.
+ *
+ * @param path - The citing file's name among `headings`.
+ * @param markdown - The citing file's text.
+ * @param headings - The headings of each file, keyed by each name a citation gives it.
+ * @returns The number of citations, and one line for each heading its file lacks.
+ */
+export function inspectSkillCitations(
+	path: string,
+	markdown: string,
+	headings: Readonly<Record<string, readonly string[]>>,
+): { readonly total: number; readonly unresolved: readonly string[] } {
+	const unresolved: string[] = []
+	const cited: string[] = []
+	for (const line of markdown.replaceAll(SKILL_FENCE, '').split('\n')) {
+		const [head = '', ...rest] = line.split('§ ')
+		const origin = /^\| Guide +\|/u.test(line) ? 'guides/veneer.md' : path
+		const edge = line.startsWith('|')
+			? /^(?:\s*$|[.,;:)]| +\|| (?:or|and) $| of `)/u
+			: /^(?:\s*$|[.,;:)]| [a-z])/u
+		const former: Array<{ readonly file: string; readonly heading: string }> = []
+		for (const [index, text] of rest.entries()) {
+			const before = index === 0 ? head : (rest[index - 1] ?? '')
+			const last = former.at(-1)
+			const file =
+				/`([^`]+\.md|enterprise-bootstrap)` $/u.exec(before)?.[1] ??
+				/\| +([A-Z][\w &-]*) $/u.exec(before)?.[1] ??
+				/^[^|`]* of `([^`]+\.md)`/u.exec(text)?.[1] ??
+				(last !== undefined && /^(?:[,;]| or| and) $/u.test(before.slice(last.heading.length))
+					? last.file
+					: origin)
+			const [heading] = (headings[file] ?? [])
+				.filter((name) => text.startsWith(name) && edge.test(text.slice(name.length)))
+				.sort((left, right) => right.length - left.length)
+			cited.push(file)
+			former.push({ file, heading: heading ?? '' })
+			if (heading === undefined) {
+				unresolved.push(`${path}: ${file} § ${text.replace(/ *[|.,;:].*$/u, '').trim()}`)
+			}
+		}
+	}
+	return { total: cited.length, unresolved }
+}
+
+/**
+ * Collects the names one skill file takes from the registries of the package, by kind.
+ *
+ * @remarks
+ * A class stands in a `class` attribute or in the `Class` cell of a table. Where the `Token` cell of
+ * the same row lists the values of `N`, each value gives one name. A `create*` call on an object is a
+ * member of that object and no export.
+ *
+ * @param markdown - The file's text.
+ * @returns The distinct names of each kind, placeholders in place.
+ */
+export function collectSkillNames(
+	markdown: string,
+): Readonly<Record<SkillNameKind, readonly string[]>> {
+	const cells = readSkillTables(markdown)
+		.flat()
+		.flatMap(({ Class = '', Token = '' }) => {
+			const values = /`N`: ([\d, ]+)/u.exec(Token)?.[1]?.split(', ')
+			return readSkillSpans(Class).flatMap((name) =>
+				values === undefined
+					? [name]
+					: values.map((value) => name.replace(/(?<![A-Za-z])N(?![A-Za-z])/u, value.trim())),
+			)
+		})
+	const classes = Array.from(markdown.matchAll(/\bclass="([^"]*)"/gu), ([, value = '']) =>
+		value.split(/\s+/u).filter((name) => name !== ''),
+	).flat()
+	return {
+		attribute: [...new Set(markdown.match(/\bdata-(?:vn|bs)-[\w*-]+/gu) ?? [])],
+		token: [...new Set(markdown.match(/--(?:vn|bs)-[\w*-]+/gu) ?? [])],
+		class: [...new Set([...cells, ...classes])],
+		event: [...new Set(markdown.match(/\b[A-Za-z]+\.(?:vn|bs)\.[A-Za-z]+/gu) ?? [])],
+		code: [
+			...new Set(
+				Array.from(markdown.matchAll(/`([A-Z]+(?:_[A-Z]+)+)`/gu), ([, code = '']) => code),
+			),
+		],
+		export: [...new Set(markdown.match(/(?<![.\w])(?:create|Veneer)[A-Z]\w*/gu) ?? [])],
+	}
+}
+
+/**
+ * Checks whether a name of the skill stands in a registry, an uppercase word or `*` standing for any value.
+ *
+ * @param name - The name as the skill writes it.
+ * @param registry - The names the registry holds.
+ * @returns If `true`, the registry holds the name or one name of its form; if `false`, it holds none.
+ */
+export function matchesSkillName(name: string, registry: ReadonlySet<string>): boolean {
+	const parts = name.split(SKILL_PLACEHOLDER)
+	if (parts.length === 1) return registry.has(name)
+	const pattern = new RegExp(`^${parts.map(escapeRegExp).join('[\\w-]+')}$`, 'u')
+	return registry.values().some((entry) => pattern.test(entry))
+}

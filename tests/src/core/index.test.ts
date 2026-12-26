@@ -64,10 +64,12 @@ describe('src core entry', () => {
 			'VeneerError',
 			'isVeneerError',
 		])
-		expectTypeOf<ClassMap>().toEqualTypeOf<typeof CLASS_NAMES>()
-		expectTypeOf<ClassName>().toEqualTypeOf<RegistryLeaf<ClassMap>>()
-		expectTypeOf<TokenMap>().toEqualTypeOf<typeof TOKEN_NAMES>()
-		expectTypeOf<TokenName>().toEqualTypeOf<RegistryLeaf<TokenMap>>()
+		expectTypeOf<keyof ClassMap['veneer']>().toEqualTypeOf<keyof (typeof CLASS_NAMES)['veneer']>()
+		expectTypeOf<Extract<ClassName, 'calendar-day'>>().toEqualTypeOf<'calendar-day'>()
+		expectTypeOf<Extract<ClassName, 'calendar-dawn'>>().toBeNever()
+		expectTypeOf<keyof TokenMap['veneer']>().toEqualTypeOf<keyof (typeof TOKEN_NAMES)['veneer']>()
+		expectTypeOf<Extract<TokenName, '--bs-primary'>>().toEqualTypeOf<'--bs-primary'>()
+		expectTypeOf<Extract<TokenName, '--bs-primarily'>>().toBeNever()
 		expect(TOKEN_NAMES.bootstrap.primary.base).toBe('--bs-primary')
 		expect(TOKEN_NAMES.bootstrap.primary.bg.subtle).toBe('--bs-primary-bg-subtle')
 		expect(TOKEN_NAMES.bootstrap.breakpoint.md).toBe('--bs-breakpoint-md')
@@ -546,6 +548,7 @@ describe('src core entry', () => {
 			[['image', 'compare', 'grip'], 'image-compare-grip'],
 			[['image', 'compare', 'pane'], 'image-compare-pane'],
 			[['image', 'compare', 'range'], 'image-compare-range'],
+			[['video', 'caption'], 'video-caption'],
 			[['paper', 'base'], 'paper'],
 			[['paper', 'alone'], 'paper-alone'],
 			[['paper', 'links'], 'paper-links'],
@@ -623,8 +626,11 @@ describe('src core entry', () => {
 	})
 
 	it('names every attribute in one frozen tree keyed by face, engine, and role', () => {
-		expectTypeOf<AttributeMap>().toEqualTypeOf<typeof ATTRIBUTE_NAMES>()
-		expectTypeOf<AttributeName>().toEqualTypeOf<RegistryLeaf<AttributeMap>>()
+		expectTypeOf<keyof AttributeMap['veneer']>().toEqualTypeOf<
+			keyof (typeof ATTRIBUTE_NAMES)['veneer']
+		>()
+		expectTypeOf<Extract<AttributeName, 'data-vn-calendar'>>().toEqualTypeOf<'data-vn-calendar'>()
+		expectTypeOf<Extract<AttributeName, 'data-vn-calender'>>().toBeNever()
 		expectTypeOf(ATTRIBUTE_NAMES.veneer.follow.host).toEqualTypeOf<'data-vn-follow'>()
 		expect(Object.keys(ATTRIBUTE_NAMES)).toStrictEqual(['veneer', 'bootstrap'])
 		expect(Object.keys(ATTRIBUTE_NAMES.bootstrap)).toStrictEqual([
@@ -655,16 +661,21 @@ describe('src core entry', () => {
 			'password',
 			'calendar',
 			'wizard',
+			'player',
 			'form',
 			'table',
 			'autocomplete',
 			'combobox',
 			'palette',
 			'menu',
+			'rove',
+			'overflow',
 			'mode',
 			'popover',
 			'chart',
+			'theme',
 		])
+		expect(ATTRIBUTE_NAMES.veneer.theme).toBe('data-vn-theme')
 		expect(ATTRIBUTE_NAMES.veneer.chart).toStrictEqual({ share: 'data-vn-share' })
 		expect(ATTRIBUTE_NAMES.veneer.confirm).toStrictEqual({
 			host: 'data-vn-confirm',
@@ -679,6 +690,14 @@ describe('src core entry', () => {
 			host: 'data-vn-menu',
 			context: 'data-vn-context',
 			pointer: 'data-vn-pointer',
+		})
+		expect(ATTRIBUTE_NAMES.veneer.rove).toStrictEqual({
+			host: 'data-vn-rove',
+			wrap: 'data-vn-rove-wrap',
+		})
+		expect(ATTRIBUTE_NAMES.veneer.overflow).toStrictEqual({
+			host: 'data-vn-overflow',
+			more: 'data-vn-overflow-more',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.drag).toStrictEqual({
 			host: 'data-vn-drag',
@@ -816,20 +835,33 @@ describe('src core entry', () => {
 			markers: 'data-vn-wizard-markers',
 			status: 'data-vn-wizard-status',
 		})
+		expect(ATTRIBUTE_NAMES.veneer.player).toStrictEqual({
+			host: 'data-vn-player',
+			seek: 'data-vn-player-seek',
+			volume: 'data-vn-player-volume',
+			elapsed: 'data-vn-player-elapsed',
+			duration: 'data-vn-player-duration',
+			tracks: 'data-vn-player-tracks',
+			captions: 'data-vn-player-captions',
+			exclusive: 'data-vn-player-exclusive',
+		})
 		expect(ATTRIBUTE_NAMES.bootstrap.tip).toStrictEqual({
 			persistent: 'data-bs-persistent',
 			close: 'data-bs-auto-close',
 			padding: 'data-bs-padding',
 			role: 'data-bs-role',
 		})
-		expect(leaves).toHaveLength(147)
+		expect(leaves).toHaveLength(160)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			format: 'data-vn-format',
 			copied: 'data-vn-copied',
 			failed: 'data-vn-failed',
 		})
+		// The pack belongs to no engine, so its leaf stands on the face itself.
+		expect(leaves.filter(([path]) => path.length !== 3)).toStrictEqual([
+			[['veneer', 'theme'], 'data-vn-theme'],
+		])
 		for (const [path, name] of leaves) {
-			expect(path).toHaveLength(3)
 			expect(name.startsWith(path[0] === 'veneer' ? 'data-vn-' : 'data-bs-')).toBe(true)
 			expect(name).toMatch(/^data-(?:vn|bs)(?:-[a-z]+)+$/u)
 		}

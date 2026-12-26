@@ -1,11 +1,5 @@
 import { requireValue } from '@orkestrel/test'
-import {
-	matchesColor,
-	readClasses,
-	readContrast,
-	readStyle,
-	readToken,
-} from '@orkestrel/test/browser'
+import { matchesColor, readClasses, readStyle, readToken } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { Typography, collectNames } from '@app/browser'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -21,6 +15,7 @@ import {
 	collectTextSubjects,
 	countLineRows,
 	enterShowcaseRegion,
+	readPaintedContrast,
 	readLineBoxes,
 	resetShowcase,
 	resolveSpecimen,
@@ -114,13 +109,29 @@ describe('Typography', () => {
 							// WCAG 1.4.3 exempts a disabled control.
 							faint: [...collectTextSubjects(figure), ...painted]
 								.filter((element) => !element.matches(':disabled, :disabled *'))
-								.filter((element) => readContrast(element) < 4.5)
+								.filter((element) => readPaintedContrast(element) < 4.5)
 								.map((element) => element.outerHTML),
 						}
 					})
 					expect(readings).toStrictEqual(
 						titles.map((title) => ({ title, wide: 0, outside: 0, touching: 0, faint: [] })),
 					)
+					// A faint ink planted in a body fails this reading.
+					for (const title of titles) {
+						const figure = resolveSpecimen(title)
+						const ink = requireValue(
+							[...figure.querySelectorAll('.card-body *')].find(
+								(element) =>
+									element.checkVisibility() &&
+									[...element.childNodes].some(
+										(node) => node instanceof Text && node.data.trim() !== '',
+									),
+							),
+						)
+						ink.classList.add('opacity-25')
+						expect(readPaintedContrast(ink)).toBeLessThan(4.5)
+						ink.classList.remove('opacity-25')
+					}
 				},
 			)
 
@@ -300,7 +311,7 @@ describe('Typography', () => {
 					expect(document.querySelector(':target')).toBe(landed)
 					expect(matchesColor(readStyle(requireValue(landed), 'background-color'), tint)).toBe(true)
 					expect(readStyle(requireValue(other), 'background-color')).toBe('rgba(0, 0, 0, 0)')
-					expect(readContrast(requireValue(landed))).toBeGreaterThanOrEqual(4.5)
+					expect(readPaintedContrast(requireValue(landed))).toBeGreaterThanOrEqual(4.5)
 					const top = figure.getBoundingClientRect().top
 					expect(
 						held

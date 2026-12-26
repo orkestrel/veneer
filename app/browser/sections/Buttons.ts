@@ -22,7 +22,6 @@ export class Buttons implements ComponentInterface {
 		this.#element = element
 		this.#say()
 		this.#mark()
-		this.#roam()
 		this.#count()
 		this.#upload()
 		this.#save()
@@ -107,37 +106,6 @@ export class Buttons implements ComponentInterface {
 		const style = button.dataset.buttonsStyle
 		if (style !== undefined)
 			button.closest('figure')?.querySelector('[data-buttons-text]')?.classList.toggle(style, on)
-	}
-
-	// Keeps one Tab stop on the last focused button of a toolbar, for a page that cannot use `focusgroup`.
-	#roam(): void {
-		for (const toolbar of this.#find('[data-buttons-roving]')) {
-			const buttons = [...toolbar.querySelectorAll('button')]
-			toolbar.addEventListener(
-				'focusin',
-				(event) => {
-					for (const button of buttons) button.tabIndex = button === event.target ? 0 : -1
-				},
-				{ signal: this.#lifetime.signal },
-			)
-			toolbar.addEventListener(
-				'keydown',
-				(event) => {
-					if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-					const index = buttons.findIndex((button) => button === event.target)
-					const target = new Map([
-						['ArrowRight', buttons[(index + 1) % buttons.length]],
-						['ArrowLeft', buttons.at(index - 1)],
-						['Home', buttons[0]],
-						['End', buttons.at(-1)],
-					]).get(event.key)
-					if (index === -1 || !target) return
-					event.preventDefault()
-					target.focus()
-				},
-				{ signal: this.#lifetime.signal },
-			)
-		}
 	}
 
 	#count(): void {

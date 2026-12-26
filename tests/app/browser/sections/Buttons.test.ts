@@ -6,7 +6,6 @@ import {
 	parseCSSColor,
 	pressKeys,
 	readClasses,
-	readContrast,
 	readRing,
 	readStyle,
 	releasePointer,
@@ -27,6 +26,7 @@ import {
 	buildShowcase,
 	collectTextSubjects,
 	enterShowcaseRegion,
+	readPaintedContrast,
 	readLineBoxes,
 	resetShowcase,
 	resolveSpecimen,
@@ -239,9 +239,14 @@ describe('Buttons', () => {
 				expect(painted.length).toBeGreaterThan(0)
 				expect(
 					[...collectTextSubjects(figure), ...painted]
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
+				// A faint ink planted in the body fails this reading.
+				const ink = requireValue(painted[0])
+				ink.classList.add('opacity-25')
+				expect(painted.filter((element) => readPaintedContrast(element) < 4.5)).toContain(ink)
+				ink.classList.remove('opacity-25')
 			},
 			60_000,
 		)
@@ -431,7 +436,7 @@ describe('Buttons', () => {
 				like.innerText.replaceAll(/\s+/gu, ' ').trim(),
 			]).toStrictEqual(['true', 'Like 129'])
 			for (const subject of [follow, like, requireValue(like.querySelector('.badge'))])
-				expect(readContrast(subject)).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(subject)).toBeGreaterThan(4.5)
 			await pressKeys('{Enter}')
 			expect(like.innerText.replaceAll(/\s+/gu, ' ').trim()).toBe('Like 128')
 			await pressKeys('{Tab}{Enter}')
@@ -582,7 +587,7 @@ describe('Buttons', () => {
 			await waitForPaint()
 			expect(readStyle(text, 'font-style')).toBe('italic')
 			expect(readRing(requireValue(buttons[1]))).toBeDefined()
-			expect(readContrast(requireValue(buttons[1]))).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(requireValue(buttons[1]))).toBeGreaterThan(4.5)
 			await pressKeys('{ArrowRight}{ArrowRight}{ArrowRight}{Enter}')
 			expect(readStyle(text, 'text-align')).toBe('center')
 			expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toStrictEqual([

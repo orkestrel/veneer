@@ -66,9 +66,19 @@ import {
 	createVeneerCalendar,
 	createVeneerCalendarPlugin,
 	VENEER_WIZARD_EVENTS,
+	VENEER_OVERFLOW_EVENTS,
+	createVeneerOverflowPlugin,
 	VeneerWizard,
 	createVeneerWizard,
 	createVeneerWizardPlugin,
+	VENEER_PLAYER_EVENTS,
+	VENEER_POPOUT_EVENTS,
+	VeneerPlayer,
+	VeneerPopout,
+	createVeneerPlayer,
+	createVeneerPlayerPlugin,
+	createVeneerPopout,
+	createVeneerPopoutPlugin,
 	VENEER_WAKE_EVENTS,
 	VeneerWake,
 	createVeneerWake,
@@ -678,6 +688,32 @@ describe('factories', () => {
 		root.remove()
 	})
 
+	it('settles a configured player and a configured small window over the booted ones and replaces each after destruction', () => {
+		const root = render('<section><audio></audio></section>')
+		const host = requireValue(root.querySelector('section'))
+		const registry = new VeneerRegistry(document)
+		const changes = createRecorder<readonly [Event]>()
+		const automatic = [
+			createVeneerPlayerPlugin().create(host, registry),
+			createVeneerPopoutPlugin().create(host, registry),
+		]
+		const player = createVeneerPlayer(host, { on: { change: changes.handler } })
+		const popout = createVeneerPopout(host, { on: { change: changes.handler } })
+		expect(automatic.map(({ destroyed }) => destroyed)).toStrictEqual([true, true])
+		expect(player).toBeInstanceOf(VeneerPlayer)
+		expect(popout).toBeInstanceOf(VeneerPopout)
+		expect([createVeneerPlayer(host), createVeneerPopout(host)]).toStrictEqual([player, popout])
+		for (const { change } of [VENEER_PLAYER_EVENTS, VENEER_POPOUT_EVENTS])
+			host.dispatchEvent(new Event(change))
+		expect(changes.count).toBe(2)
+		player.destroy()
+		popout.destroy()
+		const replacements = [createVeneerPlayer(host), createVeneerPopout(host)]
+		expect(replacements.some((component) => [player, popout].includes(component))).toBe(false)
+		for (const component of replacements) component.destroy()
+		root.remove()
+	})
+
 	it('settles one configured wake lifetime and replaces it after destruction', () => {
 		const host = document.createElement('pre')
 		const plugin = createVeneerWakePlugin()
@@ -882,6 +918,41 @@ describe('factories', () => {
 			expect(views.count).toBe(1)
 		} finally {
 			component.destroy()
+		}
+	})
+
+	it('fires a hook passed to createVeneerOverflowPlugin', () => {
+		const host = document.createElement('div')
+		host.innerHTML =
+			'<div data-vn-overflow-more><button data-bs-toggle="dropdown">More</button><div class="dropdown-menu"></div></div>'
+		const changes = createRecorder<readonly [Event]>()
+		const component = createVeneerOverflowPlugin({ on: { change: changes.handler } }).create(
+			host,
+			new VeneerRegistry(document),
+		)
+		try {
+			host.dispatchEvent(new Event(VENEER_OVERFLOW_EVENTS.change))
+			expect(changes.count).toBe(1)
+		} finally {
+			component.destroy()
+		}
+	})
+
+	it('fires a hook passed to createVeneerPlayerPlugin and to createVeneerPopoutPlugin', () => {
+		const host = document.createElement('section')
+		host.append(document.createElement('audio'))
+		const starts = createRecorder<readonly [Event]>()
+		const registry = new VeneerRegistry(document)
+		const components = [
+			createVeneerPlayerPlugin({ on: { play: starts.handler } }).create(host, registry),
+			createVeneerPopoutPlugin({ on: { enter: starts.handler } }).create(host, registry),
+		]
+		try {
+			host.dispatchEvent(new Event(VENEER_PLAYER_EVENTS.play))
+			host.dispatchEvent(new Event(VENEER_POPOUT_EVENTS.enter))
+			expect(starts.count).toBe(2)
+		} finally {
+			for (const component of components) component.destroy()
 		}
 	})
 

@@ -55,6 +55,7 @@ const OWNERS: readonly string[] = Object.freeze([
 	'reference:content:log-tail',
 	'reference:content:relative-time',
 	'reference:content:clock',
+	'reference:content:media-player',
 	'reference:content:figures',
 	'reference:content:writing-systems',
 	'reference:forms:form-controls',

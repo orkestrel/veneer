@@ -251,14 +251,14 @@ describe('print utilities', () => {
 		],
 		[
 			'one page where a page rule for the sheet narrows its margins',
-			'@page paper { margin: 5mm; }',
+			'@page vn-paper { margin: 5mm; }',
 			ALONE,
 			960,
 			[[612, 792]],
 		],
 		[
 			'two pages where a rule for the first page widens its margins',
-			'@page paper:first { margin-top: 100mm; }',
+			'@page vn-paper:first { margin-top: 100mm; }',
 			ALONE,
 			800,
 			[

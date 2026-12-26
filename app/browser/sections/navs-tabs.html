@@ -1557,7 +1557,7 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0 min-w-0" aria-labelledby="navs-tabs-column-title">
 			<div class="card-body">
 				<div class="row g-3">
@@ -1689,6 +1689,285 @@
 					>On a phone the pills scroll sideways in one row. From
 					<code class="text-body-secondary">md</code> the same pills stand in a column beside their
 					pane.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="navs-tabs-overflow-title" data-rove="tab">
+			<div class="card-body vstack gap-3">
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Row width
+					</p>
+					<div class="btn-group" role="group" aria-label="Width of the tab row">
+						<button
+							type="button"
+							class="btn btn-body lh-lg py-2 py-md-1 font-monospace active"
+							aria-pressed="true"
+							data-rove-width="w-100"
+						>
+							100%
+						</button>
+						<button
+							type="button"
+							class="btn btn-body lh-lg py-2 py-md-1 font-monospace"
+							aria-pressed="false"
+							data-rove-width="w-75"
+						>
+							75%
+						</button>
+						<button
+							type="button"
+							class="btn btn-body lh-lg py-2 py-md-1 font-monospace"
+							aria-pressed="false"
+							data-rove-width="w-50"
+						>
+							50%
+						</button>
+					</div>
+				</div>
+				<div class="w-100" data-rove-frame>
+					<ul
+						class="nav nav-tabs"
+						role="tablist"
+						aria-labelledby="navs-tabs-overflow-title"
+						data-vn-overflow
+					>
+						<li class="nav-item" role="presentation">
+							<button
+								type="button"
+								id="navs-tabs-overflow-parcels-tab"
+								class="nav-link lh-lg py-2 py-md-1 active"
+								role="tab"
+								data-bs-toggle="tab"
+								data-bs-target="#navs-tabs-overflow-parcels"
+								aria-controls="navs-tabs-overflow-parcels"
+								aria-selected="true"
+							>
+								Parcels
+							</button>
+						</li>
+						<li class="nav-item" role="presentation">
+							<button
+								type="button"
+								id="navs-tabs-overflow-lanes-tab"
+								class="nav-link lh-lg py-2 py-md-1"
+								role="tab"
+								data-bs-toggle="tab"
+								data-bs-target="#navs-tabs-overflow-lanes"
+								aria-controls="navs-tabs-overflow-lanes"
+								aria-selected="false"
+							>
+								Lanes
+							</button>
+						</li>
+						<li class="nav-item" role="presentation">
+							<button
+								type="button"
+								id="navs-tabs-overflow-drivers-tab"
+								class="nav-link lh-lg py-2 py-md-1"
+								role="tab"
+								data-bs-toggle="tab"
+								data-bs-target="#navs-tabs-overflow-drivers"
+								aria-controls="navs-tabs-overflow-drivers"
+								aria-selected="false"
+							>
+								Drivers
+							</button>
+						</li>
+						<li class="nav-item" role="presentation">
+							<button
+								type="button"
+								id="navs-tabs-overflow-claims-tab"
+								class="nav-link lh-lg py-2 py-md-1"
+								role="tab"
+								data-bs-toggle="tab"
+								data-bs-target="#navs-tabs-overflow-claims"
+								aria-controls="navs-tabs-overflow-claims"
+								aria-selected="false"
+							>
+								Claims
+							</button>
+						</li>
+						<li class="nav-item dropdown" role="presentation" data-vn-overflow-more hidden>
+							<button
+								type="button"
+								class="nav-link lh-lg py-2 py-md-1 dropdown-toggle"
+								data-bs-toggle="dropdown"
+								data-bs-return-focus="true"
+								aria-expanded="false"
+							>
+								More
+							</button>
+							<ul class="dropdown-menu dropdown-menu-end" role="presentation"></ul>
+						</li>
+					</ul>
+				</div>
+				<div class="tab-content level">
+					<p
+						id="navs-tabs-overflow-parcels"
+						class="tab-pane active mb-0"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-overflow-parcels-tab"
+						tabindex="0"
+					>
+						Twelve parcels wait at the Oslo dock.
+					</p>
+					<p
+						id="navs-tabs-overflow-lanes"
+						class="tab-pane mb-0"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-overflow-lanes-tab"
+						tabindex="0"
+					>
+						Two lanes run to Lisbon and to Porto.
+					</p>
+					<p
+						id="navs-tabs-overflow-drivers"
+						class="tab-pane mb-0"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-overflow-drivers-tab"
+						tabindex="0"
+					>
+						Three drivers start before noon.
+					</p>
+					<p
+						id="navs-tabs-overflow-claims"
+						class="tab-pane mb-0"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-overflow-claims-tab"
+						tabindex="0"
+					>
+						One claim is open for a broken seal.
+					</p>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Tab row state"
+						>Every tab is in the row.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-overflow-title" class="d-block fw-semibold">Tabs behind More</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">nav-tabs nav-item dropdown nav-link dropdown-menu</code>
+				<span class="d-block text-body-secondary"
+					>The <code class="text-body-secondary">data-vn-overflow</code> attribute moves the tabs
+					without room into the More menu, and brings them back as the row widens. The arrow keys
+					reach a tab in the menu, and More takes the mark of a selected one.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			class="card flex-fill mb-0"
+			aria-labelledby="navs-tabs-counts-more-title"
+			data-rove="pill"
+		>
+			<div class="card-body vstack gap-3">
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Row width
+					</p>
+					<div class="btn-group" role="group" aria-label="Width of the pill row">
+						<button
+							type="button"
+							class="btn btn-body lh-lg py-2 py-md-1 font-monospace active"
+							aria-pressed="true"
+							data-rove-width="w-100"
+						>
+							100%
+						</button>
+						<button
+							type="button"
+							class="btn btn-body lh-lg py-2 py-md-1 font-monospace"
+							aria-pressed="false"
+							data-rove-width="w-75"
+						>
+							75%
+						</button>
+						<button
+							type="button"
+							class="btn btn-body lh-lg py-2 py-md-1 font-monospace"
+							aria-pressed="false"
+							data-rove-width="w-50"
+						>
+							50%
+						</button>
+					</div>
+				</div>
+				<div class="w-100" data-rove-frame>
+					<nav class="nav nav-pills gap-1" aria-label="Records of load NL-4110" data-vn-overflow>
+						<a
+							class="nav-link lh-lg py-2 py-md-1 active"
+							aria-current="page"
+							href="#"
+							data-rove-link
+							>Parcels <span class="badge text-bg-secondary font-monospace">12</span></a
+						>
+						<a class="nav-link lh-lg py-2 py-md-1" href="#" data-rove-link
+							>Invoices <span class="badge text-bg-secondary font-monospace">4</span></a
+						>
+						<a class="nav-link lh-lg py-2 py-md-1" href="#" data-rove-link
+							>Claims <span class="badge text-bg-secondary font-monospace">1</span></a
+						>
+						<div class="dropdown" data-vn-overflow-more hidden>
+							<button
+								type="button"
+								class="nav-link lh-lg py-2 py-md-1 dropdown-toggle"
+								data-bs-toggle="dropdown"
+								data-bs-return-focus="true"
+								aria-expanded="false"
+							>
+								More
+							</button>
+							<div class="dropdown-menu dropdown-menu-end"></div>
+						</div>
+					</nav>
+				</div>
+				<div class="tab-content level">
+					<p class="tab-pane active mb-0">Twelve parcels stand on the load.</p>
+					<p class="tab-pane mb-0">Four invoices bill the load, and one is unpaid.</p>
+					<p class="tab-pane mb-0">One claim is open for a broken seal.</p>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Pill row state"
+						>Every pill is in the row.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-counts-more-title" class="d-block fw-semibold"
+					>Counted pills behind More</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">nav-pills nav-link badge dropdown dropdown-menu</code>
+				<span class="d-block text-body-secondary"
+					>A link keeps its count in the menu. The More part stands last in the row as a
+					<code class="text-body-secondary">dropdown</code> with an empty menu, and it is gone while
+					every link has room.</span
 				>
 			</figcaption>
 		</figure>

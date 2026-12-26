@@ -4,7 +4,6 @@ import {
 	parkPointer,
 	pressKeys,
 	readClasses,
-	readContrast,
 	readRing,
 	readStyle,
 	readToken,
@@ -29,6 +28,7 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterShowcaseRegion,
+	readPaintedContrast,
 	readLineBoxes,
 	readOffsetBoxes,
 	resetShowcase,
@@ -106,7 +106,7 @@ describe('Pictures', () => {
 				expect(texts.length).toBeGreaterThan(1)
 				expect(
 					texts
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 			},
@@ -442,6 +442,11 @@ describe('Pictures', () => {
 			const rows = [...figure.querySelectorAll<HTMLElement>('[data-pictures-place]')]
 			const line = requireValue(figure.querySelector<HTMLElement>('[role="status"]'))
 			const marks = pins.map((pin) => requireValue(pin.firstElementChild))
+			// The caption tells the two pins apart, so nothing under the map repeats it.
+			expect(requireValue(figure.querySelector<HTMLElement>('.card-body')).innerText).not.toMatch(
+				/\b(?:pin|round|square)\b/iu,
+			)
+			expect(line.innerText).toBe('Antwerp, open')
 			expect(pins.map((pin) => pin.title)).toStrictEqual([
 				'Antwerp, open',
 				'Bremen, open',
@@ -484,7 +489,7 @@ describe('Pictures', () => {
 						matchesColor(readStyle(mark, 'background-color'), readToken(mark, '--bs-body-bg')),
 					).toBe(true)
 				for (const sign of marks[index]?.querySelectorAll('svg') ?? [])
-					expect(readContrast(sign)).toBeGreaterThanOrEqual(3)
+					expect(readPaintedContrast(sign)).toBeGreaterThanOrEqual(3)
 			}
 		}, 60_000)
 	})

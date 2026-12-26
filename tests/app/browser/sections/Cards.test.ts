@@ -6,7 +6,6 @@ import {
 	pressKeys,
 	readClasses,
 	readColorContrast,
-	readContrast,
 	readName,
 	readRing,
 	readStyle,
@@ -24,6 +23,7 @@ import {
 	buildShowcase,
 	collectTextSubjects,
 	enterShowcaseRegion,
+	readPaintedContrast,
 	readLineBoxes,
 	readMarkContrast,
 	resetShowcase,
@@ -170,9 +170,17 @@ describe('Cards', () => {
 				expect(painted.length).toBeGreaterThan(0)
 				expect(
 					[...collectTextSubjects(figure), ...painted]
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
+				// A faint ink planted in the body fails this reading. The boxes are recorded at 390 px, so
+				// the figure changes at that width alone.
+				await page.viewport(390, 844)
+				await waitForPaint()
+				const ink = requireValue(painted[0])
+				ink.classList.add('opacity-25')
+				expect(painted.filter((element) => readPaintedContrast(element) < 4.5)).toContain(ink)
+				ink.classList.remove('opacity-25')
 			},
 		)
 
@@ -600,7 +608,7 @@ describe('Cards', () => {
 				'Saved to your wish list.',
 				'Taken off your wish list.',
 			])
-			expect([line, other].filter((text) => readContrast(text) < 4.5)).toStrictEqual([])
+			expect([line, other].filter((text) => readPaintedContrast(text) < 4.5)).toStrictEqual([])
 			expect([...requireValue(boxes.get('Product cards'))]).toHaveLength(1)
 		}, 60_000)
 

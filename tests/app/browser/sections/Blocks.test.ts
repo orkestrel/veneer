@@ -4,7 +4,6 @@ import {
 	pressKeys,
 	readAccessibilityNode,
 	readClasses,
-	readContrast,
 	readRing,
 	readStyle,
 	render,
@@ -23,6 +22,7 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterShowcaseRegion,
+	readPaintedContrast,
 	readLineBoxes,
 	resetShowcase,
 	resolveSpecimen,
@@ -56,27 +56,30 @@ const SPECIMENS = [
 	['Testimonials', 'Quote wall'],
 ] as const
 
-describe('Blocks', () => {
-	describe.each(LOOKS)('specimens in the %s pack and %s mode at 390 px', (_pack, mode, packed) => {
-		// One mount serves every case of a look: each case enters its section and drives its own figure.
+describe('Blocks specimens', () => {
+	// One mount serves every look and the behavior: a look changes the paint alone, and each case
+	// enters its section and drives its own figure.
+	beforeAll(async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+	}, 120_000)
+
+	beforeEach(async () => {
+		await page.viewport(390, 844)
+		await waitForPaint()
+	})
+
+	afterAll(async () => {
+		localStorage.removeItem(PACK_STORAGE)
+		await resetShowcase(VIEWPORT)
+	})
+
+	describe.each(LOOKS)('in the %s pack and %s mode at 390 px', (_pack, mode, packed) => {
 		beforeAll(async () => {
 			await page.viewport(1280, 844)
-			await buildShowcase()
 			await applyPack(packed)
 			await applyTheme(mode)
-			await page.viewport(390, 844)
-			await waitForPaint()
-		}, 120_000)
-
-		beforeEach(async () => {
-			await page.viewport(390, 844)
-			await waitForPaint()
-		})
-
-		afterAll(async () => {
-			localStorage.removeItem(PACK_STORAGE)
-			await resetShowcase(VIEWPORT)
-		})
+		}, 60_000)
 
 		it.each(SPECIMENS)(
 			'keeps, in the section %s, the specimen %s inside its frame at 390 px and 1280 px, with at most one primary action and its text over 4.5:1',
@@ -108,7 +111,7 @@ describe('Blocks', () => {
 				expect(texts.some((element) => frame.contains(element))).toBe(true)
 				expect(
 					texts
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 			},
@@ -151,81 +154,6 @@ describe('Blocks', () => {
 				expect((side.top + side.bottom) / 2).toBeCloseTo((text.top + text.bottom) / 2, 0)
 			}
 		})
-
-		it('checks the address of the sign-up hero on submit, keeps the focus in the field, and says the answer in one line that holds its height', async () => {
-			await enterShowcaseRegion('Heroes')
-			const figure = resolveSpecimen('Hero with sign-up')
-			const field = requireValue(figure.querySelector('input'))
-			const line = requireValue(figure.querySelector('[role="status"]'))
-			const surface = requireValue(line.closest<HTMLElement>('[data-tone]'))
-			const height = figure.getBoundingClientRect().height
-			const node = await readAccessibilityNode(field)
-			expect([node.role, node.name]).toStrictEqual(['textbox', 'Work email'])
-			expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(line.id)
-			expect([line.textContent.trim(), surface.dataset.tone]).toStrictEqual([
-				'No address sent',
-				'secondary',
-			])
-			field.focus()
-			for (const [text, invalid, words, tone] of [
-				['', true, 'Enter a work email', 'danger'],
-				['ines@', true, 'Enter a work email', 'danger'],
-				['ines@example.com', false, 'Rates go to ines@example.com', 'success'],
-			] as const) {
-				field.select()
-				await pressKeys(`{Backspace}${text}`)
-				await pressKeys('{Enter}')
-				expect([
-					line.textContent,
-					field.classList.contains('is-invalid'),
-					field.getAttribute('aria-invalid'),
-					surface.dataset.tone,
-				]).toStrictEqual([words, invalid, invalid ? 'true' : null, tone])
-				expect(document.activeElement).toBe(field)
-				expect(readRing(field)).toBeDefined()
-				expect(figure.getBoundingClientRect().height).toBe(height)
-				expect(readContrast(line)).toBeGreaterThanOrEqual(4.5)
-			}
-			field.setCustomValidity('Refused')
-			await pressKeys('{Enter}')
-			expect(field.classList.contains('is-invalid')).toBe(true)
-			field.setCustomValidity('')
-			await pressKeys('n')
-			expect([
-				field.classList.contains('is-invalid'),
-				field.hasAttribute('aria-invalid'),
-			]).toStrictEqual([false, false])
-		})
-
-		it.each([
-			['Heroes', 'Centered hero', 'Book', 'Page: Bookings'],
-			['Heroes', 'Hero beside a picture', 'Prices', 'Page: Prices'],
-			['Heroes', 'Hero beside a phone', 'Track', 'Page: Tracking'],
-			['Page sections', 'Linked features', 'Tracking', 'Page: Tracking'],
-			['Page sections', 'Closing call to action', 'Book', 'Page: Bookings'],
-			['Testimonials', 'Large quote', 'Story', 'Page: Quayside Foods'],
-		] as const)(
-			'says, in the section %s, the page that a link of the specimen %s opens, and keeps the focus, the address, and the height',
-			async (section, title, name, words) => {
-				await enterShowcaseRegion(section)
-				const figure = resolveSpecimen(title)
-				const link = requireValue(
-					[...figure.querySelectorAll('a')].find(
-						(candidate) => candidate.textContent.trim() === name,
-					),
-				)
-				const line = requireValue(figure.querySelector('[role="status"]'))
-				const { height } = figure.getBoundingClientRect()
-				const address = location.href
-				expect(line.textContent.trim()).toBe('Page: Home')
-				link.focus()
-				await pressKeys('{Enter}')
-				expect(line.textContent).toBe(words)
-				expect(document.activeElement).toBe(link)
-				expect(location.href).toBe(address)
-				expect(figure.getBoundingClientRect().height).toBe(height)
-			},
-		)
 
 		it('stands each picture over its text at 390 px and swaps the sides of every other row at 1280 px, with the picture first in the markup of both', async () => {
 			await enterShowcaseRegion('Page sections')
@@ -310,31 +238,6 @@ describe('Blocks', () => {
 			},
 		)
 
-		it('takes a press anywhere on a feature through its one link, and rings the link that has the focus', async () => {
-			await enterShowcaseRegion('Page sections')
-			const figure = resolveSpecimen('Linked features')
-			const line = requireValue(figure.querySelector('[role="status"]'))
-			const links = [...figure.querySelectorAll<HTMLElement>('.stretched-link')]
-			expect(links).toHaveLength(3)
-			for (const link of links) {
-				const tile = requireValue(link.closest<HTMLElement>('.card'))
-				tile.scrollIntoView({ behavior: 'instant', block: 'center' })
-				const box = tile.getBoundingClientRect()
-				expect(
-					[
-						[box.left + 3, box.top + 3],
-						[box.right - 3, box.bottom - 3],
-					].map(([x, y]) => document.elementFromPoint(requireValue(x), requireValue(y))),
-				).toStrictEqual([link, link])
-				await userEvent.click(tile, { position: { x: box.width - 4, y: box.height - 4 } })
-				expect(line.textContent).toBe(`Page: ${link.textContent.trim()}`)
-				link.focus()
-				await pressKeys('{Shift>}{/Shift}')
-				expect(readRing(link)).toBeDefined()
-			}
-			await parkPointer()
-		})
-
 		it.each([
 			['Week in tiles', 4],
 			['Tiles beside text', 2],
@@ -409,6 +312,142 @@ describe('Blocks', () => {
 		})
 	})
 
+	// A look changes no box and no answer, so the states of a control run in one look.
+	describe('behavior', () => {
+		beforeAll(async () => {
+			await page.viewport(1280, 844)
+			await applyPack(false)
+			await applyTheme('light')
+		}, 60_000)
+
+		it.each([
+			['Heroes', 'Centered hero', 'Book', 'Page: Bookings'],
+			['Heroes', 'Hero beside a picture', 'Prices', 'Page: Prices'],
+			['Heroes', 'Hero beside a phone', 'Track', 'Page: Tracking'],
+			['Page sections', 'Linked features', 'Tracking', 'Page: Tracking'],
+			['Page sections', 'Closing call to action', 'Book', 'Page: Bookings'],
+			['Testimonials', 'Large quote', 'Story', 'Page: Quayside Foods'],
+		] as const)(
+			'says, in the section %s, the page that a link of the specimen %s opens, and keeps the focus, the address, and the height',
+			async (section, title, name, words) => {
+				await enterShowcaseRegion(section)
+				const figure = resolveSpecimen(title)
+				const link = requireValue(
+					[...figure.querySelectorAll('a')].find(
+						(candidate) => candidate.textContent.trim() === name,
+					),
+				)
+				const line = requireValue(figure.querySelector('[role="status"]'))
+				const { height } = figure.getBoundingClientRect()
+				const address = location.href
+				expect(line.textContent.trim()).toBe('Page: Home')
+				link.focus()
+				await pressKeys('{Enter}')
+				expect(line.textContent).toBe(words)
+				expect(document.activeElement).toBe(link)
+				expect(location.href).toBe(address)
+				expect(figure.getBoundingClientRect().height).toBe(height)
+			},
+		)
+
+		it('takes a press anywhere on a feature through its one link, and rings the link that has the focus', async () => {
+			await enterShowcaseRegion('Page sections')
+			const figure = resolveSpecimen('Linked features')
+			const line = requireValue(figure.querySelector('[role="status"]'))
+			const links = [...figure.querySelectorAll<HTMLElement>('.stretched-link')]
+			expect(links).toHaveLength(3)
+			for (const link of links) {
+				const tile = requireValue(link.closest<HTMLElement>('.card'))
+				tile.scrollIntoView({ behavior: 'instant', block: 'center' })
+				const box = tile.getBoundingClientRect()
+				expect(
+					[
+						[box.left + 3, box.top + 3],
+						[box.right - 3, box.bottom - 3],
+					].map(([x, y]) => document.elementFromPoint(requireValue(x), requireValue(y))),
+				).toStrictEqual([link, link])
+				await userEvent.click(tile, { position: { x: box.width - 4, y: box.height - 4 } })
+				expect(line.textContent).toBe(`Page: ${link.textContent.trim()}`)
+				link.focus()
+				await pressKeys('{Shift>}{/Shift}')
+				expect(readRing(link)).toBeDefined()
+			}
+			await parkPointer()
+		})
+
+		it('checks the address of the sign-up hero on submit, keeps the focus in the field, and says the answer in one line that holds its height', async () => {
+			await enterShowcaseRegion('Heroes')
+			const figure = resolveSpecimen('Hero with sign-up')
+			const field = requireValue(figure.querySelector('input'))
+			const line = requireValue(figure.querySelector('[role="status"]'))
+			const surface = requireValue(line.closest<HTMLElement>('[data-tone]'))
+			const height = figure.getBoundingClientRect().height
+			const node = await readAccessibilityNode(field)
+			expect([node.role, node.name]).toStrictEqual(['textbox', 'Work email'])
+			expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(line.id)
+			expect([line.textContent.trim(), surface.dataset.tone]).toStrictEqual([
+				'No address sent',
+				'secondary',
+			])
+			field.focus()
+			for (const [text, invalid, words, tone] of [
+				['', true, 'Enter a work email', 'danger'],
+				['ines@', true, 'Enter a work email', 'danger'],
+				['ines@example.com', false, 'Rates go to ines@example.com', 'success'],
+			] as const) {
+				field.select()
+				await pressKeys(`{Backspace}${text}`)
+				await pressKeys('{Enter}')
+				expect([
+					line.textContent,
+					field.classList.contains('is-invalid'),
+					field.getAttribute('aria-invalid'),
+					surface.dataset.tone,
+				]).toStrictEqual([words, invalid, invalid ? 'true' : null, tone])
+				expect(document.activeElement).toBe(field)
+				expect(readRing(field)).toBeDefined()
+				expect(figure.getBoundingClientRect().height).toBe(height)
+			}
+			field.setCustomValidity('Refused')
+			await pressKeys('{Enter}')
+			expect(field.classList.contains('is-invalid')).toBe(true)
+			field.setCustomValidity('')
+			await pressKeys('n')
+			expect([
+				field.classList.contains('is-invalid'),
+				field.hasAttribute('aria-invalid'),
+			]).toStrictEqual([false, false])
+		})
+	})
+
+	describe.each(LOOKS)('states in the %s pack and %s mode', (_pack, mode, packed) => {
+		beforeAll(async () => {
+			await page.viewport(1280, 844)
+			await applyPack(packed)
+			await applyTheme(mode)
+		}, 60_000)
+
+		it('reads the answer of the sign-up hero over 4.5:1, refused and taken', async () => {
+			await enterShowcaseRegion('Heroes')
+			const figure = resolveSpecimen('Hero with sign-up')
+			const field = requireValue(figure.querySelector('input'))
+			const line = requireValue(figure.querySelector('[role="status"]'))
+			const surface = requireValue(line.closest<HTMLElement>('[data-tone]'))
+			for (const [text, tone] of [
+				['ines@', 'danger'],
+				['ines@example.com', 'success'],
+			] as const) {
+				await userEvent.fill(field, text)
+				await pressKeys('{Enter}')
+				await waitForPaint()
+				expect(surface.dataset.tone).toBe(tone)
+				expect(readPaintedContrast(line)).toBeGreaterThanOrEqual(4.5)
+			}
+		})
+	})
+})
+
+describe('Blocks', () => {
 	it.each([
 		['heroes', heroes],
 		['page-sections', pageSections],

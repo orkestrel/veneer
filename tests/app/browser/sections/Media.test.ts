@@ -3,7 +3,6 @@ import {
 	parkPointer,
 	pressKeys,
 	readClasses,
-	readContrast,
 	readRing,
 	readStyle,
 	render,
@@ -19,6 +18,7 @@ import carousel from '../../../../app/browser/sections/carousel.html?raw'
 import images from '../../../../app/browser/sections/images.html?raw'
 import ratio from '../../../../app/browser/sections/ratio.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -158,7 +158,7 @@ describe('Media', () => {
 				expect(texts.length).toBeGreaterThan(1)
 				expect(
 					texts
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 			},

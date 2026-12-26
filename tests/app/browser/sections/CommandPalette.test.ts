@@ -3,7 +3,6 @@ import {
 	pressKeys,
 	readAccessibilityNode,
 	readClasses,
-	readContrast,
 	render,
 	waitForFrame,
 } from '@orkestrel/test/browser'
@@ -15,6 +14,7 @@ import { page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/command-palette.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -590,7 +590,7 @@ describe('CommandPalette', () => {
 				].filter((part) => part.checkVisibility() && part.innerText.trim() !== '')
 				expect(parts.length).toBeGreaterThan(10)
 				expect(
-					parts.filter((part) => readContrast(part) < 4.5).map((part) => part.innerText),
+					parts.filter((part) => readPaintedContrast(part) < 4.5).map((part) => part.innerText),
 				).toStrictEqual([])
 			} finally {
 				localStorage.removeItem(PACK_STORAGE)

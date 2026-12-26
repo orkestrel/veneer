@@ -627,9 +627,12 @@ export const MATRIX_SCOPES = Object.freeze([
 	'intake',
 	'listbox',
 	'menu',
+	'overflow',
 	'palette',
 	'password',
+	'player',
 	'resizer',
+	'rove',
 	'splitter',
 	'table',
 	'tagger',
@@ -1610,4 +1613,20 @@ export function compileStepProbe(
  */
 export function compileSassAs(text: string, path: string): string {
 	return compileString(text, { loadPaths: [WORKSPACE_ROOT], url: pathToFileURL(path) }).css
+}
+
+/**
+ * Reads the Markdown files of the `enterprise-veneer` skill a workspace or an installed package holds.
+ * @param root - Absolute path of the directory that holds `skills/`.
+ * @returns Each file's text with `\n` line ends, keyed by its path relative to the skill's directory.
+ * @example
+ * readSkill(WORKSPACE_ROOT)['SKILL.md']?.includes('# Enterprise Veneer') // true
+ */
+export function readSkill(root: string): Readonly<Record<string, string>> {
+	const directory = 'skills/enterprise-veneer'
+	return Object.fromEntries(
+		Object.entries(readInventory(root, [directory], { extensions: ['.md'] })).map(
+			([path, text]) => [path.slice(directory.length + 1), text.replaceAll('\r\n', '\n')],
+		),
+	)
 }

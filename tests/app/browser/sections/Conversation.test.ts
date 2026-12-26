@@ -3,7 +3,6 @@ import {
 	clickAccessible,
 	pressKeys,
 	readClasses,
-	readContrast,
 	readName,
 	readStyle,
 	typeInput,
@@ -15,6 +14,7 @@ import { page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/conversation.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -149,7 +149,7 @@ describe('Conversation', () => {
 				expect(field.value).toBe('')
 				expect(readStyle(stop, 'visibility')).toBe('hidden')
 				expect(line.querySelectorAll('.status-dot-success')).toHaveLength(1)
-				expect(readContrast(line)).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(line)).toBeGreaterThan(4.5)
 				expect(latest.querySelector('h2')?.textContent).toBe('Does fuel raise the rate?')
 				expect(latest.querySelector('[data-conversation-answer]')?.textContent.trim()).toBe(
 					'The sample rate is 148.00 euros for each pallet to Lisbon. It holds until 2027-03-31, and fuel adds 4.2% to each invoice.',
@@ -274,7 +274,7 @@ describe('Conversation', () => {
 				])
 				for (const value of figure.querySelectorAll('del')) {
 					expect(readStyle(value, 'text-decoration-line')).toBe('line-through')
-					expect(readContrast(value)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(value)).toBeGreaterThan(4.5)
 				}
 				expect(readStyle(undo, 'visibility')).toBe('hidden')
 				for (const [button, word, tone] of [
@@ -297,7 +297,7 @@ describe('Conversation', () => {
 					expect(readStyle(button, 'visibility')).toBe('hidden')
 					expect(line.querySelectorAll(`.status-dot-${tone}`)).toHaveLength(1)
 					await waitForPaint()
-					expect(readContrast(line)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(line)).toBeGreaterThan(4.5)
 					await pressKeys('{Enter}')
 					await waitForPaint()
 					expect(spoken.splice(0)).toStrictEqual(['Undone. Waiting again'])
@@ -373,7 +373,7 @@ describe('Conversation', () => {
 				expect(new Set(ends.slice(0, cut))).toStrictEqual(new Set(['Done']))
 				expect(new Set(ends.slice(cut + 1))).toStrictEqual(new Set(['Skipped']))
 				expect(spoken.at(-1)).toBe(`Stopped. ${ends.length - cut} steps not finished.`)
-				for (const badge of badges) expect(readContrast(badge)).toBeGreaterThan(4.5)
+				for (const badge of badges) expect(readPaintedContrast(badge)).toBeGreaterThan(4.5)
 				expect([...requireValue(boxes.get('Work steps'))]).toHaveLength(1)
 			}, 30_000)
 
@@ -390,7 +390,7 @@ describe('Conversation', () => {
 					requireValue(list.querySelector<HTMLElement>(selector)),
 				)
 				for (const bubble of [requireValue(theirs), requireValue(own)]) {
-					expect(readContrast(bubble)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(bubble)).toBeGreaterThan(4.5)
 					expect(readStyle(bubble, 'border-top-left-radius')).not.toBe('0px')
 				}
 				const [sheet, left, right] = [list, theirs, own].map((node) =>
@@ -470,7 +470,7 @@ describe('Conversation', () => {
 				expect(lost.querySelectorAll('.status-dot-danger')).toHaveLength(1)
 				expect(lost.querySelectorAll('br')).toHaveLength(1)
 				await waitForPaint()
-				expect(readContrast(badge)).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(badge)).toBeGreaterThan(4.5)
 				await clickAccessible('switch', 'Take the connection offline')
 				await clickAccessible('button', 'Retry')
 				expect(document.activeElement).toBe(field)
@@ -504,7 +504,7 @@ describe('Conversation', () => {
 					'#conversation-glyph-hand-thumbs-up-fill',
 				)
 				expect(badge.classList.contains('bg-success-subtle')).toBe(true)
-				expect(readContrast(badge)).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(badge)).toBeGreaterThan(4.5)
 				await pressKeys('{Enter}')
 				await waitForPaint()
 				expect(readName(vote)).toBe('Vote 4 for Piotr Nowak')
@@ -570,7 +570,9 @@ describe('Conversation', () => {
 				const target = button.getBoundingClientRect()
 				expect(note.classList.contains('show')).toBe(true)
 				expect(note.querySelector('.popover-header')?.textContent).toBe('Astrid Solheim')
-				expect(readContrast(requireValue(note.querySelector('.popover-body')))).toBeGreaterThan(4.5)
+				expect(
+					readPaintedContrast(requireValue(note.querySelector('.popover-body'))),
+				).toBeGreaterThan(4.5)
 				expect((arrow.left + arrow.right) / 2).toBeGreaterThan(target.left)
 				expect((arrow.left + arrow.right) / 2).toBeLessThan(target.right)
 				expect(note.getBoundingClientRect().left).toBeGreaterThanOrEqual(0)

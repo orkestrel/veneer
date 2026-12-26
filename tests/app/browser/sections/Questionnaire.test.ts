@@ -5,7 +5,6 @@ import {
 	pressKeys,
 	readClasses,
 	readColorContrast,
-	readContrast,
 	readName,
 	readStyle,
 	typeInput,
@@ -17,6 +16,7 @@ import { page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/questionnaire.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -151,7 +151,7 @@ describe('Questionnaire', () => {
 								]).get(word),
 							),
 						])
-						expect(readContrast(mark)).toBeGreaterThan(4.5)
+						expect(readPaintedContrast(mark)).toBeGreaterThan(4.5)
 					}
 				}
 				expect(seen.map((states) => states.slice(0, 3))).toStrictEqual([
@@ -221,7 +221,7 @@ describe('Questionnaire', () => {
 				)
 				expect(region?.getAttribute('aria-invalid')).toBe('true')
 				expect(four.every((tile) => tile.classList.contains('border-danger'))).toBe(true)
-				expect(readContrast(feedback)).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(feedback)).toBeGreaterThan(4.5)
 
 				const portal = requireValue(document.getElementById('questionnaire-booking-portal'))
 				portal.focus()
@@ -244,7 +244,7 @@ describe('Questionnaire', () => {
 					expect(
 						tiles.filter((tile) => tile.querySelector('svg')?.checkVisibility() === true),
 					).toStrictEqual(chosen)
-					for (const tile of tiles) expect(readContrast(tile)).toBeGreaterThan(4.5)
+					for (const tile of tiles) expect(readPaintedContrast(tile)).toBeGreaterThan(4.5)
 				}
 				expect(region?.hasAttribute('aria-invalid')).toBe(false)
 				expect(readStyle(feedback, 'visibility')).toBe('hidden')
@@ -253,7 +253,7 @@ describe('Questionnaire', () => {
 				const check = requireValue(figure.querySelector<HTMLInputElement>('.form-check-input'))
 				expect(check.checked).toBe(true)
 				const line = requireValue(check.labels?.[0]?.querySelector('.small'))
-				expect(readContrast(line)).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(line)).toBeGreaterThan(4.5)
 				expect([...requireValue(boxes.get('Choice tiles'))]).toHaveLength(1)
 			})
 
@@ -316,7 +316,7 @@ describe('Questionnaire', () => {
 				)
 				await waitForPaint()
 				for (const tag of list.querySelectorAll('.badge'))
-					expect(readContrast(tag)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(tag)).toBeGreaterThan(4.5)
 				expect(added.querySelector('.card-header')?.getBoundingClientRect().height).toBe(height)
 			})
 
@@ -348,7 +348,7 @@ describe('Questionnaire', () => {
 					expect(remove.getBoundingClientRect().height).toBe(tall)
 					expect(figure.getBoundingClientRect().height).toBe(frame)
 					await waitForPaint()
-					expect(readContrast(remove)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(remove)).toBeGreaterThan(4.5)
 					await pressKeys(end)
 					expect(remove.classList.contains('btn-danger')).toBe(false)
 					expect(status.textContent).toBe('3 drivers listed.')
@@ -415,8 +415,8 @@ describe('Questionnaire', () => {
 							.filter((glyph) => glyph.checkVisibility({ visibilityProperty: true }))
 							.map((glyph) => glyph.querySelector('use')?.getAttribute('href')),
 					])
-					expect(readContrast(words)).toBeGreaterThan(4.5)
-					expect(readContrast(sum)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(words)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(sum)).toBeGreaterThan(4.5)
 				}
 				expect(seen).toStrictEqual([
 					['25% left', '75%', ['text-secondary-emphasis'], []],
@@ -455,7 +455,7 @@ describe('Questionnaire', () => {
 				expect(link.closest('.tab-pane')?.textContent.trim()).toBe('Added Transit permit.')
 				expect(permit.checkVisibility()).toBe(true)
 				await waitForPaint()
-				expect(readContrast(link)).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(link)).toBeGreaterThan(4.5)
 				expect([...requireValue(boxes.get('Offer line'))]).toHaveLength(1)
 				await pressKeys('{Enter}')
 				await waitForCondition(
@@ -496,7 +496,7 @@ describe('Questionnaire', () => {
 							.map((row) => row.querySelector('dt > span')?.textContent),
 						sections.map((section) => section.checkVisibility() && section.open),
 					])
-					expect(readContrast(status)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(status)).toBeGreaterThan(4.5)
 				}
 				expect(seen).toStrictEqual([
 					['1 of 8 questions matches.', ['6'], [false, true]],
@@ -513,13 +513,13 @@ describe('Questionnaire', () => {
 				for (const [index, row] of rows.entries()) {
 					const link = requireValue(row.querySelector('a'))
 					expect(readName(link)).toMatch(new RegExp(`^Change ${index + 1} \\S`, 'u'))
-					expect(readContrast(link)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(link)).toBeGreaterThan(4.5)
 					expect(link.getBoundingClientRect().right).toBeLessThanOrEqual(
 						row.getBoundingClientRect().right + 0.5,
 					)
 				}
 				for (const warning of figure.querySelectorAll('.text-danger-emphasis'))
-					expect(readContrast(warning)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(warning)).toBeGreaterThan(4.5)
 				expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
 				await clickAccessible('link', 'Change 3 How much cover does the cargo policy give?')
 				await waitForCondition(
@@ -548,7 +548,7 @@ describe('Questionnaire', () => {
 				])
 				expect(tiles.map((tile) => tile.querySelectorAll('svg').length)).toStrictEqual([1, 0, 0])
 				for (const tile of tiles) {
-					expect(readContrast(tile)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(tile)).toBeGreaterThan(4.5)
 					expect(tile.scrollWidth).toBeLessThanOrEqual(tile.clientWidth)
 				}
 				const [title, words] = [...requireValue(parts[2]).children].map((node) =>
@@ -603,7 +603,7 @@ describe('Questionnaire', () => {
 					).toBeGreaterThan(2.7)
 				}
 				for (const line of figure.querySelectorAll('li .small, li .d-block'))
-					expect(readContrast(line)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(line)).toBeGreaterThan(4.5)
 				const glyphs = [...figure.querySelectorAll('svg')]
 				expect(glyphs.map((glyph) => glyph.checkVisibility())).toStrictEqual(
 					glyphs.map(() => false),
@@ -654,7 +654,7 @@ describe('Questionnaire', () => {
 					expect(readStyle(summary, 'overflow-y')).toBe('visible')
 					expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
 				}
-				expect(readContrast(button)).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(button)).toBeGreaterThan(4.5)
 
 				await page.viewport(1280, 500)
 				await waitForPaint()
@@ -664,7 +664,7 @@ describe('Questionnaire', () => {
 					work.getBoundingClientRect().left,
 				)
 				for (const text of summary.querySelectorAll('a, dt, dd'))
-					expect(readContrast(text)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(text)).toBeGreaterThan(4.5)
 				const header = requireValue(document.querySelector('header'))
 				const rest = summary.getBoundingClientRect().top
 				const edge = header.getBoundingClientRect().bottom

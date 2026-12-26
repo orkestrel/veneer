@@ -4,7 +4,6 @@ import {
 	matchesColor,
 	pressKeys,
 	readClasses,
-	readContrast,
 	readProtocolPoint,
 	readStyle,
 	readToken,
@@ -19,6 +18,7 @@ import { commands, page, server } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/file-drop.html?raw'
 import {
+	readPaintedContrast,
 	applyPack,
 	applyTheme,
 	buildShowcase,
@@ -156,7 +156,7 @@ describe('FileDrop', () => {
 				await waitForPaint()
 				expect(words.at(-1)).toBe(text)
 				expect(line.classList.contains('bg-danger-subtle')).toBe(true)
-				expect(readContrast(requireValue(line.lastElementChild))).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(requireValue(line.lastElementChild))).toBeGreaterThan(4.5)
 			}
 			dispatchFilesDrop(requireValue(figure.querySelector<HTMLElement>('h2')), [
 				new File(['a'], 'seal.txt', { type: 'text/plain' }),
@@ -250,7 +250,7 @@ describe('FileDrop', () => {
 				}
 				expect(
 					[...figure.querySelectorAll('p, label, li, [role="status"], button, figcaption > span')]
-						.filter((element) => element.checkVisibility() && readContrast(element) < 4.5)
+						.filter((element) => element.checkVisibility() && readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 			},
@@ -288,7 +288,7 @@ describe('FileDrop', () => {
 				)
 				expect(document.activeElement).toBe(form.button)
 				expect(form.facts.innerText.replace(/\s+/gu, ' ')).toBe('Failed Connection closed, 640 KiB')
-				expect(readContrast(requireValue(form.facts.firstElementChild))).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(requireValue(form.facts.firstElementChild))).toBeGreaterThan(4.5)
 				await waitForCondition(
 					'the photo ends',
 					() => photo.button.title === 'Remove dock-photo.png',
@@ -481,7 +481,7 @@ describe('FileDrop', () => {
 				'Refused. The folder holds more than 10 files.',
 			])
 			expect(line.classList.contains('bg-danger-subtle')).toBe(true)
-			expect(readContrast(requireValue(line.lastElementChild))).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(requireValue(line.lastElementChild))).toBeGreaterThan(4.5)
 			expect(readOffsetBoxes([host, line], figure)).toStrictEqual(rest)
 		}, 60_000)
 
@@ -501,7 +501,7 @@ describe('FileDrop', () => {
 				await waitForCondition('the panel covers the frame', () => panel.checkVisibility())
 				await waitForPaint()
 				expect(panel.innerText.trim()).toBe('Release to add the files')
-				expect(readContrast(requireValue(panel.lastElementChild))).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(requireValue(panel.lastElementChild))).toBeGreaterThan(4.5)
 				expect(readOffsetBoxes([panel], host)).toStrictEqual(readOffsetBoxes([host], host))
 				const box = host.getBoundingClientRect()
 				const under = document.elementFromPoint(box.left + 20, box.top + 20)

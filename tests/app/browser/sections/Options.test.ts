@@ -3,7 +3,6 @@ import {
 	pressKeys,
 	readAccessibilityNode,
 	readClasses,
-	readContrast,
 	readStyle,
 	render,
 	waitForAnimations,
@@ -20,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { FRAGMENTS, PACK_STORAGE } from '../../../../app/browser/constants.js'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -200,7 +200,7 @@ describe('Options', () => {
 			for (const option of options) expect(option.scrollWidth).toBe(option.clientWidth)
 			const active = requireValue(figure.querySelector('[data-vn-active]'))
 			for (const node of active.querySelectorAll('.small'))
-				expect(readContrast(node)).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(node)).toBeGreaterThan(4.5)
 			await pressKeys('rail')
 			expect(frame.matches(':popover-open')).toBe(false)
 			input.select()
@@ -230,14 +230,14 @@ describe('Options', () => {
 			const tern = requireValue(select.querySelector<HTMLElement>('[data-vn-value="TERN"]'))
 			expect(tern.querySelector('.avatar')?.textContent).toBe('TH')
 			expect(tern.scrollWidth).toBe(tern.clientWidth)
-			expect(readContrast(requireValue(tern.querySelector('.avatar')))).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(requireValue(tern.querySelector('.avatar')))).toBeGreaterThan(4.5)
 			await pressKeys('reefer')
 			expect(select.querySelectorAll('[role="option"]:not([hidden])')).toHaveLength(0)
 			field.select()
 			await pressKeys('tern')
 			expect(tern.hasAttribute('data-vn-active')).toBe(true)
 			for (const node of tern.querySelectorAll('.small:not(.avatar)'))
-				expect(readContrast(node)).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(node)).toBeGreaterThan(4.5)
 			await waitForCondition(
 				'the count is spoken',
 				() => words.get(figure.id)?.at(-1) === '1 carrier',
@@ -305,7 +305,7 @@ describe('Options', () => {
 			expect(menu.classList.contains('show')).toBe(true)
 			expect(badge.textContent).toBe('3')
 			expect(readStyle(badge, 'visibility')).toBe('visible')
-			expect(readContrast(badge)).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(badge)).toBeGreaterThan(4.5)
 			expect((await readAccessibilityNode(toggle)).name).toBe(
 				'Statuses Booked, In transit, Delayed',
 			)
@@ -379,7 +379,7 @@ describe('Options', () => {
 			const fault = requireValue(drivers.querySelector<HTMLElement>('.bg-danger-subtle'))
 			expect(fault.textContent.replace(/\s+/gu, ' ').trim()).toBe('Jona Unknown')
 			for (const chip of figure.querySelectorAll('.chip'))
-				expect(readContrast(chip)).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(chip)).toBeGreaterThan(4.5)
 			await scope.getByRole('button', { name: 'Jona, correct', exact: true }).click()
 			expect([input.value, document.activeElement === input]).toStrictEqual(['Jona', true])
 			await pressKeys('s{Enter}')
@@ -407,7 +407,7 @@ describe('Options', () => {
 			await scope.getByRole('button', { name: 'Chilled', exact: true }).click()
 			await waitForPaint()
 			const chips = [...labels.querySelectorAll('.chip')]
-			expect(chips.map((chip) => readContrast(chip) > 4.5)).toStrictEqual([true, true])
+			expect(chips.map((chip) => readPaintedContrast(chip) > 4.5)).toStrictEqual([true, true])
 			expect(
 				new Set([...chips, drivers].map((node) => readStyle(node, 'background-color'))).size,
 			).toBe(3)
@@ -458,7 +458,7 @@ describe('Options', () => {
 				() => readStyle(label, 'background-color') !== rest,
 				COMPONENT_WAIT,
 			)
-			expect(readContrast(label)).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(label)).toBeGreaterThan(4.5)
 			expect(document.activeElement).toBe(delayed)
 			await scope.getByRole('button', { name: 'Remove Booked', exact: true }).click()
 			expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove Delayed')

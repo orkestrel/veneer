@@ -22,6 +22,10 @@ import type {
 	VeneerPasswordInterface,
 	VeneerCalendarInterface,
 	VeneerWizardInterface,
+	VeneerPlayerInterface,
+	VeneerPlayerOptions,
+	VeneerPopoutInterface,
+	VeneerPopoutOptions,
 	VeneerTaggerInterface,
 	VeneerSplitterInterface,
 	VeneerResizerInterface,
@@ -68,6 +72,10 @@ import type {
 	VeneerTreeOptions,
 	VeneerMenuInterface,
 	VeneerMenuOptions,
+	VeneerRoveInterface,
+	VeneerRoveOptions,
+	VeneerOverflowInterface,
+	VeneerOverflowOptions,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, isVeneerError, VeneerError } from '@src/core'
 import { BootstrapAlert } from './bootstrap/BootstrapAlert.js'
@@ -113,12 +121,14 @@ import {
 	readToasterMarkup,
 	readAutocompleteMarkup,
 	readMenuMarkup,
+	readRoveMarkup,
 	readPaletteMarkup,
 	readTaggerMarkup,
 	readTimeMarkup,
 	readTimerMarkup,
 	readPasswordMarkup,
 	readCalendarMarkup,
+	readPlayerMarkup,
 	readDragMarkup,
 } from './helpers.js'
 import { parseDatum } from './parsers.js'
@@ -129,6 +139,8 @@ import { VeneerTimer } from './VeneerTimer.js'
 import { VeneerPassword } from './VeneerPassword.js'
 import { VeneerCalendar } from './VeneerCalendar.js'
 import { VeneerWizard } from './VeneerWizard.js'
+import { VeneerPlayer } from './VeneerPlayer.js'
+import { VeneerPopout } from './VeneerPopout.js'
 import {
 	isBrowserButton,
 	isBrowserElement,
@@ -157,6 +169,8 @@ import { VeneerTagger } from './VeneerTagger.js'
 import { VeneerToaster } from './VeneerToaster.js'
 import { VeneerTree } from './VeneerTree.js'
 import { VeneerMenu } from './VeneerMenu.js'
+import { VeneerRove } from './VeneerRove.js'
+import { VeneerOverflow } from './VeneerOverflow.js'
 
 /**
  * Creates the toast stack plugin without registering components or listeners.
@@ -1103,6 +1117,69 @@ export function createVeneerWizardPlugin(
 }
 
 /**
+ * Creates the player plugin without registering components or listeners.
+ * @param options - Whether another player pauses each one, and initial hooks shared by hosts this plugin creates; a host's own attribute turns the first on.
+ * @returns The frozen player plugin.
+ * @example
+ * createVeneerPlayerPlugin()
+ */
+export function createVeneerPlayerPlugin(
+	options: VeneerPlayerOptions = {},
+): PluginInterface<VeneerPlayerInterface> {
+	return buildPlugin<VeneerPlayerInterface>({
+		name: 'player',
+		is: (value): value is VeneerPlayer => isInstance(value, VeneerPlayer),
+		create: (element, context) =>
+			new VeneerPlayer(element, context, { ...options, ...readPlayerMarkup(element) }),
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.player.host}]` },
+	})
+}
+
+/**
+ * Creates the small window plugin without registering components or listeners.
+ * @remarks
+ * A --popout button names its host through `commandForElement`. The boot and a click each create the
+ * controller of that host, and the host's native command event moves it, in the page and in the window.
+ * @param options - Initial lifecycle hooks shared by hosts this plugin creates.
+ * @returns The frozen small window plugin.
+ * @example
+ * createVeneerPopoutPlugin()
+ */
+export function createVeneerPopoutPlugin(
+	options: VeneerPopoutOptions = {},
+): PluginInterface<VeneerPopoutInterface> {
+	const selector = 'button[command="--popout"][commandfor]'
+	const plugin = buildPlugin<VeneerPopoutInterface>({
+		name: 'popout',
+		is: (value): value is VeneerPopout => isInstance(value, VeneerPopout),
+		create: (element, context) => new VeneerPopout(element, context, options),
+		routes: [
+			{
+				event: 'click',
+				selector,
+				restricted: true,
+				hosts: (trigger) => {
+					const host = isBrowserButton(trigger) ? trigger.commandForElement : null
+					return isBrowserElement(host) ? [host] : []
+				},
+			},
+		],
+	})
+	return Object.freeze({
+		...plugin,
+		// The attribute that marks a host is its button's, so the boot reads the host from the button.
+		boot: Object.freeze({
+			selector,
+			execute: ({ trigger, registry, signal }: VeneerInteraction) => {
+				const host = isBrowserButton(trigger) ? trigger.commandForElement : null
+				if (signal?.aborted || !isBrowserElement(host)) return
+				if (registry.component(plugin, host) === undefined) plugin.create(host, registry)
+			},
+		}),
+	})
+}
+
+/**
  * Creates the screen wake lock plugin without registering components or listeners.
  * @remarks
  * Routes --wake clicks through commandForElement and preserves native command delivery.
@@ -1391,6 +1468,53 @@ export function createVeneerMenuPlugin(
 				...readMenuMarkup(element),
 			}),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.menu.host}]` },
+	})
+}
+
+/**
+ * Creates the arrow-key plugin without registering components or listeners.
+ * @remarks
+ * Boots each host that carries `data-vn-rove`. On a menu bar the group borrows the live Dropdown of each
+ * item through the originating registry. A host this plugin boots resolves `wrap` as default, then these
+ * options, then the presence of the host's `data-vn-rove-wrap`.
+ * @param options - Whether the arrow keys wrap for every booted host; the host's attribute turns it on.
+ * @returns The frozen arrow-key plugin.
+ * @example
+ * createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerRovePlugin()] })
+ */
+export function createVeneerRovePlugin(
+	options: VeneerRoveOptions = {},
+): PluginInterface<VeneerRoveInterface> {
+	const dropdowns = createBootstrapDropdownPlugin()
+	return buildPlugin<VeneerRoveInterface>({
+		name: 'rove',
+		is: (value): value is VeneerRove => isInstance(value, VeneerRove),
+		create: (element, context, registry) =>
+			new VeneerRove(element, context, registry.context(dropdowns), {
+				...options,
+				...readRoveMarkup(element),
+			}),
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.rove.host}]` },
+	})
+}
+
+/**
+ * Creates the overflow plugin without registering components or listeners.
+ * @remarks
+ * Boots each row that carries `data-vn-overflow`. The Dropdown plugin opens the menu of its More button.
+ * @param options - Initial hooks shared by the rows this plugin creates.
+ * @returns The frozen overflow plugin.
+ * @example
+ * createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerOverflowPlugin()] })
+ */
+export function createVeneerOverflowPlugin(
+	options: VeneerOverflowOptions = {},
+): PluginInterface<VeneerOverflowInterface> {
+	return buildPlugin<VeneerOverflowInterface>({
+		name: 'overflow',
+		is: (value): value is VeneerOverflow => isInstance(value, VeneerOverflow),
+		create: (element, context) => new VeneerOverflow(element, context, options),
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.overflow.host}]` },
 	})
 }
 

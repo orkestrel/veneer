@@ -3,7 +3,6 @@ import {
 	clickAccessible,
 	parkPointer,
 	pressKeys,
-	readContrast,
 	readStyle,
 	releaseTouch,
 	sendProtocol,
@@ -19,6 +18,7 @@ import { page, userEvent } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/toast-queue.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -75,7 +75,7 @@ describe('ToastQueue', () => {
 			const glyph = requireValue(alert.querySelector<SVGElement>('svg'))
 			expect(glyph.getBoundingClientRect().width).toBeGreaterThan(12)
 			expect(
-				readContrast(requireValue(alert.querySelector('[data-vn-toast-text]'))),
+				readPaintedContrast(requireValue(alert.querySelector('[data-vn-toast-text]'))),
 			).toBeGreaterThan(4.5)
 			expect(stack.getAttribute('data-vn-hidden-count')).toBe('1')
 
@@ -118,7 +118,7 @@ describe('ToastQueue', () => {
 			)
 			expect(stack.querySelectorAll('.toast')).toHaveLength(0)
 			await waitForPaint()
-			expect(readContrast(requireValue(line.lastElementChild))).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(requireValue(line.lastElementChild))).toBeGreaterThan(4.5)
 			await clickAccessible('switch', 'Refuse new receipts')
 			expect(line.innerText.trim()).toBe('Receipts are admitted.')
 			expect(figure.offsetHeight).toBe(height)
@@ -265,7 +265,7 @@ describe('ToastQueue', () => {
 				expect(text.getClientRects()).toHaveLength(1)
 				expect(text.clientHeight).toBeLessThan(50)
 				expect(toast.offsetWidth).toBeLessThan(350)
-				expect(readContrast(text)).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(text)).toBeGreaterThan(4.5)
 				const line = requireValue(toast.querySelector('[data-vn-toast-time]'))
 				const [state] = line.getAnimations()
 				const time = requireValue(state)

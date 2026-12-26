@@ -4,7 +4,6 @@ import {
 	readAccessibilityNode,
 	readClasses,
 	readColorContrast,
-	readContrast,
 	readStyle,
 	render,
 	sendTouch,
@@ -16,6 +15,7 @@ import { page, userEvent } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import charts from '../../../../app/browser/sections/charts.html?raw'
 import {
+	readPaintedContrast,
 	applyPack,
 	applyTheme,
 	buildShowcase,
@@ -127,7 +127,7 @@ describe('Charts', () => {
 				expect(texts.some((element) => element.closest('.card-body') !== null)).toBe(true)
 				expect(
 					texts
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 				expect(

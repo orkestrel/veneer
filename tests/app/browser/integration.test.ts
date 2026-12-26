@@ -1,4 +1,4 @@
-import { readPriceFeedback } from '../../setupBrowser.js'
+import { readPaintedContrast, readPriceFeedback } from '../../setupBrowser.js'
 import type { CensusResult, JournalStep } from '@orkestrel/test/browser'
 import type { CapturePlacement, GeometryReading } from '../../setupBrowser.js'
 import type { TestContext } from 'vitest'
@@ -38,7 +38,6 @@ import {
 	pressKeys,
 	readCensus,
 	readColorContrast,
-	readContrast,
 	readFocus,
 	readHit,
 	readName,
@@ -907,8 +906,8 @@ describe('showcase matrix', () => {
 			const contrast = buildContrast(4.5)
 			mount(contrast.root)
 			try {
-				expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
-				expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+				expect(readPaintedContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
+				expect(readPaintedContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
 				proven.add('Matrix')
 			} finally {
 				contrast.root.remove()
@@ -984,7 +983,7 @@ describe('showcase matrix', () => {
 				expect(subjects).toContain(heading)
 				const readings = subjects.map((element) => ({
 					element,
-					ratio: readContrast(element, CANVAS_COLOR),
+					ratio: readPaintedContrast(element, CANVAS_COLOR),
 				}))
 				const lowest = requireValue(
 					[...readings].sort((first, second) => first.ratio - second.ratio)[0],
@@ -1152,7 +1151,7 @@ describe('showcase matrix', () => {
 			await clickContents('Containers')
 			await openContents()
 			const subjects = collectContrastSubjects()
-			const ratios = subjects.map((subject) => readContrast(subject))
+			const ratios = subjects.map((subject) => readPaintedContrast(subject))
 			expect(subjects.length).toBeGreaterThan(0)
 			expect(ratios.filter((ratio) => ratio < 4.5)).toEqual([])
 			rows.push(
@@ -1164,8 +1163,8 @@ describe('showcase matrix', () => {
 			const contrast = buildContrast(4.5)
 			mount(contrast.root)
 			try {
-				expect(readContrast(contrast.refused)).toBeLessThan(4.5)
-				expect(readContrast(contrast.accepted)).toBeGreaterThanOrEqual(4.5)
+				expect(readPaintedContrast(contrast.refused)).toBeLessThan(4.5)
+				expect(readPaintedContrast(contrast.accepted)).toBeGreaterThanOrEqual(4.5)
 			} finally {
 				contrast.root.remove()
 			}
@@ -1558,8 +1557,10 @@ describe('showcase journeys', () => {
 					expect(subjects.length).toBeGreaterThan(readDestinations().palette.length)
 					expect(
 						subjects
-							.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
-							.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+							.filter((element) => readPaintedContrast(element, CANVAS_COLOR) < 4.5)
+							.map((element) =>
+								describeSubject(element, readPaintedContrast(element, CANVAS_COLOR)),
+							),
 					).toEqual([])
 				}
 				await look.view('go-to-open')
@@ -1594,8 +1595,10 @@ describe('showcase journeys', () => {
 					expect(subjects.length).toBeGreaterThan(readDestinations().palette.length)
 					expect(
 						subjects
-							.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
-							.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+							.filter((element) => readPaintedContrast(element, CANVAS_COLOR) < 4.5)
+							.map((element) =>
+								describeSubject(element, readPaintedContrast(element, CANVAS_COLOR)),
+							),
 					).toEqual([])
 				}
 				await look.view('go-to-recent')
@@ -1607,8 +1610,8 @@ describe('showcase journeys', () => {
 				mount(contrast.root)
 				try {
 					expect(collectTextSubjects(document.body)).toContain(contrast.refused)
-					expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
-					expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+					expect(readPaintedContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
+					expect(readPaintedContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
 				} finally {
 					contrast.root.remove()
 				}
@@ -1644,8 +1647,10 @@ describe('showcase journeys', () => {
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
 						subjects
-							.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
-							.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+							.filter((element) => readPaintedContrast(element, CANVAS_COLOR) < 4.5)
+							.map((element) =>
+								describeSubject(element, readPaintedContrast(element, CANVAS_COLOR)),
+							),
 					).toEqual([])
 					expect(
 						collectStateMarks(document.body)
@@ -1686,8 +1691,10 @@ describe('showcase journeys', () => {
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
 						subjects
-							.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
-							.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+							.filter((element) => readPaintedContrast(element, CANVAS_COLOR) < 4.5)
+							.map((element) =>
+								describeSubject(element, readPaintedContrast(element, CANVAS_COLOR)),
+							),
 					).toEqual([])
 					expect(
 						collectStateMarks(document.body)
@@ -1748,7 +1755,9 @@ describe('showcase journeys', () => {
 				await waitForAnimations(copied, COMPONENT_WAIT)
 				// The success label may already have ended on a loaded host, so only a reading taken while it
 				// lasts is held to the bar.
-				const success = copied.hasAttribute('data-vn-copied') ? readContrast(copied) : undefined
+				const success = copied.hasAttribute('data-vn-copied')
+					? readPaintedContrast(copied)
+					: undefined
 				expect(success ?? 4.5, 'the success label reads on its paint').toBeGreaterThanOrEqual(4.5)
 				// The sweep reads the page at rest, so no paint is caught between the success and resting fills.
 				await waitForCondition(
@@ -1763,8 +1772,10 @@ describe('showcase journeys', () => {
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
 						subjects
-							.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
-							.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+							.filter((element) => readPaintedContrast(element, CANVAS_COLOR) < 4.5)
+							.map((element) =>
+								describeSubject(element, readPaintedContrast(element, CANVAS_COLOR)),
+							),
 					).toEqual([])
 					expect(
 						collectStateMarks(document.body)
@@ -1831,8 +1842,8 @@ describe('showcase journeys', () => {
 				mount(contrast.root)
 				try {
 					expect(collectTextSubjects(document.body)).toContain(contrast.refused)
-					expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
-					expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+					expect(readPaintedContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
+					expect(readPaintedContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
 				} finally {
 					contrast.root.remove()
 				}
@@ -1877,8 +1888,10 @@ describe('showcase journeys', () => {
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
 						subjects
-							.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
-							.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+							.filter((element) => readPaintedContrast(element, CANVAS_COLOR) < 4.5)
+							.map((element) =>
+								describeSubject(element, readPaintedContrast(element, CANVAS_COLOR)),
+							),
 					).toEqual([])
 					expect(
 						collectStateMarks(document.body)
@@ -1898,8 +1911,10 @@ describe('showcase journeys', () => {
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
 						subjects
-							.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
-							.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+							.filter((element) => readPaintedContrast(element, CANVAS_COLOR) < 4.5)
+							.map((element) =>
+								describeSubject(element, readPaintedContrast(element, CANVAS_COLOR)),
+							),
 					).toEqual([])
 					expect(
 						collectStateMarks(document.body)
@@ -1931,8 +1946,10 @@ describe('showcase journeys', () => {
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
 						subjects
-							.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
-							.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+							.filter((element) => readPaintedContrast(element, CANVAS_COLOR) < 4.5)
+							.map((element) =>
+								describeSubject(element, readPaintedContrast(element, CANVAS_COLOR)),
+							),
 					).toEqual([])
 					expect(
 						collectStateMarks(document.body)
@@ -1954,8 +1971,10 @@ describe('showcase journeys', () => {
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
 						subjects
-							.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
-							.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+							.filter((element) => readPaintedContrast(element, CANVAS_COLOR) < 4.5)
+							.map((element) =>
+								describeSubject(element, readPaintedContrast(element, CANVAS_COLOR)),
+							),
 					).toEqual([])
 					expect(
 						collectStateMarks(document.body)
@@ -2022,8 +2041,10 @@ describe('showcase journeys', () => {
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
 						subjects
-							.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
-							.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+							.filter((element) => readPaintedContrast(element, CANVAS_COLOR) < 4.5)
+							.map((element) =>
+								describeSubject(element, readPaintedContrast(element, CANVAS_COLOR)),
+							),
 					).toEqual([])
 					expect(
 						collectStateMarks(document.body)
@@ -2049,8 +2070,8 @@ describe('showcase journeys', () => {
 				mount(contrast.root)
 				try {
 					expect(collectTextSubjects(document.body)).toContain(contrast.refused)
-					expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
-					expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+					expect(readPaintedContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
+					expect(readPaintedContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
 				} finally {
 					contrast.root.remove()
 				}
@@ -2439,10 +2460,10 @@ describe('showcase journeys', () => {
 			mount(contrast.root)
 			try {
 				expect(
-					subjects.map((subject) => readContrast(subject)).filter((ratio) => ratio < 4.5),
+					subjects.map((subject) => readPaintedContrast(subject)).filter((ratio) => ratio < 4.5),
 				).toEqual([])
-				expect(readContrast(contrast.refused)).toBeLessThan(4.5)
-				expect(readContrast(contrast.accepted)).toBeGreaterThanOrEqual(4.5)
+				expect(readPaintedContrast(contrast.refused)).toBeLessThan(4.5)
+				expect(readPaintedContrast(contrast.accepted)).toBeGreaterThanOrEqual(4.5)
 			} finally {
 				contrast.root.remove()
 			}
@@ -2517,7 +2538,7 @@ describe('showcase journeys', () => {
 					`panes direction=${readStyle(panes, 'flex-direction')} height=${readStyle(panes, 'height')}`,
 					...subjects.map(
 						(subject) =>
-							`${readName(subject)} color=${readStyle(subject, 'color')} background=${readStyle(subject, 'background-color')} contrast=${readContrast(subject).toFixed(2)}`,
+							`${readName(subject)} color=${readStyle(subject, 'color')} background=${readStyle(subject, 'background-color')} contrast=${readPaintedContrast(subject).toFixed(2)}`,
 					),
 					`paths=${PORTFOLIO.paths.filter((path) => path.includes('files-')).join(',')}`,
 				].join('\n'),
@@ -2664,7 +2685,7 @@ describe('showcase journeys', () => {
 				expect(control.hasAttribute('data-vn-copied')).toBe(false)
 				expect(control.classList.contains('btn-outline-danger')).toBe(true)
 				expect(control.querySelector('svg')).not.toBeNull()
-				expect(readContrast(control)).toBeGreaterThanOrEqual(4.5)
+				expect(readPaintedContrast(control)).toBeGreaterThanOrEqual(4.5)
 				await placeShowcaseCapture(
 					PORTFOLIO,
 					'clipboard-copy-unavailable',
@@ -2969,14 +2990,14 @@ describe('showcase journeys', () => {
 			expect(subjects.filter((subject) => subject.matches(PRICES_UNSAVED))).toHaveLength(2)
 			expect(
 				subjects
-					.filter((subject) => readContrast(subject, CANVAS_COLOR) < 4.5)
-					.map((subject) => describeSubject(subject, readContrast(subject, CANVAS_COLOR))),
+					.filter((subject) => readPaintedContrast(subject, CANVAS_COLOR) < 4.5)
+					.map((subject) => describeSubject(subject, readPaintedContrast(subject, CANVAS_COLOR))),
 			).toEqual([])
 			const contrast = buildContrast(4.5)
 			mount(contrast.root)
 			try {
-				expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
-				expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+				expect(readPaintedContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
+				expect(readPaintedContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
 			} finally {
 				contrast.root.remove()
 			}

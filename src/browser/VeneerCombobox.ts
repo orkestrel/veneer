@@ -1,6 +1,7 @@
 import type {
 	VeneerListboxInterface,
 	VeneerComboboxChange,
+	VeneerComboboxEventMap,
 	VeneerComboboxInterface,
 	VeneerComboboxOptions,
 	VeneerComboboxRefusal,
@@ -67,6 +68,8 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#closing = false
 	#refused = false
 	#busy = false
+	// Holds what the query hook returned for the event in dispatch.
+	#answer: unknown
 
 	/**
 	 * Validates the field's anatomy, borrows its select, renders the select's options, and composes the listbox.
@@ -133,7 +136,13 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 					code: 'COMBOBOX_CONTROL',
 				})
 			VeneerCombobox.#controls.set(control, this)
-			this.#unbind = bindEventMap(element, VENEER_COMBOBOX_EVENTS, resolved.on)
+			const ask = resolved.on?.query
+			this.#unbind = bindEventMap<VeneerComboboxEventMap>(element, VENEER_COMBOBOX_EVENTS, {
+				...resolved.on,
+				query: (event) => {
+					this.#answer = ask?.(event)
+				},
+			})
 			const { input } = anatomy
 			const document = element.ownerDocument
 			const settings = { signal: this.#lifetime.signal }
@@ -162,8 +171,10 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			// Rendered first, so the options count as the state the listbox starts from.
 			this.#render()
 			this.#listbox = new VeneerListbox(anatomy, {
-				query: (query) => {
+				query: async (query) => {
+					this.#answer = undefined
 					emitEngineEvent(element, VENEER_COMBOBOX_EVENTS.query, query, false)
+					await this.#answer
 				},
 				automatic: true,
 				press: true,

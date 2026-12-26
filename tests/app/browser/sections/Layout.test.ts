@@ -4,7 +4,6 @@ import {
 	pressKeys,
 	readAccessibilityNode,
 	readClasses,
-	readContrast,
 	readRing,
 	readStyle,
 	readToken,
@@ -16,6 +15,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -98,7 +98,7 @@ describe('Layout', () => {
 				expect(texts.some((element) => element.closest('.card-body') !== null)).toBe(true)
 				expect(
 					texts
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 			},

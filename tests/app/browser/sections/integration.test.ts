@@ -3,7 +3,6 @@ import {
 	matchesColor,
 	pressKeys,
 	readClasses,
-	readContrast,
 	readPixels,
 	readRootToken,
 	readStyle,
@@ -24,6 +23,7 @@ import { createSection } from '../../../../app/browser/factories.js'
 import { collectFamilies, collectNames } from '../../../../app/browser/helpers.js'
 import { ICONS } from '../../../../app/browser/templates.js'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -86,7 +86,9 @@ const WITHHELD_OPTION = '[data-vn-palette] [role="option"]'
 const TIMER_FOLLOWER = '[data-vn-timer-next]'
 // A Caps Lock hint ships hidden, because its sentence is false until a key event reports the lock.
 const CAPS_HINT = '[data-vn-password-caps]'
-const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT}, ${WITHHELD_OPTION}, ${CAPS_HINT})`
+// The More part of a row that folds ships hidden, because its menu holds nothing until an item folds.
+const MORE_PART = '[data-vn-overflow] > [data-vn-overflow-more]'
+const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT}, ${WITHHELD_OPTION}, ${CAPS_HINT}, ${MORE_PART})`
 // The Combobox hosts each section holds: one for each specimen of the Combobox section, and the
 // Clear button's combobox figure.
 const COMBOBOX_SECTIONS: ReadonlyMap<string, number> = new Map([
@@ -151,6 +153,9 @@ describe('section census', () => {
 			)
 			expect(element.querySelectorAll(`${CAPS_HINT}[hidden]`)).toHaveLength(
 				section.id === 'password-fields' ? 1 : 0,
+			)
+			expect(element.querySelectorAll(`${MORE_PART}[hidden]`)).toHaveLength(
+				section.id === 'navs-tabs' ? 2 : 0,
 			)
 		},
 	)
@@ -485,7 +490,7 @@ describe('section specimens', () => {
 					...resolveSpecimen('Icon tile').querySelectorAll<HTMLElement>('.rounded-3.fs-5'),
 				]
 				expect(tiles).toHaveLength(6)
-				for (const tile of tiles) expect(readContrast(tile)).toBeGreaterThan(3)
+				for (const tile of tiles) expect(readPaintedContrast(tile)).toBeGreaterThan(3)
 				expect(
 					new Set(tiles.slice(0, 5).map((tile) => readStyle(tile, 'background-color'))).size,
 				).toBe(5)
@@ -594,7 +599,7 @@ describe('clipboard copy formats', () => {
 				spoken.push(output.value)
 				expect(document.activeElement).toBe(button)
 				expect(button.textContent.trim()).toBe('Copied')
-				expect(readContrast(button)).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(button)).toBeGreaterThan(4.5)
 				// The result word widens the button into the free space of its row, and moves nothing else.
 				expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
 				target.focus()
@@ -623,7 +628,7 @@ describe('clipboard copy formats', () => {
 			}
 			expect(
 				[...figure.querySelectorAll('.card-body :is(p, th, td), figcaption span')]
-					.filter((element) => readContrast(element) < 4.5)
+					.filter((element) => readPaintedContrast(element) < 4.5)
 					.map((element) => element.outerHTML),
 			).toStrictEqual([])
 		},

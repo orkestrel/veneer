@@ -1,5 +1,5 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { pressKeys, readClasses, readContrast, render } from '@orkestrel/test/browser'
+import { pressKeys, readClasses, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { ListGroup, collectNames } from '@app/browser'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -7,6 +7,7 @@ import { page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/list-group.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -101,9 +102,9 @@ describe('ListGroup', () => {
 				)
 				expect(document.activeElement).toBe(rows[index])
 				await waitForPaint()
-				expect(readContrast(requireValue(rows[index]?.querySelector('.small')))).toBeGreaterThan(
-					4.5,
-				)
+				expect(
+					readPaintedContrast(requireValue(rows[index]?.querySelector('.small'))),
+				).toBeGreaterThan(4.5)
 				expect(words.at(-1)).toBe(detail)
 			}
 			expect([...boxes]).toHaveLength(1)
@@ -163,7 +164,9 @@ describe('ListGroup', () => {
 				)
 				expect(texts.some((element) => element.closest('.card-body') !== null)).toBe(true)
 				expect(
-					texts.filter((element) => readContrast(element) < 4.5).map(({ outerHTML }) => outerHTML),
+					texts
+						.filter((element) => readPaintedContrast(element) < 4.5)
+						.map(({ outerHTML }) => outerHTML),
 				).toStrictEqual([])
 			},
 			60_000,
@@ -269,7 +272,7 @@ describe('ListGroup', () => {
 			).toStrictEqual(['Blocks: ', 'Raises: ', 'Lowers: '])
 			for (const row of [...reasons.children, ...rules.children]) {
 				const glyph = requireValue(row.querySelector('svg'))
-				expect(readContrast(glyph)).toBeGreaterThan(3)
+				expect(readPaintedContrast(glyph)).toBeGreaterThan(3)
 				const nested = requireValue(row.querySelector('ul'))
 				expect(nested.children.length).toBeGreaterThan(0)
 				const text = requireValue(nested.parentElement?.firstElementChild)

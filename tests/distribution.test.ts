@@ -8,6 +8,7 @@ import type { PlaywrightProviderOptions } from '@vitest/browser-playwright'
 import type { Browser, Page } from 'playwright'
 import type { SpawnSyncReturns } from 'node:child_process'
 import type { TestContext } from 'vitest'
+import type { SkillCard } from './setup.js'
 import { spawnSync } from 'node:child_process'
 import {
 	cpSync,
@@ -23,7 +24,7 @@ import {
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { compileString, NodePackageImporter } from 'sass'
@@ -36,8 +37,10 @@ import {
 	readPackageBins,
 	readPackageImports,
 	readScriptCommands,
+	readSkill,
 	roundTrip,
 } from './setupServer.js'
+import { readSkillCards, readSkillFences, readSkillHost, readSkillLayers } from './setup.js'
 import { build } from 'vite'
 import { resolveBrowser, resolvePinnedBrowser } from '../configs/browsers.js'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -78,6 +81,88 @@ process.stdout.write(JSON.stringify(Object.keys(entry).sort()))
 `
 const CJS_DRIVER_SOURCE = `const entry = require(process.argv[2])
 process.stdout.write(JSON.stringify(Object.keys(entry).sort()))
+`
+const SKILL = readSkill(ROOT)
+// The page of the engine cards. A card whose host an attribute marks boots through its plugin, which
+// alone reads that attribute; a card whose host a command button names takes the element the button
+// resolves. Each then constructs the engine through the factory its card names.
+const SKILL_PAGE_SOURCE = `import '@orkestrel/veneer/bootstrap'
+import '@orkestrel/veneer/styles'
+import * as veneer from '@orkestrel/veneer/browser'
+import { createForm } from '@orkestrel/form'
+import { createGrid } from '@orkestrel/table'
+import { readTable } from '@orkestrel/table/browser'
+
+const registry = new veneer.VeneerRegistry(document)
+
+function buildModel(host) {
+	if (host instanceof HTMLFormElement) {
+		const fields = Array.from(host.querySelectorAll('[name]'), ({ name }) => ({ control: 'text', name, label: name }))
+		return createForm({ fields })
+	}
+	const { schema, rows } = readTable(host)
+	return createGrid(schema, { rows })
+}
+
+function release(controller, host, destroy) {
+	if (!(host instanceof HTMLElement) || controller.element !== host) throw new Error('drives another element')
+	if (controller.destroyed) throw new Error('starts destroyed')
+	destroy()
+	if (!controller.destroyed) throw new Error('stays live')
+}
+
+function boot(card, section) {
+	const plugin = veneer[card.plugin.name](...(card.plugin.parameters.includes('resolve') ? [buildModel] : []))
+	const scope = veneer.createVeneer(section, { plugins: [...veneer.createBootstrapPlugins(), plugin] })
+	try {
+		const host = Array.from(section.querySelectorAll('*')).find((element) => registry.component(plugin, element))
+		if (host === undefined) throw new Error('boots no engine')
+		release(registry.component(plugin, host), host, () => scope.destroy())
+		return host
+	} finally {
+		scope.destroy()
+	}
+}
+
+function construct(card, host) {
+	const values = {
+		host,
+		form: host,
+		table: host,
+		get model() { return buildModel(host) },
+		get input() { return document.getElementById(host.getAttribute('data-vn-intake')) },
+	}
+	const controller = veneer[card.factory.name](...card.factory.parameters.map((name) => values[name]))
+	release(controller, host, () => controller.destroy())
+}
+
+function mount(card) {
+	const section = document.createElement('section')
+	section.innerHTML = card.markup
+	document.body.append(section)
+	try {
+		if (card.host.form === 'role') {
+			const host = section.firstElementChild
+			const controller = new veneer[card.engine](veneer.readListboxAnatomy(host), { select() {} })
+			release(controller, host, () => controller.destroy())
+		} else {
+			const host = card.host.form === 'attribute'
+				? boot(card, section)
+				: section.querySelector('button[command="' + card.host.name + '"]').commandForElement
+			if (host === null) throw new Error('names no host')
+			if (card.factory !== undefined) construct(card, host)
+		}
+		return card.engine + ': destroyed'
+	} catch (error) {
+		return card.engine + ': refused ' + error.message
+	} finally {
+		section.remove()
+	}
+}
+
+globalThis.subject = new Promise((resolve) => {
+	addEventListener('load', () => resolve({ cards: cards.map(mount), planted: planted.map(mount) }))
+})
 `
 // The packages whose capabilities the test toolchain consumes and whose command its
 // scripts run, each installed from the registry at the range this workspace declares.
@@ -540,6 +625,25 @@ function writeProject(
 	}
 	writeFile(path, `${JSON.stringify(project, undefined, '\t')}\n`)
 	return path
+}
+
+// One module that compiles only while an engine card lists the exact keys of the engine's options,
+// events, and members. A table that lists nothing owes a statement only where the type exists, and
+// the members every controller shares stand in no card.
+function buildCardModule(card: SkillCard, declarations: string): string {
+	const shared = "'element' | 'destroyed' | 'destroy'"
+	const tables: ReadonlyArray<readonly [string, readonly string[]]> = [
+		[`${card.engine}Options`, card.options],
+		[`${card.engine}EventMap`, card.events],
+		[`${card.engine}Interface`, card.members],
+	]
+	return tables
+		.filter(([type, names]) => names.length > 0 || declarations.includes(`interface ${type} `))
+		.map(([type, names]) => {
+			const listed = names.map((name) => `${JSON.stringify(name)}: true`).join(', ')
+			return `;({ ${listed} }) satisfies Record<Exclude<keyof import('@orkestrel/veneer/browser').${type}, ${shared}>, true>`
+		})
+		.join('\n')
 }
 
 // The diagnostics the compiler this workspace installs reports for one scratch
@@ -1500,6 +1604,144 @@ describe('distribution', () => {
 					theme: 'dark',
 				})
 				expect(reading.renewed.code).not.toBe(reading.rest.code)
+			} finally {
+				await browser.close()
+			}
+		})
+
+		it('packs the enterprise-veneer skill with every file of its layer table', (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const packed = readSkill(stage.installed)
+			expect(packed).toEqual(SKILL)
+			expect(existsSync(join(stage.installed, 'skills/enterprise-veneer/agents/openai.yaml'))).toBe(
+				true,
+			)
+			const main = requireValue(packed['SKILL.md'])
+			const row = main.split('\n').find((line) => line.includes('](references/proof.md)'))
+			// Control: a layer row beside the real ones, whose file no archive holds.
+			const planted = main.replace(
+				requireValue(row),
+				(line) => `${line}\n${line.replaceAll('proof.md', 'planted.md')}`,
+			)
+			const layers = readSkillLayers(planted).map(({ file }) => file)
+			expect(layers.filter((file) => packed[file] === undefined)).toEqual(['references/planted.md'])
+			expect(Object.keys(packed).filter((file) => !layers.includes(file))).toEqual([])
+		})
+
+		it("compiles every ts fence of the skill against the packed package and matches each card's options and events to its types", (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const declarations = readFileSync(
+				join(stage.installed, 'dist/src/browser/index.d.ts'),
+				'utf8',
+			)
+			const cards = Object.entries(SKILL).flatMap(([path, text]) => readSkillCards(path, text))
+			const calendar = requireValue(cards.find(({ engine }) => engine === 'VeneerCalendar'))
+			const fences = Object.entries(SKILL).flatMap(([path, text]) =>
+				readSkillFences(text)
+					.filter(({ language }) => language === 'ts')
+					.map(({ code }, index) => [`${basename(path, '.md')}-${index}.ts`, code] as const),
+			)
+			expect(fences.length).toBeGreaterThan(0)
+			const modules = [
+				...fences,
+				// Control: a fence that imports a name the package lacks.
+				[
+					'planted-fence.ts',
+					"import { createVeneerMood } from '@orkestrel/veneer/browser'\ncreateVeneerMood()\n",
+				] as const,
+				...cards.map((card) => [`${card.engine}.ts`, buildCardModule(card, declarations)] as const),
+				// Control: a card with one option removed, and one with an option added.
+				[
+					'planted-removed.ts',
+					buildCardModule({ ...calendar, options: calendar.options.slice(1) }, declarations),
+				] as const,
+				[
+					'planted-added.ts',
+					buildCardModule({ ...calendar, options: [...calendar.options, 'mood'] }, declarations),
+				] as const,
+				[
+					'planted-event.ts',
+					buildCardModule({ ...calendar, events: [...calendar.events, 'mood'] }, declarations),
+				] as const,
+				[
+					'planted-member.ts',
+					buildCardModule({ ...calendar, members: calendar.members.slice(1) }, declarations),
+				] as const,
+			]
+			for (const [name, code] of modules) {
+				writeFile(join(stage.consumer, 'skill', name), `${code}\nexport {}\n`)
+			}
+			const project = writeProject(
+				stage,
+				'skill',
+				BROWSER_DRIVER,
+				modules.map(([name]) => `./skill/${name}`),
+			)
+			expect(checkProject(stage, project)).toEqual([
+				expect.stringMatching(/planted-added\.ts.*"mood".* does not exist in .*Options/u),
+				expect.stringMatching(/planted-event\.ts.*"mood".* does not exist in .*EventMap/u),
+				expect.stringMatching(/planted-fence\.ts.*createVeneerMood/u),
+				expect.stringMatching(/planted-member\.ts.*'value' is missing/u),
+				expect.stringMatching(/planted-removed\.ts.*'month' is missing/u),
+			])
+		})
+
+		it("mounts each engine card's markup from the packed browser entry, constructs the engine, and destroys it, beside a planted card without its host part [requires a browser]", async (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const cards = Object.entries(SKILL)
+				.flatMap(([path, text]) => readSkillCards(path, text))
+				.map((card) => {
+					const create = requireValue(card.fields.Create)
+					const calls = Array.from(
+						create.matchAll(/`(create\w+)\(([^)]*)\)`/gu),
+						([, name = '', parameters = '']) => ({ name, parameters: parameters.split(', ') }),
+					)
+					return {
+						engine: card.engine,
+						host: readSkillHost(card),
+						markup: card.markup,
+						factory: calls.find(({ name }) => /^createVeneer(?!\w*Plugin$)/u.test(name)),
+						plugin: calls.find(({ name }) => /^createVeneer\w+Plugin$/u.test(name)),
+					}
+				})
+			expect(cards.length).toBeGreaterThan(0)
+			const refusals = {
+				attribute: 'boots no engine',
+				command: 'names no host',
+				role: 'The listbox host requires exactly one [role="listbox"] element',
+			}
+			// Control: each card again, its fence without the part that makes an element the host.
+			const planted = cards.map((card) => ({ ...card, markup: card.host.stripped }))
+			for (const [index, card] of cards.entries()) {
+				expect(requireValue(planted[index]).markup).not.toBe(card.markup)
+			}
+			const page = join(stage.consumer, 'skill-page')
+			writeFile(
+				join(page, 'index.html'),
+				'<!doctype html>\n<html lang="en">\n<head><title>Cards</title></head>\n<body>\n<script type="module" src="./cards.js"></script>\n</body>\n</html>\n',
+			)
+			writeFile(
+				join(page, 'cards.js'),
+				`const cards = ${JSON.stringify(cards)}\nconst planted = ${JSON.stringify(planted)}\n${SKILL_PAGE_SOURCE}`,
+			)
+			await build({
+				configFile: false,
+				root: page,
+				logLevel: 'silent',
+				build: { outDir: 'bundle', minify: false },
+			})
+			const browser = await launchBrowser(
+				resolveBrowser(resolvePinnedBrowser(), process.platform, process.env),
+				context,
+			)
+			try {
+				const reading = await drivePage(browser, join(page, 'bundle'), (view) =>
+					view.evaluate<unknown>('globalThis.subject'),
+				)
+				expect(reading).toEqual({
+					cards: cards.map(({ engine }) => `${engine}: destroyed`),
+					planted: planted.map(({ engine, host }) => `${engine}: refused ${refusals[host.form]}`),
+				})
 			} finally {
 				await browser.close()
 			}

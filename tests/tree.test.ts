@@ -2596,6 +2596,11 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const days = buildMatrixSubjects({
 			day: ['before', 'earliest', 'latest', 'after', 'listed', 'free'],
 		})
+		const states = filterMatrixRows(matrix, (row) => row.section === 'States')
+		const stands = buildMatrixSubjects({ stands: ['chosen', 'between', 'unchosen'] })
+		expect(scanMatrixSilent(states, stands, 'says')).toStrictEqual([])
+		expect(scanMatrixIdle(states, stands)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(states, 'calendar-35'), stands, 'says')).toHaveLength(1)
 		expect(presses).toHaveLength(49)
 		for (const key of ['to', 'value'])
 			expect(scanMatrixSilent(choices, presses, key)).toStrictEqual([])
@@ -2646,6 +2651,127 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(dropMatrixRow(views, 'password-20'), steps, 'to')).toHaveLength(8)
 		expect(scanMatrixSilent(dropMatrixRow(hints, 'password-23'), keys, 'hint')).toHaveLength(2)
 		expect(scanMatrixSilent(dropMatrixRow(holds, 'password-25'), unmet, 'form')).toHaveLength(2)
+	})
+
+	it('proves rove.md keys, ends, items, menus of a bar, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'rove')
+		const keys = filterMatrixRows(matrix, (row) => row.section === 'Keys')
+		const ends = filterMatrixRows(matrix, (row) => row.section === 'Ends')
+		const items = filterMatrixRows(matrix, (row) => row.section === 'Items')
+		const menus = filterMatrixRows(matrix, (row) => row.section === 'Menus of a bar')
+		const presses = buildMatrixSubjects({
+			way: ['row', 'mirrored', 'column'],
+			key: ['right', 'left', 'down', 'up', 'home', 'end', 'modified'],
+		})
+		const turns = buildMatrixSubjects({
+			at: ['first', 'last'],
+			turn: ['forward', 'back'],
+			wraps: [true, false],
+		}).filter(({ at, turn }) => (at === 'last') === (turn === 'forward'))
+		const kinds = buildMatrixSubjects({
+			kind: ['button', 'link', 'checkbox', 'held', 'field', 'disabled', 'hidden', 'inside'],
+		})
+		const bars = buildMatrixSubjects({
+			role: ['menubar', 'toolbar'],
+			menu: ['closed', 'open'],
+			by: ['key', 'mouse'],
+			seat: ['item', 'inside'],
+			next: ['menu', 'plain'],
+		})
+		expect(scanMatrixSilent(keys, presses, 'asks')).toStrictEqual([])
+		expect(scanMatrixSilent(ends, turns, 'to')).toStrictEqual([])
+		for (const key of ['order', 'stop'])
+			expect(scanMatrixSilent(items, kinds, key)).toStrictEqual([])
+		for (const key of ['opens', 'focus'])
+			expect(scanMatrixSilent(menus, bars, key)).toStrictEqual([])
+		expect(scanMatrixIdle(keys, presses)).toStrictEqual([])
+		expect(scanMatrixIdle(ends, turns)).toStrictEqual([])
+		expect(scanMatrixIdle(items, kinds)).toStrictEqual([])
+		expect(scanMatrixIdle(menus, bars)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(keys, 'rove-9'), presses, 'asks')).toHaveLength(3)
+		expect(scanMatrixSilent(dropMatrixRow(ends, 'rove-13'), turns, 'to')).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(items, 'rove-16'), kinds, 'order')).toHaveLength(3)
+		expect(scanMatrixSilent(dropMatrixRow(menus, 'rove-29'), bars, 'opens')).toHaveLength(4)
+	})
+
+	it('proves overflow.md widths, moments, focus, marks, tabs, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'overflow')
+		const fit = filterMatrixRows(matrix, (row) => row.section === 'Fit')
+		const moment = filterMatrixRows(matrix, (row) => row.section === 'Moment')
+		const focus = filterMatrixRows(matrix, (row) => row.section === 'Focus')
+		const current = filterMatrixRows(matrix, (row) => row.section === 'Current item')
+		const tabs = filterMatrixRows(matrix, (row) => row.section === 'Tabs')
+		const widths = buildMatrixSubjects({ width: [149, 150, 229, 230, 309, 310, 319, 320] })
+		const moments = buildMatrixSubjects({
+			change: ['narrower', 'wider', 'added', 'removed'],
+			during: ['rest', 'press', 'menu'],
+		})
+		const seats = buildMatrixSubjects({
+			seat: ['stays', 'folds', 'more'],
+			change: ['narrower', 'wider'],
+		})
+		const marks = buildMatrixSubjects({
+			item: ['row', 'folded'],
+			says: ['active', 'page', 'denied'],
+		})
+		const picks = buildMatrixSubjects({ by: ['key', 'press'], item: ['row', 'folded'] })
+		for (const key of ['folded', 'more'])
+			expect(scanMatrixSilent(fit, widths, key)).toStrictEqual([])
+		expect(scanMatrixSilent(moment, moments, 'moves')).toStrictEqual([])
+		expect(scanMatrixSilent(focus, seats, 'focus')).toStrictEqual([])
+		expect(scanMatrixSilent(current, marks, 'mark')).toStrictEqual([])
+		for (const key of ['lands', 'menu'])
+			expect(scanMatrixSilent(tabs, picks, key)).toStrictEqual([])
+		expect(scanMatrixIdle(fit, widths)).toStrictEqual([])
+		expect(scanMatrixIdle(moment, moments)).toStrictEqual([])
+		expect(scanMatrixIdle(focus, seats)).toStrictEqual([])
+		expect(scanMatrixIdle(current, marks)).toStrictEqual([])
+		expect(scanMatrixIdle(tabs, picks)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(fit, 'overflow-3'), widths, 'folded')).toHaveLength(2)
+		expect(scanMatrixSilent(dropMatrixRow(moment, 'overflow-7'), moments, 'moves')).toHaveLength(8)
+		expect(scanMatrixSilent(dropMatrixRow(focus, 'overflow-12'), seats, 'focus')).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(current, 'overflow-14'), marks, 'mark')).toHaveLength(2)
+		expect(scanMatrixSilent(dropMatrixRow(tabs, 'overflow-17'), picks, 'menu')).toHaveLength(1)
+	})
+
+	it('proves player.md commands, keys, captions, exclusive starts, small windows, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'player')
+		const commands = filterMatrixRows(matrix, (row) => row.section === 'Commands')
+		const keys = filterMatrixRows(matrix, (row) => row.section === 'Keys')
+		const captions = filterMatrixRows(matrix, (row) => row.section === 'Captions')
+		const exclusive = filterMatrixRows(matrix, (row) => row.section === 'Exclusive')
+		const windows = filterMatrixRows(matrix, (row) => row.section === 'Small windows')
+		const presses = buildMatrixSubjects({
+			command: ['play', 'mute', 'previous', 'next'],
+			from: ['paused', 'playing'],
+			track: ['first', 'middle', 'last'],
+		})
+		const strokes = buildMatrixSubjects({
+			target: ['link', 'button', 'range', 'field', 'page'],
+			key: ['space', 'k', 'left', 'right', 'up', 'down', 'control k'],
+		})
+		const texts = buildMatrixSubjects({ text: ['absent', 'off', 'on'], part: ['yes', 'no'] })
+		const starts = buildMatrixSubjects({ exclusive: ['yes', 'no'], starts: ['player', 'audio'] })
+		const pages = buildMatrixSubjects({
+			host: ['video', 'refused', 'element'],
+			page: ['alone', 'framed'],
+		})
+		for (const key of ['plays', 'loads', 'emits'])
+			expect(scanMatrixSilent(commands, presses, key)).toStrictEqual([])
+		expect(scanMatrixSilent(keys, strokes, 'does')).toStrictEqual([])
+		for (const key of ['mode', 'button'])
+			expect(scanMatrixSilent(captions, texts, key)).toStrictEqual([])
+		expect(scanMatrixSilent(exclusive, starts, 'keeps')).toStrictEqual([])
+		expect(scanMatrixSilent(windows, pages, 'offers')).toStrictEqual([])
+		expect(scanMatrixIdle(commands, presses)).toStrictEqual([])
+		expect(scanMatrixIdle(keys, strokes)).toStrictEqual([])
+		expect(scanMatrixIdle(captions, texts)).toStrictEqual([])
+		expect(scanMatrixIdle(exclusive, starts)).toStrictEqual([])
+		expect(scanMatrixIdle(windows, pages)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(commands, 'player-13'), presses, 'loads')).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(keys, 'player-33'), strokes, 'does')).toHaveLength(14)
+		expect(scanMatrixSilent(dropMatrixRow(captions, 'player-37'), texts, 'mode')).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(windows, 'player-41'), pages, 'offers')).toHaveLength(2)
 	})
 
 	it('proves wizard.md moves, jumps, handlers, refusals, markers, and planted faults', () => {

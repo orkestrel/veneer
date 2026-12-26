@@ -31,6 +31,9 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | offered   | condition | whether the answer holds the chosen option                                                                                                        |
 | asked     | outcome   | what the opening of a closed field asks a remote source for: the field's text or nothing                                                          |
 | opens     | outcome   | what that opening shows at once: the plain rows, or the loading row alone                                                                         |
+| promise   | condition | what the `on.query` hook returned: nothing, or a promise that resolved, rejected, or rejected after the next query left                           |
+| failure   | outcome   | whether the failed row shows or hides                                                                                                             |
+| busy      | outcome   | whether the host's `aria-busy="true"` holds or ends                                                                                               |
 | lead      | outcome   | the active option after the answer to a blank field or a chosen label: pinned, chosen, or nothing                                                 |
 | value     | outcome   | the select's value: kept, matched, or emptied                                                                                                     |
 | field     | outcome   | the input's text: label, blank, or typed                                                                                                          |
@@ -103,6 +106,14 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | combobox-54 |       | true  |         | pinned  | A pinned row the person moved to before the answer stays the choice.             | holds |       |
 | combobox-57 | kept  | false | true    | chosen  | An answer for the chosen label opens on the chosen option, as a local list does. | holds |       |
 | combobox-58 | kept  | false | false   | nothing | No other row of an answer for the chosen label is a choice the person made.      | holds |       |
+
+## Returned promises
+
+| id          | promise            | failure | busy  | why                                                                               | state | today |
+| ----------- | ------------------ | ------- | ----- | --------------------------------------------------------------------------------- | ----- | ----- |
+| combobox-59 | absent \| resolved | hides   | holds | The cleared `aria-busy` reports an answer, so a settled hook alone ends no query. | holds |       |
+| combobox-60 | rejected           | shows   | ends  | A source that failed answers with the failed row, as `fail` does.                 | holds |       |
+| combobox-61 | overtaken          | hides   | holds | The rejection of an aborted query says nothing of the query that replaced it.     | holds |       |
 
 ## Press
 

@@ -42,6 +42,7 @@ import {
 	createBootstrapTooltip,
 	createVeneer,
 	createVeneerWizard,
+	createVeneerPlayer,
 } from '@src/browser'
 import {
 	BROWSER_PROOFS,
@@ -318,6 +319,7 @@ import {
 	plantBrowserOutline,
 	plantHeavyRing,
 	buildWideImage,
+	readPaintedContrast,
 	readDisabledContrast,
 	readFieldWalk,
 	readFocusRing,
@@ -343,8 +345,15 @@ import {
 	observeWizard,
 	readBlockGaps,
 	readWizard,
+	readRove,
+	readOverflow,
+	resizeOverflow,
 	scanCardSpecimen,
 	walkWizard,
+	buildSilence,
+	observePlayer,
+	recordClip,
+	renderAlone,
 	readScrollOffsets,
 	readShowcaseRings,
 	readPickerOutline,
@@ -3332,6 +3341,33 @@ describe('browser setup', () => {
 			})
 		})
 
+		it('reads the focus, the Tab stop, and the open menu of a group, and the row, the menu, and the button of a row that folds', async () => {
+			const root = render(
+				'<div role="menubar"><button tabindex="-1" class="dropdown-toggle">File</button><button tabindex="0" class="dropdown-toggle show">Edit\n view</button></div><ul style="width: 80px"><li>Parcels <b>12</b></li><li data-vn-overflow-more hidden><button data-bs-toggle="dropdown" aria-expanded="false">More</button><ul class="dropdown-menu"><li>Claims</li></ul></li></ul>',
+			)
+			teardown.add(() => root.remove())
+			const bar = requireValue(root.querySelector('div'))
+			const row = requireValue(root.querySelector('ul'))
+			const more = requireValue(row.querySelector('button'))
+			requireValue(bar.querySelector('button')).focus()
+			expect(readRove(bar)).toEqual({ focus: 'File', stops: ['Edit view'], open: ['Edit view'] })
+			expect(readOverflow(row)).toEqual({
+				row: ['Parcels 12'],
+				menu: ['Claims'],
+				more: 'gone',
+				open: false,
+			})
+			requireValue(more.parentElement).hidden = false
+			more.ariaExpanded = 'true'
+			expect([readOverflow(row).more, readOverflow(row).open]).toEqual(['plain', true])
+			more.classList.add('active')
+			expect(readOverflow(row).more).toBe('current')
+			await resizeOverflow(row, 120)
+			expect(row.style.width).toBe('120px')
+			// Control: a row without a More part reads as an error, never as an empty row.
+			expect(() => readOverflow(bar)).toThrow(Error)
+		})
+
 		it('reads the gaps of a block, and names each part of a card specimen that a planted fault spoils', () => {
 			const root = render(
 				'<figure><div class="card-body" style="width: 300px; background: rgb(255 255 255)"><div class="vstack" style="display: flex; flex-direction: column; gap: 8px"><p style="margin: 0; color: rgb(0 0 0)">Parcel</p><button style="width: 60px; height: 60px; color: rgb(0 0 0); background: rgb(255 255 255)">Next</button></div></div></figure>',
@@ -3351,6 +3387,31 @@ describe('browser setup', () => {
 				'text',
 				'outside:',
 			])
+		})
+
+		it('builds a sound and a clip the browser reads, renders in the page over the test page, and records what a player does', async () => {
+			const root = render(
+				`<section><audio src="${buildSilence(2)}"></audio><div data-vn-player-tracks><a href="${buildSilence(2)}" data-name="first">First</a><a href="${buildSilence(3)}" data-name="last">Last</a></div></section>`,
+			)
+			teardown.add(() => root.remove())
+			const player = createVeneerPlayer(requireValue(root.querySelector('section')))
+			teardown.add(() => player.destroy())
+			const [, last] = root.querySelectorAll('a')
+			expect(
+				await observePlayer(player, () => (player.media.src = requireValue(last).href)),
+			).toEqual({ plays: 'no', loads: 'last', emits: 'track' })
+			expect(player.media.duration).toBe(3)
+			expect(await observePlayer(player, () => undefined)).toMatchObject({ emits: 'nothing' })
+			const video = document.createElement('video')
+			video.src = await recordClip()
+			teardown.add(() => URL.revokeObjectURL(video.src))
+			await waitForCondition('the clip loads', () => video.readyState > 0)
+			expect([video.videoWidth, video.videoHeight]).toEqual([160, 90])
+			const alone = renderAlone('<p>Northline Freight</p>')
+			teardown.add(() => alone.root.remove())
+			expect(alone.root.ownerDocument).toBe(alone.view.document)
+			expect(alone.view).toBe(window.top)
+			expect(alone.root.isConnected).toBe(true)
 		})
 
 		it('walks a form in steps through a refusal to its result and back, and names a refusal that moves a part', async () => {
@@ -4110,6 +4171,33 @@ describe('browser setup', () => {
 			])
 		})
 
+		it('reads the contrast of a text at the opacity of the text and of each ancestor, on each side of 4.5:1, where the package reads the ink in full', () => {
+			const root = render(
+				[
+					'<div style="background: white; color: black">',
+					'<p>Full</p>',
+					'<p style="opacity: 0.56">Clear</p>',
+					'<p style="opacity: 0.52">Faint</p>',
+					'<div style="opacity: 0.8"><p style="opacity: 0.7">Clear, nested</p></div>',
+					'<div style="opacity: 0.8"><p style="opacity: 0.65">Faint, nested</p></div>',
+					'<p style="background: black; color: white; opacity: 0.6">Filled</p>',
+					'</div>',
+				].join(''),
+			)
+			teardown.add(() => root.remove())
+			const texts = [...root.querySelectorAll('p')]
+			// The shown inks are the grays 112 and 122, and a filled text dims with its own fill.
+			expect(texts.map((text) => Number(readPaintedContrast(text).toFixed(1)))).toStrictEqual([
+				21, 4.9, 4.3, 4.9, 4.3, 5.7,
+			])
+			expect(texts.map((text) => Number(readContrast(text).toFixed(1)))).toStrictEqual([
+				21, 21, 21, 21, 21, 21,
+			])
+			expect(() => readPaintedContrast(document.createElement('p'))).toThrow(
+				'Computed foreground color is unavailable',
+			)
+		})
+
 		it('collects the disabled text subjects a contrast-disabled scope reaches, and reads their contrast beside group opacity', () => {
 			const root = render(
 				[
@@ -4137,9 +4225,11 @@ describe('browser setup', () => {
 			expect(readOpacityChain(requireValue(dimmed))).toBe(0.5)
 			// A floating label reads against the field's fill, which is darker than the page behind it.
 			expect(readDisabledContrast(requireValue(floating))).toBeLessThan(
-				readContrast(requireValue(floating)),
+				readPaintedContrast(requireValue(floating)),
 			)
-			expect(readDisabledContrast(requireValue(scoped))).toBe(readContrast(requireValue(scoped)))
+			expect(readDisabledContrast(requireValue(scoped))).toBe(
+				readPaintedContrast(requireValue(scoped)),
+			)
 		})
 
 		it('renders planted fields on four surfaces, collects them by state, walks them by Tab, and builds each disabled control beside its enabled twin', async () => {
@@ -6060,7 +6150,7 @@ describe('browser setup', () => {
 			)
 			teardown.add(() => root.remove())
 			const paragraph = requireValue(root.querySelector('p'))
-			expect(describeSubject(paragraph, readContrast(paragraph))).toBe(
+			expect(describeSubject(paragraph, readPaintedContrast(paragraph))).toBe(
 				'p.lead.small "Harbor manifest for the north berth and " rgb(255, 255, 255) on 0,0,0,1 reads 21.00',
 			)
 			// Control: a subject without classes reads its tag alone, and the ratio prints as given.
@@ -6777,6 +6867,7 @@ describe('browser setup', () => {
 				' title="Move Review orders to the next list"><svg class="bi bi-arrow-up"></svg></button></li></ul>',
 				'<a class="btn btn-body" href="#" aria-label="Mark" title="Mark"><svg class="bi bi-flag"></svg></a>',
 				'<button type="button" draggable="true" aria-label="Star" title="Star"><svg class="bi bi-flag"></svg></button>',
+				'<button type="button" aria-label="Forgot password">Forgot?</button>',
 				'</section>',
 				'<section id="allowed">',
 				'<ul><li>Review orders<button type="button" aria-label="Move Review orders up"',
@@ -6791,6 +6882,7 @@ describe('browser setup', () => {
 						`<button type="button" aria-label="Sample" title="Sample"><svg class="bi bi-${glyph}"></svg></button>`,
 				),
 				'<button type="button" aria-label="Remove manifest.pdf">Remove</button>',
+				'<button type="button" aria-label="Forgot password?">Forgot?</button>',
 				'<button type="button">Save<span class="visually-hidden"> the whole draft</span></button>',
 				'<button type="button">Save<span class="d-none"> the whole draft</span></button>',
 				'<button type="button"><span class="d-lg-none">Plans</span>',
@@ -6815,6 +6907,7 @@ describe('browser setup', () => {
 				'planted: Move Review orders to the next list',
 				'planted: Mark',
 				'planted: Star',
+				'planted: Forgot?',
 			])
 		} finally {
 			host.remove()

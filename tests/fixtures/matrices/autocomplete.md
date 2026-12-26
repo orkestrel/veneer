@@ -27,6 +27,9 @@ Which door opens a `VeneerAutocomplete` popup over which text, what a remote res
 | during   | condition | idle, or the event a listener calls from: select, input, change, or settled                                                                       |
 | call     | condition | `select`, `show`, or `hide`                                                                                                                       |
 | past     | condition | what the last query of a remote host asked: nothing, the same text, or other text, or dismissed where the field's own query waited and never left |
+| promise  | condition | what the `on.query` hook returned: nothing, or a promise that resolved, rejected, or rejected after the next query left                           |
+| failure  | outcome   | whether the failed row shows or hides                                                                                                             |
+| busy     | outcome   | whether the host's `aria-busy="true"` holds or ends                                                                                               |
 | popup    | outcome   | open or closed                                                                                                                                    |
 | active   | outcome   | first, last, or nothing                                                                                                                           |
 | late     | outcome   | the popup after the response: open or closed                                                                                                      |
@@ -71,6 +74,14 @@ Which door opens a `VeneerAutocomplete` popup over which text, what a remote res
 | autocomplete-20 | fail          |         |         | closed | live    | A failed query lists no late response, and shows no popup without a failed row.         | holds |       |
 | autocomplete-21 | retry         |         | true    | open   | aborted | A second request replaces the first, and its response opens the popup over its results. | holds |       |
 | autocomplete-22 | retry         |         | false   | closed | aborted | A second request replaces the first, and no results open nothing.                       | holds |       |
+
+## Returned promises
+
+| id              | promise            | failure | busy  | why                                                                               | state | today |
+| --------------- | ------------------ | ------- | ----- | --------------------------------------------------------------------------------- | ----- | ----- |
+| autocomplete-32 | absent \| resolved | hides   | holds | The cleared `aria-busy` reports an answer, so a settled hook alone ends no query. | holds |       |
+| autocomplete-33 | rejected           | shows   | ends  | A source that failed answers with the failed row, as `fail` does.                 | holds |       |
+| autocomplete-34 | overtaken          | hides   | holds | The rejection of an aborted query says nothing of the query that replaced it.     | holds |       |
 
 ## Borrowed list
 

@@ -19,7 +19,6 @@ import {
 	readAccessibilityNode,
 	readClasses,
 	readColorContrast,
-	readContrast,
 	readPixels,
 	readRole,
 	readStyle,
@@ -27,7 +26,7 @@ import {
 	sendProtocol,
 	tapTouch,
 } from '@orkestrel/test/browser'
-import { CLASS_NAMES } from '@src/core'
+import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { isObject, isString } from '@orkestrel/contract'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -35,8 +34,10 @@ import { EVENT_ROWS, PACK_STORAGE } from '../../../app/browser/constants.js'
 import { createShell } from '../../../app/browser/factories.js'
 import { collectNames, describeColor } from '../../../app/browser/helpers.js'
 import { Reference } from '../../../app/browser/Reference.js'
+import tokens from '../../../app/browser/sections/tokens.html?raw'
 import tree from '../../../app/browser/sections/tree.html?raw'
 import {
+	readPaintedContrast,
 	BODY_BACKGROUNDS,
 	COMPONENT_WAIT,
 	PACK_BACKGROUNDS,
@@ -77,6 +78,25 @@ describe('Customize', () => {
 		destroyShowcase()
 		localStorage.removeItem(PACK_STORAGE)
 		history.replaceState(null, '', `${location.pathname}${location.search}`)
+	})
+
+	it('draws a figure for every group of Veneer tokens but the six another section shows in use', () => {
+		const host = document.createElement('div')
+		host.innerHTML = tokens
+		// The engine or the section of each of these groups lists its tokens where it uses them.
+		const elsewhere = ['row', 'content', 'inset', 'palette', 'toast', 'toaster']
+		const groups = Object.keys(TOKEN_NAMES.veneer)
+		expect(elsewhere.filter((group) => !groups.includes(group))).toStrictEqual([])
+		expect(
+			Array.from(host.querySelectorAll('figure[aria-labelledby]'), (figure) =>
+				figure.getAttribute('aria-labelledby'),
+			).toSorted(),
+		).toStrictEqual(
+			groups
+				.filter((group) => !elsewhere.includes(group))
+				.map((group) => `tokens-${group}-title`)
+				.toSorted(),
+		)
 	})
 
 	it.each([false, true])(
@@ -319,7 +339,7 @@ describe('Customize', () => {
 			),
 		).toBe(true)
 		expect(readOpacityChain(save)).toBe(1)
-		expect(readContrast(save)).toBeGreaterThanOrEqual(4.5)
+		expect(readPaintedContrast(save)).toBeGreaterThanOrEqual(4.5)
 		expect(
 			readOpacityChain(requireValue(document.getElementById('contrast-disabled-stock-save'))),
 		).toBeLessThan(1)
@@ -656,12 +676,12 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 			await applyTheme(mode)
 			const look = `${pack ? 'One Half ' : ''}${mode}`
 			for (const stamp of stamps)
-				expect(readContrast(stamp), `${look} ${stamp.innerText}`).toBeGreaterThanOrEqual(4.5)
+				expect(readPaintedContrast(stamp), `${look} ${stamp.innerText}`).toBeGreaterThanOrEqual(4.5)
 			// Control: the current row's time dimmed through the secondary text class reads under the bar.
 			for (const stamp of current) {
 				stamp.classList.add('text-body-secondary')
 				try {
-					expect(readContrast(stamp), `${look} dimmed ${stamp.innerText}`).toBeLessThan(4.5)
+					expect(readPaintedContrast(stamp), `${look} dimmed ${stamp.innerText}`).toBeLessThan(4.5)
 				} finally {
 					stamp.classList.remove('text-body-secondary')
 				}
@@ -879,7 +899,7 @@ describe('Phone specimens', () => {
 			).toStrictEqual([...classes])
 			expect(dot.classList.contains(`status-dot-${tone}`)).toBe(true)
 			expect(dot.checkVisibility({ visibilityProperty: true })).toBe(true)
-			expect(readContrast(status)).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(status)).toBeGreaterThan(4.5)
 			expect(line.getBoundingClientRect().height).toBe(height)
 		}
 		expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
@@ -1062,7 +1082,7 @@ describe('Tree specimens', () => {
 						({ childElementCount, textContent }) =>
 							childElementCount === 0 && textContent.trim() !== '',
 					))
-						expect(readContrast(part)).toBeGreaterThanOrEqual(4.5)
+						expect(readPaintedContrast(part)).toBeGreaterThanOrEqual(4.5)
 				}
 			},
 		)

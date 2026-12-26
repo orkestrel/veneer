@@ -2,7 +2,6 @@ import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	pressKeys,
 	readClasses,
-	readContrast,
 	readProtocolPoint,
 	readStyle,
 	render,
@@ -17,6 +16,7 @@ import { page, userEvent } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/sortable-list.html?raw'
 import {
+	readPaintedContrast,
 	applyPack,
 	applyTheme,
 	buildShowcase,
@@ -90,7 +90,7 @@ describe('Sortable', () => {
 						[...node.childNodes].some((child) => child.nodeType === 3 && child.nodeValue?.trim()),
 				)
 				expect(words.length).toBeGreaterThan(0)
-				for (const word of words) expect(readContrast(word)).toBeGreaterThanOrEqual(4.5)
+				for (const word of words) expect(readPaintedContrast(word)).toBeGreaterThanOrEqual(4.5)
 			},
 		)
 
@@ -173,7 +173,7 @@ describe('Sortable', () => {
 				const tint = readStyle(dock, 'background-color')
 				expect(readStyle(requireValue(dock.firstElementChild), 'background-color')).toBe(tint)
 				for (const word of dock.querySelectorAll('li span'))
-					expect(readContrast(word)).toBeGreaterThanOrEqual(4.5)
+					expect(readPaintedContrast(word)).toBeGreaterThanOrEqual(4.5)
 				await sendTouch('touchEnd')
 				await expect.poll(() => spoken[1]?.textContent).toBe('Dock 1 holds 3 loads at most.')
 				expect([dock.classList.contains('drag-danger'), row.parentElement]).toStrictEqual([
@@ -346,7 +346,7 @@ describe('Sortable', () => {
 					await waitForCondition(`drop ${index} is answered`, () => spoken.count === index + 1)
 					expect(zone.className).toBe('drop-zone rounded-3 p-3')
 					expect(document.activeElement).toBe(field)
-					expect(readContrast(line)).toBeGreaterThanOrEqual(4.5)
+					expect(readPaintedContrast(line)).toBeGreaterThanOrEqual(4.5)
 				}
 				expect(spoken.calls.map(([words]) => words)).toStrictEqual([
 					'Added track.northline.example.',
@@ -388,7 +388,8 @@ describe('Sortable', () => {
 				expect(requireValue(one).className).toBe(requireValue(two).className)
 				expect(requireValue(one).parentElement?.children).toHaveLength(2)
 				for (const link of links)
-					for (const part of link.children) expect(readContrast(part)).toBeGreaterThanOrEqual(4.5)
+					for (const part of link.children)
+						expect(readPaintedContrast(part)).toBeGreaterThanOrEqual(4.5)
 				expect(document.documentElement.scrollWidth).toBe(390)
 				expect(surface.getBoundingClientRect().height).toBe(height)
 			} finally {

@@ -10,6 +10,7 @@ import type {
 	FloatingPlacement,
 	FloatingSide,
 	TrustedMarkupFactory,
+	VeneerPopoutOpener,
 } from './types.js'
 import type { Guard } from '@orkestrel/contract'
 import { isString, isArray, isFunction, isObject, isRecord, literalOf } from '@orkestrel/contract'
@@ -232,6 +233,38 @@ export function isBrowserOptGroup(value: unknown): value is HTMLOptGroupElement 
 export function isBrowserUList(value: unknown): value is HTMLUListElement {
 	try {
 		Reflect.get(HTMLUListElement.prototype, 'compact', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a video element through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native HTMLVideoElement getter accepts the value; false otherwise.
+ * @example
+ * isBrowserVideo(document.createElement('video')) // true
+ */
+export function isBrowserVideo(value: unknown): value is HTMLVideoElement {
+	try {
+		Reflect.get(HTMLVideoElement.prototype, 'videoWidth', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a WebVTT cue through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native VTTCue getter accepts the value; false otherwise.
+ * @example
+ * isBrowserCue(new VTTCue(0, 2, 'Dock 4 is free.')) // true
+ */
+export function isBrowserCue(value: unknown): value is VTTCue {
+	try {
+		Reflect.get(VTTCue.prototype, 'text', value)
 		return true
 	} catch {
 		return false
@@ -502,6 +535,21 @@ export function isCloseRequestWatcher(value: unknown): value is CloseRequestWatc
 export function isTrustedMarkupFactory(value: unknown): value is TrustedMarkupFactory {
 	try {
 		return isObject(value) && isFunction(Reflect.get(value, 'createPolicy'))
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is the browser's `documentPictureInPicture` object, by its `requestWindow` method.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the value holds a `requestWindow` function; false otherwise.
+ * @example
+ * isPopoutOpener(document) // false
+ */
+export function isPopoutOpener(value: unknown): value is VeneerPopoutOpener {
+	try {
+		return isObject(value) && isFunction(Reflect.get(value, 'requestWindow'))
 	} catch {
 		return false
 	}

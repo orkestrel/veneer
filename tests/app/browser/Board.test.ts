@@ -4,17 +4,17 @@ import {
 	pressKeys,
 	readClasses,
 	readColorContrast,
-	readContrast,
 	readPerception,
 	readStyle,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../app/browser/constants.js'
 import { collectNames } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import {
+	readPaintedContrast,
 	applyPack,
 	applyTheme,
 	buildShowcase,
@@ -42,27 +42,29 @@ const ADMITTED: ReadonlySet<string> = new Set([
 	}),
 ])
 
-describe('Board', () => {
-	afterEach(() => {
+// These cases leave the board as they found it, so one mount serves them all.
+describe('Board looks', () => {
+	beforeAll(async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+	}, 60_000)
+
+	afterAll(() => {
 		localStorage.removeItem(PACK_STORAGE)
 		return resetShowcase(VIEWPORT)
 	})
 
 	it.each(LOOKS)(
-		'holds a card that needs others out of Complete by key and by command at 390 px, says why, and frees it when the last one ships, in the %s pack and %s mode',
+		'draws the lock and the reason of a card that needs others inside it and over their contrast bars, in the %s pack and %s mode',
 		async (_pack, mode, packed) => {
 			await page.viewport(1280, 900)
-			await buildShowcase()
 			await applyPack(packed)
 			await applyTheme(mode)
-			await page.viewport(390, 844)
-			await waitForPaint()
 			const root = document.documentElement
 			const card = requireValue(document.querySelector<HTMLElement>('[data-vn-key="publish"]'))
 			const lock = requireValue(card.querySelector<HTMLElement>('[data-card-lock]'))
 			const needs = requireValue(card.querySelector<HTMLElement>('[data-card-needs]'))
-			expect([lock.checkVisibility(), lock.innerText]).toStrictEqual([true, '2 open'])
-			expect(needs.textContent).toBe('Needs Review navigation labels and Test preference recovery.')
+			expect([lock, needs].map((part) => part.checkVisibility())).toStrictEqual([true, true])
 			for (const width of [390, 1280]) {
 				await page.viewport(width, 844)
 				await waitForPaint()
@@ -75,59 +77,80 @@ describe('Board', () => {
 				).toStrictEqual([])
 			}
 			await page.viewport(390, 844)
-			expect(readContrast(lock)).toBeGreaterThanOrEqual(4.5)
-			expect(readContrast(needs)).toBeGreaterThanOrEqual(4.5)
+			expect(readPaintedContrast(lock)).toBeGreaterThanOrEqual(4.5)
+			expect(readPaintedContrast(needs)).toBeGreaterThanOrEqual(4.5)
 			expect(
 				readColorContrast(lock, readStyle(requireValue(lock.querySelector('svg')), 'color')),
 			).toBeGreaterThanOrEqual(3)
-			const grip = page.getByRole('button', { name: 'Drag Publish the release', exact: true })
-			const element = grip.element()
-			if (!(element instanceof HTMLElement)) throw new Error('The grip is no HTML element')
-			element.focus()
-			await pressKeys('{Alt>}{ArrowRight}{/Alt}')
-			expect(card.parentElement?.id).toBe('board-progress')
-			await pressKeys('{Alt>}{ArrowRight}{/Alt}')
-			expect(card.parentElement?.id).toBe('board-progress')
-			expect(readPerception('Board status')).toBe(WAITS)
-			expect(document.activeElement).toBe(element)
-			await clickAccessibleWithin('Plan a release', 'button', 'Move Test preference recovery')
-			await clickAccessibleWithin('Plan a release', 'button', 'Next stage Test preference recovery')
-			expect(lock.innerText).toBe('1 open')
-			await clickAccessibleWithin('Plan a release', 'button', 'Move Publish the release')
-			await clickAccessibleWithin('Plan a release', 'button', 'Next stage Publish the release')
-			expect(card.parentElement?.id).toBe('board-progress')
-			expect(readPerception('Board status')).toBe(
-				'Publish the release waits for Review navigation labels.',
-			)
-			for (const stage of ['board-progress', 'board-complete']) {
-				await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
-				await clickAccessibleWithin(
-					'Plan a release',
-					'button',
-					'Next stage Review navigation labels',
-				)
-				expect(
-					document.getElementById(stage)?.querySelector('[data-vn-key="navigation"]'),
-				).not.toBe(null)
-			}
-			expect(readPerception('Board status')).toBe(
-				'Review navigation labels moved to Complete. Publish the release can move to Complete.',
-			)
-			expect(lock.checkVisibility()).toBe(false)
-			element.focus()
-			await pressKeys('{Alt>}{ArrowRight}{/Alt}')
-			expect(card.parentElement?.id).toBe('board-complete')
-			expect(document.activeElement).toBe(element)
-			expect(root.scrollWidth).toBe(root.clientWidth)
-			const board = requireValue(document.querySelector<HTMLElement>('#board'))
-			expect([...readClasses(board)].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
-			// The dropdown engine places the menu on its toggle; the card itself writes no style.
-			expect(
-				card.querySelectorAll('[style]:not([data-bs-toggle="dropdown"], .dropdown-menu)'),
-			).toHaveLength(0)
 		},
-		60_000,
 	)
+})
+
+describe('Board', () => {
+	afterEach(() => {
+		localStorage.removeItem(PACK_STORAGE)
+		return resetShowcase(VIEWPORT)
+	})
+
+	it('holds a card that needs others out of Complete by key and by command at 390 px, says why, frees it when the last one ships, and scrolls sideways in no look after it', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await waitForPaint()
+		const root = document.documentElement
+		const card = requireValue(document.querySelector<HTMLElement>('[data-vn-key="publish"]'))
+		const lock = requireValue(card.querySelector<HTMLElement>('[data-card-lock]'))
+		const needs = requireValue(card.querySelector<HTMLElement>('[data-card-needs]'))
+		expect([lock.checkVisibility(), lock.innerText]).toStrictEqual([true, '2 open'])
+		expect(needs.textContent).toBe('Needs Review navigation labels and Test preference recovery.')
+		const grip = page.getByRole('button', { name: 'Drag Publish the release', exact: true })
+		const element = grip.element()
+		if (!(element instanceof HTMLElement)) throw new Error('The grip is no HTML element')
+		element.focus()
+		await pressKeys('{Alt>}{ArrowRight}{/Alt}')
+		expect(card.parentElement?.id).toBe('board-progress')
+		await pressKeys('{Alt>}{ArrowRight}{/Alt}')
+		expect(card.parentElement?.id).toBe('board-progress')
+		expect(readPerception('Board status')).toBe(WAITS)
+		expect(document.activeElement).toBe(element)
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Test preference recovery')
+		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Test preference recovery')
+		expect(lock.innerText).toBe('1 open')
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Publish the release')
+		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Publish the release')
+		expect(card.parentElement?.id).toBe('board-progress')
+		expect(readPerception('Board status')).toBe(
+			'Publish the release waits for Review navigation labels.',
+		)
+		for (const stage of ['board-progress', 'board-complete']) {
+			await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
+			await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
+			expect(document.getElementById(stage)?.querySelector('[data-vn-key="navigation"]')).not.toBe(
+				null,
+			)
+		}
+		expect(readPerception('Board status')).toBe(
+			'Review navigation labels moved to Complete. Publish the release can move to Complete.',
+		)
+		expect(lock.checkVisibility()).toBe(false)
+		element.focus()
+		await pressKeys('{Alt>}{ArrowRight}{/Alt}')
+		expect(card.parentElement?.id).toBe('board-complete')
+		expect(document.activeElement).toBe(element)
+		const board = requireValue(document.querySelector<HTMLElement>('#board'))
+		expect([...readClasses(board)].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
+		// The dropdown engine places the menu on its toggle; the card itself writes no style.
+		expect(
+			card.querySelectorAll('[style]:not([data-bs-toggle="dropdown"], .dropdown-menu)'),
+		).toHaveLength(0)
+		for (const [pack, mode, packed] of LOOKS) {
+			await page.viewport(1280, 900)
+			await applyPack(packed)
+			await applyTheme(mode)
+			await page.viewport(390, 844)
+			await waitForPaint()
+			expect(root.scrollWidth, `${pack} ${mode}`).toBe(root.clientWidth)
+		}
+	}, 60_000)
 
 	it('refuses a drag of a locked card onto Complete with the reason, and takes it beside the cards it needs', async () => {
 		await page.viewport(1280, 900)

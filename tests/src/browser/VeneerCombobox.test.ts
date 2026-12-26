@@ -1931,6 +1931,39 @@ describe('Combobox', () => {
 		}
 	})
 
+	it('fails the query whose hook rejects, keeps the typed text, and sends it again on retry', async () => {
+		const fixture = renderComboboxFixture({ value: 'gdansk' })
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.frame.insertAdjacentHTML('beforeend', '<p data-vn-failed hidden>The search failed.</p>')
+		const failed = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-failed]'))
+		const asked = createRecorder<readonly [string]>()
+		const combobox = createVeneerCombobox(fixture.host, {
+			on: {
+				query: async ({ detail }) => {
+					asked.handler(detail.query)
+					await Promise.resolve()
+					throw new Error('The port source is down')
+				},
+			},
+		})
+		try {
+			fixture.input.focus()
+			fixture.input.select()
+			await userEvent.keyboard('r')
+			await waitForCondition('the failed row shows', () => !failed.hidden)
+			expect([combobox.visible, combobox.choices?.failed]).toEqual([true, true])
+			expect([fixture.host.getAttribute('aria-busy'), fixture.input.value]).toEqual(['false', 'r'])
+			expect(readListboxOptions(fixture.listbox)).toEqual([])
+			expect(combobox.choices?.retry()).toBe(true)
+			expect([failed.hidden, asked.calls]).toEqual([true, [['r'], ['r']]])
+			await waitForCondition('the retried query fails too', () => !failed.hidden)
+			expect(combobox.value).toBe('gdansk')
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('asks the source again on a press over typed text whose query Escape ended, asks nothing over the chosen label before the first query, and asks for the label after it', async () => {
 		const fixture = renderComboboxFixture({ value: 'gdansk' })
 		fixture.host.setAttribute('data-vn-filter', 'none')

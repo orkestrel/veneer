@@ -5,14 +5,13 @@ import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	pressKeys,
 	readClasses,
-	readContrast,
 	readName,
 	readStyle,
 	removeDatabase,
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { collectNames } from '../../../app/browser/helpers.js'
 import { Settings } from '../../../app/browser/Settings.js'
@@ -24,6 +23,7 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterExample,
+	readPaintedContrast,
 	openPreferenceFixture,
 	readLabelFindings,
 	readMarkContrast,
@@ -44,6 +44,110 @@ const ADMITTED: ReadonlySet<string> = new Set([
 		return [...readClasses(template.content)]
 	}),
 ])
+
+// These cases leave the page as they found it, so one mount serves them all.
+describe('Settings looks', () => {
+	beforeAll(async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterExample('Settings')
+	}, 60_000)
+
+	afterAll(() => {
+		localStorage.removeItem(PACK_STORAGE)
+		return resetShowcase(VIEWPORT)
+	})
+
+	it('names its sections and field group with one structural label, sets its counts in monospace, and says what a change made during a save does', () => {
+		const stage = requireValue(document.querySelector<HTMLElement>('#settings'))
+		const labels = Array.from(stage.querySelectorAll<HTMLElement>('.card .text-uppercase'))
+		expect(labels.map((label) => label.textContent.trim())).toStrictEqual([
+			'Workspace',
+			'Updates',
+			'Notifications',
+			'Messages',
+		])
+		for (const label of labels)
+			expect(
+				['small', 'fw-semibold', 'font-monospace', 'text-body-secondary'].filter(
+					(name) => !label.classList.contains(name),
+				),
+			).toStrictEqual([])
+		expect(page.getByRole('region', { name: 'Updates', exact: true }).elements()).toHaveLength(1)
+		expect(page.getByRole('group', { name: 'Notifications', exact: true }).elements()).toHaveLength(
+			1,
+		)
+		// A figure inside a sentence keeps the body face.
+		expect(stage.querySelectorAll('.form-text .font-monospace')).toHaveLength(0)
+		expect(readSettingsSlot(stage)).toContain(
+			'You can keep editing while a save runs; a change you make during the save stays unsaved. Discard returns to your last saved preferences.',
+		)
+	})
+
+	it.each([
+		['default', 'light', false],
+		['default', 'dark', false],
+		['One Half', 'light', true],
+		['One Half', 'dark', true],
+	] as const)(
+		'fits a switch for each message and channel at 390 px with no sideways scroll, over its contrast bars, and moves nothing as a column changes, in the %s pack and %s mode',
+		async (_pack, mode, packed) => {
+			await page.viewport(1280, 900)
+			await applyPack(packed)
+			await applyTheme(mode)
+			const table = requireValue(document.querySelector<HTMLTableElement>('#settings table'))
+			const status = requireValue(document.querySelector('[data-settings-status]'))
+			await waitForCondition('the fields take input', () => !table.matches(':disabled *'))
+			const root = document.documentElement
+			for (const width of [1280, 320, 390]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				expect(root.scrollWidth).toBe(root.clientWidth)
+				const frame = requireValue(table.parentElement)
+				expect(table.getBoundingClientRect().right).toBeLessThanOrEqual(
+					frame.getBoundingClientRect().right,
+				)
+			}
+			const switches = [...table.querySelectorAll('input')]
+			expect(switches).toHaveLength(15)
+			expect(
+				switches
+					.map((input) => requireValue(input.closest('label')).getBoundingClientRect())
+					.filter((box) => Math.min(box.width, box.height) < 44),
+			).toStrictEqual([])
+			const texts = [...table.querySelectorAll('th, thead span, tbody p')].filter(
+				(element) => element.checkVisibility() && element.textContent.trim() !== '',
+			)
+			expect(texts.length).toBeGreaterThan(6)
+			expect(texts.filter((element) => readPaintedContrast(element) < 4.5)).toStrictEqual([])
+			expect(
+				switches
+					.filter((input) => !input.disabled)
+					.filter((input) => readMarkContrast(input) < 3)
+					.map(readName),
+			).toStrictEqual([])
+			const rest = [table.offsetTop, table.offsetWidth, table.offsetHeight]
+			const word = requireValue(table.querySelectorAll('[data-settings-word]')[1])
+			// The last change brings the switches back to the ones the page rests at, and the readings are
+			// judged after it, so a failed look leaves the page to the next one.
+			const readings = [
+				'Every message by push',
+				'Security by push',
+				'Every message by push',
+				'Every message by push',
+				'Delays by push',
+			].map((name) => {
+				requireValue(switches.find((input) => readName(input) === name)).click()
+				return [word.textContent, table.offsetTop, table.offsetWidth, table.offsetHeight]
+			})
+			expect(readings).toStrictEqual(
+				['On', 'Mixed', 'On', 'Off', 'Mixed'].map((reading) => [reading, ...rest]),
+			)
+			expect(status.textContent).toBe('No saved preferences on this device yet.')
+		},
+		60_000,
+	)
+})
 
 describe('Settings', () => {
 	afterEach(() => {
@@ -127,104 +231,67 @@ describe('Settings', () => {
 		expect(tops[1]).toStrictEqual(tops[0])
 	})
 
-	it.each([
-		['default', 'light', false],
-		['default', 'dark', false],
-		['One Half', 'light', true],
-		['One Half', 'dark', true],
-	] as const)(
-		'fits a switch for each message and channel at 390 px with no sideways scroll, sets a column from its head, dashes a mixed one, and holds the locked switch on, in the %s pack and %s mode',
-		async (_pack, mode, packed) => {
-			await page.viewport(1280, 900)
-			await buildShowcase()
-			await applyPack(packed)
-			await applyTheme(mode)
-			await enterExample('Settings')
-			const table = requireValue(document.querySelector<HTMLTableElement>('#settings table'))
-			const status = requireValue(document.querySelector('[data-settings-status]'))
-			await waitForCondition('the fields take input', () => !table.matches(':disabled *'))
-			const root = document.documentElement
-			for (const width of [1280, 320, 390]) {
-				await page.viewport(width, 844)
-				await waitForPaint()
-				expect(root.scrollWidth).toBe(root.clientWidth)
-				const frame = requireValue(table.parentElement)
-				expect(table.closest('.table-responsive')).toBe(null)
-				expect(table.getBoundingClientRect().right).toBeLessThanOrEqual(
-					frame.getBoundingClientRect().right,
-				)
-			}
-			const switches = [...table.querySelectorAll('input')]
-			expect(
-				switches
-					.map((input) => requireValue(input.closest('label')).getBoundingClientRect())
-					.filter((box) => Math.min(box.width, box.height) < 44),
-			).toStrictEqual([])
-			expect(switches.map(readName)).toStrictEqual([
-				'Every message by email',
-				'Every message by push',
-				'Every message by text',
-				...['Arrivals', 'Delays', 'Invoices', 'Security'].flatMap((message) =>
-					['email', 'push', 'text'].map((channel) => `${message} by ${channel}`),
-				),
-			])
-			const locked = switches.filter((input) => input.disabled)
-			expect(locked.map((input) => [readName(input), input.checked])).toStrictEqual([
-				['Security by email', true],
-			])
-			expect(
-				document.getElementById(requireValue(locked[0]?.getAttribute('aria-describedby')))
-					?.textContent,
-			).toBe('Security by email stays on, so a warning always reaches you.')
-			const words = [...table.querySelectorAll('[data-settings-word]')]
-			expect(words.map((word) => word.textContent)).toStrictEqual(['Mixed', 'Mixed', 'Off'])
-			const texts = [...table.querySelectorAll('th, thead span, tbody p')].filter(
-				(element) => element.checkVisibility() && element.textContent.trim() !== '',
+	it('sets a column of message switches from its head, dashes a mixed one, and holds the locked switch on', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterExample('Settings')
+		const table = requireValue(document.querySelector<HTMLTableElement>('#settings table'))
+		const status = requireValue(document.querySelector('[data-settings-status]'))
+		await waitForCondition('the fields take input', () => !table.matches(':disabled *'))
+		expect(table.closest('.table-responsive')).toBe(null)
+		const switches = [...table.querySelectorAll('input')]
+		expect(switches.map(readName)).toStrictEqual([
+			'Every message by email',
+			'Every message by push',
+			'Every message by text',
+			...['Arrivals', 'Delays', 'Invoices', 'Security'].flatMap((message) =>
+				['email', 'push', 'text'].map((channel) => `${message} by ${channel}`),
+			),
+		])
+		const locked = switches.filter((input) => input.disabled)
+		expect(locked.map((input) => [readName(input), input.checked])).toStrictEqual([
+			['Security by email', true],
+		])
+		expect(
+			document.getElementById(requireValue(locked[0]?.getAttribute('aria-describedby')))
+				?.textContent,
+		).toBe('Security by email stays on, so a warning always reaches you.')
+		const words = [...table.querySelectorAll('[data-settings-word]')]
+		expect(words.map((word) => word.textContent)).toStrictEqual(['Mixed', 'Mixed', 'Off'])
+		const column = page.getByRole('checkbox', { name: 'Every message by push', exact: true })
+		const push = switches.filter((input) => readName(input).endsWith('by push'))
+		const rest = [table.offsetTop, table.offsetWidth, table.offsetHeight]
+		for (const { control, on, mixed, word } of [
+			{ control: 'Every message by push', on: 5, mixed: false, word: 'On' },
+			{ control: 'Every message by push', on: 0, mixed: false, word: 'Off' },
+			{ control: 'Delays by push', on: 1, mixed: true, word: 'Mixed' },
+			{ control: 'Every message by push', on: 5, mixed: false, word: 'On' },
+			{ control: 'Security by push', on: 3, mixed: true, word: 'Mixed' },
+		]) {
+			const input = requireValue(push.find((candidate) => readName(candidate) === control))
+			await userEvent.click(input)
+			expect(document.activeElement).toBe(input)
+			expect(push.filter((candidate) => candidate.checked)).toHaveLength(on)
+			expect(column.element()).toHaveProperty('indeterminate', mixed)
+			expect(words[1]?.textContent).toBe(word)
+			// The third change brings the switches back to the ones the page rests at.
+			expect(status.textContent).toBe(
+				control === 'Delays by push'
+					? 'No saved preferences on this device yet.'
+					: 'Unsaved changes',
 			)
-			expect(texts.length).toBeGreaterThan(6)
-			expect(texts.filter((element) => readContrast(element) < 4.5)).toStrictEqual([])
-			expect(
-				switches
-					.filter((input) => !input.disabled)
-					.filter((input) => readMarkContrast(input) < 3)
-					.map(readName),
-			).toStrictEqual([])
-			const column = page.getByRole('checkbox', { name: 'Every message by push', exact: true })
-			const push = switches.filter((input) => readName(input).endsWith('by push'))
-			const rest = [table.offsetTop, table.offsetWidth, table.offsetHeight]
-			for (const { control, on, mixed, word } of [
-				{ control: 'Every message by push', on: 5, mixed: false, word: 'On' },
-				{ control: 'Every message by push', on: 0, mixed: false, word: 'Off' },
-				{ control: 'Delays by push', on: 1, mixed: true, word: 'Mixed' },
-				{ control: 'Every message by push', on: 5, mixed: false, word: 'On' },
-				{ control: 'Security by push', on: 3, mixed: true, word: 'Mixed' },
-			]) {
-				const input = requireValue(push.find((candidate) => readName(candidate) === control))
-				await userEvent.click(input)
-				expect(document.activeElement).toBe(input)
-				expect(push.filter((candidate) => candidate.checked)).toHaveLength(on)
-				expect(column.element()).toHaveProperty('indeterminate', mixed)
-				expect(words[1]?.textContent).toBe(word)
-				// The third change brings the switches back to the ones the page rests at.
-				expect(status.textContent).toBe(
-					control === 'Delays by push'
-						? 'No saved preferences on this device yet.'
-						: 'Unsaved changes',
-				)
-				expect([table.offsetTop, table.offsetWidth, table.offsetHeight]).toStrictEqual(rest)
-			}
-			// The locked switch stays on, so the email column rests mixed when the others are off.
-			const email = requireValue(switches[0])
-			await userEvent.click(email)
-			expect([email.checked, words[0]?.textContent]).toStrictEqual([true, 'On'])
-			await userEvent.click(email)
-			expect([email.indeterminate, words[0]?.textContent]).toStrictEqual([true, 'Mixed'])
-			expect(locked[0]?.checked).toBe(true)
-			expect(table.querySelectorAll('[style]')).toHaveLength(0)
-			expect([...readClasses(table)].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
-		},
-		60_000,
-	)
+			expect([table.offsetTop, table.offsetWidth, table.offsetHeight]).toStrictEqual(rest)
+		}
+		// The locked switch stays on, so the email column rests mixed when the others are off.
+		const email = requireValue(switches[0])
+		await userEvent.click(email)
+		expect([email.checked, words[0]?.textContent]).toStrictEqual([true, 'On'])
+		await userEvent.click(email)
+		expect([email.indeterminate, words[0]?.textContent]).toStrictEqual([true, 'Mixed'])
+		expect(locked[0]?.checked).toBe(true)
+		expect(table.querySelectorAll('[style]')).toHaveLength(0)
+		expect([...readClasses(table)].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
+	})
 
 	it('saves the message switches, returns them to the saved ones on Discard, and reads them back', async () => {
 		const database = `settings-${crypto.randomUUID()}`
@@ -276,6 +343,42 @@ describe('Settings', () => {
 			host.remove()
 			await removeDatabase(database)
 		}
+	})
+
+	it('reads the message switches of a record stored without them from their defaults, and leaves them off where the record says so', async () => {
+		const values = { name: 'Harbor workspace', email: 'team@example.com', cadence: 'daily' }
+		const readings: unknown[] = []
+		for (const answers of [values, { ...values, messages: [] }]) {
+			const database = `settings-${crypto.randomUUID()}`
+			await writePreferenceFixture(database, {
+				id: 'workspace',
+				version: 1,
+				revision: 1,
+				values: answers,
+			})
+			const host = document.createElement('section')
+			document.body.append(host)
+			const settings = new Settings(host, { database })
+			try {
+				await settings.ready
+				readings.push([
+					settings.document?.values.name,
+					settings.document?.dirty,
+					Array.from(
+						host.querySelectorAll<HTMLInputElement>('input[name="messages"]:checked'),
+						(box) => box.value,
+					),
+				])
+			} finally {
+				settings.destroy()
+				host.remove()
+				await removeDatabase(database)
+			}
+		}
+		expect(readings).toStrictEqual([
+			['Harbor workspace', false, ['delays-email', 'delays-push', 'invoices-email']],
+			['Harbor workspace', false, []],
+		])
 	})
 
 	it('stands Reload under the conflict sentence at 390 px, start-aligned, and beside it from sm', async () => {
@@ -661,34 +764,6 @@ describe('Settings', () => {
 			host.remove()
 			await removeDatabase(database)
 		}
-	})
-
-	it('names its sections and field group with one structural label, sets its counts in monospace, and says what a change made during a save does', async () => {
-		await buildShowcase()
-		await enterExample('Settings')
-		const stage = requireValue(document.querySelector<HTMLElement>('#settings'))
-		const labels = Array.from(stage.querySelectorAll<HTMLElement>('.card .text-uppercase'))
-		expect(labels.map((label) => label.textContent.trim())).toStrictEqual([
-			'Workspace',
-			'Updates',
-			'Notifications',
-			'Messages',
-		])
-		for (const label of labels)
-			expect(
-				['small', 'fw-semibold', 'font-monospace', 'text-body-secondary'].filter(
-					(name) => !label.classList.contains(name),
-				),
-			).toStrictEqual([])
-		expect(page.getByRole('region', { name: 'Updates', exact: true }).elements()).toHaveLength(1)
-		expect(page.getByRole('group', { name: 'Notifications', exact: true }).elements()).toHaveLength(
-			1,
-		)
-		// A figure inside a sentence keeps the body face.
-		expect(stage.querySelectorAll('.form-text .font-monospace')).toHaveLength(0)
-		expect(readSettingsSlot(stage)).toContain(
-			'You can keep editing while a save runs; a change you make during the save stays unsaved. Discard returns to your last saved preferences.',
-		)
 	})
 
 	it('carries only registry and icon class tokens, short command labels, and no style attribute at rest, on a refusal, with Discard armed, and through a save', async () => {

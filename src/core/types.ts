@@ -52,7 +52,7 @@ export type ClassMap = typeof CLASS_NAMES
 export type ClassName = RegistryLeaf<ClassMap>
 
 /**
- * Describes the frozen tree of attribute names keyed by face, family or shared-group noun, and one-word role.
+ * Describes the frozen tree of attribute names keyed by face, family or shared-group noun, and one-word role. The leaf `theme` stands outside a group.
  * @example
  * ```ts
  * type Engines = keyof AttributeMap['veneer']
@@ -61,7 +61,7 @@ export type ClassName = RegistryLeaf<ClassMap>
 export type AttributeMap = typeof ATTRIBUTE_NAMES
 
 /**
- * Names one attribute Veneer engines read or write or a configuration addition to a Bootstrap family.
+ * Names one attribute Veneer engines read or write, a sheet reads as the theme pack, or a configuration addition to a Bootstrap family.
  * @example
  * ```ts
  * const name: AttributeName = 'data-vn-follow'

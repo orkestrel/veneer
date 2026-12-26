@@ -4,7 +4,6 @@ import {
 	pressKeys,
 	readAccessibilityNode,
 	readClasses,
-	readContrast,
 	readPixels,
 	readRing,
 	readStyle,
@@ -20,6 +19,7 @@ import codeField from '../../../../app/browser/sections/code-field.html?raw'
 import colorSwatches from '../../../../app/browser/sections/color-swatches.html?raw'
 import starRating from '../../../../app/browser/sections/star-rating.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -124,7 +124,7 @@ describe('Entry', () => {
 				expect(texts.some((element) => element.closest('.card-body') !== null)).toBe(true)
 				expect(
 					texts
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 			},
@@ -244,7 +244,7 @@ describe('Entry', () => {
 				await userEvent.click(button, { force: true })
 				await waitForPaint()
 				expect(button.innerText.trim()).toMatch(/^Resend in (?:30|29|28) s$/u)
-				expect(readContrast(button)).toBeGreaterThanOrEqual(4.5)
+				expect(readPaintedContrast(button)).toBeGreaterThanOrEqual(4.5)
 				expect([button.ariaDisabled, document.activeElement]).toStrictEqual(['true', button])
 				const node = await readAccessibilityNode(button)
 				expect([node.name, node.properties['disabled']]).toStrictEqual(['Resend', true])

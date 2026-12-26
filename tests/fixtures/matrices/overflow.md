@@ -1,0 +1,73 @@
+# Overflow
+
+How many items of a row `VeneerOverflow` folds behind its More button at each width, when it moves them, and where the focus and the mark of the current item go.
+
+## Reading
+
+- Each row is one rule: all non-blank condition cells must match for the row to fire.
+- Blank condition cells impose no restriction on that column.
+- `holds` rows describe implemented behavior verified against `'ruled'` and `'today'`.
+- `owed <unit>` rows record target behavior not yet delivered; `out` rows are retired.
+
+## Axes
+
+| column | part      | from                                                                                                                       |
+| ------ | --------- | -------------------------------------------------------------------------------------------------------------------------- |
+| width  | condition | the width of the row in pixels, where each of four items is 80 px wide and More is 70 px wide                              |
+| folded | outcome   | the count of items in the menu                                                                                             |
+| more   | outcome   | gone, or plain for a button that shows while no item is current                                                            |
+| change | condition | narrower, wider, added for an item the page puts first in the row, or removed for the first item, which the page takes out |
+| during | condition | rest, press for a pointer that is down in the row, or menu for the open menu of More                                       |
+| moves  | outcome   | when the items move: at once, by the second frame, or after the press or the menu ends                                     |
+| seat   | condition | the element that holds the focus: stays for an item that no width folds, folds for the one a narrower row folds, or more   |
+| focus  | outcome   | kept, more for the button, or last for the last item of the row                                                            |
+| item   | condition | row or folded, where the item of the page that is current stands, or the tab that is asked for                             |
+| says   | condition | how the page marks the item: active for the class, page for `aria-current="page"`, or denied for `aria-current="false"`    |
+| mark   | outcome   | the mark of the button: plain, or current where it carries `active` and `aria-current`                                     |
+| by     | condition | key for an arrow key of the Tab plugin, or press                                                                           |
+| lands  | outcome   | where the focus is after the tab is selected: tab for the tab that was asked for, or more for the button                   |
+| menu   | outcome   | open or closed, the menu of More after the tab is selected                                                                 |
+
+## Fit
+
+| id         | width    | folded | more  | why                                                                | state | today |
+| ---------- | -------- | ------ | ----- | ------------------------------------------------------------------ | ----- | ----- |
+| overflow-1 | >= 320   | 0      | gone  | A row with room for each item shows no button.                     | holds |       |
+| overflow-2 | 310..319 | 1      | plain | One pixel less folds the last item, and More takes its room.       | holds |       |
+| overflow-3 | 230..309 | 2      | plain | The items that fold are the ones that More leaves no room for.     | holds |       |
+| overflow-4 | 150..229 | 3      | plain | The items that fold are the ones that More leaves no room for.     | holds |       |
+| overflow-5 | < 150    | 4      | plain | A row without room for one item and More keeps every item in More. | holds |       |
+
+## Moment
+
+| id         | change | during        | moves   | why                                                            | state | today |
+| ---------- | ------ | ------------- | ------- | -------------------------------------------------------------- | ----- | ----- |
+| overflow-6 |        | rest          | at once | The row follows its width and its items.                       | holds |       |
+| overflow-7 |        | press \| menu | after   | Nothing moves under a pointer that is down or in an open menu. | holds |       |
+
+## Focus
+
+| id          | seat  | change   | focus | why                                                    | state | today |
+| ----------- | ----- | -------- | ----- | ------------------------------------------------------ | ----- | ----- |
+| overflow-8  | stays |          | kept  | An item that stays in the row keeps the focus.         | holds |       |
+| overflow-9  | folds | narrower | more  | An item that folds hands the focus to the button.      | holds |       |
+| overflow-10 | folds | wider    | kept  | An item that stays in the row keeps the focus.         | holds |       |
+| overflow-11 | more  | narrower | kept  | The button keeps the focus while it stands in the row. | holds |       |
+| overflow-12 | more  | wider    | last  | A button that leaves hands the focus to the last item. | holds |       |
+
+## Current item
+
+| id          | item   | says           | mark    | why                                                          | state | today |
+| ----------- | ------ | -------------- | ------- | ------------------------------------------------------------ | ----- | ----- |
+| overflow-13 | row    |                | plain   | A current item in the row carries its own mark.              | holds |       |
+| overflow-14 | folded | active \| page | current | More stands for the current item while the menu hides it.    | holds |       |
+| overflow-15 | folded | denied         | plain   | An item that says it is not the current one carries no mark. | holds |       |
+
+## Tabs
+
+| id          | by    | item   | lands | menu   | why                                                              | state | today |
+| ----------- | ----- | ------ | ----- | ------ | ---------------------------------------------------------------- | ----- | ----- |
+| overflow-16 | key   | row    | tab   | closed | The keys of the Tab plugin move along the row.                   | holds |       |
+| overflow-17 | key   | folded | tab   | open   | The menu opens around a folded tab, so the focus stays visible.  | holds |       |
+| overflow-18 | press | row    | tab   | closed | A press selects a tab where it stands.                           | holds |       |
+| overflow-19 | press | folded | more  | closed | The menu closes after the press, and the button takes the focus. | holds |       |

@@ -4060,6 +4060,102 @@ export interface VeneerWizardOptions {
 }
 
 /**
+ * Describes one sound or video and the controls a page authors around it.
+ * @remarks
+ * The native element holds every state; the engine reads its events and writes the parts. A `button`
+ * whose `commandfor` names the host answers `--play`, `--mute`, `--captions`, `--previous`, and `--next`.
+ * @example
+ * function readTime(player: VeneerPlayerInterface): number { return player.media.currentTime }
+ */
+export interface VeneerPlayerInterface extends ComponentInterface {
+	/** Returns the one `audio` or `video` element of the host. */
+	readonly media: HTMLMediaElement
+	/** Reports whether the media plays. */
+	readonly active: boolean
+	/** Plays the media after a cancelable notification and reports any refusal; never rejects. */
+	play(): Promise<void>
+	/** Pauses the media and keeps its time. */
+	pause(): void
+}
+
+/** Maps player notifications to their payloads. */
+export interface VeneerPlayerEventMap {
+	/** Announces a play the engine is asked for; cancelable, and prevention keeps the media paused. */
+	readonly play: ComponentEvent
+	/** Not cancelable. Reports that the media plays or stands, whatever caused it. */
+	readonly change: ComponentEvent<{ readonly active: boolean }>
+	/** Not cancelable. Reports that the media reached its end. */
+	readonly end: ComponentEvent
+	/** Not cancelable. Reports the link whose media the element loads. */
+	readonly track: ComponentEvent<{ readonly track: HTMLAnchorElement }>
+	/** Not cancelable. Carries the unchanged rejection of a refused play, or the `MediaError` of media that does not load. */
+	readonly error: ComponentEvent<{ readonly error: unknown }>
+}
+
+/** Configures what a player pauses for and its initial hooks. */
+export interface VeneerPlayerOptions {
+	/** If true, the media pauses when another media element of the document starts; if false, both play. Laid over by the presence of the host's `data-vn-player-exclusive`. Default: false. */
+	readonly exclusive?: boolean
+	/** Supplies hooks for this component lifetime. Only play is cancelable. Default: none. */
+	readonly on?: ComponentHooks<VeneerPlayerEventMap>
+}
+
+/**
+ * Describes a host that moves to a small window over other windows and back.
+ * @remarks
+ * A `video` host takes the browser's picture-in-picture window; any other host moves into a document
+ * picture-in-picture window. Projects `aria-pressed` onto each `--popout` button bound to the host whose
+ * role is absent or `button`, on every change notification, and hides each bound button where the page
+ * has no such window.
+ * @example
+ * function readPlace(popout: VeneerPopoutInterface): string { return popout.active ? 'on top' : 'in the page' }
+ */
+export interface VeneerPopoutInterface extends ComponentInterface {
+	/** Reports whether this host stands in the small window. */
+	readonly active: boolean
+	/** Requests the small window after a cancelable notification and reports any rejection. */
+	enter(): Promise<void>
+	/** Returns this host to the page after a cancelable notification. */
+	exit(): Promise<void>
+	/** Enters or exits according to where the host stands. */
+	toggle(): Promise<void>
+}
+
+/** Maps small window notifications to their payloads. */
+export interface VeneerPopoutEventMap {
+	/** Announces an entry request; cancelable, and prevention cancels it. */
+	readonly enter: ComponentEvent
+	/** Announces an exit request; cancelable, and prevention cancels it. A window that a person closes announces none. */
+	readonly exit: ComponentEvent
+	/** Not cancelable. Carries the host's active state after a move. */
+	readonly change: ComponentEvent<{ readonly active: boolean }>
+	/** Not cancelable. Carries the unchanged rejection value. */
+	readonly error: ComponentEvent<{ readonly error: unknown }>
+}
+
+/** Configures the initial small window hooks. */
+export interface VeneerPopoutOptions {
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<VeneerPopoutEventMap>
+}
+
+/** Describes the part of the browser's `documentPictureInPicture` object that opens a small window. */
+export interface VeneerPopoutOpener {
+	/**
+	 * Opens the one small window of the page, and closes the one before it.
+	 * @param options - Inner size in CSS pixels, which the browser can bound.
+	 */
+	requestWindow(options: { readonly width: number; readonly height: number }): Promise<Window>
+}
+
+/** Carries the small window a host stands in, the frame that holds its place in the page, and what ends the reflection of the page's root. */
+export interface VeneerPopoutStay {
+	readonly window: Window
+	readonly frame: HTMLElement
+	readonly observer: MutationObserver
+}
+
+/**
  * Describes a host's screen wake lock and retained intent.
  * @remarks
  * Projects `aria-pressed` onto each `--wake` button bound to the host whose role is absent or
@@ -5017,6 +5113,73 @@ export interface VeneerMenuOptions {
 }
 
 /**
+ * Describes a group of controls that holds one Tab stop and moves the focus with the arrow keys.
+ *
+ * @remarks
+ * An item is each `button`, `a[href]`, `input`, `select`, or `[tabindex]` element inside the host that is visible, enabled, and outside a `dropdown-menu`; an item with `aria-disabled="true"` stays one. The items are read at each key, so an item that arrives is taken in. Left and Right move, reversed in a right-to-left host, or Up and Down where the host carries `aria-orientation="vertical"`; Home and End go to the ends. A field that uses these keys itself, such as a text field or a `select`, keeps them and a Tab stop of its own.
+ *
+ * On a host with `role="menubar"` each item is the toggle of a Dropdown. While one menu is open, Left and Right close it and open the menu of the next item, and a mouse or a pen that enters another item opens that item's menu. The Dropdown keeps its own show, hide, placement, and keys.
+ *
+ * @example
+ * ```ts
+ * function returnToBar(rove: VeneerRoveInterface): void {
+ * 	rove.active?.focus()
+ * }
+ * ```
+ */
+export interface VeneerRoveInterface extends ComponentInterface {
+	/** Returns the item that holds the Tab stop: the last focused item, or the first one before any focus; absent on a host with no item. */
+	readonly active: HTMLElement | undefined
+}
+
+/**
+ * Configures what an arrow key does at an end of the group.
+ *
+ * @example
+ * ```ts
+ * const options: VeneerRoveOptions = { wrap: true }
+ * ```
+ */
+export interface VeneerRoveOptions {
+	/** If `true`, an arrow key at one end goes to the other end; if `false`, it stays. Booted by a plugin: default `false`, the plugin option, then the host's `data-vn-rove-wrap`. A constructor call: default `false`, the host's `data-vn-rove-wrap`, then this option. */
+	readonly wrap?: boolean
+}
+
+/**
+ * Describes a row whose items that have no room stand in the menu of a More button.
+ *
+ * @remarks
+ * The items are the children of the host before the part that carries `data-vn-overflow-more`. An item is moved, never copied, so it keeps its listeners, its id, and its order. A folded link or button takes `dropdown-item` in place of its `nav-link` and `btn` classes, and gets them back in the row. The toggle of the More part takes `active` and `aria-current` while a folded item is the current one, and the part is hidden while its menu is empty. Nothing moves during a pointer press in the row or while the menu is open. A selected tab that is folded keeps the focus: the menu opens around it, and closes after the selection leaves it.
+ *
+ * @example
+ * ```ts
+ * function release(overflow: VeneerOverflowInterface): void {
+ * 	overflow.destroy() // every item stands in the row again
+ * }
+ * ```
+ */
+export interface VeneerOverflowInterface extends ComponentInterface {}
+
+/** Maps overflow notifications to their payloads. */
+export interface VeneerOverflowEventMap {
+	/** Not cancelable. Carries the count of items behind the More button after it changed. */
+	readonly change: ComponentEvent<{ readonly count: number }>
+}
+
+/**
+ * Configures the hooks of a row that folds.
+ *
+ * @example
+ * ```ts
+ * const options: VeneerOverflowOptions = { on: { change: (event) => console.log(event.detail.count) } }
+ * ```
+ */
+export interface VeneerOverflowOptions {
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<VeneerOverflowEventMap>
+}
+
+/**
  * Describes a searchable select: a text field over a borrowed native select whose options show in a popup listbox.
  *
  * @remarks
@@ -5119,7 +5282,7 @@ export interface VeneerComboboxRefusal {
  * ```
  */
 export interface VeneerComboboxEventMap {
-	/** Requests options for the borrowed select; complete through native Option nodes and clear the host's aria-busy. */
+	/** Requests options for the borrowed select; complete through native Option nodes and clear the host's aria-busy. A hook that returns a promise fails the query when the promise rejects. */
 	readonly query: ComponentEvent<VeneerListboxQuery>
 	/** Proposes a commit before any write; prevention keeps the text, the select, and the popup. */
 	readonly select: ComponentEvent<VeneerListboxSelection>

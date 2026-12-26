@@ -1,5 +1,5 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { clickAccessible, readClasses, readContrast, render } from '@orkestrel/test/browser'
+import { clickAccessible, readClasses, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { Placeholders, collectNames } from '@app/browser'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -7,6 +7,7 @@ import { page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/placeholders.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -89,7 +90,7 @@ describe('Placeholders', () => {
 			expect(block.innerText).toContain('The rate server is offline.')
 			expect(block.innerText).not.toContain('Northline Freight')
 			await waitForPaint()
-			expect(readContrast(alert)).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(alert)).toBeGreaterThan(4.5)
 
 			await clickAccessible('switch', 'Take the server offline')
 			await clickAccessible('button', 'Retry')
@@ -230,7 +231,7 @@ describe('Placeholders', () => {
 				}
 				expect(
 					collectTextSubjects(figure)
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 			}, 60_000)

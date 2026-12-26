@@ -133,6 +133,7 @@ import {
 	collectSubmenus,
 	findParentMenu,
 	readMenuMarkup,
+	readRoveMarkup,
 	resolveSubmenuPlacement,
 	focusDropdownItem,
 	VENEER_DRAG_SCROLL,
@@ -162,6 +163,7 @@ import {
 	readTimeMarkup,
 	readTimerMarkup,
 	readPasswordMarkup,
+	readPlayerMarkup,
 	describePasswordNotice,
 	readCalendarMarkup,
 	describeCalendarCount,
@@ -1671,6 +1673,12 @@ describe('plugin binding helpers', () => {
 		} finally {
 			root.remove()
 		}
+	})
+	it('reads the wrap a group declares, and leaves the option out where the group does not', () => {
+		const host = document.createElement('div')
+		expect(readRoveMarkup(host)).toStrictEqual({})
+		host.setAttribute('data-vn-rove-wrap', '')
+		expect(readRoveMarkup(host)).toStrictEqual({ wrap: true })
 	})
 })
 
@@ -4383,6 +4391,13 @@ describe('listbox leaves', () => {
 		expect(readPasswordMarkup(host)).toStrictEqual({ duration: 8000 })
 		host.setAttribute('data-vn-password-duration', 'a while')
 		expect(readPasswordMarkup(host)).toStrictEqual({})
+	})
+
+	it('reads the exclusive leaf of a player from the presence of its attribute', () => {
+		const host = document.createElement('section')
+		expect(readPlayerMarkup(host)).toStrictEqual({})
+		host.setAttribute('data-vn-player-exclusive', 'false')
+		expect(readPlayerMarkup(host)).toStrictEqual({ exclusive: true })
 	})
 
 	it('words a met rule, an unmet rule, and the count of the met rules', () => {

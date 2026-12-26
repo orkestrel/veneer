@@ -3,13 +3,13 @@
 	// so the declarations that take them off a printed sheet are important too.
 	@media print {
 		// The page gives the sheet its margins, so the sheet drops its own frame.
-		@page paper {
+		@page vn-paper {
 			margin: 15mm;
 		}
 
 		.paper {
 			aspect-ratio: auto;
-			page: paper;
+			page: vn-paper;
 			padding: 0 !important;
 			margin: 0 !important;
 			color-scheme: light;

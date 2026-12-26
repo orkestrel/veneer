@@ -49,4 +49,21 @@
 	.focus-ring:focus {
 		@include forced-ring;
 	}
+
+	// The fill is the only mark of a checked label, and forced colors repaint it, so the label takes
+	// the system selection. Its ring draws in the color of the fill, so it stands off by its own width.
+	[class~='btn-check']:checked + [class~='btn'] {
+		@media (forced-colors: active) {
+			color: HighlightText;
+			background-color: Highlight;
+			border-color: Highlight;
+			forced-color-adjust: none;
+		}
+	}
+
+	[class~='btn-check']:checked:focus-visible + [class~='btn'] {
+		@media (forced-colors: active) {
+			outline-offset: calc(var(--bs-border-width) * 2);
+		}
+	}
 }

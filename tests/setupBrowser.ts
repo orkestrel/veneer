@@ -29,14 +29,10 @@ import type {
 	BootstrapPlacementOptions,
 	VeneerTaggerOptions,
 	VeneerWizardInterface,
+	VeneerPlayerInterface,
 } from '../src/browser/types.js'
 import type { JourneyVariant, RecorderInterface, WaitOptions } from '@orkestrel/test'
-import type {
-	PortfolioInterface,
-	ProtocolPoint,
-	ScopeHandler,
-	parseColor,
-} from '@orkestrel/test/browser'
+import type { PortfolioInterface, ProtocolPoint, RGBA, ScopeHandler } from '@orkestrel/test/browser'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
@@ -79,6 +75,7 @@ import {
 	paintImage,
 	parkPointer,
 	parseCSSColor,
+	parseColor,
 	pressKeys,
 	readBackdrop,
 	readClasses,
@@ -132,6 +129,7 @@ import {
 	BootstrapToast,
 	BootstrapTip,
 	VENEER_WIZARD_EVENTS,
+	VENEER_PLAYER_EVENTS,
 	VeneerRegistry,
 	createBootstrapAlertPlugin,
 	createBootstrapAlert,
@@ -1469,13 +1467,13 @@ function carriesRenderedValue(element: Element): boolean {
  *
  * @remarks
  * An element with its own text node is the element whose `color` paints that text, so each member
- * is one `readContrast` reading. Text set only through descendants is read on those descendants.
+ * is one `readPaintedContrast` reading. Text set only through descendants is read on those descendants.
  * A field's placeholder is painted by its `::placeholder` pseudo-element, which
  * `collectPlaceholderSubjects` collects and `readColorContrast` measures.
  *
  * @example
  * ```ts
- * collectTextSubjects(document.body).filter((element) => readContrast(element) < 4.5)
+ * collectTextSubjects(document.body).filter((element) => readPaintedContrast(element) < 4.5)
  * ```
  */
 export function collectTextSubjects(root: Element): readonly Element[] {
@@ -1691,7 +1689,7 @@ export function collectOverlays(): readonly Element[] {
  *
  * @example
  * ```ts
- * collectContrastSubjects().map((element) => readContrast(element))
+ * collectContrastSubjects().map((element) => readPaintedContrast(element))
  * ```
  */
 export function collectContrastSubjects(): readonly Element[] {
@@ -2292,7 +2290,7 @@ export async function visitPackScreen(screen: PackScreen): Promise<void> {
  * characters, the backdrop composited over the canvas, and the ratio at two decimals.
  * @example
  * ```ts
- * describeSubject(link, readContrast(link)) // 'a.nav-link "Features" rgba(56, 58, 66, 0.65) on 240,240,240,1 reads 3.78'
+ * describeSubject(link, readPaintedContrast(link)) // 'a.nav-link "Features" rgba(56, 58, 66, 0.65) on 240,240,240,1 reads 3.78'
  * ```
  */
 export function describeSubject(element: Element, ratio: number): string {
@@ -3364,12 +3362,12 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 				`The outline hover missed ${subject}: its centre reaches ${describePointerTarget(readHit(button))}, and its box read ${JSON.stringify(box.toJSON())} at the move and ${JSON.stringify(button.getBoundingClientRect().toJSON())} after it`,
 			)
 		const hover = readStyle(button, 'color')
-		const hovered = readContrast(button)
+		const hovered = readPaintedContrast(button)
 		await driveHold(() => button, readName(button))
 		await waitForAnimations(button, COMPONENT_WAIT)
 		if (!button.matches(':active')) throw new Error('The outline press missed its button')
 		const press = readStyle(button, 'color')
-		const pressed = readContrast(button)
+		const pressed = readPaintedContrast(button)
 		// Release outside the page so the color probe does not activate a header choice or opener. The
 		// button-up clears the hold marker, so the cleanup below parks the pointer without releasing
 		// again at the hold point, which would carry the pointer back over the button.
@@ -3784,10 +3782,58 @@ export function readOpacityChain(element: Element): number {
 }
 
 /**
+ * Reads the contrast of an element's text as the page shows it, with every group opacity applied.
+ *
+ * @param element - The element whose rendered text contrast to measure.
+ * @param floor - The opaque color the backdrop walk ends on. Default: a stack with no opaque layer
+ * is refused.
+ * @returns The contrast ratio between the shown ink and the shown ground.
+ * @throws Thrown where the `readContrast` function of `@orkestrel/test/browser` throws.
+ *
+ * @remarks
+ * The package reads the computed `color`, which a group opacity leaves as it is. An opacity blends
+ * everything its element paints with the ground behind that element, so an opacity over the painted
+ * ground alone dims the ink by the product, and one on the ground itself dims both.
+ *
+ * @example
+ * ```ts
+ * readPaintedContrast(render('<p style="background: white; opacity: 0.5">Faint</p>')) // 3.95
+ * ```
+ */
+export function readPaintedContrast(element: Element, floor?: RGBA): number {
+	const full = readContrast(element, floor)
+	if (readOpacityChain(element) === 1) return full
+	const chain: Element[] = []
+	for (let node: Element | null = element; node !== null; node = node.parentElement)
+		chain.unshift(node)
+	const grounds: RGBA[] = [floor ?? CANVAS_COLOR]
+	for (const node of chain)
+		grounds.push(
+			blendColor(
+				requireValue(parseColor(readStyle(node, 'background-color'))),
+				requireValue(grounds.at(-1)),
+			),
+		)
+	const painted = requireValue(grounds.at(-1))
+	const [ink, ground] = chain.reduceRight<readonly [RGBA, RGBA]>(
+		([text, fill], node, index) => {
+			const opacity = Number(readStyle(node, 'opacity'))
+			const behind = requireValue(grounds[index])
+			return [
+				blendColor([text[0], text[1], text[2], opacity], behind),
+				blendColor([fill[0], fill[1], fill[2], opacity], behind),
+			]
+		},
+		[blendColor(requireValue(parseColor(readStyle(element, 'color'))), painted), painted],
+	)
+	return measureContrast(ink, ground)
+}
+
+/**
  * Reads a disabled subject's text against the surface that paints behind it.
  *
  * @param subject - A rendered element that carries its own text, or a text control's value.
- * @returns The contrast ratio `readContrast` reports, except that a floating label reads against the
+ * @returns The contrast ratio `readPaintedContrast` reports, except that a floating label reads against the
  * field it sits in, because that field's fill, not the page, paints behind the label.
  *
  * @example
@@ -3798,7 +3844,7 @@ export function readOpacityChain(element: Element): number {
 export function readDisabledContrast(subject: Element): number {
 	const field = subject.matches('.form-floating > label') ? subject.previousElementSibling : null
 	return field === null
-		? readContrast(subject)
+		? readPaintedContrast(subject)
 		: readColorContrast(field, readStyle(subject, 'color'))
 }
 
@@ -5402,6 +5448,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'keycaps',
 				'log-tail',
 				'map-pins',
+				'media-player',
 				'modal',
 				'notification-center',
 				'object-fit',
@@ -8077,7 +8124,6 @@ export async function writePreferenceFixture(name: string, value: unknown): Prom
 export const TWO_WORD_LABELS: readonly string[] = Object.freeze([
 	'Add 1',
 	'Add 10',
-	'Forgot password?',
 	'Full screen',
 	'Go to',
 	'Mark read',
@@ -8179,10 +8225,12 @@ export function readLabelDeparture(control: HTMLElement, width: number): string 
 	const words = label === '' ? 0 : label.split(' ').length
 	if (words > 0) {
 		const item = control.classList.contains('dropdown-item')
+		// A question the name writes in full ends both, so the words before the mark are compared.
+		const stem = name.endsWith('?') ? label.replace(/\?$/u, '') : label
 		return words > 2 ||
 			(words === 2 && !item && !TWO_WORD_LABELS.includes(label)) ||
-			(name !== '' && !name.startsWith(label)) ||
-			/^[\p{L}\p{N}]/u.test(name.slice(label.length))
+			(name !== '' && !name.startsWith(stem)) ||
+			/^[\p{L}\p{N}]/u.test(name.slice(stem.length))
 			? label
 			: undefined
 	}
@@ -9426,6 +9474,73 @@ export function observeWizard(
 }
 
 /**
+ * Reads where the focus stands, and which items of a group hold the Tab stop and an open menu.
+ * @param host - The group, such as a toolbar or a menu bar.
+ * @returns The text of the focused element, of each item with `tabindex="0"`, and of each open toggle.
+ * @example
+ * ```ts
+ * readRove(bar) // { focus: 'Lanes', stops: ['Lanes'], open: ['Lanes'] }
+ * ```
+ */
+export function readRove(
+	host: Element,
+): Readonly<{ focus: string; stops: readonly string[]; open: readonly string[] }> {
+	const [focus, stops = [], open = []] = [
+		[document.activeElement],
+		[...host.querySelectorAll('[tabindex="0"]')],
+		[...host.querySelectorAll('.dropdown-toggle.show')],
+	].map((elements) =>
+		elements.map((element) => element?.textContent.replaceAll(/\s+/gu, ' ').trim() ?? ''),
+	)
+	return { focus: focus?.[0] ?? '', stops, open }
+}
+
+/**
+ * Reads what a row that folds shows, what stands in the menu of its More button, and how the button reads.
+ * @param host - The row that carries `data-vn-overflow`.
+ * @returns The text of each item, whether the menu is open, and whether More is gone, plain, or marked as holding the current item.
+ * @example
+ * ```ts
+ * readOverflow(row) // { row: ['Parcels', 'Lanes'], menu: ['Claims'], more: 'plain', open: false }
+ * ```
+ */
+export function readOverflow(host: Element): Readonly<{
+	row: readonly string[]
+	menu: readonly string[]
+	more: string
+	open: boolean
+}> {
+	const more = requireValue(host.querySelector<HTMLElement>(':scope > [data-vn-overflow-more]'))
+	const toggle = requireValue(more.querySelector('[data-bs-toggle="dropdown"]'))
+	const [row = [], menu = []] = [
+		[...host.children].filter((child) => child !== more),
+		[...requireValue(more.querySelector('.dropdown-menu')).children],
+	].map((items) => items.map((item) => item.textContent.replaceAll(/\s+/gu, ' ').trim()))
+	return {
+		row,
+		menu,
+		more: more.hidden ? 'gone' : toggle.classList.contains('active') ? 'current' : 'plain',
+		open: toggle.getAttribute('aria-expanded') === 'true',
+	}
+}
+
+/**
+ * Sets the width of a frame, and waits until the row inside it has folded for that width.
+ * @param frame - The element whose width the row takes.
+ * @param width - The width in pixels.
+ * @returns A promise that resolves after the fit and the frame that watches the row again.
+ * @example
+ * ```ts
+ * await resizeOverflow(frame, 250)
+ * ```
+ */
+export async function resizeOverflow(frame: HTMLElement, width: number): Promise<void> {
+	frame.style.width = `${width}px`
+	await waitForFrame()
+	await waitForFrame()
+}
+
+/**
  * Writes a silent WAV file that the browser can load and seek.
  * @param seconds - The length of the sound.
  * @returns The file as a data URL. Two lengths give two URLs.
@@ -9501,6 +9616,37 @@ export function renderAlone(markup: string): Readonly<{ root: HTMLElement; view:
 }
 
 /**
+ * Records what a player does after a case acts on it, when its media has settled.
+ * @param player - The player the case acts on, with links that carry `data-name`.
+ * @param execute - The press or the call.
+ * @returns Whether it plays, the name of the link that carries `aria-current`, and the events in order, or `nothing`.
+ * @example
+ * ```ts
+ * await observePlayer(player, () => next.click()) // { plays: 'no', loads: 'middle', emits: 'track' }
+ * ```
+ */
+export async function observePlayer(
+	player: VeneerPlayerInterface,
+	execute: () => unknown,
+): Promise<Readonly<{ plays: string; loads: string; emits: string }>> {
+	const { element, media } = player
+	const events = createRecorder<readonly [Event]>()
+	const listening = new AbortController()
+	for (const name of Object.values(VENEER_PLAYER_EVENTS))
+		element.addEventListener(name, events.handler, { signal: listening.signal })
+	execute()
+	await waitForDelay(50)
+	await waitForCondition('the media settles', () => media.readyState > 1)
+	await waitForDelay(50)
+	listening.abort()
+	return {
+		plays: player.active ? 'yes' : 'no',
+		loads: element.querySelector('[aria-current="true"]')?.getAttribute('data-name') ?? 'none',
+		emits: events.calls.map(([{ type }]) => type.split('.')[0]).join(' ') || 'nothing',
+	}
+}
+
+/**
  * Reads the free space between each two neighbors of a block.
  * @param block - The element whose drawn children to read. A child `row` stands wider than its columns,
  * so the parts inside its columns give its box.
@@ -9563,7 +9709,9 @@ export function scanCardSpecimen(figure: HTMLElement): readonly string[] {
 				readBlockGaps(part).some((space) => space < 4)
 					? [`gaps of ${readBlockGaps(part).join(' ')}`]
 					: []),
-				...(texts.length > 0 && readContrast(part) < 4.5 ? [`text at ${readContrast(part)}`] : []),
+				...(texts.length > 0 && readPaintedContrast(part) < 4.5
+					? [`text at ${readPaintedContrast(part)}`]
+					: []),
 				...(part.matches('.status-dot') && readMarkContrast(part) < 3
 					? [`mark at ${readMarkContrast(part)}`]
 					: []),
@@ -9614,7 +9762,8 @@ export async function walkWizard(
 			findings.push(...scanCardSpecimen(figure))
 			if (readOffsetBoxes(held, figure).join() !== rest)
 				findings.push(`the refusal of the step ${step.name} moves a part`)
-			await userEvent.fill(field, requireValue(answers.get(field.name)))
+			field.focus()
+			await pressKeys(requireValue(answers.get(field.name)))
 			await waitForPaint()
 			findings.push(...scanCardSpecimen(figure))
 		}

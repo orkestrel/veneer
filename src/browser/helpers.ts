@@ -58,6 +58,7 @@ import type {
 	VeneerListboxWords,
 	VeneerAutocompleteOptions,
 	VeneerMenuOptions,
+	VeneerRoveOptions,
 	VeneerPaletteOptions,
 	FocusReturnOptions,
 	VeneerTaggerNotice,
@@ -69,6 +70,7 @@ import type {
 	VeneerPasswordOptions,
 	VeneerCalendarOptions,
 	VeneerWizardNotice,
+	VeneerPlayerOptions,
 	VeneerTreeAnnouncement,
 	VeneerTreeCommand,
 	VeneerTreeEntry,
@@ -3020,6 +3022,17 @@ export function describeWizardNotice(notice: VeneerWizardNotice): string {
 }
 
 /**
+ * Reads the player leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Player host.
+ * @returns Only the declared leaves: `exclusive` when the host carries `data-vn-player-exclusive`, whose presence only turns it on.
+ * @example
+ * readPlayerMarkup(host) // { exclusive: true }
+ */
+export function readPlayerMarkup(element: HTMLElement): VeneerPlayerOptions {
+	return element.hasAttribute(ATTRIBUTE_NAMES.veneer.player.exclusive) ? { exclusive: true } : {}
+}
+
+/**
  * Renders a length of time as hours, minutes, and seconds at a width that holds up to 99 hours.
  * @param milliseconds - Length to render; the digits after the last one are cut.
  * @param digits - Digits of the second after its point, 0 to 3. Default: 0.
@@ -3089,6 +3102,17 @@ export function readMenuMarkup(element: HTMLElement): VeneerMenuOptions {
 				}),
 		...(element.hasAttribute(names.pointer) ? { pointer: true } : {}),
 	}
+}
+
+/**
+ * Reads the arrow-key leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Host of the group.
+ * @returns Only the declared leaf: `wrap` when `data-vn-rove-wrap` is present.
+ * @example
+ * readRoveMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.rove.host}]`)) // { wrap: true }
+ */
+export function readRoveMarkup(element: HTMLElement): VeneerRoveOptions {
+	return element.hasAttribute(ATTRIBUTE_NAMES.veneer.rove.wrap) ? { wrap: true } : {}
 }
 
 /**

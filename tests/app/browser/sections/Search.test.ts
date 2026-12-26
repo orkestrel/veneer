@@ -3,7 +3,6 @@ import {
 	pressKeys,
 	readAccessibilityNode,
 	readClasses,
-	readContrast,
 	readName,
 	readStyle,
 	typeInput,
@@ -15,6 +14,7 @@ import { page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/search-bar.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -137,9 +137,9 @@ describe('Search', () => {
 			expect(panel.width).toBeCloseTo(field.width, 0)
 			expect(panel.top).toBeGreaterThanOrEqual(field.bottom)
 			for (const option of options.filter((entry) => entry.checkVisibility()))
-				expect(readContrast(requireValue(option.querySelector('.d-block, span')))).toBeGreaterThan(
-					4.5,
-				)
+				expect(
+					readPaintedContrast(requireValue(option.querySelector('.d-block, span'))),
+				).toBeGreaterThan(4.5)
 
 			await pressKeys('{ArrowDown}{Enter}')
 			expect(spoken.at(-1)).toBe('Open: HB-2057')
@@ -209,7 +209,7 @@ describe('Search', () => {
 			expect(document.activeElement).toBe(input)
 			await waitForPaint()
 			expect(line.classList.contains('bg-danger-subtle')).toBe(true)
-			expect(readContrast(requireValue(line.lastElementChild))).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(requireValue(line.lastElementChild))).toBeGreaterThan(4.5)
 			expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)
 		})
 
@@ -294,7 +294,9 @@ describe('Search', () => {
 			expect(spoken.at(-1)).toBe('Open: Tern Haulage')
 			expect(row.element().getAttribute('aria-current')).toBe('true')
 			await waitForPaint()
-			expect(readContrast(requireValue(row.element().querySelector('.small')))).toBeGreaterThan(4.5)
+			expect(
+				readPaintedContrast(requireValue(row.element().querySelector('.small'))),
+			).toBeGreaterThan(4.5)
 
 			input.focus()
 			await pressKeys('zzz{Enter}')
@@ -464,7 +466,7 @@ describe('Search', () => {
 				COMPONENT_WAIT,
 			)
 			await waitForPaint()
-			expect(readContrast(button)).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(button)).toBeGreaterThan(4.5)
 		})
 
 		it('leads with the carrier the typed word starts, says what an empty search looked for, and goes back one step on each Escape', async () => {

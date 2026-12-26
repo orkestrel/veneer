@@ -22,7 +22,6 @@ import {
 	ACCESS_PARAMETERS,
 	ACCESS_RESEND,
 } from './constants.js'
-import { ACCESS_TEMPLATES } from './templates.js'
 
 /**
  * Checks the Sign in page's sample account and the accounts created on it with Web Crypto.
@@ -98,7 +97,6 @@ export class Access {
 	constructor(document: Document, stage: HTMLElement) {
 		this.#document = document
 		this.#stage = stage
-		this.#extend()
 		const entry = stage.querySelector('[data-sign-in-form]')
 		const enrollment = stage.querySelector('[data-sign-in-create]')
 		const password = stage.querySelector('[data-sign-in-password]')
@@ -276,27 +274,6 @@ export class Access {
 		this.#reveal.querySelector('[data-sign-in-eye]')?.classList.remove('d-none')
 		this.#reveal.querySelector('[data-sign-in-conceal]')?.classList.add('d-none')
 		this.#enable(false)
-	}
-
-	// Adds the other ways in to the fragment, which holds the entry form, Register, and the welcome.
-	#extend(): void {
-		if (this.#stage.querySelector('[data-sign-in-ways]') !== null) return
-		const forgot = this.#stage.querySelector('[data-bs-target="#sign-in-forgot"]')
-		this.#stage.querySelector('#sign-in-forgot')?.remove()
-		forgot?.insertAdjacentHTML('afterend', ACCESS_TEMPLATES.forgot)
-		forgot?.remove()
-		const sizer = this.#stage.querySelector('[data-sign-in-sizer]')
-		sizer?.querySelector('.card-body > .btn')?.remove()
-		for (const [place, markup] of [
-			[this.#stage.querySelector('[data-sign-in-form] .card-footer'), ACCESS_TEMPLATES.ways],
-			[this.#stage.querySelector('[data-sign-in-create] .card-footer'), ACCESS_TEMPLATES.register],
-			[this.#stage.querySelector('#sign-in-pane'), ACCESS_TEMPLATES.views],
-			[this.#stage.querySelector('[data-sign-in-accepted]'), ACCESS_TEMPLATES.session],
-			[sizer?.querySelector('.card-body'), ACCESS_TEMPLATES.sizerBody],
-			[sizer?.querySelector('.card-footer'), ACCESS_TEMPLATES.sizerFooter],
-			[this.#stage, ACCESS_TEMPLATES.dialog],
-		] as const)
-			place?.insertAdjacentHTML('beforeend', markup)
 	}
 
 	#enable(enabled: boolean): void {

@@ -4,7 +4,6 @@ import {
 	matchesColor,
 	pressKeys,
 	readClasses,
-	readContrast,
 	readStyle,
 	render,
 } from '@orkestrel/test/browser'
@@ -15,6 +14,7 @@ import { page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/progress.html?raw'
 import {
+	readPaintedContrast,
 	applyPack,
 	applyTheme,
 	buildShowcase,
@@ -119,7 +119,7 @@ describe('Progress', () => {
 				}
 				expect(
 					collectTextSubjects(figure)
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 			},

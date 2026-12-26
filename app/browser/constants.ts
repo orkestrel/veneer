@@ -66,6 +66,9 @@ import {
 	VENEER_TIMER_EVENTS,
 	VENEER_PASSWORD_EVENTS,
 	VENEER_CALENDAR_EVENTS,
+	VENEER_PLAYER_EVENTS,
+	VENEER_POPOUT_EVENTS,
+	VENEER_OVERFLOW_EVENTS,
 	BOOTSTRAP_TIP_EVENTS,
 	VENEER_TOASTER_EVENTS,
 	BOOTSTRAP_TOAST_EVENTS,
@@ -2681,6 +2684,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'native',
 			}),
 			Object.freeze({
+				id: 'media-player',
+				title: 'Media player',
+				group: 'content',
+				lead: 'Controls for sound and video, with captions, a list of tracks, and a small window on top.',
+				kind: 'veneer-engine',
+			}),
+			Object.freeze({
 				id: 'figures',
 				title: 'Figures',
 				group: 'content',
@@ -2995,7 +3005,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'dropdowns',
 				title: 'Dropdowns',
 				group: 'components',
-				lead: 'Menus that open from a button, at the pointer, and from an item of another menu.',
+				lead: 'Menus that open from a button, at the pointer, from an item of another menu, and side by side in a bar.',
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
@@ -3065,7 +3075,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'navs-tabs',
 				title: 'Navs and tabs',
 				group: 'components',
-				lead: 'Tab, pill, underline, and fill navigation with live panes, a sliding mark, counts, scrolling rows, and tabs that close.',
+				lead: 'Tab, pill, underline, and fill navigation with live panes, a sliding mark, counts, rows that scroll or fold, and tabs that close.',
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
@@ -3583,6 +3593,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'table-schedule', section: 'schedule' }),
 	Object.freeze({ prefix: 'chart', section: 'charts' }),
 	Object.freeze({ prefix: 'image-compare', section: 'image-compare' }),
+	Object.freeze({ prefix: 'video-caption', section: 'media-player' }),
 	// A script writes `paper-alone` for the time of a print, so no markup shows it.
 	Object.freeze({ prefix: 'paper-links', section: 'print' }),
 	Object.freeze({ prefix: 'break', section: 'print' }),
@@ -4685,6 +4696,18 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
+		component: 'Media player',
+		events: VENEER_PLAYER_EVENTS,
+		payload: Object.freeze({
+			play: 'None',
+			change: 'active',
+			end: 'None',
+			track: 'track',
+			error: 'error',
+		}),
+		cancelable: Object.freeze(['play']),
+	}),
+	Object.freeze({
 		component: 'Modal',
 		events: BOOTSTRAP_MODAL_EVENTS,
 		payload: Object.freeze({
@@ -4709,6 +4732,12 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 		cancelable: Object.freeze(['show', 'hide']),
 	}),
 	Object.freeze({
+		component: 'Overflow',
+		events: VENEER_OVERFLOW_EVENTS,
+		payload: Object.freeze({ change: 'count' }),
+		cancelable: Object.freeze([]),
+	}),
+	Object.freeze({
 		component: 'Password',
 		events: VENEER_PASSWORD_EVENTS,
 		payload: Object.freeze({ state: 'revealed, caps, level, total, valid' }),
@@ -4725,6 +4754,12 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 			insert: 'None',
 		}),
 		cancelable: Object.freeze(['show', 'hide']),
+	}),
+	Object.freeze({
+		component: 'Popout',
+		events: VENEER_POPOUT_EVENTS,
+		payload: Object.freeze({ enter: 'None', exit: 'None', change: 'active', error: 'error' }),
+		cancelable: Object.freeze(['enter', 'exit']),
 	}),
 	Object.freeze({
 		component: 'Relative time',

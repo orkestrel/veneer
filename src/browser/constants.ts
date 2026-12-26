@@ -41,6 +41,10 @@ import type {
 	VeneerCalendarOptions,
 	VeneerWizardEventMap,
 	VeneerWizardOptions,
+	VeneerPlayerEventMap,
+	VeneerPlayerOptions,
+	VeneerPopoutEventMap,
+	VeneerPopoutOptions,
 	VeneerWakeEventMap,
 	VeneerWakeOptions,
 	VeneerIntakeEventMap,
@@ -54,6 +58,9 @@ import type {
 	VeneerAutocompleteOptions,
 	VeneerPaletteEventMap,
 	VeneerPaletteOptions,
+	VeneerRoveOptions,
+	VeneerOverflowEventMap,
+	VeneerOverflowOptions,
 	VeneerComboboxEventMap,
 	VeneerComboboxOptions,
 	VeneerTaggerEventMap,
@@ -618,6 +625,31 @@ export const VENEER_WIZARD_EVENTS: Readonly<Record<keyof VeneerWizardEventMap, s
 /** Supplies wizard options with no initial hooks. */
 export const VENEER_WIZARD_DEFAULTS: VeneerWizardOptions = Object.freeze({})
 
+/** Maps player hooks to their wire events. */
+export const VENEER_PLAYER_EVENTS: Readonly<Record<keyof VeneerPlayerEventMap, string>> =
+	Object.freeze({
+		play: 'play.vn.player',
+		change: 'change.vn.player',
+		end: 'end.vn.player',
+		track: 'track.vn.player',
+		error: 'error.vn.player',
+	})
+
+/** Supplies player options that let two players play at one time, with no initial hooks. */
+export const VENEER_PLAYER_DEFAULTS: VeneerPlayerOptions = Object.freeze({ exclusive: false })
+
+/** Maps small window hooks to their wire events. */
+export const VENEER_POPOUT_EVENTS: Readonly<Record<keyof VeneerPopoutEventMap, string>> =
+	Object.freeze({
+		enter: 'enter.vn.popout',
+		exit: 'exit.vn.popout',
+		change: 'change.vn.popout',
+		error: 'error.vn.popout',
+	})
+
+/** Supplies small window options with no initial hooks. */
+export const VENEER_POPOUT_DEFAULTS: VeneerPopoutOptions = Object.freeze({})
+
 /** Lists the units a timer shows, largest first, with the milliseconds of each and the count at which it turns over. */
 export const VENEER_TIMER_UNITS: ReadonlyArray<
 	Readonly<{ unit: 'day' | 'hour' | 'minute' | 'second'; span: number; size: number }>
@@ -758,6 +790,16 @@ export const VENEER_PALETTE_DEFAULTS: VeneerPaletteOptions &
 	late: 150,
 	recent: Object.freeze({ limit: VENEER_PALETTE_RECENT, values: Object.freeze([]) }),
 })
+
+/** Supplies options for a group of controls whose arrow keys stay at its ends. */
+export const VENEER_ROVE_DEFAULTS: VeneerRoveOptions = Object.freeze({ wrap: false })
+
+/** Maps overflow hooks to their wire events. */
+export const VENEER_OVERFLOW_EVENTS: Readonly<Record<keyof VeneerOverflowEventMap, string>> =
+	Object.freeze({ change: 'change.vn.overflow' })
+
+/** Supplies overflow options with no initial hooks. */
+export const VENEER_OVERFLOW_DEFAULTS: VeneerOverflowOptions = Object.freeze({})
 
 /** Names the Trusted Types policy that writes the markup of a tip, as a page's `trusted-types` directive lists it. */
 export const TRUSTED_MARKUP_POLICY = 'veneer'

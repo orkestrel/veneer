@@ -30,12 +30,14 @@ import { Passwords } from './sections/Passwords.js'
 import { Pictures } from './sections/Pictures.js'
 import { Placeholders } from './sections/Placeholders.js'
 import { Planning } from './sections/Planning.js'
+import { Player } from './sections/Player.js'
 import { Popovers } from './sections/Popovers.js'
 import { Print } from './sections/Print.js'
 import { Progress } from './sections/Progress.js'
 import { Questionnaire } from './sections/Questionnaire.js'
 import { Options } from './sections/Options.js'
 import { Search } from './sections/Search.js'
+import { Rove } from './sections/Rove.js'
 import { Sortable } from './sections/Sortable.js'
 import { Spinners } from './sections/Spinners.js'
 import { Tables } from './sections/Tables.js'
@@ -80,6 +82,10 @@ import {
 	createVeneerPasswordPlugin,
 	createVeneerCalendarPlugin,
 	createVeneerWizardPlugin,
+	createVeneerPlayerPlugin,
+	createVeneerPopoutPlugin,
+	createVeneerRovePlugin,
+	createVeneerOverflowPlugin,
 	createVeneerTable,
 	createVeneerResizer,
 	VENEER_MODE_CHOICES,
@@ -97,7 +103,7 @@ import {
 	createBootstrapDropdown,
 	createBootstrapModal,
 } from '@src/browser'
-import { TOKEN_NAMES } from '@src/core'
+import { ATTRIBUTE_NAMES, TOKEN_NAMES } from '@src/core'
 import { isFunction, isObject } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
 import { createGrid } from '@orkestrel/table'
@@ -154,7 +160,7 @@ export class Reference {
 		const modes = new MutationObserver(() => this.#read(root))
 		modes.observe(document.documentElement, {
 			attributes: true,
-			attributeFilter: ['data-bs-theme', 'data-vn-theme'],
+			attributeFilter: ['data-bs-theme', ATTRIBUTE_NAMES.veneer.theme],
 		})
 		lifetime.signal.addEventListener('abort', () => modes.disconnect(), { once: true })
 		// The boundary reading follows a check.
@@ -234,6 +240,10 @@ export class Reference {
 				createVeneerPasswordPlugin(),
 				createVeneerCalendarPlugin(),
 				createVeneerWizardPlugin(),
+				createVeneerPlayerPlugin(),
+				createVeneerPopoutPlugin(),
+				createVeneerRovePlugin(),
+				createVeneerOverflowPlugin(),
 				createVeneerWakePlugin(),
 				createVeneerTreePlugin({
 					on: {
@@ -947,6 +957,14 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-wizard]')) {
 			const wizard = new Wizard(host)
 			lifetime.signal.addEventListener('abort', () => wizard.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-player]')) {
+			const player = new Player(host)
+			lifetime.signal.addEventListener('abort', () => player.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-rove]')) {
+			const rove = new Rove(host)
+			lifetime.signal.addEventListener('abort', () => rove.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-form-state]')) {
 			const forms = new FormState(host)

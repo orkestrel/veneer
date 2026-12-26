@@ -19,7 +19,6 @@ import {
 	parseCSSColor,
 	readBackdrop,
 	readColorContrast,
-	readContrast,
 	readPerception,
 	readStyle,
 	readToken,
@@ -46,6 +45,7 @@ import {
 } from '../../../app/browser/constants.js'
 import { collectFigures } from '../../../app/browser/helpers.js'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	PACK_LABEL,
 	PAGE_BACKGROUNDS,
@@ -669,7 +669,7 @@ describe('Showcase', () => {
 						pressed: button.getAttribute('aria-pressed'),
 						foreground: readStyle(button, 'color'),
 						background: readStyle(button, 'background-color'),
-						ratio: readContrast(button),
+						ratio: readPaintedContrast(button),
 					}),
 				)
 				console.info('Header contrast', JSON.stringify({ theme, pack, readings }))
@@ -713,13 +713,13 @@ describe('Showcase', () => {
 				])
 				await parkPointer()
 				await waitForAnimations(jump)
-				const jumping = [readContrast(jump)]
+				const jumping = [readPaintedContrast(jump)]
 				await userEvent.hover(jump)
 				await waitForAnimations(jump)
-				jumping.push(readContrast(jump))
+				jumping.push(readPaintedContrast(jump))
 				await driveHold(() => jump, 'Go to')
 				await waitForAnimations(jump)
-				jumping.push(readContrast(jump))
+				jumping.push(readPaintedContrast(jump))
 				await releasePointer()
 				console.info('Go to contrast', JSON.stringify({ theme, pack, jumping }))
 				expect(jumping.filter((ratio) => ratio < 4.5)).toEqual([])
@@ -745,7 +745,7 @@ describe('Showcase', () => {
 					() => readStates(summary).includes('collapsed') && summary.getAnimations().length === 0,
 					COMPONENT_WAIT,
 				)
-				expect(readContrast(summary)).toBeGreaterThanOrEqual(4.5)
+				expect(readPaintedContrast(summary)).toBeGreaterThanOrEqual(4.5)
 				await openContents()
 				await parkPointer()
 				await waitForCondition(
@@ -753,12 +753,12 @@ describe('Showcase', () => {
 					() => readStates(summary).includes('expanded') && summary.getAnimations().length === 0,
 					COMPONENT_WAIT,
 				)
-				expect(readContrast(summary)).toBeGreaterThanOrEqual(4.5)
+				expect(readPaintedContrast(summary)).toBeGreaterThanOrEqual(4.5)
 				const subjects = collectContrastSubjects().map((subject) => ({
 					text: subject.textContent,
 					foreground: readStyle(subject, 'color'),
 					background: readStyle(subject, 'background-color'),
-					ratio: readContrast(subject),
+					ratio: readPaintedContrast(subject),
 				}))
 				console.info('Showcase contrast', JSON.stringify({ theme, pack, subjects }))
 				expect(subjects.map(({ text }) => text)).toEqual(
@@ -768,8 +768,8 @@ describe('Showcase', () => {
 				const contrast = buildContrast(4.5)
 				mount(contrast.root)
 				try {
-					expect(readContrast(contrast.refused)).toBeLessThan(4.5)
-					expect(readContrast(contrast.accepted)).toBeGreaterThanOrEqual(4.5)
+					expect(readPaintedContrast(contrast.refused)).toBeLessThan(4.5)
+					expect(readPaintedContrast(contrast.accepted)).toBeGreaterThanOrEqual(4.5)
 				} finally {
 					contrast.root.remove()
 				}
@@ -815,7 +815,7 @@ describe('Showcase', () => {
 							subject: `${subject.localName}${subject.id === '' ? '' : `#${subject.id}`}${subject.classList.length === 0 ? '' : `.${[...subject.classList].join('.')}`} "${readName(subject) || subject.textContent.trim().slice(0, 48)}"`,
 							foreground: readStyle(subject, 'color'),
 							background: `rgba(${readBackdrop(subject, surface).join(', ')})`,
-							ratio: readContrast(subject),
+							ratio: readPaintedContrast(subject),
 						})),
 						// A shown placeholder is text a person sees, painted by its own pseudo-element.
 						...collectPlaceholderSubjects(root).map((field) => ({
@@ -873,8 +873,8 @@ describe('Showcase', () => {
 					const contrast = buildContrast(bar)
 					mount(contrast.root)
 					try {
-						expect(readContrast(contrast.refused)).toBeLessThan(bar)
-						expect(readContrast(contrast.accepted)).toBeGreaterThanOrEqual(bar)
+						expect(readPaintedContrast(contrast.refused)).toBeLessThan(bar)
+						expect(readPaintedContrast(contrast.accepted)).toBeGreaterThanOrEqual(bar)
 					} finally {
 						contrast.root.remove()
 					}
@@ -1961,13 +1961,13 @@ describe('workbench styles', () => {
 				)
 				expect(link.textContent).toBe('Prices')
 				await waitForAnimations(link)
-				expect(readContrast(link)).toBeGreaterThanOrEqual(4.5)
+				expect(readPaintedContrast(link)).toBeGreaterThanOrEqual(4.5)
 				await userEvent.hover(link)
 				await waitForAnimations(link)
-				expect(readContrast(link)).toBeGreaterThanOrEqual(4.5)
+				expect(readPaintedContrast(link)).toBeGreaterThanOrEqual(4.5)
 				await driveHold(() => link, 'Prices')
 				await waitForAnimations(link)
-				expect(readContrast(link)).toBeGreaterThanOrEqual(4.5)
+				expect(readPaintedContrast(link)).toBeGreaterThanOrEqual(4.5)
 				await releasePointer()
 				await clickContents('Containers')
 				for (const primary of page
@@ -1991,13 +1991,13 @@ describe('workbench styles', () => {
 						readToken(current, '--bs-nav-pills-link-active-color'),
 					),
 				).toBe(true)
-				expect(readContrast(current)).toBeGreaterThanOrEqual(4.5)
+				expect(readPaintedContrast(current)).toBeGreaterThanOrEqual(4.5)
 				await userEvent.hover(current)
 				await waitForAnimations(current)
-				expect(readContrast(current)).toBeGreaterThanOrEqual(4.5)
+				expect(readPaintedContrast(current)).toBeGreaterThanOrEqual(4.5)
 				await driveHold(() => current, 'Containers')
 				await waitForAnimations(current)
-				expect(readContrast(current)).toBeGreaterThanOrEqual(4.5)
+				expect(readPaintedContrast(current)).toBeGreaterThanOrEqual(4.5)
 				await releasePointer()
 				const idle = requireValue(document.querySelector('#contents-panel a:not([aria-current])'))
 				expect(idle.hasAttribute('aria-current')).toBe(false)

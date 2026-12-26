@@ -43,7 +43,7 @@ import {
 	createBootstrapToast,
 	createBootstrapToastPlugin,
 } from '@src/browser'
-import { CLASS_NAMES } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES } from '@src/core'
 import {
 	DIALOG_STATUS,
 	EXAMPLE_SECTIONS,
@@ -148,7 +148,8 @@ export class Showcase {
 		const document = this.#document
 		this.#title = document.title
 
-		this.#packAttribute = document.documentElement.getAttribute('data-vn-theme') ?? undefined
+		this.#packAttribute =
+			document.documentElement.getAttribute(ATTRIBUTE_NAMES.veneer.theme) ?? undefined
 		this.#style = document.documentElement.getAttribute('style') ?? undefined
 		this.#surface = document.body.getAttribute('class') ?? undefined
 		document.head.append(this.#bootstrap, this.#styles, this.#themes)
@@ -363,8 +364,9 @@ export class Showcase {
 		document.title = this.#title
 		this.#mode?.destroy()
 		this.#mode = undefined
-		if (this.#packAttribute === undefined) document.documentElement.removeAttribute('data-vn-theme')
-		else document.documentElement.setAttribute('data-vn-theme', this.#packAttribute)
+		if (this.#packAttribute === undefined)
+			document.documentElement.removeAttribute(ATTRIBUTE_NAMES.veneer.theme)
+		else document.documentElement.setAttribute(ATTRIBUTE_NAMES.veneer.theme, this.#packAttribute)
 		if (this.#style === undefined) document.documentElement.removeAttribute('style')
 		else document.documentElement.setAttribute('style', this.#style)
 		if (this.#surface === undefined) document.body.removeAttribute('class')
@@ -839,7 +841,7 @@ export class Showcase {
 		const pressed = resolvePack(button.value)
 		if (pressed === undefined) return
 		const realm = this.#document.defaultView
-		const applied = this.#document.documentElement.getAttribute('data-vn-theme')
+		const applied = this.#document.documentElement.getAttribute(ATTRIBUTE_NAMES.veneer.theme)
 		const pack = resolvePack(applied) === pressed ? undefined : pressed
 		const remembered = this.#remember(() => {
 			if (pack === undefined) realm?.localStorage.removeItem(PACK_STORAGE)
@@ -894,8 +896,8 @@ export class Showcase {
 
 	#write(pack: Pack | undefined): void {
 		const root = this.#document.documentElement
-		if (pack === undefined) root.removeAttribute('data-vn-theme')
-		else root.setAttribute('data-vn-theme', pack)
+		if (pack === undefined) root.removeAttribute(ATTRIBUTE_NAMES.veneer.theme)
+		else root.setAttribute(ATTRIBUTE_NAMES.veneer.theme, pack)
 	}
 
 	// Presses the choices in force and names the look they resolve to. Only a toggle wears the outline
@@ -905,7 +907,9 @@ export class Showcase {
 		const engine = this.#mode
 		if (banner === undefined || engine === undefined) return
 		const { choice, mode } = engine
-		const pack = resolvePack(this.#document.documentElement.getAttribute('data-vn-theme'))
+		const pack = resolvePack(
+			this.#document.documentElement.getAttribute(ATTRIBUTE_NAMES.veneer.theme),
+		)
 		for (const button of banner.querySelectorAll<HTMLButtonElement>('button[value]')) {
 			const pressed = button.value === choice || button.value === pack
 			button.classList.toggle('btn-outline-dark', mode === 'light')

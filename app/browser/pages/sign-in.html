@@ -259,24 +259,30 @@
 										<div data-sign-in-feedback="password"></div>
 									</div>
 									<button
-										class="btn btn-sm btn-body"
+										class="btn btn-body lh-lg py-2 py-md-1"
 										type="button"
-										data-bs-toggle="collapse"
-										data-bs-target="#sign-in-forgot"
-										aria-expanded="false"
-										aria-controls="sign-in-forgot"
+										aria-label="Forgot password?"
+										data-sign-in-way="reset"
+										disabled
 									>
-										Forgot password?
+										Forgot?
 									</button>
-									<div class="collapse" id="sign-in-forgot">
-										<p class="small pt-2 mb-0">
-											This sample has no password reset. Use the preceding sample account.
-										</p>
-									</div>
+									<label class="d-flex align-items-center gap-2 lh-lg py-2 mt-2"
+										><input
+											class="form-check-input flex-shrink-0 m-0"
+											type="checkbox"
+											name="keep"
+											aria-describedby="sign-in-keep-note"
+											data-sign-in-keep
+										/><span class="lh-sm">Keep me signed in for 30 days on this device</span></label
+									>
+									<p class="form-text mt-0 mb-0" id="sign-in-keep-note">
+										This sample ends every session when the page closes.
+									</p>
 								</div>
 								<div class="card-footer d-grid p-3">
 									<button
-										class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2"
+										class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"
 										type="submit"
 										data-sign-in-submit
 										disabled
@@ -289,6 +295,73 @@
 										></span
 										>Sign in
 									</button>
+									<div
+										class="row row-cols-2 row-cols-sm-3 g-2 mt-2"
+										role="group"
+										aria-label="Other ways to sign in"
+										data-sign-in-ways
+									>
+										<div class="col d-grid">
+											<button
+												class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"
+												type="button"
+												data-sign-in-way="steps"
+												disabled
+											>
+												<span data-workbench-icon="arrow-right"></span>Steps
+											</button>
+										</div>
+										<div class="col d-grid">
+											<button
+												class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"
+												type="button"
+												data-sign-in-way="phone"
+												disabled
+											>
+												<span data-workbench-icon="telephone"></span>Phone
+											</button>
+										</div>
+										<div class="col d-grid">
+											<button
+												class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"
+												type="button"
+												data-sign-in-way="link"
+												disabled
+											>
+												<span data-workbench-icon="envelope"></span>Link
+											</button>
+										</div>
+										<div class="col d-grid">
+											<button
+												class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"
+												type="button"
+												data-sign-in-way="passkey"
+												disabled
+											>
+												<span data-workbench-icon="fingerprint"></span>Passkey
+											</button>
+										</div>
+										<div class="col d-grid">
+											<button
+												class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"
+												type="button"
+												data-sign-in-way="provider"
+												disabled
+											>
+												<span data-workbench-icon="building"></span>Company
+											</button>
+										</div>
+										<div class="col d-grid">
+											<button
+												class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"
+												type="button"
+												data-sign-in-way="provider"
+												disabled
+											>
+												<span data-workbench-icon="people"></span>Partner
+											</button>
+										</div>
+									</div>
 								</div>
 							</form>
 							<div
@@ -302,8 +375,378 @@
 									></span>
 									<p class="mb-3" data-sign-in-welcome></p>
 									<button class="btn btn-body" type="button" data-sign-in-signout>Sign out</button>
+									<div class="d-flex flex-wrap gap-2 mt-2" role="group" aria-label="This session">
+										<button
+											class="btn btn-body d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+											type="button"
+											data-sign-in-way="locked"
+											disabled
+										>
+											<span data-workbench-icon="lock"></span>Lock</button
+										><button
+											class="btn btn-body d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+											type="button"
+											data-sign-in-way="expired"
+											disabled
+										>
+											<span data-workbench-icon="clock-history"></span>Expire
+										</button>
+									</div>
 								</div>
 							</div>
+							<form
+								class="d-flex flex-column h-100"
+								aria-labelledby="sign-in-steps-title"
+								novalidate
+								data-sign-in-view="steps"
+								hidden
+							>
+								<div class="card-body">
+									<h3 id="sign-in-steps-title" class="h5 mb-1" tabindex="-1">Your email</h3>
+									<p class="text-body-secondary">Your password comes next.</p>
+									<div class="form-floating">
+										<input
+											class="form-control"
+											id="sign-in-steps-email"
+											name="email"
+											type="email"
+											placeholder="Email"
+											autocapitalize="none"
+											spellcheck="false"
+											autocomplete="username"
+											required
+										/><label for="sign-in-steps-email">Email (required)</label>
+									</div>
+									<div data-sign-in-feedback="email"></div>
+								</div>
+								<div class="card-footer d-flex flex-wrap gap-2 p-3">
+									<button
+										class="btn btn-primary flex-fill lh-lg py-2 py-md-1"
+										type="submit"
+										disabled
+									>
+										Continue</button
+									><button
+										class="btn btn-body lh-lg py-2 py-md-1"
+										type="button"
+										data-sign-in-way="back"
+										disabled
+									>
+										Back
+									</button>
+								</div>
+							</form>
+							<form
+								class="d-flex flex-column h-100"
+								aria-labelledby="sign-in-word-title"
+								novalidate
+								data-sign-in-view="password"
+								hidden
+							>
+								<div class="card-body">
+									<h3 id="sign-in-word-title" class="h5 mb-3" tabindex="-1">Your password</h3>
+									<div class="mb-3">
+										<label class="form-label" for="sign-in-word-email">Email</label>
+										<div class="input-group">
+											<input
+												class="form-control form-control-lg"
+												id="sign-in-word-email"
+												type="email"
+												autocomplete="username"
+												readonly
+												data-sign-in-address
+											/><button
+												class="btn btn-body"
+												type="button"
+												data-sign-in-way="steps"
+												disabled
+											>
+												Change
+											</button>
+										</div>
+									</div>
+									<div class="form-floating">
+										<input
+											class="form-control"
+											id="sign-in-word-password"
+											name="password"
+											type="password"
+											placeholder="Password"
+											autocomplete="current-password"
+											required
+										/><label for="sign-in-word-password">Password (required)</label>
+									</div>
+									<div data-sign-in-feedback="password"></div>
+								</div>
+								<div class="card-footer d-flex flex-wrap gap-2 p-3">
+									<button
+										class="btn btn-primary flex-fill d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"
+										type="submit"
+										disabled
+									>
+										<span
+											class="spinner-border spinner-border-sm"
+											aria-hidden="true"
+											data-sign-in-spinner
+											hidden
+										></span
+										>Sign in</button
+									><button
+										class="btn btn-body lh-lg py-2 py-md-1"
+										type="button"
+										data-sign-in-way="back"
+										disabled
+									>
+										Back
+									</button>
+								</div>
+							</form>
+							<form
+								class="d-flex flex-column h-100"
+								aria-labelledby="sign-in-phone-title"
+								novalidate
+								data-sign-in-view="phone"
+								hidden
+							>
+								<div class="card-body">
+									<h3 id="sign-in-phone-title" class="h5 mb-1" tabindex="-1">Your phone number</h3>
+									<p class="text-body-secondary">
+										The sample account's number is
+										<span class="text-nowrap font-monospace">+1 555 0142</span>.
+									</p>
+									<div class="mb-3">
+										<label class="form-label" for="sign-in-phone-number">Phone (required)</label
+										><input
+											class="form-control form-control-lg"
+											id="sign-in-phone-number"
+											name="phone"
+											type="tel"
+											autocomplete="tel"
+											required
+										/>
+										<div data-sign-in-feedback="phone"></div>
+									</div>
+									<div>
+										<label class="form-label" for="sign-in-phone-password"
+											>Password (required)</label
+										><input
+											class="form-control form-control-lg"
+											id="sign-in-phone-password"
+											name="password"
+											type="password"
+											autocomplete="current-password"
+											required
+										/>
+										<div data-sign-in-feedback="password"></div>
+									</div>
+								</div>
+								<div class="card-footer d-flex flex-wrap gap-2 p-3">
+									<button
+										class="btn btn-primary flex-fill d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"
+										type="submit"
+										disabled
+									>
+										<span
+											class="spinner-border spinner-border-sm"
+											aria-hidden="true"
+											data-sign-in-spinner
+											hidden
+										></span
+										>Sign in</button
+									><button
+										class="btn btn-body lh-lg py-2 py-md-1"
+										type="button"
+										data-sign-in-way="back"
+										disabled
+									>
+										Back
+									</button>
+								</div>
+							</form>
+							<form
+								class="d-flex flex-column h-100"
+								aria-labelledby="sign-in-link-title"
+								novalidate
+								data-sign-in-view="link"
+								hidden
+							>
+								<div class="card-body">
+									<h3 id="sign-in-link-title" class="h5 mb-1" tabindex="-1">A link by email</h3>
+									<p class="text-body-secondary">
+										The link signs you in with no password. This sample sends no email.
+									</p>
+									<label class="form-label" for="sign-in-link-email">Email (required)</label
+									><input
+										class="form-control form-control-lg"
+										id="sign-in-link-email"
+										name="email"
+										type="email"
+										autocapitalize="none"
+										spellcheck="false"
+										autocomplete="username"
+										required
+									/>
+									<div data-sign-in-feedback="email"></div>
+								</div>
+								<div class="card-footer d-flex flex-wrap gap-2 p-3">
+									<button
+										class="btn btn-primary flex-fill lh-lg py-2 py-md-1"
+										type="submit"
+										disabled
+									>
+										Send</button
+									><button
+										class="btn btn-body lh-lg py-2 py-md-1"
+										type="button"
+										data-sign-in-way="back"
+										disabled
+									>
+										Back
+									</button>
+								</div>
+							</form>
+							<div
+								class="d-flex flex-column h-100"
+								role="group"
+								aria-labelledby="sign-in-sent-title"
+								data-sign-in-view="sent"
+								hidden
+							>
+								<div class="card-body">
+									<h3 id="sign-in-sent-title" class="h5 mb-1" tabindex="-1">Check your email</h3>
+									<p class="text-break" data-sign-in-sent></p>
+									<p class="text-body-secondary">This sample sends no email, so nothing arrives.</p>
+									<p class="text-body-secondary mb-0" data-sign-in-timer>
+										Resend opens in <span class="font-monospace" data-vn-timer-text></span>.
+									</p>
+								</div>
+								<div class="card-footer d-flex flex-wrap gap-2 p-3">
+									<button
+										class="btn btn-primary flex-fill lh-lg py-2 py-md-1"
+										type="button"
+										data-sign-in-way="resend"
+										disabled
+									>
+										Resend</button
+									><button
+										class="btn btn-body lh-lg py-2 py-md-1"
+										type="button"
+										data-sign-in-way="link"
+										disabled
+									>
+										Change</button
+									><button
+										class="btn btn-body lh-lg py-2 py-md-1"
+										type="button"
+										data-sign-in-way="back"
+										disabled
+									>
+										Back
+									</button>
+								</div>
+							</div>
+							<form
+								class="d-flex flex-column h-100"
+								aria-labelledby="sign-in-reset-title"
+								novalidate
+								data-sign-in-view="reset"
+								hidden
+							>
+								<div class="card-body">
+									<h3 id="sign-in-reset-title" class="h5 mb-1" tabindex="-1">
+										Reset your password
+									</h3>
+									<p class="text-body-secondary">
+										The answer is the same for every address. This sample sends no email.
+									</p>
+									<label class="form-label" for="sign-in-reset-email">Email (required)</label
+									><input
+										class="form-control form-control-lg"
+										id="sign-in-reset-email"
+										name="email"
+										type="email"
+										autocapitalize="none"
+										spellcheck="false"
+										autocomplete="username"
+										required
+									/>
+									<div data-sign-in-feedback="email"></div>
+								</div>
+								<div class="card-footer d-flex flex-wrap gap-2 p-3">
+									<button
+										class="btn btn-primary flex-fill lh-lg py-2 py-md-1"
+										type="submit"
+										disabled
+									>
+										Send</button
+									><button
+										class="btn btn-body lh-lg py-2 py-md-1"
+										type="button"
+										data-sign-in-way="back"
+										disabled
+									>
+										Back
+									</button>
+								</div>
+							</form>
+							<form
+								class="d-flex flex-column h-100"
+								aria-labelledby="sign-in-locked-title"
+								novalidate
+								data-sign-in-view="locked"
+								hidden
+							>
+								<div class="card-body">
+									<h3 id="sign-in-locked-title" class="h5 mb-3" tabindex="-1">Session locked</h3>
+									<p class="d-flex align-items-center gap-2">
+										<span class="d-inline-flex fs-2"
+											><span data-workbench-icon="person-circle"></span></span
+										><strong data-sign-in-person></strong>
+									</p>
+									<div class="mb-3">
+										<label class="form-label" for="sign-in-locked-email">Email</label
+										><input
+											class="form-control form-control-lg"
+											id="sign-in-locked-email"
+											type="email"
+											autocomplete="username"
+											readonly
+											data-sign-in-address
+										/>
+									</div>
+									<label class="form-label" for="sign-in-locked-password">Password (required)</label
+									><input
+										class="form-control form-control-lg"
+										id="sign-in-locked-password"
+										name="password"
+										type="password"
+										autocomplete="current-password"
+										required
+									/>
+									<div data-sign-in-feedback="password"></div>
+								</div>
+								<div class="card-footer d-flex flex-wrap gap-2 p-3">
+									<button
+										class="btn btn-primary flex-fill d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"
+										type="submit"
+										disabled
+									>
+										<span
+											class="spinner-border spinner-border-sm"
+											aria-hidden="true"
+											data-sign-in-spinner
+											hidden
+										></span
+										>Unlock</button
+									><button
+										class="btn btn-body lh-lg py-2 py-md-1"
+										type="button"
+										data-sign-in-signout
+									>
+										Sign out
+									</button>
+								</div>
+							</form>
 						</div>
 						<div
 							class="tab-pane fade"
@@ -390,9 +833,41 @@
 									</div>
 								</div>
 								<div class="card-footer d-grid p-3">
-									<button class="btn btn-primary" type="submit" data-sign-in-create-submit disabled>
+									<button
+										class="btn btn-primary lh-lg py-2 py-md-1"
+										type="submit"
+										data-sign-in-create-submit
+										disabled
+									>
 										Register
 									</button>
+									<div
+										class="row row-cols-2 g-2 mt-2"
+										role="group"
+										aria-label="Other ways to register"
+										data-sign-in-ways
+									>
+										<div class="col d-grid">
+											<button
+												class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"
+												type="button"
+												data-sign-in-way="provider"
+												disabled
+											>
+												<span data-workbench-icon="building"></span>Company
+											</button>
+										</div>
+										<div class="col d-grid">
+											<button
+												class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"
+												type="button"
+												data-sign-in-way="provider"
+												disabled
+											>
+												<span data-workbench-icon="people"></span>Partner
+											</button>
+										</div>
+									</div>
 								</div>
 							</form>
 						</div>
@@ -433,15 +908,108 @@
 									<div class="form-control">&nbsp;</div>
 									<div class="invalid-feedback d-block min-lh-1">Enter a value for this field.</div>
 								</div>
-								<span class="btn btn-sm btn-body">Forgot password?</span>
+								<span class="btn btn-body lh-lg py-2 py-md-1">Forgot?</span>
+								<span class="d-flex align-items-center gap-2 lh-lg py-2 mt-2"
+									><span class="form-check-input flex-shrink-0 m-0"></span
+									><span class="lh-sm">Keep me signed in for 30 days on this device</span></span
+								>
+								<p class="form-text mt-0 mb-0">
+									This sample ends every session when the page closes.
+								</p>
 							</div>
 							<div class="card-footer d-grid p-3">
-								<span class="btn btn-primary">Sign in</span>
+								<span class="btn btn-primary lh-lg py-2 py-md-1">Sign in</span>
+								<div class="row row-cols-2 row-cols-sm-3 g-2 mt-2">
+									<div class="col d-grid">
+										<span class="btn btn-body lh-lg py-2 py-md-1">Steps</span>
+									</div>
+									<div class="col d-grid">
+										<span class="btn btn-body lh-lg py-2 py-md-1">Phone</span>
+									</div>
+									<div class="col d-grid">
+										<span class="btn btn-body lh-lg py-2 py-md-1">Link</span>
+									</div>
+									<div class="col d-grid">
+										<span class="btn btn-body lh-lg py-2 py-md-1">Passkey</span>
+									</div>
+									<div class="col d-grid">
+										<span class="btn btn-body lh-lg py-2 py-md-1">Company</span>
+									</div>
+									<div class="col d-grid">
+										<span class="btn btn-body lh-lg py-2 py-md-1">Partner</span>
+									</div>
+								</div>
 							</div>
 						</div>
 					</div>
 				</div>
 			</div>
 		</div>
+	</div>
+</div>
+<div
+	class="modal fade"
+	id="sign-in-expired"
+	tabindex="-1"
+	aria-labelledby="sign-in-expired-title"
+	aria-describedby="sign-in-expired-note"
+	data-sign-in-expired
+>
+	<div class="modal-dialog modal-dialog-centered">
+		<form
+			class="modal-content"
+			aria-labelledby="sign-in-expired-title"
+			novalidate
+			data-sign-in-view="expired"
+		>
+			<div class="modal-header">
+				<h2 id="sign-in-expired-title" class="modal-title fs-5" tabindex="-1" autofocus>
+					Session ended
+				</h2>
+			</div>
+			<div class="modal-body">
+				<p id="sign-in-expired-note">
+					The page stays as you left it. Enter your password to go on.
+				</p>
+				<div class="mb-3">
+					<label class="form-label" for="sign-in-expired-email">Email</label
+					><input
+						class="form-control form-control-lg"
+						id="sign-in-expired-email"
+						type="email"
+						autocomplete="username"
+						readonly
+						data-sign-in-address
+					/>
+				</div>
+				<label class="form-label" for="sign-in-expired-password">Password (required)</label
+				><input
+					class="form-control form-control-lg"
+					id="sign-in-expired-password"
+					name="password"
+					type="password"
+					autocomplete="current-password"
+					required
+				/>
+				<div data-sign-in-feedback="password"></div>
+			</div>
+			<div class="modal-footer">
+				<button class="btn btn-body lh-lg py-2 py-md-1" type="button" data-sign-in-signout>
+					Sign out</button
+				><button
+					class="btn btn-primary d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+					type="submit"
+					disabled
+				>
+					<span
+						class="spinner-border spinner-border-sm"
+						aria-hidden="true"
+						data-sign-in-spinner
+						hidden
+					></span
+					>Sign in
+				</button>
+			</div>
+		</form>
 	</div>
 </div>

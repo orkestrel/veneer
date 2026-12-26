@@ -3,7 +3,6 @@ import {
 	pressKeys,
 	readAccessibilityNode,
 	readClasses,
-	readContrast,
 	readRing,
 	readStyle,
 	render,
@@ -16,6 +15,7 @@ import { page, userEvent } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import clock from '../../../../app/browser/sections/clock.html?raw'
 import {
+	readPaintedContrast,
 	applyPack,
 	applyTheme,
 	buildShowcase,
@@ -95,12 +95,12 @@ describe('Clock', () => {
 				expect(texts.some((element) => element.closest('.card-body') !== null)).toBe(true)
 				expect(
 					texts
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 				expect(
 					[...figure.querySelectorAll('svg, svg line, svg circle')].filter(
-						(mark) => mark.checkVisibility() && readContrast(mark) < 3,
+						(mark) => mark.checkVisibility() && readPaintedContrast(mark) < 3,
 					),
 				).toStrictEqual([])
 			},
@@ -154,8 +154,8 @@ describe('Clock', () => {
 			expect([text.textContent, laps.length]).toStrictEqual([stopped, 2])
 			expect([
 				document.activeElement,
-				readContrast(requireValue(reset)) >= 4.5,
-				readContrast(line) >= 4.5,
+				readPaintedContrast(requireValue(reset)) >= 4.5,
+				readPaintedContrast(line) >= 4.5,
 			]).toStrictEqual([reset, true, true])
 			expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
 			await pressKeys('{Escape}')

@@ -6,7 +6,6 @@ import {
 	readAccessibilityNode,
 	readClasses,
 	readColorContrast,
-	readContrast,
 	readRing,
 	readShotPixel,
 	readStyle,
@@ -29,6 +28,7 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterShowcaseRegion,
+	readPaintedContrast,
 	readLineBoxes,
 	readOffsetBoxes,
 	resetShowcase,
@@ -141,27 +141,30 @@ const TASKS = [
 	['Set winter rates', ['2027-09-01', '2027-11-30'], 'Planned', 9, 11],
 ] as const
 
-describe('Planning', () => {
-	describe.each(LOOKS)('specimens in the %s pack and %s mode', (_pack, mode, packed) => {
-		// One mount serves every case of a look: each case enters its section and drives its own figure.
+describe('Planning specimens', () => {
+	// One mount serves every look and the behavior: a look changes the paint alone, and each case
+	// enters its section and drives its own figure.
+	beforeAll(async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+	}, 120_000)
+
+	beforeEach(async () => {
+		await page.viewport(390, 844)
+		await waitForPaint()
+	})
+
+	afterAll(async () => {
+		localStorage.removeItem(PACK_STORAGE)
+		await resetShowcase(VIEWPORT)
+	})
+
+	describe.each(LOOKS)('in the %s pack and %s mode', (_pack, mode, packed) => {
 		beforeAll(async () => {
 			await page.viewport(1280, 844)
-			await buildShowcase()
 			await applyPack(packed)
 			await applyTheme(mode)
-			await page.viewport(390, 844)
-			await waitForPaint()
-		}, 120_000)
-
-		beforeEach(async () => {
-			await page.viewport(390, 844)
-			await waitForPaint()
-		})
-
-		afterAll(async () => {
-			localStorage.removeItem(PACK_STORAGE)
-			await resetShowcase(VIEWPORT)
-		})
+		}, 60_000)
 
 		it.each(SPECIMENS)(
 			'keeps, in the section %s, the specimen %s inside its frame with a gap between its blocks at 390 px, 768 px, and 1280 px, and its text over 4.5:1',
@@ -202,7 +205,7 @@ describe('Planning', () => {
 				expect(texts.some((element) => element.closest('.card-body') !== null)).toBe(true)
 				expect(
 					texts
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 			},
@@ -223,111 +226,16 @@ describe('Planning', () => {
 			}
 		}, 60_000)
 
-		it('lists the events of each day under its tile, marks the present day in the solid paint, and scrolls the region to a day from the strip while the page and every box hold', async () => {
+		it('marks the present day of the strip alone in the solid paint', async () => {
 			await enterShowcaseRegion('Agenda')
-			const figure = resolveSpecimen('Week strip and agenda')
-			const strip = requireValue(figure.querySelector('nav'))
-			const links = [...strip.querySelectorAll('a')]
-			const region = requireValue(figure.querySelector<HTMLElement>('[role="region"]'))
-			const days = [...requireValue(region.querySelector('ol')).children]
-			expect(links.map((link) => link.textContent.replace(/\s+/gu, ' ').trim())).toStrictEqual(
-				DAYS.map(([label]) => label),
-			)
-			expect(
-				days.map((day) => {
-					const tile = requireValue(day.querySelector('h4'))
-					return [
-						tile.textContent.replace(/\s+/gu, ' ').trim(),
-						requireValue(tile.nextElementSibling?.querySelector('p'))
-							.textContent.replace(/\s+/gu, ' ')
-							.trim(),
-						[...day.querySelectorAll('li')].map((event) =>
-							event.textContent.replace(/\s+/gu, ' ').trim(),
-						),
-					]
-				}),
-			).toStrictEqual(DAYS.map(([, tile, name, events]) => [tile, name, [...events]]))
-			// The number of a tile stands over its month, and the tile stands beside its events.
-			for (const day of days) {
-				const [number, month] = [...day.querySelectorAll('h4 span')].map((part) =>
-					part.getBoundingClientRect(),
-				)
-				if (!number || !month) throw new Error('Missing tile')
-				expect(number.bottom).toBeLessThanOrEqual(month.top + 1)
-				expect(requireValue(day.lastElementChild).getBoundingClientRect().left).toBeGreaterThan(
-					number.right,
-				)
-			}
-			expect(days[6]?.textContent).toContain('No events')
+			const links = [
+				...resolveSpecimen('Week strip and agenda').querySelectorAll<HTMLElement>('nav a'),
+			]
 			expect(links.filter((link) => link.ariaCurrent === 'date')).toStrictEqual([links[2]])
 			const fill = readStyle(requireValue(links[2]), 'background-color')
 			expect(links.filter((link) => readStyle(link, 'background-color') === fill)).toStrictEqual([
 				links[2],
 			])
-			figure.scrollIntoView({ block: 'start', behavior: 'instant' })
-			const held = [
-				...figure.querySelectorAll('.card-body, nav, nav *, [role="region"], figcaption'),
-			]
-			const rest = readOffsetBoxes(held, figure)
-			const top = scrollY
-			// The browser draws the ring of a scripted focus while the keys were the last input.
-			requireValue(links[0]).focus({ preventScroll: true })
-			await pressKeys('{Tab}')
-			expect(document.activeElement).toBe(links[1])
-			for (const [index, link] of links.entries()) {
-				const day = requireValue(days[index])
-				const tile = requireValue(day.querySelector('h4'))
-				link.focus({ preventScroll: true })
-				expect(readRing(link)).toBeDefined()
-				await pressKeys('{Enter}')
-				await waitForPaint()
-				expect(document.activeElement).toBe(tile)
-				const box = region.getBoundingClientRect()
-				// The last days end the list, so the region stops at its end with their events in view.
-				expect(day.getBoundingClientRect().top).toBeGreaterThanOrEqual(box.top - 1)
-				expect(
-					Math.abs(day.getBoundingClientRect().top - box.top) <= 2 ||
-						region.scrollTop + region.clientHeight >= region.scrollHeight - 1,
-				).toBe(true)
-				expect(day.getBoundingClientRect().top + 60).toBeLessThan(box.bottom)
-				expect(scrollY).toBe(top)
-			}
-			expect(location.hash).toBe('#agenda')
-			expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
-		}, 60_000)
-
-		it('keeps the tile of a day in view while its events scroll, under the header of the page', async () => {
-			await enterShowcaseRegion('Agenda')
-			const region = requireValue(
-				resolveSpecimen('Week strip and agenda').querySelector<HTMLElement>('[role="region"]'),
-			)
-			expect([region.tabIndex, region.ariaLabel]).toStrictEqual([0, 'Agenda of the week'])
-			// The region holds the layer of its tiles to itself, so none covers the page header.
-			expect(readStyle(region, 'z-index')).toBe('0')
-			region.scrollIntoView({ block: 'center', behavior: 'instant' })
-			for (const day of [...requireValue(region.querySelector('ol')).children].slice(0, 5)) {
-				const tile = requireValue(day.querySelector('h4'))
-				region.scrollTop = 0
-				region.scrollTop = day.getBoundingClientRect().top - region.getBoundingClientRect().top + 40
-				await waitForPaint()
-				expect(tile.getBoundingClientRect().top).toBeCloseTo(
-					region.getBoundingClientRect().top + region.clientTop,
-					0,
-				)
-			}
-			requireValue(
-				region.previousElementSibling?.querySelector<HTMLElement>('li:last-child a'),
-			).focus()
-			await pressKeys('{Tab}')
-			expect(document.activeElement).toBe(region)
-			expect(readRing(region)).toBeDefined()
-			region.scrollTop = 0
-			await pressKeys('{ArrowDown}')
-			await waitForCondition(
-				'the arrow key scrolls the agenda',
-				() => region.scrollTop > 0,
-				COMPONENT_WAIT,
-			)
 		})
 
 		it.each(GRIDS)(
@@ -394,6 +302,219 @@ describe('Planning', () => {
 			},
 			60_000,
 		)
+
+		it('draws the line of the present time at 3:1 or more over the free hours and every booking it crosses at 390 px, 768 px, and 1280 px', async () => {
+			await enterShowcaseRegion('Schedule')
+			for (const [title] of GRIDS) {
+				const table = requireValue(resolveSpecimen(title).querySelector('table'))
+				const line = requireValue(table.querySelector('tbody th .badge')?.nextElementSibling)
+				for (const width of [390, 768, 1280]) {
+					await page.viewport(width, 844)
+					await waitForPaint()
+					const { top, bottom } = line.getBoundingClientRect()
+					const crossed = [...table.querySelectorAll('td > div')].filter((booking) => {
+						const box = booking.getBoundingClientRect()
+						return box.width > 0 && box.top < top && box.bottom > bottom
+					})
+					expect(crossed.length).toBeGreaterThan(0)
+					const ink = readStyle(line, 'border-top-color')
+					for (const ground of [requireValue(table.querySelector('td:empty')), ...crossed])
+						expect(readColorContrast(ground, ink)).toBeGreaterThanOrEqual(3)
+				}
+			}
+		}, 60_000)
+
+		it('draws each task from its first month to its last in the color of its state beside the name, the dates, and the state in words, and one milestone as a mark', async () => {
+			await enterShowcaseRegion('Gantt chart')
+			const figure = resolveSpecimen('Plan across twelve months')
+			const table = requireValue(figure.querySelector('table'))
+			const months = [...table.querySelectorAll('thead th')].slice(1)
+			expect(months.map((month) => month.textContent.replace(/\s+/gu, ''))).toStrictEqual(
+				Array.from({ length: 12 }, (_, index) => `2027-${String(index + 1).padStart(2, '0')}`),
+			)
+			const rows = [...table.querySelectorAll('tbody tr')]
+			expect(rows).toHaveLength(TASKS.length)
+			for (const width of [390, 1280]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				const widths = months.map((month) => month.getBoundingClientRect().width)
+				expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(2)
+				for (const [index, [name, dates, state, first, last]] of TASKS.entries()) {
+					const row = requireValue(rows[index])
+					const head = requireValue(row.querySelector('th'))
+					expect(head.textContent.replace(/\s+/gu, ' ').trim()).toBe(
+						`${name} ${dates.join(' to ')} ${state}`,
+					)
+					expect([...head.querySelectorAll('time')].map((time) => time.dateTime)).toStrictEqual([
+						...dates,
+					])
+					const cells = [...row.querySelectorAll('td')]
+					expect(cells.reduce((sum, cell) => sum + cell.colSpan, 0)).toBe(12)
+					const filled = cells.filter((cell) => cell.childElementCount > 0)
+					expect(filled).toHaveLength(1)
+					const cell = requireValue(filled[0])
+					const mark = requireValue(cell.firstElementChild)
+					const box = mark.getBoundingClientRect()
+					const start = requireValue(months[first - 1]).getBoundingClientRect()
+					const end = requireValue(months[last - 1]).getBoundingClientRect()
+					expect(box.left).toBeGreaterThanOrEqual(start.left)
+					expect(box.right).toBeLessThanOrEqual(end.right)
+					expect(mark.textContent.replace(/\s+/gu, ' ').trim()).toBe(
+						state === 'Milestone' ? 'Milestone on 2027-07-01.' : `${state}, ${dates.join(' to ')}.`,
+					)
+					const bar = state !== 'Milestone'
+					// A bar fills its months edge to edge, and the milestone stands in the middle of its month.
+					expect(Math.abs(box.left - start.left - (end.right - box.right))).toBeLessThan(2)
+					expect(box.width > end.right - start.left - 10).toBe(bar)
+					expect(
+						readColorContrast(cell, readStyle(mark, bar ? 'background-color' : 'color')),
+					).toBeGreaterThanOrEqual(3)
+				}
+				const paints = rows.map((row) =>
+					readStyle(requireValue(row.querySelector('td > *')), 'background-color'),
+				)
+				expect(new Set(paints).size).toBe(TASKS.length)
+			}
+		}, 60_000)
+
+		it('stands the dates of each task on two lines at most at 390 px, the word to beside the last date and each date whole', async () => {
+			await enterShowcaseRegion('Gantt chart')
+			await page.viewport(390, 844)
+			await waitForPaint()
+			const figure = resolveSpecimen('Plan across twelve months')
+			const heads = [...figure.querySelectorAll('tbody th')]
+			expect(heads).toHaveLength(TASKS.length)
+			for (const [index, [name, dates]] of TASKS.entries()) {
+				const times = [...requireValue(heads[index]).querySelectorAll('time')]
+				const row = requireValue(requireValue(times[0]).closest('.d-block'))
+				const words = [row, ...row.querySelectorAll('span')]
+					.flatMap((element) => [...element.childNodes])
+					.filter((node) => node.textContent?.trim() === 'to')
+				// The boxes of one line can differ in height, so the middle of a box names its line.
+				const [whole, first, ...rest] = [row, ...times, ...words].map((node) => {
+					const range = document.createRange()
+					range.selectNodeContents(node)
+					const boxes = [...range.getClientRects()].filter(({ width }) => width > 0)
+					return [...new Set(boxes.map(({ top, bottom }) => Math.round((top + bottom) / 2)))]
+				})
+				expect(whole, `${name} in full`).toHaveLength(dates.length)
+				expect(first, `${name} first date`).toHaveLength(1)
+				expect(rest, `${name} last date and its word`).toStrictEqual(
+					dates.slice(1).flatMap(() => [whole?.slice(1), whole?.slice(1)]),
+				)
+			}
+		}, 60_000)
+	})
+
+	// A look changes no box and no answer, so the states of a control run in one look.
+	describe('behavior', () => {
+		beforeAll(async () => {
+			await page.viewport(1280, 844)
+			await applyPack(false)
+			await applyTheme('light')
+		}, 60_000)
+
+		it('lists the events of each day under its tile, and scrolls the region to a day from the strip while the page and every box hold', async () => {
+			await enterShowcaseRegion('Agenda')
+			const figure = resolveSpecimen('Week strip and agenda')
+			const strip = requireValue(figure.querySelector('nav'))
+			const links = [...strip.querySelectorAll('a')]
+			const region = requireValue(figure.querySelector<HTMLElement>('[role="region"]'))
+			const days = [...requireValue(region.querySelector('ol')).children]
+			expect(links.map((link) => link.textContent.replace(/\s+/gu, ' ').trim())).toStrictEqual(
+				DAYS.map(([label]) => label),
+			)
+			expect(
+				days.map((day) => {
+					const tile = requireValue(day.querySelector('h4'))
+					return [
+						tile.textContent.replace(/\s+/gu, ' ').trim(),
+						requireValue(tile.nextElementSibling?.querySelector('p'))
+							.textContent.replace(/\s+/gu, ' ')
+							.trim(),
+						[...day.querySelectorAll('li')].map((event) =>
+							event.textContent.replace(/\s+/gu, ' ').trim(),
+						),
+					]
+				}),
+			).toStrictEqual(DAYS.map(([, tile, name, events]) => [tile, name, [...events]]))
+			// The number of a tile stands over its month, and the tile stands beside its events.
+			for (const day of days) {
+				const [number, month] = [...day.querySelectorAll('h4 span')].map((part) =>
+					part.getBoundingClientRect(),
+				)
+				if (!number || !month) throw new Error('Missing tile')
+				expect(number.bottom).toBeLessThanOrEqual(month.top + 1)
+				expect(requireValue(day.lastElementChild).getBoundingClientRect().left).toBeGreaterThan(
+					number.right,
+				)
+			}
+			expect(days[6]?.textContent).toContain('No events')
+			figure.scrollIntoView({ block: 'start', behavior: 'instant' })
+			const held = [
+				...figure.querySelectorAll('.card-body, nav, nav *, [role="region"], figcaption'),
+			]
+			const rest = readOffsetBoxes(held, figure)
+			const top = scrollY
+			// The browser draws the ring of a scripted focus while the keys were the last input.
+			requireValue(links[0]).focus({ preventScroll: true })
+			await pressKeys('{Tab}')
+			expect(document.activeElement).toBe(links[1])
+			for (const [index, link] of links.entries()) {
+				const day = requireValue(days[index])
+				const tile = requireValue(day.querySelector('h4'))
+				link.focus({ preventScroll: true })
+				expect(readRing(link)).toBeDefined()
+				await pressKeys('{Enter}')
+				await waitForPaint()
+				expect(document.activeElement).toBe(tile)
+				const box = region.getBoundingClientRect()
+				// The last days end the list, so the region stops at its end with their events in view.
+				expect(day.getBoundingClientRect().top).toBeGreaterThanOrEqual(box.top - 1)
+				expect(
+					Math.abs(day.getBoundingClientRect().top - box.top) <= 2 ||
+						region.scrollTop + region.clientHeight >= region.scrollHeight - 1,
+				).toBe(true)
+				expect(day.getBoundingClientRect().top + 60).toBeLessThan(box.bottom)
+				expect(scrollY).toBe(top)
+			}
+			expect(location.hash).toBe('#agenda')
+			expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
+		}, 60_000)
+
+		it('keeps the tile of a day in view while its events scroll, under the header of the page', async () => {
+			await enterShowcaseRegion('Agenda')
+			const region = requireValue(
+				resolveSpecimen('Week strip and agenda').querySelector<HTMLElement>('[role="region"]'),
+			)
+			expect([region.tabIndex, region.ariaLabel]).toStrictEqual([0, 'Agenda of the week'])
+			// The region holds the layer of its tiles to itself, so none covers the page header.
+			expect(readStyle(region, 'z-index')).toBe('0')
+			region.scrollIntoView({ block: 'center', behavior: 'instant' })
+			for (const day of [...requireValue(region.querySelector('ol')).children].slice(0, 5)) {
+				const tile = requireValue(day.querySelector('h4'))
+				region.scrollTop = 0
+				region.scrollTop = day.getBoundingClientRect().top - region.getBoundingClientRect().top + 40
+				await waitForPaint()
+				expect(tile.getBoundingClientRect().top).toBeCloseTo(
+					region.getBoundingClientRect().top + region.clientTop,
+					0,
+				)
+			}
+			requireValue(
+				region.previousElementSibling?.querySelector<HTMLElement>('li:last-child a'),
+			).focus()
+			await pressKeys('{Tab}')
+			expect(document.activeElement).toBe(region)
+			expect(readRing(region)).toBeDefined()
+			region.scrollTop = 0
+			await pressKeys('{ArrowDown}')
+			await waitForCondition(
+				'the arrow key scrolls the agenda',
+				() => region.scrollTop > 0,
+				COMPONENT_WAIT,
+			)
+		})
 
 		it('shows the column a person picks on a phone from the keys, a mouse, and a touch, says its bookings one time, and holds the table and the focus', async () => {
 			await enterShowcaseRegion('Schedule')
@@ -534,9 +655,6 @@ describe('Planning', () => {
 							.flatMap((booking) => readLineBoxes(booking))
 							.filter((box) => box.top < bottom && box.bottom > top),
 					).toStrictEqual([])
-					const ink = readStyle(line, 'border-top-color')
-					for (const ground of [requireValue(table.querySelector('td:empty')), ...crossed])
-						expect(readColorContrast(ground, ink)).toBeGreaterThanOrEqual(3)
 				}
 				await page.viewport(390, 844)
 				await waitForPaint()
@@ -586,87 +704,6 @@ describe('Planning', () => {
 			expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
 			for (const box of [first, second, third]) box.click()
 		})
-
-		it('draws each task from its first month to its last in the color of its state beside the name, the dates, and the state in words, and one milestone as a mark', async () => {
-			await enterShowcaseRegion('Gantt chart')
-			const figure = resolveSpecimen('Plan across twelve months')
-			const table = requireValue(figure.querySelector('table'))
-			const months = [...table.querySelectorAll('thead th')].slice(1)
-			expect(months.map((month) => month.textContent.replace(/\s+/gu, ''))).toStrictEqual(
-				Array.from({ length: 12 }, (_, index) => `2027-${String(index + 1).padStart(2, '0')}`),
-			)
-			const rows = [...table.querySelectorAll('tbody tr')]
-			expect(rows).toHaveLength(TASKS.length)
-			for (const width of [390, 1280]) {
-				await page.viewport(width, 844)
-				await waitForPaint()
-				const widths = months.map((month) => month.getBoundingClientRect().width)
-				expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(2)
-				for (const [index, [name, dates, state, first, last]] of TASKS.entries()) {
-					const row = requireValue(rows[index])
-					const head = requireValue(row.querySelector('th'))
-					expect(head.textContent.replace(/\s+/gu, ' ').trim()).toBe(
-						`${name} ${dates.join(' to ')} ${state}`,
-					)
-					expect([...head.querySelectorAll('time')].map((time) => time.dateTime)).toStrictEqual([
-						...dates,
-					])
-					const cells = [...row.querySelectorAll('td')]
-					expect(cells.reduce((sum, cell) => sum + cell.colSpan, 0)).toBe(12)
-					const filled = cells.filter((cell) => cell.childElementCount > 0)
-					expect(filled).toHaveLength(1)
-					const cell = requireValue(filled[0])
-					const mark = requireValue(cell.firstElementChild)
-					const box = mark.getBoundingClientRect()
-					const start = requireValue(months[first - 1]).getBoundingClientRect()
-					const end = requireValue(months[last - 1]).getBoundingClientRect()
-					expect(box.left).toBeGreaterThanOrEqual(start.left)
-					expect(box.right).toBeLessThanOrEqual(end.right)
-					expect(mark.textContent.replace(/\s+/gu, ' ').trim()).toBe(
-						state === 'Milestone' ? 'Milestone on 2027-07-01.' : `${state}, ${dates.join(' to ')}.`,
-					)
-					const bar = state !== 'Milestone'
-					// A bar fills its months edge to edge, and the milestone stands in the middle of its month.
-					expect(Math.abs(box.left - start.left - (end.right - box.right))).toBeLessThan(2)
-					expect(box.width > end.right - start.left - 10).toBe(bar)
-					expect(
-						readColorContrast(cell, readStyle(mark, bar ? 'background-color' : 'color')),
-					).toBeGreaterThanOrEqual(3)
-				}
-				const paints = rows.map((row) =>
-					readStyle(requireValue(row.querySelector('td > *')), 'background-color'),
-				)
-				expect(new Set(paints).size).toBe(TASKS.length)
-			}
-		}, 60_000)
-
-		it('stands the dates of each task on two lines at most at 390 px, the word to beside the last date and each date whole', async () => {
-			await enterShowcaseRegion('Gantt chart')
-			await page.viewport(390, 844)
-			await waitForPaint()
-			const figure = resolveSpecimen('Plan across twelve months')
-			const heads = [...figure.querySelectorAll('tbody th')]
-			expect(heads).toHaveLength(TASKS.length)
-			for (const [index, [name, dates]] of TASKS.entries()) {
-				const times = [...requireValue(heads[index]).querySelectorAll('time')]
-				const row = requireValue(requireValue(times[0]).closest('.d-block'))
-				const words = [row, ...row.querySelectorAll('span')]
-					.flatMap((element) => [...element.childNodes])
-					.filter((node) => node.textContent?.trim() === 'to')
-				// The boxes of one line can differ in height, so the middle of a box names its line.
-				const [whole, first, ...rest] = [row, ...times, ...words].map((node) => {
-					const range = document.createRange()
-					range.selectNodeContents(node)
-					const boxes = [...range.getClientRects()].filter(({ width }) => width > 0)
-					return [...new Set(boxes.map(({ top, bottom }) => Math.round((top + bottom) / 2)))]
-				})
-				expect(whole, `${name} in full`).toHaveLength(dates.length)
-				expect(first, `${name} first date`).toHaveLength(1)
-				expect(rest, `${name} last date and its word`).toStrictEqual(
-					dates.slice(1).flatMap(() => [whole?.slice(1), whole?.slice(1)]),
-				)
-			}
-		}, 60_000)
 
 		it('scrolls the months sideways inside their region while the tasks stay in view, and shows the hint at each width that scrolls', async () => {
 			await enterShowcaseRegion('Gantt chart')
@@ -721,7 +758,9 @@ describe('Planning', () => {
 			region.blur()
 		}, 60_000)
 	})
+})
 
+describe('Planning', () => {
 	it.each([
 		['agenda', agenda, 'nav, ol, ul, h4, time'],
 		['schedule', schedule, 'table.table-schedule, time'],

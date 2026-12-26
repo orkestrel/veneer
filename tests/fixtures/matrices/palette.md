@@ -34,7 +34,7 @@ When the `VeneerPalette` shortcut acts, when an option the person or a script ch
 | join    | condition | the modifier a press holds: nothing, control, meta, or shift                         |
 | words   | condition | whether the option holds a `data-vn-query` element                                   |
 | matches | condition | whether the matches stand within the limit or beyond it                              |
-| work    | condition | the source: resting, early, late, or failed                                          |
+| work    | condition | the source: resting, early, late, or failed by `fail` or a rejected `on.query`       |
 | change  | condition | what overtakes a running query: type, turn, close, or return to a page               |
 | writer  | condition | what writes the text: show, shortcut, open, comeback to the first page, or person    |
 | before  | condition | loading, failed before typed text, retry, or choice: a pinned row moved to meanwhile |

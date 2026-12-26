@@ -89,20 +89,11 @@ Same-kind seams, where a Bootstrap engine composes a peer or a support object:
 
 ## Overflow: preserve Tab selection and keyboard candidates
 
-- Borrow authored Tab instances and a Bootstrap Dropdown for the More menu.
-- A proxy is a native button keyed to an authored tab, not an extra Tab instance. A proxy calls the retained Tab's `show()` method.
-- Keep IDs and panel associations. Reconcile selection-dependent layout only after the original tab's accepted `shown.bs.tab` event.
-- A veto produces no proxy selection announcement and no layout commit.
-- Keep selected and focused tabs visible. Emit only the extension's `change` event, with the folded IDs.
-- Hiding trailing tab buttons in place is insufficient: the key handler in `src/browser/bootstrap/BootstrapTab.ts` filters its candidates by disabled state, not visibility, so a `hidden` or `d-none` class leaves a folded tab in the `Arrow`, `Home`, and `End` key traversal. Do not patch that key handler in an extension, and do not mark every folded tab disabled, because folded tabs stay selectable through their proxies.
-- Park folded tabs: move only inactive, unfocused original tab nodes into an extension-owned hidden parking container outside the active tablist and inside the same scope, keeping their identity and panel attributes.
-- Construct or borrow every Tab while it sits in its authored tablist, because the class retains that parent.
-- Keep position records, and restore the nodes on extension teardown. Never clone or replace an original, and never nest it inside the More Dropdown, where Tab's dropdown-class behavior would participate.
-- After an accepted proxy activation, restore the selected original and refit. Transfer focus only for a deliberate proxy selection.
-- Parking is a feasibility design, not a measured result. Before accepting it, prove retained-parent selection, outgoing deactivation, stock visible-key traversal, dynamic additions and removals, and pending transitions.
-- Measurement belongs to Overflow: a `ResizeObserver` instance and bounded event-triggered correction, never polling (scaffold `AGENTS.md` § Design laws: No polling architecture).
-- Defer zero-width and hidden-parent fitting. Keep focused and selected nodes even when the minimum-visible preference cannot fit, and claim no hard minimum that overrides focus retention.
-- At the `navs-tabs` sitting, prove that the consumer needs overflow beyond ordinary wrapping or scrolling before the parking proof runs and before building the mechanism. The need probe renders the real tab rows at 320 and 390 with wrapping, then with a scrolling row. The page tablists in `app/browser/pages/accounts.html` and `app/browser/pages/sign-in.html` are small, so the probe may close gap 77.
+- The engine `VeneerOverflow`, accepted on 2026-12-26, moves the original items of the row into the menu of an authored More part, and back in their order. It draws no proxy and clones nothing, so an id, a panel association, and an instance stay with their element.
+- The keys of the Tab plugin reach a folded tab, because the tab stays inside the tablist. A folded tab that a key selects opens the menu around itself and keeps the focus.
+- A folded item gives up `nav-link` or its `btn` classes while it carries `dropdown-item`, and takes them back in the row. The More button carries `active` and `aria-current="true"` while the current item is folded.
+- Nothing moves under a pointer that is down or in an open menu. A `ResizeObserver` measures the row, never a poll (scaffold `AGENTS.md` § Design laws).
+- `tests/fixtures/matrices/overflow.md` holds the rules, and a parity case reads the engine against them.
 
 ## Gap 45 getter
 

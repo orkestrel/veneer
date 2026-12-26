@@ -1,12 +1,5 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import {
-	clickAccessible,
-	pressKeys,
-	readClasses,
-	readContrast,
-	render,
-	typeInput,
-} from '@orkestrel/test/browser'
+import { clickAccessible, pressKeys, readClasses, render, typeInput } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { FormState, collectNames } from '@app/browser'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
@@ -14,6 +7,7 @@ import { page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/form-state.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -102,7 +96,7 @@ describe('FormState', () => {
 			await waitForPaint()
 			expect(line.classList.contains('bg-danger-subtle')).toBe(true)
 			expect(line.firstElementChild?.classList.contains('status-dot-danger')).toBe(true)
-			expect(readContrast(line)).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(line)).toBeGreaterThan(4.5)
 			expect([...boxes]).toHaveLength(1)
 		})
 	})
@@ -167,7 +161,7 @@ describe('FormState', () => {
 			expect(clash.getBoundingClientRect().top).toBeGreaterThan(
 				pallets.getBoundingClientRect().bottom,
 			)
-			expect(readContrast(clash)).toBeGreaterThan(4.5)
+			expect(readPaintedContrast(clash)).toBeGreaterThan(4.5)
 			expect([keep, accept].map((button) => button.getAttribute('aria-label'))).toStrictEqual([
 				'Keep 24',
 				'Accept 22',

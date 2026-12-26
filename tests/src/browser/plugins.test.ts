@@ -58,6 +58,10 @@ import type {
 	VeneerWakeEventMap,
 	VeneerWakeInterface,
 	VeneerWizardInterface,
+	VeneerPlayerInterface,
+	VeneerPopoutInterface,
+	VeneerRoveInterface,
+	VeneerOverflowInterface,
 	createVeneerFollowPlugin,
 	createVeneerModePlugin,
 	createVeneerStickyPlugin,
@@ -71,6 +75,7 @@ import type {
 } from '@src/browser'
 import { FormError } from '@orkestrel/form'
 import {
+	buildSilence,
 	createAdapterFormDocument,
 	createAdapterTableDocument,
 	createPortFormDocument,
@@ -117,6 +122,7 @@ import {
 	createDragEvent,
 	createKeyboardEvent,
 	parkPointer,
+	pressKeys,
 	readProtocolPoint,
 	render,
 	sendProtocol,
@@ -158,6 +164,10 @@ import {
 	createVeneerWake,
 	createVeneerWakePlugin,
 	createVeneerWizardPlugin,
+	createVeneerPlayerPlugin,
+	createVeneerPopoutPlugin,
+	createVeneerRovePlugin,
+	createVeneerOverflowPlugin,
 	createVeneerAutocompletePlugin,
 	createBootstrapModalPlugin,
 	createVeneerPalettePlugin,
@@ -2784,6 +2794,44 @@ describe('plugin factories', () => {
 		}
 	})
 
+	it('boots each group and each row that folds from its attribute alone, and lets a group wrap from its markup or from the plugin', async () => {
+		const root = render(
+			'<div role="toolbar" data-vn-rove data-vn-rove-wrap><button>First</button><button>Last</button></div><div role="toolbar" data-vn-rove><button>First</button><button>Last</button></div><div role="toolbar"><button>First</button></div><div data-vn-overflow><div data-vn-overflow-more hidden><button data-bs-toggle="dropdown">More</button><div class="dropdown-menu"></div></div></div>',
+		)
+		const [wrapped, plain, bare] = [...root.querySelectorAll<HTMLElement>('[role="toolbar"]')]
+		const row = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const rove = createVeneerRovePlugin()
+		const overflow = createVeneerOverflowPlugin()
+		const scope = createVeneer(root, { plugins: [rove, overflow] })
+		const registry = new VeneerRegistry(document)
+		try {
+			expect(registry.component(rove, requireValue(bare))).toBeUndefined()
+			expect(registry.component(overflow, row)?.element).toBe(row)
+			for (const host of [wrapped, plain]) {
+				requireValue(host?.querySelectorAll('button')[1]).focus()
+				await pressKeys('{ArrowRight}')
+			}
+			expect([
+				registry.component(rove, requireValue(wrapped))?.active?.textContent,
+				registry.component(rove, requireValue(plain))?.active?.textContent,
+			]).toStrictEqual(['First', 'Last'])
+		} finally {
+			scope.destroy()
+		}
+		const wide = createVeneerRovePlugin({ wrap: true }).create(
+			requireValue(plain),
+			new VeneerRegistry(document),
+		)
+		try {
+			requireValue(plain?.querySelectorAll('button')[1]).focus()
+			await pressKeys('{ArrowRight}')
+			expect(wide.active?.textContent).toBe('First')
+		} finally {
+			wide.destroy()
+			root.remove()
+		}
+	})
+
 	it('boots clocks and timers from their attributes alone, over the leaves the plugins carry', () => {
 		const root = render(
 			'<time lang="en-GB" data-vn-time data-vn-time-clock="second"></time><time lang="en-GB" data-vn-time datetime="2020-01-01T00:00:00Z"></time><div data-vn-timer data-vn-timer-duration="5000"></div><div data-vn-timer></div><div data-part></div>',
@@ -2882,6 +2930,53 @@ describe('plugin factories', () => {
 			scope.destroy()
 			root.remove()
 		}
+	})
+
+	it('boots players from their attribute alone, and turns exclusive on from the plugin or from the attribute', async () => {
+		const root = render(
+			`<section data-vn-player data-vn-player-exclusive><audio controls src="${buildSilence(20)}"></audio></section><section data-vn-player><audio controls src="${buildSilence(21)}"></audio></section><section><audio controls></audio></section><button>Press</button>`,
+		)
+		const sounds = [...root.querySelectorAll('audio')]
+		const scope = createVeneer(root, { plugins: [createVeneerPlayerPlugin()] })
+		try {
+			expect(sounds.map(({ controls }) => controls)).toStrictEqual([false, false, true])
+			await userEvent.click(requireValue(root.querySelector('button')))
+			await sounds[0]?.play()
+			await sounds[1]?.play()
+			await waitForCondition('the exclusive player gives way', () => sounds[0]?.paused === true)
+			await sounds[0]?.play()
+			expect(sounds.map(({ paused }) => paused)).toStrictEqual([false, false, true])
+		} finally {
+			scope.destroy()
+		}
+		const shared = createVeneer(root, {
+			plugins: [createVeneerPlayerPlugin({ exclusive: true })],
+		})
+		try {
+			await sounds[0]?.play()
+			sounds[0]?.pause()
+			await sounds[0]?.play()
+			await waitForCondition('the other player gives way', () => sounds[1]?.paused === true)
+		} finally {
+			for (const sound of sounds) sound.pause()
+			shared.destroy()
+			root.remove()
+		}
+	})
+
+	it('boots a small window from its button alone, and hides the button of a framed page that has none for its host', () => {
+		const root = render(
+			'<video id="popout-clip"></video><section id="popout-host"></section><button commandfor="popout-clip" command="--popout">Clip</button><button commandfor="popout-host" command="--popout">Section</button>',
+		)
+		const buttons = [...root.querySelectorAll('button')]
+		const scope = createVeneer(root, { plugins: [createVeneerPopoutPlugin()] })
+		try {
+			expect(buttons.map(({ hidden }) => hidden)).toStrictEqual([false, true])
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+		expect(buttons.map(({ hidden }) => hidden)).toStrictEqual([false, false])
 	})
 
 	it('writes pressed intent only onto --wake buttons on a host that other commands target', async () => {
@@ -3517,6 +3612,18 @@ describe('plugin factories', () => {
 		>()
 		expectTypeOf<ReturnType<typeof createVeneerWizardPlugin>>().toEqualTypeOf<
 			PluginInterface<VeneerWizardInterface>
+		>()
+		expectTypeOf<ReturnType<typeof createVeneerPlayerPlugin>>().toEqualTypeOf<
+			PluginInterface<VeneerPlayerInterface>
+		>()
+		expectTypeOf<ReturnType<typeof createVeneerPopoutPlugin>>().toEqualTypeOf<
+			PluginInterface<VeneerPopoutInterface>
+		>()
+		expectTypeOf<ReturnType<typeof createVeneerRovePlugin>>().toEqualTypeOf<
+			PluginInterface<VeneerRoveInterface>
+		>()
+		expectTypeOf<ReturnType<typeof createVeneerOverflowPlugin>>().toEqualTypeOf<
+			PluginInterface<VeneerOverflowInterface>
 		>()
 		expectTypeOf<ReturnType<typeof createVeneerToasterPlugin>>().toEqualTypeOf<
 			PluginInterface<VeneerToasterInterface>

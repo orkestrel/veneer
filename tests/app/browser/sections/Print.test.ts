@@ -6,7 +6,6 @@ import {
 	readAccessibilityNode,
 	readBackdrop,
 	readClasses,
-	readContrast,
 	readRing,
 	readStyle,
 	parseCSSColor,
@@ -24,6 +23,7 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterShowcaseRegion,
+	readPaintedContrast,
 	readLineBoxes,
 	readOffsetBoxes,
 	resetShowcase,
@@ -42,26 +42,29 @@ const SHEETS = ['Run sheet with page breaks', 'Printed form'] as const
 const TITLES = [...SHEETS, 'Print classes', 'Page rules'] as const
 const HELD = '.card-body, .card-body *, figcaption'
 
-describe('Print', () => {
-	describe.each(LOOKS)('specimens in the %s pack and %s mode at 390 px', (_pack, mode, packed) => {
-		// One mount serves every case of a look: each case enters the section and drives its own figure.
+describe('Print specimens', () => {
+	// One mount serves every look and the behavior: a look changes the paint alone.
+	beforeAll(async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('Print')
+	}, 120_000)
+
+	afterAll(async () => {
+		localStorage.removeItem(PACK_STORAGE)
+		await resetShowcase(VIEWPORT)
+	})
+
+	describe.each(LOOKS)('in the %s pack and %s mode at 390 px', (_pack, mode, packed) => {
 		beforeAll(async () => {
 			await page.viewport(1280, 844)
-			await buildShowcase()
 			await applyPack(packed)
 			await applyTheme(mode)
-			await enterShowcaseRegion('Print')
-			await waitForPaint()
-		}, 120_000)
+		}, 60_000)
 
 		beforeEach(async () => {
 			await page.viewport(390, 844)
 			await waitForPaint()
-		})
-
-		afterAll(async () => {
-			localStorage.removeItem(PACK_STORAGE)
-			await resetShowcase(VIEWPORT)
 		})
 
 		it.each(TITLES)(
@@ -101,7 +104,7 @@ describe('Print', () => {
 				expect(texts.some((element) => element.closest('.card-body') !== null)).toBe(true)
 				expect(
 					texts
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 			},
@@ -133,8 +136,18 @@ describe('Print', () => {
 			}
 			const marks = [...sheet.querySelectorAll('svg')]
 			expect(marks).toHaveLength(5)
-			for (const mark of marks) expect(readContrast(mark)).toBeGreaterThanOrEqual(3)
+			for (const mark of marks) expect(readPaintedContrast(mark)).toBeGreaterThanOrEqual(3)
 		})
+	})
+
+	describe('behavior', () => {
+		beforeAll(async () => {
+			await page.viewport(1280, 844)
+			await applyPack(false)
+			await applyTheme('light')
+			await page.viewport(390, 844)
+			await waitForPaint()
+		}, 60_000)
 
 		it('says of every box whether it is checked, and of every blank that it is one, beside the mark that shows it', () => {
 			const sheet = requireValue(
@@ -231,7 +244,9 @@ describe('Print', () => {
 			60_000,
 		)
 	})
+})
 
+describe('Print', () => {
 	it('carries no style attribute and only registry classes, and explains each class it adds', () => {
 		const host = document.createElement('div')
 		host.innerHTML = markup

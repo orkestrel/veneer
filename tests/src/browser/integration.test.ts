@@ -87,6 +87,7 @@ import {
 	VENEER_TREE_EVENTS,
 	VENEER_TREE_SETTLE,
 	VENEER_WIZARD_EVENTS,
+	VENEER_PLAYER_EVENTS,
 	VeneerListbox,
 	VeneerRegistry,
 	VeneerTree,
@@ -114,6 +115,10 @@ import {
 	createVeneerToaster,
 	createVeneerTreePlugin,
 	createVeneerWizard,
+	createVeneerPlayer,
+	createVeneerPopout,
+	createVeneerOverflowPlugin,
+	createVeneerRovePlugin,
 	describeListboxCount,
 	readListboxAnatomy,
 	createBootstrapAlert,
@@ -153,6 +158,12 @@ import {
 	findCalendarDay,
 	findWizardStep,
 	observeWizard,
+	readOverflow,
+	readRove,
+	resizeOverflow,
+	buildSilence,
+	observePlayer,
+	renderAlone,
 	nameCalendarValue,
 	pressMouse,
 	readCDPField,
@@ -193,7 +204,10 @@ import intakeMatrix from '../../fixtures/matrices/intake.md?raw'
 import menuMatrix from '../../fixtures/matrices/menu.md?raw'
 import paletteMatrix from '../../fixtures/matrices/palette.md?raw'
 import passwordMatrix from '../../fixtures/matrices/password.md?raw'
+import playerMatrix from '../../fixtures/matrices/player.md?raw'
 import resizerMatrix from '../../fixtures/matrices/resizer.md?raw'
+import roveMatrix from '../../fixtures/matrices/rove.md?raw'
+import overflowMatrix from '../../fixtures/matrices/overflow.md?raw'
 import splitterMatrix from '../../fixtures/matrices/splitter.md?raw'
 import tableMatrix from '../../fixtures/matrices/table.md?raw'
 import taggerMatrix from '../../fixtures/matrices/tagger.md?raw'
@@ -377,6 +391,53 @@ const INTERIM_STEPS: Readonly<
 		field.retry()
 	},
 }
+
+// Each ends the promise the hook returned for the first query.
+const QUERY_ANSWERS: Readonly<Record<string, (answer: PromiseWithResolvers<void>) => void>> = {
+	absent: () => undefined,
+	resolved: (answer) => answer.resolve(),
+	rejected: (answer) => answer.reject(new Error('The source is down')),
+	overtaken: (answer) => answer.reject(new Error('The first source is down')),
+}
+
+// Each composes one engine that asks its source through the hook a caller hands it, and names the
+// section of its matrix that rules the answer. A palette rules it among the states of its source, where
+// a query that no promise ended is a late one.
+const QUERY_ENGINES = [
+	{
+		scope: 'autocomplete',
+		source: autocompleteMatrix,
+		section: 'Returned promises',
+		outcomes: ['failure', 'busy'],
+		rule: (promise: string) => ({ promise }),
+		render: () => renderListboxFixture(),
+		create: (host: HTMLElement, query: () => Promise<void> | void) =>
+			createVeneerAutocomplete(host, { on: { query } }),
+	},
+	{
+		scope: 'combobox',
+		source: comboboxMatrix,
+		section: 'Returned promises',
+		outcomes: ['failure', 'busy'],
+		rule: (promise: string) => ({ promise }),
+		render: () => renderComboboxFixture(),
+		create: (host: HTMLElement, query: () => Promise<void> | void) =>
+			createVeneerCombobox(host, { on: { query } }),
+	},
+	{
+		scope: 'palette',
+		source: paletteMatrix,
+		section: 'Source',
+		outcomes: ['failure', 'loading'],
+		rule: (promise: string) => ({ work: promise === 'rejected' ? 'failed' : 'late' }),
+		render: () => renderPaletteFixture(),
+		create: (host: HTMLElement, query: () => Promise<void> | void) => {
+			const palette = createVeneerPalette(host, { late: 0, on: { query } })
+			palette.modal.show()
+			return palette
+		},
+	},
+] as const
 
 const AUTOCOMPLETE_CALLS: Readonly<
 	Record<string, (field: VeneerAutocompleteInterface, option: HTMLElement) => () => boolean>
@@ -1982,6 +2043,148 @@ const WIZARD_PLACES: Readonly<Record<string, (wizard: VeneerWizardInterface) => 
 	destroyed: (wizard) => wizard.destroy(),
 }
 
+// Three links in the order of a list, each to a file of its own.
+const PLAYER_TRACKS = ['first', 'middle', 'last'].map(
+	(name, index) => `<a href="${buildSilence(20 + index)}" data-name="${name}">${name}</a>`,
+)
+const PLAYER_MARKUP = `
+	<section id="player-host">
+		<audio></audio>
+		<div data-vn-player-tracks>${PLAYER_TRACKS.join('')}</div>
+		${['previous', 'play', 'next', 'mute'].map((name) => `<button type="button" commandfor="player-host" command="--${name}">${name}</button>`).join('')}
+		<input type="range" aria-label="Time" data-vn-player-seek>
+		<input type="text" aria-label="Note">
+	</section>
+	<a href="#player-host" data-outside>Outside</a>
+`
+
+const PLAYER_KEYS: Readonly<Record<string, KeyboardEventInit>> = {
+	space: { key: ' ' },
+	k: { key: 'k' },
+	left: { key: 'ArrowLeft' },
+	right: { key: 'ArrowRight' },
+	up: { key: 'ArrowUp' },
+	down: { key: 'ArrowDown' },
+	'control k': { key: 'k', ctrlKey: true },
+}
+
+const PLAYER_TARGETS: Readonly<Record<string, string>> = {
+	link: '#player-host a',
+	button: '#player-host button',
+	range: 'input[type="range"]',
+	field: 'input[type="text"]',
+	page: '[data-outside]',
+}
+
+// The modes a track of the page stands in before the player binds, none where the page has no track.
+const PLAYER_TEXTS: Readonly<Record<string, readonly TextTrackMode[]>> = {
+	absent: [],
+	off: ['disabled'],
+	on: ['showing'],
+}
+
+// Each small change a key can make, read from half the volume at 10 seconds.
+const PLAYER_CHANGES: Readonly<Record<string, string>> = {
+	'5 0.5': 'seeks back',
+	'15 0.5': 'seeks on',
+	'10 0.55': 'louder',
+	'10 0.45': 'softer',
+	'10 0.5': 'nothing',
+}
+
+const ROVE_WAYS: Readonly<Record<string, string>> = {
+	row: '',
+	mirrored: 'dir="rtl"',
+	column: 'aria-orientation="vertical"',
+}
+
+const ROVE_KEYS: Readonly<Record<string, KeyboardEventInit>> = {
+	right: { key: 'ArrowRight' },
+	left: { key: 'ArrowLeft' },
+	down: { key: 'ArrowDown' },
+	up: { key: 'ArrowUp' },
+	home: { key: 'Home' },
+	end: { key: 'End' },
+	modified: { key: 'ArrowRight', ctrlKey: true },
+}
+
+const ROVE_KINDS: Readonly<Record<string, string>> = {
+	button: '<button data-kind>Item</button>',
+	link: '<a data-kind href="#item">Item</a>',
+	checkbox: '<input data-kind type="checkbox" aria-label="Item">',
+	held: '<button data-kind aria-disabled="true">Item</button>',
+	field: '<input data-kind aria-label="Item">',
+	disabled: '<button data-kind disabled>Item</button>',
+	hidden: '<button data-kind hidden>Item</button>',
+	inside: '<div class="dropdown-menu show"><button data-kind>Item</button></div>',
+}
+
+const ROVE_NEXT: Readonly<Record<string, string>> = {
+	menu: '<div class="dropdown"><button data-next data-bs-toggle="dropdown">Next</button><div class="dropdown-menu"><button class="dropdown-item">Entry</button></div></div>',
+	plain: '<button data-next>Next</button>',
+}
+
+// Each item is 80 px wide, and More is 70 px wide.
+const OVERFLOW_MARKUP = `
+	<div data-frame>
+		<ul class="nav nav-tabs" role="tablist" data-vn-overflow>
+			${['Parcels', 'Lanes', 'Drivers', 'Claims']
+				.map(
+					(name) =>
+						`<li class="nav-item"><button type="button" class="nav-link" style="box-sizing: border-box; width: 80px; padding-inline: 0" data-bs-toggle="tab" data-bs-target="#overflow-${name}">${name}</button></li>`,
+				)
+				.join('')}
+			<li class="nav-item dropdown" data-vn-overflow-more hidden>
+				<button type="button" class="nav-link dropdown-toggle" style="box-sizing: border-box; width: 70px; padding-inline: 0" data-bs-toggle="dropdown" data-bs-return-focus="true" aria-expanded="false">More</button>
+				<ul class="dropdown-menu"></ul>
+			</li>
+		</ul>
+		<div class="tab-content">${['Parcels', 'Lanes', 'Drivers', 'Claims'].map((name) => `<div class="tab-pane" id="overflow-${name}">${name}</div>`).join('')}</div>
+	</div>
+`
+
+// Each change starts from a row that folds one item, but the wider one, which starts from two.
+const OVERFLOW_CHANGES: Readonly<Record<string, (host: HTMLElement) => unknown>> = {
+	narrower: (host) => host.parentElement?.style.setProperty('width', '250px'),
+	wider: (host) => host.parentElement?.style.setProperty('width', '320px'),
+	added: (host) => {
+		const item = document.createElement('li')
+		item.innerHTML = '<button type="button" style="width: 80px">Quotes</button>'
+		host.prepend(item)
+	},
+	removed: (host) => host.firstElementChild?.remove(),
+}
+
+// What holds the row still, and what lets it go.
+const OVERFLOW_HOLDS: Readonly<
+	Record<
+		string,
+		readonly [hold: (host: HTMLElement) => unknown, free: (host: HTMLElement) => unknown]
+	>
+> = {
+	rest: [() => undefined, () => undefined],
+	press: [
+		(host) => host.dispatchEvent(createPointerEvent('pointerdown', { bubbles: true })),
+		(host) => host.dispatchEvent(createPointerEvent('pointerup', { bubbles: true })),
+	],
+	menu: [
+		(host) => host.querySelector<HTMLElement>('.dropdown-toggle')?.click(),
+		(host) => host.querySelector<HTMLElement>('.dropdown-toggle')?.click(),
+	],
+}
+
+const OVERFLOW_MARKS: Readonly<Record<string, readonly [name: string, value: string]>> = {
+	active: ['class', 'dropdown-item nav-link active'],
+	page: ['aria-current', 'page'],
+	denied: ['aria-current', 'false'],
+}
+
+const POPOUT_HOSTS: Readonly<Record<string, string>> = {
+	video: '<video id="popout-host"></video>',
+	refused: '<video id="popout-host" disablepictureinpicture></video>',
+	element: '<section id="popout-host"></section>',
+}
+
 const MENU_MARKUP =
 	'<div data-within tabindex="-1"><button type="button" data-early>Early</button><div class="dropdown"><button type="button" class="dropdown-toggle" data-bs-toggle="dropdown" data-vn-menu data-vn-context="menu-card">Actions</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Open</button></div></div><div id="menu-card" tabindex="0">Card <button type="button" data-share>Share</button></div></div><button type="button" data-page>Page</button>'
 
@@ -3223,6 +3426,57 @@ describe('decision matrix parity', () => {
 		}
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
+
+	it.each(QUERY_ENGINES)(
+		'fails a query on the promise its hook returns as the $scope matrix rules',
+		async ({ scope, source, section, outcomes, rule, render: renderFixture, create }) => {
+			const matrix = filterMatrixRows(parseMatrix(scope, source), (row) => row.section === section)
+			const cases: MatrixCase[] = []
+			for (const subject of buildMatrixSubjects({ promise: Object.keys(QUERY_ANSWERS) })) {
+				const fixture = renderFixture()
+				fixture.host.setAttribute('data-vn-filter', 'none')
+				const failed = build('p', {
+					text: 'The search failed.',
+					attributes: { 'data-vn-failed': '', hidden: '' },
+				})
+				fixture.frame.append(failed)
+				const answers: Array<PromiseWithResolvers<void>> = []
+				const engine = create(fixture.host, () => {
+					const answer = Promise.withResolvers<void>()
+					answers.push(answer)
+					return subject.promise === 'absent' ? undefined : answer.promise
+				})
+				try {
+					fixture.input.focus()
+					for (const [index, text] of (subject.promise === 'overtaken'
+						? ['z', 'zq']
+						: ['z']
+					).entries()) {
+						fixture.input.value = text
+						fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+						await waitForCondition('the source is asked', () => answers.length === index + 1)
+					}
+					requireValue(QUERY_ANSWERS[String(subject.promise)])(requireValue(answers[0]))
+					// Absence window: a settled promise reaches the engine in microtasks, before a later task.
+					await waitForDelay(10)
+					const observed = {
+						failure: failed.hidden ? 'hides' : 'shows',
+						busy: fixture.host.getAttribute('aria-busy') === 'true' ? 'holds' : 'ends',
+						loading: fixture.host.hasAttribute('data-vn-loading') ? 'shows' : 'hides',
+					}
+					cases.push({
+						subject: rule(String(subject.promise)),
+						observed: Object.fromEntries(outcomes.map((outcome) => [outcome, observed[outcome]])),
+					})
+				} finally {
+					engine.destroy()
+					fixture.root.remove()
+				}
+			}
+			expect(cases).toHaveLength(4)
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		},
+	)
 
 	it('borrows a datalist as autocomplete.md rules', () => {
 		const matrix = filterMatrixRows(
@@ -8997,6 +9251,40 @@ describe('decision matrix parity', () => {
 		).not.toStrictEqual([])
 	})
 
+	it('says the state of a day in its cell alone, as calendar.md rules for a range', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('calendar', calendarMatrix),
+			(row) => row.section === 'States',
+		)
+		const host = document.createElement('div')
+		document.body.append(host)
+		const calendar = createVeneerCalendar(host, { month: '2027-03', range: true })
+		try {
+			calendar.select('2027-03-08')
+			calendar.select('2027-03-12')
+			const cells = [...host.querySelectorAll('td:not(:has(.calendar-day-outside))')]
+			const cases = Object.entries({ chosen: 8, between: 10, unchosen: 20 }).map(
+				([stands, day]): MatrixCase => {
+					const cell = requireValue(cells[day - 1])
+					expect(cell.querySelector('[aria-pressed]')).toBeNull()
+					return {
+						subject: { stands },
+						observed: {
+							says: cell.getAttribute('aria-selected') === 'true' ? 'selected' : 'free',
+						},
+					}
+				},
+			)
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(matrix, 'calendar-34', 'says', 'free'), cases),
+			).not.toStrictEqual([])
+		} finally {
+			calendar.destroy()
+			host.remove()
+		}
+	})
+
 	it('answers a select handler as calendar.md rules when it prevents, clears, or destroys', () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('calendar', calendarMatrix),
@@ -9270,6 +9558,177 @@ describe('decision matrix parity', () => {
 			...scanMatrixCases(
 				filterMatrixRows(matrix, (row) => row.section === 'Markers'),
 				places,
+			),
+		]).toStrictEqual([])
+	})
+
+	it('plays, loads, and reports what player.md rules for each command, from each track, playing and paused', async () => {
+		const kept = filterMatrixRows(
+			parseMatrix('player', playerMatrix),
+			(row) => row.section === 'Commands',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			command: ['play', 'mute', 'previous', 'next'],
+			from: ['playing', 'paused'],
+			track: ['first', 'middle', 'last'],
+		})) {
+			const root = render(PLAYER_MARKUP)
+			const host = requireValue(root.querySelector('section'))
+			const link = requireValue(
+				host.querySelector<HTMLAnchorElement>(`[data-name="${subject.track}"]`),
+			)
+			requireValue(host.querySelector('audio')).src = link.href
+			const player = createVeneerPlayer(host)
+			try {
+				// A person has pressed the page, so the browser lets the sound start.
+				await userEvent.click(requireValue(root.querySelector('[data-outside]')))
+				await observePlayer(player, () => (subject.from === 'playing' ? player.play() : undefined))
+				cases.push({
+					subject,
+					observed: await observePlayer(player, () =>
+						host.querySelector<HTMLElement>(`[command="--${subject.command}"]`)?.click(),
+					),
+				})
+			} finally {
+				player.pause()
+				player.destroy()
+				root.remove()
+			}
+		}
+		expect(cases).toHaveLength(24)
+		expect(scanMatrixCases(kept, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(kept, 'player-13', 'plays', 'yes'), cases),
+		).not.toStrictEqual([])
+	}, 60_000)
+
+	it('takes the keys, and draws the captions, that player.md rules for each focus and each track', async () => {
+		const matrix = parseMatrix('player', playerMatrix)
+		const keys: MatrixCase[] = []
+		const captions: MatrixCase[] = []
+		const root = render(PLAYER_MARKUP)
+		const player = createVeneerPlayer(requireValue(root.querySelector('section')))
+		const { media } = player
+		media.src = buildSilence(20)
+		const starts = createRecorder<readonly [Event]>()
+		player.element.addEventListener(VENEER_PLAYER_EVENTS.play, starts.handler)
+		player.element.addEventListener(VENEER_PLAYER_EVENTS.play, (event) => event.preventDefault())
+		await waitForCondition('the file loads', () => media.readyState > 0)
+		for (const subject of buildMatrixSubjects({
+			target: Object.keys(PLAYER_TARGETS),
+			key: Object.keys(PLAYER_KEYS),
+		})) {
+			media.currentTime = 10
+			media.volume = 0.5
+			starts.clear()
+			requireValue(root.querySelector(PLAYER_TARGETS[String(subject.target)] ?? '')).dispatchEvent(
+				new KeyboardEvent('keydown', {
+					bubbles: true,
+					cancelable: true,
+					...PLAYER_KEYS[String(subject.key)],
+				}),
+			)
+			keys.push({
+				subject,
+				observed: {
+					does:
+						starts.count > 0
+							? 'toggles'
+							: (PLAYER_CHANGES[`${media.currentTime} ${media.volume}`] ?? 'other'),
+				},
+			})
+		}
+		player.destroy()
+		root.remove()
+		for (const subject of buildMatrixSubjects({
+			text: Object.keys(PLAYER_TEXTS),
+			part: ['yes', 'no'],
+		})) {
+			const host = render(
+				`<section id="player-host"><audio></audio><p ${subject.part === 'yes' ? 'data-vn-player-captions' : ''}></p><button commandfor="player-host" command="--captions">Captions</button></section>`,
+			)
+			const audio = requireValue(host.querySelector('audio'))
+			const button = requireValue(host.querySelector('button'))
+			for (const mode of requireValue(PLAYER_TEXTS[String(subject.text)]))
+				audio.addTextTrack('captions').mode = mode
+			const captioned = createVeneerPlayer(requireValue(host.querySelector('section')))
+			captions.push({
+				subject,
+				observed: {
+					mode: audio.textTracks[0]?.mode ?? 'absent',
+					button:
+						button.ariaDisabled === 'true' ? 'held' : button.ariaPressed === 'true' ? 'on' : 'off',
+				},
+			})
+			captioned.destroy()
+			host.remove()
+		}
+		expect([
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Keys'),
+				keys,
+			),
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Captions'),
+				captions,
+			),
+		]).toStrictEqual([])
+	})
+
+	it('gives way to another sound, and offers a small window, where player.md rules', async () => {
+		const matrix = parseMatrix('player', playerMatrix)
+		const starts: MatrixCase[] = []
+		const windows: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			exclusive: ['yes', 'no'],
+			starts: ['another player', 'an audio element'],
+		})) {
+			const root = render(
+				`<section ${subject.exclusive === 'yes' ? 'data-vn-player-exclusive' : ''}><audio src="${buildSilence(20)}"></audio></section><section><audio src="${buildSilence(21)}"></audio></section><button>Press</button>`,
+			)
+			const [host, other] = root.querySelectorAll('section')
+			const player = createVeneerPlayer(requireValue(host))
+			const audio = requireValue(other?.querySelector('audio'))
+			const second = createVeneerPlayer(requireValue(other))
+			try {
+				await userEvent.click(requireValue(root.querySelector('button')))
+				await player.play()
+				await (subject.starts === 'another player' ? second : audio).play()
+				await waitForDelay(50)
+				starts.push({ subject, observed: { keeps: player.active ? 'yes' : 'no' } })
+			} finally {
+				player.pause()
+				second.pause()
+				player.destroy()
+				second.destroy()
+				root.remove()
+			}
+		}
+		for (const subject of buildMatrixSubjects({
+			host: Object.keys(POPOUT_HOSTS),
+			page: ['alone', 'framed'],
+		})) {
+			const markup = `${POPOUT_HOSTS[String(subject.host)]}<button commandfor="popout-host" command="--popout">Small window</button>`
+			const root = subject.page === 'alone' ? renderAlone(markup).root : render(markup)
+			const popout = createVeneerPopout(
+				requireValue(root.querySelector<HTMLElement>('#popout-host')),
+			)
+			windows.push({
+				subject,
+				observed: { offers: root.querySelector('button')?.hidden === false ? 'shown' : 'hidden' },
+			})
+			popout.destroy()
+			root.remove()
+		}
+		expect([
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Exclusive'),
+				starts,
+			),
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Small windows'),
+				windows,
 			),
 		]).toStrictEqual([])
 	})
@@ -10979,6 +11438,361 @@ describe('browser composition', () => {
 			root.remove()
 		}
 	})
+	it('moves by the keys, stops at the ends, and takes the items that rove.md rules', () => {
+		const matrix = parseMatrix('rove', roveMatrix)
+		const keys = buildMatrixSubjects({
+			way: Object.keys(ROVE_WAYS),
+			key: Object.keys(ROVE_KEYS),
+		}).map((subject): MatrixCase => {
+			const root = render(
+				`<div role="toolbar" ${ROVE_WAYS[String(subject.way)] ?? ''}>${['first', 'back', 'nothing', 'forward', 'last'].map((name) => `<button>${name}</button>`).join('')}</div>`,
+			)
+			const rove = createVeneerRovePlugin().create(
+				requireValue(root.querySelector<HTMLElement>('div')),
+				new VeneerRegistry(document),
+			)
+			try {
+				const start = requireValue(root.querySelectorAll('button')[2])
+				start.focus()
+				start.dispatchEvent(
+					new KeyboardEvent('keydown', {
+						...ROVE_KEYS[String(subject.key)],
+						bubbles: true,
+						cancelable: true,
+					}),
+				)
+				return { subject, observed: { asks: readRove(root).focus } }
+			} finally {
+				rove.destroy()
+				root.remove()
+			}
+		})
+		const ends = buildMatrixSubjects({
+			at: ['first', 'last'],
+			turn: ['back', 'forward'],
+			wraps: [true, false],
+		})
+			.filter(({ at, turn }) => (at === 'first') === (turn === 'back'))
+			.map((subject): MatrixCase => {
+				const root = render(
+					'<div role="toolbar"><button>first</button><button>middle</button><button>last</button></div>',
+				)
+				const rove = createVeneerRovePlugin({ wrap: subject.wraps === true }).create(
+					requireValue(root.querySelector<HTMLElement>('div')),
+					new VeneerRegistry(document),
+				)
+				try {
+					const start = requireValue(
+						[...root.querySelectorAll('button')].find((item) => item.textContent === subject.at),
+					)
+					start.focus()
+					start.dispatchEvent(
+						new KeyboardEvent('keydown', {
+							...ROVE_KEYS[subject.turn === 'back' ? 'left' : 'right'],
+							bubbles: true,
+							cancelable: true,
+						}),
+					)
+					return { subject, observed: { to: readRove(root).focus } }
+				} finally {
+					rove.destroy()
+					root.remove()
+				}
+			})
+		const items = buildMatrixSubjects({ kind: Object.keys(ROVE_KINDS) }).map(
+			(subject): MatrixCase => {
+				const root = render(
+					`<div role="toolbar"><button>first</button>${ROVE_KINDS[String(subject.kind)] ?? ''}<button>last</button></div>`,
+				)
+				const rove = createVeneerRovePlugin().create(
+					requireValue(root.querySelector<HTMLElement>('div')),
+					new VeneerRegistry(document),
+				)
+				try {
+					const start = requireValue(root.querySelector('button'))
+					const item = requireValue(root.querySelector('[data-kind]'))
+					start.focus()
+					start.dispatchEvent(
+						new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+					)
+					return {
+						subject,
+						observed: {
+							order: document.activeElement === item ? 'joins' : 'passed',
+							stop: item.hasAttribute('tabindex') ? 'shared' : 'own',
+						},
+					}
+				} finally {
+					rove.destroy()
+					root.remove()
+				}
+			},
+		)
+		const kept = filterMatrixRows(matrix, (row) => row.section === 'Keys')
+		expect([keys.length, ends.length, items.length]).toStrictEqual([21, 4, 8])
+		expect([
+			...scanMatrixCases(kept, keys),
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Ends'),
+				ends,
+			),
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Items'),
+				items,
+			),
+		]).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(kept, 'rove-3', 'asks', 'back'), keys),
+		).not.toStrictEqual([])
+	})
+
+	it('opens and closes the menus of a bar, and moves the focus, as rove.md rules for a key and a mouse', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('rove', roveMatrix),
+			(row) => row.section === 'Menus of a bar',
+		)
+		const cases = buildMatrixSubjects({
+			role: ['menubar', 'toolbar'],
+			menu: ['closed', 'open'],
+			by: ['key', 'mouse'],
+			seat: ['item', 'inside'],
+			next: Object.keys(ROVE_NEXT),
+		})
+			.filter(({ menu, seat }) => menu === 'open' || seat === 'item')
+			.map((subject): MatrixCase => {
+				const root = render(
+					`<div role="${subject.role}" data-vn-rove><div class="dropdown"><button data-from data-bs-toggle="dropdown">From</button><div class="dropdown-menu"><button class="dropdown-item">Inner</button></div></div>${ROVE_NEXT[String(subject.next)] ?? ''}</div>`,
+				)
+				const scope = createVeneer(root, {
+					plugins: [...createBootstrapPlugins(), createVeneerRovePlugin()],
+				})
+				const from = requireValue(root.querySelector<HTMLElement>('[data-from]'))
+				const next = requireValue(root.querySelector<HTMLElement>('[data-next]'))
+				const inner = requireValue(root.querySelector<HTMLElement>('.dropdown-item'))
+				try {
+					const dropdown = createBootstrapDropdown(from)
+					dropdown[subject.menu === 'open' ? 'show' : 'hide']()
+					const seat = subject.seat === 'item' ? from : inner
+					seat.focus()
+					const target = subject.by === 'key' ? seat : next
+					target.dispatchEvent(
+						subject.by === 'key'
+							? new KeyboardEvent('keydown', {
+									key: 'ArrowRight',
+									bubbles: true,
+									cancelable: true,
+								})
+							: createPointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
+					)
+					const open = [
+						...(dropdown.visible ? ['kept'] : []),
+						...(next.classList.contains('show') ? ['next'] : []),
+					]
+					expect([seat, next]).toContain(document.activeElement)
+					return {
+						subject,
+						observed: {
+							opens: open.join(' ') || 'nothing',
+							focus: document.activeElement === next ? 'next' : 'kept',
+						},
+					}
+				} finally {
+					scope.destroy()
+					root.remove()
+				}
+			})
+		expect(cases).toHaveLength(24)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'rove-26', 'opens', 'nothing'), cases),
+		).not.toStrictEqual([])
+	})
+
+	it('folds the count of items that overflow.md rules at each width, at the moment it rules', async () => {
+		const matrix = parseMatrix('overflow', overflowMatrix)
+		const root = render(OVERFLOW_MARKUP)
+		const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
+		const strip = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const overflow = createVeneerOverflowPlugin().create(strip, new VeneerRegistry(document))
+		const widths: MatrixCase[] = []
+		try {
+			for (const subject of buildMatrixSubjects({
+				width: [400, 320, 319, 310, 309, 230, 229, 150, 149, 70],
+			})) {
+				await resizeOverflow(frame, Number(subject.width))
+				const { menu, more } = readOverflow(strip)
+				widths.push({ subject, observed: { folded: menu.length, more } })
+			}
+		} finally {
+			overflow.destroy()
+			root.remove()
+		}
+		const moments: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			change: Object.keys(OVERFLOW_CHANGES),
+			during: Object.keys(OVERFLOW_HOLDS),
+		})) {
+			const page = render(OVERFLOW_MARKUP)
+			const host = requireValue(page.querySelector<HTMLElement>('[data-vn-overflow]'))
+			requireValue(host.parentElement).style.width = subject.change === 'wider' ? '250px' : '310px'
+			const scope = createVeneer(page, {
+				plugins: [...createBootstrapPlugins(), createVeneerOverflowPlugin()],
+			})
+			const [hold, free] = requireValue(OVERFLOW_HOLDS[String(subject.during)])
+			try {
+				await waitForFrame()
+				await waitForFrame()
+				const before = readOverflow(host).menu.length
+				hold(host)
+				OVERFLOW_CHANGES[String(subject.change)]?.(host)
+				await waitForFrame()
+				await waitForFrame()
+				const held = readOverflow(host).menu.length === before
+				free(host)
+				await waitForFrame()
+				await waitForFrame()
+				expect(readOverflow(host).menu).not.toHaveLength(before)
+				moments.push({ subject, observed: { moves: held ? 'after' : 'at once' } })
+			} finally {
+				scope.destroy()
+				page.remove()
+			}
+		}
+		const kept = filterMatrixRows(matrix, (row) => row.section === 'Fit')
+		expect(moments).toHaveLength(12)
+		expect([
+			...scanMatrixCases(kept, widths),
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Moment'),
+				moments,
+			),
+		]).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(kept, 'overflow-2', 'folded', 2), widths),
+		).not.toStrictEqual([])
+	})
+
+	it('hands on the focus, marks More, and shows a selected tab as overflow.md rules', async () => {
+		const matrix = parseMatrix('overflow', overflowMatrix)
+		const seats: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			seat: ['stays', 'folds', 'more'],
+			change: ['narrower', 'wider'],
+		})) {
+			const root = render(OVERFLOW_MARKUP)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+			requireValue(host.parentElement).style.width = '310px'
+			const overflow = createVeneerOverflowPlugin().create(host, new VeneerRegistry(document))
+			try {
+				const [stays, , folds] = host.querySelectorAll<HTMLElement>(':scope > li > button')
+				const more = requireValue(host.querySelector<HTMLElement>('.dropdown-toggle'))
+				const seat = requireValue({ stays, folds, more }[String(subject.seat)])
+				seat.focus()
+				await waitForFrame()
+				OVERFLOW_CHANGES[String(subject.change)]?.(host)
+				await waitForFrame()
+				await waitForFrame()
+				const last = [
+					...host.querySelectorAll(':scope > li:not([data-vn-overflow-more]) > button'),
+				].at(-1)
+				const names = new Map([
+					[last, 'last'],
+					[more, 'more'],
+					[seat, 'kept'],
+				])
+				seats.push({
+					subject,
+					observed: {
+						focus:
+							[...names].find(([element]) => element === document.activeElement)?.[1] ?? 'none',
+					},
+				})
+			} finally {
+				overflow.destroy()
+				root.remove()
+			}
+		}
+		const marks: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			item: ['row', 'folded'],
+			says: Object.keys(OVERFLOW_MARKS),
+		})) {
+			const root = render(OVERFLOW_MARKUP)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+			requireValue(host.parentElement).style.width = '310px'
+			const overflow = createVeneerOverflowPlugin().create(host, new VeneerRegistry(document))
+			try {
+				const link = requireValue(
+					host.querySelector(
+						subject.item === 'row' ? ':scope > li > button' : '.dropdown-menu button',
+					),
+				)
+				const [name, value] = requireValue(OVERFLOW_MARKS[String(subject.says)])
+				link.setAttribute(name, value)
+				await waitForFrame()
+				marks.push({ subject, observed: { mark: readOverflow(host).more } })
+			} finally {
+				overflow.destroy()
+				root.remove()
+			}
+		}
+		const tabs: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			by: ['key', 'press'],
+			item: ['row', 'folded'],
+		})) {
+			const root = render(OVERFLOW_MARKUP)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+			requireValue(host.parentElement).style.width = '310px'
+			const scope = createVeneer(root, {
+				plugins: [...createBootstrapPlugins(), createVeneerOverflowPlugin()],
+			})
+			try {
+				const [, lanes, drivers, claims] =
+					root.querySelectorAll<HTMLElement>('[data-bs-toggle="tab"]')
+				const more = requireValue(host.querySelector<HTMLElement>('.dropdown-toggle'))
+				const tab = requireValue(subject.item === 'row' ? drivers : claims)
+				// The tab before the one asked for holds the focus, and an open menu shows a folded tab to a press.
+				await userEvent.click(requireValue(subject.item === 'row' ? lanes : drivers))
+				OVERFLOW_HOLDS[subject.by === 'press' && subject.item === 'folded' ? 'menu' : 'rest']?.[0](
+					host,
+				)
+				await (subject.by === 'key' ? pressKeys('{ArrowRight}') : userEvent.click(tab))
+				await waitForFrame()
+				expect(tab.getAttribute('aria-selected')).toBe('true')
+				tabs.push({
+					subject,
+					observed: {
+						lands:
+							[[tab, 'tab'] as const, [more, 'more'] as const].find(
+								([element]) => element === document.activeElement,
+							)?.[1] ?? 'none',
+						menu: readOverflow(host).open ? 'open' : 'closed',
+					},
+				})
+			} finally {
+				scope.destroy()
+				root.remove()
+			}
+		}
+		const kept = filterMatrixRows(matrix, (row) => row.section === 'Focus')
+		expect([seats.length, marks.length, tabs.length]).toStrictEqual([6, 6, 4])
+		expect([
+			...scanMatrixCases(kept, seats),
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Current item'),
+				marks,
+			),
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Tabs'),
+				tabs,
+			),
+		]).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(kept, 'overflow-12', 'focus', 'kept'), seats),
+		).not.toStrictEqual([])
+	})
+
 	it('consumes every selected departure', () => {
 		expect(ledger.unused).toEqual([])
 		expect(ledger.unproven).toEqual([])

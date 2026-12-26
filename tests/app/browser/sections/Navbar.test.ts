@@ -3,7 +3,6 @@ import {
 	pressKeys,
 	readAccessibilityNode,
 	readClasses,
-	readContrast,
 	readName,
 	readPixels,
 	readStyle,
@@ -18,6 +17,7 @@ import navbar from '../../../../app/browser/sections/navbar.html?raw'
 import headers from '../../../../app/browser/sections/page-headers.html?raw'
 import sidebars from '../../../../app/browser/sections/sidebars.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -171,7 +171,7 @@ describe('Navbar', () => {
 				expect(panel.contains(document.activeElement)).toBe(true)
 				expect(document.documentElement.scrollWidth).toBe(390)
 				for (const link of panel.querySelectorAll('.nav-link'))
-					expect(readContrast(link)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(link)).toBeGreaterThan(4.5)
 				await page.elementLocator(panel).getByRole('link', { name: 'Lanes' }).click()
 				expect(spoken).toStrictEqual([])
 				await waitForCondition('the page changes', () => spoken.length > 0, COMPONENT_WAIT)
@@ -227,7 +227,7 @@ describe('Navbar', () => {
 				expect(links).toHaveLength(4)
 				for (const link of links) {
 					expect(readPixels(link, 'font-size')).toBeGreaterThan(25)
-					expect(readContrast(link)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(link)).toBeGreaterThan(4.5)
 					expect(link.getBoundingClientRect().bottom).toBeLessThan(844)
 				}
 				expect(panel.contains(document.activeElement)).toBe(true)
@@ -283,7 +283,7 @@ describe('Navbar', () => {
 				).toBe(3)
 				for (const link of menu.querySelectorAll('a')) {
 					expect(link.children).toHaveLength(2)
-					for (const part of link.children) expect(readContrast(part)).toBeGreaterThan(4.5)
+					for (const part of link.children) expect(readPaintedContrast(part)).toBeGreaterThan(4.5)
 				}
 				expect(document.documentElement.scrollWidth).toBe(390)
 				await scope.getByRole('link', { name: 'Customs', exact: false }).click()
@@ -342,7 +342,7 @@ describe('Navbar', () => {
 					expect(tabs.filter((other) => other.classList.contains('active'))).toStrictEqual([tab])
 					expect(tabs.filter((other) => other.ariaCurrent === 'page')).toStrictEqual([tab])
 					expect(document.activeElement).toBe(tab)
-					for (const other of tabs) expect(readContrast(other)).toBeGreaterThan(4.5)
+					for (const other of tabs) expect(readPaintedContrast(other)).toBeGreaterThan(4.5)
 				}
 				expect(requireValue(boxes.get('navbar-bottom')).size).toBe(1)
 			})
@@ -463,7 +463,7 @@ describe('Navbar', () => {
 				])
 				await waitForPaint()
 				for (const link of controls.querySelectorAll('.nav-link'))
-					expect(readContrast(link)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(link)).toBeGreaterThan(4.5)
 				for (const id of ['page-headers-centered', 'page-headers-search', 'page-headers-controls'])
 					expect([id, requireValue(boxes.get(id)).size]).toStrictEqual([id, 1])
 				expect(document.documentElement.scrollWidth).toBe(390)
@@ -504,7 +504,7 @@ describe('Navbar', () => {
 					expect(document.activeElement).toBe(link)
 					expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(24)
 					expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth)
-					expect(readContrast(link)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(link)).toBeGreaterThan(4.5)
 				}
 				expect(footer.querySelectorAll('a')).toHaveLength(11)
 				expect(footer.querySelectorAll('[aria-current]')).toHaveLength(0)
@@ -596,7 +596,7 @@ describe('Navbar', () => {
 					requireValue(figure.querySelector('[role="status"]')).getBoundingClientRect().left,
 				)
 				for (const link of panel.querySelectorAll('.nav-link'))
-					expect(readContrast(link)).toBeGreaterThan(4.5)
+					expect(readPaintedContrast(link)).toBeGreaterThan(4.5)
 				await page.elementLocator(toggle).click()
 				await waitForPaint()
 				expect(menu.offsetWidth).toBe(toggle.offsetWidth)
@@ -667,7 +667,7 @@ describe('Navbar', () => {
 				expect(links.some((link) => link.hasAttribute('aria-describedby'))).toBe(false)
 				expect(requireValue(boxes.get('sidebars-rail')).size).toBe(1)
 				expect(document.documentElement.scrollWidth).toBe(390)
-				for (const link of links) expect(readContrast(link)).toBeGreaterThan(4.5)
+				for (const link of links) expect(readPaintedContrast(link)).toBeGreaterThan(4.5)
 			})
 		},
 	)

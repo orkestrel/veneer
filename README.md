@@ -2,10 +2,14 @@
 
 > Bootstrap 5.3.8 contracts on Veneer's own CSS and JavaScript
 
+Point a coding agent at `node_modules/@orkestrel/veneer/skills/enterprise-veneer/SKILL.md`, the skill
+that the package installs for composing interfaces with it.
+
 Install the package:
 
-````sh
+```sh
 npm install @orkestrel/veneer
+```
 
 The browser workbench includes grouped card movement in Board, page-session text editing in
 Workspace, and local Files over Intake and Splitter. Workspace offers explicit Save/Discard,
@@ -23,7 +27,7 @@ Install dependencies, build the package, and run the proofs:
 npm install
 npm run build
 npm test
-````
+```
 
 The CSS-face proofs read `dist/`. Their scoped test scripts build the required faces.
 

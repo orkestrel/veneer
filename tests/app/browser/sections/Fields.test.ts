@@ -1,11 +1,5 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import {
-	pressKeys,
-	readClasses,
-	readContrast,
-	readShotPixel,
-	readStyle,
-} from '@orkestrel/test/browser'
+import { pressKeys, readClasses, readShotPixel, readStyle } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { Fields, collectNames } from '@app/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -14,6 +8,7 @@ import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import formControls from '../../../../app/browser/sections/form-controls.html?raw'
 import range from '../../../../app/browser/sections/range.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -165,7 +160,7 @@ describe('Fields', () => {
 				'1 of 2 files attached.',
 			])
 			for (const badge of figure.querySelectorAll('.badge'))
-				expect(readContrast(badge)).toBeGreaterThan(4.5)
+				expect(readPaintedContrast(badge)).toBeGreaterThan(4.5)
 			expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)
 		})
 
@@ -221,9 +216,9 @@ describe('Fields', () => {
 					`#form-controls-glyph-${tone}`,
 				)
 				expect(weight.getAttribute('aria-invalid')).toBe(String(tone === 'danger'))
-				expect(readContrast(requireValue(figure.querySelector('[role="status"]')))).toBeGreaterThan(
-					4.5,
-				)
+				expect(
+					readPaintedContrast(requireValue(figure.querySelector('[role="status"]'))),
+				).toBeGreaterThan(4.5)
 			}
 			expect(document.activeElement).toBe(weight)
 			expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)

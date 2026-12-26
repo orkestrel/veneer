@@ -4476,7 +4476,6 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				top: 'fixed-top' as const,
 			}),
 			sticky: /* @__PURE__ */ Object.freeze({
-				bottom: 'sticky-bottom' as const,
 				raised: 'sticky-raised' as const,
 			}),
 			keycap: 'keycap' as const,
@@ -4503,6 +4502,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					pane: 'image-compare-pane' as const,
 					range: 'image-compare-range' as const,
 				}),
+			}),
+			video: /* @__PURE__ */ Object.freeze({
+				caption: 'video-caption' as const,
 			}),
 			paper: /* @__PURE__ */ Object.freeze({
 				base: 'paper' as const,
@@ -5204,7 +5206,7 @@ export const HIGHLIGHT_NAMES = /* @__PURE__ */ Object.freeze({
  * Names attributes Veneer engines read or write and configuration additions to Bootstrap families, keyed by face, family or shared-group noun, and one-word role.
  *
  * @remarks
- * The `veneer` group holds every `data-vn-*` attribute a Veneer engine reads or writes: a host marker, an anatomy marker, an author option, or a projected state. It also holds `chart.share`, which a sheet rule alone reads. The `bootstrap` group holds every `data-bs-*` attribute a Veneer engine reads or writes, plus Veneer's Bootstrap configuration additions: the `tip` group and `overlay.return`. Bootstrap-family code keeps Bootstrap's wire literals. A leaf that two engines write under one meaning appears under each engine. Every group is frozen.
+ * The `veneer` group holds every `data-vn-*` attribute a Veneer engine reads or writes: a host marker, an anatomy marker, an author option, or a projected state. It also holds `chart.share`, which a sheet rule alone reads, and `theme`, the one leaf outside a group, which carries a theme pack's name on an element. The `bootstrap` group holds every `data-bs-*` attribute a Veneer engine reads or writes, plus Veneer's Bootstrap configuration additions: the `tip` group and `overlay.return`. Bootstrap-family code keeps Bootstrap's wire literals. A leaf that two engines write under one meaning appears under each engine. Every group is frozen.
  *
  * @example
  * ```ts
@@ -5363,6 +5365,16 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			markers: 'data-vn-wizard-markers' as const,
 			status: 'data-vn-wizard-status' as const,
 		}),
+		player: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-player' as const,
+			seek: 'data-vn-player-seek' as const,
+			volume: 'data-vn-player-volume' as const,
+			elapsed: 'data-vn-player-elapsed' as const,
+			duration: 'data-vn-player-duration' as const,
+			tracks: 'data-vn-player-tracks' as const,
+			captions: 'data-vn-player-captions' as const,
+			exclusive: 'data-vn-player-exclusive' as const,
+		}),
 		form: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-form' as const,
 			changed: 'data-vn-changed' as const,
@@ -5396,6 +5408,14 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			context: 'data-vn-context' as const,
 			pointer: 'data-vn-pointer' as const,
 		}),
+		rove: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-rove' as const,
+			wrap: 'data-vn-rove-wrap' as const,
+		}),
+		overflow: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-overflow' as const,
+			more: 'data-vn-overflow-more' as const,
+		}),
 		mode: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-mode' as const,
 			print: 'data-vn-mode-print' as const,
@@ -5406,6 +5426,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		chart: /* @__PURE__ */ Object.freeze({
 			share: 'data-vn-share' as const,
 		}),
+		theme: 'data-vn-theme' as const,
 	}),
 	bootstrap: /* @__PURE__ */ Object.freeze({
 		toast: /* @__PURE__ */ Object.freeze({
@@ -5471,6 +5492,7 @@ export const VENEER_ERROR_CODES = /* @__PURE__ */ Object.freeze([
 	'PASSWORD_ANATOMY',
 	'CALENDAR_OPTIONS',
 	'WIZARD_ANATOMY',
+	'PLAYER_ANATOMY',
 	'TOASTER_ANATOMY',
 	'TOASTER_OPTIONS',
 	'AUTOCOMPLETE_MARKER',
@@ -5479,6 +5501,8 @@ export const VENEER_ERROR_CODES = /* @__PURE__ */ Object.freeze([
 	'PALETTE_MODAL',
 	'PALETTE_MARKER',
 	'PALETTE_PRESENTATION',
+	'ROVE_ANATOMY',
+	'OVERFLOW_ANATOMY',
 	'COMBOBOX_CONTROL',
 	'COMBOBOX_MARKER',
 	'COMBOBOX_PRESENTATION',

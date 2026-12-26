@@ -4,7 +4,6 @@ import {
 	readAccessibilityNode,
 	readClasses,
 	readColorContrast,
-	readContrast,
 	readRing,
 	readStyle,
 	render,
@@ -24,6 +23,7 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterShowcaseRegion,
+	readPaintedContrast,
 	readLineBoxes,
 	readMarkContrast,
 	readOffsetBoxes,
@@ -55,31 +55,34 @@ const SPECIMENS = [
 ] as const
 const CONTROLS =
 	'a.btn, button, input:not([type="checkbox"], [type="radio"]), .form-check, label.btn, label.list-group-item'
-const MARKS = 'svg, .status-dot, [data-offers-leader]'
+const MARKS = 'svg, .status-dot'
 // A visually-hidden run is clipped to one pixel, so its text box says nothing about the frame.
 const DRAWN = ':not(.visually-hidden, :has(.visually-hidden))'
 
-describe('Offers', () => {
-	describe.each(LOOKS)('specimens in the %s pack and %s mode at 390 px', (_pack, mode, packed) => {
-		// One mount serves every case of a look: each case enters its section and drives its own figure.
+describe('Offers specimens', () => {
+	// One mount serves every look and the behavior: a look changes the paint alone, and each case
+	// enters its section and drives its own figure.
+	beforeAll(async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+	}, 120_000)
+
+	beforeEach(async () => {
+		await page.viewport(390, 844)
+		await waitForPaint()
+	})
+
+	afterAll(async () => {
+		localStorage.removeItem(PACK_STORAGE)
+		await resetShowcase(VIEWPORT)
+	})
+
+	describe.each(LOOKS)('in the %s pack and %s mode at 390 px', (_pack, mode, packed) => {
 		beforeAll(async () => {
 			await page.viewport(1280, 844)
-			await buildShowcase()
 			await applyPack(packed)
 			await applyTheme(mode)
-			await page.viewport(390, 844)
-			await waitForPaint()
-		}, 120_000)
-
-		beforeEach(async () => {
-			await page.viewport(390, 844)
-			await waitForPaint()
-		})
-
-		afterAll(async () => {
-			localStorage.removeItem(PACK_STORAGE)
-			await resetShowcase(VIEWPORT)
-		})
+		}, 60_000)
 
 		it.each(SPECIMENS)(
 			'keeps, in the section %s, the specimen %s inside its frame at 390 px and 1280 px, with targets of 44 px on the phone, one primary action at most, its text over 4.5:1, and its marks over 3:1',
@@ -125,24 +128,23 @@ describe('Offers', () => {
 				expect(texts.some((element) => frame.contains(element))).toBe(true)
 				expect(
 					texts
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 				const marks = [...figure.querySelectorAll(MARKS)].filter((mark) =>
 					mark.checkVisibility({ visibilityProperty: true }),
 				)
-				expect(marks.length).toBeGreaterThan(0)
+				// The price list draws no glyph: its leader is a rule, which the case of the list reads.
+				expect(marks.length > 0).toBe(title !== 'Price list')
 				expect(
 					marks
-						.map((mark) => {
-							const paint = mark.matches('svg') ? 'color' : 'border-top-color'
-							return [
-								mark.outerHTML,
-								mark.matches('.status-dot')
-									? readMarkContrast(mark)
-									: readColorContrast(requireValue(mark.parentElement), readStyle(mark, paint)),
-							] as const
-						})
+						.map(
+							(mark) =>
+								[
+									mark.outerHTML,
+									mark.matches('.status-dot') ? readMarkContrast(mark) : readPaintedContrast(mark),
+								] as const,
+						)
 						.filter(([, ratio]) => ratio < 3),
 				).toStrictEqual([])
 			},
@@ -188,6 +190,22 @@ describe('Offers', () => {
 					readStyle(marked, 'border-top-color'),
 				),
 			).toBeGreaterThanOrEqual(3)
+			// The border in the role color runs around the card alone, so the lines inside match.
+			const lines = cards.map((card) =>
+				(
+					[
+						['.card-header', 'border-bottom-color', 'border-bottom-width'],
+						['.list-group', 'border-top-color', 'border-top-width'],
+						['.list-group', 'border-bottom-color', 'border-bottom-width'],
+						['.card-footer', 'border-top-color', 'border-top-width'],
+					] as const
+				).map(([selector, color, width]) => {
+					const part = requireValue(card.querySelector(selector))
+					return readStyle(part, width) === '0px' ? 'none' : readStyle(part, color)
+				}),
+			)
+			expect(lines).toStrictEqual([lines[0], lines[0], lines[0]])
+			expect(lines[0]?.filter((line) => line !== 'none').length).toBeGreaterThan(0)
 			const absent = rows.map((row) =>
 				row.filter(
 					(entry) => entry.querySelector('use')?.getAttribute('href') === '#pricing-glyph-dash-lg',
@@ -206,6 +224,45 @@ describe('Offers', () => {
 				readStyle(requireValue(shown[0]), 'color'),
 			)
 		})
+
+		it('reads the price list as terms with one price and its unit each, and joins the two by a leader at 390 px and 1280 px', async () => {
+			await enterShowcaseRegion('Pricing')
+			const groups = [...resolveSpecimen('Price list').querySelectorAll('dl > div')]
+			expect(groups).toHaveLength(8)
+			for (const width of [390, 1280]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				for (const group of groups) {
+					const [name, price] = [group.querySelector('dt'), group.querySelector('dd')].map((part) =>
+						requireValue(part),
+					)
+					expect(price?.textContent.replaceAll(/\s+/gu, ' ').trim()).toMatch(/^€\d+ an? \w+$/u)
+					expect(price?.querySelector('.font-monospace')?.textContent).toMatch(/^€\d+$/u)
+					const rule = requireValue(group.querySelector('[data-offers-leader]'))
+					// The rule leads the eye and carries no fact, so it stands far under the words it joins.
+					expect(readPaintedContrast(rule)).toBeLessThan(
+						readPaintedContrast(requireValue(name)) / 2,
+					)
+					const leader = rule.getBoundingClientRect()
+					expect(leader.width).toBeGreaterThan(8)
+					expect(leader.left).toBeGreaterThan(
+						Math.max(...readLineBoxes(requireValue(name)).map((box) => box.right)),
+					)
+					expect(leader.right).toBeLessThan(
+						Math.min(...readLineBoxes(requireValue(price)).map((box) => box.left)),
+					)
+				}
+			}
+		})
+	})
+
+	// A look changes no box and no answer, so the states of a control run in one look.
+	describe('behavior', () => {
+		beforeAll(async () => {
+			await page.viewport(1280, 844)
+			await applyPack(false)
+			await applyTheme('light')
+		}, 60_000)
 
 		it('changes each figure, its period, and its saving with the arrow keys, says the change one time, and holds the focus and every box', async () => {
 			await enterShowcaseRegion('Pricing')
@@ -267,33 +324,6 @@ describe('Offers', () => {
 				expect(readOffsetBoxes(held, figure)).toStrictEqual(boxes)
 			} finally {
 				observer.disconnect()
-			}
-		})
-
-		it('reads the price list as terms with one price and its unit each, and joins the two by a leader at 390 px and 1280 px', async () => {
-			await enterShowcaseRegion('Pricing')
-			const groups = [...resolveSpecimen('Price list').querySelectorAll('dl > div')]
-			expect(groups).toHaveLength(8)
-			for (const width of [390, 1280]) {
-				await page.viewport(width, 844)
-				await waitForPaint()
-				for (const group of groups) {
-					const [name, price] = [group.querySelector('dt'), group.querySelector('dd')].map((part) =>
-						requireValue(part),
-					)
-					expect(price?.textContent.replaceAll(/\s+/gu, ' ').trim()).toMatch(/^€\d+ an? \w+$/u)
-					expect(price?.querySelector('.font-monospace')?.textContent).toMatch(/^€\d+$/u)
-					const leader = requireValue(
-						group.querySelector('[data-offers-leader]'),
-					).getBoundingClientRect()
-					expect(leader.width).toBeGreaterThan(8)
-					expect(leader.left).toBeGreaterThan(
-						Math.max(...readLineBoxes(requireValue(name)).map((box) => box.right)),
-					)
-					expect(leader.right).toBeLessThan(
-						Math.min(...readLineBoxes(requireValue(price)).map((box) => box.left)),
-					)
-				}
 			}
 		})
 
@@ -373,7 +403,6 @@ describe('Offers', () => {
 						form.contains(focused),
 					]).toStrictEqual([words, 'danger', kind, 'true', true, true])
 					expect(readRing(focused)).toBeDefined()
-					expect(readContrast(line)).toBeGreaterThanOrEqual(4.5)
 					expect(readOffsetBoxes(held, figure)).toStrictEqual(boxes)
 				}
 				await pressKeys(last)
@@ -392,12 +421,6 @@ describe('Offers', () => {
 				expect(edit.getAttribute('aria-describedby')).toBe(taken.closest('[id]')?.id)
 				expect(readRing(edit)).toBeDefined()
 				expect(readOffsetBoxes(held, figure)).toStrictEqual(boxes)
-				expect(
-					[...requireValue(taken.closest('.tab-pane')).querySelectorAll('*')].filter(
-						(part) =>
-							part.textContent.trim() !== '' && part.checkVisibility() && readContrast(part) < 4.5,
-					),
-				).toStrictEqual([])
 				await pressKeys('{Enter}')
 				expect([
 					document.activeElement,
@@ -544,6 +567,39 @@ describe('Offers', () => {
 			30_000,
 		)
 
+		it('stands the Copy glyph of each error page as far from its word as the Clipboard copy section does', async () => {
+			const gaps: number[] = []
+			for (const [section, title] of [
+				['Clipboard copy', 'Text block with a copy button'],
+				['Error pages', 'Missing page'],
+				['Error pages', 'Refused page'],
+				['Error pages', 'Fault page'],
+			] as const) {
+				await enterShowcaseRegion(section)
+				const button = requireValue(
+					[...resolveSpecimen(title).querySelectorAll('button')].find(
+						(control) => control.innerText.trim() === 'Copy',
+					),
+				)
+				const word = requireValue(
+					[...button.childNodes].find(
+						(node) => node instanceof Text && node.data.trim() === 'Copy',
+					),
+				)
+				const range = document.createRange()
+				range.setStart(word, requireValue(word.textContent).indexOf('Copy'))
+				range.setEnd(word, requireValue(word.textContent).indexOf('Copy') + 4)
+				const glyph = requireValue(button.querySelector('svg')).getBoundingClientRect()
+				// The two sections size the button apart, so the gap is read against its text size.
+				gaps.push(
+					(range.getBoundingClientRect().left - glyph.right) /
+						Number.parseFloat(readStyle(button, 'font-size')),
+				)
+			}
+			expect(gaps[0]).toBeGreaterThan(0.2)
+			for (const gap of gaps) expect(gap).toBeCloseTo(requireValue(gaps[0]), 1)
+		})
+
 		it('searches from the missing page, and refuses an empty search in the same line', async () => {
 			await enterShowcaseRegion('Error pages')
 			const figure = resolveSpecimen('Missing page')
@@ -601,7 +657,6 @@ describe('Offers', () => {
 						null,
 						retry,
 					])
-					expect(readContrast(line)).toBeGreaterThanOrEqual(4.5)
 					expect(readOffsetBoxes(held, figure)).toStrictEqual(boxes)
 				} finally {
 					observer.disconnect()
@@ -622,6 +677,78 @@ describe('Offers', () => {
 		})
 	})
 
+	describe.each(LOOKS)('states in the %s pack and %s mode', (_pack, mode, packed) => {
+		beforeAll(async () => {
+			await page.viewport(1280, 844)
+			await applyPack(packed)
+			await applyTheme(mode)
+		}, 60_000)
+
+		it.each([
+			['Newsletter', 'Sign-up bar'],
+			['Newsletter', 'Sign-up card'],
+			['Newsletter', 'Topic picker'],
+			['Newsletter', 'Sign-up prompt'],
+			['Coming soon', 'Launch page'],
+		] as const)(
+			'reads, in the section %s, the refusal and the confirmation of %s over 4.5:1',
+			async (section, title) => {
+				await enterShowcaseRegion(section)
+				const figure = resolveSpecimen(title)
+				const field = requireValue(figure.querySelector<HTMLInputElement>('[type="email"]'))
+				const line = requireValue(figure.querySelector('[role="status"]'))
+				const surface = requireValue(line.closest<HTMLElement>('[data-tone]'))
+				const taken = requireValue(figure.querySelector('[data-offers-address]'))
+				const pane = requireValue(taken.closest('.tab-pane'))
+				for (const box of figure.querySelectorAll<HTMLInputElement>('[type="checkbox"]'))
+					box.checked = true
+				field.focus()
+				for (const [address, tone] of [
+					['ines@', 'danger'],
+					['ines@example.com', 'success'],
+				] as const) {
+					field.value = address
+					await pressKeys('{Enter}')
+					await waitForPaint()
+					expect(surface.dataset.tone).toBe(tone)
+					expect(readPaintedContrast(line)).toBeGreaterThanOrEqual(4.5)
+				}
+				const parts = [...pane.querySelectorAll('*')].filter(
+					(part) => part.textContent.trim() !== '' && part.checkVisibility(),
+				)
+				expect(parts).toContain(taken)
+				expect(parts.filter((part) => readPaintedContrast(part) < 4.5)).toStrictEqual([])
+				// Edit returns the form for the look that follows.
+				await pressKeys('{Enter}')
+				expect(document.activeElement).toBe(field)
+			},
+		)
+
+		it.each([
+			['Refused page', 'Refused again at'],
+			['Fault page', 'Failed again at'],
+		] as const)('reads the answer of a second try of the %s over 4.5:1', async (title, words) => {
+			await enterShowcaseRegion('Error pages')
+			const figure = resolveSpecimen(title)
+			const line = requireValue(figure.querySelector('[role="status"]'))
+			requireValue(figure.querySelector<HTMLElement>('[data-offers-retry]')).click()
+			await waitForCondition(
+				'the try starts',
+				() => line.textContent === 'Loading the page',
+				COMPONENT_WAIT,
+			)
+			await waitForCondition(
+				'the answer arrives',
+				() => line.textContent.startsWith(words),
+				COMPONENT_WAIT,
+			)
+			await waitForPaint()
+			expect(readPaintedContrast(line)).toBeGreaterThanOrEqual(4.5)
+		})
+	})
+})
+
+describe('Offers', () => {
 	it.each([
 		['pricing', pricing],
 		['newsletter', newsletter],

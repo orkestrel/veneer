@@ -92,6 +92,8 @@ describe('forced components', () => {
 			'.popover-arrow',
 			'.tooltip-arrow',
 			RINGS.map(([selector]) => selector).join(', '),
+			'[class~="btn-check"]:checked + [class~="btn"]',
+			'[class~="btn-check"]:checked:focus-visible + [class~="btn"]',
 		]
 		expect(readings).toEqual([
 			{
@@ -306,6 +308,74 @@ describe('forced components', () => {
 			[],
 		)
 		expect(readings['rest added']).toEqual(readings['rest alone'])
+	})
+
+	it('fills the label of a checked btn-check in Highlight under forced colors, apart from an unchecked one, with its focus ring apart from the fill, where Bootstrap alone paints both labels alike, and leaves them as Bootstrap paints them otherwise', async () => {
+		teardown.add(() => releaseMedia())
+		// Each reading holds the ink, the fill, and the border of a label, then the offset of its ring.
+		const readings: Record<string, ReadonlyArray<readonly unknown[]>> = {}
+		const systems: Array<readonly unknown[]> = []
+		for (const forced of [true, false]) {
+			await stageMedia({ forced })
+			for (const [arrangement, texts] of ARRANGEMENTS) {
+				const sheets = texts.map((text) => adoptSheet(text))
+				const fixture = render(
+					MODES.map(
+						(mode) =>
+							`<div data-bs-theme="${mode}" class="bg-body text-body">${['checked', '']
+								.map(
+									(state, index) =>
+										`<input type="checkbox" class="btn-check" id="forced-${mode}-${index}" autocomplete="off" ${state}><label class="btn btn-outline-primary" for="forced-${mode}-${index}">Dock ${index}</label>`,
+								)
+								.join('')}</div>`,
+					).join(''),
+				)
+				try {
+					readings[`${forced ? 'forced' : 'rest'} ${arrangement}`] = Array.from(
+						fixture.querySelectorAll('input'),
+						(input) => {
+							const label = requireValue(input.nextElementSibling)
+							input.focus({ focusVisible: true })
+							return [
+								parseColor(readStyle(label, 'color')),
+								parseColor(readStyle(label, 'background-color')),
+								parseColor(readStyle(label, 'border-top-color')),
+								readStyle(label, 'outline-style'),
+								parseColor(readStyle(label, 'outline-color')),
+								readStyle(label, 'outline-offset'),
+							]
+						},
+					)
+					systems.push(
+						['HighlightText', 'Highlight', 'Canvas'].map((name) =>
+							requireValue(parseCSSColor(name, requireValue(fixture.firstElementChild))),
+						),
+					)
+				} finally {
+					fixture.remove()
+					for (const adopted of sheets) adopted.release()
+				}
+			}
+		}
+		const [alone, added] = ['forced alone', 'forced added'].map((key) =>
+			requireValue(readings[key]),
+		)
+		const [ink, fill, canvas] = requireValue(systems[1])
+		// The defect control: Bootstrap alone gives a checked label the ink and the border of an unchecked
+		// one, and fills it in the canvas that shows through the other.
+		const [marked, plain] = requireValue(alone)
+		expect([marked?.[0], marked?.[1], marked?.[2]]).toStrictEqual([plain?.[0], canvas, plain?.[2]])
+		expect(plain?.[1]).toStrictEqual([255, 255, 255, 0])
+		const checked = [ink, fill, fill, 'solid', fill, '2px']
+		for (const index of [0, 2]) {
+			expect(requireValue(added)[index]).toStrictEqual(checked)
+			// The unchecked label beside it keeps the paint and the ring that stand without the rule.
+			expect(requireValue(added)[index + 1]?.slice(0, 3)).toStrictEqual(
+				requireValue(alone)[index + 1]?.slice(0, 3),
+			)
+			expect(requireValue(added)[index + 1]?.[5]).toBe('0px')
+		}
+		expect(readings['rest added']).toStrictEqual(readings['rest alone'])
 	})
 
 	it('draws a Highlight outline on each Bootstrap focus that rings by shadow under forced colors, reached by Tab, where Bootstrap alone draws none, and leaves the plaintext field as Bootstrap draws it', async () => {

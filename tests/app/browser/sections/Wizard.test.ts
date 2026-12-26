@@ -69,22 +69,31 @@ const ANSWERS: ReadonlyMap<string, string> = new Map([
 ])
 const START = { shown: ['parcel'], line: 'Step 1 of 4: Parcel', current: 0, open: [] }
 
-describe('Wizard', () => {
-	describe.each(LOOKS)('specimens in the %s pack and %s mode', (_pack, mode, packed) => {
-		// One mount serves every case of a look: each walk ends in Restart, which returns the first state.
+describe('Wizard specimens', () => {
+	// One mount serves every look and the behavior: a look changes the paint alone, and each walk
+	// ends in Restart, which returns the first state.
+	beforeAll(async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('Form wizard')
+	}, 120_000)
+
+	beforeEach(async () => {
+		await page.viewport(1280, 844)
+		await waitForPaint()
+	})
+
+	afterAll(async () => {
+		localStorage.removeItem(PACK_STORAGE)
+		await resetShowcase(VIEWPORT)
+	})
+
+	describe.each(LOOKS)('in the %s pack and %s mode', (_pack, mode, packed) => {
 		beforeAll(async () => {
 			await page.viewport(1280, 844)
-			await buildShowcase()
 			await applyPack(packed)
 			await applyTheme(mode)
-			await enterShowcaseRegion('Form wizard')
-			await waitForPaint()
-		}, 120_000)
-
-		afterAll(async () => {
-			localStorage.removeItem(PACK_STORAGE)
-			await resetShowcase(VIEWPORT)
-		})
+		}, 60_000)
 
 		it.each(SPECIMENS)(
 			'keeps every state of %s inside its frame at 390 px and 1280 px, with a gap between its blocks, no move at a refusal, targets of 44 px on the phone, its text over 4.5:1, and its marks over 3:1',
@@ -140,18 +149,9 @@ describe('Wizard', () => {
 	describe('behavior', () => {
 		beforeAll(async () => {
 			await page.viewport(1280, 844)
-			await buildShowcase()
-			await enterShowcaseRegion('Form wizard')
-		}, 120_000)
-
-		beforeEach(async () => {
-			await page.viewport(1280, 844)
-			await waitForPaint()
-		})
-
-		afterAll(async () => {
-			await resetShowcase(VIEWPORT)
-		})
+			await applyPack(false)
+			await applyTheme('light')
+		}, 60_000)
 
 		it('refuses a step with its count and its need, moves on Enter to the next legend, returns by a marker, and keeps the answers', async () => {
 			const form = requireValue(resolveSpecimen('Booking in four steps').querySelector('form'))
@@ -249,7 +249,9 @@ describe('Wizard', () => {
 			expect(readWizard(form).shown).toStrictEqual(['contact'])
 		}, 60_000)
 	})
+})
 
+describe('Wizard', () => {
 	it('carries no style attribute and only registry classes', () => {
 		const host = document.createElement('div')
 		host.innerHTML = markup

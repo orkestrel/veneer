@@ -3,14 +3,13 @@ import {
 	isReachable,
 	pressKeys,
 	readClasses,
-	readContrast,
 	readPerception,
 	readStyle,
 	readText,
 	waitForAnimations,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { cdp, page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../app/browser/constants.js'
 import { collectNames } from '../../../app/browser/helpers.js'
@@ -20,6 +19,7 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterPage,
+	readPaintedContrast,
 	readLabelFindings,
 	resetShowcase,
 	waitForPaint,
@@ -35,6 +35,152 @@ const ADMITTED: ReadonlySet<string> = new Set([
 		return [...readClasses(template.content)]
 	}),
 ])
+
+// These cases leave the page as they found it, so one mount serves them all.
+describe('Access looks', () => {
+	beforeAll(async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Sign in')
+	}, 60_000)
+
+	afterAll(() => {
+		localStorage.removeItem(PACK_STORAGE)
+		return resetShowcase(VIEWPORT)
+	})
+
+	it.each([390, 1280])(
+		'draws the testimonial initials in an avatar whose font-size class makes a 50 px circle at %i px',
+		async (width) => {
+			await page.viewport(width, 844)
+			const avatars = Array.from(document.querySelectorAll<HTMLElement>('#sign-in .avatar'))
+			expect(avatars.map((avatar) => avatar.textContent)).toStrictEqual(['LC'])
+			const avatar = requireValue(avatars[0])
+			const box = avatar.getBoundingClientRect()
+			expect([box.width, box.height]).toStrictEqual([50, 50])
+			expect(readStyle(avatar, 'border-radius')).toBe('50%')
+			expect(avatar.classList.contains('fs-5')).toBe(true)
+			expect(
+				[...avatar.classList].filter((name) => /^(?:p[xy]?-\d|rounded-circle)$/u.test(name)),
+			).toStrictEqual([])
+			// Control: without the font-size class the avatar follows the text around it.
+			avatar.classList.remove('fs-5')
+			expect(avatar.getBoundingClientRect().width).toBe(40)
+			avatar.classList.add('fs-5')
+		},
+	)
+
+	it('holds each form in one card on the page color, closes it with its action, and labels the card', async () => {
+		await page.viewport(390, 844)
+		const stage = requireValue(document.querySelector<HTMLElement>('#sign-in'))
+		const cards = Array.from(stage.querySelectorAll<HTMLElement>('.card'))
+		expect(cards).toHaveLength(1)
+		const card = requireValue(cards[0])
+		expect(card.classList.contains('shadow-sm')).toBe(true)
+		expect(card.closest('.bg-page')).not.toBeNull()
+		for (const [name, actions] of [
+			['data-sign-in-form', ['Sign in', 'Steps', 'Phone', 'Link', 'Passkey', 'Company', 'Partner']],
+			['data-sign-in-create', ['Register', 'Company', 'Partner']],
+			['data-sign-in-view="steps"', ['Continue', 'Back']],
+			['data-sign-in-view="password"', ['Sign in', 'Back']],
+			['data-sign-in-view="phone"', ['Sign in', 'Back']],
+			['data-sign-in-view="link"', ['Send', 'Back']],
+			['data-sign-in-view="reset"', ['Send', 'Back']],
+			['data-sign-in-view="locked"', ['Unlock', 'Sign out']],
+		] as const) {
+			const form = requireValue(card.querySelector<HTMLFormElement>(`form[${name}]`))
+			const footer = requireValue(form.lastElementChild)
+			expect(footer.classList.contains('card-footer')).toBe(true)
+			expect(Array.from(footer.querySelectorAll('button'), readText)).toStrictEqual(actions)
+		}
+		const label = page.getByRole('heading', { name: 'Account access', exact: true }).element()
+		expect(
+			['small', 'text-uppercase', 'fw-semibold', 'font-monospace', 'text-body-secondary'].filter(
+				(name) => !label.classList.contains(name),
+			),
+		).toStrictEqual([])
+	})
+
+	it.each([
+		['default', 'light', false],
+		['default', 'dark', false],
+		['One Half', 'light', true],
+		['One Half', 'dark', true],
+	] as const)(
+		'draws each other way to sign in with 44 px targets, text over 4.5:1, and no sideways scroll at 390 px, in the %s pack and %s mode',
+		async (_pack, mode, packed) => {
+			await page.viewport(1280, 900)
+			await applyPack(packed)
+			await applyTheme(mode)
+			await page.viewport(390, 844)
+			await waitForPaint()
+			const stage = requireValue(document.querySelector<HTMLElement>('#sign-in'))
+			const root = document.documentElement
+			const ways = requireValue(stage.querySelector('[data-sign-in-form] [data-sign-in-ways]'))
+			expect(
+				[...ways.querySelectorAll('button')].filter(
+					(button) => Math.min(button.offsetHeight, button.offsetWidth) < 44,
+				),
+			).toStrictEqual([])
+			// Each footer stands its own action at the height of the ways under it.
+			for (const [action, tab] of [
+				['[data-sign-in-create-submit]', '#sign-in-create-tab'],
+				['[data-sign-in-submit]', '#sign-in-tab'],
+			] as const) {
+				const submit = requireValue(stage.querySelector<HTMLElement>(action))
+				const pane = requireValue(submit.closest('.tab-pane'))
+				await page.elementLocator(requireValue(stage.querySelector(tab))).click()
+				// The pane fades in after the other one faded out, so its own fade is waited for.
+				await waitForCondition(`${tab} shows its pane`, () => pane.classList.contains('show'))
+				await waitForAnimations(stage)
+				const footer = requireValue(submit.closest('.card-footer'))
+				const heights = Array.from(
+					footer.querySelectorAll('button'),
+					({ offsetHeight }) => offsetHeight,
+				)
+				expect(new Set(heights).size, `${action}: ${heights.join()}`).toBe(1)
+			}
+			// Read first and judged after the last Back, so a failed look leaves the page to the next one.
+			const readings: unknown[] = []
+			const opened = ['steps', 'phone', 'link', 'reset']
+			for (const way of opened) {
+				const view = requireValue(
+					stage.querySelector<HTMLElement>(`form[data-sign-in-view="${way}"]`),
+				)
+				requireValue(
+					stage.querySelector<HTMLElement>(`[data-sign-in-form] button[data-sign-in-way="${way}"]`),
+				).click()
+				await waitForPaint()
+				const controls = [...view.querySelectorAll<HTMLElement>('input, button')].filter(
+					(control) => control.checkVisibility(),
+				)
+				const texts = [...view.querySelectorAll('*')].filter(
+					(part) =>
+						part.checkVisibility() &&
+						[...part.childNodes].some((node) => node instanceof Text && node.data.trim() !== ''),
+				)
+				readings.push({
+					way,
+					overflow: root.scrollWidth - root.clientWidth,
+					read: [controls.length > 2, texts.length > 3],
+					small: controls
+						.filter((control) => Math.min(control.offsetHeight, control.offsetWidth) < 44)
+						.map((control) => control.outerHTML),
+					faint: texts
+						.filter((part) => readPaintedContrast(part) < 4.5)
+						.map((part) => part.outerHTML),
+				})
+				requireValue(view.querySelector<HTMLElement>('button[data-sign-in-way="back"]')).click()
+				await waitForPaint()
+			}
+			expect(readings).toStrictEqual(
+				opened.map((way) => ({ way, overflow: 0, read: [true, true], small: [], faint: [] })),
+			)
+			expect(ways.checkVisibility()).toBe(true)
+		},
+		60_000,
+	)
+})
 
 describe('Access', () => {
 	afterEach(() => {
@@ -164,62 +310,6 @@ describe('Access', () => {
 				readings.map((reading) => reading.map(([line]) => requireValue(line).height)),
 			).toStrictEqual(readings.map(() => pairs.map(() => 21)))
 		}
-	})
-
-	it.each([390, 1280])(
-		'draws the testimonial initials in an avatar whose font-size class makes a 50 px circle at %i px',
-		async (width) => {
-			await page.viewport(width, 844)
-			await buildShowcase()
-			await enterPage('Sign in')
-			const avatars = Array.from(document.querySelectorAll<HTMLElement>('#sign-in .avatar'))
-			expect(avatars.map((avatar) => avatar.textContent)).toStrictEqual(['LC'])
-			const avatar = requireValue(avatars[0])
-			const box = avatar.getBoundingClientRect()
-			expect([box.width, box.height]).toStrictEqual([50, 50])
-			expect(readStyle(avatar, 'border-radius')).toBe('50%')
-			expect(avatar.classList.contains('fs-5')).toBe(true)
-			expect(
-				[...avatar.classList].filter((name) => /^(?:p[xy]?-\d|rounded-circle)$/u.test(name)),
-			).toStrictEqual([])
-			// Control: without the font-size class the avatar follows the text around it.
-			avatar.classList.remove('fs-5')
-			expect(avatar.getBoundingClientRect().width).toBe(40)
-			avatar.classList.add('fs-5')
-		},
-	)
-
-	it('holds each form in one card on the page color, closes it with its action, and labels the card', async () => {
-		await page.viewport(390, 844)
-		await buildShowcase()
-		await enterPage('Sign in')
-		const stage = requireValue(document.querySelector<HTMLElement>('#sign-in'))
-		const cards = Array.from(stage.querySelectorAll<HTMLElement>('.card'))
-		expect(cards).toHaveLength(1)
-		const card = requireValue(cards[0])
-		expect(card.classList.contains('shadow-sm')).toBe(true)
-		expect(card.closest('.bg-page')).not.toBeNull()
-		for (const [name, actions] of [
-			['data-sign-in-form', ['Sign in', 'Steps', 'Phone', 'Link', 'Passkey', 'Company', 'Partner']],
-			['data-sign-in-create', ['Register', 'Company', 'Partner']],
-			['data-sign-in-view="steps"', ['Continue', 'Back']],
-			['data-sign-in-view="password"', ['Sign in', 'Back']],
-			['data-sign-in-view="phone"', ['Sign in', 'Back']],
-			['data-sign-in-view="link"', ['Send', 'Back']],
-			['data-sign-in-view="reset"', ['Send', 'Back']],
-			['data-sign-in-view="locked"', ['Unlock', 'Sign out']],
-		] as const) {
-			const form = requireValue(card.querySelector<HTMLFormElement>(`form[${name}]`))
-			const footer = requireValue(form.lastElementChild)
-			expect(footer.classList.contains('card-footer')).toBe(true)
-			expect(Array.from(footer.querySelectorAll('button'), readText)).toStrictEqual(actions)
-		}
-		const label = page.getByRole('heading', { name: 'Account access', exact: true }).element()
-		expect(
-			['small', 'text-uppercase', 'fw-semibold', 'font-monospace', 'text-body-secondary'].filter(
-				(name) => !label.classList.contains(name),
-			),
-		).toStrictEqual([])
 	})
 
 	it.each([992, 1280])(
@@ -393,96 +483,64 @@ describe('Access', () => {
 		await expect.element(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
 	})
 
-	it.each([
-		['default', 'light', false],
-		['default', 'dark', false],
-		['One Half', 'light', true],
-		['One Half', 'dark', true],
-	] as const)(
-		'opens each other way to sign in at its heading and says it, in one primary, 44 px targets, and text over 4.5:1 at 390 px, and gives the focus back, in the %s pack and %s mode',
-		async (_pack, mode, packed) => {
-			await page.viewport(1280, 900)
-			await buildShowcase()
-			await applyPack(packed)
-			await applyTheme(mode)
-			await page.viewport(390, 844)
-			await enterPage('Sign in')
-			const stage = requireValue(document.querySelector<HTMLElement>('#sign-in'))
-			const root = document.documentElement
-			const tokens = new Set<string>()
-			const ways = requireValue(stage.querySelector('[data-sign-in-form] [data-sign-in-ways]'))
+	it('opens each other way to sign in at its heading and says it, in one primary, and gives the focus back at 390 px', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Sign in')
+		const stage = requireValue(document.querySelector<HTMLElement>('#sign-in'))
+		const tokens = new Set<string>()
+		expect(readText(requireValue(stage.querySelector('button[data-sign-in-way="reset"]')))).toBe(
+			'Forgot?',
+		)
+		for (const { way, heading, sentence, fields } of [
+			{
+				way: 'Steps',
+				heading: 'Your email',
+				sentence: 'Step 1 of 2. Enter your email.',
+				fields: [['email', 'username']],
+			},
+			{
+				way: 'Phone',
+				heading: 'Your phone number',
+				sentence: 'Enter your phone number and password.',
+				fields: [
+					['tel', 'tel'],
+					['password', 'current-password'],
+				],
+			},
+			{
+				way: 'Link',
+				heading: 'A link by email',
+				sentence: 'Enter your email to ask for a sign-in link.',
+				fields: [['email', 'username']],
+			},
+			{
+				way: 'Forgot password?',
+				heading: 'Reset your password',
+				sentence: 'Enter your email to ask for a reset link.',
+				fields: [['email', 'username']],
+			},
+		]) {
+			const opener = page.getByRole('button', { name: way, exact: true })
+			const element = opener.element()
+			await opener.click()
+			const title = page.getByRole('heading', { name: heading, exact: true }).element()
+			expect(document.activeElement).toBe(title)
+			expect(readPerception('Sign in status')).toBe(sentence)
+			const view = requireValue(title.closest<HTMLElement>('[data-sign-in-view]'))
+			await waitForPaint()
 			expect(
-				[...ways.querySelectorAll('button')].filter(
-					(button) => Math.min(button.offsetHeight, button.offsetWidth) < 44,
-				),
-			).toStrictEqual([])
-			for (const { way, heading, sentence, fields } of [
-				{
-					way: 'Steps',
-					heading: 'Your email',
-					sentence: 'Step 1 of 2. Enter your email.',
-					fields: [['email', 'username']],
-				},
-				{
-					way: 'Phone',
-					heading: 'Your phone number',
-					sentence: 'Enter your phone number and password.',
-					fields: [
-						['tel', 'tel'],
-						['password', 'current-password'],
-					],
-				},
-				{
-					way: 'Link',
-					heading: 'A link by email',
-					sentence: 'Enter your email to ask for a sign-in link.',
-					fields: [['email', 'username']],
-				},
-				{
-					way: 'Forgot password?',
-					heading: 'Reset your password',
-					sentence: 'Enter your email to ask for a reset link.',
-					fields: [['email', 'username']],
-				},
-			]) {
-				const opener = page.getByRole('button', { name: way, exact: true })
-				const element = opener.element()
-				await opener.click()
-				const title = page.getByRole('heading', { name: heading, exact: true }).element()
-				expect(document.activeElement).toBe(title)
-				expect(readPerception('Sign in status')).toBe(sentence)
-				const view = requireValue(title.closest<HTMLElement>('[data-sign-in-view]'))
-				await waitForPaint()
-				expect(root.scrollWidth).toBe(root.clientWidth)
-				expect(
-					[...view.querySelectorAll('input')].map((input) => [input.type, input.autocomplete]),
-				).toStrictEqual(fields)
-				const controls = [...view.querySelectorAll<HTMLElement>('input, button')].filter(
-					(control) => control.checkVisibility(),
-				)
-				expect(
-					controls.filter((control) => Math.min(control.offsetHeight, control.offsetWidth) < 44),
-				).toStrictEqual([])
-				expect([...stage.querySelectorAll('.btn-primary')].filter(isReachable)).toHaveLength(1)
-				const texts = [...view.querySelectorAll('*')].filter(
-					(part) =>
-						part.checkVisibility() &&
-						[...part.childNodes].some((node) => node instanceof Text && node.data.trim() !== ''),
-				)
-				expect(texts.length).toBeGreaterThan(3)
-				expect(
-					texts.filter((part) => readContrast(part) < 4.5).map((part) => part.outerHTML),
-				).toStrictEqual([])
-				for (const token of readClasses(view)) tokens.add(token)
-				expect(view.querySelectorAll('[style]')).toHaveLength(0)
-				await page.getByRole('button', { name: 'Back', exact: true }).click()
-				expect(document.activeElement).toBe(element)
-				expect(readPerception('Sign in status')).toBe('Not signed in.')
-			}
-			expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
-		},
-		60_000,
-	)
+				[...view.querySelectorAll('input')].map((input) => [input.type, input.autocomplete]),
+			).toStrictEqual(fields)
+			expect([...stage.querySelectorAll('.btn-primary')].filter(isReachable)).toHaveLength(1)
+			for (const token of readClasses(view)) tokens.add(token)
+			expect(view.querySelectorAll('[style]')).toHaveLength(0)
+			await page.getByRole('button', { name: 'Back', exact: true }).click()
+			expect(document.activeElement).toBe(element)
+			expect(readPerception('Sign in status')).toBe('Not signed in.')
+		}
+		expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
+	})
 
 	it('signs in by steps under floating labels, shows the address with a way to change it, and refuses a wrong password at its field', async () => {
 		await page.viewport(390, 844)

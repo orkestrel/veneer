@@ -3,7 +3,6 @@ import {
 	clickAccessible,
 	parkPointer,
 	pressKeys,
-	readContrast,
 	readStyle,
 	releaseTouch,
 	sendTouch,
@@ -14,6 +13,7 @@ import { page, userEvent } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/toasts.html?raw'
 import {
+	readPaintedContrast,
 	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
@@ -72,7 +72,7 @@ describe('Toasts', () => {
 				expect(readStyle(toast, 'background-color').split(',')).toHaveLength(3)
 			}
 			expect(
-				readContrast(requireValue(tint?.querySelector('[data-vn-toast-text]'))),
+				readPaintedContrast(requireValue(tint?.querySelector('[data-vn-toast-text]'))),
 			).toBeGreaterThan(4.5)
 		})
 

@@ -7,6 +7,18 @@
 			d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"
 		/>
 	</symbol>
+	<symbol id="calendar-glyph-chevron-left" viewBox="0 0 16 16">
+		<path
+			fill-rule="evenodd"
+			d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"
+		/>
+	</symbol>
+	<symbol id="calendar-glyph-chevron-right" viewBox="0 0 16 16">
+		<path
+			fill-rule="evenodd"
+			d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+		/>
+	</symbol>
 </svg>
 <div class="row row-cols-1 row-cols-xl-2 g-4" data-calendar>
 	<div class="col d-flex">
@@ -18,11 +30,22 @@
 				<div class="d-flex flex-wrap justify-content-center gap-2">
 					<button
 						type="button"
-						class="btn btn-body lh-lg py-2 py-md-1"
+						class="btn btn-body lh-lg px-3 py-2 py-md-1"
 						commandfor="calendar-one"
 						command="--previous"
+						aria-label="Previous month"
+						title="Previous month"
 					>
-						Previous
+						<svg
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-chevron-left"
+						>
+							<use href="#calendar-glyph-chevron-left" />
+						</svg>
 					</button>
 					<button
 						type="button"
@@ -34,11 +57,22 @@
 					</button>
 					<button
 						type="button"
-						class="btn btn-body lh-lg py-2 py-md-1"
+						class="btn btn-body lh-lg px-3 py-2 py-md-1"
 						commandfor="calendar-one"
 						command="--next"
+						aria-label="Next month"
+						title="Next month"
 					>
-						Next
+						<svg
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-chevron-right"
+						>
+							<use href="#calendar-glyph-chevron-right" />
+						</svg>
 					</button>
 				</div>
 				<div id="calendar-one" class="d-flex justify-content-center" data-vn-calendar></div>
@@ -75,19 +109,41 @@
 				<div class="d-flex flex-wrap justify-content-center gap-2">
 					<button
 						type="button"
-						class="btn btn-body lh-lg py-2 py-md-1"
+						class="btn btn-body lh-lg px-3 py-2 py-md-1"
 						commandfor="calendar-range"
 						command="--previous"
+						aria-label="Previous month"
+						title="Previous month"
 					>
-						Previous
+						<svg
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-chevron-left"
+						>
+							<use href="#calendar-glyph-chevron-left" />
+						</svg>
 					</button>
 					<button
 						type="button"
-						class="btn btn-body lh-lg py-2 py-md-1"
+						class="btn btn-body lh-lg px-3 py-2 py-md-1"
 						commandfor="calendar-range"
 						command="--next"
+						aria-label="Next month"
+						title="Next month"
 					>
-						Next
+						<svg
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-chevron-right"
+						>
+							<use href="#calendar-glyph-chevron-right" />
+						</svg>
 					</button>
 					<button
 						type="button"
@@ -142,19 +198,41 @@
 				<div class="d-flex flex-wrap justify-content-center gap-2">
 					<button
 						type="button"
-						class="btn btn-body lh-lg py-2 py-md-1"
+						class="btn btn-body lh-lg px-3 py-2 py-md-1"
 						commandfor="calendar-marks"
 						command="--previous"
+						aria-label="Previous month"
+						title="Previous month"
 					>
-						Previous
+						<svg
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-chevron-left"
+						>
+							<use href="#calendar-glyph-chevron-left" />
+						</svg>
 					</button>
 					<button
 						type="button"
-						class="btn btn-body lh-lg py-2 py-md-1"
+						class="btn btn-body lh-lg px-3 py-2 py-md-1"
 						commandfor="calendar-marks"
 						command="--next"
+						aria-label="Next month"
+						title="Next month"
 					>
-						Next
+						<svg
+							width="1em"
+							height="1em"
+							aria-hidden="true"
+							focusable="false"
+							fill="currentColor"
+							class="bi bi-chevron-right"
+						>
+							<use href="#calendar-glyph-chevron-right" />
+						</svg>
 					</button>
 				</div>
 				<div

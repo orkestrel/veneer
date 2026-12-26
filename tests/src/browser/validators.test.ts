@@ -11,6 +11,9 @@ import {
 	isRealmKeyboardEvent,
 	isBrowserRecord,
 	isCalendarDay,
+	isBrowserCue,
+	isBrowserVideo,
+	isPopoutOpener,
 	isFloatingPlacement,
 	isCloseRequestWatcher,
 	isFloatingSide,
@@ -956,6 +959,35 @@ describe('browser input guards', () => {
 		expect(isInputAllowlist({ a: ['href'] })).toBe(true)
 		expect(isInputAllowlist({ a: [() => 'href'] })).toBe(false)
 		expect(isInputAllowlist({ a: 'href' })).toBe(false)
+	})
+	it('accepts a native video and a native cue across realms, and refuses other values', () => {
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			const root = requireValue(frame.contentDocument)
+			const { VTTCue: ForeignCue } = requireValue(root.defaultView)
+			expect(
+				[document, root].map((owner) => isBrowserVideo(owner.createElement('video'))),
+			).toStrictEqual([true, true])
+			expect([new VTTCue(0, 1, 'Dock'), new ForeignCue(0, 1, 'Dock')].map(isBrowserCue)).toEqual([
+				true,
+				true,
+			])
+			const others = [root.createElement('audio'), { videoWidth: 1, text: 'Dock' }, null, 'x']
+			expect(others.map(isBrowserVideo)).toStrictEqual([false, false, false, false])
+			expect(others.map(isBrowserCue)).toStrictEqual([false, false, false, false])
+		} finally {
+			frame.remove()
+		}
+	})
+	it('accepts what opens a small window, by its method, and refuses a value that throws or holds none', () => {
+		const { proxy, revoke } = Proxy.revocable({}, {})
+		revoke()
+		expect(
+			[{ requestWindow: Date.now }, proxy, { requestWindow: 1 }, document, null].map(
+				isPopoutOpener,
+			),
+		).toStrictEqual([true, false, false, false, false])
 	})
 	it('accepts a day that exists as YYYY-MM-DD, and refuses every other form', () => {
 		expect(['0000-01-01', '2027-03-31', '2028-02-29', '9999-12-31'].map(isCalendarDay)).toEqual(

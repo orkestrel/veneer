@@ -28,20 +28,44 @@ await new GuideCommand({
 	reader: readInventory,
 	runner: createVitest,
 }).execute(async ({ files, report, root, rows }) => {
-	const { createGuide, findDrift } = await import('@orkestrel/guide')
+	const { createGuide, createSourceManager, extractFenceImports, findDrift, findMissing } =
+		await import('@orkestrel/guide')
 	const { requireValue } = await import('@orkestrel/test')
-	const { CLASS_NAMES, TOKEN_NAMES } = await import('@src/core')
+	const { ATTRIBUTE_NAMES, CLASS_NAMES, TOKEN_NAMES, VENEER_ERROR_CODES } =
+		await import('@src/core')
 	const { findSlot } = await import('@src/browser')
 	const { default: maps } = await import('./fixtures/bootstrap/maps.json')
 	const { default: modules } = await import('./fixtures/styles/modules.json')
 	const { default: consumer } = await import('./fixtures/browser/consumer.json')
 	const browser = await import('@src/browser')
 	const { describe, expect, expectTypeOf, it } = await import('vitest')
-	const { readCaseCitations, filterUnresolvedCases, describeUnresolvedCases } =
-		await import('./setup.js')
-	const { readCaseTitles, compilePublicSass, roundTrip, WORKSPACE_ROOT } =
+	const {
+		collectLeaves,
+		collectSkillNames,
+		describeUnresolvedCases,
+		filterUnresolvedCases,
+		inspectSkillCitations,
+		matchesSkillName,
+		readCaseCitations,
+		readSkillCards,
+		readSkillFences,
+		readSkillHeadings,
+		readSkillLayers,
+		readSkillSpans,
+		readSkillTables,
+		SKILL_NAME_KINDS,
+	} = await import('./setup.js')
+	const { readCaseTitles, compilePublicSass, readSkill, roundTrip, WORKSPACE_ROOT } =
 		await import('./setupServer.js')
 	const { readNativeDiagnostics } = await import('./setupPolicy.js')
+
+	const entries = createSourceManager({ files, modules: MODULES })
+	const skill = readSkill(WORKSPACE_ROOT)
+	const layers = readSkillLayers(requireValue(skill['SKILL.md']))
+	const cards = Object.entries(skill).flatMap(([path, text]) => readSkillCards(path, text))
+	const selection = readSkillTables(requireValue(skill['references/selection.md']))
+		.flat()
+		.filter(({ Task }) => Task !== undefined)
 
 	describe('guides', () => {
 		it('resolves every cited case span to a test title', () => {
@@ -112,6 +136,30 @@ await new GuideCommand({
 
 		it('imports only real exports in its code fences', () => {
 			expect(report.imports).toEqual([])
+			const fences = [
+				...Object.entries(skill),
+				// Control: a name the entry lacks, beside one it exports and a package outside the map.
+				[
+					'planted.md',
+					"```ts\nimport { createVeneer, createVeneerMood } from '@orkestrel/veneer/browser'\nimport { createForm } from '@orkestrel/form'\n```\n",
+				] as const,
+			].flatMap(([path, text]) =>
+				readSkillFences(text)
+					.filter(({ language }) => language === EXAMPLE_LANGUAGE)
+					.map(({ code }) => [path, extractFenceImports(code)] as const),
+			)
+			expect(fences.length).toBeGreaterThan(1)
+			expect(
+				fences.flatMap(([path, imports]) =>
+					imports.flatMap(({ specifier, names }) => {
+						const exported = entries
+							.source(specifier)
+							?.surface()
+							.map(({ name }) => name)
+						return findMissing(names, exported ?? names).map((name) => `${path} ${name}`)
+					}),
+				),
+			).toEqual(['planted.md createVeneerMood'])
 		})
 
 		it('keeps every compared summary and example equal to its source', () => {
@@ -610,65 +658,6 @@ await new GuideCommand({
 			for (const control of controls) expect(control).not.toEqual(expected)
 		})
 
-		it('resolves every heading and factory the skill routes a task to, beside a planted heading and factory', () => {
-			const guide = requireValue(files['guides/veneer.md'])
-			const path = 'skills/enterprise-veneer/SKILL.md'
-			const skill = requireValue(
-				readInventory(new URL('../', import.meta.url), ['skills'], { extensions: ['.md'] })[path],
-			)
-			const surface = requireValue(/\n## Surface\r?\n([\s\S]*?)\r?\n## /u.exec(guide)?.[1])
-			const exported = [...surface.matchAll(/^\| `(\w+)`/gmu)].map((match) => match[1])
-			const headings = [
-				['Veneer', 'guides/veneer.md'] as const,
-				['Form', 'guides/form.md'] as const,
-				['Table', 'guides/table.md'] as const,
-			].flatMap(([name, file]) =>
-				[...requireValue(files[file]).matchAll(/^#{2,6} (.+?)\r?$/gmu)].map(
-					(match) => `${name} § ${match[1]}`,
-				),
-			)
-			const plants = [
-				skill.replace('§ Copy button', '§ Copy knob'),
-				skill.replace('`createVeneerMode`: read', '`createVeneerMood`: read'),
-			]
-			for (const plant of plants) expect(plant).not.toBe(skill)
-			const [routes, ...controls] = [skill, ...plants].map((text) => {
-				const section = requireValue(
-					/\n## Read the installed contracts\r?\n([\s\S]*?)\r?\n## /u.exec(text)?.[1],
-				)
-				const tasks = [...section.matchAll(/^- [\s\S]*?(?=\r?\n(?:- |\r?\n))/gmu)].map((match) =>
-					match[0].replace(/\s+/gu, ' '),
-				)
-				const named = [
-					...section.replace(/\s+/gu, ' ').matchAll(/the (\w+) guide's § ([^,.]+)[,.]/gu),
-				].map((match) => `${match[1]} § ${match[2]}`)
-				const factories = [...section.matchAll(/`(create\w+)`/gu)].map((match) => match[1])
-				return {
-					tasks,
-					named,
-					missing: [
-						...named.filter((heading) => !headings.includes(heading)),
-						...factories.filter((factory) => !exported.includes(factory)),
-					],
-				}
-			})
-			const { tasks, named, missing } = requireValue(routes)
-			expect(tasks.length).toBeGreaterThan(0)
-			for (const task of tasks) expect(task).toMatch(/`create\w+`: read the Veneer guide's § /u)
-			expect(named).toEqual(
-				expect.arrayContaining([
-					'Veneer § Build a common page',
-					'Form § Native binding',
-					'Table § Identity',
-				]),
-			)
-			expect(missing).toEqual([])
-			expect(controls.map((control) => control.missing)).toEqual([
-				['Veneer § Copy knob'],
-				['createVeneerMood'],
-			])
-		})
-
 		it('calls no blocking dialog: no alert, confirm, or prompt in the script or markup the showcase runs', () => {
 			const sources = Object.keys(
 				readInventory(WORKSPACE_ROOT, ['app', 'src'], { extensions: ['.ts'] }),
@@ -715,6 +704,216 @@ await new GuideCommand({
 					.filter(([, text]) => /<script\b(?![^>]*\bsrc=)|\son[a-z]+\s*=/iu.test(text))
 					.map(([path]) => path),
 			).toStrictEqual(['planted.html'])
+		})
+	})
+
+	describe('enterprise-veneer skill', () => {
+		it('lists every file of the enterprise-veneer skill in its layer table, beside a planted file', () => {
+			const listed = layers.map(({ file }) => file)
+			expect(new Set(listed).size).toBe(listed.length)
+			expect(listed.filter((file) => skill[file] === undefined)).toEqual([])
+			expect(
+				[...Object.keys(skill), 'references/planted.md'].filter((file) => !listed.includes(file)),
+			).toEqual(['references/planted.md'])
+		})
+
+		it('resolves every reference heading, guide heading, and enterprise-bootstrap title the skill routes to, beside a planted heading', () => {
+			const bootstrap =
+				'node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap'
+			const companion = readInventory(WORKSPACE_ROOT, [bootstrap], { extensions: ['.md'] })
+			const operate = requireValue(companion[`${bootstrap}/SKILL.md`])
+			const headings: Readonly<Record<string, readonly string[]>> = {
+				'guides/veneer.md': readSkillHeadings(requireValue(files['guides/veneer.md'])),
+				'enterprise-bootstrap': readSkillHeadings(operate),
+				...Object.fromEntries(
+					readSkillLayers(operate).map(({ title, file }) => [
+						title,
+						readSkillHeadings(requireValue(companion[`${bootstrap}/${file}`])),
+					]),
+				),
+				...Object.fromEntries(
+					Object.entries(skill).flatMap(([path, text]) => [
+						[path, readSkillHeadings(text)],
+						[basename(path), readSkillHeadings(text)],
+					]),
+				),
+			}
+			const readings = Object.entries(skill).map(([path, text]) =>
+				inspectSkillCitations(path, text, headings),
+			)
+			// Every row of the selection table opens a file, and a file of this skill at a heading.
+			const opened = selection.map(({ Open = '' }) => Open)
+			expect(opened.length).toBeGreaterThan(0)
+			expect(opened.filter((cell) => !cell.includes('§ '))).toEqual([])
+			expect(readings.reduce((sum, { total }) => sum + total, 0)).toBeGreaterThan(opened.length)
+			expect(readings.flatMap(({ unresolved }) => unresolved)).toEqual([])
+			// Control: a reference heading, a second heading of one cell, a companion title, and a guide row.
+			expect(
+				inspectSkillCitations(
+					'references/planted.md',
+					[
+						'| `scope.md` § Boot a planet |',
+						'| `classes.md` § Components, § Modifiers of the moon |',
+						'| Bootstrap deep § RTL | Bootstrap deeper § RTL |',
+						'| Guide | § Copy knob; § Clock |',
+					].join('\n'),
+					headings,
+				),
+			).toEqual({
+				total: 7,
+				unresolved: [
+					'references/planted.md: scope.md § Boot a planet',
+					'references/planted.md: classes.md § Modifiers of the moon',
+					'references/planted.md: Bootstrap deeper § RTL',
+					'references/planted.md: guides/veneer.md § Copy knob',
+				],
+			})
+			// A bare span names a file of the skill, so a file that left it leaves no route behind.
+			const spans = Object.values(skill).flatMap(readSkillSpans)
+			expect(
+				[...spans, 'planted.md'].filter(
+					(span) => /^(?:references\/)?[a-z-]+\.md$/u.test(span) && headings[span] === undefined,
+				),
+			).toEqual(['planted.md'])
+		})
+
+		it('resolves every attribute, token, class, event, code, and export the skill names in its registry, beside a planted name of each kind', async () => {
+			const form = await import('@orkestrel/form')
+			const table = await import('@orkestrel/table')
+			const {
+				'node_modules/bootstrap/dist/css/bootstrap.css': sheet = '',
+				'node_modules/bootstrap/dist/js/bootstrap.js': script = '',
+			} = readInventory(WORKSPACE_ROOT, [
+				'node_modules/bootstrap/dist/css/bootstrap.css',
+				'node_modules/bootstrap/dist/js/bootstrap.js',
+			])
+			const engines = Object.entries(files)
+				.filter(([path]) => path.startsWith('src/browser/'))
+				.map(([, text]) => text)
+			const registries = {
+				attribute: new Set([
+					...collectLeaves(ATTRIBUTE_NAMES).map(([, name]) => name),
+					...[...engines, script].flatMap((text) => text.match(/\bdata-bs-[a-z-]+/gu) ?? []),
+					// Bootstrap reads each option key of a component from the attribute of its kebab-case name.
+					...Array.from(script.matchAll(/const Default\S* = \{([\s\S]*?)\n {2}\}/gu)).flatMap(
+						([, keys = '']) =>
+							Array.from(
+								keys.matchAll(/^ {4}(\w+):/gmu),
+								([, key = '']) =>
+									`data-bs-${key.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)}`,
+							),
+					),
+				]),
+				token: new Set([
+					...collectLeaves(TOKEN_NAMES).map(([, name]) => name),
+					...(sheet.match(/--bs-[\w-]+/gu) ?? []),
+				]),
+				class: new Set(
+					[CLASS_NAMES, browser.UNDECLARED_CLASS_NAMES].flatMap((names) =>
+						collectLeaves(names).map(([, name]) => name),
+					),
+				),
+				event: new Set(
+					Object.entries(browser)
+						.filter(([name]) => name.endsWith('_EVENTS'))
+						.flatMap(([, events]) => collectLeaves(events).map(([, name]) => name)),
+				),
+				code: new Set<string>(VENEER_ERROR_CODES),
+				export: new Set([
+					...requireValue(entries.source('@orkestrel/veneer/browser'))
+						.surface()
+						.map(({ name }) => name),
+					...Object.keys(form),
+					...Object.keys(table),
+				]),
+			}
+			const planted = [
+				'| Class | Token |',
+				'| --- | --- |',
+				'| `svh-N`, `btn-KEY` | `N`: 25, 33 |',
+				'',
+				'`data-vn-mood`, `data-bs-mood`, `data-vn-*`, `--vn-mood`, `--bs-mood-KEY`, `--bs-KEY-rgb`',
+				'`change.vn.mood`, `mood.bs.FAMILY`, `NAME.vn.ENGINE`, `MOOD_ANATOMY`, `TREE_CHILDREN`',
+				'`createVeneerMood()`, `VeneerMood`, `document.createElement()`, `class="btn mood"`',
+			].join('\n')
+			const readings = [...Object.entries(skill), ['planted.md', planted] as const].map(
+				([path, text]) => {
+					const names = collectSkillNames(text)
+					return [
+						path,
+						Object.values(names).flat().length,
+						Object.fromEntries(
+							SKILL_NAME_KINDS.map((kind) => [
+								kind,
+								names[kind].filter((name) => !matchesSkillName(name, registries[kind])),
+							]),
+						),
+					] as const
+				},
+			)
+			expect(readings.reduce((sum, [, total]) => sum + total, 0)).toBeGreaterThan(500)
+			expect(
+				readings
+					.flatMap(([path, , missing]) =>
+						Object.entries(missing).flatMap(([kind, names]) =>
+							names.map((name) => `${path}: ${kind} ${name}`),
+						),
+					)
+					.sort(),
+			).toEqual([
+				'planted.md: attribute data-bs-mood',
+				'planted.md: attribute data-vn-mood',
+				'planted.md: class mood',
+				'planted.md: class svh-33',
+				'planted.md: code MOOD_ANATOMY',
+				'planted.md: event change.vn.mood',
+				'planted.md: event mood.bs.FAMILY',
+				'planted.md: export VeneerMood',
+				'planted.md: export createVeneerMood',
+				'planted.md: token --bs-mood-KEY',
+				'planted.md: token --vn-mood',
+			])
+		})
+
+		it('routes every reference section and every screen of the showcase from the selection table, beside a planted section', async () => {
+			const { EXAMPLE_SECTIONS, PAGE_SECTIONS, SECTIONS } =
+				await import('../app/browser/constants.js')
+			const sections = [...SECTIONS, ...EXAMPLE_SECTIONS, ...PAGE_SECTIONS].map(({ id }) => id)
+			const routed = selection.flatMap(({ Section = '' }) => readSkillSpans(Section))
+			expect(routed.length).toBeGreaterThan(sections.length)
+			expect([...sections, 'planted'].filter((id) => !routed.includes(id))).toEqual(['planted'])
+			const shown = cards.flatMap(({ fields }) => readSkillSpans(requireValue(fields.Section)))
+			expect([...routed, ...shown, 'planted'].filter((id) => !sections.includes(id))).toEqual([
+				'planted',
+			])
+		})
+
+		it('holds one card for each Veneer engine, in the file its layer row names, beside a planted engine', () => {
+			// Every engine is a class with the members that no card lists; the scope and the registry have none.
+			const engines = Object.entries(browser)
+				.filter(
+					([name, value]) =>
+						/^Veneer[A-Z]/u.test(name) &&
+						typeof value === 'function' &&
+						['element', 'destroyed', 'destroy'].every((member) =>
+							Object.hasOwn(value.prototype ?? {}, member),
+						),
+				)
+				.map(([name]) => name)
+			const held = cards.map(({ engine, path }) => `${path} ${engine}`).sort()
+			const named = layers.flatMap(({ file, holds }) =>
+				readSkillSpans(holds)
+					.filter((span) => /^Veneer[A-Z]/u.test(span))
+					.map((engine) => `${file} ${engine}`),
+			)
+			expect(engines.length).toBeGreaterThan(0)
+			expect(held).toEqual(named.sort())
+			expect(cards.map(({ engine }) => engine).sort()).toEqual(engines.sort())
+			expect(
+				[...engines, 'VeneerPlanted'].filter(
+					(engine) => cards.filter((card) => card.engine === engine).length !== 1,
+				),
+			).toEqual(['VeneerPlanted'])
 		})
 	})
 })

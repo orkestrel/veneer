@@ -1,0 +1,468 @@
+import type { ComponentContext, VeneerPlayerInterface, VeneerPlayerOptions } from './types.js'
+import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
+import { attempt, isString } from '@orkestrel/contract'
+import { VENEER_PLAYER_DEFAULTS, VENEER_PLAYER_EVENTS } from './constants.js'
+import {
+	bindEventMap,
+	emitEngineEvent,
+	isDisabled,
+	readPlayerMarkup,
+	renderTimerDuration,
+} from './helpers.js'
+import {
+	isBrowserButton,
+	isBrowserCue,
+	isBrowserElement,
+	isBrowserInput,
+	isRealmDOMException,
+	isRealmElement,
+} from './validators.js'
+import { VeneerHold } from './VeneerHold.js'
+
+/** Binds one sound or video to the controls a page authors around it, and reads every state from the native element. */
+export class VeneerPlayer implements VeneerPlayerInterface {
+	// The seconds one arrow key moves the time, and the share it moves the volume.
+	static #seconds: ReadonlyMap<string, number> = new Map([
+		['ArrowLeft', -5],
+		['ArrowRight', 5],
+	])
+	static #shares: ReadonlyMap<string, number> = new Map([
+		['ArrowDown', -0.05],
+		['ArrowUp', 0.05],
+	])
+	#element: HTMLElement
+	#context: ComponentContext<VeneerPlayerInterface>
+	#media: HTMLMediaElement
+	#lifetime = new AbortController()
+	#unbind: (() => void) | undefined
+	#hold = new VeneerHold()
+	// The state and the link of the last notification, so each change reports itself one time; active always reads the element.
+	#active: boolean
+	#link: HTMLAnchorElement | undefined
+	// The text track that already answers to the caption part.
+	#text: TextTrack | undefined
+	readonly #authored = new Map<HTMLElement, readonly ChildNode[]>()
+
+	/**
+	 * Registers a host, takes the native controls off its media element, and writes its parts.
+	 * @param element - Host that holds one `audio` or `video` element, with any of the `data-vn-player-seek`, `data-vn-player-volume`, `data-vn-player-elapsed`, `data-vn-player-duration`, `data-vn-player-tracks`, and `data-vn-player-captions` parts.
+	 * @param context - Registry ownership for this component kind.
+	 * @param options - Whether another player pauses this one, and initial hooks. Each leaf resolves the host's markup, then this record, the last winning.
+	 * @throws Thrown for a host without a single `audio` or `video` element: VeneerError with code PLAYER_ANATOMY.
+	 */
+	constructor(
+		element: HTMLElement,
+		context: ComponentContext<VeneerPlayerInterface>,
+		options: VeneerPlayerOptions = {},
+	) {
+		const names = ATTRIBUTE_NAMES.veneer.player
+		const [media, ...others] = element.querySelectorAll<HTMLMediaElement>('audio, video')
+		if (media === undefined || others.length > 0)
+			throw new VeneerError('The player requires a single audio or video element', {
+				code: 'PLAYER_ANATOMY',
+				context: { count: media === undefined ? 0 : others.length + 1 },
+			})
+		const resolved = Object.freeze({
+			...VENEER_PLAYER_DEFAULTS,
+			...readPlayerMarkup(element),
+			...options,
+		})
+		this.#element = element
+		this.#context = context
+		this.#media = media
+		this.#active = this.active
+		context.own(this)
+		try {
+			this.#unbind = bindEventMap(element, VENEER_PLAYER_EVENTS, resolved.on)
+			const settings = { signal: this.#lifetime.signal }
+			for (const name of ['play', 'pause', 'emptied'])
+				media.addEventListener(name, () => this.#change(), settings)
+			for (const name of ['durationchange', 'timeupdate', 'seeking', 'emptied'])
+				media.addEventListener(name, () => this.#time(), settings)
+			for (const name of ['enterpictureinpicture', 'leavepictureinpicture'])
+				media.addEventListener(name, () => this.#caption(), settings)
+			for (const name of ['change', 'addtrack', 'removetrack'])
+				media.textTracks.addEventListener(name, () => this.#caption(), settings)
+			media.addEventListener('volumechange', () => this.#volume(), settings)
+			media.addEventListener('loadstart', () => this.#load(), settings)
+			media.addEventListener('ended', () => this.#emit('end', null), settings)
+			media.addEventListener('error', () => this.#emit('error', { error: media.error }), settings)
+			element.addEventListener('command', (event) => this.#command(event), settings)
+			element.addEventListener('click', (event) => this.#press(event), settings)
+			element.addEventListener('keydown', (event) => this.#key(event), settings)
+			element.addEventListener('input', (event) => this.#drag(event), settings)
+			// A media event does not bubble, so the document hears it on the way down.
+			if (resolved.exclusive === true)
+				element.ownerDocument.addEventListener(
+					'play',
+					(event) => {
+						if (event.target !== media) this.pause()
+					},
+					{ ...settings, capture: true },
+				)
+			this.#hold.attributes.acquire(media, 'controls')
+			media.controls = false
+			for (const name of [names.elapsed, names.duration, names.captions])
+				for (const part of this.#parts(name)) this.#authored.set(part, [...part.childNodes])
+			this.#link = this.#current()
+			this.#project('--play', this.#active)
+			this.#mark()
+			this.#time()
+			this.#volume()
+			this.#caption()
+		} catch (error) {
+			attempt(() => this.destroy())
+			throw error
+		}
+	}
+
+	/** Returns the player host. */
+	get element(): HTMLElement {
+		return this.#element
+	}
+
+	/** Reports whether teardown ran. */
+	get destroyed(): boolean {
+		return this.#lifetime.signal.aborted
+	}
+
+	/** Returns the one `audio` or `video` element of the host. */
+	get media(): HTMLMediaElement {
+		return this.#media
+	}
+
+	/** Reports whether the media plays. */
+	get active(): boolean {
+		return !this.#media.paused
+	}
+
+	/**
+	 * Plays the media after a cancelable notification and reports any refusal.
+	 * @remarks
+	 * A browser refuses a play that no person asked for with a `NotAllowedError` DOMException. The error
+	 * event carries the platform's value, and this promise never rejects.
+	 * @returns Completion of the attempt, including prevention or refusal.
+	 */
+	async play(): Promise<void> {
+		if (this.destroyed || this.active) return
+		if (
+			emitEngineEvent(this.#element, VENEER_PLAYER_EVENTS.play, null, true).defaultPrevented ||
+			this.destroyed
+		)
+			return
+		const failure = this.#media.error
+		try {
+			await this.#media.play()
+		} catch (error) {
+			// A pause or another track ends a start that still waits, and nothing refuses it.
+			if (isRealmDOMException(error) && error.name === 'AbortError') return
+			// A load that fails here reports itself through the element's own error event.
+			if (this.#media.error === null || this.#media.error === failure)
+				this.#emit('error', { error })
+		}
+	}
+
+	/** Pauses the media and keeps its time. */
+	pause(): void {
+		if (!this.destroyed) this.#media.pause()
+	}
+
+	/** Releases every listener, returns the native controls and the authored parts, and releases registry ownership last. The media plays on. */
+	destroy(): void {
+		if (this.destroyed) return
+		this.#lifetime.abort()
+		this.#unbind?.()
+		for (const [part, nodes] of this.#authored) part.replaceChildren(...nodes)
+		this.#authored.clear()
+		// Without the part, the browser draws the cues itself.
+		if (this.#text?.mode === 'hidden') this.#text.mode = 'showing'
+		this.#hold.release()
+		this.#context.release(this)
+	}
+
+	#parts(name: string): readonly HTMLElement[] {
+		return [...this.#element.querySelectorAll<HTMLElement>(`[${name}]`)]
+	}
+
+	#ranges(name: string): readonly HTMLInputElement[] {
+		return [...this.#element.querySelectorAll<HTMLInputElement>(`input[type="range"][${name}]`)]
+	}
+
+	#links(): readonly HTMLAnchorElement[] {
+		return [
+			...this.#element.querySelectorAll<HTMLAnchorElement>(
+				`[${ATTRIBUTE_NAMES.veneer.player.tracks}] a[href]`,
+			),
+		]
+	}
+
+	// Finds the link whose media the element holds; `currentSrc` follows a write of `src` a step later.
+	#current(): HTMLAnchorElement | undefined {
+		const source = this.#media.src || this.#media.currentSrc
+		return source === '' ? undefined : this.#links().find(({ href }) => href === source)
+	}
+
+	#emit<T>(name: keyof typeof VENEER_PLAYER_EVENTS, detail: T): void {
+		if (!this.destroyed) emitEngineEvent(this.#element, VENEER_PLAYER_EVENTS[name], detail, false)
+	}
+
+	#change(): void {
+		const active = this.active
+		if (this.destroyed || active === this.#active) return
+		this.#active = active
+		this.#project('--play', active)
+		this.#emit('change', { active })
+	}
+
+	// Marks the link of the media, and holds Previous and Next where no link stands on their side.
+	#mark(): void {
+		const links = this.#links()
+		const link = this.#link
+		for (const entry of links) {
+			this.#hold.attributes.acquire(entry, 'aria-current')
+			if (entry === link) entry.setAttribute('aria-current', 'true')
+			else entry.removeAttribute('aria-current')
+		}
+		const place = link === undefined ? -1 : links.indexOf(link)
+		this.#block('--previous', place <= 0)
+		this.#block('--next', place + 1 >= links.length)
+	}
+
+	#load(): void {
+		const link = this.#current()
+		if (this.destroyed || link === this.#link) return
+		this.#link = link
+		this.#mark()
+		if (link !== undefined) this.#emit('track', { track: link })
+	}
+
+	#choose(link: HTMLAnchorElement, start: boolean): void {
+		if (link !== this.#current()) this.#media.src = link.href
+		if (start) void this.play()
+	}
+
+	#shift(count: number): void {
+		const links = this.#links()
+		const link = links[links.findIndex((entry) => entry === this.#current()) + count]
+		if (link !== undefined) this.#choose(link, this.active)
+	}
+
+	#seek(time: number): void {
+		this.#media.currentTime = Math.min(Math.max(0, time), this.#media.duration)
+	}
+
+	// A volume a person raises is one they want to hear, so it ends the mute.
+	#raise(share: number): void {
+		const volume = Math.round(Math.min(Math.max(0, share), 1) * 100) / 100
+		this.#media.volume = volume
+		if (volume > 0) this.#media.muted = false
+	}
+
+	#time(): void {
+		if (this.destroyed) return
+		const names = ATTRIBUTE_NAMES.veneer.player
+		const { currentTime, duration } = this.#media
+		const known = Number.isFinite(duration)
+		for (const part of this.#parts(names.elapsed)) this.#print(part, this.#render(currentTime))
+		for (const part of this.#parts(names.duration))
+			this.#print(part, known ? this.#render(duration) : '-:--')
+		for (const input of this.#ranges(names.seek)) {
+			this.#hold.attributes.acquire(input, 'max')
+			this.#hold.attributes.acquire(input, 'disabled')
+			input.disabled = !known
+			if (known) input.max = String(duration)
+			input.value = String(currentTime)
+			this.#say(input, this.#describe(currentTime))
+		}
+	}
+
+	#volume(): void {
+		if (this.destroyed) return
+		const { muted, volume } = this.#media
+		const share = muted ? 0 : volume
+		this.#project('--mute', muted)
+		for (const input of this.#ranges(ATTRIBUTE_NAMES.veneer.player.volume)) {
+			input.value = String(share * Number(input.max || 100))
+			this.#say(input, new Intl.NumberFormat(this.#language(), { style: 'percent' }).format(share))
+		}
+	}
+
+	// Draws the cues in the caption part, or lets the browser draw them where the page has no part or a small window shows no page.
+	#caption(): void {
+		if (this.destroyed) return
+		const text = [...this.#media.textTracks].find(
+			({ kind }) => kind === 'captions' || kind === 'subtitles',
+		)
+		if (text !== this.#text) {
+			this.#text = text
+			text?.addEventListener('cuechange', () => this.#cue(), { signal: this.#lifetime.signal })
+		}
+		const active = text !== undefined && text.mode !== 'disabled'
+		if (active) {
+			const mode =
+				this.#floats() || this.#parts(ATTRIBUTE_NAMES.veneer.player.captions).length === 0
+					? 'showing'
+					: 'hidden'
+			if (text.mode !== mode) text.mode = mode
+		}
+		this.#project('--captions', active)
+		this.#block('--captions', text === undefined)
+		this.#cue()
+	}
+
+	#cue(): void {
+		if (this.destroyed) return
+		const cues =
+			this.#text?.mode === 'hidden' ? [...(this.#text.activeCues ?? [])].filter(isBrowserCue) : []
+		for (const part of this.#parts(ATTRIBUTE_NAMES.veneer.player.captions)) {
+			this.#hold.attributes.acquire(part, 'hidden')
+			part.hidden = cues.length === 0
+			part.replaceChildren(
+				...cues.flatMap((cue, index) => [...(index === 0 ? [] : ['\n']), cue.getCueAsHTML()]),
+			)
+		}
+	}
+
+	#floats(): boolean {
+		return this.#media.ownerDocument.pictureInPictureElement === this.#media
+	}
+
+	#command(event: Event): void {
+		if ('source' in event && isRealmElement(event.source) && isDisabled(event.source, true)) return
+		switch ('command' in event && isString(event.command) ? event.command : '') {
+			case '--play':
+				if (this.active) this.pause()
+				else void this.play()
+				return
+			case '--mute':
+				this.#media.muted = !this.#media.muted
+				return
+			case '--captions':
+				if (this.#text === undefined) return
+				this.#text.mode = this.#text.mode === 'disabled' ? 'showing' : 'disabled'
+				this.#caption()
+				return
+			case '--previous':
+				this.#shift(-1)
+				return
+			case '--next':
+				this.#shift(1)
+				return
+		}
+	}
+
+	// A plain press on a link plays its media; every other press keeps the link's own behavior.
+	#press(event: MouseEvent): void {
+		if (event.defaultPrevented || event.button !== 0) return
+		if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+		const link = isRealmElement(event.target) ? event.target.closest('a[href]') : null
+		const track = this.#links().find((entry) => entry === link)
+		if (track === undefined) return
+		event.preventDefault()
+		this.#choose(track, true)
+	}
+
+	#drag(event: Event): void {
+		const input = event.target
+		if (!isBrowserInput(input) || input.type !== 'range') return
+		const names = ATTRIBUTE_NAMES.veneer.player
+		if (input.hasAttribute(names.seek)) this.#seek(input.valueAsNumber)
+		if (input.hasAttribute(names.volume))
+			this.#raise(input.valueAsNumber / Number(input.max || 100))
+	}
+
+	#key(event: KeyboardEvent): void {
+		const target = event.target
+		if (event.defaultPrevented || event.isComposing || !isRealmElement(target)) return
+		if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+		const range = isBrowserInput(target) && target.type === 'range'
+		// A field keeps every key, and a range keeps its arrows.
+		if (
+			!range &&
+			(target.matches('input, select, textarea') ||
+				(isBrowserElement(target) && target.isContentEditable))
+		)
+			return
+		const { currentTime, duration, muted, volume } = this.#media
+		const seconds = VeneerPlayer.#seconds.get(event.key)
+		const share = VeneerPlayer.#shares.get(event.key)
+		// Space presses the button that holds the focus.
+		if (
+			event.key.toLowerCase() === 'k' ||
+			(event.key === ' ' && target.closest('button, summary') === null)
+		) {
+			event.preventDefault()
+			if (event.repeat) return
+			if (this.active) this.pause()
+			else void this.play()
+		} else if (!range && seconds !== undefined && Number.isFinite(duration)) {
+			event.preventDefault()
+			this.#seek(currentTime + seconds)
+		} else if (!range && share !== undefined) {
+			event.preventDefault()
+			this.#raise((muted ? 0 : volume) + share)
+		}
+	}
+
+	// Lists the buttons bound to a command. ARIA admits `aria-pressed` on a button only, so a bound button that wears another role keeps its own state.
+	#buttons(command: string): readonly HTMLButtonElement[] {
+		return [
+			...this.#element.ownerDocument.querySelectorAll(`button[command="${command}"][commandfor]`),
+		].flatMap((button) =>
+			isBrowserButton(button) &&
+			button.commandForElement === this.#element &&
+			['button', null].includes(button.getAttribute('role'))
+				? [button]
+				: [],
+		)
+	}
+
+	#project(command: string, active: boolean): void {
+		for (const button of this.#buttons(command)) {
+			this.#hold.attributes.acquire(button, 'aria-pressed')
+			button.setAttribute('aria-pressed', String(active))
+		}
+	}
+
+	// A held button keeps the focus, so a person at the last track loses no place.
+	#block(command: string, held: boolean): void {
+		for (const button of this.#buttons(command)) {
+			this.#hold.attributes.acquire(button, 'aria-disabled')
+			button.setAttribute('aria-disabled', String(held))
+		}
+	}
+
+	#print(part: Element, text: string): void {
+		if (part.textContent !== text) part.textContent = text
+	}
+
+	#say(input: HTMLInputElement, text: string): void {
+		this.#hold.attributes.acquire(input, 'aria-valuetext')
+		if (input.getAttribute('aria-valuetext') !== text) input.setAttribute('aria-valuetext', text)
+	}
+
+	// Drops the hours that stand at zero, and the leading zero of the minutes.
+	#render(seconds: number): string {
+		return renderTimerDuration(seconds * 1000).replace(/^00:0?/u, '')
+	}
+
+	#describe(seconds: number): string {
+		const whole = Math.floor(seconds)
+		return new Intl.DurationFormat(this.#language(), {
+			style: 'long',
+			secondsDisplay: 'always',
+		}).format({
+			hours: Math.floor(whole / 3600),
+			minutes: Math.floor(whole / 60) % 60,
+			seconds: whole % 60,
+		})
+	}
+
+	#language(): string | undefined {
+		const element = this.#element
+		return (
+			element.closest('[lang]')?.getAttribute('lang') ||
+			element.ownerDocument.defaultView?.navigator.language
+		)
+	}
+}

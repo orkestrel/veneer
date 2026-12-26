@@ -4,7 +4,6 @@ import {
 	readAccessibilityNode,
 	readClasses,
 	readColorContrast,
-	readContrast,
 	readRing,
 	readStyle,
 	render,
@@ -23,6 +22,7 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterShowcaseRegion,
+	readPaintedContrast,
 	readLabelledButton,
 	readLineBoxes,
 	readMarkContrast,
@@ -50,25 +50,30 @@ const CONTROLS =
 // A visually-hidden run is clipped to one pixel, so its text box says nothing about the frame.
 const DRAWN = ':not(.visually-hidden, :has(.visually-hidden))'
 
-describe('Apps', () => {
-	describe.each(LOOKS)('specimens in the %s pack and %s mode', (_pack, mode, packed) => {
-		// One mount serves every case of a look: each case enters its section and drives its own figure.
+describe('Apps specimens', () => {
+	// One mount serves every look and the behavior: a look changes the paint alone, and each case
+	// enters its section and drives its own figure.
+	beforeAll(async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+	}, 120_000)
+
+	beforeEach(async () => {
+		await page.viewport(390, 844)
+		await waitForPaint()
+	})
+
+	afterAll(async () => {
+		localStorage.removeItem(PACK_STORAGE)
+		await resetShowcase(VIEWPORT)
+	})
+
+	describe.each(LOOKS)('in the %s pack and %s mode', (_pack, mode, packed) => {
 		beforeAll(async () => {
 			await page.viewport(1280, 844)
-			await buildShowcase()
 			await applyPack(packed)
 			await applyTheme(mode)
-		}, 120_000)
-
-		beforeEach(async () => {
-			await page.viewport(390, 844)
-			await waitForPaint()
-		})
-
-		afterAll(async () => {
-			localStorage.removeItem(PACK_STORAGE)
-			await resetShowcase(VIEWPORT)
-		})
+		}, 60_000)
 
 		it.each(SPECIMENS)(
 			'keeps, in the section %s, the specimen %s inside its frame at 390 px and 1280 px with a gap between its blocks, targets of 44 px on the phone, its text over 4.5:1, and its marks over 3:1',
@@ -126,7 +131,7 @@ describe('Apps', () => {
 				expect(texts.some((element) => element.closest('.card-body') !== null)).toBe(true)
 				expect(
 					texts
-						.filter((element) => readContrast(element) < 4.5)
+						.filter((element) => readPaintedContrast(element) < 4.5)
 						.map((element) => element.outerHTML),
 				).toStrictEqual([])
 				const marks = [...figure.querySelectorAll('svg, .status-dot')].filter((mark) =>
@@ -144,6 +149,30 @@ describe('Apps', () => {
 			},
 			60_000,
 		)
+
+		it('reserves two lines of text at most for the state of the tasks at 390 px, with Undo at the end of that line', async () => {
+			await enterShowcaseRegion('Task list')
+			const figure = resolveSpecimen('Tasks for a shift')
+			const line = requireValue(figure.querySelector('[role="status"]'))
+			const undo = requireValue(figure.querySelector('[data-apps-undo]'))
+			const [text, button] = [line, undo].map((part) => part.getBoundingClientRect())
+			if (!text || !button) throw new Error('Missing line')
+			const height = Number.parseFloat(readStyle(line, 'line-height'))
+			expect(text.height / height).toBeLessThanOrEqual(2.05)
+			expect(button.left).toBeGreaterThanOrEqual(text.right)
+			expect(
+				Math.abs((button.top + button.bottom) / 2 - (text.top + text.bottom) / 2),
+			).toBeLessThan(1)
+		})
+	})
+
+	// A look changes no box and no answer, so the states of a control run in one look.
+	describe('behavior', () => {
+		beforeAll(async () => {
+			await page.viewport(1280, 844)
+			await applyPack(false)
+			await applyTheme('light')
+		}, 60_000)
 
 		it('opens the bell as a sheet under 768 px, reads one notification, marks the rest read, brings them back from Undo, says each step one time, and returns the focus to the bell', async () => {
 			await enterShowcaseRegion('Notification center')
@@ -217,10 +246,6 @@ describe('Apps', () => {
 					[true, 'yesterday'],
 					[false, '3 days ago'],
 				])
-				const texts = [...sheet.querySelectorAll('*')].filter((element) =>
-					[...element.childNodes].some((node) => node instanceof Text && node.data.trim() !== ''),
-				)
-				expect(texts.filter((element) => readContrast(element) < 4.5)).toStrictEqual([])
 				const first = requireValue(entries[0])
 				first.focus()
 				await pressKeys('{Enter}')
@@ -237,7 +262,6 @@ describe('Apps', () => {
 					readStyle(badge, 'visibility'),
 				]).toStrictEqual([read, 'true', 'hidden'])
 				expect(entries.filter((entry) => entry.innerText.startsWith('Unread'))).toStrictEqual([])
-				expect(readContrast(line)).toBeGreaterThanOrEqual(4.5)
 				await userEvent.click(requireValue(read), { force: true })
 				await sendTouch('touchStart', requireValue(undo), { x: 12, y: 12 })
 				await sendTouch('touchEnd')
@@ -332,8 +356,6 @@ describe('Apps', () => {
 				expect(document.activeElement).toBe(other.querySelector('button'))
 				expect(readRing(requireValue(other.querySelector('button')))).toBeDefined()
 				expect(other.innerText.split(/\s+/u)).toStrictEqual(['Declined', 'Undo'])
-				for (const word of figure.querySelectorAll('.tab-pane.active :not(.status-dot)'))
-					expect(readContrast(word)).toBeGreaterThanOrEqual(4.5)
 				expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
 				await pressKeys('{Enter}')
 				expect(document.activeElement).toBe(decline)
@@ -402,14 +424,6 @@ describe('Apps', () => {
 				await waitForPaint()
 				expect([toggle.ariaExpanded, document.activeElement]).toStrictEqual(['true', toggle])
 				expect((await readAccessibilityNode(toggle)).name).toMatch(/^Customs hold/u)
-				expect(
-					[...requireValue(entries[0]).querySelectorAll('*')].filter(
-						(element) =>
-							[...element.childNodes].some(
-								(node) => node instanceof Text && node.data.trim() !== '',
-							) && readContrast(element) < 4.5,
-					),
-				).toStrictEqual([])
 				// An opened notification stays, so the focus has a place to stand.
 				expect(
 					titles.filter((title) => title.checkVisibility()).map((title) => title.textContent),
@@ -507,7 +521,6 @@ describe('Apps', () => {
 					'the text is struck through',
 					() => readStyle(label, 'text-decoration-line') === 'line-through',
 				)
-				expect(readContrast(label)).toBeGreaterThanOrEqual(4.5)
 				expect([
 					filters.map((filter) => filter.textContent),
 					readOffsetBoxes([added], added),
@@ -599,6 +612,13 @@ describe('Apps', () => {
 			const held = [field, line, undo, ...figure.querySelectorAll('label.btn')]
 			const rest = readOffsetBoxes(held, figure)
 			expect(undo.checkVisibility({ visibilityProperty: true })).toBe(false)
+			// The words of each state fit the room of the line, so no state moves a box.
+			for (const name of before) {
+				readLabelledButton(figure, `Delete ${name}`).click()
+				expect(line.textContent).toContain(`${name} is deleted.`)
+				expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
+				undo.click()
+			}
 			readLabelledButton(figure, `Delete ${first}`).focus()
 			await pressKeys('{Enter}')
 			expect(list.innerText.trim().split(/\s*\n\s*/u)).toStrictEqual(before.slice(1))
@@ -667,6 +687,100 @@ describe('Apps', () => {
 		}, 60_000)
 	})
 
+	describe.each(LOOKS)('states in the %s pack and %s mode', (_pack, mode, packed) => {
+		beforeAll(async () => {
+			await page.viewport(1280, 844)
+			await applyPack(packed)
+			await applyTheme(mode)
+		}, 60_000)
+
+		it('reads every text of the open sheet, and its line after Mark read, over 4.5:1', async () => {
+			await enterShowcaseRegion('Notification center')
+			const figure = resolveSpecimen('Bell with a panel')
+			const sheet = requireValue(figure.querySelector<HTMLElement>('.offcanvas'))
+			const line = requireValue(figure.querySelector('[role="status"]'))
+			requireValue(figure.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]')).click()
+			await waitForCondition(
+				'the sheet opens',
+				() => sheet.matches('.show') && sheet.contains(document.activeElement),
+				COMPONENT_WAIT,
+			)
+			await waitForPaint()
+			const [read, undo, close] = ['Mark read', 'Undo', 'Close'].map((word) =>
+				requireValue(
+					[...sheet.querySelectorAll<HTMLElement>('.btn')].find((button) =>
+						button.textContent.trim().startsWith(word),
+					),
+				),
+			)
+			const texts = [...sheet.querySelectorAll('*')].filter((element) =>
+				[...element.childNodes].some((node) => node instanceof Text && node.data.trim() !== ''),
+			)
+			expect(texts.length).toBeGreaterThan(4)
+			expect(texts.filter((element) => readPaintedContrast(element) < 4.5)).toStrictEqual([])
+			read?.click()
+			await waitForPaint()
+			expect(read?.ariaDisabled).toBe('true')
+			expect(readPaintedContrast(line)).toBeGreaterThanOrEqual(4.5)
+			undo?.click()
+			close?.click()
+			await waitForCondition(
+				'the sheet closes',
+				() => !sheet.checkVisibility({ visibilityProperty: true }),
+				COMPONENT_WAIT,
+			)
+		}, 60_000)
+
+		it('reads an answer that is taken, an unfolded notification, and a task that is done over 4.5:1', async () => {
+			await enterShowcaseRegion('Notification center')
+			const answers = resolveSpecimen('Answers in place')
+			for (const [index, row] of [...answers.querySelectorAll('li')].entries())
+				row.querySelectorAll('button')[index]?.click()
+			const shown = [...answers.querySelectorAll<HTMLElement>('.tab-pane.active')]
+			expect(shown.map((pane) => pane.innerText.split(/\s+/u)[0])).toStrictEqual([
+				'Accepted',
+				'Declined',
+			])
+			const entry = requireValue(
+				resolveSpecimen('Page of notifications').querySelector('.accordion-item'),
+			)
+			const toggle = requireValue(entry.querySelector<HTMLElement>('.accordion-button'))
+			toggle.click()
+			await waitForCondition(
+				'the notification unfolds',
+				() => entry.querySelector('.collapse.show') !== null,
+				COMPONENT_WAIT,
+			)
+			await waitForPaint()
+			const words = [
+				...shown.flatMap((pane) => [...pane.querySelectorAll(':not(.status-dot)')]),
+				...[...entry.querySelectorAll('*')].filter((element) =>
+					[...element.childNodes].some((node) => node instanceof Text && node.data.trim() !== ''),
+				),
+			]
+			expect(words.filter((word) => readPaintedContrast(word) < 4.5)).toStrictEqual([])
+			for (const pane of shown) pane.querySelector('button')?.click()
+			toggle.click()
+			await enterShowcaseRegion('Task list')
+			const box = requireValue(
+				resolveSpecimen('Tasks for a shift').querySelector<HTMLInputElement>(
+					'li input[type="checkbox"]',
+				),
+			)
+			const label = requireValue(box.labels?.[0])
+			box.checked = false
+			box.click()
+			await waitForCondition(
+				'the text is struck through',
+				() => readStyle(label, 'text-decoration-line') === 'line-through',
+			)
+			await waitForPaint()
+			expect(readPaintedContrast(label)).toBeGreaterThanOrEqual(4.5)
+		}, 60_000)
+	})
+})
+
+describe('Apps', () => {
 	it.each([
 		['notification-center', notificationCenter, 3],
 		['todo-list', todoList, 1],

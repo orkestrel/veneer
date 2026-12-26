@@ -28,6 +28,8 @@ What `VeneerCalendar` holds as chosen after each press and call, which events it
 | focus   | outcome   | the element that holds the focus after the move: the day it reached, or the button outside the grid that held it before                       |
 | day     | condition | the day before the earliest one, the earliest, the latest, the day after the latest, a listed day, or a free day between the limits           |
 | answer  | outcome   | takes, or refuses where the day holds `aria-disabled="true"` and a choice of it returns false                                                 |
+| stands  | condition | where a drawn day stands to the choice: chosen as its one day or an end of its range, between the two ends, or unchosen                       |
+| says    | outcome   | what the cell of the day says through `aria-selected`: selected, or free; the button inside says nothing of the choice                        |
 
 ## Choices
 
@@ -86,3 +88,10 @@ What `VeneerCalendar` holds as chosen after each press and call, which events it
 | calendar-31 | earliest \| latest | takes   | Each limit is a day the calendar takes.   | holds |       |
 | calendar-32 | listed             | refuses | A day the page names is refused.          | holds |       |
 | calendar-33 | free               | takes   | Any other day between the limits is free. | holds |       |
+
+## States
+
+| id          | stands            | says     | why                                                                 | state | today |
+| ----------- | ----------------- | -------- | ------------------------------------------------------------------- | ----- | ----- |
+| calendar-34 | chosen \| between | selected | The cell of a chosen day and of each day of a range says the state. | holds |       |
+| calendar-35 | unchosen          | free     | The cell of every other day says so.                                | holds |       |

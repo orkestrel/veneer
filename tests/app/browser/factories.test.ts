@@ -9,7 +9,6 @@ import {
 	mount,
 	readClasses,
 	readClippedBlock,
-	readContrast,
 	readName,
 	readRole,
 	readShotPixel,
@@ -63,6 +62,7 @@ import {
 import { ICONS } from '../../../app/browser/templates.js'
 import { buildSpacingSlug } from '../../setup.js'
 import {
+	readPaintedContrast,
 	CONTRAST_LOOKS,
 	DARK_SPECIMENS,
 	DEMONSTRATION_FILLS,
@@ -353,7 +353,9 @@ describe('createSpecimen', () => {
 					'text-dark',
 				]
 				const ratios = names.map((name) =>
-					readContrast(requireValue(host.querySelector(`#colors-fixed-text-colors div.${name}`))),
+					readPaintedContrast(
+						requireValue(host.querySelector(`#colors-fixed-text-colors div.${name}`)),
+					),
 				)
 				expect(names.filter((_name, index) => (ratios[index] ?? 0) < 3)).toStrictEqual([])
 			} finally {
@@ -2517,11 +2519,14 @@ describe('reference specimens', () => {
 				'Dock door',
 			])
 			for (const label of labels)
-				expect(readContrast(label), `${look.name} ${label.textContent}`).toBeGreaterThanOrEqual(4.5)
+				expect(
+					readPaintedContrast(label),
+					`${look.name} ${label.textContent}`,
+				).toBeGreaterThanOrEqual(4.5)
 			// Control: an unlayered scope at Bootstrap's stock opacity leaves the labels under the bar in One Half light.
 			const stock = adoptSheet('[data-surface] { --vn-form-floating-label-opacity: 0.65; }')
 			teardown.add(() => stock.release())
-			expect(labels.filter((label) => readContrast(label) < 4.5)).toHaveLength(
+			expect(labels.filter((label) => readPaintedContrast(label) < 4.5)).toHaveLength(
 				look.name === 'One Half light' ? labels.length : 0,
 			)
 		},

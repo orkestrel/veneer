@@ -109,7 +109,7 @@ describe('inset components', () => {
 		).toStrictEqual(PARTS.map(([, edges]) => [...edges]))
 	})
 
-	it('sticks a bottom bar over the home bar, leaves an in-flow container, an expanded responsive panel, and the stack of the toaster where Bootstrap puts them, and lets a region inside the page set its own inset', async () => {
+	it('leaves a sticky bottom bar in a region and in the page, an in-flow container, an expanded responsive panel, and the stack of the toaster where Bootstrap puts them, beside a fixed bottom bar that clears the home bar', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		teardown.add(() => page.viewport(original.width, original.height))
 		await page.viewport(1024, 600)
@@ -119,10 +119,11 @@ describe('inset components', () => {
 		}
 		const fixture = render(
 			'<div style="block-size: 300px" class="overflow-auto"><div style="block-size: 900px"></div><div class="sticky-bottom">31 entries</div></div>' +
-				`<div style="block-size: 300px; ${NAMES.bottom}: 0px" class="overflow-auto"><div style="block-size: 900px"></div><div class="sticky-bottom">31 entries</div></div>` +
 				'<div class="position-relative"><div class="toast-container">Saved</div></div>' +
 				'<div class="offcanvas-lg offcanvas-start">Filters</div>' +
-				'<div class="toast-container position-fixed bottom-0 end-0 p-3" data-vn-toaster>Saved</div>',
+				'<div class="toast-container position-fixed bottom-0 end-0 p-3" data-vn-toaster>Saved</div>' +
+				'<div class="fixed-bottom">3 trucks wait</div>' +
+				'<div style="block-size: 900px"></div><div class="sticky-bottom">31 entries</div>',
 		)
 		teardown.add(() => fixture.remove())
 		teardown.add(async () => {
@@ -133,15 +134,16 @@ describe('inset components', () => {
 			'the browser reports the insets',
 			() => readRootToken(NAMES.bottom) === '34px',
 		)
-		const [region, inner, relative, panel, stack] = [...fixture.children]
-		if (!region || !inner || !relative || !panel || !stack) throw new Error('Missing part')
+		const [region, relative, panel, stack, fixed] = [...fixture.children]
+		if (!region || !relative || !panel || !stack || !fixed) throw new Error('Missing part')
+		const bar = requireValue(fixture.lastElementChild)
 		expect(
-			[region, inner].map(
-				(host) =>
-					host.getBoundingClientRect().bottom -
-					requireValue(host.lastElementChild).getBoundingClientRect().bottom,
-			),
-		).toStrictEqual([34, 0])
+			[
+				[region.getBoundingClientRect().bottom, requireValue(region.lastElementChild)] as const,
+				[innerHeight, bar] as const,
+				[innerHeight, fixed] as const,
+			].map(([edge, part]) => edge - part.getBoundingClientRect().bottom),
+		).toStrictEqual([0, 0, 34])
 		const container = requireValue(relative.firstElementChild).getBoundingClientRect()
 		expect([container.top, container.left]).toStrictEqual([
 			relative.getBoundingClientRect().top,

@@ -93,7 +93,7 @@ import truck from 'bootstrap-icons/icons/truck.svg?raw'
 import uiChecks from 'bootstrap-icons/icons/ui-checks.svg?raw'
 import windowStack from 'bootstrap-icons/icons/window-stack.svg?raw'
 import xLg from 'bootstrap-icons/icons/x-lg.svg?raw'
-import { ACCESS_DAYS, FILE_LIMITS } from './constants.js'
+import { FILE_LIMITS } from './constants.js'
 
 /**
  * Maps each Bootstrap Icons name the showcase places to its inline `svg.bi` markup.
@@ -459,122 +459,6 @@ export const FILES_TEMPLATE = `
  * chevron that turns with the row's `aria-expanded`.
  */
 export const RECORD_ROW_TEMPLATE = `<td><input type="checkbox" class="form-check-input" data-table-select></td><th scope="row"><span class="d-block text-nowrap" data-record-cell="title"></span><span class="d-block small fw-normal text-body-secondary" data-record-cell="id"></span></th><td data-record-cell="owner"></td><td><span class="badge rounded-pill border" data-record-cell="status"></span></td><td class="text-nowrap" data-record-cell="updated"></td><td class="text-end" data-record-cell="effort"></td><td><button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" data-table-expand>Details</button></td>`
-
-/**
- * Holds the parts `Access` adds to the Sign in fragment, each keyed by the place that takes it.
- *
- * @remarks
- * `forgot` follows the password field, `ways` and `register` close the two footers, `views` fills
- * the Sign in tab with a form for each other way in, `session` stands beside Sign out, `dialog` asks
- * for the password over the page, and `sizerBody` and `sizerFooter` give the tab's height sample
- * the same rows. A view names itself in `data-sign-in-view`, and a button that opens one or acts on
- * it names that in `data-sign-in-way`.
- */
-export const ACCESS_TEMPLATES = Object.freeze({
-	forgot: `<button type="button" class="btn btn-body lh-lg py-2 py-md-1" data-sign-in-way="reset">Forgot password?</button>
-<label class="d-flex align-items-center gap-2 lh-lg py-2 mt-2"><input class="form-check-input flex-shrink-0 m-0" type="checkbox" name="keep" aria-describedby="sign-in-keep-note" data-sign-in-keep><span class="lh-sm">Keep me signed in for ${ACCESS_DAYS} days on this device</span></label>
-<p class="form-text mt-0 mb-0" id="sign-in-keep-note">This sample ends every session when the page closes.</p>`,
-	ways: `<div class="row row-cols-2 row-cols-sm-3 g-2 mt-2" role="group" aria-label="Other ways to sign in" data-sign-in-ways>
- <div class="col d-grid"><button type="button" class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1" data-sign-in-way="steps">${ICONS['arrow-right'] ?? ''}Steps</button></div>
- <div class="col d-grid"><button type="button" class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1" data-sign-in-way="phone">${ICONS.telephone ?? ''}Phone</button></div>
- <div class="col d-grid"><button type="button" class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1" data-sign-in-way="link">${ICONS.envelope ?? ''}Link</button></div>
- <div class="col d-grid"><button type="button" class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1" data-sign-in-way="passkey">${ICONS.fingerprint ?? ''}Passkey</button></div>
- <div class="col d-grid"><button type="button" class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1" data-sign-in-way="provider">${ICONS.building ?? ''}Company</button></div>
- <div class="col d-grid"><button type="button" class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1" data-sign-in-way="provider">${ICONS.people ?? ''}Partner</button></div>
-</div>`,
-	register: `<div class="row row-cols-2 g-2 mt-2" role="group" aria-label="Other ways to register" data-sign-in-ways>
- <div class="col d-grid"><button type="button" class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1" data-sign-in-way="provider">${ICONS.building ?? ''}Company</button></div>
- <div class="col d-grid"><button type="button" class="btn btn-body d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1" data-sign-in-way="provider">${ICONS.people ?? ''}Partner</button></div>
-</div>`,
-	views: `<form class="d-flex flex-column h-100" aria-labelledby="sign-in-steps-title" novalidate data-sign-in-view="steps" hidden>
- <div class="card-body">
-  <h3 id="sign-in-steps-title" class="h5 mb-1" tabindex="-1">Your email</h3>
-  <p class="text-body-secondary">Your password comes next.</p>
-  <div class="form-floating"><input class="form-control" id="sign-in-steps-email" name="email" type="email" placeholder="Email" autocapitalize="none" spellcheck="false" autocomplete="username" required><label for="sign-in-steps-email">Email (required)</label></div>
-  <div data-sign-in-feedback="email"></div>
- </div>
- <div class="card-footer d-flex flex-wrap gap-2 p-3"><button type="submit" class="btn btn-primary flex-fill lh-lg py-2 py-md-1">Continue</button><button type="button" class="btn btn-body lh-lg py-2 py-md-1" data-sign-in-way="back">Back</button></div>
-</form>
-<form class="d-flex flex-column h-100" aria-labelledby="sign-in-word-title" novalidate data-sign-in-view="password" hidden>
- <div class="card-body">
-  <h3 id="sign-in-word-title" class="h5 mb-3" tabindex="-1">Your password</h3>
-  <div class="mb-3"><label class="form-label" for="sign-in-word-email">Email</label><div class="input-group"><input class="form-control form-control-lg" id="sign-in-word-email" type="email" autocomplete="username" readonly data-sign-in-address><button type="button" class="btn btn-body" data-sign-in-way="steps">Change</button></div></div>
-  <div class="form-floating"><input class="form-control" id="sign-in-word-password" name="password" type="password" placeholder="Password" autocomplete="current-password" required><label for="sign-in-word-password">Password (required)</label></div>
-  <div data-sign-in-feedback="password"></div>
- </div>
- <div class="card-footer d-flex flex-wrap gap-2 p-3"><button type="submit" class="btn btn-primary flex-fill d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"><span class="spinner-border spinner-border-sm" aria-hidden="true" data-sign-in-spinner hidden></span>Sign in</button><button type="button" class="btn btn-body lh-lg py-2 py-md-1" data-sign-in-way="back">Back</button></div>
-</form>
-<form class="d-flex flex-column h-100" aria-labelledby="sign-in-phone-title" novalidate data-sign-in-view="phone" hidden>
- <div class="card-body">
-  <h3 id="sign-in-phone-title" class="h5 mb-1" tabindex="-1">Your phone number</h3>
-  <p class="text-body-secondary">The sample account's number is <span class="text-nowrap font-monospace">+1 555 0142</span>.</p>
-  <div class="mb-3"><label class="form-label" for="sign-in-phone-number">Phone (required)</label><input class="form-control form-control-lg" id="sign-in-phone-number" name="phone" type="tel" autocomplete="tel" required><div data-sign-in-feedback="phone"></div></div>
-  <div><label class="form-label" for="sign-in-phone-password">Password (required)</label><input class="form-control form-control-lg" id="sign-in-phone-password" name="password" type="password" autocomplete="current-password" required><div data-sign-in-feedback="password"></div></div>
- </div>
- <div class="card-footer d-flex flex-wrap gap-2 p-3"><button type="submit" class="btn btn-primary flex-fill d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"><span class="spinner-border spinner-border-sm" aria-hidden="true" data-sign-in-spinner hidden></span>Sign in</button><button type="button" class="btn btn-body lh-lg py-2 py-md-1" data-sign-in-way="back">Back</button></div>
-</form>
-<form class="d-flex flex-column h-100" aria-labelledby="sign-in-link-title" novalidate data-sign-in-view="link" hidden>
- <div class="card-body">
-  <h3 id="sign-in-link-title" class="h5 mb-1" tabindex="-1">A link by email</h3>
-  <p class="text-body-secondary">The link signs you in with no password. This sample sends no email.</p>
-  <label class="form-label" for="sign-in-link-email">Email (required)</label><input class="form-control form-control-lg" id="sign-in-link-email" name="email" type="email" autocapitalize="none" spellcheck="false" autocomplete="username" required>
-  <div data-sign-in-feedback="email"></div>
- </div>
- <div class="card-footer d-flex flex-wrap gap-2 p-3"><button type="submit" class="btn btn-primary flex-fill lh-lg py-2 py-md-1">Send</button><button type="button" class="btn btn-body lh-lg py-2 py-md-1" data-sign-in-way="back">Back</button></div>
-</form>
-<div class="d-flex flex-column h-100" role="group" aria-labelledby="sign-in-sent-title" data-sign-in-view="sent" hidden>
- <div class="card-body">
-  <h3 id="sign-in-sent-title" class="h5 mb-1" tabindex="-1">Check your email</h3>
-  <p class="text-break" data-sign-in-sent></p>
-  <p class="text-body-secondary">This sample sends no email, so nothing arrives.</p>
-  <p class="text-body-secondary mb-0" data-sign-in-timer>Resend opens in <span class="font-monospace" data-vn-timer-text></span>.</p>
- </div>
- <div class="card-footer d-flex flex-wrap gap-2 p-3"><button type="button" class="btn btn-primary flex-fill lh-lg py-2 py-md-1" data-sign-in-way="resend">Resend</button><button type="button" class="btn btn-body lh-lg py-2 py-md-1" data-sign-in-way="link">Change</button><button type="button" class="btn btn-body lh-lg py-2 py-md-1" data-sign-in-way="back">Back</button></div>
-</div>
-<form class="d-flex flex-column h-100" aria-labelledby="sign-in-reset-title" novalidate data-sign-in-view="reset" hidden>
- <div class="card-body">
-  <h3 id="sign-in-reset-title" class="h5 mb-1" tabindex="-1">Reset your password</h3>
-  <p class="text-body-secondary">The answer is the same for every address. This sample sends no email.</p>
-  <label class="form-label" for="sign-in-reset-email">Email (required)</label><input class="form-control form-control-lg" id="sign-in-reset-email" name="email" type="email" autocapitalize="none" spellcheck="false" autocomplete="username" required>
-  <div data-sign-in-feedback="email"></div>
- </div>
- <div class="card-footer d-flex flex-wrap gap-2 p-3"><button type="submit" class="btn btn-primary flex-fill lh-lg py-2 py-md-1">Send</button><button type="button" class="btn btn-body lh-lg py-2 py-md-1" data-sign-in-way="back">Back</button></div>
-</form>
-<form class="d-flex flex-column h-100" aria-labelledby="sign-in-locked-title" novalidate data-sign-in-view="locked" hidden>
- <div class="card-body">
-  <h3 id="sign-in-locked-title" class="h5 mb-3" tabindex="-1">Session locked</h3>
-  <p class="d-flex align-items-center gap-2"><span class="d-inline-flex fs-2">${ICONS['person-circle'] ?? ''}</span><strong data-sign-in-person></strong></p>
-  <div class="mb-3"><label class="form-label" for="sign-in-locked-email">Email</label><input class="form-control form-control-lg" id="sign-in-locked-email" type="email" autocomplete="username" readonly data-sign-in-address></div>
-  <label class="form-label" for="sign-in-locked-password">Password (required)</label><input class="form-control form-control-lg" id="sign-in-locked-password" name="password" type="password" autocomplete="current-password" required>
-  <div data-sign-in-feedback="password"></div>
- </div>
- <div class="card-footer d-flex flex-wrap gap-2 p-3"><button type="submit" class="btn btn-primary flex-fill d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"><span class="spinner-border spinner-border-sm" aria-hidden="true" data-sign-in-spinner hidden></span>Unlock</button><button type="button" class="btn btn-body lh-lg py-2 py-md-1" data-sign-in-signout>Sign out</button></div>
-</form>`,
-	session: `<div class="d-flex flex-wrap gap-2 mt-2" role="group" aria-label="This session"><button type="button" class="btn btn-body d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1" data-sign-in-way="locked">${ICONS.lock ?? ''}Lock</button><button type="button" class="btn btn-body d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1" data-sign-in-way="expired">${ICONS['clock-history'] ?? ''}Expire</button></div>`,
-	dialog: `<div class="modal fade" id="sign-in-expired" tabindex="-1" aria-labelledby="sign-in-expired-title" aria-describedby="sign-in-expired-note" data-sign-in-expired>
- <div class="modal-dialog modal-dialog-centered"><form class="modal-content" aria-labelledby="sign-in-expired-title" novalidate data-sign-in-view="expired">
-  <div class="modal-header"><h2 id="sign-in-expired-title" class="modal-title fs-5" tabindex="-1" autofocus>Session ended</h2></div>
-  <div class="modal-body">
-   <p id="sign-in-expired-note">The page stays as you left it. Enter your password to go on.</p>
-   <div class="mb-3"><label class="form-label" for="sign-in-expired-email">Email</label><input class="form-control form-control-lg" id="sign-in-expired-email" type="email" autocomplete="username" readonly data-sign-in-address></div>
-   <label class="form-label" for="sign-in-expired-password">Password (required)</label><input class="form-control form-control-lg" id="sign-in-expired-password" name="password" type="password" autocomplete="current-password" required>
-   <div data-sign-in-feedback="password"></div>
-  </div>
-  <div class="modal-footer"><button type="button" class="btn btn-body lh-lg py-2 py-md-1" data-sign-in-signout>Sign out</button><button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"><span class="spinner-border spinner-border-sm" aria-hidden="true" data-sign-in-spinner hidden></span>Sign in</button></div>
- </form></div>
-</div>`,
-	sizerBody: `<span class="btn btn-body lh-lg py-2 py-md-1">Forgot password?</span>
-<span class="d-flex align-items-center gap-2 lh-lg py-2 mt-2"><span class="form-check-input flex-shrink-0 m-0"></span><span class="lh-sm">Keep me signed in for ${ACCESS_DAYS} days on this device</span></span>
-<p class="form-text mt-0 mb-0">This sample ends every session when the page closes.</p>`,
-	sizerFooter: `<div class="row row-cols-2 row-cols-sm-3 g-2 mt-2">
- <div class="col d-grid"><span class="btn btn-body lh-lg py-2 py-md-1">Steps</span></div>
- <div class="col d-grid"><span class="btn btn-body lh-lg py-2 py-md-1">Phone</span></div>
- <div class="col d-grid"><span class="btn btn-body lh-lg py-2 py-md-1">Link</span></div>
- <div class="col d-grid"><span class="btn btn-body lh-lg py-2 py-md-1">Passkey</span></div>
- <div class="col d-grid"><span class="btn btn-body lh-lg py-2 py-md-1">Company</span></div>
- <div class="col d-grid"><span class="btn btn-body lh-lg py-2 py-md-1">Partner</span></div>
-</div>`,
-})
 
 /**
  * Holds the unknown-destination page in the reference index's chrome, with its recovery links.
