@@ -1773,8 +1773,10 @@ export function createExample(document: Document, example: ExampleSection): HTML
 		summary,
 	)
 	const runs = buildElement(document, 'div', 'collapse')
+	// The space over the body lies inside the panel, so it folds with it.
+	const space = buildElement(document, 'div', 'pt-2')
 	runs.id = `${example.id}-runs`
-	const body = buildElement(document, 'div', 'border rounded-3 bg-body-tertiary p-3 mt-2')
+	const body = buildElement(document, 'div', 'border rounded-3 bg-body-tertiary p-3')
 	body.append(
 		buildElement(document, 'p', 'small text-body-secondary mb-2 mw-measure', example.note),
 	)
@@ -1819,7 +1821,8 @@ export function createExample(document: Document, example: ExampleSection): HTML
 		),
 		links,
 	)
-	runs.append(body)
+	space.append(body)
+	runs.append(space)
 	row.append(eyebrow, heading, scope, runs)
 	stage.append(row)
 	return stage

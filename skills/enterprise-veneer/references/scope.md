@@ -196,6 +196,8 @@ export function mountPanes(host: HTMLElement): () => void {
 | Toast     | `createBootstrapToast()`     | none                                                                                               | none                                                                                                                                                   |
 | Tooltip   | `createBootstrapTooltip()`   | `data-bs-persistent="true"`; `data-bs-auto-close="outside"`; `data-bs-padding="N"`                 | Escape closes it, and the pointer over the panel holds it; a press outside closes it; keeps `N` pixels between the panel and the edge of its boundary  |
 
+- Put every space beside a `collapse` panel inside it, as padding of one child: `div class="collapse"`, then `div class="pt-3"`, then the content. Refuse a `gap` of the parent, a margin on the content, and a border, a padding, or `card` on the panel: each makes the page jump at an end of the motion.
+- Put a `collapse-horizontal` panel in a `d-flex` row with no wrap, and give its content one width with `text-nowrap`. Refuse `flex-wrap`: the panel drops under the button as it grows.
 - Write `data-bs-return-focus='{"fallback":["#next-row"]}'` where the opener can leave the page.
 - Give a Popover that holds controls a named template with a `popover-header`, `data-bs-role="dialog"`, and `data-bs-return-focus="true"`. Close it by a `button` of the template with `data-bs-dismiss="popover"`.
 - Open a submenu by a `dropdown-item` with `data-bs-toggle="dropdown"`, directly in a `dropend` of the menu.

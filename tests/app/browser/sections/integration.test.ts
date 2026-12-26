@@ -18,8 +18,14 @@ import {
 import { ATTRIBUTE_NAMES, CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { FRAGMENTS, OWNERSHIP, PACK_STORAGE, SECTIONS } from '../../../../app/browser/constants.js'
-import { createSection } from '../../../../app/browser/factories.js'
+import {
+	EXAMPLE_SECTIONS,
+	FRAGMENTS,
+	OWNERSHIP,
+	PACK_STORAGE,
+	SECTIONS,
+} from '../../../../app/browser/constants.js'
+import { createExample, createSection } from '../../../../app/browser/factories.js'
 import { collectFamilies, collectNames } from '../../../../app/browser/helpers.js'
 import { ICONS } from '../../../../app/browser/templates.js'
 import {
@@ -39,6 +45,7 @@ import {
 } from '../../../setupBrowser.js'
 import { GROUPS } from '../../../../app/browser/constants.js'
 import {
+	collectCollapseJumps,
 	collectDepartures,
 	readSectionMarkup,
 	scanCaptions,
@@ -256,6 +263,49 @@ describe('section census', () => {
 
 describe('section specimens', () => {
 	afterEach(() => resetShowcase(VIEWPORT))
+
+	it.each([390, 1280])(
+		'opens and closes every collapse panel with no jump of the page at %i px',
+		async (width) => {
+			await page.viewport(width, 900)
+			await buildShowcase()
+			const main = requireValue(document.querySelector('main'))
+			const parts = [
+				...SECTIONS.map((section) => createSection(document, section, FAMILIES)),
+				...EXAMPLE_SECTIONS.map((example) => createExample(document, example)),
+			]
+			const faults = parts.flatMap((part) => {
+				main.append(part)
+				// A menu whose toggler hides at this width stands open and never moves.
+				const jumps = [...part.querySelectorAll<HTMLElement>('.collapse')]
+					.filter((panel) =>
+						part.querySelector(`[data-bs-target="#${panel.id}"]`)?.checkVisibility(),
+					)
+					.flatMap((panel) => collectCollapseJumps(part, panel))
+				part.remove()
+				return jumps
+			})
+			expect(parts.flatMap((part) => [...part.querySelectorAll('.collapse')])).not.toStrictEqual([])
+			expect(faults).toStrictEqual([])
+
+			// A gap of the parent, a margin on the content, and a border on the panel each jump.
+			const planted = document.createElement('div')
+			planted.innerHTML =
+				'<div class="vstack gap-3"><p>Hours</p><div id="gap" class="collapse">Gate 4</div></div><div id="margin" class="collapse"><p class="mt-3 mb-0">Gate 4</p></div><div id="border" class="collapse border">Gate 4</div><div id="padding" class="collapse"><p class="pt-3 mb-0">Gate 4</p></div>'
+			main.append(planted)
+			expect(
+				[...planted.querySelectorAll<HTMLElement>('.collapse')].flatMap((panel) =>
+					collectCollapseJumps(planted, panel),
+				),
+			).toStrictEqual([
+				'gap opening',
+				'margin opened',
+				'margin closing',
+				'border opening',
+				'border opened',
+			])
+		},
+	)
 
 	it('lands each stage of the Scrollspy list group under the sticky header in the upper half of a phone view', async () => {
 		await page.viewport(390, 700)

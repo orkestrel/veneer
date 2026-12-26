@@ -37,7 +37,6 @@ export class Sortable implements ComponentInterface {
 		return [...within.querySelectorAll<HTMLElement>(selector)]
 	}
 
-	// The engine's output wears no class of its own; the line keeps its height while it is empty.
 	#drag(
 		host: HTMLElement,
 		settle: () => void,
@@ -48,8 +47,6 @@ export class Sortable implements ComponentInterface {
 			on: { end: settle },
 		})
 		this.#lifetime.signal.addEventListener('abort', () => drag.destroy(), { once: true })
-		const output = (host.closest('table') ?? host).nextElementSibling
-		output?.classList.add('d-block', 'small', 'mt-2', 'min-lh-1', 'text-secondary-emphasis')
 	}
 
 	#lanes(): void {

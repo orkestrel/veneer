@@ -11022,6 +11022,57 @@ export function renderCatalogSection(
 }
 
 /**
+ * Reads where the page stands beside a Collapse panel that holds one state of its motion.
+ * @param root - The element that holds the panel and grows with it.
+ * @param panel - The panel, which keeps the state.
+ * @param state - The classes the engine writes in that state.
+ * @param size - The height, or the width of a horizontal panel, that the engine writes.
+ * @returns The height of the root, then the top and the left of the panel from the root.
+ */
+export function readCollapseState(
+	root: HTMLElement,
+	panel: HTMLElement,
+	state: readonly string[],
+	size = '',
+): readonly [number, number, number] {
+	panel.classList.remove('collapse', 'collapsing', 'show')
+	panel.classList.add(...state)
+	panel.style.transition = 'none'
+	panel.style[panel.classList.contains('collapse-horizontal') ? 'width' : 'height'] = size
+	const outer = root.getBoundingClientRect()
+	const inner = panel.getBoundingClientRect()
+	return [outer.height, inner.top - outer.top, inner.left - outer.left]
+}
+
+/**
+ * Lists the moments at which a Collapse panel makes the page jump: its size and the page agree at the
+ * two ends of the motion only where every space beside the panel lies inside it.
+ * @param root - The element that holds the panel and grows with it.
+ * @param panel - The panel; it ends closed.
+ * @returns One `ID MOMENT` line for each jump of more than 1 px: `opening`, `moving`, `opened`, or `closing`.
+ */
+export function collectCollapseJumps(root: HTMLElement, panel: HTMLElement): readonly string[] {
+	const side = panel.classList.contains('collapse-horizontal') ? 'width' : 'height'
+	const [closed] = readCollapseState(root, panel, ['collapse'])
+	const start = readCollapseState(root, panel, ['collapsing'], '0px')
+	const full = side === 'width' ? panel.scrollWidth : panel.scrollHeight
+	const end = readCollapseState(root, panel, ['collapsing'], `${full}px`)
+	const shown = readCollapseState(root, panel, ['collapse', 'show'])
+	const size = panel.getBoundingClientRect()[side]
+	const turn = readCollapseState(root, panel, ['collapsing'], `${size}px`)
+	readCollapseState(root, panel, ['collapse'])
+	const steps: ReadonlyArray<readonly [string, readonly number[]]> = [
+		['opening', [start[0] - closed]],
+		['moving', [side === 'width' ? end[0] - start[0] : 0, end[1] - start[1], end[2] - start[2]]],
+		['opened', shown.map((value, index) => value - Number(end[index]))],
+		['closing', turn.map((value, index) => value - Number(shown[index]))],
+	]
+	return steps
+		.filter(([, moves]) => moves.some((move) => Math.abs(move) > 1))
+		.map(([moment]) => `${panel.id} ${moment}`)
+}
+
+/**
  * Reads the refusal a Prices cell names under itself.
  * @param name - The cell's accessible name, such as `Price (required) PL-107`.
  * @returns The text of the element the cell's `aria-describedby` points at.

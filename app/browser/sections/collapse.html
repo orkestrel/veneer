@@ -1,7 +1,7 @@
 <div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="collapse-shown-title">
-			<div class="card-body vstack row-gap-3">
+			<div class="card-body">
 				<div class="d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3">
 					<button
 						class="btn btn-primary"
@@ -15,9 +15,11 @@
 					</button>
 				</div>
 				<div class="collapse show" id="collapse-shown-panel">
-					<div class="card card-body">
-						Deliveries to the Riverside depot arrive between 07:00 and 09:00 and need a signature at
-						the gate.
+					<div class="pt-3">
+						<div class="card card-body">
+							Deliveries to the Riverside depot arrive between 07:00 and 09:00 and need a signature
+							at the gate.
+						</div>
 					</div>
 				</div>
 			</div>
@@ -32,7 +34,7 @@
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="collapse-hidden-title">
-			<div class="card-body vstack row-gap-3">
+			<div class="card-body">
 				<div class="d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3">
 					<button
 						class="btn btn-body collapsed"
@@ -46,8 +48,10 @@
 					</button>
 				</div>
 				<div class="collapse" id="collapse-hidden-panel">
-					<div class="card card-body">
-						Deliveries to the Riverside depot arrive between 07:00 and 09:00.
+					<div class="pt-3">
+						<div class="card card-body">
+							Deliveries to the Riverside depot arrive between 07:00 and 09:00.
+						</div>
 					</div>
 				</div>
 			</div>
@@ -65,9 +69,7 @@
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="collapse-horizontal-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
+			<div class="card-body d-flex align-items-start">
 				<button
 					class="btn btn-primary"
 					type="button"
@@ -79,8 +81,23 @@
 					Filters
 				</button>
 				<div class="collapse collapse-horizontal show" id="collapse-horizontal-panel">
-					<div class="card card-body d-inline-flex text-nowrap">
-						Filters: open orders, this month.
+					<div class="d-flex gap-2 ps-2" role="group" aria-label="Order filters">
+						<button
+							class="btn btn-body text-nowrap active"
+							type="button"
+							data-bs-toggle="button"
+							aria-pressed="true"
+						>
+							Open
+						</button>
+						<button
+							class="btn btn-body text-nowrap"
+							type="button"
+							data-bs-toggle="button"
+							aria-pressed="false"
+						>
+							Late
+						</button>
 					</div>
 				</div>
 			</div>
@@ -88,8 +105,9 @@
 				<span id="collapse-horizontal-title" class="d-block fw-semibold">Horizontal collapse</span>
 				<code class="text-body-secondary">collapse collapse-horizontal show</code>
 				<span class="d-block text-body-secondary"
-					>The engine animates the width instead of the height. The card inside keeps its one-line
-					width, so the panel clips the text rather than re-wrapping it.</span
+					>The filters slide out beside the button, because the engine animates the width instead of
+					the height. The space before them lies inside the panel, so it opens and closes with
+					it.</span
 				>
 			</figcaption>
 		</figure>

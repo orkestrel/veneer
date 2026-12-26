@@ -889,6 +889,13 @@ export class Reference {
 			const sortable = new Sortable(host)
 			lifetime.signal.addEventListener('abort', () => sortable.destroy(), { once: true })
 		}
+		// The scope boots its lists at `load`, behind this constructor on a fresh page.
+		if (document.readyState === 'complete') this.#space(root)
+		else
+			document.defaultView?.addEventListener('load', () => this.#space(root), {
+				once: true,
+				signal: lifetime.signal,
+			})
 		for (const host of root.querySelectorAll<HTMLElement>('[data-spinners]')) {
 			const spinners = new Spinners(host)
 			lifetime.signal.addEventListener('abort', () => spinners.destroy(), { once: true })
@@ -1212,6 +1219,16 @@ export class Reference {
 	// Writes the words of an output and paints the state line that holds it.
 	#say(output: HTMLOutputElement, text: string, tone: SpecimenTone): void {
 		if (output.parentElement !== null) writeState(output.parentElement, text, tone)
+	}
+
+	// The sentence a Sortable list speaks wears no class of its own; the line keeps its height while it
+	// is empty, so a move leaves the page in place.
+	#space(root: HTMLElement): void {
+		for (const host of root.querySelectorAll('[data-sortable] :is(ul, tbody)[data-vn-drag]')) {
+			const output = (host.closest('table') ?? host).nextElementSibling
+			if (output?.localName === 'output')
+				output.classList.add('d-block', 'small', 'mt-2', 'min-lh-1', 'text-secondary-emphasis')
+		}
 	}
 
 	// Writes the Attachments form's count sentence: how many files its list and its input hold.
