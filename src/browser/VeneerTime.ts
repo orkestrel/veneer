@@ -236,7 +236,11 @@ export class VeneerTime implements VeneerTimeInterface {
 					: unit === 'second'
 						? instant.getTime() + 60000
 						: difference < 0
-							? instant.getTime() + (Math.abs(value) + 1) * span
+							? Math.min(
+									instant.getTime() + (Math.abs(value) + 1) * span,
+									// A day of 25 hours counts its last hour, and the next day takes the word.
+									unit === 'hour' && value <= -24 ? midnight.getTime() : Infinity,
+								)
 							: instant.getTime() - value * span + 1
 		// Calendar units change at local day boundaries, including short months and leap days.
 		while (midnight.getTime() < deadline) {
@@ -250,7 +254,8 @@ export class VeneerTime implements VeneerTimeInterface {
 			const next = unit === 'year' ? Math.floor(count / 12) : count
 			if (unit === 'month' || unit === 'year' ? next !== Math.abs(value) : count >= 1)
 				return midnight.getTime()
-			midnight.setDate(midnight.getDate() + 1)
+			// A day that starts at 01:00, where the clock skips midnight, still hands over at its own start.
+			midnight.setHours(24, 0, 0, 0)
 		}
 		return deadline
 	}

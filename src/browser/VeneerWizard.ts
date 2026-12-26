@@ -34,6 +34,7 @@ export class VeneerWizard implements VeneerWizardInterface {
 	#status: HTMLElement | null
 	#authored: readonly ChildNode[]
 	#step: HTMLFieldSetElement
+	#moves = 0
 
 	/**
 	 * Registers a form and shows its first step.
@@ -131,11 +132,12 @@ export class VeneerWizard implements VeneerWizardInterface {
 		const place = this.#steps.indexOf(this.#step)
 		if (target === place) return true
 		if (target < place) return this.#move(step)
-		if (this.#refuse()) return false
+		if (this.#refuse()) return this.#shows(step)
 		const open = this.#steps
 			.slice(place + 1, target)
 			.find((entry) => this.#refused(entry).length > 0)
-		return this.#move(open ?? step) && open === undefined
+		this.#move(open ?? step)
+		return this.#shows(step)
 	}
 
 	/** Shows every step again, restores the authored markup, and releases registry ownership last. */
@@ -204,17 +206,25 @@ export class VeneerWizard implements VeneerWizardInterface {
 
 	#move(step: HTMLFieldSetElement): boolean {
 		const from = this.#step
+		const moves = this.#moves
 		const detail = Object.freeze({ from, to: step })
 		const proposal = emitEngineEvent(this.#element, VENEER_WIZARD_EVENTS.move, detail, true)
-		// A handler that moved or destroyed settled the step itself.
-		if (proposal.defaultPrevented || this.destroyed || this.#step !== from)
-			return !this.destroyed && this.#step === step
+		// A handler that moved, even away and back, or destroyed settled the step itself.
+		if (proposal.defaultPrevented || this.destroyed || this.#moves !== moves)
+			return this.#shows(step)
 		from.classList.remove(CLASS_NAMES.bootstrap.components.was.validated)
 		this.#step = step
+		this.#moves += 1
 		this.#write()
 		if (this.#status !== null) this.#status.textContent = this.#describe('step', step)
 		this.#heading(step)?.focus()
+		// A focus handler can move or destroy too, and its own report stands.
+		if (this.destroyed || this.#moves !== moves + 1) return this.#shows(step)
 		emitEngineEvent(this.#element, VENEER_WIZARD_EVENTS.change, detail, false)
+		return this.#shows(step)
+	}
+
+	#shows(step: HTMLFieldSetElement): boolean {
 		return !this.destroyed && this.#step === step
 	}
 

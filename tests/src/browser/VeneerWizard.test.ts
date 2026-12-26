@@ -533,4 +533,48 @@ describe('VeneerWizard', () => {
 			root.remove()
 		}
 	})
+
+	it('reports the step that stands alone, whichever listener moved, and answers for the step it shows', () => {
+		const root = render(FIXTURE)
+		const { form, parcel, pickup, terms, morning } = findBookingParts(root)
+		const weight = requireValue(form.querySelector<HTMLInputElement>('[name="weight"]'))
+		const wizard = createVeneerWizard(form)
+		const changes = createRecorder<readonly [Event]>()
+		form.addEventListener('change.vn.wizard', changes.handler)
+		try {
+			morning.checked = true
+			// A listener of the focus moves on.
+			requireValue(pickup.querySelector('legend')).addEventListener(
+				'focus',
+				() => wizard.show(terms),
+				{ once: true },
+			)
+			expect([wizard.show(pickup), wizard.step, changes.count]).toStrictEqual([false, terms, 1])
+			// A listener of the move goes away and back.
+			form.addEventListener(
+				'move.vn.wizard',
+				() => {
+					wizard.show(parcel)
+					wizard.show(terms)
+				},
+				{ once: true },
+			)
+			expect([wizard.show(pickup), wizard.step]).toStrictEqual([false, terms])
+			// A listener of the refusal repairs the field and shows the step.
+			wizard.show(parcel)
+			weight.value = ''
+			weight.addEventListener(
+				'invalid',
+				() => {
+					weight.value = '120'
+					wizard.show(pickup)
+				},
+				{ once: true },
+			)
+			expect([wizard.show(pickup), wizard.step]).toStrictEqual([true, pickup])
+		} finally {
+			wizard.destroy()
+			root.remove()
+		}
+	})
 })

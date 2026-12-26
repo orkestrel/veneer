@@ -130,6 +130,12 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		const focused = this.#focused()
 		// The menu closes first, because its button leaves with More.
 		if (this.#open()) this.#toggle.click()
+		// A scope that ends its Dropdown engine first leaves nothing to answer the press.
+		if (this.#open()) {
+			for (const part of [this.#toggle, this.#menu])
+				part.classList.remove(CLASS_NAMES.bootstrap.composables.show)
+			this.#toggle.setAttribute('aria-expanded', 'false')
+		}
 		this.#lifetime.abort()
 		this.#sizes?.disconnect()
 		this.#mutations?.disconnect()

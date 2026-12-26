@@ -539,7 +539,7 @@ describe('VeneerCalendar', () => {
 		},
 	)
 
-	it('answers a choice with what its select handler left: a clear chooses nothing, and a choice of the same day stands', () => {
+	it('answers a choice with what its select handler left: a clear chooses nothing, a choice of the same day stands, and each change reports one time', () => {
 		const root = render(FIXTURE)
 		const calendar = createVeneerCalendar(
 			requireValue(root.querySelector<HTMLElement>('#calendar-host')),
@@ -570,6 +570,23 @@ describe('VeneerCalendar', () => {
 				false,
 				'2027-03-08',
 			])
+			// A view handler chooses the same day, and then clears and chooses it, with one report each.
+			for (const [day, clears] of [
+				['2027-04-02', 0],
+				['2027-05-02', 1],
+			] as const) {
+				const count = changes.count
+				calendar.element.addEventListener(
+					'view.vn.calendar',
+					() => {
+						for (let index = 0; index < clears; index += 1) calendar.clear()
+						calendar.select(day)
+					},
+					{ once: true },
+				)
+				expect([calendar.select(day), calendar.value?.start]).toStrictEqual([true, day])
+				expect(changes.count - count).toBe(1 + clears)
+			}
 		} finally {
 			calendar.destroy()
 			root.remove()

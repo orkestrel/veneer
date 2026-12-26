@@ -111,7 +111,10 @@ export class Choices implements ComponentInterface {
 	#save(): void {
 		for (const row of this.#find('saving')) {
 			this.#listen(row, 'click', (event) => {
-				if (row.ariaBusy === 'true') event.preventDefault()
+				if (row.ariaBusy !== 'true') return
+				event.preventDefault()
+				// A press on the label moves the focus away before its click.
+				row.querySelector('input')?.focus({ preventScroll: true })
 			})
 			this.#listen(row, 'change', ({ target }) => {
 				if (!(target instanceof HTMLInputElement)) return

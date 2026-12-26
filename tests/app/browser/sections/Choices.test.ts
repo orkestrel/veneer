@@ -351,7 +351,10 @@ describe('Choices', () => {
 			expect([dock.ariaDisabled, row.getAttribute('aria-busy')]).toStrictEqual(['true', 'true'])
 			expect(document.activeElement).toBe(dock)
 			await pressKeys(' ')
-			expect(dock.checked).toBe(true)
+			// A pointer press on the label takes the focus from the switch before its click.
+			dock.blur()
+			dock.labels?.[0]?.click()
+			expect([dock.checked, document.activeElement]).toStrictEqual([true, dock])
 			expect(readStyle(spinner, 'visibility')).toBe('visible')
 			await waitForCondition(
 				'the change saves',

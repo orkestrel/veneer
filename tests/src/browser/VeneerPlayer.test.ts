@@ -376,6 +376,10 @@ describe('VeneerPlayer', () => {
 
 	it.each([
 		['its sources do not load', '<source src="data:audio/wav,"><source src="data:text/plain,x">'],
+		[
+			'it refuses each type',
+			'<source type="audio/none" src="data:,"><source type="audio/none" src="data:,"><source type="audio/none" src="data:,">',
+		],
 		['it holds no source', ''],
 	])('refuses a play and reports it each time where %s', async (_, sources) => {
 		const root = render(
@@ -391,6 +395,8 @@ describe('VeneerPlayer', () => {
 			await player.play()
 			await waitForCondition('the refusal reports', () => errors.count === count)
 			await waitForCondition('the player rests', () => !player.active)
+			await waitForDelay(50)
+			expect(errors.count).toBe(count)
 		}
 		expect(errors.calls.map(([{ detail }]) => detail.error)).toStrictEqual([
 			expect.objectContaining({ name: 'NotSupportedError' }),

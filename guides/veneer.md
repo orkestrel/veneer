@@ -3518,7 +3518,8 @@ error. A throwing initial hook getter rolls back the same way, including when cl
 
 The signed difference from the clock uses the largest complete unit: year, month, week, day,
 hour, or minute. Differences under a minute use zero seconds. A difference of 24 hours to
-seven days counts local calendar days, so the words name the right day; weeks use seven times 86,400,000 ms. Calendar months adjust the month difference for the day of month; complete
+seven days counts local calendar days, so the words name the right day, and counts hours inside one day of 25
+hours; weeks use seven times 86,400,000 ms. Calendar months adjust the month difference for the day of month; complete
 calendar years use the same anniversary adjustment.
 
 Each controller arms a timeout for its next unit boundary. A day value schedules local midnight, or the
@@ -4057,7 +4058,9 @@ whose `command` is `--popout` moves it there and back. This markup moves a video
 the captions, and the controls of the browser. Any other element moves whole into a document
 picture-in-picture window with its listeners, its focus, copies of the page's sheets, the root attributes that
 set the color mode and the pack, and each `symbol` that its icons draw. An empty frame of the same height keeps
-its place in the page. A sound goes on through the move.
+its place in the page. A sound goes on through the move. A sheet that the page adopts by script arrives as
+Chromium prints its rules, and that text drops a shorthand that holds `var()` beside one of its longhands, such
+as the border of `spinner-border`; bring the sheets of this package by a `link` or a `style` element.
 
 The engine writes `aria-pressed` on each bound button at every move. It hides each bound button while it lives
 in a page without such a window: a page inside a frame offers one for a `video` alone, and a `video` with

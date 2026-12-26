@@ -37,6 +37,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 	#unbind: (() => void) | undefined
 	#hold = new VeneerHold()
 	// The state and the link of the last notification, so each change reports itself one time; active always reads the element.
+	#failed = false
 	#active: boolean
 	#link: HTMLAnchorElement | undefined
 	// The text track that already answers to the caption part.
@@ -213,11 +214,12 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 		if (!this.destroyed) emitEngineEvent(this.#element, VENEER_PLAYER_EVENTS[name], detail, false)
 	}
 
-	// Reports the media that failed, or the last of its sources, which leaves the play without an end.
+	// Reports the media that failed, or its sources one time for a load, which leaves the play without an end.
 	#fail(event: Event): void {
 		const media = this.#media
 		if (event.target === media) this.#emit('error', { error: media.error })
-		else if (media.networkState === media.NETWORK_NO_SOURCE) {
+		else if (media.networkState === media.NETWORK_NO_SOURCE && !this.#failed) {
+			this.#failed = true
 			this.#emit('error', { error: this.#refusal() })
 			this.pause()
 		}
@@ -259,6 +261,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 	}
 
 	#load(): void {
+		this.#failed = false
 		const link = this.#current()
 		if (this.destroyed || link === this.#link) return
 		this.#link = link

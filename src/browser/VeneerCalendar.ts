@@ -41,6 +41,7 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 	// Whether the next press closes the range that the last one started.
 	#open = false
 	#clears = 0
+	#told: VeneerCalendarRange | undefined
 
 	/**
 	 * Registers a host and draws its month.
@@ -144,20 +145,13 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 			this.#value !== former ||
 			this.#clears !== clears
 		)
-			return (
-				!this.destroyed &&
-				this.#value !== former &&
-				this.#value?.start === value.start &&
-				this.#value.end === value.end
-			)
+			return this.#value !== former && this.#holds(value)
 		this.#value = value
 		this.#open = this.#options.range === true && start === undefined
 		this.#show(day)
-		// A view handler can clear, choose, or destroy too, and that answer stands.
-		if (this.destroyed || this.#value !== value) return false
-		if (value.start !== former?.start || value.end !== former.end)
-			emitEngineEvent(this.#element, VENEER_CALENDAR_EVENTS.change, { value }, false)
-		return true
+		// A view handler can clear, choose, or destroy too, and that choice stands and is told one time.
+		this.#tell()
+		return this.#holds(value)
 	}
 
 	/** Drops the choice. */
@@ -168,7 +162,7 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		this.#value = undefined
 		this.#open = false
 		this.#paint()
-		emitEngineEvent(this.#element, VENEER_CALENDAR_EVENTS.change, { value: undefined }, false)
+		this.#tell()
 	}
 
 	/** Reads the marks, the language, and the present day again, asks `refuse` again, and draws the month again. */
@@ -340,6 +334,19 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		}
 	}
 
+	#holds(value: VeneerCalendarRange): boolean {
+		return !this.destroyed && this.#value?.start === value.start && this.#value.end === value.end
+	}
+
+	// Reports the choice where it differs from the last one reported.
+	#tell(): void {
+		const value = this.#value
+		const told = this.#told
+		if (this.destroyed || (value?.start === told?.start && value?.end === told?.end)) return
+		this.#told = value
+		emitEngineEvent(this.#element, VENEER_CALENDAR_EVENTS.change, { value }, false)
+	}
+
 	#find(event: Event): string | undefined {
 		const button = isRealmElement(event.target) ? event.target.closest('button') : null
 		return [...this.#days].find(([, day]) => day === button)?.[0]
@@ -348,7 +355,10 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 	// A refused day still takes the Tab stop, as it takes the focus.
 	#press(event: Event): void {
 		const day = this.#find(event)
-		if (day !== undefined && !this.select(day) && !this.destroyed) this.#show(day)
+		const value = this.#value
+		if (day === undefined || this.select(day) || this.destroyed) return
+		// A handler that chose another day keeps its month in view.
+		if (this.#value === value) this.#show(day)
 	}
 
 	#key(event: KeyboardEvent): void {

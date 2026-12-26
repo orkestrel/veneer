@@ -398,4 +398,29 @@ describe('VeneerOverflow', () => {
 			root.remove()
 		}
 	})
+
+	it('closes its open menu when a scope ends with its Dropdown engine, so a scope after it folds the row again', () => {
+		const root = render(BUTTONS.replace('width: 400px', 'width: 200px'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const toggle = requireValue(host.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]'))
+		const plugins = [...createBootstrapPlugins(), createVeneerOverflowPlugin()]
+		const first = createVeneer(root, { plugins })
+		const folded = readOverflow(host).menu
+		try {
+			expect(folded).toContain('Share')
+			toggle.click()
+			expect(toggle.getAttribute('aria-expanded')).toBe('true')
+			first.destroy()
+			expect([toggle.getAttribute('aria-expanded'), root.querySelector('.show')]).toStrictEqual([
+				'false',
+				null,
+			])
+			const second = createVeneer(root, { plugins })
+			expect(readOverflow(host).menu).toStrictEqual(folded)
+			second.destroy()
+		} finally {
+			first.destroy()
+			root.remove()
+		}
+	})
 })
