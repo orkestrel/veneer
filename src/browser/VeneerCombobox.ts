@@ -233,6 +233,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 					'hidden',
 					ATTRIBUTE_NAMES.veneer.listbox.pinned,
 					ATTRIBUTE_NAMES.veneer.listbox.aside,
+					ATTRIBUTE_NAMES.veneer.listbox.keywords,
 				],
 			})
 		} catch (error) {
@@ -469,8 +470,11 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		if (rich || source.value === '')
 			option.setAttribute(ATTRIBUTE_NAMES.veneer.listbox.label, this.#name(source))
 		if (disabled || source.disabled) option.setAttribute('aria-disabled', 'true')
-		if (source.hasAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned))
-			option.setAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned, '')
+		const { pinned, keywords } = ATTRIBUTE_NAMES.veneer.listbox
+		for (const name of [pinned, keywords]) {
+			const text = source.getAttribute(name)
+			if (text !== null) option.setAttribute(name, text)
+		}
 		this.#sources.set(option, source)
 		return option
 	}

@@ -95,11 +95,11 @@ export class VeneerDrag implements VeneerDragInterface {
 	#connected: boolean
 
 	/**
-	 * Registers a list and places its owned polite position output after it.
+	 * Registers a list and places its owned polite position output after it, or after the table of a `thead`, `tbody`, or `tfoot` host.
 	 * @param element - List whose direct children are sortable items.
 	 * @param context - Registry ownership for this component kind.
 	 * @param trees - Tree lookup from the originating registry, read for a host whose Tree reorders its branches.
-	 * @param options - Initial lifecycle hooks.
+	 * @param options - Move sentences, selection, refusal, model ownership, button availability, layout, and initial hooks.
 	 * @throws Thrown when the resolved layout is `grid` on a host whose live Tree reorders its branches: VeneerError with code TREE_LAYOUT.
 	 */
 	constructor(

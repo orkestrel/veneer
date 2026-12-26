@@ -205,7 +205,7 @@ When the `VeneerPalette` shortcut acts, when an option the person or a script ch
 
 | id         | before                     | found | leads  | why                                                                  | state | today |
 | ---------- | -------------------------- | ----- | ------ | -------------------------------------------------------------------- | ----- | ----- |
-| palette-71 | loading \| failed \| retry | some  | match  | The first match leads an answer, whatever stood before it.           | holds |       |
+| palette-71 | loading \| failed \| retry | some  | match  | The best match leads an answer, whatever stood before it.            | holds |       |
 | palette-72 | loading \| failed \| retry | zero  | pinned | A pinned row leads an answer that holds no match.                    | holds |       |
 | palette-73 | choice                     |       | pinned | The row the person moved to while the query ran stays active for it. | holds |       |
 

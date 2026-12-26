@@ -113,7 +113,7 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		return this.#backdrop
 	}
 
-	/** Returns the focus trap, present from construction even when trapping is bypassed. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	/** Returns the focus trap, present from construction even when trapping is skipped. The parent owns its lifetime and retains the destroyed controller after teardown. */
 	get trap(): BootstrapTrapInterface {
 		return this.#trap
 	}

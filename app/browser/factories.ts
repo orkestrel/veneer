@@ -882,7 +882,8 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * The engine section opens with the engine table. Each templated row the section owns adds one
  * matrix figure titled `owner.title`, with the id `SECTION-TITLE` where `TITLE` is the title in
  * lowercase with each run of other characters as one hyphen. A matrix with an infix column spans
- * the grid and opens with a hint below the `xl` breakpoint that the table scrolls sideways. A
+ * the grid and opens with a hint that the table scrolls sideways. The hint shows below the `xl`
+ * breakpoint alone, except over an `edge` matrix, where it shows at every width. A
  * matrix that holds a Veneer utility, in a section of the `bootstrap-class` or `veneer-engine`
  * kind, carries a `Veneer` badge after its caption title.
  * Background and viewport matrices also span the grid. Every figure row aligns its

@@ -328,7 +328,11 @@ describe('VeneerMode', () => {
 		]).toStrictEqual(before)
 	})
 
-	it('stops reporting when an attribute reaction destroys the engine or chooses again', () => {
+	it('stops reporting when an attribute reaction destroys the engine or chooses again', async () => {
+		// The system choice paints the preference, so an earlier dark one would react a third time.
+		await sendProtocol('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-color-scheme', value: 'light' }],
+		})
 		const name = `mode-reaction-${crypto.randomUUID()}`
 		const reactions = createRecorder<readonly [string | null]>()
 		customElements.define(

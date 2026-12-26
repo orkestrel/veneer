@@ -899,7 +899,7 @@ export interface BootstrapCollapseInterface extends ComponentInterface {
  * ```
  */
 export interface BootstrapDropdownInterface extends ComponentInterface {
-	/** Returns the dynamic placement controller, absent before creation, while placement is bypassed, and after hide or destruction clears it. The parent owns its lifetime; a later dynamic show creates a replacement. */
+	/** Returns the dynamic placement controller, absent before creation, while placement is skipped, and after hide or destruction clears it. The parent owns its lifetime; a later dynamic show creates a replacement. */
 	readonly position: BootstrapPlacementInterface | undefined
 	/** Returns the watch on the platform's close requests, present from construction and active while the menu is open. The parent owns its lifetime and retains the destroyed controller after teardown. */
 	readonly closer: BootstrapCloserInterface
@@ -983,7 +983,7 @@ export interface BootstrapModalInterface extends ComponentInterface {
 export interface BootstrapOffcanvasInterface extends ComponentInterface {
 	/** Returns the composed backdrop, present from construction even when disabled. Its element can be absent; the parent owns its lifetime and retains the destroyed controller after teardown. */
 	readonly backdrop: BootstrapBackdropInterface
-	/** Returns the focus trap, present from construction even when trapping is bypassed. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	/** Returns the focus trap, present from construction even when trapping is skipped. The parent owns its lifetime and retains the destroyed controller after teardown. */
 	readonly trap: BootstrapTrapInterface
 	/** Returns the scroll lock, present from construction even when scrolling is permitted. The parent owns its lifetime and retains the destroyed controller after teardown. */
 	readonly lock: BootstrapLockInterface
@@ -3312,8 +3312,8 @@ export interface VeneerDragInterface extends ComponentInterface {
  * Maps sortable-list notifications to their payloads.
  * @remarks
  * Each eligible keyboard or command attempt is its own gesture. An attempt with nowhere to go
- * emits nothing. A prevented `start` emits nothing further. An admitted step emits one `move`
- * and one `end`; destruction during the step suppresses `end`.
+ * emits nothing. A prevented `start` emits nothing further. An admitted step emits one `move`,
+ * unless a `refuse` handler refuses it, and one `end`; destruction during the step suppresses `end`.
  */
 export interface VeneerDragEventMap {
 	/** Carries the anchor and ordered members before a grab or a keyboard or command step; cancelable, and prevention refuses that grab or step. */
@@ -3402,8 +3402,8 @@ export type VeneerDragCommitHandler = (proposal: VeneerDragProposal) => boolean
  * Configures sortable-list ownership and initial hooks.
  * @remarks
  * Each eligible keyboard or command attempt is its own gesture. An attempt with nowhere to go
- * emits nothing. A prevented `start` emits nothing further. An admitted step emits one `move`
- * and one `end`; destruction during the step suppresses `end`.
+ * emits nothing. A prevented `start` emits nothing further. An admitted step emits one `move`,
+ * unless a `refuse` handler refuses it, and one `end`; destruction during the step suppresses `end`.
  */
 export interface VeneerDragOptions {
 	/** Supplies the output name and move sentences. Default: `describeDragMove`. */
@@ -3503,7 +3503,7 @@ export interface VeneerToasterOptions {
 	readonly delay?: number
 	/** Sets where a pushed toast stands, laid over by the host's `data-vn-order` as `limit` is. Default: ascending. */
 	readonly order?: VeneerToasterOrder
-	/** If true, a sideways swipe on touch dismisses a toast; if false, a swipe does nothing. Laid over by the presence of the host's `data-vn-swipe`, as `overlay` is. Default: false. */
+	/** If true, a sideways swipe by a finger or a pen dismisses a toast; if false, a swipe does nothing. Laid over by the presence of the host's `data-vn-swipe`, as `overlay` is. Default: false. */
 	readonly swipe?: boolean
 	/** Names the one letter or digit that, with Control or Meta, moves focus to the first shown toast and, pressed again, returns it. Laid over by the host's `data-vn-shortcut`, as `limit` is. Default: no shortcut. */
 	readonly shortcut?: string
@@ -4028,7 +4028,7 @@ export interface VeneerWizardInterface extends ComponentInterface {
 
 /** Maps wizard notifications to their payloads. */
 export interface VeneerWizardEventMap {
-	/** Proposes a move before any write; prevention keeps the step. A refused check proposes none. */
+	/** Proposes a move before any write; prevention keeps the step. A refused check proposes none for the step it refuses; a refused submit can propose the move to the first step that holds an invalid field. */
 	readonly move: ComponentEvent<VeneerWizardMove>
 	/** Not cancelable. Reports a move after the step shows and its heading takes the focus. */
 	readonly change: ComponentEvent<VeneerWizardMove>
@@ -4094,7 +4094,7 @@ export interface VeneerPlayerEventMap {
 
 /** Configures what a player pauses for and its initial hooks. */
 export interface VeneerPlayerOptions {
-	/** If true, the media pauses when another media element of the document starts; if false, both play. Laid over by the presence of the host's `data-vn-player-exclusive`. Default: false. */
+	/** If true, the media pauses when another media element of the document starts; if false, both play. A plugin option is laid over by the presence of the host's `data-vn-player-exclusive`; the option of a factory call that passes options lays over it. Default: false. */
 	readonly exclusive?: boolean
 	/** Supplies hooks for this component lifetime. Only play is cancelable. Default: none. */
 	readonly on?: ComponentHooks<VeneerPlayerEventMap>
@@ -4731,7 +4731,7 @@ export type VeneerListboxStateHandler = (state: VeneerListboxState) => void
  * Configures the shared listbox engine.
  *
  * @remarks
- * `automatic` activates the best enabled match, or an enabled pinned option when nothing matches, after a typed filter or an explicit filter or expand request; a mutation refresh keeps the active option while it remains a candidate and moves it to a candidate that reads the same value when its node is removed. The best match is the first option whose whole label the query names, then the first whose label the query starts, then the first with every word of the query at the start of one of its words, then the first that holds the query in its text, then the first that its keywords or a remote source match; the rows keep their order. `describe` words the status sentence. `min` holds a shorter query back and lists no option for it but a pinned one. `show` gates typed text and its remote response, while `expand` and a composing engine's `show()` open on request; a list with no visible option or row never shows. `select` receives every commit request; the engine writes nothing on its own commit.
+ * `automatic` activates the best enabled match, or an enabled pinned option when nothing matches, after a typed filter or an explicit filter or expand request; a mutation refresh keeps the active option while it remains a candidate and moves it to a candidate that reads the same value when its node is removed. The best match is the first option whose whole label the query names, then the first whose label the query starts, then the first with every word of the query at the start of one of its words, then the first that holds the query in its text, then the first that its keywords or a remote source match; the rows keep their order. `describe` words the status sentence. `min` holds a shorter query back and lists no option for it but a pinned one. `show` gates typed text and its remote response, while `expand` and a composing engine's `show()` open on request; a list with no visible option or row never shows, except while a query runs under `late`. `select` receives every commit request; the engine writes nothing on its own commit.
  *
  * @example
  * ```ts
@@ -4770,7 +4770,7 @@ export interface VeneerListboxOptions {
  * ```
  */
 export interface VeneerListboxQuery {
-	/** Carries the unmodified field text. */
+	/** Carries the unmodified field text, or the word after the mark on a host that carries `data-vn-caret`. */
 	readonly query: string
 	/** Aborts when another input or composition supersedes this request, the field is dismissed, or the engine is destroyed. */
 	readonly signal: AbortSignal
@@ -5128,7 +5128,7 @@ export interface VeneerMenuOptions {
  * ```
  */
 export interface VeneerRoveInterface extends ComponentInterface {
-	/** Returns the item that holds the Tab stop: the last focused item, or the first one before any focus; absent on a host with no item. */
+	/** Returns the item that holds the Tab stop: the last focused item; before any focus, the item the page gives `tabindex="0"`, or else the first visible one; absent on a host with no item. */
 	readonly active: HTMLElement | undefined
 }
 

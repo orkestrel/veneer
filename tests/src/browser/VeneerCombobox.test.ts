@@ -175,6 +175,28 @@ describe('Combobox', () => {
 		}
 	})
 
+	it('finds a native option by its keywords, and reads them again after they change', async () => {
+		const fixture = renderComboboxFixture()
+		const other = new Option('Another port', 'other')
+		other.setAttribute('data-vn-keywords', 'harbor quay')
+		fixture.control.add(other)
+		const combobox = createVeneerCombobox(fixture.host)
+		try {
+			combobox.show()
+			expect(combobox.choices?.filter('quay')).toBe(1)
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Another port'])
+			other.setAttribute('data-vn-keywords', 'pier')
+			await waitForCondition(
+				'the option renders with its other keywords',
+				() => fixture.listbox.querySelector('[data-vn-keywords="pier"]') !== null,
+			)
+			expect([combobox.choices?.filter('quay'), combobox.choices?.filter('pier')]).toEqual([0, 1])
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('settles the typed text instead of the active pinned row on Enter while a request is pending', async () => {
 		const fixture = renderComboboxFixture()
 		const other = new Option('Another port', 'other')

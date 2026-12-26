@@ -78,10 +78,10 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | combobox-10 | down \| up \| lower | kept           | true   | every   | chosen  |         | An arrow over kept text opens the list a press opens.                       | holds |       |
 | combobox-11 | down \| up \| lower | kept           | false  | every   | nothing |         | An arrow over kept text opens the list a press opens.                       | holds |       |
 | combobox-12 | not show            | typed          |        | matches |         |         | Every door but `show` opens typed text's matches.                           | holds |       |
-| combobox-13 | down                | typed \| blank |        |         | first   |         | ArrowDown over text the engine did not write opens on the first match.      | holds |       |
+| combobox-13 | down                | typed \| blank |        |         | first   |         | ArrowDown over text the engine did not write opens on the best match.       | holds |       |
 | combobox-14 | up                  | typed \| blank |        |         | last    |         | ArrowUp over text the engine did not write opens on the last match.         | holds |       |
 | combobox-15 | lower               | typed \| blank |        |         | nothing |         | Alt and ArrowDown over text the engine did not write open with none active. | holds |       |
-| combobox-16 | type \| press       | typed          |        |         | first   |         | Typing, and a press over typed text, make the first match active.           | holds |       |
+| combobox-16 | type \| press       | typed          |        |         | first   |         | Typing, and a press over typed text, make the best match active.            | holds |       |
 | combobox-17 | type \| press       | blank          |        |         | nothing |         | Blank text matches every option, so none is a choice.                       | holds |       |
 | combobox-23 | not show            | blank          |        | every   |         |         | Blank text matches every option.                                            | holds |       |
 | combobox-26 | show                |                | true   | every   | chosen  |         | `show` lists every option on the chosen one, whatever the text.             | holds |       |

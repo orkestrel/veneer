@@ -151,7 +151,7 @@ Rules:
 
 - Leave `hidden` on the input: the engine shows it in the place of the select. Put the `id`, the `name`, `required`, and `aria-describedby` on the select, never on the input. Give the input an id only for `--clear`, and compose `createVeneerComboboxPlugin()` in the scope.
 - Write every option in the select, in an `optgroup` for a group. Give the option that chooses nothing an empty `value`.
-- Write `data-vn-pinned` on an `option` and `data-vn-aside` on an element in it: the engine reads no other option part there.
+- Write `data-vn-pinned` or `data-vn-keywords` on an `option`, and `data-vn-aside` on an element in it: the engine reads no other option part there.
 - Put an `invalid-feedback` with the words of `message` after the input, and its id in the select's `aria-describedby`.
 - Answer a query in the select: replace its options with `new Option(label, value)`, and keep the chosen one.
 - Call `refresh()` after your script writes the value of the select.

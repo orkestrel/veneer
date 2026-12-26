@@ -2,6 +2,7 @@ import type { Template } from '../../../app/browser/types.js'
 import sheet from '../../../dist/src/bootstrap/index.css?raw'
 import appSheet from '../../../dist/src/styles/index.css?raw'
 import themes from '../../../dist/src/styles/themes/index.css?raw'
+import guide from '../../../guides/veneer.md?raw'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	adoptSheet,
@@ -1744,6 +1745,24 @@ describe('createContents', () => {
 		expect(navigation.querySelectorAll('p')).toHaveLength(
 			GROUPS.filter((group) => !group.area && group.sections.length > 0).length,
 		)
+	})
+})
+
+describe('capture portfolio of the guide', () => {
+	// `npm run parity` compares every state, and it reads a full journey run; this reads the registry.
+	it('names the capture of every reference section, and of no other', () => {
+		const ids = new Set(SECTIONS.map(({ id }) => id))
+		const expected = GROUPS.flatMap((group) =>
+			group.sections
+				.filter(({ id }) => ids.has(id))
+				.map(
+					({ id }) => `states::reference:${group.id}:${id}::tmp/captures/states/reference::${id}`,
+				),
+		)
+		const row = requireValue(
+			guide.split('\n').find((line) => line.startsWith('| Each section id, such as')),
+		)
+		expect(Array.from(row.matchAll(/`(states::[^`]+)`/gu), ([, cell]) => cell)).toEqual(expected)
 	})
 })
 

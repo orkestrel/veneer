@@ -387,7 +387,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	 * Expands every ancestor of a row, and under a nonblank filter the captured expansion too.
 	 *
 	 * @remarks
-	 * The row shows once the filter clears. Moves neither focus nor the tab stop.
+	 * The row shows after the filter clears. Moves neither focus nor the tab stop.
 	 * @param node - Direct tree row.
 	 * @returns True if the row is shown after the call; false otherwise.
 	 */

@@ -92,7 +92,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		this.#unbind = bindEventMap(element, BOOTSTRAP_DROPDOWN_EVENTS, options.on)
 	}
 
-	/** Returns the dynamic placement controller, absent before creation, while placement is bypassed, and after hide or destruction clears it. The parent owns its lifetime; a later dynamic show creates a replacement. */
+	/** Returns the dynamic placement controller, absent before creation, while placement is skipped, and after hide or destruction clears it. The parent owns its lifetime; a later dynamic show creates a replacement. */
 	get position(): BootstrapPlacementInterface | undefined {
 		return this.#position
 	}

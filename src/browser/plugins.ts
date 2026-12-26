@@ -200,7 +200,7 @@ export function createVeneerToasterPlugin(
 
 /**
  * Creates the flat navigation tree plugin without registering components or listeners.
- * @param options - Lazy child event hooks.
+ * @param options - Event hooks, the filter matcher, structural reorder, and checkboxes.
  * @returns The frozen tree plugin.
  * @example
  * createVeneer(document, { plugins: [createVeneerTreePlugin()] })
@@ -639,7 +639,7 @@ export function createBootstrapPlugins(): readonly PluginInterface[] {
  * Routes the click of a `--copy` button to the element its `commandfor` attribute names, so a host
  * that receives any other command gains no copier; the browser still dispatches the native
  * `command` event on the host for the page's own listeners.
- * @param options - Result and success-label wording, the failure word, the success and failure feedback duration, and initial event hooks.
+ * @param options - Clipboard format, result and success-label wording, the failure word, the success and failure feedback duration, and initial event hooks; a host's own attribute overrides the format.
  * @returns The frozen copy plugin.
  * @example
  * createVeneerCopierPlugin()

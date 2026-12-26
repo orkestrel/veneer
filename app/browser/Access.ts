@@ -224,7 +224,7 @@ export class Access {
 	 * @remarks
 	 * Reads both values from the sample alert and fills the form document, so the binding paints
 	 * both fields and the draft turns dirty. Does nothing after
-	 * teardown, while a check runs, or while the form is hidden behind a signed-in welcome.
+	 * teardown, while a check runs, or while another view hides the form.
 	 */
 	fill(): void {
 		const form = this.#forms.get('sign-in')?.document

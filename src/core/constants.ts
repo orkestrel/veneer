@@ -5206,7 +5206,7 @@ export const HIGHLIGHT_NAMES = /* @__PURE__ */ Object.freeze({
  * Names attributes Veneer engines read or write and configuration additions to Bootstrap families, keyed by face, family or shared-group noun, and one-word role.
  *
  * @remarks
- * The `veneer` group holds every `data-vn-*` attribute a Veneer engine reads or writes: a host marker, an anatomy marker, an author option, or a projected state. It also holds `chart.share`, which a sheet rule alone reads, and `theme`, the one leaf outside a group, which carries a theme pack's name on an element. The `bootstrap` group holds every `data-bs-*` attribute a Veneer engine reads or writes, plus Veneer's Bootstrap configuration additions: the `tip` group and `overlay.return`. Bootstrap-family code keeps Bootstrap's wire literals. A leaf that two engines write under one meaning appears under each engine. Every group is frozen.
+ * The `veneer` group holds every `data-vn-*` attribute a Veneer engine reads or writes: a host marker, an anatomy marker, an author option, or a projected state. It also holds `chart.share`, which a sheet rule alone reads, and `theme`, the one leaf outside a group, which carries a theme pack's name on an element. The `bootstrap` group holds every `data-bs-*` attribute a Veneer engine reads or writes, plus Veneer's Bootstrap configuration additions: the `tip` group, `overlay.return`, and `collapse.searchable`. Bootstrap-family code keeps Bootstrap's wire literals. A leaf that two engines write under one meaning appears under each engine. Every group is frozen.
  *
  * @example
  * ```ts

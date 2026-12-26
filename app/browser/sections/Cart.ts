@@ -86,7 +86,7 @@ export class Cart implements ComponentInterface {
 			const next = kept[index + 1] ?? kept[index - 1]
 			line.dataset.cartLine = String(this.#removed(host).length + 1)
 			const total = this.#write(host)
-			// The pressed button leaves with its line, so the focus moves to the next line, or to Undo.
+			// The pressed button leaves with its line, so the focus moves to the next line, the one before it, or Undo.
 			;(next ?? host)
 				.querySelector<HTMLElement>(next ? '[data-cart-remove]' : '[data-cart-undo]')
 				?.focus()
