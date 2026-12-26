@@ -148,6 +148,15 @@ describe('styles entry', () => {
 					{ selector: '.listbox-sm', context: '', layer: 'modifiers' },
 					{ selector: '.listbox-lg', context: '', layer: 'modifiers' },
 				])
+			expect(
+				requireValue(declared.find(({ name }) => name === TOKEN_NAMES.veneer.syntax.gutter)).sites,
+			).toEqual([
+				{
+					selector: `.${CLASS_NAMES.veneer.components.syntax.numbered}`,
+					context: '',
+					layer: 'components',
+				},
+			])
 			// The avatar declares its size on itself, so the square follows its own font size.
 			for (const name of Object.values(TOKEN_NAMES.veneer.avatar))
 				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
@@ -162,14 +171,17 @@ describe('styles entry', () => {
 				.map(([, name]) => name)
 				.sort()
 			expect(paint).toHaveLength(115)
-			// The purple, page, and toast background tokens differ by color mode, so each mode's rule
-			// declares them all.
+			// The purple, page, code family, and toast background tokens differ by color mode, so each
+			// mode's rule declares them all.
 			const modes = collectLeaves(TOKEN_NAMES.veneer)
 				.filter(
-					([path]) => ['page', 'purple'].includes(path[0] ?? '') || path.join('.') === 'toast.bg',
+					([path]) =>
+						['page', 'purple'].includes(path[0] ?? '') ||
+						(path[0] === 'syntax' && path[1] !== 'gutter') ||
+						path.join('.') === 'toast.bg',
 				)
 				.map(([, name]) => name)
-			expect(modes).toHaveLength(5)
+			expect(modes).toHaveLength(17)
 			for (const name of modes)
 				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
 					{

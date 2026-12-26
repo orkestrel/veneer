@@ -4,6 +4,7 @@
 
 - Find the class by its `Take when`. Write the element, the role, the attribute, and the Bootstrap class of `Pair with`: the look is wrong without them.
 - Put a value in the place of an uppercase word in a name. `KEY` is `primary`, `secondary`, `success`, `info`, `warning`, `danger`, `light`, or `dark`. `BREAKPOINT` is `sm`, `md`, `lg`, `xl`, or `xxl`. `SIDE` is `top`, `end`, `bottom`, or `start`.
+- Read `FAMILY` as `comment`, `keyword`, `string`, `escape`, `constant`, `function`, `type`, `tag`, `attribute`, `property`, `variable`, or `punctuation`.
 - Take the `N` of a Veneer class from the `Token` cell of its row, and the `N` of a Bootstrap class from Bootstrap's scale.
 - Copy the fence of a family that has more than one part, then replace its ids, names, and words.
 - Write no `style` attribute and no color literal. Tune a look by the token of the row: `paint.md` § Set a token.
@@ -15,14 +16,17 @@
 
 People, notes, and states:
 
-| Class                    | Take when                                        | Pair with                                                                   | Token               | Refuse                                         |
-| ------------------------ | ------------------------------------------------ | --------------------------------------------------------------------------- | ------------------- | ---------------------------------------------- |
-| `avatar`                 | A person or a company needs a small picture      | `img` with `alt`, or `span` with an initial, `role="img"`, and `aria-label` | `--vn-avatar-size`  | `width` and `height` for the size; take `fs-N` |
-| `avatar-group`           | Several people share one place                   | `role="group"`, `aria-label`; an `avatar avatar-ring` for each person       | none                | A negative margin on each picture              |
-| `avatar-ring`            | A round part lies over another                   | An `avatar` in a group; `bg-body rounded-circle` around a dot               | `--bs-body-bg`      | A ring that marks a story: take `border`       |
-| `callout`, `callout-KEY` | A note stands in the text and asks for no action | `role="note"`, `aria-labelledby`; a first line in `text-KEY-emphasis`       | none                | A result or a fault: take `alert`              |
-| `status-dot`             | A mark takes the color of the text around it     | `aria-hidden="true"` beside a word, or `role="img"` with `aria-label`       | `--vn-status-color` | A dot as the one sign of a state               |
-| `keycap`                 | The text names keys to press together            | `kbd` that holds one `kbd` for each key                                     | none                | `code` for a key; a glyph with no name         |
+| Class                    | Take when                                        | Pair with                                                                    | Token               | Refuse                                         |
+| ------------------------ | ------------------------------------------------ | ---------------------------------------------------------------------------- | ------------------- | ---------------------------------------------- |
+| `avatar`                 | A person or a company needs a small picture      | `img` with `alt`, or `span` with an initial, `role="img"`, and `aria-label`  | `--vn-avatar-size`  | `width` and `height` for the size; take `fs-N` |
+| `avatar-group`           | Several people share one place                   | `role="group"`, `aria-label`; an `avatar avatar-ring` for each person        | none                | A negative margin on each picture              |
+| `avatar-ring`            | A round part lies over another                   | An `avatar` in a group; `bg-body rounded-circle` around a dot                | `--bs-body-bg`      | A ring that marks a story: take `border`       |
+| `callout`, `callout-KEY` | A note stands in the text and asks for no action | `role="note"`, `aria-labelledby`; a first line in `text-KEY-emphasis`        | none                | A result or a fault: take `alert`              |
+| `status-dot`             | A mark takes the color of the text around it     | `aria-hidden="true"` beside a word, or `role="img"` with `aria-label`        | `--vn-status-color` | A dot as the one sign of a state               |
+| `keycap`                 | The text names keys to press together            | `kbd` that holds one `kbd` for each key                                      | none                | `code` for a key; a glyph with no name         |
+| `syntax`                 | Code shows its tokens in color                   | `code` in a `pre`; `syntax-FAMILY` on one `span` for each token              | `--vn-syntax-*`     | `bg-body-secondary` under a marked line        |
+| `syntax-line`            | Lines of code need numbers or a tint             | Its line feed inside it; `syntax-numbered` on the `code`; `syntax-marked`    | none                | A number or a line feed outside the lines      |
+| `syntax-match`           | A token is a hit, or carries a finding           | `syntax-danger`, `syntax-warning`, or `syntax-info` for a finding, and words | none                | An underline as the one sign of a finding      |
 
 ```html
 <div class="avatar-group" role="group" aria-label="Drivers from Hamburg to Oslo">
@@ -335,6 +339,7 @@ Size and scroll:
 | `min-lh-N`                                        | A line that fills later must hold its room             | The status or feedback line                                              | `N`: 1, 2, 3                   | Filler text under `invisible`                    |
 | `max-lh-N`                                        | A text ends after some lines                           | `overflow-hidden` with a button that shows the rest; no padding on it    | `N`: 2, 3, 6                   | A cut in a script                                |
 | `mw-measure`                                      | Running text must keep a readable line                 | `p`, or the element around the text                                      | none                           | `mw-100` beside it; a table or a grid            |
+| `hit-area`                                        | A small inline control must take a press on 24 pixels  | `btn btn-xs btn-link` in a `sup`; a button of one small glyph            | none                           | `dropdown-toggle`; a neighbor within 24 pixels   |
 | `field-sizing-content`                            | A `textarea` grows with its text                       | `min-lh-N`, `max-lh-N`, `resize-none`, `rows`, in the frame of the fence | none                           | A `select`; a field in a table cell              |
 | `resize-none`, `resize-y`                         | The reader must not resize a box, or can in height     | `textarea`, or an element with `overflow-auto`                           | none                           | Panes: `engines-content.md` § VeneerSplitter     |
 | `appearance-textfield`                            | Two buttons of the page step a number                  | `type="number"`; a minus and a plus `button`                             | none                           | A number field with no buttons                   |
@@ -416,6 +421,8 @@ Lists, links, pictures, print, and order:
 | Token                                                                                                          | Set on                                   | Effect                                                                        |
 | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------- |
 | `--vn-page-bg`                                                                                                 | The root or a theme scope                | The color of `bg-page`                                                        |
+| `--vn-syntax-FAMILY`                                                                                           | The root or a theme scope                | The ink of one family of code                                                 |
+| `--vn-syntax-gutter`                                                                                           | The `syntax-numbered` element            | The width of the numbers; `2ch` without it                                    |
 | `--vn-purple-text-emphasis`, `--vn-purple-bg-subtle`, `--vn-purple-border-subtle`                              | The root or a theme scope                | The three colors of the purple mark                                           |
 | `--vn-status-color`, `--vn-status-icon`, `--vn-status-shape`, `--vn-status-ink`                                | A `status-dot` with no key               | Its color, its glyph, the shape around the glyph, the ink of the glyph        |
 | `--vn-avatar-size`                                                                                             | The `avatar`                             | Its side; `2.5em` without it                                                  |

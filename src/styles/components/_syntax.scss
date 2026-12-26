@@ -1,0 +1,115 @@
+// The families a token of code can take. Each reads one root token, which a color mode and a pack retune.
+$families: (
+	'comment',
+	'keyword',
+	'string',
+	'escape',
+	'constant',
+	'function',
+	'type',
+	'tag',
+	'attribute',
+	'property',
+	'variable',
+	'punctuation'
+);
+
+// Forced colors and most printers drop a tint, so each state of a line also owns an outline style.
+$states: (
+	('marked', var(--bs-secondary-bg), dotted),
+	('inserted', var(--bs-success-bg-subtle), solid),
+	('deleted', var(--bs-danger-bg-subtle), dashed)
+);
+
+// Each diagnostic owns a line style, so its color is never the only cue.
+$diagnostics: (
+	'danger': wavy,
+	'warning': dashed,
+	'info': dotted,
+);
+
+@mixin outline($style, $color) {
+	outline: var(--bs-border-width) $style $color;
+	outline-offset: calc(var(--bs-border-width) * -1);
+}
+
+@layer components {
+	// The element takes the body ink over Bootstrap's inline code color and draws no surface.
+	.syntax {
+		color: var(--bs-body-color);
+	}
+
+	// A block of lines grows to its longest line, so the tint of a line crosses the whole scrolled block.
+	.syntax:has(> .syntax-line) {
+		display: block;
+		inline-size: max-content;
+		min-inline-size: 100%;
+	}
+
+	// A line holds its own line feed, so the text of the block is the source and an empty line keeps its row.
+	.syntax-line {
+		display: block;
+	}
+
+	.syntax-numbered {
+		--vn-syntax-gutter: 2ch;
+		counter-reset: vn-syntax-line;
+
+		> .syntax-line {
+			counter-increment: vn-syntax-line;
+
+			&::before {
+				display: inline-block;
+				inline-size: var(--vn-syntax-gutter);
+				margin-inline-end: 2ch;
+				color: var(--vn-syntax-comment);
+				text-align: end;
+				content: counter(vn-syntax-line) / '';
+			}
+		}
+	}
+
+	@each $family in $families {
+		.syntax-#{$family} {
+			color: var(--vn-syntax-#{$family});
+		}
+	}
+
+	@each $state, $surface, $style in $states {
+		.syntax-#{$state} {
+			background-color: $surface;
+
+			@media (forced-colors: active) {
+				@include outline($style, CanvasText);
+			}
+
+			@media print {
+				@include outline($style, currentcolor);
+			}
+		}
+	}
+
+	@each $key, $style in $diagnostics {
+		.syntax-#{$key} {
+			text-decoration: underline $style var(--bs-#{$key}-text-emphasis);
+			text-underline-offset: 0.25em;
+		}
+	}
+
+	// Bootstrap's `mark` with no padding, so the columns after a match keep their place. One ink covers
+	// every token inside it, because a family ink holds no bar on the highlight color.
+	.syntax-match {
+		color: var(--bs-highlight-color);
+		background-color: var(--bs-highlight-bg);
+
+		:where(span) {
+			color: inherit;
+		}
+
+		@media (forced-colors: active) {
+			color: MarkText;
+			background-color: Mark;
+			forced-color-adjust: none;
+		}
+	}
+}

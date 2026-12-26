@@ -2,7 +2,7 @@
  * Names custom properties by joining each key path with hyphens after its group prefix, omitting a terminal `base` key.
  *
  * @remarks
- * The `bootstrap` group holds every distinct `--bs-*` name Bootstrap 5.3.8's bundled CSS declares, in its `:root` and `[data-bs-theme]` blocks and on its component selectors; a name a rule reads only through a `var()` fallback is not a member. A `bootstrap` name states that the bundled CSS declares it somewhere, not that it is set on `:root`. The `veneer` group holds every `--vn-*` name the built `./styles` sheet declares on any selector: the `drag`, `listbox`, and `splitter` tokens, and the `btn`, `table`, and `form` paint tokens the sheet declares on its root at Bootstrap's compiled values and a theme pack retunes, and the `purple` and `page` color tokens it declares in each color mode. Every group is frozen.
+ * The `bootstrap` group holds every distinct `--bs-*` name Bootstrap 5.3.8's bundled CSS declares, in its `:root` and `[data-bs-theme]` blocks and on its component selectors; a name a rule reads only through a `var()` fallback is not a member. A `bootstrap` name states that the bundled CSS declares it somewhere, not that it is set on `:root`. The `veneer` group holds every `--vn-*` name the built `./styles` sheet declares on any selector: the `drag`, `listbox`, and `splitter` tokens, and the `btn`, `table`, and `form` paint tokens the sheet declares on its root at Bootstrap's compiled values and a theme pack retunes, and the `purple`, `page`, and `syntax` color tokens it declares in each color mode. Every group is frozen.
  *
  * @example
  * ```ts
@@ -1219,6 +1219,21 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 		} as const),
 		page: /* @__PURE__ */ Object.freeze({
 			bg: '--vn-page-bg' as const,
+		} as const),
+		syntax: /* @__PURE__ */ Object.freeze({
+			comment: '--vn-syntax-comment' as const,
+			keyword: '--vn-syntax-keyword' as const,
+			string: '--vn-syntax-string' as const,
+			escape: '--vn-syntax-escape' as const,
+			constant: '--vn-syntax-constant' as const,
+			function: '--vn-syntax-function' as const,
+			type: '--vn-syntax-type' as const,
+			tag: '--vn-syntax-tag' as const,
+			attribute: '--vn-syntax-attribute' as const,
+			property: '--vn-syntax-property' as const,
+			variable: '--vn-syntax-variable' as const,
+			punctuation: '--vn-syntax-punctuation' as const,
+			gutter: '--vn-syntax-gutter' as const,
 		} as const),
 		status: /* @__PURE__ */ Object.freeze({
 			color: '--vn-status-color' as const,
@@ -4479,6 +4494,30 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				raised: 'sticky-raised' as const,
 			}),
 			keycap: 'keycap' as const,
+			syntax: /* @__PURE__ */ Object.freeze({
+				base: 'syntax' as const,
+				line: 'syntax-line' as const,
+				numbered: 'syntax-numbered' as const,
+				marked: 'syntax-marked' as const,
+				inserted: 'syntax-inserted' as const,
+				deleted: 'syntax-deleted' as const,
+				match: 'syntax-match' as const,
+				danger: 'syntax-danger' as const,
+				warning: 'syntax-warning' as const,
+				info: 'syntax-info' as const,
+				comment: 'syntax-comment' as const,
+				keyword: 'syntax-keyword' as const,
+				string: 'syntax-string' as const,
+				escape: 'syntax-escape' as const,
+				constant: 'syntax-constant' as const,
+				function: 'syntax-function' as const,
+				type: 'syntax-type' as const,
+				tag: 'syntax-tag' as const,
+				attribute: 'syntax-attribute' as const,
+				property: 'syntax-property' as const,
+				variable: 'syntax-variable' as const,
+				punctuation: 'syntax-punctuation' as const,
+			}),
 			steps: 'steps' as const,
 			timeline: /* @__PURE__ */ Object.freeze({
 				base: 'timeline' as const,
@@ -5079,6 +5118,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			mw: /* @__PURE__ */ Object.freeze({
 				measure: 'mw-measure' as const,
+			}),
+			hit: /* @__PURE__ */ Object.freeze({
+				area: 'hit-area' as const,
 			}),
 			field: /* @__PURE__ */ Object.freeze({
 				sizing: /* @__PURE__ */ Object.freeze({

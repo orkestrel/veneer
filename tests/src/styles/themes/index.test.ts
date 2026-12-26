@@ -91,13 +91,17 @@ describe('theme packs', () => {
 			...collectLeaves(TOKEN_NAMES.veneer).map(([, name]) => name),
 		])
 		// The Default pack's light page color reads its tertiary token. Its toast background and its two
-		// validation rings read the body and the state channels, as Bootstrap's own rules do.
+		// validation rings read the body and the state channels, as Bootstrap's own rules do. Its comments,
+		// variables, and punctuation in code read the secondary and the body ink.
 		const rings = ['--vn-form-valid-focus-ring', '--vn-form-invalid-focus-ring']
+		const inks = ['--vn-syntax-comment', '--vn-syntax-variable', '--vn-syntax-punctuation']
 		const references = [
 			...rings.map((name) => `${LIGHT} ${name}`),
+			...inks.map((name) => `${LIGHT} ${name}`),
 			`${LIGHT} --vn-page-bg`,
 			`${LIGHT} --vn-toast-bg`,
 			...rings.map((name) => `${DARK} ${name}`),
+			...inks.map((name) => `${DARK} ${name}`),
 			`${DARK} --vn-toast-bg`,
 		]
 		expect(collectLiteralTokens(flattenRules(adopted.sheet), [LIGHT, DARK], tokens)).toEqual(
@@ -114,7 +118,9 @@ describe('theme packs', () => {
 					([path]) =>
 						['btn', 'carousel', 'form', 'navbar', 'page', 'purple', 'table'].includes(
 							path[0] ?? '',
-						) || path.join('.') === 'toast.bg',
+						) ||
+						(path[0] === 'syntax' && path[1] !== 'gutter') ||
+						path.join('.') === 'toast.bg',
 				)
 				.map(([, name]) => name)
 				.sort(),

@@ -11,6 +11,7 @@ import lossy from './fixtures/styles/lossy.css?inline'
 import reduced from './fixtures/styles/reduced.css?inline'
 import placement from './fixtures/styles/placement.css?inline'
 import {
+	SYNTAX_FAMILIES,
 	THEME_INKS,
 	THEME_KEYS,
 	buildControlComponents,
@@ -19,6 +20,7 @@ import {
 	buildPaintRows,
 	buildSolidBar,
 	buildSortTable,
+	buildSyntaxBars,
 	collectLayerClasses,
 	collectMisplacedAtRules,
 	collectMisplacedNames,
@@ -43,6 +45,7 @@ import {
 	readSequences,
 	readSortMark,
 	scanSheetRules,
+	scanSyntaxRulings,
 	visitDragCells,
 } from './setupStyles.js'
 import { CLASS_SHEET_SAMPLE, CLASS_SHEET_NAMES, collectLeaves } from './setup.js'
@@ -1022,6 +1025,78 @@ describe('contrast bar builder', () => {
 			background: '--bs-body-bg',
 			bar: 4.5,
 		})
+	})
+})
+
+describe('syntax readers', () => {
+	it('returns no finding for whole rulings and names each planted missing name, unknown name, repeated name, unknown leaf, unknown stock class, and unreached leaf', () => {
+		const sources = { harbor: { names: ['berth', 'quay'] } }
+		const whole = {
+			harbor: { berth: 'type', quay: { refusal: 'a slant says it', stock: 'fst-italic' } },
+		}
+		const leaves = ['line', 'numbered', 'type']
+		expect(scanSyntaxRulings(sources, whole, leaves, ['fst-italic'])).toEqual([])
+		expect(
+			scanSyntaxRulings(sources, { harbor: { berth: 'type' } }, leaves, ['fst-italic']),
+		).toEqual(['harbor quay has no ruling'])
+		expect(
+			scanSyntaxRulings(sources, { harbor: { ...whole.harbor, pier: 'type' } }, leaves, [
+				'fst-italic',
+			]),
+		).toEqual(['harbor pier is no name of the vocabulary'])
+		expect(
+			scanSyntaxRulings({ harbor: { names: ['berth', 'quay', 'berth'] } }, whole, leaves, [
+				'fst-italic',
+			]),
+		).toEqual(['harbor berth is repeated'])
+		expect(
+			scanSyntaxRulings(
+				sources,
+				{ harbor: { ...whole.harbor, berth: 'element' } },
+				['line', 'numbered'],
+				['fst-italic'],
+			),
+		).toEqual(['harbor berth names no leaf: element'])
+		expect(scanSyntaxRulings(sources, whole, leaves, ['fw-bold'])).toEqual([
+			'harbor quay names no stock class: fst-italic',
+		])
+		expect(scanSyntaxRulings(sources, whole, [...leaves, 'tag'], ['fst-italic'])).toEqual([
+			'tag answers to no name',
+		])
+		// A name that every object inherits still needs its own ruling, and a vocabulary its own rulings.
+		expect(
+			scanSyntaxRulings({ harbor: { names: ['constructor'] } }, { harbor: {} }, ['line'], []),
+		).toEqual(['harbor constructor has no ruling'])
+		expect(scanSyntaxRulings({ harbor: { names: ['berth'] } }, {}, ['line'], [])).toEqual([
+			'harbor berth has no ruling',
+		])
+	})
+
+	it('builds a bar at 4.5 for each family on six surfaces and at 3 for each underline on four', () => {
+		const rows = buildSyntaxBars()
+		expect(
+			rows
+				.filter(({ foreground }) => foreground === '--vn-syntax-tag')
+				.map(({ background, bar }) => [background, bar]),
+		).toEqual([
+			['--vn-page-bg', 4.5],
+			['--bs-body-bg', 4.5],
+			['--bs-tertiary-bg', 4.5],
+			['--bs-secondary-bg', 4.5],
+			['--bs-success-bg-subtle', 4.5],
+			['--bs-danger-bg-subtle', 4.5],
+		])
+		expect(
+			rows
+				.filter(({ foreground }) => foreground === '--bs-warning-text-emphasis')
+				.map(({ background, bar }) => [background, bar]),
+		).toEqual([
+			['--vn-page-bg', 3],
+			['--bs-body-bg', 3],
+			['--bs-tertiary-bg', 3],
+			['--bs-secondary-bg', 3],
+		])
+		expect(rows).toHaveLength(SYNTAX_FAMILIES.length * 6 + 3 * 4)
 	})
 })
 

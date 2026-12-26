@@ -1,0 +1,454 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col d-flex">
+		<figure
+			id="syntax-typescript"
+			class="card flex-fill mb-0"
+			aria-labelledby="syntax-typescript-title"
+		>
+			<div class="card-body vstack gap-3">
+				<pre
+					class="bg-body-tertiary rounded p-3 mb-0"
+					role="region"
+					aria-label="TypeScript sample"
+					tabindex="0"
+				><code class="syntax"><span class="syntax-keyword">export</span> <span class="syntax-keyword">class</span> <span class="syntax-type">Manifest</span> <span class="syntax-punctuation">{</span>
+  <span class="syntax-comment">/** Books a berth on the next sailing. */</span>
+  <span class="syntax-attribute">@logged</span>
+  <span class="syntax-keyword">async</span> <span class="syntax-function">book</span><span class="syntax-punctuation">(</span><span class="syntax-variable">parcel</span><span class="syntax-punctuation">:</span> <span class="syntax-type">Parcel</span><span class="syntax-punctuation">):</span> <span class="syntax-type">Promise</span><span class="syntax-punctuation">&lt;</span><span class="syntax-type">string</span><span class="syntax-punctuation">&gt;</span> <span class="syntax-punctuation">{</span>
+    <span class="syntax-keyword">const</span> <span class="syntax-variable">slot</span> <span class="syntax-punctuation">=</span> <span class="syntax-keyword">await</span> <span class="syntax-function">reserve</span><span class="syntax-punctuation">(</span><span class="syntax-variable">parcel</span><span class="syntax-punctuation">.</span><span class="syntax-property">id</span><span class="syntax-punctuation">,</span> <span class="syntax-constant">2</span><span class="syntax-punctuation">)</span>
+    <span class="syntax-keyword">if</span> <span class="syntax-punctuation">(!</span><span class="syntax-variable">slot</span><span class="syntax-punctuation">)</span> <span class="syntax-keyword">throw</span> <span class="syntax-keyword">new</span> <span class="syntax-type">Error</span><span class="syntax-punctuation">(</span><span class="syntax-string">'No berth free'</span><span class="syntax-punctuation">)</span>
+    <span class="syntax-keyword">return</span> <span class="syntax-string">`Berth </span><span class="syntax-escape">${</span><span class="syntax-variable">slot</span><span class="syntax-punctuation">.</span><span class="syntax-property">berth</span><span class="syntax-escape">}\n</span><span class="syntax-string">`</span>
+  <span class="syntax-punctuation">}</span>
+<span class="syntax-punctuation">}</span></code></pre>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="syntax-typescript-title" class="d-block fw-semibold">TypeScript</span
+				><code class="text-body-secondary">syntax syntax-keyword syntax-function syntax-type</code
+				><span class="d-block text-body-secondary"
+					>The base goes on the <code class="text-body-secondary">code</code> element, and one
+					<code class="text-body-secondary">span</code> inks each token. The block takes its surface
+					from <code class="text-body-secondary">bg-body-tertiary</code>.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="syntax-html" class="card flex-fill mb-0" aria-labelledby="syntax-html-title">
+			<div class="card-body vstack gap-3">
+				<pre
+					class="bg-body-tertiary rounded p-3 mb-0"
+					role="region"
+					aria-label="HTML sample"
+					tabindex="0"
+				><code class="syntax"><span class="syntax-comment">&lt;!doctype html&gt;</span>
+<span class="syntax-punctuation">&lt;</span><span class="syntax-tag">html</span> <span class="syntax-attribute">lang</span><span class="syntax-punctuation">=</span><span class="syntax-string">"en"</span><span class="syntax-punctuation">&gt;</span>
+  <span class="syntax-punctuation">&lt;</span><span class="syntax-tag">title</span><span class="syntax-punctuation">&gt;</span>Parcel HL-24071<span class="syntax-punctuation">&lt;/</span><span class="syntax-tag">title</span><span class="syntax-punctuation">&gt;</span>
+  <span class="syntax-comment">&lt;!-- The gate scans this code. --&gt;</span>
+  <span class="syntax-punctuation">&lt;</span><span class="syntax-tag">img</span> <span class="syntax-attribute">src</span><span class="syntax-punctuation">=</span><span class="syntax-string">"code.svg"</span> <span class="syntax-attribute">alt</span><span class="syntax-punctuation">=</span><span class="syntax-string">"HL-24071"</span> <span class="syntax-punctuation">/&gt;</span>
+  <span class="syntax-punctuation">&lt;</span><span class="syntax-tag">p</span><span class="syntax-punctuation">&gt;</span>Oslo <span class="syntax-escape">&amp;rarr;</span> Gdańsk<span class="syntax-punctuation">&lt;/</span><span class="syntax-tag">p</span><span class="syntax-punctuation">&gt;</span>
+<span class="syntax-punctuation">&lt;/</span><span class="syntax-tag">html</span><span class="syntax-punctuation">&gt;</span></code></pre>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="syntax-html-title" class="d-block fw-semibold">HTML</span
+				><code class="text-body-secondary"
+					>syntax-tag syntax-attribute syntax-string syntax-escape</code
+				><span class="d-block text-body-secondary"
+					>An entity takes the ink of an escape, and the doctype the ink of a comment.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="syntax-css" class="card flex-fill mb-0" aria-labelledby="syntax-css-title">
+			<div class="card-body vstack gap-3">
+				<pre
+					class="bg-body-tertiary rounded p-3 mb-0"
+					role="region"
+					aria-label="CSS sample"
+					tabindex="0"
+				><code class="syntax"><span class="syntax-comment">/* The stops of a parcel */</span>
+<span class="syntax-attribute">.route</span> <span class="syntax-tag">a</span><span class="syntax-attribute">:hover</span> <span class="syntax-punctuation">{</span>
+  <span class="syntax-property">color</span><span class="syntax-punctuation">:</span> <span class="syntax-constant">#0a58ca</span><span class="syntax-punctuation">;</span>
+  <span class="syntax-property">inline-size</span><span class="syntax-punctuation">:</span> <span class="syntax-function">calc</span><span class="syntax-punctuation">(</span><span class="syntax-constant">100%</span> <span class="syntax-punctuation">-</span> <span class="syntax-constant">2rem</span><span class="syntax-punctuation">);</span>
+<span class="syntax-punctuation">}</span>
+
+<span class="syntax-keyword">@media</span> <span class="syntax-punctuation">(</span><span class="syntax-property">width</span> <span class="syntax-punctuation">&lt;</span> <span class="syntax-constant">36rem</span><span class="syntax-punctuation">)</span> <span class="syntax-punctuation">{</span>
+  <span class="syntax-attribute">.route</span> <span class="syntax-punctuation">{</span>
+    <span class="syntax-property">gap</span><span class="syntax-punctuation">:</span> <span class="syntax-constant">0.5rem</span><span class="syntax-punctuation">;</span>
+  <span class="syntax-punctuation">}</span>
+<span class="syntax-punctuation">}</span></code></pre>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="syntax-css-title" class="d-block fw-semibold">CSS</span
+				><code class="text-body-secondary"
+					>syntax-property syntax-attribute syntax-tag syntax-constant</code
+				><span class="d-block text-body-secondary"
+					>An element selector is a tag, and a class selector is an attribute.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="syntax-json" class="card flex-fill mb-0" aria-labelledby="syntax-json-title">
+			<div class="card-body vstack gap-3">
+				<pre
+					class="bg-body-tertiary rounded p-3 mb-0"
+					role="region"
+					aria-label="JSON sample"
+					tabindex="0"
+				><code class="syntax"><span class="syntax-punctuation">{</span>
+  <span class="syntax-property">"parcel"</span><span class="syntax-punctuation">:</span> <span class="syntax-string">"HL-24071"</span><span class="syntax-punctuation">,</span>
+  <span class="syntax-property">"weight"</span><span class="syntax-punctuation">:</span> <span class="syntax-constant">12.4</span><span class="syntax-punctuation">,</span>
+  <span class="syntax-property">"fragile"</span><span class="syntax-punctuation">:</span> <span class="syntax-constant">true</span><span class="syntax-punctuation">,</span>
+  <span class="syntax-property">"stops"</span><span class="syntax-punctuation">:</span> <span class="syntax-punctuation">[</span><span class="syntax-string">"Oslo"</span><span class="syntax-punctuation">,</span> <span class="syntax-string">"Gdańsk"</span><span class="syntax-punctuation">]</span><span class="syntax-punctuation">,</span>
+  <span class="syntax-property">"signed"</span><span class="syntax-punctuation">:</span> <span class="syntax-constant">null</span>
+<span class="syntax-punctuation">}</span></code></pre>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="syntax-json-title" class="d-block fw-semibold">JSON</span
+				><code class="text-body-secondary">syntax-property syntax-string syntax-constant</code
+				><span class="d-block text-body-secondary"
+					>A key and a value differ, so a long record reads down its keys.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="syntax-shell" class="card flex-fill mb-0" aria-labelledby="syntax-shell-title">
+			<div class="card-body vstack gap-3">
+				<pre
+					class="bg-body-tertiary rounded p-3 mb-0"
+					role="region"
+					aria-label="Shell sample"
+					tabindex="0"
+				><code class="syntax"><span class="syntax-comment"># Print the labels of the next sailing</span>
+<span class="syntax-keyword">export</span> <span class="syntax-variable">PORT</span><span class="syntax-punctuation">=</span><span class="syntax-string">gdansk</span>
+<span class="syntax-function">curl</span> <span class="syntax-attribute">--silent</span> <span class="syntax-string">"https://harborline.example/</span><span class="syntax-variable">$PORT</span><span class="syntax-string">"</span> <span class="syntax-escape">\</span>
+  <span class="syntax-punctuation">|</span> <span class="syntax-function">jq</span> <span class="syntax-attribute">-r</span> <span class="syntax-string">'.labels[]'</span> <span class="syntax-escape">\</span>
+  <span class="syntax-punctuation">|</span> <span class="syntax-function">lp</span> <span class="syntax-attribute">-o</span> media<span class="syntax-punctuation">=</span>A6</code></pre>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="syntax-shell-title" class="d-block fw-semibold">Shell</span
+				><code class="text-body-secondary">syntax-function syntax-attribute syntax-variable</code
+				><span class="d-block text-body-secondary"
+					>A command is a function, and a flag is an attribute.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="syntax-markdown"
+			class="card flex-fill mb-0"
+			aria-labelledby="syntax-markdown-title"
+		>
+			<div class="card-body vstack gap-3">
+				<pre
+					class="bg-body-tertiary rounded p-3 mb-0"
+					role="region"
+					aria-label="Markdown sample"
+					tabindex="0"
+				><code class="syntax"><span class="syntax-tag"># Gate notes</span>
+
+<span class="syntax-comment">&gt; Scan the code before the seal.</span>
+
+<span class="syntax-punctuation">-</span> Weigh <span class="fw-bold">**every**</span> pallet <span class="fst-italic">_one_</span> time
+<span class="syntax-punctuation">-</span> Print it with <span class="syntax-string">`lp -o media=A6`</span>
+<span class="syntax-punctuation">-</span> Read the [gate rules](<span class="syntax-escape">https://harborline.example/gate</span>)</code></pre>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="syntax-markdown-title" class="d-block fw-semibold">Markdown</span
+				><code class="text-body-secondary"
+					>syntax-tag syntax-comment syntax-string syntax-escape</code
+				><span class="d-block text-body-secondary"
+					>A heading is a tag and a quote is a comment.
+					<code class="text-body-secondary">fw-bold</code> and
+					<code class="text-body-secondary">fst-italic</code> draw the emphasis.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="syntax-diff" class="card flex-fill mb-0" aria-labelledby="syntax-diff-title">
+			<div class="card-body vstack gap-3">
+				<pre
+					class="bg-body-tertiary rounded py-3 mb-0"
+					role="region"
+					aria-label="Diff sample"
+					tabindex="0"
+				><code class="syntax"><span class="syntax-line px-3"><span class="syntax-comment">@@ -12,3 +12,4 @@ function book(parcel) {</span>
+</span><span class="syntax-line px-3">   <span class="syntax-keyword">const</span> <span class="syntax-variable">slot</span> <span class="syntax-punctuation">=</span> <span class="syntax-function">reserve</span><span class="syntax-punctuation">(</span><span class="syntax-variable">parcel</span><span class="syntax-punctuation">)</span>
+</span><span class="syntax-line syntax-deleted px-3">-  <span class="syntax-keyword">return</span> <span class="syntax-variable">slot</span><span class="syntax-punctuation">.</span><span class="syntax-property">berth</span>
+</span><span class="syntax-line syntax-inserted px-3">+  <span class="syntax-keyword">if</span> <span class="syntax-punctuation">(!</span><span class="syntax-variable">slot</span><span class="syntax-punctuation">)</span> <span class="syntax-keyword">return</span> <span class="syntax-string">'Waiting'</span>
+</span><span class="syntax-line syntax-inserted px-3">+  <span class="syntax-keyword">return</span> <span class="syntax-string">`Berth </span><span class="syntax-escape">${</span><span class="syntax-variable">slot</span><span class="syntax-punctuation">.</span><span class="syntax-property">berth</span><span class="syntax-escape">}</span><span class="syntax-string">`</span>
+</span><span class="syntax-line px-3"> <span class="syntax-punctuation">}</span>
+</span></code></pre>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="syntax-diff-title" class="d-block fw-semibold">Diff</span
+				><code class="text-body-secondary">syntax-line syntax-deleted syntax-inserted</code
+				><span class="d-block text-body-secondary"
+					>A tint crosses the whole line, also where the block scrolls, and
+					<code class="text-body-secondary">px-3</code> on each line takes it to the edges. The sign
+					keeps the meaning without the color.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="syntax-lines" class="card flex-fill mb-0" aria-labelledby="syntax-lines-title">
+			<div class="card-body vstack gap-3">
+				<pre
+					class="bg-body-tertiary rounded py-3 mb-0"
+					role="region"
+					aria-label="Numbered sample"
+					tabindex="0"
+				><code class="syntax syntax-numbered"><span class="syntax-line px-3"><span class="syntax-keyword">export</span> <span class="syntax-keyword">function</span> <span class="syntax-function">weigh</span><span class="syntax-punctuation">(</span><span class="syntax-variable">pallets</span><span class="syntax-punctuation">:</span> <span class="syntax-type">Pallet</span><span class="syntax-punctuation">[]):</span> <span class="syntax-type">number</span> <span class="syntax-punctuation">{</span>
+</span><span class="syntax-line px-3">  <span class="syntax-keyword">let</span> <span class="syntax-variable">total</span> <span class="syntax-punctuation">=</span> <span class="syntax-constant">0</span>
+</span><span class="syntax-line px-3">  <span class="syntax-keyword">for</span> <span class="syntax-punctuation">(</span><span class="syntax-keyword">const</span> <span class="syntax-variable">pallet</span> <span class="syntax-keyword">of</span> <span class="syntax-variable">pallets</span><span class="syntax-punctuation">)</span> <span class="syntax-punctuation">{</span>
+</span><span class="syntax-line syntax-marked px-3">    <span class="syntax-variable">total</span> <span class="syntax-punctuation">+=</span> <span class="syntax-variable">pallet</span><span class="syntax-punctuation">.</span><span class="syntax-property">weight</span>
+</span><span class="syntax-line px-3">  <span class="syntax-punctuation">}</span>
+</span><span class="syntax-line px-3">  <span class="syntax-keyword">return</span> <span class="syntax-variable">total</span>
+</span><span class="syntax-line px-3"><span class="syntax-punctuation">}</span>
+</span></code></pre>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="syntax-lines-title" class="d-block fw-semibold"
+					>Line numbers and a marked line</span
+				><code class="text-body-secondary">syntax-numbered syntax-line syntax-marked</code
+				><span class="d-block text-body-secondary"
+					>The numbers are drawn and never enter a copy or a screen reader.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="syntax-diagnostics"
+			class="card flex-fill mb-0"
+			aria-labelledby="syntax-diagnostics-title"
+		>
+			<div class="card-body vstack gap-3">
+				<pre
+					class="bg-body-tertiary rounded p-3 mb-0"
+					role="region"
+					aria-label="Sample with four findings"
+					tabindex="0"
+				><code class="syntax"><span class="syntax-keyword">import</span> <span class="syntax-punctuation">{</span> <span class="syntax-variable syntax-info">label</span> <span class="syntax-punctuation">}</span> <span class="syntax-keyword">from</span> <span class="syntax-string">'./label.js'</span>
+
+<span class="syntax-keyword">const</span> <span class="syntax-variable">parcel</span> <span class="syntax-punctuation">=</span> <span class="syntax-function">find</span><span class="syntax-punctuation">(</span><span class="syntax-string">'HL-24071'</span><span class="syntax-punctuation">)</span>
+<span class="syntax-variable">parcel</span><span class="syntax-punctuation">.</span><span class="syntax-property syntax-danger">wieght</span> <span class="syntax-punctuation">=</span> <span class="syntax-constant">12.4</span>
+<span class="syntax-function">print</span><span class="syntax-punctuation">(</span><span class="syntax-variable syntax-warning">parcel</span><span class="syntax-punctuation">.</span><span class="syntax-function text-decoration-line-through">toLabel</span><span class="syntax-punctuation">())</span></code></pre>
+				<ul class="list-unstyled vstack gap-1 small mb-0">
+					<li class="d-flex gap-2">
+						<span class="status-dot status-dot-info mt-1" aria-hidden="true"></span
+						><span>Line 1: <code class="text-body-secondary">label</code> is never read.</span>
+					</li>
+					<li class="d-flex gap-2">
+						<span class="status-dot status-dot-danger mt-1" aria-hidden="true"></span
+						><span>Line 4: a parcel has no <code class="text-body-secondary">wieght</code>.</span>
+					</li>
+					<li class="d-flex gap-2">
+						<span class="status-dot status-dot-warning mt-1" aria-hidden="true"></span
+						><span
+							>Line 5: <code class="text-body-secondary">parcel</code> is possibly undefined.</span
+						>
+					</li>
+					<li class="d-flex gap-2">
+						<span class="status-dot status-dot-secondary mt-1" aria-hidden="true"></span
+						><span>Line 5: <code class="text-body-secondary">toLabel</code> is deprecated.</span>
+					</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="syntax-diagnostics-title" class="d-block fw-semibold">Diagnostics</span
+				><code class="text-body-secondary"
+					>syntax-danger syntax-warning syntax-info text-decoration-line-through</code
+				><span class="d-block text-body-secondary"
+					>An error is wavy, a warning dashed, and a note dotted. The words beside the code tell
+					each finding.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="syntax-matches" class="card flex-fill mb-0" aria-labelledby="syntax-matches-title">
+			<div class="card-body vstack gap-3">
+				<pre
+					class="bg-body-tertiary rounded p-3 mb-0"
+					role="region"
+					aria-label="Sample with matches"
+					tabindex="0"
+				><code class="syntax"><span class="syntax-keyword">const</span> <span class="syntax-variable syntax-match">weight</span> <span class="syntax-punctuation">=</span> <span class="syntax-variable">pallets</span><span class="syntax-punctuation">.</span><span class="syntax-function">reduce</span><span class="syntax-punctuation syntax-match">(</span>
+  <span class="syntax-punctuation">(</span><span class="syntax-variable">sum</span><span class="syntax-punctuation">,</span> <span class="syntax-variable">pallet</span><span class="syntax-punctuation">)</span> <span class="syntax-punctuation">=&gt;</span> <span class="syntax-variable">sum</span> <span class="syntax-punctuation">+</span> <span class="syntax-variable">pallet</span><span class="syntax-punctuation">.</span><span class="syntax-property">tare</span><span class="syntax-punctuation">,</span>
+  <span class="syntax-constant">0</span><span class="syntax-punctuation">,</span>
+<span class="syntax-punctuation syntax-match">)</span>
+<span class="syntax-keyword">const</span> <span class="syntax-variable">label</span> <span class="syntax-punctuation">=</span> <span class="syntax-string">`</span><span class="syntax-escape">${</span><span class="syntax-variable syntax-match">weight</span><span class="syntax-escape">}</span><span class="syntax-string"> kg`</span></code></pre>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="syntax-matches-title" class="d-block fw-semibold">Matches</span
+				><code class="text-body-secondary">syntax-match</code
+				><span class="d-block text-body-secondary"
+					>Two uses of one name and one pair of brackets wear Bootstrap's highlight colors, and no
+					column moves.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="syntax-inline" class="card flex-fill mb-0" aria-labelledby="syntax-inline-title">
+			<div class="card-body vstack gap-3">
+				<p class="mb-0">
+					Call
+					<code class="syntax"
+						><span class="syntax-function">book</span><span class="syntax-punctuation">(</span
+						><span class="syntax-variable">parcel</span
+						><span class="syntax-punctuation">)</span></code
+					>
+					and wait for
+					<code class="syntax"
+						><span class="syntax-variable">slot</span><span class="syntax-punctuation">.</span
+						><span class="syntax-property">berth</span></code
+					>. The value is
+					<code class="syntax"><span class="syntax-constant">null</span></code> until a berth is
+					free, and a second call throws
+					<code class="syntax"><span class="syntax-type">BerthError</span></code
+					>.
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="syntax-inline-title" class="d-block fw-semibold">Inline code</span
+				><code class="text-body-secondary">syntax</code
+				><span class="d-block text-body-secondary"
+					>The base takes the place of Bootstrap's inline code color.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="syntax-families"
+			class="card flex-fill mb-0"
+			aria-labelledby="syntax-families-title"
+		>
+			<div class="card-body vstack gap-3">
+				<table class="table mb-0">
+					<thead>
+						<tr>
+							<th scope="col">Class, in its ink</th>
+							<th scope="col">Takes</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row" class="fw-normal">
+								<code class="syntax text-nowrap"
+									><span class="syntax-comment">syntax-comment</span></code
+								>
+							</th>
+							<td>Comments, a doctype, and a quote</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">
+								<code class="syntax text-nowrap"
+									><span class="syntax-keyword">syntax-keyword</span></code
+								>
+							</th>
+							<td>Reserved words, modifiers, and CSS rules with an @</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">
+								<code class="syntax text-nowrap"
+									><span class="syntax-string">syntax-string</span></code
+								>
+							</th>
+							<td>Strings, characters, and code in Markdown</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">
+								<code class="syntax text-nowrap"
+									><span class="syntax-escape">syntax-escape</span></code
+								>
+							</th>
+							<td>Escapes, entities, patterns, addresses, and interpolation marks</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">
+								<code class="syntax text-nowrap"
+									><span class="syntax-constant">syntax-constant</span></code
+								>
+							</th>
+							<td>Numbers, units, colors, true, false, null, and enum members</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">
+								<code class="syntax text-nowrap"
+									><span class="syntax-function">syntax-function</span></code
+								>
+							</th>
+							<td>Functions, methods, macros, and commands</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">
+								<code class="syntax text-nowrap"><span class="syntax-type">syntax-type</span></code>
+							</th>
+							<td>Types, classes, interfaces, and namespaces</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">
+								<code class="syntax text-nowrap"><span class="syntax-tag">syntax-tag</span></code>
+							</th>
+							<td>Elements, element selectors, and Markdown headings</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">
+								<code class="syntax text-nowrap"
+									><span class="syntax-attribute">syntax-attribute</span></code
+								>
+							</th>
+							<td>Attributes, decorators, class selectors, and flags</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">
+								<code class="syntax text-nowrap"
+									><span class="syntax-property">syntax-property</span></code
+								>
+							</th>
+							<td>Members, JSON keys, and CSS properties</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">
+								<code class="syntax text-nowrap"
+									><span class="syntax-variable">syntax-variable</span></code
+								>
+							</th>
+							<td>Variables, parameters, and labels</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">
+								<code class="syntax text-nowrap"
+									><span class="syntax-punctuation">syntax-punctuation</span></code
+								>
+							</th>
+							<td>Operators, brackets, separators, and list marks</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="syntax-families-title" class="d-block fw-semibold">Families</span
+				><code class="text-body-secondary">syntax-variable syntax-punctuation</code
+				><span class="d-block text-body-secondary"
+					>Twelve inks serve every language. Each reads at 4.5:1 or more on the page, on a block of
+					code, and on a tinted line, in both modes of both packs.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a class="link-body-emphasis" href="#reboot">Reboot</a>,
+	<a class="link-body-emphasis" href="#clipboard-copy">Clipboard copy</a>,
+	<a class="link-body-emphasis" href="#keycaps">Keycaps</a>, and
+	<a class="link-body-emphasis" href="#article">Article</a>.
+</p>

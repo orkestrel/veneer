@@ -1,7 +1,8 @@
+import type vocabularies from './fixtures/styles/syntax.json'
 import type { Departure } from './setup.js'
 import { collectSelectorClasses, requireValue } from '@orkestrel/test'
 import { matchesColor, readStyle, render } from '@orkestrel/test/browser'
-import { CLASS_NAMES } from '@src/core'
+import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { page } from 'vitest/browser'
 import maps from './fixtures/bootstrap/maps.json'
 import { collectLeaves, matchesBootstrapRoot } from './setup.js'
@@ -1493,6 +1494,476 @@ export function buildPackBars(): readonly BarRow[] {
 			backgrounds.map((background) => buildSolidBar(modes, foreground, background, bar)),
 		),
 		...translucent,
+	]
+}
+
+/** Carries the reason a name of a grammar takes no `syntax-*` class, and the registry class that serves it. */
+export interface SyntaxRefusal {
+	readonly refusal: string
+	/** Carries the class of the registry that draws the look, or `undefined` where the text takes no class. */
+	readonly stock?: string
+}
+
+/** Names a vocabulary of token names that the fixture reads from a published package. */
+export type SyntaxVocabulary = keyof typeof vocabularies
+
+/** Names a leaf of the syntax classes. */
+export type SyntaxLeaf = keyof typeof CLASS_NAMES.veneer.components.syntax
+
+/** Names the leaf that paints a token name, or the reason no leaf does. */
+export type SyntaxRuling = SyntaxLeaf | SyntaxRefusal
+
+/** Names each reason a token name takes no `syntax-*` class. */
+export const SYNTAX_REFUSALS = Object.freeze({
+	struck: { refusal: 'a line through the text says it', stock: 'text-decoration-line-through' },
+	italic: { refusal: 'a slant says it', stock: 'fst-italic' },
+	bold: { refusal: 'a weight says it', stock: 'fw-bold' },
+	inlay: {
+		refusal: 'the editor adds the text, and the source holds no token',
+		stock: 'text-body-secondary',
+	},
+	declared: { refusal: 'it says where or how a name is declared' },
+	based: { refusal: 'the family of the tag it modifies paints it' },
+	plain: { refusal: 'the base ink paints plain text' },
+	unwritten: { refusal: 'no grammar writes it' },
+} satisfies Readonly<Record<string, SyntaxRefusal>>)
+
+/**
+ * Rules on every name of every vocabulary one time: a record key admits no second ruling.
+ * @remarks A `constructor` key takes its context from `Object`, not from the declared record, so its two rows state their literal.
+ */
+export const SYNTAX_RULINGS: Readonly<
+	Record<SyntaxVocabulary, Readonly<Record<string, SyntaxRuling>>>
+> = Object.freeze({
+	'lsp.type': {
+		namespace: 'type',
+		type: 'type',
+		class: 'type',
+		enum: 'type',
+		interface: 'type',
+		struct: 'type',
+		typeParameter: 'type',
+		parameter: 'variable',
+		variable: 'variable',
+		property: 'property',
+		enumMember: 'constant',
+		event: 'variable',
+		function: 'function',
+		method: 'function',
+		macro: 'function',
+		keyword: 'keyword',
+		modifier: 'keyword',
+		comment: 'comment',
+		string: 'string',
+		number: 'constant',
+		regexp: 'escape',
+		operator: 'punctuation',
+		decorator: 'attribute',
+		label: 'variable',
+	},
+	'lsp.modifier': {
+		declaration: SYNTAX_REFUSALS.declared,
+		definition: SYNTAX_REFUSALS.declared,
+		readonly: 'constant',
+		static: SYNTAX_REFUSALS.declared,
+		deprecated: SYNTAX_REFUSALS.struck,
+		abstract: SYNTAX_REFUSALS.declared,
+		async: SYNTAX_REFUSALS.declared,
+		modification: SYNTAX_REFUSALS.declared,
+		documentation: 'comment',
+		defaultLibrary: SYNTAX_REFUSALS.declared,
+	},
+	'lsp.tag': {
+		Unnecessary: 'info',
+		Deprecated: SYNTAX_REFUSALS.struck,
+	},
+	'lsp.severity': {
+		Error: 'danger',
+		Warning: 'warning',
+		Information: 'info',
+		Hint: 'info',
+	},
+	'lsp.highlight': {
+		Text: 'match',
+		Read: 'match',
+		Write: 'match',
+	},
+	'lsp.inlay': {
+		Type: SYNTAX_REFUSALS.inlay,
+		Parameter: SYNTAX_REFUSALS.inlay,
+	},
+	'lezer.tag': {
+		comment: 'comment',
+		lineComment: 'comment',
+		blockComment: 'comment',
+		docComment: 'comment',
+		name: 'variable',
+		variableName: 'variable',
+		typeName: 'type',
+		tagName: 'tag',
+		propertyName: 'property',
+		attributeName: 'attribute',
+		className: 'type',
+		labelName: 'variable',
+		namespace: 'type',
+		macroName: 'function',
+		literal: 'constant',
+		string: 'string',
+		docString: 'comment',
+		character: 'string',
+		attributeValue: 'string',
+		number: 'constant',
+		integer: 'constant',
+		float: 'constant',
+		bool: 'constant',
+		regexp: 'escape',
+		escape: 'escape',
+		color: 'constant',
+		url: 'escape',
+		keyword: 'keyword',
+		self: 'keyword',
+		null: 'constant',
+		atom: 'constant',
+		unit: 'constant',
+		modifier: 'keyword',
+		operatorKeyword: 'keyword',
+		controlKeyword: 'keyword',
+		definitionKeyword: 'keyword',
+		moduleKeyword: 'keyword',
+		operator: 'punctuation',
+		derefOperator: 'punctuation',
+		arithmeticOperator: 'punctuation',
+		logicOperator: 'punctuation',
+		bitwiseOperator: 'punctuation',
+		compareOperator: 'punctuation',
+		updateOperator: 'punctuation',
+		definitionOperator: 'punctuation',
+		typeOperator: 'punctuation',
+		controlOperator: 'punctuation',
+		punctuation: 'punctuation',
+		separator: 'punctuation',
+		bracket: 'punctuation',
+		angleBracket: 'punctuation',
+		squareBracket: 'punctuation',
+		paren: 'punctuation',
+		brace: 'punctuation',
+		content: SYNTAX_REFUSALS.plain,
+		heading: 'tag',
+		heading1: 'tag',
+		heading2: 'tag',
+		heading3: 'tag',
+		heading4: 'tag',
+		heading5: 'tag',
+		heading6: 'tag',
+		contentSeparator: 'punctuation',
+		list: 'punctuation',
+		quote: 'comment',
+		emphasis: SYNTAX_REFUSALS.italic,
+		strong: SYNTAX_REFUSALS.bold,
+		link: 'escape',
+		monospace: 'string',
+		strikethrough: SYNTAX_REFUSALS.struck,
+		inserted: 'inserted',
+		deleted: 'deleted',
+		changed: 'marked',
+		invalid: 'danger',
+		meta: 'comment',
+		documentMeta: 'comment',
+		annotation: 'attribute',
+		processingInstruction: 'comment',
+	},
+	'lezer.modifier': {
+		definition: SYNTAX_REFUSALS.based,
+		constant: 'constant',
+		function: 'function',
+		standard: SYNTAX_REFUSALS.based,
+		local: SYNTAX_REFUSALS.based,
+		special: SYNTAX_REFUSALS.based,
+	},
+	'treesitter.javascript': {
+		attribute: 'attribute',
+		comment: 'comment',
+		constant: 'constant',
+		'constant.builtin': 'constant',
+		constructor: 'type' as const,
+		embedded: 'base',
+		function: 'function',
+		'function.builtin': 'function',
+		'function.method': 'function',
+		keyword: 'keyword',
+		number: 'constant',
+		operator: 'punctuation',
+		property: 'property',
+		'punctuation.bracket': 'punctuation',
+		'punctuation.delimiter': 'punctuation',
+		'punctuation.special': 'escape',
+		string: 'string',
+		'string.special': 'escape',
+		tag: 'tag',
+		variable: 'variable',
+		'variable.builtin': 'keyword',
+		'variable.parameter': 'variable',
+	},
+	'treesitter.typescript': {
+		keyword: 'keyword',
+		'punctuation.bracket': 'punctuation',
+		type: 'type',
+		'type.builtin': 'type',
+		'variable.parameter': 'variable',
+	},
+	'treesitter.html': {
+		attribute: 'attribute',
+		comment: 'comment',
+		constant: 'constant',
+		'punctuation.bracket': 'punctuation',
+		string: 'string',
+		tag: 'tag',
+		'tag.error': 'danger',
+	},
+	'treesitter.css': {
+		attribute: 'attribute',
+		charset: 'keyword',
+		comment: 'comment',
+		function: 'function',
+		import: 'keyword',
+		keyframes: 'keyword',
+		keyword: 'keyword',
+		media: 'keyword',
+		namespace: 'keyword',
+		number: 'constant',
+		operator: 'punctuation',
+		property: 'property',
+		'punctuation.bracket': 'punctuation',
+		'punctuation.delimiter': 'punctuation',
+		string: 'string',
+		'string.special': 'escape',
+		supports: 'keyword',
+		tag: 'tag',
+		type: 'type',
+		variable: 'variable',
+	},
+	highlight: {
+		addition: 'inserted',
+		attr: 'attribute',
+		attribute: 'property',
+		built_in: 'type',
+		bullet: 'punctuation',
+		char: 'escape',
+		class: 'type',
+		code: 'string',
+		comment: 'comment',
+		constructor: 'type' as const,
+		deletion: 'deleted',
+		doctag: 'keyword',
+		emphasis: SYNTAX_REFUSALS.italic,
+		formula: 'escape',
+		function: 'function',
+		keyword: 'keyword',
+		link: 'escape',
+		literal: 'constant',
+		meta: 'comment',
+		'meta-keyword': 'keyword',
+		'meta-string': 'string',
+		module: 'type',
+		'module-access': 'type',
+		name: 'tag',
+		number: 'constant',
+		operator: 'punctuation',
+		params: 'variable',
+		'pattern-match': 'keyword',
+		property: 'property',
+		punctuation: 'punctuation',
+		quote: 'comment',
+		regexp: 'escape',
+		section: 'tag',
+		'selector-attr': 'attribute',
+		'selector-class': 'attribute',
+		'selector-id': 'attribute',
+		'selector-pseudo': 'attribute',
+		'selector-tag': 'tag',
+		string: 'string',
+		strong: SYNTAX_REFUSALS.bold,
+		stronge: SYNTAX_REFUSALS.bold,
+		subst: 'base',
+		subtr: SYNTAX_REFUSALS.unwritten,
+		symbol: 'constant',
+		tag: 'punctuation',
+		'template-tag': 'keyword',
+		'template-variable': 'variable',
+		title: 'function',
+		type: 'type',
+		typing: 'type',
+		variable: 'variable',
+	},
+	prism: {
+		atrule: 'keyword',
+		'attr-name': 'attribute',
+		'attr-value': 'string',
+		'block-comment': 'comment',
+		bold: SYNTAX_REFUSALS.bold,
+		boolean: 'constant',
+		builtin: 'type',
+		cdata: 'comment',
+		char: 'string',
+		'class-name': 'type',
+		comment: 'comment',
+		constant: 'constant',
+		deleted: 'deleted',
+		doctype: 'comment',
+		entity: 'escape',
+		function: 'function',
+		'function-name': 'function',
+		important: 'keyword',
+		inserted: 'inserted',
+		italic: SYNTAX_REFUSALS.italic,
+		keyword: 'keyword',
+		namespace: 'type',
+		number: 'constant',
+		operator: 'punctuation',
+		prolog: 'comment',
+		property: 'property',
+		punctuation: 'punctuation',
+		regex: 'escape',
+		selector: 'attribute',
+		string: 'string',
+		symbol: 'constant',
+		tag: 'tag',
+		url: 'escape',
+		variable: 'variable',
+	},
+})
+
+/** Names the leaves that lay out code and answer to no token name. */
+export const SYNTAX_PARTS: readonly SyntaxLeaf[] = Object.freeze(['line', 'numbered'])
+
+/** Names the leaves that ink a token, in the order the partial writes them. */
+export const SYNTAX_FAMILIES = Object.freeze([
+	'comment',
+	'keyword',
+	'string',
+	'escape',
+	'constant',
+	'function',
+	'type',
+	'tag',
+	'attribute',
+	'property',
+	'variable',
+	'punctuation',
+] as const)
+
+/** Pairs the families that meet in one line of code, so each pair needs two inks. */
+export const SYNTAX_PAIRS: ReadonlyArray<readonly [SyntaxLeaf, SyntaxLeaf]> = Object.freeze([
+	['comment', 'keyword'],
+	['comment', 'string'],
+	['comment', 'escape'],
+	['comment', 'constant'],
+	['comment', 'function'],
+	['comment', 'type'],
+	['comment', 'tag'],
+	['comment', 'attribute'],
+	['comment', 'property'],
+	['comment', 'variable'],
+	['comment', 'punctuation'],
+	['keyword', 'function'],
+	['keyword', 'type'],
+	['keyword', 'variable'],
+	['keyword', 'string'],
+	['keyword', 'constant'],
+	['function', 'variable'],
+	['function', 'type'],
+	['type', 'variable'],
+	['type', 'constant'],
+	['type', 'string'],
+	['string', 'escape'],
+	['string', 'constant'],
+	['string', 'variable'],
+	['string', 'attribute'],
+	['tag', 'attribute'],
+	['tag', 'string'],
+	['tag', 'punctuation'],
+	['tag', 'variable'],
+	['attribute', 'variable'],
+	['constant', 'variable'],
+	['property', 'variable'],
+	['property', 'string'],
+	['property', 'escape'],
+	['property', 'constant'],
+	['property', 'type'],
+	['property', 'function'],
+	['property', 'keyword'],
+	['property', 'punctuation'],
+])
+
+/**
+ * Scans the rulings on token names for each way they can miss a vocabulary or the class registry.
+ * @param sources - The names of each vocabulary, as the fixture carries them.
+ * @param rulings - The ruling on each name of each vocabulary.
+ * @param leaves - The leaves a ruling can name.
+ * @param stock - The class names a refusal can name.
+ * @returns One line for each name with no ruling, ruling on no name, repeated name, unknown leaf, unknown stock class, and leaf that no name reaches; empty when the rulings are whole.
+ * @example
+ * ```ts
+ * scanSyntaxRulings({ prism: { names: ['tag'] } }, { prism: {} }, ['line'], [])
+ * // ['prism tag has no ruling']
+ * ```
+ */
+export function scanSyntaxRulings(
+	sources: Readonly<Record<string, { readonly names: readonly string[] }>>,
+	rulings: Readonly<Record<string, Readonly<Record<string, string | SyntaxRefusal>>>>,
+	leaves: readonly string[],
+	stock: readonly string[],
+): readonly string[] {
+	const reached = Object.values(rulings).flatMap((ruling) => Object.values(ruling))
+	const parts: readonly string[] = SYNTAX_PARTS
+	return [
+		...[...new Set([...Object.keys(sources), ...Object.keys(rulings)])].flatMap((key) => {
+			const names = sources[key]?.names ?? []
+			const ruling = rulings[key] ?? {}
+			return [
+				...names
+					.filter((name) => !Object.hasOwn(ruling, name))
+					.map((name) => `${key} ${name} has no ruling`),
+				...names
+					.filter((name, index) => names.indexOf(name) !== index)
+					.map((name) => `${key} ${name} is repeated`),
+				...Object.entries(ruling).flatMap(([name, target]) => [
+					...(names.includes(name) ? [] : [`${key} ${name} is no name of the vocabulary`]),
+					...(typeof target === 'string'
+						? leaves.includes(target)
+							? []
+							: [`${key} ${name} names no leaf: ${target}`]
+						: target.stock === undefined || stock.includes(target.stock)
+							? []
+							: [`${key} ${name} names no stock class: ${target.stock}`]),
+				]),
+			]
+		}),
+		...leaves
+			.filter((leaf) => !parts.includes(leaf) && !reached.includes(leaf))
+			.map((leaf) => `${leaf} answers to no name`),
+	]
+}
+
+/**
+ * Builds every contrast bar the syntax classes hold in each pack and mode.
+ * @returns A row at 4.5 for each family on the page, the body, a block of code, a marked line, an inserted line, and a deleted line, and a row at 3 for each underline on the first four.
+ * @example
+ * ```ts
+ * buildSyntaxBars().filter(({ foreground }) => foreground === '--vn-syntax-tag').length // 6
+ * ```
+ */
+export function buildSyntaxBars(): readonly BarRow[] {
+	const both: readonly PackMode[] = ['light', 'dark']
+	const plain = ['--vn-page-bg', '--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg']
+	const lines = [...plain, '--bs-success-bg-subtle', '--bs-danger-bg-subtle']
+	return [
+		...SYNTAX_FAMILIES.flatMap((family) =>
+			lines.map((surface) => buildSolidBar(both, TOKEN_NAMES.veneer.syntax[family], surface, 4.5)),
+		),
+		...['danger', 'warning', 'info'].flatMap((key) =>
+			plain.map((surface) => buildSolidBar(both, `--bs-${key}-text-emphasis`, surface, 3)),
+		),
 	]
 }
 

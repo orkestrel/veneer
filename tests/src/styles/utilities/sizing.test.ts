@@ -61,6 +61,8 @@ describe('sizing utilities', () => {
 			'.min-h-0',
 			'.min-w-max',
 			'.mw-measure',
+			'.hit-area',
+			...Array.from({ length: 7 }, () => '.hit-area::after'),
 		]
 		const declarations = [
 			...heights.map(({ selector, property, value }) => ({
@@ -81,6 +83,22 @@ describe('sizing utilities', () => {
 			{
 				selector: '.mw-measure',
 				declarations: [{ property: 'max-width', value: '66ch', important: false }],
+			},
+			{
+				selector: '.hit-area',
+				declarations: [{ property: 'position', value: 'relative', important: false }],
+			},
+			{
+				selector: '.hit-area::after',
+				declarations: [
+					['position', 'absolute'],
+					['top', '50%'],
+					['left', '50%'],
+					['width', 'max(100%, 24px)'],
+					['height', 'max(100%, 24px)'],
+					['translate', '-50% -50%'],
+					['content', '""'],
+				].map(([property, value]) => ({ property, value, important: false })),
 			},
 		]
 		expect(readings).toEqual([
@@ -258,6 +276,56 @@ describe('sizing utilities', () => {
 		} finally {
 			await page.viewport(original.width, original.height)
 		}
+	})
+
+	it('answers a press 24 px wide and high around a small inline control and moves no text, beside a control with no hit-area and a large control that keeps its own box', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const area = CLASS_NAMES.veneer.utilities.hit.area
+		const fixture = render(
+			[area, '']
+				.map(
+					(name) =>
+						`<div style="padding: 40px"><p>Slots open at noon.<sup><button type="button" class="btn btn-link border-0 p-0 lh-1 ${name}">2</button></sup> Book one.</p><button type="button" class="btn btn-body ${name}">Book a slot</button></div>`,
+				)
+				.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		fixture.scrollIntoView()
+		const readings = Array.from(fixture.children, (part) => {
+			const [small, large] = part.querySelectorAll('button')
+			const box = requireValue(small).getBoundingClientRect()
+			const center = [box.left + box.width / 2, box.top + box.height / 2] as const
+			return {
+				boxes: Array.from(part.querySelectorAll('p, button'), (element) => {
+					const { left, width, height } = element.getBoundingClientRect()
+					return [left, width, height]
+				}),
+				small: box.width < 24 && box.height < 24,
+				hits: [
+					[-11.5, 0],
+					[11.5, 0],
+					[0, -11.5],
+					[0, 11.5],
+					[12.5, 0],
+					[0, 12.5],
+				].map(
+					([x = 0, y = 0]) => document.elementFromPoint(center[0] + x, center[1] + y) === small,
+				),
+				large: [
+					readStyle(requireValue(large), 'width', '::after'),
+					requireValue(large).clientWidth,
+				],
+			}
+		})
+		const [held, control] = [requireValue(readings[0]), requireValue(readings[1])]
+		expect([held.small, control.small]).toStrictEqual([true, true])
+		expect(held.boxes).toStrictEqual(control.boxes)
+		expect(held.hits).toStrictEqual([true, true, true, true, false, false])
+		expect(control.hits).toStrictEqual([false, false, false, false, false, false])
+		expect(Number.parseFloat(String(held.large[0]))).toBeCloseTo(Number(held.large[1]), 0)
 	})
 
 	it('yields to a Bootstrap height utility and an unlayered rule and wins over a Bootstrap component height', () => {

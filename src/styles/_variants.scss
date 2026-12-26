@@ -81,8 +81,28 @@ $table-inks: ($white, $black);
 // background is Bootstrap's own, and each mode declares it so that it takes the body color of that mode.
 $purple: #6f42c1;
 $page-shade: 15%;
+
+// The code families take Bootstrap 5.3.8's own ramp: `$orange` and `$pink` beside the hues above, each
+// at a step that reads at 4.5:1 on the page, a block of code, a marked line, an inserted line, and a
+// deleted line. Bootstrap steps a hue by 20% toward black, which light takes, and toward white, which
+// dark takes. Three pairs of families share one ink: tag and property, constant and attribute, and
+// variable and punctuation.
+$orange: #fd7e14;
+$pink: #d63384;
 $mode-tokens: (
 	'light': (
+		'--vn-syntax-comment': var(--bs-secondary-color),
+		'--vn-syntax-keyword': $purple,
+		'--vn-syntax-string': mixins.blend($black, map.get($variants, 'success', 'fill'), 20%),
+		'--vn-syntax-escape': mixins.blend($black, $pink, 20%),
+		'--vn-syntax-constant': mixins.blend($black, $orange, 40%),
+		'--vn-syntax-function': mixins.blend($black, map.get($variants, 'primary', 'fill'), 20%),
+		'--vn-syntax-type': mixins.blend($black, map.get($variants, 'info', 'fill'), 60%),
+		'--vn-syntax-tag': mixins.blend($black, map.get($variants, 'danger', 'fill'), 20%),
+		'--vn-syntax-attribute': mixins.blend($black, $orange, 40%),
+		'--vn-syntax-property': mixins.blend($black, map.get($variants, 'danger', 'fill'), 20%),
+		'--vn-syntax-variable': var(--bs-body-color),
+		'--vn-syntax-punctuation': var(--bs-body-color),
 		'--vn-purple-text-emphasis': mixins.blend($black, $purple, 60%),
 		'--vn-purple-bg-subtle': mixins.blend($white, $purple, 80%),
 		'--vn-purple-border-subtle': mixins.blend($white, $purple, 60%),
@@ -90,6 +110,18 @@ $mode-tokens: (
 		'--vn-toast-bg': rgba(var(--bs-body-bg-rgb), 0.85),
 	),
 	'dark': (
+		'--vn-syntax-comment': var(--bs-secondary-color),
+		'--vn-syntax-keyword': mixins.blend($white, $purple, 60%),
+		'--vn-syntax-string': mixins.blend($white, map.get($variants, 'success', 'fill'), 40%),
+		'--vn-syntax-escape': mixins.blend($white, $pink, 40%),
+		'--vn-syntax-constant': mixins.blend($white, $orange, 40%),
+		'--vn-syntax-function': mixins.blend($white, map.get($variants, 'primary', 'fill'), 40%),
+		'--vn-syntax-type': mixins.blend($white, map.get($variants, 'info', 'fill'), 40%),
+		'--vn-syntax-tag': mixins.blend($white, map.get($variants, 'danger', 'fill'), 40%),
+		'--vn-syntax-attribute': mixins.blend($white, $orange, 40%),
+		'--vn-syntax-property': mixins.blend($white, map.get($variants, 'danger', 'fill'), 40%),
+		'--vn-syntax-variable': var(--bs-body-color),
+		'--vn-syntax-punctuation': var(--bs-body-color),
 		'--vn-purple-text-emphasis': mixins.blend($white, $purple, 40%),
 		'--vn-purple-bg-subtle': mixins.blend($black, $purple, 80%),
 		'--vn-purple-border-subtle': mixins.blend($black, $purple, 40%),

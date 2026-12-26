@@ -2589,7 +2589,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 	Object.freeze({
 		id: 'content',
 		title: 'Content',
-		lead: "Reboot, typography, images, tables, figures, and writing systems, with Veneer's keycaps, data tables, charts, log tail, and relative time.",
+		lead: "Reboot, typography, images, tables, figures, and writing systems, with Veneer's code inks, keycaps, data tables, charts, log tail, and relative time.",
 		icon: 'file-earmark-text',
 		sections: Object.freeze([
 			Object.freeze({
@@ -2598,6 +2598,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				group: 'content',
 				lead: 'Element defaults for code, rules, addresses, inline text, and unclassed controls, set before any class applies.',
 				kind: 'bootstrap-class',
+			}),
+			Object.freeze({
+				id: 'syntax',
+				title: 'Syntax',
+				group: 'content',
+				lead: 'Inks for the tokens of code in any language, with line numbers, tinted lines, findings, and matches.',
+				kind: 'veneer-class',
 			}),
 			Object.freeze({
 				id: 'typography',
@@ -3600,6 +3607,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'status-dot', section: 'status-dots' }),
 	Object.freeze({ prefix: 'avatar', section: 'avatars' }),
 	Object.freeze({ prefix: 'keycap', section: 'keycaps' }),
+	Object.freeze({ prefix: 'syntax', section: 'syntax' }),
 	Object.freeze({ prefix: 'chip', section: 'tags-input' }),
 	Object.freeze({ prefix: 'tags', section: 'tags-input' }),
 	Object.freeze({ prefix: 'drop-zone', section: 'file-drop' }),
@@ -3801,6 +3809,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'hstack', section: 'stacks' }),
 	Object.freeze({ prefix: 'vstack', section: 'stacks' }),
 	Object.freeze({ prefix: 'stretched-link', section: 'stretched-link' }),
+	Object.freeze({ prefix: 'hit-area', section: 'stretched-link' }),
 	Object.freeze({ prefix: 'text-truncate', section: 'text-truncation' }),
 	Object.freeze({ prefix: 'vr', section: 'vertical-rule' }),
 	Object.freeze({ prefix: 'gap-rule', section: 'vertical-rule' }),

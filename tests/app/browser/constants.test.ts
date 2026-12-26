@@ -125,6 +125,7 @@ describe('run labels', () => {
 			layout: ['breakpoints', 'containers', 'grid', 'columns', 'gutters', 'splitter'],
 			content: [
 				'reboot',
+				'syntax',
 				'typography',
 				'keycaps',
 				'images',
@@ -433,6 +434,7 @@ describe('OWNERSHIP', () => {
 				[25, 50, 75, 100].map((height) => `max-svh-${breakpoint}${height}`),
 			),
 			'mw-measure',
+			'hit-area',
 			'field-sizing-content',
 			'content-visibility-auto',
 			'reading-flow-visual',

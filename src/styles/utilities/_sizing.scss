@@ -62,4 +62,20 @@ $viewport-heights: (
 	.mw-measure {
 		max-width: 66ch;
 	}
+
+	// A small inline control answers a press on 24 pixels each way, the least target WCAG 2.2 accepts,
+	// and its line and its neighbors keep their place.
+	.hit-area {
+		position: relative;
+
+		&::after {
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			width: max(100%, 24px);
+			height: max(100%, 24px);
+			translate: -50% -50%;
+			content: '';
+		}
+	}
 }

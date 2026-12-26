@@ -103,6 +103,23 @@ $hues: (
 );
 $neutral: ('light', 'dark');
 
+// Each code family's color of the scheme. The scheme holds eight colors for twelve families, so
+// four pairs share one.
+$syntax: (
+	'comment': 'comment',
+	'keyword': 'purple',
+	'string': 'green',
+	'escape': 'cyan',
+	'constant': 'yellow',
+	'function': 'blue',
+	'type': 'cyan',
+	'tag': 'red',
+	'attribute': 'yellow',
+	'property': 'red',
+	'variable': 'foreground',
+	'punctuation': 'foreground',
+);
+
 // The pack draws one opaque ring of this width on every control, in the ring's color, or in the state
 // color on a field under validation, and the focus border of any other field in the ring's color. The
 // ring color reads no opacity: the opacity reaches Bootstrap's `focus-ring-KEY` utilities alone,
@@ -242,6 +259,29 @@ $maps: ();
 		// A toast covers text, so its background shows none through.
 		'--vn-toast-bg': $body,
 	);
+
+	// Code stands on every text surface and on an inserted and a deleted line, so each family steps away
+	// from the body until it reads on all of them.
+	$syntax-bars: $text;
+	@each $key in ('success', 'danger') {
+		$syntax-bars: list.append(
+			$syntax-bars,
+			(map.get($subtles, '--bs-#{$key}-bg-subtle') 4.5),
+			$separator: comma
+		);
+	}
+	@each $family, $name in $syntax {
+		$additions: map.set(
+			$additions,
+			'--vn-syntax-#{$family}',
+			step(
+				'--vn-syntax-#{$family}',
+				require-key($palette, $name, 'The #{$mode} palette'),
+				$away,
+				$syntax-bars
+			)
+		);
+	}
 
 	// The foreground is the scheme's own; it and the emphasis are checked on every neutral surface.
 	@each $surface
