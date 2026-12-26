@@ -4695,6 +4695,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				header: 'modal-header' as const,
 			}),
 			nav: /* @__PURE__ */ Object.freeze({
+				body: 'nav-body' as const,
 				indicator: 'nav-indicator' as const,
 				link: 'nav-link' as const,
 				pills: 'nav-pills' as const,

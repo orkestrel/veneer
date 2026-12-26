@@ -7,13 +7,17 @@ import {
 	adoptSheet,
 	measureContrast,
 	parseCSSColor,
+	readContrast,
 	readPixels,
 	readStyle,
 	releaseMedia,
+	releasePointer,
 	render,
 	stageMedia,
+	waitForAnimations,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
+import { userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
@@ -102,6 +106,46 @@ describe('nav components', () => {
 				expect(readStyle(nav, 'pointer-events', '::after')).toBe('none')
 				expect(readStyle(link, 'color')).toBe(color)
 			}
+		},
+	)
+
+	it.each(LOOKS)(
+		"paints the links of nav-body in the body's ink, raises a pill under the pointer on the secondary surface, and leaves the current pill to Bootstrap, in $name",
+		async ({ pack, mode }) => {
+			teardown.add(() => releasePointer())
+			await stageMedia({ motion: false })
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const links =
+				'<a class="nav-link active" href="#lanes">Lanes</a><a class="nav-link" href="#carriers">Carriers</a>'
+			const fixture = render(
+				`<div class="bg-page p-3" data-vn-theme="${pack}" data-bs-theme="${mode}"><button type="button" class="btn btn-body">Dock</button><nav class="nav nav-pills nav-body">${links}</nav><nav class="nav nav-pills">${links}</nav></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const button = requireValue(fixture.querySelector('button'))
+			const [current, idle, stock, plain] = [
+				...fixture.querySelectorAll<HTMLElement>('.nav-link'),
+			].map((link) => requireValue(link))
+			const link = requireValue(idle)
+			await releasePointer()
+			await waitForAnimations(link)
+			expect(readStyle(link, 'color')).toBe(readStyle(button, 'color'))
+			expect(readStyle(link, 'color')).not.toBe(readStyle(requireValue(plain), 'color'))
+			expect(readContrast(link)).toBeGreaterThanOrEqual(4.5)
+			for (const property of ['color', 'background-color'])
+				expect(readStyle(requireValue(current), property)).toBe(
+					readStyle(requireValue(stock), property),
+				)
+			await userEvent.hover(button)
+			await waitForAnimations(button)
+			const reached = ['color', 'background-color'].map((property) => readStyle(button, property))
+			await userEvent.hover(link)
+			await waitForAnimations(link)
+			expect(['color', 'background-color'].map((property) => readStyle(link, property))).toEqual(
+				reached,
+			)
 		},
 	)
 

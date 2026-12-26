@@ -1,8 +1,19 @@
 @use '../mixins' as *;
 
-// One mark stands on the box of the current link through CSS anchor positioning, so it slides to the
-// next current link with no script and no measuring. The scope keeps each mark in its own nav.
 @layer components {
+	// The links of the nav wear the page's own ink in place of the link color.
+	.nav-body {
+		--bs-nav-link-color: var(--bs-body-color);
+		--bs-nav-link-hover-color: var(--bs-emphasis-color);
+	}
+
+	// A pill under the pointer takes the surface of a neutral button there.
+	.nav-body.nav-pills .nav-link:not(.active, .disabled, :disabled):hover {
+		background-color: var(--bs-secondary-bg);
+	}
+
+	// One mark stands on the box of the current link through CSS anchor positioning, so it slides to
+	// the next current link with no script and no measuring. The scope keeps each mark in its own nav.
 	.nav-indicator {
 		position: relative;
 		anchor-scope: --vn-nav-link;
