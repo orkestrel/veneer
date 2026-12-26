@@ -1,5 +1,6 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
+	sendProtocol,
 	isReachable,
 	pressKeys,
 	readClasses,
@@ -10,11 +11,12 @@ import {
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { cdp, page } from 'vitest/browser'
+import { page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../app/browser/constants.js'
 import { collectNames } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import {
+	readCDPField,
 	applyPack,
 	applyTheme,
 	buildShowcase,
@@ -671,18 +673,20 @@ describe('Access', () => {
 		await page.viewport(390, 844)
 		await buildShowcase()
 		await enterPage('Sign in')
-		const session = cdp()
-		await session.send('WebAuthn.enable')
-		const { authenticatorId } = await session.send('WebAuthn.addVirtualAuthenticator', {
-			options: {
-				protocol: 'ctap2',
-				transport: 'internal',
-				hasResidentKey: true,
-				hasUserVerification: true,
-				isUserVerified: true,
-				automaticPresenceSimulation: true,
-			},
-		})
+		await sendProtocol('WebAuthn.enable')
+		const authenticatorId = readCDPField(
+			await sendProtocol('WebAuthn.addVirtualAuthenticator', {
+				options: {
+					protocol: 'ctap2',
+					transport: 'internal',
+					hasResidentKey: true,
+					hasUserVerification: true,
+					isUserVerified: true,
+					automaticPresenceSimulation: true,
+				},
+			}),
+			['authenticatorId'],
+		)
 		try {
 			const passkey = page.getByRole('button', { name: 'Passkey', exact: true })
 			await passkey.click()
@@ -714,8 +718,8 @@ describe('Access', () => {
 			expect(document.activeElement).toBe(passkey.element())
 			expect(passkey.element().getAttribute('aria-disabled')).toBe(null)
 		} finally {
-			await session.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId })
-			await session.send('WebAuthn.disable')
+			await sendProtocol('WebAuthn.removeVirtualAuthenticator', { authenticatorId })
+			await sendProtocol('WebAuthn.disable')
 		}
 	})
 
@@ -723,18 +727,20 @@ describe('Access', () => {
 		await page.viewport(390, 844)
 		await buildShowcase()
 		await enterPage('Sign in')
-		const session = cdp()
-		await session.send('WebAuthn.enable')
-		const { authenticatorId } = await session.send('WebAuthn.addVirtualAuthenticator', {
-			options: {
-				protocol: 'ctap2',
-				transport: 'internal',
-				hasResidentKey: true,
-				hasUserVerification: true,
-				isUserVerified: true,
-				automaticPresenceSimulation: true,
-			},
-		})
+		await sendProtocol('WebAuthn.enable')
+		const authenticatorId = readCDPField(
+			await sendProtocol('WebAuthn.addVirtualAuthenticator', {
+				options: {
+					protocol: 'ctap2',
+					transport: 'internal',
+					hasResidentKey: true,
+					hasUserVerification: true,
+					isUserVerified: true,
+					automaticPresenceSimulation: true,
+				},
+			}),
+			['authenticatorId'],
+		)
 		try {
 			await navigator.credentials.create({
 				publicKey: {
@@ -749,7 +755,7 @@ describe('Access', () => {
 					authenticatorSelection: { residentKey: 'required' },
 				},
 			})
-			await session.send('WebAuthn.setAutomaticPresenceSimulation', {
+			await sendProtocol('WebAuthn.setAutomaticPresenceSimulation', {
 				authenticatorId,
 				enabled: false,
 			})
@@ -762,8 +768,8 @@ describe('Access', () => {
 			expect(readPerception('Sign in status')).toBe('Not signed in.')
 			expect(passkey.element().getAttribute('aria-disabled')).toBe(null)
 		} finally {
-			await session.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId })
-			await session.send('WebAuthn.disable')
+			await sendProtocol('WebAuthn.removeVirtualAuthenticator', { authenticatorId })
+			await sendProtocol('WebAuthn.disable')
 		}
 		await page.getByRole('button', { name: 'Fill', exact: true }).click()
 		await page.getByRole('button', { name: 'Sign in', exact: true }).click()
