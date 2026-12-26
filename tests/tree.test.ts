@@ -22,6 +22,8 @@ import {
 	scanTLA,
 	scanTLACitations,
 } from '@orkestrel/test/server'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
 	collectPartHomes,
@@ -2136,12 +2138,15 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		).toStrictEqual(['confirm-23'])
 	})
 
-	it('proves playground.md transitions, state line, controls, color, and planted faults', () => {
+	it('proves playground.md transitions, state line, controls, color, script part, copies, focus, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'playground')
 		const lifecycle = filterMatrixRows(matrix, (row) => row.section === 'Lifecycle transitions')
 		const line = filterMatrixRows(matrix, (row) => row.section === 'State line')
 		const controls = filterMatrixRows(matrix, (row) => row.section === 'Controls')
 		const color = filterMatrixRows(matrix, (row) => row.section === 'Color')
+		const script = filterMatrixRows(matrix, (row) => row.section === 'Script part')
+		const copy = filterMatrixRows(matrix, (row) => row.section === 'Copy')
+		const focus = filterMatrixRows(matrix, (row) => row.section === 'Focus')
 		const states = ['authored', 'waiting', 'edited', 'faulty', 'destroyed']
 		const events = ['type', 'settle', 'reset', 'destroy']
 		const texts = ['same', 'clean', 'fault']
@@ -2169,6 +2174,12 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const lines = [...words, ...updates]
 		const combinations = buildMatrixSubjects(axes)
 		const panels = buildMatrixSubjects({ view: views })
+		const flags = buildMatrixSubjects({ script: [true, false], view: views })
+		const moves = [
+			...buildMatrixSubjects({ holder: ['title'], change: ['open', 'come'] }),
+			...buildMatrixSubjects({ holder: ['html', 'script'], change: ['leave'] }),
+		]
+		const presses = buildMatrixSubjects({ text: texts, button: ['code', 'script'] })
 		expect(scanMatrixTransitions(lifecycle, chart)).toStrictEqual([])
 		expect(scanMatrixUnlisted(lifecycle, 'from', states)).toStrictEqual([])
 		expect(scanMatrixUnlisted(lifecycle, 'event', events)).toStrictEqual([])
@@ -2177,13 +2188,20 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixUnlisted(line, 'finding', [...findings, 'unread'])).toStrictEqual([])
 		expect(scanMatrixSilent(lifecycle, cells, 'to')).toStrictEqual([])
 		expect(scanMatrixSilent(line, lines, 'words')).toStrictEqual([])
-		for (const key of ['reset', 'runs', 'copies'])
+		for (const key of ['reset', 'runs'])
 			expect(scanMatrixSilent(controls, combinations, key)).toStrictEqual([])
 		expect(scanMatrixSilent(color, panels, 'ink')).toStrictEqual([])
+		for (const key of ['parts', 'title'])
+			expect(scanMatrixSilent(script, flags, key)).toStrictEqual([])
+		expect(scanMatrixSilent(focus, moves, 'focus')).toStrictEqual([])
+		expect(scanMatrixSilent(copy, presses, 'copies')).toStrictEqual([])
 		expect(scanMatrixIdle(lifecycle, cells)).toStrictEqual([])
 		expect(scanMatrixIdle(line, lines)).toStrictEqual([])
 		expect(scanMatrixIdle(controls, combinations)).toStrictEqual([])
 		expect(scanMatrixIdle(color, panels)).toStrictEqual([])
+		expect(scanMatrixIdle(script, flags)).toStrictEqual([])
+		expect(scanMatrixIdle(copy, presses)).toStrictEqual([])
+		expect(scanMatrixIdle(focus, moves)).toStrictEqual([])
 		const spoken: Parameters<typeof scanMatrixSpoken>[1] = [
 			[/\btakes? back\b/iu, ['text']],
 			[/\bhalf-typed\b/iu, ['text', 'from']],
@@ -2222,6 +2240,11 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			scanMatrixSilent(dropMatrixRow(controls, 'playground-29'), combinations, 'reset'),
 		).toHaveLength(1)
 		expect(scanMatrixSilent(dropMatrixRow(color, 'playground-32'), panels, 'ink')).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(script, 'playground-35'), flags, 'title')).toHaveLength(2)
+		expect(scanMatrixSilent(dropMatrixRow(focus, 'playground-42'), moves, 'focus')).toHaveLength(2)
+		expect(scanMatrixSilent(dropMatrixRow(copy, 'playground-38'), presses, 'copies')).toHaveLength(
+			3,
+		)
 		expect(
 			scanMatrixIdle(
 				line,
@@ -2234,6 +2257,39 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 				spoken,
 			).map(({ id }) => id),
 		).toStrictEqual(['playground-32'])
+	})
+
+	it('proves script.md for every plugin the browser entry creates, every factory row, and every need, beside planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'script')
+		const families = filterMatrixRows(matrix, (row) => row.section === 'Families')
+		const part = filterMatrixRows(matrix, (row) => row.section === 'Part')
+		// No example holds a sticky host, and a row that no example reaches is idle.
+		const names = Array.from(
+			readFileSync(join(WORKSPACE_ROOT, 'src/browser/plugins.ts'), 'utf8').matchAll(
+				/^\t\tname: '(\w+)',$/gmu,
+			),
+			([, name = '']) => name,
+		).filter((name) => name !== 'sticky')
+		const listed = [...names, 'hook']
+		const subjects = buildMatrixSubjects({ family: listed })
+		const flags = [true, false]
+		const needs = buildMatrixSubjects({ plugins: flags, factories: flags, hooks: flags })
+		expect(names).toContain('collapse')
+		expect(scanMatrixUnlisted(families, 'family', listed)).toStrictEqual([])
+		for (const key of ['home', 'import', 'install', 'call', 'listens', 'runner'])
+			expect(scanMatrixSilent(families, subjects, key)).toStrictEqual([])
+		for (const key of ['head', 'part']) expect(scanMatrixSilent(part, needs, key)).toStrictEqual([])
+		expect(scanMatrixIdle(families, subjects)).toStrictEqual([])
+		expect(scanMatrixIdle(part, needs)).toStrictEqual([])
+
+		expect(
+			scanMatrixUnlisted(families, 'family', [...listed, 'phantom']).map(({ id }) => id),
+		).toStrictEqual(['phantom'])
+		expect(scanMatrixSilent(dropMatrixRow(families, 'script-8'), subjects, 'call')).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(part, 'script-9'), needs, 'part')).toHaveLength(1)
+		expect(
+			scanMatrix(appendMatrixConflict(part, 'script-10', 'part', 'absent')).map(({ rule }) => rule),
+		).toContain('conflict')
 	})
 
 	it('proves closer.md single layers, stacked layers, Escape, and planted faults', () => {

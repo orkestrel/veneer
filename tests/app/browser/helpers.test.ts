@@ -3,11 +3,21 @@ import { auditSchema, evaluateField, Form } from '@orkestrel/form'
 import { createGrid } from '@orkestrel/table'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { render, waitForFrame } from '@orkestrel/test/browser'
+import {
+	createBootstrapPlugins,
+	createBootstrapTooltipPlugin,
+	createVeneerAutocompletePlugin,
+	createVeneerDragPlugin,
+	createVeneerTimerPlugin,
+} from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import {
 	BREAKPOINTS,
+	CONTACT_SCHEMA,
 	FRAGMENTS,
+	PLAYGROUND_FACTORIES,
+	PLAYGROUND_GRAMMARS,
 	PRICE_CATEGORIES,
 	PRICE_MESSAGES,
 	PRICE_ROWS,
@@ -66,7 +76,15 @@ import {
 	readSource,
 	tokenizeSource,
 	tokenizeText,
+	collectScript,
+	matchesMarkup,
+	nameFactory,
+	renderComment,
+	renderFields,
+	renderNames,
+	renderScript,
 } from '../../../app/browser/helpers.js'
+import { createRemotePlugin } from '../../../app/browser/sections/plugins.js'
 import { collectLeaves } from '../../setup.js'
 import { buildCommandRow, readLabelledButton } from '../../setupBrowser.js'
 
@@ -1472,6 +1490,176 @@ describe('tokenizeText', () => {
 			{ text: ' ', family: undefined },
 			{ text: 'ab', family: 'tag' },
 		])
+	})
+})
+
+describe('the script grammar', () => {
+	it.each([
+		[
+			"import { createForm } from '@orkestrel/form'",
+			"import~keyword {~punctuation }~punctuation from~keyword '@orkestrel/form'~string",
+		],
+		[
+			'const mode = pick(frame) // One frame',
+			'const~keyword =~punctuation pick~function (~punctuation )~punctuation // One frame~comment',
+		],
+		[
+			'for (const field of fields)',
+			'for~keyword (~punctuation const~keyword of~keyword )~punctuation',
+		],
+		["// it's a note\n'open", "// it's a note~comment"],
+		['', ''],
+	])('names the family of each token of %j and joins to it', (text, expected) => {
+		const tokens = tokenizeText(text, PLAYGROUND_GRAMMARS.script)
+		expect(
+			tokens
+				.flatMap((token) => (token.family === undefined ? [] : [`${token.text}~${token.family}`]))
+				.join(' '),
+		).toBe(expected)
+		expect(tokens.map((token) => token.text).join('')).toBe(text)
+	})
+})
+
+describe('collectScript', () => {
+	it.each([
+		['<button data-bs-toggle="collapse"></button>', 'collapse', '', ''],
+		['<div data-bs-toggle="tooltip"></div>', 'tooltip', '', ''],
+		['<template><div data-vn-timer></div></template>', 'timer', '', ''],
+		['<div data-remote-suggestions="port,ports"></div>', '', '', '[data-remote-suggestions]'],
+		['<button command="--clear" commandfor="port"></button>', '', '', ''],
+		['<ul class="dropdown-menu"></ul>', '', '', ''],
+		[
+			'<div data-table-scope><table data-vn-table></table></div>',
+			'',
+			'[data-table-scope] [data-vn-table]',
+			'',
+		],
+		['<table data-vn-table></table>', '', '[data-vn-table]', ''],
+		['<p>Lane</p>', '', '', ''],
+	])(
+		'collects from %j the plugins %j, the rows %j, and the hooks %j',
+		(markup, plugins, factories, hooks) => {
+			const template = document.createElement('template')
+			template.innerHTML = markup
+			const script = collectScript(template.content, [
+				...createBootstrapPlugins(),
+				createBootstrapTooltipPlugin({ boot: true }),
+				createVeneerTimerPlugin(),
+				createVeneerDragPlugin(),
+				createVeneerAutocompletePlugin(),
+				createRemotePlugin(),
+			])
+			expect([
+				script.plugins.map(({ name }) => name).join(),
+				script.factories.map(({ selector }) => selector).join(),
+				script.hooks.join(),
+			]).toStrictEqual([plugins, factories, hooks])
+		},
+	)
+})
+
+describe('matchesMarkup', () => {
+	it('finds an element in the markup, in a template, and in a template inside it', () => {
+		const template = document.createElement('template')
+		template.innerHTML = '<p></p><template><b></b><template><i></i></template></template>'
+		expect(
+			['p', 'b', 'i', 'u'].map((selector) => matchesMarkup(template.content, selector)),
+		).toStrictEqual([true, true, true, false])
+	})
+})
+
+describe('nameFactory', () => {
+	it.each([
+		['collapse', 'createBootstrapCollapsePlugin'],
+		['copier', 'createVeneerCopierPlugin'],
+	])('names the factory of %s', (name, expected) => {
+		expect(nameFactory(name)).toBe(expected)
+	})
+})
+
+describe('renderNames', () => {
+	it.each([
+		[['one'], '{ one }'],
+		[['one', 'two'], '{ one, two }'],
+		[['one', 'two', 'three'], '{\n  one,\n  two,\n  three,\n}'],
+	])('renders %j as %j', (names, expected) => {
+		expect(renderNames(names, '{ ', ' }')).toBe(expected)
+	})
+})
+
+describe('renderFields', () => {
+	it('renders the fields of a schema with each innermost object on one line', () => {
+		expect(renderFields(CONTACT_SCHEMA.fields)).toBe(
+			[
+				'[',
+				'  {',
+				"    control: 'text',",
+				"    name: 'email',",
+				"    label: 'Contact email',",
+				'    rule: { required: true, email: true, maximum: 254 }',
+				'  }',
+				']',
+			].join('\n'),
+		)
+	})
+})
+
+describe('renderComment', () => {
+	it.each([
+		['Port:', 'one word', ['//   Port: one word']],
+		['Port:', `${'a'.repeat(61)} b`, [`//   Port: ${'a'.repeat(61)}`, '//     b']],
+		['Port:', `${'a'.repeat(59)} b c`, [`//   Port: ${'a'.repeat(59)} b`, '//     c']],
+		['Port:', 'a'.repeat(62), ['//   Port:', `//     ${'a'.repeat(62)}`]],
+		[`[${'a'.repeat(80)}]:`, 'b c', [`//   [${'a'.repeat(80)}]:`, '//     b c']],
+	])('breaks %j and %j at a word into %j', (lead, text, expected) => {
+		expect(renderComment(lead, text)).toBe(expected.join('\n'))
+	})
+})
+
+describe('renderScript', () => {
+	it('renders the packages, the stylesheets, the imports, the calls, the events, and the parts in order', () => {
+		const text = renderScript({
+			plugins: [createBootstrapTooltipPlugin({ boot: true })],
+			factories: PLAYGROUND_FACTORIES.filter(({ selector }) => selector === '[data-vn-table]'),
+			hooks: ['[data-badge-count]'],
+		})
+		expect(text).toBe(
+			[
+				'// npm install @orkestrel/veneer @orkestrel/table',
+				'// In your stylesheet:',
+				"//   @import '@orkestrel/veneer/bootstrap';",
+				"//   @import '@orkestrel/veneer/styles';",
+				"import { createGrid } from '@orkestrel/table'",
+				"import { readTable } from '@orkestrel/table/browser'",
+				'import {',
+				'  createBootstrapTooltipPlugin,',
+				'  createVeneer,',
+				'  createVeneerTable,',
+				"} from '@orkestrel/veneer/browser'",
+				'',
+				'createVeneer(document, { plugins: [createBootstrapTooltipPlugin({ boot: true })] })',
+				'',
+				"const table = document.querySelector('[data-vn-table]')",
+				'const { schema, rows } = readTable(table)',
+				'createVeneerTable(table, createGrid(schema, { rows }))',
+				'',
+				'// Events:',
+				'//   Tooltip: show.bs.tooltip, shown.bs.tooltip, hide.bs.tooltip,',
+				'//     hidden.bs.tooltip, inserted.bs.tooltip',
+				'//   Data table: sort.vn.table, render.vn.table, error.vn.table',
+				'',
+				'// These parts need a script of your own:',
+				'//   [data-badge-count]: holds the count',
+			].join('\n'),
+		)
+	})
+
+	it('renders the sentences alone for a hook, and no text where nothing needs a script', () => {
+		const none = { plugins: [], factories: [], hooks: [] }
+		expect(renderScript({ ...none, hooks: ['[data-badge-count]'] })).toBe(
+			'// These parts need a script of your own:\n//   [data-badge-count]: holds the count',
+		)
+		expect(renderScript(none)).toBe('')
 	})
 })
 

@@ -1,9 +1,16 @@
-import type { PlaygroundEdit, PlaygroundExample, PlaygroundOptions } from './types.js'
+import type {
+	PlaygroundEdit,
+	PlaygroundExample,
+	PlaygroundOptions,
+	PlaygroundToken,
+} from './types.js'
 import { createVeneer } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import {
 	FRAGMENTS,
+	PLAYGROUND_BOX,
 	PLAYGROUND_FIELD,
+	PLAYGROUND_GRAMMARS,
 	PLAYGROUND_INVITATION,
 	PLAYGROUND_PAUSE,
 } from './constants.js'
@@ -12,12 +19,15 @@ import {
 	buildElement,
 	cleanSource,
 	collectFigures,
+	collectScript,
 	expandSource,
 	findStrayId,
 	inspectSource,
 	matchesToken,
 	readSource,
+	renderScript,
 	tokenizeSource,
+	tokenizeText,
 	writeState,
 } from './helpers.js'
 
@@ -29,7 +39,8 @@ import {
  * The first edit sets the authored nodes aside with their components and listeners, and Reset
  * returns the same nodes. An edited example runs in a scope of its own, so a page script that holds
  * the authored nodes does not reach it. The editor is a `textarea`, whose value is exact text, over a
- * `code` that shows the same text in color, so typing, undo, and a screen reader meet one field.
+ * `code` that shows the same text in color, so typing, undo, and a screen reader meet one field. An
+ * example that needs a script shows it in a second block, which follows each update of the example.
  *
  * @example
  * ```ts
@@ -90,18 +101,15 @@ export class Playground {
 		const signal = this.#lifetime.signal
 		const name = title.textContent.trim()
 		const id = `${figure.id}-playground`
-		const whole = specimen.classList.contains('card')
+		// A host that stands on the specimen itself is part of what a person copies.
+		const whole =
+			authored.classList.contains('card') ||
+			authored.getAttributeNames().some((attribute) => attribute !== 'class')
 		const source = readSource(authored, whole)
 
 		const copy = buildElement(document, 'pre', 'd-none')
 		copy.id = `${id}-text`
 		copy.textContent = expandSource(source.text, source.folds)
-		const status = buildElement(document, 'output', 'visually-hidden')
-		const copier = this.#button(document, 'copy', 'Copy code')
-		copier.id = `${id}-copy`
-		copier.setAttribute('command', '--copy')
-		copier.setAttribute('commandfor', copy.id)
-		status.setAttribute('for', copier.id)
 		const toggle = this.#button(document, 'code-slash', 'Edit code')
 		toggle.classList.add('collapsed')
 		toggle.dataset.bsToggle = 'collapse'
@@ -109,7 +117,8 @@ export class Playground {
 		toggle.setAttribute('aria-controls', id)
 		toggle.ariaExpanded = 'false'
 		const tools = buildElement(document, 'div', 'd-flex flex-shrink-0 gap-1')
-		tools.append(copier, status, toggle, copy)
+		const [copier, copied] = this.#copier(document, copy.id, `${id}-copy`, 'Copy code')
+		tools.append(copier, copied, toggle, copy)
 
 		// The code and the editor lay out one text in one place, and one box scrolls both.
 		const layer = buildElement(document, 'code', 'syntax')
@@ -131,12 +140,24 @@ export class Playground {
 		editor.ariaLabel = `Edit the code of ${name}`
 		const frame = buildElement(document, 'div', 'position-relative min-w-max')
 		frame.append(block, editor)
-		const field = buildElement(
-			document,
-			'div',
-			'form-control form-control-sm syntax-field overflow-auto max-svh-50 p-0',
-		)
+		const field = buildElement(document, 'div', PLAYGROUND_BOX)
 		field.append(frame)
+		const script = buildElement(document, 'code', 'syntax')
+		const lines = buildElement(document, 'pre', `${PLAYGROUND_FIELD} min-w-max mb-0`)
+		lines.id = `${id}-script`
+		lines.append(script)
+		const sheet = buildElement(document, 'div', PLAYGROUND_BOX)
+		sheet.role = 'region'
+		sheet.tabIndex = 0
+		sheet.ariaLabel = `JavaScript of ${name}`
+		sheet.append(lines)
+		const html = this.#copier(document, copy.id, `${copy.id}-copy`, 'Copy HTML')
+		const markup = this.#label(document, 'HTML', html)
+		const module = this.#label(
+			document,
+			'JavaScript',
+			this.#copier(document, lines.id, `${lines.id}-copy`, 'Copy JavaScript'),
+		)
 		const state = buildElement(
 			document,
 			'div',
@@ -157,7 +178,7 @@ export class Playground {
 		const foot = buildElement(document, 'div', 'd-flex align-items-center gap-2')
 		foot.append(state, reset)
 		const inner = buildElement(document, 'div', 'vstack gap-2 pt-2')
-		inner.append(field, foot)
+		inner.append(markup, field, foot, module, sheet)
 		const panel = buildElement(document, 'div', 'collapse')
 		panel.id = id
 
@@ -170,7 +191,21 @@ export class Playground {
 		head.append(title, tools)
 		head.after(panel)
 
-		const example = { source, specimen, whole, editor, layer, copy, reset, state }
+		const example = {
+			source,
+			specimen,
+			whole,
+			editor,
+			layer,
+			copy,
+			toggle,
+			copier,
+			twin: html[0],
+			script,
+			parts: [markup, module, sheet],
+			reset,
+			state,
+		}
 		this.#examples.set(figure, example)
 		// The editor joins the page on the first opening, so closed examples lay out nothing.
 		panel.addEventListener(
@@ -178,23 +213,59 @@ export class Playground {
 			(event) => {
 				if (event.target !== panel) return
 				toggle.classList.add('active')
-				if (inner.isConnected) return
+				if (inner.isConnected) {
+					this.#arrange(example, script.textContent !== '')
+					return
+				}
 				editor.value = source.text
-				this.#paint(layer, source.text)
+				this.#paint(layer, tokenizeSource(source.text))
+				this.#write(example, this.#parse(example, source.text))
 				panel.append(inner)
+			},
+			{ signal },
+		)
+		// A button takes the focus only after its panel shows.
+		panel.addEventListener(
+			'shown.bs.collapse',
+			(event) => {
+				if (event.target === panel) this.#arrange(example, script.textContent !== '')
 			},
 			{ signal },
 		)
 		panel.addEventListener(
 			'hide.bs.collapse',
 			(event) => {
-				if (event.target === panel) toggle.classList.remove('active')
+				if (event.target !== panel) return
+				toggle.classList.remove('active')
+				copier.classList.remove('d-none')
 			},
 			{ signal },
 		)
 		editor.addEventListener('beforeinput', (event) => this.#indent(event, editor), { signal })
 		editor.addEventListener('input', () => this.#wait(example), { signal })
 		reset.addEventListener('click', () => this.#restore(example), { signal })
+	}
+
+	// The two outcomes of a copy show on the button, and the output says them.
+	#copier(
+		document: Document,
+		target: string,
+		id: string,
+		name: string,
+	): [HTMLElement, HTMLElement] {
+		const button = this.#button(document, 'copy', name)
+		button.id = id
+		button.setAttribute('command', '--copy')
+		button.setAttribute('commandfor', target)
+		const status = buildElement(document, 'output', 'visually-hidden')
+		status.setAttribute('for', id)
+		return [button, status]
+	}
+
+	#label(document: Document, name: string, copier: readonly HTMLElement[]): HTMLElement {
+		const row = buildElement(document, 'div', 'd-flex align-items-center small')
+		row.append(buildElement(document, 'span', 'me-auto text-body-secondary', name), ...copier)
+		return row
 	}
 
 	#button(document: Document, icon: string, name: string): HTMLButtonElement {
@@ -217,10 +288,9 @@ export class Playground {
 	}
 
 	// A key changes few tokens of a long source, so the tokens before and after them keep their nodes.
-	#paint(layer: HTMLElement, text: string): void {
+	#paint(layer: HTMLElement, tokens: readonly PlaygroundToken[]): void {
 		const document = layer.ownerDocument
 		const names = CLASS_NAMES.veneer.components.syntax
-		const tokens = tokenizeSource(text)
 		const nodes = [...layer.childNodes]
 		const start = tokens.findIndex((token, index) => !matchesToken(nodes[index], token))
 		const head = start === -1 ? tokens.length : start
@@ -248,10 +318,40 @@ export class Playground {
 		layer.insertBefore(code, nodes[nodes.length - tail] ?? null)
 	}
 
+	#parse({ editor, source }: PlaygroundExample, text: string): DocumentFragment {
+		const template = editor.ownerDocument.createElement('template')
+		template.innerHTML = expandSource(text, source.folds)
+		return template.content
+	}
+
+	// Shows the script of a markup, or no part of one, and reports whether the page itself runs a line
+	// of it.
+	#write(example: PlaygroundExample, root: DocumentFragment): boolean {
+		const lines = collectScript(root, this.#options.plugins)
+		const text = renderScript(lines)
+		this.#paint(example.script, tokenizeText(text, PLAYGROUND_GRAMMARS.script))
+		this.#arrange(example, text !== '')
+		return lines.factories.length > 0 || lines.hooks.length > 0
+	}
+
+	// One copy button shows for one text, and the focus of a button that hides goes to the other one.
+	#arrange({ copier, parts, toggle, twin }: PlaygroundExample, scripted: boolean): void {
+		const document = copier.ownerDocument
+		if (!scripted) {
+			copier.classList.remove('d-none')
+			if (parts.some((part) => part.contains(document.activeElement)))
+				copier.focus({ preventScroll: true })
+		}
+		for (const part of parts) part.classList.toggle('d-none', !scripted)
+		if (!scripted || !toggle.classList.contains('active')) return
+		if (document.activeElement === copier) twin.focus({ preventScroll: true })
+		copier.classList.toggle('d-none', document.activeElement !== copier)
+	}
+
 	#wait(example: PlaygroundExample): void {
 		const { copy, editor, layer, reset, source } = example
 		// The color follows each key, because the text of the editor itself is transparent.
-		this.#paint(layer, editor.value)
+		this.#paint(layer, tokenizeSource(editor.value))
 		copy.textContent = expandSource(editor.value, source.folds)
 		reset.disabled = editor.value === source.text && !this.#edits.has(example)
 		window.clearTimeout(this.#pauses.get(example))
@@ -274,24 +374,25 @@ export class Playground {
 			return
 		}
 		const document = editor.ownerDocument
-		const template = document.createElement('template')
-		template.innerHTML = expandSource(editor.value, source.folds)
-		const removed = cleanSource(template.content)
+		const content = this.#parse(example, editor.value)
+		const removed = cleanSource(content)
+		const paged = this.#write(example, content)
 		const held = this.#edits.get(example)
 		held?.scope.destroy()
-		const stage = held?.stage ?? (whole ? buildElement(document, 'div') : specimen)
+		// A body fills the height of its card, so the stage in its place does too.
+		const fill = specimen.classList.contains('card') ? '' : 'd-flex flex-column flex-fill'
+		const stage = held?.stage ?? (whole ? buildElement(document, 'div', fill) : specimen)
 		const nodes = held?.nodes ?? (whole ? [specimen] : [...specimen.childNodes])
 		// An example can name an absent id on purpose, so only an id that the edit loses counts.
 		const absent = held === undefined ? findStrayId(specimen) : held.absent
 		if (held === undefined && whole) specimen.replaceWith(stage)
-		stage.replaceChildren(template.content)
+		stage.replaceChildren(content)
 		const scope = createVeneer(stage, { plugins: this.#options.plugins })
 		this.#edits.set(example, { stage, nodes, scope, absent })
 		const stray = findStrayId(stage)
 		if (removed > 0) writeState(state, 'Scripts and inline handlers do not run here.', 'warning')
 		else if (stray !== undefined && stray !== absent) writeState(state, stray, 'warning')
-		else if (/ data-(?!bs-|vn-)/u.test(source.text))
-			writeState(state, 'Updated. The page script is off until Reset.', 'success')
+		else if (paged) writeState(state, 'Updated. The page script is off until Reset.', 'success')
 		else writeState(state, 'Updated.', 'success')
 	}
 
@@ -306,7 +407,8 @@ export class Playground {
 			else edit.stage.replaceChildren(...edit.nodes)
 		}
 		editor.value = source.text
-		this.#paint(layer, source.text)
+		this.#paint(layer, tokenizeSource(source.text))
+		this.#write(example, this.#parse(example, source.text))
 		copy.textContent = expandSource(source.text, source.folds)
 		// The focus moves before the button turns off, so it does not fall to the page.
 		if (editor.ownerDocument.activeElement === reset) editor.focus({ preventScroll: true })

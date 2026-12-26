@@ -57,6 +57,7 @@ import type {
 import {
 	createVeneer,
 	createVeneerConfirm,
+	createVeneerConfirmPlugin,
 	createVeneerAutocompletePlugin,
 	createVeneerComboboxPlugin,
 	createVeneerTagger,
@@ -88,6 +89,7 @@ import {
 	createVeneerOverflowPlugin,
 	createVeneerTable,
 	createVeneerResizer,
+	createVeneerResizerPlugin,
 	VENEER_MODE_CHOICES,
 	BOOTSTRAP_ALERT_EVENTS,
 	VENEER_TIME_EVENTS,
@@ -332,7 +334,10 @@ export class Reference {
 			}),
 		]
 		createVeneer(root, { plugins })
-		this.#playground = new Playground({ plugins })
+		// The page creates these two by itself, with words of its own, so its scope leaves them out.
+		this.#playground = new Playground({
+			plugins: [...plugins, createVeneerConfirmPlugin(), createVeneerResizerPlugin()],
+		})
 		for (const host of root.querySelectorAll<HTMLElement>('#tags-input [data-tags-maximum]')) {
 			const maximum = Number.parseInt(host.dataset.tagsMaximum ?? '', 10)
 			const tags = createVeneerTagger(host, {

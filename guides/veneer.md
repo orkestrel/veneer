@@ -15278,6 +15278,22 @@ Enter keeps the indentation of its line, and Tab leaves the editor. The `textare
 entities, comments, and punctuation, and each key repaints the tokens that it changed, with a half-typed
 tag in color too.
 
+An example that needs a script shows it in a second block under the state line, with an `HTML` and a
+`JavaScript` label, each beside a copy button of its own. The block is read-only, scrolls sideways, and
+takes the focus. While both labels show, the copy button of the title row hides, because the `HTML` label
+copies the same text, and a button that hides gives its focus to the other one. `collectScript` reads the markup against the plugins of the page and three tables,
+and `renderScript` prints one module in this order:
+
+1. The packages to install, the stylesheets to import, and the imports.
+2. The `createVeneer` call with the plugins that start a component on the example.
+3. The lines of `PLAYGROUND_FACTORIES` for a form, a data table, or a color mode, with its sample fields.
+4. The events of each component, from `EVENT_ROWS`.
+5. The parts that need a script of your own, each with its sentence from `PLAYGROUND_HOOKS`.
+
+`renderComment` breaks each list item at a word, at `PLAYGROUND_MEASURE` characters, and sets the later
+lines in under the first. An example that the stylesheets alone run shows no label and no block, and an edit that adds or
+removes a plugin attribute adds or removes them.
+
 The example takes an edit 300 ms after the last keystroke:
 
 - An edit that returns to the authored text before the example took one leaves the example alone, and
@@ -15289,7 +15305,8 @@ The example takes an edit 300 ms after the last keystroke:
 - The first edit sets the authored nodes aside with their components and listeners. The edited
   example starts its components in a `createVeneer` scope of its own with the plugins of the page.
 - The state line names an id that repeats, or an attribute that names an absent id. For an example
-  with `data-*` hooks of a page script, it says that the script is off until Reset.
+  whose script holds factory lines or parts for a script of your own, it says that the page script is
+  off until Reset.
 - Reset ends the scope of the edit and returns the authored nodes.
 
 No edit is stored. The
@@ -15300,12 +15317,19 @@ types into a real example; see the
 case holds the color under the text on the longest source and on the widest line. The
 `reads the authored code of an example, folds each long path, and expands the same markup back` and
 `names the family of each token of %j and joins to it` cases pin the text and its tokens; see the
-[helper proofs](../tests/app/browser/helpers.test.ts).
+[helper proofs](../tests/app/browser/helpers.test.ts). The
+`runs the printed $home script of $figure on its printed markup in a page with the two sheets alone`
+case pastes a printed script and its markup into an empty page and drives it. The
+`says what a script does with every data attribute of the examples, or names it idle` case refuses a
+hook without a sentence; see the [constant proofs](../tests/app/browser/constants.test.ts).
 
-`tests/fixtures/matrices/playground.md` rules each phase, state line, control, and color for each
-event, text, and view, and the
+`tests/fixtures/matrices/playground.md` rules each phase, state line, control, color, and script part
+for each event, text, and view, and the
 `matches every row of the playground matrix that an example can reach, beside a planted outcome` case
-drives real examples through it. The `tests/fixtures/tla/playground.tla.ts` model walks each order of a
+drives real examples through it. `tests/fixtures/matrices/script.md` rules what the script prints for
+each plugin, host, and hook, and the
+`prints on the page the script that the whole package gives each example, and matches every row of the script matrix beside a planted outcome`
+case reads it from every equipped example. The `tests/fixtures/tla/playground.tla.ts` model walks each order of a
 key, a pause, Reset, and teardown.
 
 The following cases pin the coverage:

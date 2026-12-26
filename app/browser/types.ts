@@ -1,4 +1,4 @@
-import type { FormValues } from '@orkestrel/form'
+import type { FormSchema, FormValues } from '@orkestrel/form'
 import type { GridRow } from '@orkestrel/table'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type { PluginInterface, VeneerInterface } from '@src/browser'
@@ -816,7 +816,15 @@ export interface PlaygroundSource {
 }
 
 /** Names the `syntax` class that inks a token of a source. */
-export type PlaygroundFamily = 'attribute' | 'comment' | 'escape' | 'punctuation' | 'string' | 'tag'
+export type PlaygroundFamily =
+	| 'attribute'
+	| 'comment'
+	| 'escape'
+	| 'function'
+	| 'keyword'
+	| 'punctuation'
+	| 'string'
+	| 'tag'
 
 /** Holds one stretch of a source, in the order of the text. */
 export interface PlaygroundToken {
@@ -839,6 +847,27 @@ export interface PlaygroundOptions {
 	readonly plugins: readonly PluginInterface[]
 }
 
+/** Holds the lines that hook up a host which needs data or a call of its own. */
+export interface PlaygroundFactory {
+	/** The plugin family of the component that the lines create. */
+	readonly name: string
+	/** Selects the host that the lines hook up. */
+	readonly selector: string
+	/** The fields of the form, which the lines read as `fields`. Default: absent. */
+	readonly fields?: FormSchema['fields']
+	readonly code: string
+}
+
+/** Holds what an example needs a script for. */
+export interface PlaygroundScript {
+	/** The plugins that start a component on the example. */
+	readonly plugins: readonly PluginInterface[]
+	/** The hosts that need data or a call of their own. */
+	readonly factories: readonly PlaygroundFactory[]
+	/** The selectors of `PLAYGROUND_HOOKS` that only a script of the page answers. */
+	readonly hooks: readonly string[]
+}
+
 /** Holds the controls that one example shows, and what its edit replaces. */
 export interface PlaygroundExample {
 	readonly source: PlaygroundSource
@@ -850,6 +879,16 @@ export interface PlaygroundExample {
 	/** The `code` that shows the text of the editor in color, behind it. */
 	readonly layer: HTMLElement
 	readonly copy: HTMLElement
+	/** The code button of the title row, active while the panel is open. */
+	readonly toggle: HTMLButtonElement
+	/** The copy button of the title row, which hides while the copy button of the `HTML` label shows. */
+	readonly copier: HTMLElement
+	/** The copy button of the `HTML` label. */
+	readonly twin: HTMLElement
+	/** The `code` that shows the script of the example. */
+	readonly script: HTMLElement
+	/** What shows only beside a script: the label of each block and the block of the script. */
+	readonly parts: readonly HTMLElement[]
 	readonly reset: HTMLButtonElement
 	readonly state: HTMLElement
 }

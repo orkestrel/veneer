@@ -1,7 +1,7 @@
 import type { FormField, FormSchema, FormValues } from '@orkestrel/form'
 import type { GridCell, GridFilter, GridRow } from '@orkestrel/table'
 import type { GridRange } from '@orkestrel/table/browser'
-import type { VeneerIntakeIssue } from '@src/browser'
+import type { PluginInterface, VeneerIntakeIssue } from '@src/browser'
 import type {
 	Breakpoint,
 	Matrix,
@@ -16,6 +16,7 @@ import type {
 	Variant,
 	WakeReading,
 	PlaygroundGrammar,
+	PlaygroundScript,
 	PlaygroundSource,
 	PlaygroundToken,
 } from './types.js'
@@ -31,10 +32,18 @@ import {
 	RECORD_TONES,
 	THEMES,
 	WAKE_STATUS,
+	EVENT_ROWS,
+	PLAYGROUND_BOOTSTRAP,
+	PLAYGROUND_FACTORIES,
 	PLAYGROUND_FOLD,
 	PLAYGROUND_GRAMMARS,
+	PLAYGROUND_HOOKS,
+	PLAYGROUND_MEASURE,
+	PLAYGROUND_MODULES,
+	PLAYGROUND_OWN,
 	PLAYGROUND_REFERENCES,
 	PLAYGROUND_REFUSED,
+	PLAYGROUND_SHARED,
 	PLAYGROUND_VOID,
 } from './constants.js'
 import { PRICE_ROW_TEMPLATE, RECORD_ROW_TEMPLATE } from './templates.js'
@@ -1534,6 +1543,218 @@ export function findStrayId(root: HTMLElement): string | undefined {
 				if (id !== '' && document.getElementById(id) === null)
 					return `${name} names ${id}, and no element has that id.`
 	return undefined
+}
+
+/**
+ * Checks whether a markup holds an element that a selector names, in its templates too.
+ *
+ * @param root - The parsed markup.
+ * @param selector - The selector to look for.
+ * @returns True if an element matches, there or in the content of a template; false otherwise.
+ *
+ * @example
+ * ```ts
+ * matchesMarkup(template.content, '[data-bs-toggle="collapse"]') // true
+ * ```
+ */
+export function matchesMarkup(root: ParentNode, selector: string): boolean {
+	return (
+		root.querySelector(selector) !== null ||
+		[...root.querySelectorAll('template')].some(({ content }) => matchesMarkup(content, selector))
+	)
+}
+
+/**
+ * Collects what an example needs a script for: its plugins, the hosts that need data, and the parts
+ * that only a script of the page answers.
+ *
+ * @param root - The parsed markup of the example.
+ * @param plugins - The plugins that can start its components.
+ * @returns The plugins, the factory rows, and the selectors of `PLAYGROUND_HOOKS` that match, each in
+ * the order of its list and each empty where nothing matches.
+ *
+ * @example
+ * ```ts
+ * collectScript(template.content, createBootstrapPlugins()).plugins.map(({ name }) => name) // ['collapse']
+ * ```
+ */
+export function collectScript(
+	root: ParentNode,
+	plugins: readonly PluginInterface[],
+): PlaygroundScript {
+	const factories = PLAYGROUND_FACTORIES.filter(({ selector }) => matchesMarkup(root, selector))
+	return {
+		plugins: plugins.filter(
+			({ boot, name, routes }) =>
+				!PLAYGROUND_OWN.has(name) &&
+				[boot, ...routes].some(
+					(part) =>
+						part !== undefined &&
+						!PLAYGROUND_SHARED.has(part.selector) &&
+						matchesMarkup(root, part.selector),
+				),
+		),
+		factories: factories.filter(
+			({ name }, index) => factories.findIndex((row) => row.name === name) === index,
+		),
+		hooks: Object.keys(PLAYGROUND_HOOKS).filter((selector) => matchesMarkup(root, selector)),
+	}
+}
+
+/**
+ * Names the export of `@orkestrel/veneer/browser` that creates a plugin.
+ *
+ * @param name - The name of the plugin.
+ * @returns The name of the factory.
+ *
+ * @example
+ * ```ts
+ * nameFactory('collapse') // 'createBootstrapCollapsePlugin'
+ * nameFactory('copier') // 'createVeneerCopierPlugin'
+ * ```
+ */
+export function nameFactory(name: string): string {
+	const family = PLAYGROUND_BOOTSTRAP.has(name) ? 'Bootstrap' : 'Veneer'
+	return `create${family}${name.charAt(0).toUpperCase()}${name.slice(1)}Plugin`
+}
+
+/**
+ * Renders a list of names between two marks, on one line for two names and on a line each for more.
+ *
+ * @param names - The names, in the order to show.
+ * @param open - The mark before the names.
+ * @param close - The mark after the names.
+ * @returns The list, with 2 spaces before each name that has its own line.
+ *
+ * @example
+ * ```ts
+ * renderNames(['a', 'b'], '{ ', ' }') // '{ a, b }'
+ * ```
+ */
+export function renderNames(names: readonly string[], open: string, close: string): string {
+	if (names.length <= 2) return `${open}${names.join(', ')}${close}`
+	return `${open.trimEnd()}\n${names.map((name) => `  ${name},`).join('\n')}\n${close.trimStart()}`
+}
+
+/**
+ * Renders one item of a comment list, in lines of at most `PLAYGROUND_MEASURE` characters.
+ *
+ * @param lead - What the item names. It stands whole on the first line, however long it is.
+ * @param text - What the item says.
+ * @returns The lines, broken at spaces, with each later line set in under the first.
+ *
+ * @example
+ * ```ts
+ * renderComment('Button:', 'toggle.vn.button') // '//   Button: toggle.vn.button'
+ * ```
+ */
+export function renderComment(lead: string, text: string): string {
+	return text
+		.split(' ')
+		.reduce<readonly string[]>(
+			(lines, word) => {
+				const line = `${lines.at(-1)} ${word}`
+				return line.length <= PLAYGROUND_MEASURE
+					? [...lines.slice(0, -1), line]
+					: [...lines, `//     ${word}`]
+			},
+			[`//   ${lead}`],
+		)
+		.join('\n')
+}
+
+/**
+ * Renders the script of an example as a module that a reader can paste into a page.
+ *
+ * @param script - What the example needs a script for.
+ * @returns The packages, the stylesheets, the imports, the calls, the events, and then the parts that
+ * need a script of the reader. An empty text where the example needs none.
+ *
+ * @example
+ * ```ts
+ * renderScript({ plugins: [], factories: [], hooks: [] }) // ''
+ * ```
+ */
+export function renderScript({ factories, hooks, plugins }: PlaygroundScript): string {
+	const calls = plugins.map(({ boot, name }) => {
+		// Only the tooltip and the popover start on request.
+		const requested = boot?.selector === `[data-bs-toggle="${name}"]`
+		return `${nameFactory(name)}(${requested ? '{ boot: true }' : ''})`
+	})
+	const lines = [
+		...(calls.length === 0
+			? []
+			: [`createVeneer(document, ${renderNames(calls, '{ plugins: [', '] }')})`]),
+		...factories.map(({ code, fields }) =>
+			fields === undefined ? code : `const fields = ${renderFields(fields)}\n${code}`,
+		),
+	]
+	const names = lines.flatMap((text) => text.match(/\b(?:create|read)[A-Z]\w*(?=\()/gu) ?? [])
+	const modules = new Map<string, Set<string>>()
+	for (const name of [...names].sort()) {
+		const module = PLAYGROUND_MODULES[name] ?? '@orkestrel/veneer/browser'
+		modules.set(module, (modules.get(module) ?? new Set()).add(name))
+	}
+	const packages = new Set(
+		['@orkestrel/veneer', ...modules.keys()].map((module) =>
+			module.split('/').slice(0, 2).join('/'),
+		),
+	)
+	const events = [...plugins, ...factories].flatMap(({ name }) => {
+		const row = EVENT_ROWS.find((entry) =>
+			Object.values(entry.events).some((event) => event.endsWith(`.${name}`)),
+		)
+		return row === undefined
+			? []
+			: [renderComment(`${row.component}:`, Object.values(row.events).join(', '))]
+	})
+	const head = [
+		`// npm install ${[...packages].join(' ')}`,
+		'// In your stylesheet:',
+		"//   @import '@orkestrel/veneer/bootstrap';",
+		"//   @import '@orkestrel/veneer/styles';",
+		...[...modules]
+			.sort(([one], [other]) => one.localeCompare(other, 'en'))
+			.map(
+				([module, exports]) => `import ${renderNames([...exports], '{ ', ' }')} from '${module}'`,
+			),
+	]
+	return [
+		...(lines.length === 0 ? [] : [head.join('\n'), ...lines]),
+		...(events.length === 0 ? [] : [['// Events:', ...events].join('\n')]),
+		...(hooks.length === 0
+			? []
+			: [
+					[
+						'// These parts need a script of your own:',
+						...hooks.map((selector) =>
+							renderComment(`${selector}:`, PLAYGROUND_HOOKS[selector] ?? ''),
+						),
+					].join('\n'),
+				]),
+	].join('\n\n')
+}
+
+/**
+ * Renders the fields of a form schema as the literal of a script.
+ *
+ * @param fields - The fields.
+ * @returns The array, with each innermost object on one line.
+ *
+ * @example
+ * ```ts
+ * renderFields([{ control: 'text', name: 'port', label: 'Port' }])
+ * // "[\n  { control: 'text', name: 'port', label: 'Port' }\n]"
+ * ```
+ */
+export function renderFields(fields: FormSchema['fields']): string {
+	return JSON.stringify(fields, null, 2)
+		.replaceAll(
+			/\{([^{}[\]]*)\}/gu,
+			(_, body: string) => `{ ${body.trim().replaceAll(/\n\s*/gu, ' ')} }`,
+		)
+		.replaceAll(/"(\w+)":/gu, '$1:')
+		.replaceAll('"', "'")
 }
 
 /**

@@ -2,6 +2,7 @@ import engineSource from '../../fixtures/bootstrap/engine.json?raw'
 import * as veneer from '@src/browser'
 import * as form from '@orkestrel/form'
 import * as table from '@orkestrel/table'
+import * as binding from '@orkestrel/table/browser'
 import * as workspace from '@orkestrel/workspace'
 import { requireValue } from '@orkestrel/test'
 import { CLASS_NAMES } from '@src/core'
@@ -29,6 +30,10 @@ import {
 	OWNERSHIP,
 	PACKS,
 	PACK_STORAGE,
+	PLAYGROUND_FACTORIES,
+	PLAYGROUND_HOOKS,
+	PLAYGROUND_IDLE,
+	PLAYGROUND_MODULES,
 	PRICE_CATEGORIES,
 	PRICE_MESSAGES,
 	PRICE_ROWS,
@@ -1058,5 +1063,60 @@ describe('showcase metadata', () => {
 		expect(() => expect([...BEHAVIORS, 'veneer-absent']).toStrictEqual(modules)).toThrow(
 			'to strictly equal',
 		)
+	})
+
+	it('says what a script does with every data attribute of the examples, or names it idle', () => {
+		const templates = Object.values(FRAGMENTS).flatMap((markup) => {
+			const template = document.createElement('template')
+			// A markup inside a template is out of reach of a selector, so its tags open here.
+			template.innerHTML = markup.replaceAll(/<\/?template/gu, (tag) =>
+				tag.replace('template', 'div data-idle'),
+			)
+			return [...template.content.querySelectorAll('figure[aria-labelledby]')].filter(
+				(figure) => figure.querySelector('tbody:empty') === null,
+			)
+		})
+		const elements = templates.flatMap((figure) => [
+			...figure.querySelectorAll(':scope > :not(figcaption), :scope > :not(figcaption) *'),
+		])
+		const names = new Set(
+			elements
+				.flatMap((element) => element.getAttributeNames())
+				.filter((name) => /^data-(?!bs-|vn-|idle$)/u.test(name)),
+		)
+		const rows = PLAYGROUND_FACTORIES.map(({ code, selector }) => selector + code).join(' ')
+		const said = [...names].filter((name) => `[${name}]` in PLAYGROUND_HOOKS)
+		expect(names.size).toBeGreaterThan(500)
+		expect(
+			[...names].filter(
+				(name) => !said.includes(name) && !PLAYGROUND_IDLE.has(name) && !rows.includes(name),
+			),
+		).toStrictEqual([])
+		expect(
+			[...PLAYGROUND_IDLE].filter((name) => !names.has(name) || said.includes(name)),
+		).toStrictEqual([])
+		expect(
+			Object.keys(PLAYGROUND_HOOKS).filter(
+				(selector) => !elements.some((element) => element.matches(selector)),
+			),
+		).toStrictEqual([])
+		expect(names.has('data-absent')).toBe(false)
+	})
+
+	it('pins each factory row to a call that its plugin settles and to exports of the modules it names', () => {
+		const modules: Readonly<Record<string, object>> = {
+			'@orkestrel/form': form,
+			'@orkestrel/table': table,
+			'@orkestrel/table/browser': binding,
+		}
+		for (const [name, module] of Object.entries(PLAYGROUND_MODULES))
+			expect(Object.keys(requireValue(modules[module]))).toContain(name)
+		for (const { code, name } of PLAYGROUND_FACTORIES) {
+			const calls = [...code.matchAll(/\b(?:create|read)[A-Z]\w*(?=\()/gu)].map(([call]) => call)
+			expect(calls).toContain(`createVeneer${name.charAt(0).toUpperCase()}${name.slice(1)}`)
+			expect(
+				calls.filter((call) => !(call in PLAYGROUND_MODULES) && !(call in veneer)),
+			).toStrictEqual([])
+		}
 	})
 })
