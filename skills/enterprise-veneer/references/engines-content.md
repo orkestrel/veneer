@@ -112,13 +112,13 @@ Rules:
 | `command="--captions"`                     | none               | Turns the captions on or off; `aria-disabled="true"` where the media has none          |
 | `command="--previous"`, `command="--next"` | none               | Loads the track before or after; `aria-disabled="true"` where none stands on that side |
 
-| Event              | Cancelable | Detail       | Fires                                                     |
-| ------------------ | ---------- | ------------ | --------------------------------------------------------- |
-| `play.vn.player`   | Yes        | none         | Before a start; prevented, the media stays paused         |
-| `change.vn.player` | No         | `{ active }` | After the media started or paused, whatever caused it     |
-| `track.vn.player`  | No         | `{ track }`  | After another file began to load; `track` is its link     |
-| `end.vn.player`    | No         | none         | After the media reached its end                           |
-| `error.vn.player`  | No         | `{ error }`  | After the browser refused a start, or a file did not load |
+| Event              | Cancelable | Detail       | Fires                                                 |
+| ------------------ | ---------- | ------------ | ----------------------------------------------------- |
+| `play.vn.player`   | Yes        | none         | Before a start; prevented, the media stays paused     |
+| `change.vn.player` | No         | `{ active }` | After the media started or paused, whatever caused it |
+| `track.vn.player`  | No         | `{ track }`  | After another file began to load; `track` is its link |
+| `end.vn.player`    | No         | none         | After the media reached its end                       |
+| `error.vn.player`  | No         | `{ error }`  | After the browser refused a start, or no file loaded  |
 
 | Code             | Thrown when                                                |
 | ---------------- | ---------------------------------------------------------- |
@@ -500,7 +500,7 @@ Rules:
 | --------------- | ----------------------------------------------------------------------------------------------------------- |
 | `TIMER_OPTIONS` | `duration` or a mark is no number over `0`, `deadline` is no date, or `data-vn-timer-next` names no element |
 
-Teardown: `destroy()` stops the count, keeps the last text, and restores the `hidden` of `next`.
+Teardown: `destroy()` stops the count, keeps the last text and the value of the bar, and restores the `hidden` of `next`.
 
 Rules:
 

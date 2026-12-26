@@ -432,7 +432,7 @@ const QUERY_ENGINES = [
 		rule: (promise: string) => ({ work: promise === 'rejected' ? 'failed' : 'late' }),
 		render: () => renderPaletteFixture(),
 		create: (host: HTMLElement, query: () => Promise<void> | void) => {
-			const palette = createVeneerPalette(host, { late: 0, on: { query } })
+			const palette = createVeneerPalette(host, { delay: 0, on: { query } })
 			palette.modal.show()
 			return palette
 		},
@@ -4477,8 +4477,8 @@ describe('decision matrix parity', () => {
 
 	it('shows the work of a source and ends an overtaken query as palette.md rules', async () => {
 		const matrix = parseMatrix('palette', paletteMatrix)
-		const late = 80
-		const waits: Readonly<Record<string, number>> = { early: 0, late: late + 40, failed: 0 }
+		const delay = 80
+		const waits: Readonly<Record<string, number>> = { early: 0, late: delay + 40, failed: 0 }
 		const works: MatrixCase[] = []
 		const changes: MatrixCase[] = []
 		for (const subject of [
@@ -4494,7 +4494,7 @@ describe('decision matrix parity', () => {
 			)
 			const queries = createRecorder<readonly [AbortSignal]>()
 			const palette = createVeneerPalette(fixture.host, {
-				late,
+				delay,
 				on: { query: ({ detail }) => queries.handler(detail.signal) },
 			})
 			try {
@@ -4622,7 +4622,7 @@ describe('decision matrix parity', () => {
 			pinned.setAttribute('data-vn-pinned', '')
 			const queries = createRecorder<readonly [string]>()
 			const palette = createVeneerPalette(fixture.host, {
-				late: 0,
+				delay: 0,
 				on: { query: ({ detail }) => queries.handler(detail.query) },
 			})
 			try {

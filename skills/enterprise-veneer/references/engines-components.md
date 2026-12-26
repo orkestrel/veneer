@@ -192,7 +192,7 @@ Rules:
 
 | Field     | Value                                                                                     |
 | --------- | ----------------------------------------------------------------------------------------- |
-| Take when | A right press or a long press on a part opens the actions of its menu button              |
+| Take when | A right press, the Menu key, or Shift+F10 on a part opens the actions of its menu button  |
 | Refuse    | A `contextmenu` handler; an action in that menu alone                                     |
 | Create    | `createVeneerMenuPlugin(options)` beside `createBootstrapPlugins()`; no factory           |
 | Host      | `data-vn-menu` on a `button` with `data-bs-toggle="dropdown"`, beside its `dropdown-menu` |

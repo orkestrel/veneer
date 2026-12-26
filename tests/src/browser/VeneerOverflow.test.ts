@@ -115,8 +115,7 @@ describe('VeneerOverflow', () => {
 	it('folds at construction, and restores the row and the markup at teardown', () => {
 		const root = render(TABS.replace('width: 320px', 'width: 250px'))
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
-		// The space between two items paints nothing in a flex row, so it stays where it stood.
-		const authored = host.outerHTML.replaceAll(/>\s+</gu, '><')
+		const authored = host.outerHTML
 		const changes = createRecorder<readonly [VeneerOverflowEventMap['change']]>()
 		const overflow = createVeneerOverflowPlugin({ on: { change: changes.handler } }).create(
 			host,
@@ -126,10 +125,7 @@ describe('VeneerOverflow', () => {
 			expect(readOverflow(host).menu).toStrictEqual(['Drivers', 'Claims'])
 			expect(changes.calls.map(([event]) => event.detail.count)).toStrictEqual([2])
 			overflow.destroy()
-			expect([overflow.destroyed, host.outerHTML.replaceAll(/>\s+</gu, '><')]).toStrictEqual([
-				true,
-				authored,
-			])
+			expect([overflow.destroyed, host.outerHTML]).toStrictEqual([true, authored])
 		} finally {
 			overflow.destroy()
 			root.remove()
@@ -363,6 +359,42 @@ describe('VeneerOverflow', () => {
 			])
 		} finally {
 			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('restores the order of the classes and keeps the focus on a folded item at teardown, and closes its menu', () => {
+		const root = render(
+			BUTTONS.replace('width: 400px', 'width: 200px').replace(
+				'id="overflow-share" class="btn btn-secondary btn-sm"',
+				'id="overflow-share" class="btn btn-secondary active btn-sm"',
+			),
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const toggle = requireValue(host.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]'))
+		const share = requireValue(host.querySelector<HTMLElement>('#overflow-share'))
+		// Bootstrap's own menu and button follow the items, and Dropdown writes a style on them.
+		const [authored] = host.innerHTML.split('<div class="dropdown"')
+		const dropdown = createBootstrapDropdown(toggle)
+		const overflow = createVeneerOverflowPlugin().create(host, new VeneerRegistry(document))
+		toggle.addEventListener('click', () => dropdown.toggle())
+		try {
+			expect(readOverflow(host).menu).toContain('Share')
+			dropdown.show()
+			share.focus()
+			share.classList.add('probe-gained')
+			overflow.destroy()
+			expect([document.activeElement, toggle.getAttribute('aria-expanded')]).toStrictEqual([
+				share,
+				'false',
+			])
+			expect(share.className).toBe('btn btn-secondary active btn-sm probe-gained')
+			share.classList.remove('probe-gained')
+			dropdown.destroy()
+			expect(host.innerHTML.split('<div class="dropdown"')[0]).toBe(authored)
+		} finally {
+			overflow.destroy()
+			dropdown.destroy()
 			root.remove()
 		}
 	})

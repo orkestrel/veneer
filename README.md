@@ -2,22 +2,69 @@
 
 > Bootstrap 5.3.8 contracts on Veneer's own CSS and JavaScript
 
-Point a coding agent at `node_modules/@orkestrel/veneer/skills/enterprise-veneer/SKILL.md`, the skill
-that the package installs for composing interfaces with it.
+A page keeps Bootstrap's markup, classes, `data-bs-*` attributes, and `*.bs.*` events. Veneer serves
+them without Bootstrap's JavaScript or Popper, and adds engines and classes of its own: a command
+palette, a combobox, a calendar, a tree, a sortable list, a toast stack, and a media player among them.
 
-Install the package:
+## Install
 
 ```sh
 npm install @orkestrel/veneer
 ```
 
-The browser workbench includes grouped card movement in Board, page-session text editing in
-Workspace, and local Files over Intake and Splitter. Workspace offers explicit Save/Discard,
-guarded naming and removal, and saved-text search. Choose files, inspect their
-declared metadata, and collapse the list or, from 768 px, resize it. Files stay on the page without upload or
-storage; reloading or resetting clears the list. See the
-[Working examples](https://github.com/orkestrel/veneer/blob/main/guides/veneer.md#working-examples)
-section of the Veneer guide.
+## Requirements
+
+- Chromium 153 or later for the sheets and the browser entry
+- A bundler that resolves package `exports`
+
+## Use
+
+Import the sheets from a stylesheet, in this order. The third line holds the theme packs, and a page
+that offers none leaves it out:
+
+```css
+@import '@orkestrel/veneer/bootstrap';
+@import '@orkestrel/veneer/styles';
+@import '@orkestrel/veneer/styles/themes';
+```
+
+Compose the document's scope from the plugins the page uses:
+
+```ts
+import {
+	createBootstrapPlugins,
+	createVeneer,
+	createVeneerComboboxPlugin,
+} from '@orkestrel/veneer/browser'
+
+const veneer = createVeneer(document, {
+	plugins: [...createBootstrapPlugins(), createVeneerComboboxPlugin()],
+})
+
+// Before the page goes away, end the engines and release their listeners.
+veneer.destroy()
+```
+
+Read a token name or a class name from the registries of the core entry, which runs in any host:
+
+```ts
+import { CLASS_NAMES, TOKEN_NAMES } from '@orkestrel/veneer'
+
+CLASS_NAMES.bootstrap.components.btn.primary // 'btn-primary'
+TOKEN_NAMES.bootstrap.primary.base // '--bs-primary'
+```
+
+## Skill
+
+Point a coding agent at `node_modules/@orkestrel/veneer/skills/enterprise-veneer/SKILL.md`, the skill
+that the package installs for composing interfaces with it.
+
+## Guide
+
+See the [Veneer guide](https://github.com/orkestrel/veneer/blob/main/guides/veneer.md) for each export,
+engine, class, and token, and for what the package leaves out. Download the
+[showcase](https://github.com/orkestrel/veneer/blob/main/showcase/browser.html), one file that opens
+without a server, to try each component in both modes.
 
 ## Development
 
@@ -37,9 +84,12 @@ version in Micromatch. This removes the unused, vulnerable `braces` dependency. 
 override when upgrading the plugin. npm 12 install-script approval is limited to
 `@parcel/watcher@2.6.0`, whose source-build script is used only when source compilation is requested.
 
-On 2026-10-09, `npm audit` reports moderate findings through
-`@microsoft/api-extractor` → `@rushstack/ts-command-line` → `argparse` → `sprintf-js`.
-The [sprintf-js advisory](https://github.com/advisories/GHSA-hp3w-g68c-fv3c) lists no patched release.
-Keep this chain until a compatible upstream fix is available: the suggested `npm audit fix --force`
-downgrades API Extractor to `7.7.8`, and overriding Argparse to `2.0.1` breaks API Extractor's CLI.
-`npm audit --omit=dev` reports no vulnerabilities in the runtime dependency graph on that date.
+On 2026-12-26, `npm audit` reports six moderate findings, each through `@microsoft/api-extractor`, a
+development dependency that reads a vulnerable range of `semver`. The suggested fix downgrades API
+Extractor to `7.9.0`, a breaking change, so the chain stands until a release takes a repaired
+`semver`. `npm audit --omit=dev` reports no vulnerability in the runtime dependencies on that date.
+
+## License
+
+MIT © [Orkestrel](https://github.com/orkestrel): see the
+[license](https://github.com/orkestrel/veneer/blob/main/LICENSE).

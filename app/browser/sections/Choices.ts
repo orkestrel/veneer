@@ -100,20 +100,22 @@ export class Choices implements ComponentInterface {
 			})
 	}
 
-	// Holds a switch while its change saves, or gives it back.
+	// Holds a switch while its change saves, or gives it back. The switch keeps the focus, and refuses a press.
 	#hold(row: HTMLElement, busy: boolean): void {
 		const input = row.querySelector('input')
-		if (input) input.disabled = busy
+		input?.setAttribute('aria-disabled', String(busy))
 		row.setAttribute('aria-busy', String(busy))
 		row.querySelector('[data-choices-spinner]')?.classList.toggle('invisible', !busy)
 	}
 
 	#save(): void {
-		for (const row of this.#find('saving'))
+		for (const row of this.#find('saving')) {
+			this.#listen(row, 'click', (event) => {
+				if (row.ariaBusy === 'true') event.preventDefault()
+			})
 			this.#listen(row, 'change', ({ target }) => {
 				if (!(target instanceof HTMLInputElement)) return
 				const name = this.#name(target)
-				const focused = target === target.ownerDocument.activeElement
 				this.#hold(row, true)
 				this.#say(row, `Saving ${name}.`, 'primary')
 				delayAnswer(this.#lifetime.signal, () => {
@@ -128,11 +130,9 @@ export class Choices implements ComponentInterface {
 							: `${name} is ${state}.`,
 						refused ? 'danger' : 'success',
 					)
-					// A disabled switch loses the focus, so the answer returns it unless the person moved on.
-					if (focused && target.ownerDocument.activeElement === target.ownerDocument.body)
-						target.focus({ preventScroll: true })
 				})
 			})
+		}
 	}
 
 	#start(): void {

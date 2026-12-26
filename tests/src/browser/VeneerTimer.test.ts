@@ -168,6 +168,22 @@ describe('VeneerTimer', () => {
 		}
 	}, 20_000)
 
+	it.each([
+		{ parts: ['minute', 'second'], duration: 5_400_000, shown: ['90', '00'] },
+		{ parts: ['hour', 'minute', 'second'], duration: 129_600_000, shown: ['36', '00', '00'] },
+		{ parts: ['day', 'hour'], duration: 129_600_000, shown: ['01', '12'] },
+		{ parts: ['second'], duration: 90_000, shown: ['90'] },
+	])('gives the whole count to the largest of $parts', ({ parts, duration, shown }) => {
+		const host = render(parts.map((unit) => `<b data-vn-timer-value="${unit}"></b>`).join(''))
+		const timer = createVeneerTimer(host, { duration })
+		try {
+			expect([...host.children].map(({ textContent }) => textContent)).toStrictEqual(shown)
+		} finally {
+			timer.destroy()
+			host.remove()
+		}
+	})
+
 	it('counts down to a deadline from construction on, and answers no start, pause, resume, lap, or clear', () => {
 		const root = render(FIXTURE)
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-timer]'))

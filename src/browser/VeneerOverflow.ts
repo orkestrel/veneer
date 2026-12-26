@@ -30,7 +30,8 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 	#sizes: ResizeObserver | undefined
 	#mutations: MutationObserver | undefined
 	// Each folded item with the classes its link gave up, in the order of the row.
-	#folded: ReadonlyMap<HTMLElement, readonly string[]> = new Map()
+	// Holds what each folded item takes back: its authored classes, and the node it stood in front of.
+	#folded: ReadonlyMap<HTMLElement, { readonly classes: string; readonly place: Node }> = new Map()
 	// The sizes the last fit left, so a change that alters none of them moves nothing.
 	#reading = ''
 	#pressed = false
@@ -126,12 +127,19 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 	/** Returns every item to the row, restores the authored markup, and releases registry ownership last. */
 	destroy(): void {
 		if (this.destroyed) return
+		const focused = this.#focused()
+		// The menu closes first, because its button leaves with More.
+		if (this.#open()) this.#toggle.click()
 		this.#lifetime.abort()
 		this.#sizes?.disconnect()
 		this.#mutations?.disconnect()
 		this.#unfold()
 		this.#unbind?.()
 		this.#hold.release()
+		if (focused !== undefined) {
+			focused.focus({ preventScroll: true })
+			this.#keep(focused)
+		}
 		this.#context.release(this)
 	}
 
@@ -200,7 +208,7 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 	#prune(): void {
 		const taken = [...this.#folded].filter(([item]) => item.parentElement !== this.#menu)
 		if (taken.length === 0) return
-		for (const [item, names] of taken) this.#dress(item, names)
+		for (const [item, { classes }] of taken) this.#dress(item, classes)
 		this.#folded = new Map([...this.#folded].filter(([item]) => item.parentElement === this.#menu))
 	}
 
@@ -215,7 +223,8 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 			this.#more.hidden = false
 			for (const item of this.#items().toReversed()) {
 				if (this.#fits()) break
-				this.#folded = new Map([[item, this.#undress(item)], ...this.#folded])
+				const place = item.nextSibling ?? this.#more
+				this.#folded = new Map([[item, { classes: this.#undress(item), place }], ...this.#folded])
 				this.#menu.prepend(item)
 			}
 		}
@@ -251,35 +260,46 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 	}
 
 	#unfold(): void {
-		for (const [item, names] of this.#folded) {
-			this.#dress(item, names)
-			this.#more.before(item)
+		for (const [item, { classes, place }] of this.#folded) {
+			this.#dress(item, classes)
+			// The text between two items stays in the row, so an item returns in front of its own.
+			this.#element.insertBefore(item, place.parentNode === this.#element ? place : this.#more)
 		}
 		this.#folded = new Map()
 	}
 
 	// A menu item takes the paint of the menu, so the classes that paint a row link or a button give way.
-	#undress(item: HTMLElement): readonly string[] {
+	#undress(item: HTMLElement): string {
 		const { classList } = this.#link(item)
-		const { nav, btn } = CLASS_NAMES.bootstrap.components
-		const names = [...classList].filter(
-			(name) => name === nav.link || name === btn.base || name.startsWith(`${btn.base}-`),
-		)
-		const [first, ...rest] = names
+		const classes = classList.value
+		const [first, ...rest] = this.#painted(classList)
 		const entry = CLASS_NAMES.bootstrap.components.dropdown.item.base
 		if (first === undefined) classList.add(entry)
 		else classList.replace(first, entry)
 		classList.remove(...rest)
-		return names
+		return classes
 	}
 
-	#dress(item: HTMLElement, names: readonly string[]): void {
+	// Writes the authored classes back in their order, less what left the item and with what it gained in the menu.
+	#dress(item: HTMLElement, classes: string): void {
 		const { classList } = this.#link(item)
-		const [first, ...rest] = names
+		const authored = classes.split(/\s+/u).filter((name) => name !== '')
 		const entry = CLASS_NAMES.bootstrap.components.dropdown.item.base
-		if (first === undefined) classList.remove(entry)
-		else classList.replace(entry, first)
-		classList.add(...rest)
+		if (!authored.includes(entry)) classList.remove(entry)
+		classList.add(...this.#painted(authored))
+		const kept = authored.filter((name) => classList.contains(name))
+		const gained = [...classList].filter((name) => !authored.includes(name))
+		classList.value =
+			kept.length === authored.length && gained.length === 0
+				? classes
+				: [...kept, ...gained].join(' ')
+	}
+
+	#painted(names: Iterable<string>): readonly string[] {
+		const { nav, btn } = CLASS_NAMES.bootstrap.components
+		return [...names].filter(
+			(name) => name === nav.link || name === btn.base || name.startsWith(`${btn.base}-`),
+		)
 	}
 
 	#mark(): void {

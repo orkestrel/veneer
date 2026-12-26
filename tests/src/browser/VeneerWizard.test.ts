@@ -518,4 +518,19 @@ describe('VeneerWizard', () => {
 			root.remove()
 		}
 	})
+
+	it('answers true for a step that a move handler showed itself, and false for one it moved away from', () => {
+		const root = render(FIXTURE)
+		const { form, parcel, pickup } = findBookingParts(root)
+		const wizard = createVeneerWizard(form)
+		try {
+			form.addEventListener('move.vn.wizard', () => wizard.show(pickup), { once: true })
+			expect([wizard.show(pickup), wizard.step]).toStrictEqual([true, pickup])
+			form.addEventListener('move.vn.wizard', (event) => event.preventDefault(), { once: true })
+			expect([wizard.show(parcel), wizard.step]).toStrictEqual([false, pickup])
+		} finally {
+			wizard.destroy()
+			root.remove()
+		}
+	})
 })

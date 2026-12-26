@@ -74,7 +74,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#pressed: AbortController | undefined
 	// Holds the text whose query failed, so the failure stands for that text alone.
 	#failed: string | undefined
-	// Reports a busy host that outlasted the `late` option, and holds the timer that says so.
+	// Reports a busy host that outlasted the `delay` option, and holds the timer that says so.
 	#slow = false
 	#wait: ReturnType<typeof setTimeout> | undefined
 	// Reports that the limit keeps matches of the last filter out of the list.
@@ -741,7 +741,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 					: null,
 			)
 		for (const [name, shown] of [
-			['loading', pending && !short && (this.#slow || this.#options.late === undefined)],
+			['loading', pending && !short && (this.#slow || this.#options.delay === undefined)],
 			['failed', failed],
 			['short', short && !failed],
 		] as const) {
@@ -869,7 +869,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 				(name) => this.#row(name)?.hidden !== false,
 			) &&
 			// A list that waits for a late loading row holds its place without one.
-			!(this.#pending() && this.#options.late !== undefined)
+			!(this.#pending() && this.#options.delay !== undefined)
 		)
 			return false
 		this.#locate()
@@ -1099,8 +1099,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	// Starts the wait after which a busy host shows that it works.
 	#linger(): void {
-		const { late } = this.#options
-		if (late === undefined || this.#slow || this.#wait !== undefined) return
+		const { delay } = this.#options
+		if (delay === undefined || this.#slow || this.#wait !== undefined) return
 		this.#wait = setTimeout(
 			() => {
 				this.#wait = undefined
@@ -1109,7 +1109,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 				this.#set(this.#anatomy.host, ATTRIBUTE_NAMES.veneer.listbox.loading, '')
 				this.#refresh()
 			},
-			Math.max(0, Math.min(late, 2147483647)),
+			Math.max(0, Math.min(delay, 2147483647)),
 		)
 	}
 

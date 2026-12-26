@@ -612,7 +612,7 @@ describe('CommandPalette', () => {
 			const names = [
 				...members,
 				...Object.values(VENEER_PALETTE_EVENTS),
-				...['key', 'limit', 'late', 'recent', 'values', 'describe', 'on'],
+				...['key', 'limit', 'delay', 'recent', 'values', 'describe', 'on'],
 				...['query', 'signal', 'option', 'value', 'label', 'by', 'secondary'],
 				...['expanded', 'active', 'count', 'disabled', 'more', 'page'],
 				...[

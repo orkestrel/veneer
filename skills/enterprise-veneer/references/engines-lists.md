@@ -211,7 +211,7 @@ Rules:
 | `press`     | none      | `false`                | A press on the closed field opens the list            |
 | `admit`     | none      | none                   | Lists an option on `true`, hides it on `false`        |
 | `limit`     | none      | none                   | Most matches that show                                |
-| `late`      | none      | none                   | Milliseconds before the `data-vn-loading` row shows   |
+| `delay`     | none      | none                   | Milliseconds before the `data-vn-loading` row shows   |
 | `describe`  | none      | `describeListboxCount` | Status sentence from `(count, query, disabled, more)` |
 | `show`      | none      | none                   | Holds the list closed for typed text on `false`       |
 | `state`     | none      | none                   | Receives `{ expanded, active, count }` after a change |
@@ -295,13 +295,13 @@ Rules:
 | `data-vn-query`       | An element in an option               | You        | Receives the typed text, and puts it in the `select` detail           |
 | `data-vn-more`        | An option with `data-vn-pinned`       | You        | Shows only while `limit` holds matches back                           |
 | `data-vn-armed`       | An option                             | Engine     | Waits for its second press                                            |
-| `data-vn-loading`     | The host                              | Engine     | A query passed `late`                                                 |
+| `data-vn-loading`     | The host                              | Engine     | A query passed `delay`                                                |
 
 | Option     | Attribute       | Default                    | Effect                                                                                     |
 | ---------- | --------------- | -------------------------- | ------------------------------------------------------------------------------------------ |
 | `key`      | `data-vn-key`   | none                       | One letter or digit; Control or Meta with it opens and closes the palette                  |
 | `limit`    | `data-vn-limit` | none                       | Most matches that show                                                                     |
-| `late`     | none            | `150`                      | Milliseconds before a running query shows                                                  |
+| `delay`    | none            | `150`                      | Milliseconds before a running query shows                                                  |
 | `recent`   | none            | `{ limit: 5, values: [] }` | Most recent rows, and the `data-vn-value` of each row to start with, the last choice first |
 | `describe` | none            | `describeListboxCount`     | Status sentence from `(count, query, disabled, more)`                                      |
 | `on`       | none            | none                       | Listeners `query`, `select`, `state`                                                       |

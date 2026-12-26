@@ -53,7 +53,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 	#unbind: (() => void) | undefined
 	#hold = new VeneerHold()
 	// The text each written part had before the engine.
-	#texts = new Map<Element, string>()
+	#texts = new Map<Element, readonly ChildNode[]>()
 	#state: VeneerPasswordState
 	// Whether the custom validity of the field is this engine's.
 	#held = false
@@ -218,7 +218,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		this.#state = Object.freeze({ ...this.#state, revealed: false, caps: false })
 		this.#unbind?.()
 		if (this.#held) this.#input.setCustomValidity('')
-		for (const [part, text] of this.#texts) part.textContent = text
+		for (const [part, nodes] of this.#texts) part.replaceChildren(...nodes)
 		this.#texts.clear()
 		this.#hold.release()
 		this.#context.release(this)
@@ -365,7 +365,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 	): void {
 		const text = describe(notice)
 		if (part.textContent === text) return
-		if (!this.#texts.has(part)) this.#texts.set(part, part.textContent)
+		if (!this.#texts.has(part)) this.#texts.set(part, [...part.childNodes])
 		part.textContent = text
 	}
 

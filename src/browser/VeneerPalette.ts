@@ -249,7 +249,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				automatic: true,
 				admit: (option) => this.#admit(option),
 				limit: resolved.limit ?? Number.POSITIVE_INFINITY,
-				late: resolved.late,
+				delay: resolved.delay,
 				describe: (count, query, disabled, more) => {
 					if (this.#armed) return VeneerPalette.#hint
 					const sentence = this.#bare()

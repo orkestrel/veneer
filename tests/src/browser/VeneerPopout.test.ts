@@ -117,6 +117,9 @@ describe('VeneerPopout', () => {
 		)
 		teardown.add(() => root.remove())
 		const home = view.document
+		const adopted = new (requireValue(home.defaultView).CSSStyleSheet)({ media: 'all' })
+		adopted.replaceSync('.probe-panel { padding-top: 7px }')
+		home.adoptedStyleSheets = [adopted]
 		const host = requireValue(root.querySelector('section'))
 		const button = requireValue(root.querySelector('button'))
 		const media = requireValue(root.querySelector('audio'))
@@ -140,6 +143,7 @@ describe('VeneerPopout', () => {
 		expect(small).not.toBe(home)
 		expect(small.activeElement).toBe(button)
 		expect(small.defaultView?.getComputedStyle(host).color).toBe('rgb(1, 2, 3)')
+		expect(small.defaultView?.getComputedStyle(host).paddingTop).toBe('7px')
 		expect(small.getElementById('probe-glyph')).not.toBeNull()
 		const place = requireValue(root.querySelector('.probe-panel'))
 		expect([place.ariaHidden, place.getBoundingClientRect().height]).toStrictEqual(['true', height])
@@ -218,5 +222,24 @@ describe('VeneerPopout', () => {
 		await userEvent.click(button)
 		expect(registry.component(plugin, later)).toBeInstanceOf(VeneerPopout)
 		expect(hooks.calls.map(([{ target }]) => target)).toStrictEqual([later])
+	})
+
+	it('joins a call that an enter handler makes, so one window opens and no error follows', async () => {
+		const press = render('<button>Press</button>')
+		teardown.add(() => press.remove())
+		const { root } = renderAlone('<section>Northline Freight</section>')
+		teardown.add(() => root.remove())
+		const moves = createRecorder<readonly [Event]>()
+		const popout = createVeneerPopout(requireValue(root.querySelector('section')), {
+			on: { enter: moves.handler, change: moves.handler, error: moves.handler },
+		})
+		teardown.add(() => popout.destroy())
+		popout.element.addEventListener('enter.vn.popout', () => void popout.enter())
+		await userEvent.click(requireValue(press.querySelector('button')))
+		await popout.enter()
+		expect([popout.active, moves.calls.map(([{ type }]) => type)]).toStrictEqual([
+			true,
+			['enter.vn.popout', 'change.vn.popout'],
+		])
 	})
 })

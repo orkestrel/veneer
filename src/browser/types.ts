@@ -4731,7 +4731,7 @@ export type VeneerListboxStateHandler = (state: VeneerListboxState) => void
  * Configures the shared listbox engine.
  *
  * @remarks
- * `automatic` activates the best enabled match, or an enabled pinned option when nothing matches, after a typed filter or an explicit filter or expand request; a mutation refresh keeps the active option while it remains a candidate and moves it to a candidate that reads the same value when its node is removed. The best match is the first option whose whole label the query names, then the first whose label the query starts, then the first with every word of the query at the start of one of its words, then the first that holds the query in its text, then the first that its keywords or a remote source match; the rows keep their order. `describe` words the status sentence. `min` holds a shorter query back and lists no option for it but a pinned one. `show` gates typed text and its remote response, while `expand` and a composing engine's `show()` open on request; a list with no visible option or row never shows, except while a query runs under `late`. `select` receives every commit request; the engine writes nothing on its own commit.
+ * `automatic` activates the best enabled match, or an enabled pinned option when nothing matches, after a typed filter or an explicit filter or expand request; a mutation refresh keeps the active option while it remains a candidate and moves it to a candidate that reads the same value when its node is removed. The best match is the first option whose whole label the query names, then the first whose label the query starts, then the first with every word of the query at the start of one of its words, then the first that holds the query in its text, then the first that its keywords or a remote source match; the rows keep their order. `describe` words the status sentence. `min` holds a shorter query back and lists no option for it but a pinned one. `show` gates typed text and its remote response, while `expand` and a composing engine's `show()` open on request; a list with no visible option or row never shows, except while a query runs under `delay`. `select` receives every commit request; the engine writes nothing on its own commit.
  *
  * @example
  * ```ts
@@ -4752,7 +4752,7 @@ export interface VeneerListboxOptions {
 	/** Names the most matching options that show, the best matches first and in the author's order; a pinned option that carries `data-vn-more` shows only while more match. Default: every match shows, and `data-vn-more` has no effect. */
 	readonly limit?: number
 	/** Names the milliseconds the host stays busy before the `data-vn-loading` row shows and the host carries `data-vn-loading`. Default: the row shows at once, and the host carries nothing. */
-	readonly late?: number
+	readonly delay?: number
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
 	readonly describe?: VeneerListboxDescribeHandler
 	/** Gates typed text and its remote response; explicit opening requests ignore this gate. Default: typed text always shows it. */
@@ -5070,7 +5070,7 @@ export interface VeneerPaletteOptions {
 	/** Names the most matching options that show, recent copies left out of the count. Default: every match, or the host's `data-vn-limit` where it holds a valid number. */
 	readonly limit?: number
 	/** Names the milliseconds a source works before the `data-vn-loading` row shows and the host carries `data-vn-loading`. Default: 150. */
-	readonly late?: number
+	readonly delay?: number
 	/** Groups what the `data-vn-recent` group lists: `limit`, the most rows, 5 by default, and `values`, the `data-vn-value` of each row it starts with, most recent first and none by default. The application stores the choices. */
 	readonly recent?: { readonly limit?: number; readonly values?: readonly string[] }
 	/** Supplies the status sentence. Default: `describeListboxCount`. */

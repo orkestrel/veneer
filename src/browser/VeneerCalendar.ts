@@ -40,6 +40,7 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 	#value: VeneerCalendarRange | undefined
 	// Whether the next press closes the range that the last one started.
 	#open = false
+	#clears = 0
 
 	/**
 	 * Registers a host and draws its month.
@@ -134,9 +135,21 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 				: { start: start ?? day, end: day },
 		)
 		if (!this.#admits(value)) return false
+		const clears = this.#clears
 		const proposal = emitEngineEvent(this.#element, VENEER_CALENDAR_EVENTS.select, { value }, true)
 		// A handler that chose, cleared, or destroyed settled the choice itself.
-		if (proposal.defaultPrevented || this.destroyed || this.#value !== former) return false
+		if (
+			proposal.defaultPrevented ||
+			this.destroyed ||
+			this.#value !== former ||
+			this.#clears !== clears
+		)
+			return (
+				!this.destroyed &&
+				this.#value !== former &&
+				this.#value?.start === value.start &&
+				this.#value.end === value.end
+			)
 		this.#value = value
 		this.#open = this.#options.range === true && start === undefined
 		this.#show(day)
@@ -149,7 +162,9 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 
 	/** Drops the choice. */
 	clear(): void {
-		if (this.destroyed || this.#value === undefined) return
+		if (this.destroyed) return
+		this.#clears += 1
+		if (this.#value === undefined) return
 		this.#value = undefined
 		this.#open = false
 		this.#paint()

@@ -1925,7 +1925,7 @@ describe('Palette', () => {
 		const events = createRecorder<readonly [Event]>()
 		fixture.root.addEventListener('query.vn.palette', events.handler)
 		const palette = createVeneerPalette(fixture.host, {
-			late: 80,
+			delay: 80,
 			on: { query: queries.handler },
 		})
 		try {

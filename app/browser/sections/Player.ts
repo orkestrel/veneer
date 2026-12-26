@@ -263,7 +263,12 @@ export class Player implements ComponentInterface {
 		// Another player of the figure that starts has the line, and an end reports itself.
 		const others = [...(line.closest('figure')?.querySelectorAll('audio') ?? [])]
 		if (active) writeState(line, `${name} plays.`, 'secondary')
-		else if (!media.ended && !others.some((other) => !other.paused))
+		else if (
+			!media.ended &&
+			media.error === null &&
+			media.networkState !== media.NETWORK_NO_SOURCE &&
+			!others.some((other) => !other.paused)
+		)
 			writeState(
 				line,
 				media.currentTime === 0

@@ -155,6 +155,7 @@ describe('application browser entry', () => {
 			expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
 			await page.getByRole('button', { name: 'Dismiss notice', exact: true }).click()
 			expect(root.querySelector('#example-alert')).toBeNull()
+			expect(document.activeElement).toBe(root.querySelector('#javascript-feedback'))
 			await page.getByRole('button', { name: 'Toggle', exact: true }).click()
 			const button = createBootstrapButton(requireValue(document.getElementById('example-button')))
 			expect(button.active).toBe(true)

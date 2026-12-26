@@ -50,12 +50,15 @@ describe('VeneerTime', () => {
 							? direction * Math.floor(months / 12)
 							: unit === 'month'
 								? direction * months
-								: Math.trunc(
-										difference /
-											{ minute: 60000, hour: 3600000, day: 86400000, week: 604800000 }[unit],
-									)
+								: unit === 'day'
+									? Math.round(
+											(new Date(instant).setHours(0, 0, 0, 0) -
+												new Date(read).setHours(0, 0, 0, 0)) /
+												86400000,
+										)
+									: Math.trunc(difference / { minute: 60000, hour: 3600000, week: 604800000 }[unit])
 				const expected = new Intl.RelativeTimeFormat('en', {
-					numeric: 'auto',
+					numeric: unit === 'day' || unit === 'second' ? 'auto' : 'always',
 					style: 'long',
 				}).format(value, unit)
 				expect(host.textContent).toBe(expected)
@@ -84,6 +87,30 @@ describe('VeneerTime', () => {
 			}
 		},
 	)
+
+	it('names the local day, and counts the units whose words would name another week, month, or year', () => {
+		const clock = new Date()
+		const [before = 0, tomorrow = 0, later = 0] = [-1, 1, 2].map((offset) =>
+			new Date(clock.getFullYear(), clock.getMonth(), clock.getDate() + offset).getTime(),
+		)
+		const rows = [
+			// Each instant is 24 to 48 hours away, and two local days away.
+			{ instant: later, text: 'in 2 days' },
+			{ instant: before - 1, text: '2 days ago' },
+			{ instant: tomorrow + 86_400_000 - 1, text: 'tomorrow' },
+			{ instant: clock.getTime() + 13 * 86_400_000, text: 'in 1 week' },
+			{ instant: clock.getTime() - 13 * 86_400_000, text: '1 week ago' },
+			{ instant: new Date(clock).setMonth(clock.getMonth() - 13), text: '1 year ago' },
+		]
+		for (const { instant, text } of rows) {
+			const host = document.createElement('time')
+			host.lang = 'en'
+			host.dateTime = new Date(instant).toISOString()
+			const time = createVeneerTime(host)
+			expect(host.textContent).toBe(text)
+			time.destroy()
+		}
+	})
 
 	it('follows the closest language attribute including the host itself', () => {
 		const root = document.createElement('section')

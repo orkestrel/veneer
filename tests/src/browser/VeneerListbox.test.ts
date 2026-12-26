@@ -1604,7 +1604,7 @@ describe('Listbox', () => {
 			const queries = createRecorder<readonly [string]>()
 			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
 				automatic: true,
-				late: late ? 0 : 60_000,
+				delay: late ? 0 : 60_000,
 				query: ({ query }) => queries.handler(query),
 				select: () => undefined,
 			})

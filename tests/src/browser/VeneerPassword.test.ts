@@ -575,4 +575,24 @@ describe('VeneerPassword', () => {
 			root.remove()
 		}
 	})
+
+	it('returns the elements of a word and of the level at destroy', () => {
+		const root = render(
+			FIXTURE.replace('>Author text<', '><strong>Author</strong> text<').replace(
+				'data-vn-password-word></span>',
+				'data-vn-password-word><em>Still</em> open</span>',
+			),
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('#password-host'))
+		const rest = root.innerHTML
+		const password = createVeneerPassword(host)
+		try {
+			expect(root.querySelector('strong, em')).toBeNull()
+			password.destroy()
+			expect(root.innerHTML).toBe(rest)
+		} finally {
+			password.destroy()
+			root.remove()
+		}
+	})
 })

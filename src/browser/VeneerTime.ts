@@ -112,9 +112,14 @@ export class VeneerTime implements VeneerTimeInterface {
 			later.getMonth() -
 			earlier.getMonth() -
 			Number(later.getDate() < earlier.getDate())
-		const { unit, value, span } = this.#measure(difference, months)
+		const days =
+			(Date.UTC(instant.getFullYear(), instant.getMonth(), instant.getDate()) -
+				Date.UTC(clock.getFullYear(), clock.getMonth(), clock.getDate())) /
+			86400000
+		const { unit, value, span } = this.#measure(difference, months, days)
 		const text = new Intl.RelativeTimeFormat(this.#language(), {
-			numeric: 'auto',
+			// "Last week" and "next month" name calendar units, which an elapsed length does not reach.
+			numeric: unit === 'day' || unit === 'second' ? 'auto' : 'always',
 			style: 'long',
 		}).format(value, unit)
 		if (revision === 1 || this.#element.textContent !== text) {
@@ -191,6 +196,7 @@ export class VeneerTime implements VeneerTimeInterface {
 	#measure(
 		difference: number,
 		months: number,
+		days: number,
 	): { readonly unit: Intl.RelativeTimeFormatUnit; readonly value: number; readonly span: number } {
 		const direction = difference < 0 ? -1 : 1
 		if (months >= 12)
@@ -198,11 +204,13 @@ export class VeneerTime implements VeneerTimeInterface {
 		if (months >= 1) return { unit: 'month', value: direction * months, span: 60000 }
 		for (const [unit, span] of [
 			['week', 604800000],
-			['day', 86400000],
+			// A word such as "tomorrow" names a local day, and a day of 25 hours holds 24 of them.
+			...(days === 0 ? [] : ([['day', 86400000]] as const)),
 			['hour', 3600000],
 			['minute', 60000],
 		] as const)
-			if (Math.abs(difference) >= span) return { unit, value: Math.trunc(difference / span), span }
+			if (Math.abs(difference) >= span)
+				return { unit, value: unit === 'day' ? days : Math.trunc(difference / span), span }
 		return { unit: 'second', value: 0, span: 60000 }
 	}
 
@@ -219,7 +227,10 @@ export class VeneerTime implements VeneerTimeInterface {
 		midnight.setHours(24, 0, 0, 0)
 		const deadline =
 			unit === 'day'
-				? midnight.getTime()
+				? Math.min(
+						midnight.getTime(),
+						instant.getTime() + (difference < 0 ? 604800000 : 1 - 86400000),
+					)
 				: unit === 'month' || unit === 'year'
 					? Infinity
 					: unit === 'second'

@@ -207,7 +207,8 @@ export class VeneerWizard implements VeneerWizardInterface {
 		const detail = Object.freeze({ from, to: step })
 		const proposal = emitEngineEvent(this.#element, VENEER_WIZARD_EVENTS.move, detail, true)
 		// A handler that moved or destroyed settled the step itself.
-		if (proposal.defaultPrevented || this.destroyed || this.#step !== from) return false
+		if (proposal.defaultPrevented || this.destroyed || this.#step !== from)
+			return !this.destroyed && this.#step === step
 		from.classList.remove(CLASS_NAMES.bootstrap.components.was.validated)
 		this.#step = step
 		this.#write()

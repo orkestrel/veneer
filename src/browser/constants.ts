@@ -784,10 +784,10 @@ export const VENEER_PALETTE_RECENT = 5
 
 /** Supplies palette options with no shortcut, every match shown, a loading row after 150 ms, five recent rows and none to start with, the default status sentence, and no initial hooks. */
 export const VENEER_PALETTE_DEFAULTS: VeneerPaletteOptions &
-	Required<Pick<VeneerPaletteOptions, 'late'>> & {
+	Required<Pick<VeneerPaletteOptions, 'delay'>> & {
 		readonly recent: Required<NonNullable<VeneerPaletteOptions['recent']>>
 	} = Object.freeze({
-	late: 150,
+	delay: 150,
 	recent: Object.freeze({ limit: VENEER_PALETTE_RECENT, values: Object.freeze([]) }),
 })
 

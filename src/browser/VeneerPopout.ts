@@ -132,17 +132,15 @@ export class VeneerPopout implements VeneerPopoutInterface {
 			await Promise.all(this.#moves)
 			return
 		}
-		if (
-			emitEngineEvent(this.#element, VENEER_POPOUT_EVENTS[event], null, true).defaultPrevented ||
-			this.destroyed
-		)
-			return
-		const move = this.#attempt(execute)
-		this.#moves.add(move)
+		// The move stands before its event, so a call from a listener joins it.
+		const { promise, resolve } = Promise.withResolvers<void>()
+		this.#moves.add(promise)
 		try {
-			await move
+			const proposal = emitEngineEvent(this.#element, VENEER_POPOUT_EVENTS[event], null, true)
+			if (!proposal.defaultPrevented && !this.destroyed) await this.#attempt(execute)
 		} finally {
-			this.#moves.delete(move)
+			this.#moves.delete(promise)
+			resolve()
 		}
 	}
 
@@ -205,6 +203,15 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		target.body.className = this.#home.body.className
 		for (const sheet of this.#home.querySelectorAll('link[rel~="stylesheet"], style'))
 			target.head.append(target.importNode(sheet, true))
+		// A document adopts the sheets of its own window alone.
+		const Sheet = target.defaultView?.CSSStyleSheet
+		if (Sheet !== undefined)
+			target.adoptedStyleSheets = this.#home.adoptedStyleSheets.map((source) => {
+				const { disabled, media } = source
+				const copy = new Sheet({ disabled, media: media.mediaText })
+				copy.replaceSync([...source.cssRules].map(({ cssText }) => cssText).join('\n'))
+				return copy
+			})
 		this.#reflect(target)
 		const observer = new MutationObserver(() => this.#reflect(target))
 		observer.observe(this.#home.documentElement, { attributes: true })

@@ -348,16 +348,27 @@ describe('Choices', () => {
 			expect(readStyle(spinner, 'visibility')).toBe('hidden')
 			dock.focus()
 			await pressKeys(' ')
-			expect([dock.disabled, row.getAttribute('aria-busy')]).toStrictEqual([true, 'true'])
+			expect([dock.ariaDisabled, row.getAttribute('aria-busy')]).toStrictEqual(['true', 'true'])
+			expect(document.activeElement).toBe(dock)
+			await pressKeys(' ')
+			expect(dock.checked).toBe(true)
 			expect(readStyle(spinner, 'visibility')).toBe('visible')
-			await waitForCondition('the change saves', () => !dock.disabled, COMPONENT_WAIT)
+			await waitForCondition(
+				'the change saves',
+				() => dock.ariaDisabled === 'false',
+				COMPONENT_WAIT,
+			)
 			expect([dock.checked, row.getAttribute('aria-busy')]).toStrictEqual([true, 'false'])
 			expect(readStyle(spinner, 'visibility')).toBe('hidden')
 			expect(document.activeElement).toBe(dock)
 			night.focus()
 			await pressKeys(' ')
 			expect(night.checked).toBe(true)
-			await waitForCondition('the change is refused', () => !night.disabled, COMPONENT_WAIT)
+			await waitForCondition(
+				'the change is refused',
+				() => night.ariaDisabled === 'false',
+				COMPONENT_WAIT,
+			)
 			expect(night.checked).toBe(false)
 			expect(document.activeElement).toBe(night)
 			await waitForPaint()
@@ -539,9 +550,9 @@ describe('Choices', () => {
 		try {
 			const night = requireValue(host.querySelector<HTMLInputElement>('#checks-radios-night'))
 			night.click()
-			expect(night.disabled).toBe(true)
+			expect(night.ariaDisabled).toBe('true')
 			component.destroy()
-			expect(night.disabled).toBe(false)
+			expect(night.ariaDisabled).toBe('false')
 			expect(night.closest('[aria-busy]')?.getAttribute('aria-busy')).toBe('false')
 			const held = host.innerHTML
 			// The answer is due 600 ms after the press, so its absence reads past that time.

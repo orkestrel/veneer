@@ -89,6 +89,7 @@ import {
 	createVeneerTable,
 	createVeneerResizer,
 	VENEER_MODE_CHOICES,
+	BOOTSTRAP_ALERT_EVENTS,
 	VENEER_TIME_EVENTS,
 	VeneerRegistry,
 	createBootstrapCarouselPlugin,
@@ -166,6 +167,16 @@ export class Reference {
 		// The boundary reading follows a check.
 		for (const section of root.querySelectorAll<HTMLElement>('#contrast'))
 			section.addEventListener('change', () => this.#read(section), { signal: lifetime.signal })
+		// The engine writes no focus when an alert leaves, so the figure takes the focus that the alert held.
+		root.addEventListener(
+			BOOTSTRAP_ALERT_EVENTS.close,
+			({ defaultPrevented, target }) => {
+				if (defaultPrevented || !(target instanceof HTMLElement)) return
+				if (target.contains(root.ownerDocument.activeElement))
+					target.closest('figure')?.focus({ preventScroll: true })
+			},
+			{ signal: lifetime.signal },
+		)
 		// The Scrollspy section's voyage log passes the script-only edges option and reports each mark.
 		for (const host of root.querySelectorAll<HTMLElement>('#scrollspy-voyage')) {
 			const output = host.closest('.card-body')?.querySelector<HTMLOutputElement>(':scope > output')

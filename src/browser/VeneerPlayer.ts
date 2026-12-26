@@ -86,7 +86,8 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 			media.addEventListener('volumechange', () => this.#volume(), settings)
 			media.addEventListener('loadstart', () => this.#load(), settings)
 			media.addEventListener('ended', () => this.#emit('end', null), settings)
-			media.addEventListener('error', () => this.#emit('error', { error: media.error }), settings)
+			// The error of a `source` does not bubble, so the media element hears it on the way down.
+			media.addEventListener('error', (event) => this.#fail(event), { ...settings, capture: true })
 			element.addEventListener('command', (event) => this.#command(event), settings)
 			element.addEventListener('click', (event) => this.#press(event), settings)
 			element.addEventListener('keydown', (event) => this.#key(event), settings)
@@ -151,6 +152,12 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 		)
 			return
 		const failure = this.#media.error
+		if (!this.#sourced()) {
+			this.#emit('error', { error: this.#refusal() })
+			return
+		}
+		// A play waits without an end on sources that all failed, so they load again.
+		if (this.#media.networkState === this.#media.NETWORK_NO_SOURCE) this.#media.load()
 		try {
 			await this.#media.play()
 		} catch (error) {
@@ -204,6 +211,29 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 
 	#emit<T>(name: keyof typeof VENEER_PLAYER_EVENTS, detail: T): void {
 		if (!this.destroyed) emitEngineEvent(this.#element, VENEER_PLAYER_EVENTS[name], detail, false)
+	}
+
+	// Reports the media that failed, or the last of its sources, which leaves the play without an end.
+	#fail(event: Event): void {
+		const media = this.#media
+		if (event.target === media) this.#emit('error', { error: media.error })
+		else if (media.networkState === media.NETWORK_NO_SOURCE) {
+			this.#emit('error', { error: this.#refusal() })
+			this.pause()
+		}
+	}
+
+	#sourced(): boolean {
+		const media = this.#media
+		return media.src !== '' || media.srcObject !== null || media.querySelector('source') !== null
+	}
+
+	// Builds the value with which the platform refuses a play of a `src` that does not load.
+	#refusal(): DOMException {
+		return new (this.#media.ownerDocument.defaultView ?? window).DOMException(
+			'The media element holds no source that this browser plays',
+			'NotSupportedError',
+		)
 	}
 
 	#change(): void {
@@ -400,7 +430,8 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 			this.#seek(currentTime + seconds)
 		} else if (!range && share !== undefined) {
 			event.preventDefault()
-			this.#raise((muted ? 0 : volume) + share)
+			// A muted sound is as low as it goes, and keeps the volume that its mute brings back.
+			if (!muted || share > 0) this.#raise((muted ? 0 : volume) + share)
 		}
 	}
 

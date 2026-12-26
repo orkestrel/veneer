@@ -151,6 +151,12 @@ describe('VeneerPlayer', () => {
 			'0%',
 			1,
 		])
+		await userEvent.keyboard('{ArrowDown}')
+		expect([player.media.volume, player.media.muted]).toStrictEqual([1, true])
+		await userEvent.keyboard('{ArrowUp}')
+		await waitForCondition('the sound returns by key', () => mute?.ariaPressed === 'false')
+		expect([player.media.volume, player.media.muted]).toStrictEqual([0.05, false])
+		await userEvent.click(requireValue(mute))
 		await userEvent.fill(requireValue(volume), '20')
 		await waitForCondition('the sound returns', () => mute?.ariaPressed === 'false')
 		expect([player.media.volume, player.media.muted]).toStrictEqual([0.4, false])
@@ -366,5 +372,29 @@ describe('VeneerPlayer', () => {
 		requireValue(host.querySelector<HTMLButtonElement>('[command="--play"]')).click()
 		await waitForDelay(50)
 		expect([player.media.paused, events.count]).toStrictEqual([false, 0])
+	})
+
+	it.each([
+		['its sources do not load', '<source src="data:audio/wav,"><source src="data:text/plain,x">'],
+		['it holds no source', ''],
+	])('refuses a play and reports it each time where %s', async (_, sources) => {
+		const root = render(
+			`<section data-vn-player><audio preload="none">${sources}</audio></section>`,
+		)
+		teardown.add(() => root.remove())
+		const errors = createRecorder<readonly [VeneerPlayerEventMap['error']]>()
+		const player = createVeneerPlayer(requireValue(root.querySelector('section')), {
+			on: { error: errors.handler },
+		})
+		teardown.add(() => player.destroy())
+		for (const count of [1, 2]) {
+			await player.play()
+			await waitForCondition('the refusal reports', () => errors.count === count)
+			await waitForCondition('the player rests', () => !player.active)
+		}
+		expect(errors.calls.map(([{ detail }]) => detail.error)).toStrictEqual([
+			expect.objectContaining({ name: 'NotSupportedError' }),
+			expect.objectContaining({ name: 'NotSupportedError' }),
+		])
 	})
 })

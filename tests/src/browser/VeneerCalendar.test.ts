@@ -538,4 +538,41 @@ describe('VeneerCalendar', () => {
 			}
 		},
 	)
+
+	it('answers a choice with what its select handler left: a clear chooses nothing, and a choice of the same day stands', () => {
+		const root = render(FIXTURE)
+		const calendar = createVeneerCalendar(
+			requireValue(root.querySelector<HTMLElement>('#calendar-host')),
+		)
+		const changes = createRecorder<readonly [Event]>()
+		calendar.element.addEventListener('change.vn.calendar', changes.handler)
+		try {
+			calendar.element.addEventListener('select.vn.calendar', () => calendar.clear(), {
+				once: true,
+			})
+			expect([calendar.select('2027-03-03'), calendar.value, changes.count]).toStrictEqual([
+				false,
+				undefined,
+				0,
+			])
+			calendar.element.addEventListener('select.vn.calendar', () => calendar.select('2027-03-05'), {
+				once: true,
+			})
+			expect([calendar.select('2027-03-05'), calendar.value?.start, changes.count]).toStrictEqual([
+				true,
+				'2027-03-05',
+				1,
+			])
+			calendar.element.addEventListener('select.vn.calendar', () => calendar.select('2027-03-08'), {
+				once: true,
+			})
+			expect([calendar.select('2027-03-09'), calendar.value?.start]).toStrictEqual([
+				false,
+				'2027-03-08',
+			])
+		} finally {
+			calendar.destroy()
+			root.remove()
+		}
+	})
 })

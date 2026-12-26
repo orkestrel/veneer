@@ -12088,14 +12088,16 @@ export function matchesStructuralLabel(element: Element): boolean {
 	)
 }
 
-/** Scans rule 11 of the section standard: the element of each structural label, the order of its classes, and its one margin class, or none on a `th` or a `dt`. Text inside a `time` element is no label. */
+/** Scans rule 11 of the section standard: the element of each structural label, the order of its classes, and its one margin class, or none on a `th` or a `dt`. A label under a drop, a `data-vn-over` host, takes `text-body`, because its ground lowers the contrast of the secondary ink. Text inside a `time` element is no label. */
 export function scanStructuralLabels({ root }: SectionReading): readonly string[] {
 	return collectMarkup(root)
 		.filter((element) => matchesStructuralLabel(element) && element.closest('time') === null)
 		.flatMap((label) => {
 			const names = [...label.classList]
 			const cell = label.matches('th, dt')
-			const run = names.filter((name) => LABEL_RUN.includes(name))
+			const order =
+				label.closest('[data-vn-over]') === null ? LABEL_RUN : LABEL_RUN.with(-1, 'text-body')
+			const run = names.filter((name) => order.includes(name))
 			const margins = names.filter((name) => /^m[btsexy]?-/u.test(name))
 			const next = names[names.indexOf(run.at(-1) ?? '') + 1] ?? 'nothing'
 			return [
@@ -12104,9 +12106,9 @@ export function scanStructuralLabels({ root }: SectionReading): readonly string[
 					: [
 							`${label.localName} carries the label, a label is a p, a legend, a heading, a th, or a dt`,
 						]),
-				...(run.join(' ') === LABEL_RUN.join(' ')
+				...(run.join(' ') === order.join(' ')
 					? []
-					: [`the classes stand as "${run.join(' ')}", the order is "${LABEL_RUN.join(' ')}"`]),
+					: [`the classes stand as "${run.join(' ')}", the order is "${order.join(' ')}"`]),
 				...(cell && margins.length > 0
 					? [`${margins.join(' and ')} stands on the label, a th or a dt takes no margin class`]
 					: []),

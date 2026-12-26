@@ -707,7 +707,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `placeNode`                      | function  | `(parent: Element, node: Node, reference: Node \| null, admits?: () => boolean) => boolean`                                                                                                                                                           | Places a node before a reference child, preserving its state where the platform can, and falls back to an ordinary insertion.                                                         |
 | `VeneerListbox`                  | class     | `new (anatomy: VeneerListboxAnatomy<HTMLInputElement \| HTMLTextAreaElement>, options: VeneerListboxOptions) => VeneerListboxInterface`                                                                                                               | Owns the input-driven listbox every listbox kind composes: filtering, the active option, the popup frame, and the status sentence.                                                    |
 | `VeneerListboxInterface`         | interface | `{ input, frame, listbox, expanded, active, count, failed, filter(), expand(), collapse(), activate(), excluded(), next(), previous(), write(), fail(), retry() }`                                                                                    | Describes the input-driven listbox every listbox kind composes.                                                                                                                       |
-| `VeneerListboxOptions`           | interface | `{ query?, automatic?, min?, press?, admit?, limit?, late?, describe?, show?, state?, select }`                                                                                                                                                       | Configures the shared listbox engine.                                                                                                                                                 |
+| `VeneerListboxOptions`           | interface | `{ query?, automatic?, min?, press?, admit?, limit?, delay?, describe?, show?, state?, select }`                                                                                                                                                      | Configures the shared listbox engine.                                                                                                                                                 |
 | `VeneerListboxQuery`             | interface | `{ query, signal }`                                                                                                                                                                                                                                   | Carries remote suggestion text and the signal that invalidates its response.                                                                                                          |
 | `VeneerListboxAnatomy`           | interface | `{ host, input, frame, listbox, empty }`                                                                                                                                                                                                              | Carries the validated parts of one input-driven listbox.                                                                                                                              |
 | `VeneerListboxOption`            | interface | `{ value, label }`                                                                                                                                                                                                                                    | Carries one option's submitted value and displayed label.                                                                                                                             |
@@ -748,10 +748,10 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VeneerPaletteInterface`         | interface | `{ choices, modal, input, listbox, active, select(), open() }`                                                                                                                                                                                        | Describes a command palette: a filtered list of actions inside the engine's Bootstrap modal.                                                                                          |
 | `VeneerPaletteTarget`            | interface | `{ page, label?, placeholder? }`                                                                                                                                                                                                                      | Names a palette page to open and the words of its label and its field.                                                                                                                |
 | `VeneerPaletteSelection`         | interface | `{ secondary, query }`                                                                                                                                                                                                                                | Carries one proposed palette choice.                                                                                                                                                  |
-| `VeneerPaletteOptions`           | interface | `{ key?, limit?, late?, recent?, describe?, on? }`                                                                                                                                                                                                    | Configures the palette's shortcut, list length, source, recent rows, status sentence, and initial hooks.                                                                              |
+| `VeneerPaletteOptions`           | interface | `{ key?, limit?, delay?, recent?, describe?, on? }`                                                                                                                                                                                                   | Configures the palette's shortcut, list length, source, recent rows, status sentence, and initial hooks.                                                                              |
 | `VeneerPaletteEventMap`          | interface | `{ query, select, state }`                                                                                                                                                                                                                            | Maps palette hooks to the events their wire names dispatch.                                                                                                                           |
 | `VENEER_PALETTE_EVENTS`          | const     | `Readonly<Record<keyof VeneerPaletteEventMap, string>>`                                                                                                                                                                                               | Maps palette hooks to their wire events.                                                                                                                                              |
-| `VENEER_PALETTE_DEFAULTS`        | const     | `VeneerPaletteOptions & Required<Pick<VeneerPaletteOptions, 'late'>> & { readonly recent: Required<NonNullable<VeneerPaletteOptions['recent']>>; }`                                                                                                   | Supplies palette options with no shortcut, every match shown, a loading row after 150 ms, five recent rows and none to start with, the default status sentence, and no initial hooks. |
+| `VENEER_PALETTE_DEFAULTS`        | const     | `VeneerPaletteOptions & Required<Pick<VeneerPaletteOptions, 'delay'>> & { readonly recent: Required<NonNullable<VeneerPaletteOptions['recent']>>; }`                                                                                                  | Supplies palette options with no shortcut, every match shown, a loading row after 150 ms, five recent rows and none to start with, the default status sentence, and no initial hooks. |
 | `VENEER_PALETTE_RECENT`          | const     | `5`                                                                                                                                                                                                                                                   | Sets how many chosen options a palette's recent group lists by default, most recent first.                                                                                            |
 | `createVeneerPalette`            | function  | `(element: HTMLElement, options?: VeneerPaletteOptions) => VeneerPaletteInterface`                                                                                                                                                                    | Creates or returns the registered command palette for a modal host.                                                                                                                   |
 | `createVeneerPalettePlugin`      | function  | `(options?: VeneerPaletteOptions) => PluginInterface<VeneerPaletteInterface>`                                                                                                                                                                         | Creates the command palette plugin without registering components or listeners.                                                                                                       |
@@ -2439,6 +2439,18 @@ An overlapping request on one component departs from Bootstrap 5.3.8 in these ca
 - **Toaster.** When a hiding toast hands focus to the stack's host, that focus pauses no timer,
   because no person moved it there.
 
+Two behaviors on Bootstrap's own markup depart from Bootstrap 5.3.8 in every case:
+
+- **Scrollspy.** With `data-bs-smooth-scroll` on an element that is not the observer's root, Bootstrap's
+  `scrollspy.js` hands the window the distance inside the element, which is no position on the page. The
+  engine scrolls the section to the start of the view. Bootstrap always asks for the `smooth` behavior, and
+  the engine scrolls with no animation under `prefers-reduced-motion: reduce`. The
+  `lands a section at the scroll padding of the page where the region has no scroll of its own` and
+  `moves to a section of %s with no animation under reduced motion, beside an animated control` cases read
+  both.
+- **Modal, Offcanvas, and Dropdown.** A close request of the browser, such as the Back gesture of a phone,
+  closes the layer that opened last, where Bootstrap leaves the page. § Close requests states it.
+
 The following table records deliberate differences between Bootstrap’s JavaScript and the engine on identical markup through the data API and the component behavior that markup configures; factory contracts, teardown method refusals, and `VeneerError` messages remain in the browser entry prose. Read a row as: in the case the Scenario cell names, at the reading the Path cell names, Bootstrap records the Bootstrap value and the engine records the Engine value, for the reason given, as the case in the Proof cell consumes through `compareTranscripts`. The Proof cell names the test file and the consuming case title; a parameterized title names its literal prefix before the parameter. Each family proof checks that every row names a case that successfully consumed it. A family row names the checkpoint label its proof records. A label from the step runner joins the plugin, the case, the step number, and the step action, so `modal:overlap:2:click` is the overlap case's second step, a click. The Path cell joins an element path from the observed root `$` and a property after `::`, and `<absent>` marks a reading that one side does not record; `<unset>` marks a recorded reading with no value, and `<none>` marks a recorded node reference with no node. A family row can also carry a supplemental reading from a native recorder, such as `$::errors` under `alert-destroy`, which the proof compares through the same matcher. A shared-mechanics row, such as `mistyped-input` or `anchor-placement`, names its subject and reading. Its Proof case consumes a supplemental comparison using the oracle's reading, or a source reading cited in Reason when the oracle exposes no reading.
 
 | Scenario                                  | Path                                                       | Bootstrap                                                                                                                                                                                                                                                                                                                                                                 | Engine                                                                                                               | Reason                                                                                                                                                                                                                  | Proof                                                                                                                                                                               |
@@ -3494,7 +3506,9 @@ runs on any element and reports an unparseable value through `error`.
 Without the `clock` option, the controller writes only text content, and leaves `datetime`, `title`,
 and other attributes unchanged. Absolute date formatting stays with the page or the table host at draw time.
 `Intl.RelativeTimeFormat` uses the closest ancestor-or-self `lang` attribute, falling back to
-`navigator.language`, with `numeric: 'auto'` and `style: 'long'`.
+`navigator.language`, with `style: 'long'`. Days take `numeric: 'auto'`, so one day reads "yesterday" or
+"tomorrow"; weeks, months, and years take `numeric: 'always'`, because "last month" names a calendar month and
+not a length.
 Keep the formatter's own words unchanged and in lower case wherever the time stands, such as
 "yesterday" at the end of a row; where a sentence needs the time, write the sentence around the `time`
 element, as in "Updated yesterday".
@@ -3503,12 +3517,12 @@ controller, removes its hooks and visibility listener, releases ownership, and r
 error. A throwing initial hook getter rolls back the same way, including when cleanup throws.
 
 The signed difference from the clock uses the largest complete unit: year, month, week, day,
-hour, or minute. Differences under a minute use zero seconds. Days use 86,400,000 ms and weeks
-use seven days. Calendar months adjust the month difference for the day of month; complete
+hour, or minute. Differences under a minute use zero seconds. A difference of 24 hours to
+seven days counts local calendar days, so the words name the right day; weeks use seven times 86,400,000 ms. Calendar months adjust the month difference for the day of month; complete
 calendar years use the same anniversary adjustment.
 
-Each controller arms a timeout for its next unit boundary. A day value schedules local midnight,
-as the Time 1 contract requires; this can differ from the next elapsed-day text change.
+Each controller arms a timeout for its next unit boundary. A day value schedules local midnight, or the
+earlier instant at which the difference leaves the days.
 Calendar values schedule the day boundary where their value changes. Delays longer than the
 browser's 2,147,483,647-ms timer limit retain their deadline across bounded timeout chunks,
 with no intermediate text writes. Hiding the document releases the timeout; becoming visible
@@ -3625,7 +3639,7 @@ plugin carries.
 | ---------- | ------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `duration` | `data-vn-timer-duration` | None    | Counts down from this length in milliseconds. Beside a `deadline`, it is the span the `progress` part measures.                                |
 | `deadline` | `data-vn-timer-deadline` | None    | Counts down to this `Date`, an ISO date-time in the attribute, from construction on. A deadline that has passed is at its end at once.         |
-| `marks`    | `data-vn-timer-marks`    | None    | Lists the milliseconds left at which the timer reports a mark; the attribute separates them with spaces.                                       |
+| `marks`    | `data-vn-timer-marks`    | None    | Lists the milliseconds left at which the timer reports a mark, each under the whole length; the attribute separates them with spaces.          |
 | `next`     | `data-vn-timer-next`     | None    | Takes the element that shows at the end, whose id the attribute holds. The timer hides it before the end, and teardown restores its attribute. |
 | `on`       | None                     | None    | Takes a hook for each event of this section.                                                                                                   |
 
@@ -3660,7 +3674,9 @@ a running stopwatch shows no tenth, and shows it where it stops and in each lap.
 running text, and a countdown still reports its marks and its end there. The timer is no live region: write
 its marks and its end to one polite status line, as the Clock and timers section does. Put `font-monospace`
 on the parts, so a digit that changes moves nothing. A stopwatch with laps drops them at `clear()`; put its
-Reset behind § Two-press confirmation.
+Reset behind § Two-press confirmation. The largest unit that the host shows takes the whole of what is left, so
+a host of minutes and seconds reads 90 minutes. `destroy()` stops the count and leaves the last reading in the
+parts and in the `progress` bar, as a stopped clock does.
 
 `tests/fixtures/matrices/timer.md` rules every phase, event, and mark. The
 `moves the timer between the phases, and reports the events, that timer.md rules`,
@@ -4002,17 +4018,18 @@ the media stops at its end, so no track starts by itself.
 
 With the focus inside the host, Space and K play and pause, the left and right arrows move the time by 5 s,
 and the up and down arrows move the volume by 5%. Space presses a focused button, a range input keeps its own
-arrows, and a text field keeps every key.
+arrows, and a text field keeps every key. While the sound is off, the down arrow leaves the volume, and the up
+arrow brings the sound back at 5%.
 
 The host dispatches the bubbling events of the following table. Only `play` is cancelable.
 
-| Event              | Detail           | Behavior                                                                                                          |
-| ------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `play.vn.player`   | None             | Proposes a start that a control, a key, or `play()` asks for. Prevention keeps the media paused.                  |
-| `change.vn.player` | `active`         | Reports that the media plays or stands, whatever caused it.                                                       |
-| `track.vn.player`  | `track`          | Reports the link whose media the element loads.                                                                   |
-| `end.vn.player`    | None             | Reports that the media reached its end.                                                                           |
-| `error.vn.player`  | `error: unknown` | Carries the unchanged rejection of a refused start, or the `MediaError` of a file that the browser does not load. |
+| Event              | Detail           | Behavior                                                                                                                                                                                    |
+| ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `play.vn.player`   | None             | Proposes a start that a control, a key, or `play()` asks for. Prevention keeps the media paused.                                                                                            |
+| `change.vn.player` | `active`         | Reports that the media plays or stands, whatever caused it.                                                                                                                                 |
+| `track.vn.player`  | `track`          | Reports the link whose media the element loads.                                                                                                                                             |
+| `end.vn.player`    | None             | Reports that the media reached its end.                                                                                                                                                     |
+| `error.vn.player`  | `error: unknown` | Carries the unchanged rejection of a refused start, the `MediaError` of a `src` that the browser does not load, or a `NotSupportedError` where no `source` loads or the element holds none. |
 
 Set the speed on `media.playbackRate`, because no part of the engine draws it. `destroy()` returns the native
 controls and the authored text, and the media goes on as it is.
@@ -4056,7 +4073,9 @@ The host dispatches the bubbling events of the following table.
 | `change.vn.popout` | `active`         | Reports a move, including a window that a person closes. Not cancelable.                                |
 | `error.vn.popout`  | `error: unknown` | Carries the unchanged rejection, or a `NotSupportedError` in a page without the window. Not cancelable. |
 
-`enter()` requires a press by a person, and no method rejects. A player that starts in the small window
+`enter()` requires a press by a person, and no method rejects. A call from a listener of `enter.vn.popout` or
+`exit.vn.popout` joins the move that the event proposes. In headless Chromium 161 on 2026-12-26, a reload of the
+page closed the window of a moved element, and the page kept nothing of its state. A player that starts in the small window
 does not pause the `exclusive` players of the page, because its start reaches the document of that window alone;
 pause them from its `play.vn.player` event. The
 [small window proofs](../tests/src/browser/VeneerPopout.test.ts) read both windows, a prevented move, a refused
@@ -5719,7 +5738,7 @@ This revalidation also runs while collapsed and clears a disabled candidate with
 list or choosing another option.
 The `show` handler gates typing and its remote response. `expand()` and a composing engine's
 `show()` open on request, independently of that gate. A list with no visible option, empty row,
-loading row, failed row, or short row never shows, except while a query runs under the `late` option,
+loading row, failed row, or short row never shows, except while a query runs under the `delay` option,
 which holds the loading row back. The engine writes
 one polite sentence into an owned visually hidden `output` appended to the host
 `VENEER_LISTBOX_SETTLE` milliseconds after the last filter; supply `describe` to word it, and the default
@@ -6188,7 +6207,7 @@ A host with `data-vn-filter="none"` asks a source through `query.vn.palette`, or
 and a step back to an earlier page ask for a text the rows do not answer without `data-vn-debounce`,
 so a source that answers in the same task or in a microtask fills the list before its first frame, as the
 `lists the starting rows in the first frame of a palette whose source answers $answer, whatever the debounce: fade=$fade`
-case pins. A palette waits `late` milliseconds, 150 by default,
+case pins. A palette waits `delay` milliseconds, 150 by default,
 before it says that the source works: it then shows the `data-vn-loading` row and writes
 `data-vn-loading` on the host. A `spinner-border` in the header shows only while the host carries the
 attribute, in the place of the glyph directly before it. Report a failure through
@@ -6485,7 +6504,8 @@ the tab, the focus stays on it, and the menu closes after the selection leaves i
 
 The `change.vn.overflow` event reports each change with the count of folded items, and nothing cancels
 it. The first fit can report one while the plugin boots, so read the menu for the count at the start.
-`destroy` returns every item and restores the markup. The decisions stand in
+`destroy` closes the menu, returns every item to its place with its classes in the authored order, and keeps
+the focus on the item that holds it. The decisions stand in
 `tests/fixtures/matrices/overflow.md`, which the
 `folds the count of items that overflow.md rules at each width, at the moment it rules` and
 `hands on the focus, marks More, and shows a selected tab as overflow.md rules` cases read; see the

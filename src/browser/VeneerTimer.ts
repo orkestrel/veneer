@@ -241,8 +241,13 @@ export class VeneerTimer implements VeneerTimerInterface {
 		const digits = counts || this.#phase === 'running' ? 0 : 1
 		for (const part of element.querySelectorAll(`[${names.text}]`))
 			this.#print(part, renderTimerDuration(shown, digits))
+		// The largest unit the host shows takes the whole count, so no hour is lost where minutes come first.
+		const largest = VENEER_TIMER_UNITS.find(
+			({ unit }) => element.querySelector(`[${names.value}="${unit}"]`) !== null,
+		)
 		for (const { unit, span, size } of VENEER_TIMER_UNITS) {
-			const count = Math.floor(shown / span) % size
+			const whole = Math.floor(shown / span)
+			const count = unit === largest?.unit ? whole : whole % size
 			for (const part of element.querySelectorAll(`[${names.value}="${unit}"]`))
 				this.#print(part, String(count).padStart(2, '0'))
 			for (const part of element.querySelectorAll(`[${names.word}="${unit}"]`))
