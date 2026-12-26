@@ -477,7 +477,7 @@ describe('Apps specimens', () => {
 			const held = [
 				field,
 				...figure.querySelectorAll('form button[type="submit"].btn-primary, label.btn'),
-				requireValue(line.parentElement),
+				requireValue(line.closest('.align-items-center')),
 			]
 			const rest = readOffsetBoxes(held, figure)
 			const spoken: string[] = []
@@ -612,7 +612,7 @@ describe('Apps specimens', () => {
 			const last = before.at(-1) ?? ''
 			const held = [
 				field,
-				requireValue(line.parentElement),
+				requireValue(line.closest('.align-items-center')),
 				undo,
 				...figure.querySelectorAll('label.btn'),
 			]

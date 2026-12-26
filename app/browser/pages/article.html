@@ -1,29 +1,21 @@
 <nav
-	class="bg-body-tertiary border-bottom rounded-top-3 px-3 px-lg-5 py-2"
+	class="d-flex align-items-center justify-content-between gap-2 bg-body-tertiary border-bottom rounded-top-3 px-3 px-lg-5 py-2"
 	aria-label="Harborline Engineering"
 	data-article-bar
 >
-	<div class="row gx-4 gx-lg-5 gy-2 gy-sm-0 align-items-center">
-		<div class="col-12 col-sm col-lg-8">
-			<a
-				class="d-inline-flex align-items-center gap-2 fs-6 fw-semibold link-body-emphasis text-decoration-none text-nowrap"
-				href="#article"
-				><span class="d-inline-flex rounded-2 text-bg-primary p-1"
-					><span data-workbench-icon="newspaper"></span></span
-				>Harborline Engineering</a
-			>
-		</div>
-		<div
-			class="col-12 col-sm-auto col-lg-4 ms-sm-auto d-flex justify-content-start justify-content-sm-end"
-		>
-			<a class="small link-body-emphasis" href="#article-related">Related reading</a>
-		</div>
-	</div>
+	<a
+		class="d-inline-flex align-items-center gap-2 min-w-0 fw-semibold link-body-emphasis text-decoration-none"
+		href="#article"
+		><span class="d-inline-flex flex-shrink-0 rounded-2 text-bg-primary p-1"
+			><span data-workbench-icon="newspaper"></span></span
+		><span class="text-truncate">Harborline Engineering</span></a
+	>
+	<a class="small link-body-emphasis text-nowrap" href="#article-related">Related reading</a>
 </nav>
-<div class="p-3 p-lg-5 contrast-outline">
-	<div class="row g-4 gy-lg-5">
+<div class="px-3 px-lg-5 py-4">
+	<div class="row g-4 gx-lg-5">
 		<article
-			class="col-lg-8"
+			class="col-lg-8 pt-lg-3"
 			data-bs-spy="scroll"
 			data-bs-target="#article-toc"
 			data-bs-root-margin="-48px 0px -75%"
@@ -32,31 +24,33 @@
 			<p class="small fw-semibold text-uppercase text-body-secondary mb-2">
 				Engineering · 7 min read
 			</p>
-			<h2 class="display-6 fw-bold">Rebuilding the shipment timeline</h2>
-			<p class="fs-5 text-body-secondary">
+			<h2 class="display-6 fw-bold text-balance">Rebuilding the shipment timeline</h2>
+			<p class="fs-5 text-body-secondary mw-measure">
 				How we moved every carrier event for a parcel into one ordered timeline, and what the
 				dispatch floor taught us along the way.
 			</p>
-			<div class="d-flex align-items-center gap-2 mb-4" data-article-byline>
-				<span
-					class="d-inline-flex align-items-center justify-content-center rounded-circle bg-secondary-subtle text-secondary-emphasis fw-semibold p-3"
-					aria-hidden="true"
-					>MH</span
-				>
-				<div class="small">
-					<span class="d-block fw-semibold">Mira Haddad</span
-					><span class="text-body-secondary"
-						>Published <time datetime="2026-09-28T09:00:00Z" data-vn-time>2026-09-28</time></span
+			<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+				<div class="d-flex align-items-center gap-2" data-article-byline>
+					<span
+						class="avatar bg-secondary-subtle text-secondary-emphasis small fw-semibold"
+						aria-hidden="true"
+						>MH</span
 					>
+					<div class="small">
+						<span class="d-block fw-semibold">Mira Haddad</span
+						><span class="text-body-secondary"
+							>Published <time datetime="2026-09-28T09:00:00Z" data-vn-time>2026-09-28</time></span
+						>
+					</div>
+				</div>
+				<div class="d-flex flex-wrap gap-2" role="group" aria-label="Topics">
+					<span class="badge bg-secondary-subtle text-secondary-emphasis">Engineering</span>
+					<span class="badge bg-secondary-subtle text-secondary-emphasis">Shipment tracking</span>
 				</div>
 			</div>
-			<div class="d-flex flex-wrap gap-2 mb-4" aria-label="Topics">
-				<span class="badge bg-primary-subtle text-primary-emphasis">Engineering</span>
-				<span class="badge bg-secondary-subtle text-secondary-emphasis">Shipment tracking</span>
-			</div>
-			<nav class="d-lg-none mb-4" aria-label="In this article">
-				<p class="small fw-semibold mb-2">In this article</p>
-				<ol class="small mb-0">
+			<nav class="d-lg-none border rounded-3 p-3" aria-label="In this article">
+				<p class="small fw-semibold mb-2" aria-hidden="true">In this article</p>
+				<ol class="vstack gap-2 ps-4 mb-0">
 					<li><a href="#article-intake">Intake</a></li>
 					<li><a href="#article-timeline">Timeline</a></li>
 					<li><a href="#article-handover">Handover</a></li>
@@ -65,14 +59,14 @@
 			</nav>
 			<section class="mt-5" id="article-intake" aria-labelledby="article-intake-title">
 				<h3 class="h4" id="article-intake-title">Intake</h3>
-				<p>
+				<p class="mw-measure">
 					Carrier events used to arrive through four separate feeds, each with its own idea of what
 					a parcel was. A customs hold at Gdańsk and a scan at the Rotterdam dock could describe the
 					same parcel and never
 					<span class="text-nowrap"
 						>meet.<sup
 							><button
-								class="btn btn-outline-secondary btn-sm px-1 py-0 align-baseline"
+								class="btn btn-xs btn-link border-0 px-1 py-0 lh-1 align-baseline fw-semibold"
 								type="button"
 								data-bs-toggle="popover"
 								data-bs-auto-close="outside"
@@ -86,11 +80,11 @@
 						></span
 					>
 				</p>
-				<p>
+				<p class="mw-measure">
 					The first change was boring on purpose: every event enters through one intake that names
 					the parcel by its tracking number before anything else happens to it.
 				</p>
-				<p class="mb-0">
+				<p class="mw-measure mb-0">
 					Events the intake cannot name are held in a visible queue instead of dropped. A held event
 					is a question for a person, and the queue is where that question waits until someone
 					answers it.
@@ -98,85 +92,90 @@
 			</section>
 			<section class="mt-5" id="article-timeline" aria-labelledby="article-timeline-title">
 				<h3 class="h4" id="article-timeline-title">Timeline</h3>
-				<p>
+				<p class="mw-measure">
 					After every event carried the same parcel name, ordering them took little work. The hard
 					part was deciding what a dispatcher needs to see first when a parcel has 40 events.
 				</p>
-				<figure class="bg-body border rounded-3 p-3 my-4" id="article-figure" data-article-figure>
-					<p class="form-text d-md-none" id="article-figure-hint">
-						Scroll sideways to compare all columns.
-					</p>
+				<figure class="card bg-body overflow-auto my-4" id="article-figure" data-article-figure>
+					<figcaption
+						class="d-flex align-items-center justify-content-between gap-2 ps-3 pe-2 py-2"
+					>
+						<div class="min-w-0">
+							<span class="d-block small fw-semibold">Carrier events per shipment (sample)</span
+							><span class="d-md-none form-text mt-0" id="article-figure-hint"
+								>Swipe for more columns.</span
+							>
+						</div>
+						<button
+							class="btn btn-sm btn-body flex-shrink-0"
+							type="button"
+							commandfor="article-figure"
+							command="--fullscreen"
+							aria-pressed="false"
+							aria-label="Full screen"
+							title="Full screen"
+						>
+							<span data-workbench-icon="arrows-fullscreen"></span>
+						</button>
+					</figcaption>
 					<div
-						class="table-responsive"
+						class="table-responsive border-top"
 						role="region"
 						aria-label="Carrier events per shipment"
 						aria-describedby="article-figure-hint"
 						tabindex="0"
 					>
-						<table class="table table-sm text-nowrap mb-2">
+						<table class="table text-nowrap mb-0">
 							<thead>
 								<tr>
-									<th scope="col">Route</th>
+									<th class="ps-3" scope="col">Route</th>
 									<th scope="col">Carrier</th>
-									<th scope="col">Events per shipment</th>
-									<th scope="col">Shown first</th>
+									<th class="text-end" scope="col">Events</th>
+									<th class="pe-3" scope="col">Shown first</th>
 								</tr>
 							</thead>
 							<tbody>
 								<tr>
-									<th scope="row">Rotterdam to Gdańsk</th>
+									<th class="ps-3 fw-semibold" scope="row">Rotterdam to Gdańsk</th>
 									<td>Baltic Reefer Lines</td>
-									<td>38</td>
-									<td>Customs hold</td>
+									<td class="text-end font-tabular">38</td>
+									<td class="pe-3">Customs hold</td>
 								</tr>
 								<tr>
-									<th scope="row">Antwerp to Hamburg</th>
+									<th class="ps-3 fw-semibold" scope="row">Antwerp to Hamburg</th>
 									<td>Northline Freight</td>
-									<td>22</td>
-									<td>Dock handover</td>
+									<td class="text-end font-tabular">22</td>
+									<td class="pe-3">Dock handover</td>
 								</tr>
 								<tr>
-									<th scope="row">Felixstowe to Rotterdam</th>
+									<th class="ps-3 fw-semibold" scope="row">Felixstowe to Rotterdam</th>
 									<td>Kestrel Produce</td>
-									<td>17</td>
-									<td>Arrival scan</td>
+									<td class="text-end font-tabular">17</td>
+									<td class="pe-3">Arrival scan</td>
 								</tr>
 								<tr>
-									<th scope="row">Gdańsk to Ostrava</th>
+									<th class="ps-3 fw-semibold" scope="row">Gdańsk to Ostrava</th>
 									<td>Ostrava Steelworks</td>
-									<td>41</td>
-									<td>Delay notice</td>
+									<td class="text-end font-tabular">41</td>
+									<td class="pe-3">Delay notice</td>
 								</tr>
 								<tr>
-									<th scope="row">Hamburg to Antwerp</th>
-									<td>Northline Freight</td>
-									<td>19</td>
-									<td>Dock handover</td>
+									<th class="ps-3 fw-semibold border-bottom-0" scope="row">Hamburg to Antwerp</th>
+									<td class="border-bottom-0">Northline Freight</td>
+									<td class="text-end font-tabular border-bottom-0">19</td>
+									<td class="pe-3 border-bottom-0">Dock handover</td>
 								</tr>
 							</tbody>
 						</table>
 					</div>
-					<figcaption
-						class="small d-flex flex-column flex-sm-row flex-wrap align-items-stretch align-items-sm-center justify-content-between gap-2"
-					>
-						Carrier events per shipment (sample)<button
-							class="btn btn-sm btn-outline-secondary"
-							type="button"
-							commandfor="article-figure"
-							command="--fullscreen"
-							aria-pressed="false"
-						>
-							Full screen
-						</button>
-					</figcaption>
 				</figure>
-				<p>
+				<p class="mw-measure">
 					We show first the one event that changes what a dispatcher does next, and fold the rest
 					underneath
 					<span class="text-nowrap"
 						>it.<sup
 							><button
-								class="btn btn-outline-secondary btn-sm px-1 py-0 align-baseline"
+								class="btn btn-xs btn-link border-0 px-1 py-0 lh-1 align-baseline fw-semibold"
 								type="button"
 								data-bs-toggle="popover"
 								data-bs-auto-close="outside"
@@ -190,7 +189,30 @@
 						></span
 					>
 				</p>
-				<div class="position-relative bg-body-tertiary border rounded-3 mb-3 pt-5">
+				<div class="card bg-body-tertiary my-4">
+					<div
+						class="d-flex align-items-center justify-content-between gap-2 border-bottom ps-3 pe-2 py-2"
+					>
+						<span class="small text-body-secondary">JavaScript</span>
+						<div class="d-flex">
+							<button
+								id="article-copy-snippet"
+								class="btn btn-sm btn-body"
+								type="button"
+								commandfor="article-snippet"
+								command="--copy"
+								data-article-copy="snippet"
+								aria-label="Copy snippet"
+								title="Copy snippet"
+							>
+								<span data-workbench-icon="copy"></span></button
+							><output
+								for="article-copy-snippet"
+								class="visually-hidden"
+								aria-live="polite"
+							></output>
+						</div>
+					</div>
 					<pre
 						class="p-3 mb-0"
 						role="region"
@@ -199,42 +221,28 @@
 					><code class="font-monospace" id="article-snippet">const next = events
   .filter((event) =&gt; event.parcel === 'HL-24071')
   .sort((a, b) =&gt; b.weight - a.weight)[0]</code></pre>
-					<div class="position-absolute top-0 end-0 d-flex align-items-center gap-2 p-2">
-						<button
-							id="article-copy-snippet"
-							class="btn btn-sm btn-outline-secondary"
-							type="button"
-							commandfor="article-snippet"
-							command="--copy"
-							data-article-copy="snippet"
-							title="Copy snippet"
-						>
-							<span data-workbench-icon="copy"></span
-							><span class="visually-hidden">Copy snippet</span></button
-						><output for="article-copy-snippet" class="visually-hidden" aria-live="polite"></output>
-					</div>
 				</div>
-				<p class="mb-0">
+				<p class="mw-measure mb-0">
 					The weights are tuned by the people who read the timeline every day. When two events tie,
 					the newer one wins, because the newest fact is the one that is still changing.
 				</p>
 			</section>
 			<section class="mt-5" id="article-handover" aria-labelledby="article-handover-title">
 				<h3 class="h4" id="article-handover-title">Handover</h3>
-				<p>
+				<p class="mw-measure">
 					A dispatcher ending a shift used to write a summary by hand. The timeline replaced that
 					summary: notes sit beside the events they explain, and the next shift opens the same view.
 				</p>
-				<p>
+				<p class="mw-measure">
 					The change was small to build and large to feel. Nobody retypes what the last shift
 					already knew, and a question left open at six in the evening is still open, in the same
 					place, at six the next morning.
 				</p>
-				<figure class="mb-0">
-					<blockquote class="blockquote">
-						<p>Our next shift can read the whole shipment story in one place.</p>
+				<figure class="border-start border-3 ps-3 mw-measure mb-0">
+					<blockquote class="blockquote mb-1">
+						<p class="mb-0">Our next shift can read the whole shipment story in one place.</p>
 					</blockquote>
-					<figcaption class="blockquote-footer text-body-secondary mb-0">
+					<figcaption class="blockquote-footer text-body-secondary mt-0 mb-0">
 						Leah Chen, <cite>Northline Freight</cite>
 					</figcaption>
 				</figure>
@@ -242,7 +250,7 @@
 			<section class="mt-5" id="article-lessons" aria-labelledby="article-lessons-title">
 				<h3 class="h4" id="article-lessons-title">Lessons</h3>
 				<p>Three habits carried the project, and none of them is specific to shipping.</p>
-				<ol>
+				<ol class="vstack gap-2 mw-measure">
 					<li>
 						Name the thing first. Most of our early bugs came from two systems disagreeing about
 						which parcel an event belonged to, not from the ordering itself.
@@ -256,13 +264,13 @@
 						writes the record twice.
 					</li>
 				</ol>
-				<p class="mb-0">
+				<p class="mw-measure mb-0">
 					Show the next step, not the history. People read the top of a timeline and act on it;
 					everything after it is there for when they need to
 					<span class="text-nowrap"
 						>check.<sup
 							><button
-								class="btn btn-outline-secondary btn-sm px-1 py-0 align-baseline"
+								class="btn btn-xs btn-link border-0 px-1 py-0 lh-1 align-baseline fw-semibold"
 								type="button"
 								data-bs-toggle="popover"
 								data-bs-auto-close="outside"
@@ -278,10 +286,11 @@
 				</p>
 			</section>
 		</article>
-		<aside class="col-lg-4 mt-lg-0" aria-label="Article tools">
-			<div class="sticky-lg-top pt-lg-5">
+		<aside class="col-lg-4" aria-label="Article tools">
+			<div class="sticky-lg-below overflow-y-lg-auto pt-lg-3">
+				<p class="d-none d-lg-block h6" aria-hidden="true">In this article</p>
 				<nav
-					class="list-group d-none d-lg-block mb-4"
+					class="list-group d-none d-lg-block mb-3"
 					id="article-toc"
 					aria-label="In this article"
 				>
@@ -306,16 +315,16 @@
 							/>
 							<button
 								id="article-copy-link"
-								class="btn btn-sm btn-primary"
+								class="btn btn-sm btn-body rounded-end"
 								type="button"
 								commandfor="article-link"
 								command="--copy"
 								data-article-copy="link"
 								disabled
+								aria-label="Copy link"
 								title="Copy link"
 							>
-								<span data-workbench-icon="copy"></span
-								><span class="visually-hidden">Copy link</span></button
+								<span data-workbench-icon="copy"></span></button
 							><output for="article-copy-link" class="visually-hidden" aria-live="polite"></output>
 						</div>
 					</div>

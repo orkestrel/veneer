@@ -10850,9 +10850,9 @@ Mail keeps Folders and Compose the same height beside the brand glyph, and the r
 draws one focus ring: the tags wrapper takes Bootstrap's ring and focus border, and the input
 inside it draws neither an outline nor a shadow.
 Workspace puts its title above Rename and Remove, with 10/16 textarea rows below `lg` and 14/28
-from `lg`. Accounts stacks its range, page-size row, and equal-width pager buttons below `sm`.
-Article stacks Related reading and its full-width comparison action below `sm`.
-The page proof is `keeps phone article navigation and comparison actions deliberately stacked at %s`.
+from `lg`. Accounts, Records, and Prices hold their range, page size, and pager in one row.
+Article keeps its brand and Related reading in one row at every width.
+The page proof is `keeps the brand and Related reading in one row and the footnotes inside their lines at %i px`.
 
 The browser showcase is a workbench on Bootstrap's markup and classes alone, run by Veneer's sheets
 and engine. It opens on Overview with “Bootstrap. Put to work.” and the actual Board. An empty hash
@@ -11175,28 +11175,30 @@ moves alone. Checked identities survive accepted transfers. Up and Down cross th
 First and Last compact it at an edge, and Previous stage and Next stage move it between columns.
 The dropdown groups worded commands under Order and Stage, adds the card title to each command's
 accessible name, and keeps unavailable moves disabled. The separate grip supports dragging and Alt
-arrows; a menu move returns focus to that grip. Cards show a tag and their stable id, and each
-column title has a stage mark. Selection takes `border-primary bg-primary-subtle`. Clear and Add
-card share one trailing group at narrow widths.
+arrows; a menu move returns focus to that grip. Each card is one compact body: a tag badge, the
+stable id, and Edit, Move, and the grip as icons over a title and one sentence. Each column title has
+a stage mark. Selection takes `border-primary bg-primary-subtle`. The toolbar shows the count of the
+cards, or the selection beside an icon Clear, and Help opens the instructions in a Popover.
 Column counts derive from accepted cards. A column's
 badge shows its figure and holds a visually hidden noun, singular for one, and the column region is
 named by its title and that badge, such as Planned 3 cards and Complete 1 card, as the
 `names each column region by its title and its card count, with the noun in the singular for one`
 case reads. An empty
-column's `drag-primary` list takes `py-5 border border-dashed rounded` and shows one centered hint,
-so it stays at least 96 px tall. Status sentences stay visible in secondary text, and the selection
-number is a primary badge.
+column shows one centered hint in a `py-5 border border-dashed rounded` box the height of a card, and
+its `drag-primary` list covers the whole column, so a drop lands anywhere in it. The Board status is
+one state line: a `status-dot`, one sentence, and the tint of its tone. It holds one line at every
+width and cuts a longer sentence, so no message moves the columns, as the
+`keeps the columns in place through a selection, a refusal, and Clear at 390 px, and returns the focus to the card`
+case reads.
 Group feedback reports the accepted card count, stage, and occupied positions; interrupted movement
-requests a position check and retry. Add and Edit use the Bootstrap modal, whose Save refuses
+asks for a check of the cards and a retry. Add and Edit use the Bootstrap modal, whose Save refuses
 a blank title. While its fields differ from what it opened with, Cancel confirms with a second
 press, Close, Escape, and a backdrop click arm it instead of hiding, and the footer note gives way
 to the discard warning in the polite Card editor status.
 A card's `needs` lists the ids of the cards that reach Complete before it can. Publish the release
-needs two: a line on the card names them, and a badge shows a lock and the count still open, such as
-2 open. The `refuse` option of `createVeneerDrag` holds the card out of Complete by drag, by key,
-and by command, and the Board status says why: "Publish the release waits for Review navigation
-labels and Test preference recovery." A group that carries the cards it needs moves whole. The move
-that puts the last of them in Complete frees the card and says so. The editor's Needs group sets the
+needs two: a line on the card shows a lock and names the ones still open. The `refuse` option of `createVeneerDrag` holds the card out of Complete by drag, by key,
+and by command, and the Board status counts them: "Publish the release waits for 2 cards." A group that carries the cards it needs moves whole. The move
+that puts the last of them in Complete frees the card, and the status says so. The editor's Needs group sets the
 list and leaves out each card that already waits for the edited one, so no two cards hold each
 other. The `refuses a drag of a locked card onto Complete with the reason, and takes it beside the cards it needs`
 and
@@ -11205,12 +11207,11 @@ cases drive it.
 
 Board, Settings, and Records reserve filled primary buttons for Add, Save, and Review
 in their respective tasks. Board and Records draw their secondary actions, including Clear, Undo,
-Edit, and Details, with `btn-outline-secondary`; Settings draws Retry, Reload, Reset, Discard, and
-Cancel with `btn-body`. Every button of these pages that confirms with a second press keeps its word
+Reset, and Details, with `btn-body`, as Settings draws Retry, Reload, Reset, Discard, and
+Cancel. Every button of these pages that confirms with a second press keeps its content
 and its width while it is armed, takes `btn-danger` in place of its resting class, and leaves the
 effect of the second press to the status sentence, "Press Discard again to drop your changes.": its
-page passes `keep: true`, so the button beside it stays under the pointer. The Records pager
-retains its small pagination.
+page passes `keep: true`, so the button beside it stays under the pointer.
 
 Settings, the Workspace preferences task, borrows a Form document through its native binding. Form
 owns values, validation, touched and dirty state, reset, and submitted receipts; Settings owns
@@ -11281,22 +11282,23 @@ Records, the Review the work task, delegates row data, sorting, filtering, selec
 pagination to Table managers. Its pager uses `data-table-limit`, `data-table-move`, and
 `output[data-table-range]` in the binding scope, with `describe.range` supplying its record sentence.
 The binding disables the bounded directions and returns focus to the opposite button, or the table
-when both directions are unavailable. The application keeps the `pagination` presentation and
-reserves the range's space while the binding clears and refills its announcement.
+when both directions are unavailable. The application keeps the `pagination` presentation, and the
+range leads the row, so a change of its words moves no control.
 Each title sits on one line with its stable WK identity under it, and
 selection persists across pages. Review updates the selected records that are not yet
 reviewed and enables Undo, which restores their previous statuses. It stays disabled while every
 selected record is reviewed, and focus passes from a control that goes inactive to its partner, Undo
-for Review and Previous for Next. Reset restores the sample, and Clear empties the search and the status filter. While a
+for Review and Previous for Next. Reset restores the sample, and the empty state's Clear empties the search and the status filter. While a
 status differs from the sample or Undo is held, Reset confirms through `createVeneerConfirm` with a
 second press, gated by `when`, and the status names the loss until it disarms; otherwise it only
-clears the filters at once. The status sits under the bulk actions in a row that an `invisible` sizer holds at the height of the
-longest sentence the controller writes, so a sentence of any length leaves the table in place. The status
-and the range text read in `text-body-secondary`, which clears 4.5:1 on the strip. The toolbar sets
-Clear beside Reset, and the pager is one row of the page size, the range, and a `pagination-sm`
-from 576 px, and the page size on its own line over the range and the pages under 576 px. The page size select is named by a `label` that points at
-it with `for`, and not by a label that wraps it, so its name reads `Rows per page` without its
-options. The Updated cell prints the record's date in the one date form, `Oct 9, 2026`, while
+clears the filters at once. The status is one state line under the bulk actions, in the same frame: a `status-dot`, one
+sentence, and the tint of its tone. Each sentence fits one line at 390 px, so none moves the table, as the
+`keeps the table and the state line in place through a selection, a review, and an armed Reset at %i px`
+case reads. The search field is a `form-control tags` frame that holds its icon, the field, and a Clear
+search button, which is `invisible` while the field is empty; its `aria-label` and its placeholder
+read Find by title. Below `md` the search takes one row, and the status filter and an icon Reset the
+next. The pager is one row at every width: the range, such as `1–5 of 8 records`, a page size select
+named `Rows per page`, and Previous and Next as icons in a `pagination-sm`. The Updated cell prints the record's date in the one date form, `Oct 9, 2026`, while
 the document keeps the ISO value that sorts.
 
 The table region is `table-responsive position-relative border rounded-3 svh-lg-50`, so from `lg`
@@ -11323,8 +11325,8 @@ table that scrolls sideways keeps the note in view. A filter that matches nothin
 table's `tfoot`, inside the frame, with a glyph, an `h2`, the sentence that names the filters, and
 the Clear button, and the sideways hint hides with the columns. While empty, the table fills its frame
 and folds its empty body so the recovery block centers in the pane. The block uses a tertiary
-icon, an `h6`-styled heading, and a quiet sentence; the selected count stays a primary badge in the
-bulk strip. The
+icon, an `h6`-styled heading, and a quiet sentence. The selected count takes the place of the
+Select this page caption, and no count shows while nothing is selected. The
 `splits the spanning cell so the note starts under the titles, and keeps its panel and box across updates` and
 `draws each rule on the row top edge, so the last row leaves the region border as the only bottom edge`
 cases read the two row renderers; see the [row proofs](../tests/app/browser/helpers.test.ts) and the
@@ -11332,7 +11334,10 @@ cases read the two row renderers; see the [row proofs](../tests/app/browser/help
 
 Prices, the Update the price list task, edits a price list in place. The Table document holds the
 saved rows and answers search, sort, and paging. One `card shadow-sm` holds the search toolbar, the
-table, its pager, and a `card-footer` with the actions. One Form document, bound by
+table, its pager, and a `card-footer` with the actions. The search field and the pager take the forms
+of Records, as the
+`stands the page summary, the page size, and Previous and Next in one row at 390 and 576 px`
+case reads. One Form document, bound by
 `createVeneerForm` around the table, the pager, and the footer, holds every pending cell, so a row
 that leaves the view keeps its edits and their marks return with it. Each cell is a flush control
 named by its column and its
@@ -11362,7 +11367,7 @@ case reads. When every
 refused cell is out of view, the form binding's `reveal` option clears a search that hides the first
 one and turns to the page `pagination.locate` gives. The binding then focuses the cell with its
 refusal already named, and the status says what moved. Discard and Reset
-confirm through `createVeneerConfirm` with a second press, and each keeps its word and takes
+confirm through `createVeneerConfirm` with a second press, and each keeps its content and takes
 `btn-danger` while it waits for that press, as the
 `keeps Save in place while Discard is armed, so a press on Save saves` case reads. Discard returns every cell, paged-out cells
 included, to the saved list, and Reset restores the sample while anything differs from it and clears
@@ -11506,9 +11511,9 @@ No pane scrolls inside another pane. An
 `hr.d-lg-none` separates the rail from the editor below `lg`, and a `vr.d-none.d-lg-block` from
 `lg`. The editor's title bar holds the document name, a pill reading
 Saved, Unsaved, or Saving in its subtle color pair, and a `btn-group-sm` containing icon-labelled
-Rename in `btn-outline-secondary` and Remove in `btn-outline-danger`; the
+Rename in `btn-body` and Remove in `btn-outline-danger`; the
 commit row holds Save and Discard with the Workspace status on the next line; then the Document text
-label with Expand or Reduce over the textarea. New is `btn-outline-secondary` while documents exist and
+label with Expand or Reduce over the textarea. New is `btn-body` while documents exist and
 `btn-primary` while the session is empty, where an empty state with a journal glyph replaces the
 editor. Save and Discard are disabled while the draft matches the saved text and while a save runs,
 because neither has anything to do. When focus sits on the one that goes inactive, as it does on Save
@@ -11742,19 +11747,21 @@ Launch runs Collapse, Carousel, Popover, `createBootstrapModal`, and Form with `
 is a `navbar navbar-expand-lg` whose Menu toggler folds the Features, Pricing, Questions, and Sign in
 links below `lg`. Following a link folds the menu, and a link followed while the menu is still
 opening folds it after the opening ends. Bill annually reprices Starter and Team from `LAUNCH_PLANS`
-as ten monthly payments over twelve months, and names the nearest-dollar rounding beside both yearly totals in its polite
-output; Enterprise stays custom. Each plan's Terms opens a popover titled for its plan, and each
+as ten monthly payments over twelve months, and its polite output says that the figures are rounded
+and gives both yearly totals on one line, so the plans stay in place; Enterprise stays custom. Each plan's Terms opens a popover titled for its plan, and each
 Choose follows to `#sign-in`. The hero and the plans show the same words more than once, so each
 control keeps those words first and adds a visually hidden subject: Terms for Starter, Team, and
 Enterprise, Choose Starter and Choose Team, and Contact for Enterprise beside the hero's
-Contact. The hero pairs its copy with a sample shipment card built from a list group. Stat labels
-identify the sample figures. Each quote has initials, a name, and a company on a
-`card bg-body-tertiary rounded-4` surface. The carousel inherits the page's color mode and never
-cycles on its own; its navigation buttons follow the card. Pricing puts Terms in each card footer,
-insets the featured badge, and fills only Team's action. The other pricing actions use
-`btn-outline-primary`, and secondary actions use `btn-outline-secondary`. Contact, from the hero or the Enterprise plan, opens the Contact sales dialog whose Send
+Contact. The hero pairs its copy with a sample shipment card whose events are a `timeline`, and Plans
+is its one filled action. The footer says that the figures, quotes, and prices are samples. Each quote
+has an `avatar`, a name, and a company on a `card bg-body-tertiary` surface. The carousel inherits the page's color mode and never
+cycles on its own; Previous and Next are icons that follow the card. The plans are `card-subgrid`
+cards in a `row-cols-fit` row, so prices, features, and actions stand level, as the
+`stands the plan parts in $rows rows at $width px and moves none as the billing changes`
+case reads. Terms is an icon in each card footer. Team takes `border-primary`, the badge, and the one
+filled action of its region; every other action uses `btn-body`. Contact, from the hero or the Enterprise plan, opens the Contact sales dialog whose Send
 validates Name and Work email and thanks the sender without contacting anyone; the next opening
-starts an empty form. Its sent alert pairs the confirmation with a check icon and has no bottom margin. The
+starts an empty form. Its confirmation is a success state line: a `status-dot`, one sentence, and the success tint. The
 `validates Contact, sends the request, and reopens an empty form from Enterprise`
 and
 `resolves every page link and reaches Pricing and Questions` cases drive it; see the
@@ -11831,8 +11838,8 @@ it; see the [Access proofs](../tests/app/browser/Access.test.ts).
 
 Article runs Scrollspy, Popover, Relative time, Copy, and Fullscreen through the shared scope's
 plugins. The article body spies on `#article-toc`, a `list-group` table of contents in the
-`sticky-lg-top pt-lg-5` wrapper of the `col-lg-4 mt-lg-0` aside, so from `lg` the contents start
-level with the article at rest, stick below the banner, and mark the section in view; `Article`
+`sticky-lg-below overflow-y-lg-auto pt-lg-3` wrapper of the `col-lg-4` aside, so from `lg` the
+contents start level with the article at rest, stick below the banner, and mark the section in view; `Article`
 creates the spy with the `edges` option, so the contents mark Intake at rest, when its heading lies
 below the observer's band, and Lessons at the page end, when the last section is too short to reach
 the band, and no spacer follows the last section, which ends the article with its last paragraph.
@@ -11840,15 +11847,16 @@ Below `lg` an inline contents list leads the article and the aside adds nothing 
 beyond the row gutter. Footnotes are popovers that stay open until their own trigger, Escape, a click
 elsewhere, or another footnote closes them, which `data-bs-auto-close="outside"` and
 `data-bs-persistent="true"` on their triggers select, as the
-`leaves $open.length footnotes open after $act` cases read. Full screen shows the carrier event
-figure on its own. The snippet's Copy and the Share card's Copy each report on themselves, with a check in the success paint of their own
+`leaves $open.length footnotes open after $act` cases read. Each footnote reference is a small link in a
+`lh-1` box, so it adds no height to its line. Full screen is an icon in the caption row and shows the
+carrier event figure on its own. The snippet's Copy and the Share card's Copy each report on themselves, with a check in the success paint of their own
 style for two seconds while the visually hidden output beside each carries the announcement, and
 keep the word Copy first in a name of their own, Copy snippet and Copy link, as the
 `names the snippet Copy and the Share card Copy apart while each shows its icon alone` case
 reads. The Share card holds the fixed sample address
 `https://harborline.example/journal/shipment-timeline` in a readonly small input group. The snippet
-Copy sits in its code wrapper's corner with its output immediately after it. Initials identify the
-author, badges name the topics, and each footnote stays with its preceding word. The
+has a header row with its language at the start and Copy at the end, its output immediately after it.
+An `avatar` identifies the author, badges name the topics, and each footnote stays with its preceding word. The
 `reaches Related reading and keeps the quote caption secondary` case drives it; see the
 [Article proofs](../tests/app/browser/Article.test.ts).
 

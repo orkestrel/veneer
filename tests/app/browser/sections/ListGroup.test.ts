@@ -82,7 +82,9 @@ describe('ListGroup', () => {
 		})
 
 		it('moves the active class and aria-current to the pressed row and holds every row in place', async () => {
-			const rows = [...resolveSpecimen('Row list').querySelectorAll('button')]
+			const rows = [
+				...resolveSpecimen('Row list').querySelectorAll<HTMLElement>('.card-body button'),
+			]
 			expect(rows.map((row) => row.getAttribute('aria-current'))).toStrictEqual([
 				'true',
 				null,

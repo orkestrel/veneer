@@ -41,7 +41,7 @@ describe('Launch', () => {
 			.toHaveTextContent(
 				'Thanks, Dana Ortiz. This sample keeps your request on this page; nobody will contact you.',
 			)
-		expect(dialog.getByRole('status').element().querySelector('svg')).not.toBeNull()
+		expect(dialog.getByRole('status').element().querySelector('.status-dot-success')).not.toBeNull()
 		expect(getComputedStyle(dialog.getByRole('status').element()).display).toBe('flex')
 		expect(dialog.getByRole('button', { name: 'Send', exact: true }).elements()).toHaveLength(0)
 		await dialog.getByRole('button', { name: 'Close', exact: true }).click()
@@ -75,6 +75,38 @@ describe('Launch', () => {
 			() => page.getByRole('dialog').elements().length === 0,
 		)
 	})
+
+	it.each([
+		{ width: 390, rows: 9 },
+		{ width: 1280, rows: 3 },
+	])(
+		'stands the plan parts in $rows rows at $width px and moves none as the billing changes',
+		async ({ width, rows }) => {
+			await page.viewport(width, 900)
+			const plans = [...document.querySelectorAll('[data-launch-plan]')]
+			await waitForAnimations(document.body)
+			await settleShowcaseScroll()
+			const parts = [...document.querySelectorAll('[data-launch-plan] > *')]
+			const rest = parts.map((part) => Math.round(part.getBoundingClientRect().top + scrollY))
+			expect(rest).toHaveLength(9)
+			expect(new Set(rest).size).toBe(rows)
+			const annual = page.getByRole('switch', {
+				name: 'Bill annually, two months free',
+				exact: true,
+			})
+			await annual.click()
+			await expect
+				.element(page.getByText('Yearly, rounded: Starter $290, Team $790.', { exact: true }))
+				.toBeVisible()
+			expect(
+				parts.map((part) => Math.round(part.getBoundingClientRect().top + scrollY)),
+			).toStrictEqual(rest)
+			await annual.click()
+			expect(
+				plans.map((plan) => plan.querySelectorAll('.card-footer .btn-primary').length),
+			).toStrictEqual([0, 1, 0])
+		},
+	)
 
 	it('resolves every page link and reaches Pricing and Questions', async () => {
 		const screen = page

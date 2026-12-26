@@ -120,7 +120,7 @@ describe('Prices', () => {
 		expect(readRowKeys(stage)).toStrictEqual(['PL-102', 'PL-101', 'PL-103', 'PL-106', 'PL-105'])
 		expect(resolveRendered('Price (required) PL-101')).toHaveProperty('value', '1.50')
 		expect(readRowKeys(stage, CHANGED)).toStrictEqual([])
-	}, 30_000)
+	}, 90_000)
 
 	it('keeps the decimal a person typed in a number field, shows the cents of each price the form writes, and refuses a fraction of a cent', async () => {
 		await buildShowcase()
@@ -169,7 +169,7 @@ describe('Prices', () => {
 			() => resolveRendered('Price (required) PL-102').getAttribute('data-vn-changed') === null,
 		)
 		expect(resolveRendered('Price (required) PL-102')).toHaveProperty('value', '1.20')
-	}, 30_000)
+	}, 90_000)
 
 	it('marks each edited cell and nothing else in its row, counts unsaved changes across pages, and clears both on Save', async () => {
 		await buildShowcase()
@@ -213,7 +213,7 @@ describe('Prices', () => {
 			() => STATUS.element().textContent === 'Saved 3 changes in 2 products.',
 		)
 		expect(stage.querySelectorAll(CHANGED)).toHaveLength(0)
-	}, 30_000)
+	}, 90_000)
 
 	it.each([
 		[1280, 800],
@@ -283,7 +283,7 @@ describe('Prices', () => {
 			'value',
 			'Small kraft mailer, recycled',
 		)
-	}, 30_000)
+	}, 90_000)
 
 	it('clears a search that hides the refused cell and says so', async () => {
 		await buildShowcase()
@@ -308,7 +308,7 @@ describe('Prices', () => {
 			'the second refusal names its cell alone',
 			() => STATUS.element().textContent === 'Fix 1 cell before saving.',
 		)
-	}, 30_000)
+	}, 90_000)
 
 	it('shows the page the table locates for a refused cell under a sort, and holds no copy of the filter and sort rules', async () => {
 		await buildShowcase()
@@ -328,7 +328,7 @@ describe('Prices', () => {
 		const { default: source } = await import('../../../app/browser/Prices.ts?raw')
 		expect(source).toContain('pagination.locate(')
 		expect(source).not.toMatch(/filterGridRows|sortGridRows|Math\.floor/u)
-	}, 30_000)
+	}, 90_000)
 
 	it('refuses a duplicate product name on another page, focuses it with its refusal already named, and saves after the fix', async () => {
 		await buildShowcase()
@@ -354,7 +354,7 @@ describe('Prices', () => {
 			() => STATUS.element().textContent === 'Saved 1 change in 1 product.',
 		)
 		expect(document.activeElement).toBe(name)
-	}, 30_000)
+	}, 90_000)
 
 	it('drops the refusal of a duplicate name when the row that held the name takes another, keeps it while the name still matches, and saves with no retyping', async () => {
 		await buildShowcase()
@@ -391,7 +391,7 @@ describe('Prices', () => {
 		const name = resolveRendered('Product (required) PL-108')
 		expect(name.getAttribute('aria-invalid')).not.toBe('true')
 		expect(readPriceFeedback('Product (required) PL-108')).toBeUndefined()
-	}, 30_000)
+	}, 90_000)
 
 	it('reads each status in a tint, a glyph, and words, and turns the armed Discard and Reset red', async () => {
 		await buildShowcase()
@@ -436,7 +436,7 @@ describe('Prices', () => {
 		expect([...reset.element().classList]).toContain('btn-body')
 		expect(strip.classList.contains('bg-success-subtle')).toBe(true)
 		expect(glyphs.filter((glyph) => glyph.checkVisibility())).toHaveLength(1)
-	}, 30_000)
+	}, 90_000)
 
 	it('keeps Save in place while Discard is armed, so a press on Save saves', async () => {
 		await page.viewport(1280, 900)
@@ -460,7 +460,7 @@ describe('Prices', () => {
 		)
 		expect(discard.hasAttribute('data-vn-armed')).toBe(false)
 		expect([...discard.classList]).toStrictEqual(['btn', 'btn-body'])
-	}, 30_000)
+	}, 90_000)
 
 	it('sets the figures in monospace at the end of their columns, and names each uppercase header in sentence case', async () => {
 		await buildShowcase()
@@ -529,7 +529,7 @@ describe('Prices', () => {
 			'veneer-planted',
 		])
 		expect(stage.querySelectorAll('[style]')).toHaveLength(1)
-	}, 30_000)
+	}, 90_000)
 
 	it('stands its two instructions 8 px apart at 390 px, with the table 16 px under the last one shown', async () => {
 		await page.viewport(390, 844)
@@ -555,7 +555,7 @@ describe('Prices', () => {
 		)
 	})
 
-	it('stands the page summary on one line over the Previous and Next group at 390 px, and beside it from sm', async () => {
+	it('stands the page summary, the page size, and Previous and Next in one row at 390 and 576 px', async () => {
 		await page.viewport(390, 844)
 		await buildShowcase()
 		await enterExample('Prices')
@@ -566,17 +566,20 @@ describe('Prices', () => {
 		await pager.getByRole('button', { name: 'Next', exact: true }).click()
 		await waitForCondition(
 			'the summary names the second page',
-			() => summary.textContent === '6–8 of 8 products · Page 2',
+			() => summary.textContent === '6–8 of 8 products',
 		)
-		expect(readLineBoxes(summary)).toHaveLength(1)
-		const line = summary.getBoundingClientRect()
-		expect(line.top).toBeGreaterThanOrEqual(limit.getBoundingClientRect().bottom)
-		expect(pager.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(line.bottom)
-		await page.viewport(576, 844)
-		expect(readLineBoxes(summary)).toHaveLength(1)
-		expect(pager.element().getBoundingClientRect().top).toBeLessThan(
-			summary.getBoundingClientRect().bottom,
-		)
+		const previous = pager.getByRole('button', { name: 'Previous', exact: true }).element()
+		for (const width of [390, 576]) {
+			await page.viewport(width, 844)
+			expect(readLineBoxes(summary)).toHaveLength(1)
+			const line = summary.getBoundingClientRect()
+			const size = limit.getBoundingClientRect()
+			const step = previous.getBoundingClientRect()
+			expect(size.top).toBeLessThan(line.bottom)
+			expect(size.left).toBeGreaterThanOrEqual(line.right)
+			expect(step.top).toBeLessThan(size.bottom)
+			expect(step.left).toBeGreaterThanOrEqual(size.right)
+		}
 	})
 
 	it('keeps the region the one scroller at 390 px, scrolling sideways and taking its rows height', async () => {

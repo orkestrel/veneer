@@ -223,69 +223,73 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 	),
 )
 /**
- * Holds the session board's toolbar, help, status, column row, and Bootstrap edit dialog.
+ * Holds the session board's toolbar, status line, column row, and Bootstrap edit dialog.
  *
  * @remarks
- * The selection summary, Clear, and Add share the toolbar; the help paragraph that every
- * column and checkbox names in `aria-describedby` and the polite Board status follow it, before
- * the columns `Board` renders into `[data-board-columns]`. The dialog's footer note shares one cell
- * with the polite discard warning that replaces it while Cancel is armed.
+ * The toolbar's first cell is one `level` that shows the count of the cards, or the selection beside
+ * its Clear while cards are selected, so neither moves the other parts. The status line stands
+ * between that cell and the buttons from lg and takes a row of its own below lg. It holds one line and
+ * cuts a sentence that a long card title makes longer, so no sentence moves the columns. The Help button opens the instructions as a Popover. `Board`
+ * renders the columns into `[data-board-columns]`. The dialog's footer holds one state line that
+ * turns to the discard warning while Cancel is armed.
  */
 export const BOARD_TEMPLATE = `
-<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
- <span class="small text-body-secondary" data-board-selection aria-live="polite">No cards selected.</span>
- <div class="d-flex align-items-center gap-2 ms-auto">
- <button type="button" class="btn btn-outline-secondary" data-board-clear disabled>Clear</button>
- <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" data-board-add>${ICONS['plus-lg'] ?? ''}Add</button>
+<div class="row gx-3 gy-2 align-items-center mb-2 mb-lg-3">
+ <div class="col col-lg-4"><div class="tab-content level align-items-center">
+  <span class="tab-pane active" data-board-total></span>
+  <div class="tab-pane" data-board-selected><div class="d-flex align-items-center gap-2"><span class="small lh-sm" data-board-selection aria-live="polite"></span><button type="button" class="btn btn-sm btn-body flex-shrink-0" data-board-clear aria-label="Clear" title="Clear">${ICONS['x-lg'] ?? ''}</button></div></div>
+ </div></div>
+ <div class="col-12 col-lg order-1 order-lg-0">
+  <div class="d-flex gap-2 small rounded px-2 py-2 text-secondary-emphasis" data-tone="secondary" data-board-state><span class="status-dot status-dot-secondary flex-shrink-0 mt-1" aria-hidden="true"></span><output aria-label="Board status" class="min-lh-1 min-w-0 text-truncate" aria-live="polite">Ready. Drag a card by its grip, or open its menu.</output></div>
+ </div>
+ <div class="col-auto d-flex gap-2">
+  <button type="button" class="btn btn-body" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-auto-close="outside" data-bs-persistent="true" data-vn-popover="board-help" aria-label="Help" title="Help">${ICONS['info-circle'] ?? ''}</button>
+  <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" data-board-add>${ICONS['plus-lg'] ?? ''}Add</button>
  </div>
 </div>
-<div class="row"><div class="col-lg-8"><p id="board-help" class="small text-body-secondary mb-2">Select cards in one stage to move them together. Use a card's Move menu, drag its grip, or press <kbd class="keycap"><kbd class="keycap">Alt</kbd> + <kbd class="keycap">an arrow key</kbd></kbd> on the grip. An unselected card moves alone. A locked card moves to Complete after the cards it needs.</p></div></div>
-<output aria-label="Board status" class="d-block small text-body-secondary mb-3" aria-live="polite">Board ready.</output>
+<template data-vn-popover="board-help"><div class="popover"><div class="popover-arrow"></div><h3 class="popover-header">Move cards</h3><div class="popover-body"><ul class="list-unstyled vstack gap-2 mb-0"><li>Drag a card by its grip, or press <kbd class="keycap"><kbd>Alt</kbd> + <kbd>an arrow key</kbd></kbd> on the grip.</li><li>Open the menu of a card for each move.</li><li>Check cards of one stage to move them together.</li><li>A locked card moves to Complete after the cards it needs.</li></ul></div></div></template>
 <div class="row g-3" data-board-columns></div>
 <div class="modal fade" id="board-editor" tabindex="-1" aria-labelledby="board-editor-title">
  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-  <div class="modal-header"><h4 class="modal-title fs-5" id="board-editor-title">Add card</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close editor"></button></div>
+  <div class="modal-header"><h2 class="modal-title h5" id="board-editor-title">Add card</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close editor" title="Close editor"></button></div>
   <form aria-label="Card editor" novalidate>
    <div class="modal-body">
     <div class="mb-3"><label class="form-label" for="board-card-title">Card title (required)</label><input class="form-control" id="board-card-title" name="title" autocomplete="off" maxlength="120" required aria-describedby="board-error"><div id="board-error" class="invalid-feedback">Enter a card title.</div></div>
-    <div class="mb-3"><label class="form-label" for="board-notes">Notes</label><textarea class="form-control" id="board-notes" name="notes" autocomplete="off" rows="4" maxlength="800"></textarea></div>
+    <div class="mb-3"><label class="form-label" for="board-notes">Notes</label><div class="form-control"><textarea class="d-block w-100 min-lh-3 max-lh-6 p-0 border-0 bg-transparent resize-none field-sizing-content" id="board-notes" name="notes" autocomplete="off" rows="3" maxlength="800"></textarea></div></div>
     <fieldset aria-describedby="board-needs-help"><legend class="fs-6 mb-1">Needs</legend><p id="board-needs-help" class="form-text mt-0 mb-1">The card stays out of Complete until each card you check is there.</p><div class="vstack" data-board-needs></div></fieldset>
    </div>
-   <div class="modal-footer"><div class="tab-content level small text-body-secondary w-100"><p class="tab-pane active mb-0" data-board-note>Saving changes this sample board for this page session only.</p><output class="tab-pane active" aria-live="polite" aria-label="Card editor status" data-board-warning></output></div><button type="button" class="btn btn-outline-secondary" data-vn-confirm data-board-cancel>Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+   <div class="modal-footer"><div class="d-flex gap-2 small rounded px-2 py-2 w-100 text-secondary-emphasis" data-tone="secondary" data-board-warning><span class="status-dot status-dot-secondary flex-shrink-0 mt-1" aria-hidden="true"></span><output class="min-lh-1 min-w-0" aria-live="polite" aria-label="Card editor status">Changes last for this page session.</output></div><button type="button" class="btn btn-body" data-vn-confirm data-board-cancel>Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
   </form>
  </div></div>
 </div>`
 /**
- * Holds the records example's toolbar, bulk strip, native table, and pager.
+ * Holds the records example's toolbar, selection bar, native table, and pager.
  *
  * @remarks
- * Search, the status filter, Clear, and Reset share the toolbar, with Clear beside Reset at the
- * trailing edge. The polite Records status ends the bulk strip beside the actions it reports, in
- * the secondary color, and stays the template's one `output`. The table region holds `svh-lg-50`, so a
+ * Search, the status filter, and Reset share the toolbar; below md the search takes a row of its own
+ * over the other two. The search field holds its icon and a Clear search button that shows while the
+ * field has text. The selection bar is one row over the state line: the page's check box beside a
+ * `level` that trades its caption for the count of the selected records, and the bulk actions. The
+ * state line's `output` is the polite Records status, the template's first. The table region holds `svh-lg-50`, so a
  * page of any row count leaves the pager where it was from lg and follows its rows below lg. The Title column takes `w-100` and the rest take their content,
  * so a page of different titles moves no column once the table fits. The Title, Owner, Status, and
  * Updated headers each end in a named separator that resizes the column against the next one. The filtered-empty state is
  * the `tfoot` row `[data-record-empty]`, one spanning cell inside the frame that stands in for the
- * folded header and rows. The pager is one row of the page size, the range, and a small pagination.
+ * folded header and rows. The pager is one row of the range, the page size, and two icon steps.
  */
 export const RECORDS_TEMPLATE = `
-<div class="row g-2 align-items-end mb-3">
- <div class="col-12 col-md"><label for="records-search" class="form-label">Find by title</label><div class="input-group"><span class="input-group-text">${ICONS.search ?? ''}</span><input id="records-search" type="search" class="form-control" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></div></div>
- <div class="col-6 col-sm col-md-auto"><label for="records-status" class="form-label">Status</label><select id="records-status" class="form-select" autocomplete="off"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Reviewed</option></select></div>
- <div class="col-auto ms-auto"><button type="button" class="btn btn-outline-secondary" data-record-clear>Clear</button></div>
- <div class="col-auto"><button type="button" class="btn btn-outline-secondary" data-vn-confirm data-record-reset>Reset</button></div>
+<div class="row g-2 mb-3">
+ <div class="col-12 col-md"><div class="form-control tags flex-nowrap"><span class="d-inline-flex text-body-secondary" aria-hidden="true">${ICONS.search ?? ''}</span><input id="records-search" type="search" class="tags-input min-h-0" aria-label="Find by title" placeholder="Find by title" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"><button type="button" class="btn-close invisible" command="--clear" commandfor="records-search" aria-label="Clear search" title="Clear search" data-record-wipe></button></div></div>
+ <div class="col col-md-auto"><select id="records-status" class="form-select" aria-label="Status" autocomplete="off"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Reviewed</option></select></div>
+ <div class="col-auto"><button type="button" class="btn btn-body" data-vn-confirm data-record-reset aria-label="Reset" title="Reset">${ICONS['arrow-clockwise'] ?? ''}</button></div>
 </div>
-<div class="border rounded-3 bg-body p-2 p-md-3 mb-3">
- <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
-  <label class="form-check mb-0"><input type="checkbox" class="form-check-input" data-table-page><span class="form-check-label">Select this page</span></label>
-  <span data-record-selected class="small text-body-secondary me-md-auto"><span class="badge rounded-pill text-bg-primary">0</span> selected across pages</span>
-  <button type="button" class="btn btn-primary" data-record-review disabled>Review</button>
-  <button type="button" class="btn btn-outline-secondary" data-record-undo disabled>Undo</button>
+<div class="border rounded-3 bg-body overflow-hidden mb-3">
+ <div class="d-flex align-items-center gap-2 p-2">
+  <div class="form-check mb-0 ms-2 me-auto"><input type="checkbox" class="form-check-input" id="records-page" data-table-page aria-label="Select this page"><div class="tab-content level"><label for="records-page" class="tab-pane active form-check-label">Select this page</label><span class="tab-pane" data-record-selected aria-live="polite"></span></div></div>
+  <button type="button" class="btn btn-sm btn-primary" data-record-review disabled>Review</button>
+  <button type="button" class="btn btn-sm btn-body" data-record-undo disabled>Undo</button>
  </div>
- <div class="position-relative small mt-2">
-  <span class="d-block invisible" aria-hidden="true">8 selected records marked reviewed. Undo is available.</span>
-  <output aria-label="Records status" class="position-absolute top-0 start-0 w-100 text-body-secondary" aria-live="polite">Records ready.</output>
- </div>
+ <div class="d-flex gap-2 small border-top px-3 py-1 text-secondary-emphasis" data-tone="secondary" data-record-state><span class="status-dot status-dot-secondary flex-shrink-0 mt-1" aria-hidden="true"></span><output aria-label="Records status" class="min-lh-1 min-w-0" aria-live="polite">Ready. Check records to review them.</output></div>
 </div>
 <p id="records-table-help" class="form-text d-xl-none mb-2">Scroll sideways to compare all columns.</p>
 <div class="table-responsive position-relative border rounded-3 svh-lg-50" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
@@ -301,18 +305,18 @@ export const RECORDS_TEMPLATE = `
   <span class="fs-1 lh-1 mb-2 text-body-secondary" aria-hidden="true">${ICONS.funnel ?? ''}</span>
   <h2 class="h6 mb-1">No records match these filters</h2>
   <p class="small text-body-secondary mb-3">Clear the filters to see every record.</p>
-  <button type="button" class="btn btn-sm btn-outline-secondary" data-record-clear>Clear</button>
+  <button type="button" class="btn btn-sm btn-body" data-record-clear>Clear</button>
  </div>
  </td></tr></tfoot></table>
 </div>
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3 mt-3">
- <div class="col-12 col-sm-auto d-flex align-items-center gap-2 text-nowrap"><label for="records-limit">Rows per page</label><select id="records-limit" class="form-select form-select-sm w-auto" autocomplete="off" data-table-limit><option value="5">5</option><option value="10">10</option></select></div>
- <span class="position-relative small text-body-secondary"><span class="invisible" aria-hidden="true">1–8 of 8 records · Page 1</span><output class="position-absolute top-0 start-0 w-100 h-100" data-table-range></output></span>
- <nav aria-label="Record pages"><ul class="pagination pagination-sm mb-0">
-  <li class="page-item"><button type="button" class="page-link" data-table-move="previous">Previous</button></li>
-  <li class="page-item"><button type="button" class="page-link" data-table-move="next">Next</button></li>
- </ul></nav>
-</div>`
+<nav class="d-flex align-items-center gap-2 mt-3" aria-label="Record pages">
+ <output class="small text-body-secondary font-tabular text-nowrap me-auto min-w-0" data-table-range></output>
+ <select id="records-limit" class="form-select form-select-sm w-auto" aria-label="Rows per page" autocomplete="off" data-table-limit><option value="5">5 rows</option><option value="10">10 rows</option></select>
+ <ul class="pagination pagination-sm mb-0">
+  <li class="page-item"><button type="button" class="page-link" data-table-move="previous" aria-label="Previous" title="Previous">${ICONS['chevron-left'] ?? ''}</button></li>
+  <li class="page-item"><button type="button" class="page-link" data-table-move="next" aria-label="Next" title="Next">${ICONS['chevron-right'] ?? ''}</button></li>
+ </ul>
+</nav>`
 
 /**
  * Holds the prices example's one card: the search toolbar, then the price form with its editable
@@ -320,7 +324,8 @@ export const RECORDS_TEMPLATE = `
  *
  * @remarks
  * The search and Reset sit in the card's body outside the form, so a search never reads as a form
- * field and Enter in it saves nothing. The form wraps the table region, the pager, and the
+ * field and Enter in it saves nothing. The search field holds its icon and a Clear search button that
+ * shows while the field has text. The form wraps the table region, the pager, and the
  * `card-footer`. The region holds `svh-lg-50` from lg and its rows' height below lg. Each column label
  * is an uppercase structural label whose sentence-case name is an `aria-label` on the sort button or
  * the header cell, so a control's `aria-labelledby` reads words and not the uppercase letters. Pack
@@ -328,8 +333,8 @@ export const RECORDS_TEMPLATE = `
  * editable header carries `px-3`, so its label sits on its control's text edge, and each required
  * column's label carries "(required)" in a span its controls name. The filtered-empty state is the
  * `tfoot` row `[data-price-empty]`. The pager's buttons belong to the form, so a refusal that grows a
- * row as the person leaves a cell waits for their press to land. Below sm the page summary takes a row
- * of its own over those buttons, so its page number never breaks from its word. In the footer, Save
+ * row as the person leaves a cell waits for their press to land. The pager is one row of the range,
+ * the page size, and two icon steps. In the footer, Save
  * precedes Discard, and the polite Prices status follows both in the markup and leads them from sm, so
  * a status of any length moves neither button. `[data-price-strip]` takes the status tone's tint, and each
  * `[data-price-tone]` glyph shows for the tone it names.
@@ -338,11 +343,11 @@ export const PRICES_TEMPLATE = `
 <div class="card shadow-sm">
 <div class="card-body">
  <p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">Price list</p>
- <div class="row g-2 align-items-end mb-2">
-  <div class="col"><label for="prices-search" class="form-label">Find a product</label><div class="input-group"><span class="input-group-text">${ICONS.search ?? ''}</span><input id="prices-search" type="search" class="form-control" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></div></div>
-  <div class="col-auto"><button type="button" class="btn btn-body" data-vn-confirm data-price-reset>Reset</button></div>
+ <div class="d-flex gap-2 mb-2">
+  <div class="flex-grow-1 min-w-0"><div class="form-control tags flex-nowrap"><span class="d-inline-flex text-body-secondary" aria-hidden="true">${ICONS.search ?? ''}</span><input id="prices-search" type="search" class="tags-input min-h-0" aria-label="Find a product" placeholder="Find a product" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"><button type="button" class="btn-close invisible" command="--clear" commandfor="prices-search" aria-label="Clear search" title="Clear search" data-price-wipe></button></div></div>
+  <button type="button" class="btn btn-body" data-vn-confirm data-price-reset aria-label="Reset" title="Reset">${ICONS['arrow-clockwise'] ?? ''}</button>
  </div>
- <p id="prices-help" class="small text-body-secondary mb-2">Edit any underlined cell. Enter prices with cents, such as 12.50. A dashed underline marks an unsaved change.</p>
+ <p id="prices-help" class="small text-body-secondary mb-2">Edit any underlined cell. A dashed line marks an unsaved change.</p>
  <p id="prices-table-help" class="form-text mt-0 mb-0">Scroll sideways to compare all columns.</p>
 </div>
 <form id="prices-form" aria-label="Price list" data-price-form>
@@ -365,20 +370,20 @@ export const PRICES_TEMPLATE = `
   </div>
   </td></tr></tfoot></table>
  </div>
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3 p-3">
- <div class="col-12 col-sm-auto d-flex align-items-center gap-2 text-nowrap"><label for="prices-limit">Rows per page</label><select id="prices-limit" class="form-select form-select-sm w-auto" autocomplete="off" data-table-limit><option value="5">5</option><option value="10">10</option></select></div>
- <span class="col-12 col-sm-auto position-relative small text-body-secondary text-nowrap"><span class="invisible" aria-hidden="true">1–8 of 8 products · Page 1</span><output class="position-absolute top-0 start-0 w-100 h-100" data-table-range></output></span>
- <nav aria-label="Product pages"><ul class="pagination pagination-sm mb-0">
-  <li class="page-item"><button type="button" class="page-link" data-table-move="previous">Previous</button></li>
-  <li class="page-item"><button type="button" class="page-link" data-table-move="next">Next</button></li>
- </ul></nav>
-</div>
+<nav class="d-flex align-items-center gap-2 p-3" aria-label="Product pages">
+ <output class="small text-body-secondary font-tabular text-nowrap me-auto min-w-0" data-table-range></output>
+ <select id="prices-limit" class="form-select form-select-sm w-auto" aria-label="Rows per page" autocomplete="off" data-table-limit><option value="5">5 rows</option><option value="10">10 rows</option></select>
+ <ul class="pagination pagination-sm mb-0">
+  <li class="page-item"><button type="button" class="page-link" data-table-move="previous" aria-label="Previous" title="Previous">${ICONS['chevron-left'] ?? ''}</button></li>
+  <li class="page-item"><button type="button" class="page-link" data-table-move="next" aria-label="Next" title="Next">${ICONS['chevron-right'] ?? ''}</button></li>
+ </ul>
+</nav>
 <div class="card-footer d-flex flex-column flex-sm-row-reverse align-items-sm-start justify-content-between gap-2 gap-sm-3 p-3">
  <div class="d-grid gap-2 d-sm-flex flex-shrink-0">
   <button type="submit" class="btn btn-primary" data-price-save disabled>Save</button>
   <button type="reset" class="btn btn-body" data-vn-confirm data-price-discard disabled>Discard</button>
  </div>
- <div class="d-flex gap-2 small rounded px-2 py-2 min-w-0 text-body-secondary" data-price-strip>
+ <div class="d-flex gap-2 small rounded px-2 py-1 py-sm-2 min-w-0 text-body-secondary" data-price-strip>
   <span class="flex-shrink-0" aria-hidden="true" data-price-tone="success" hidden>${ICONS['check-circle-fill'] ?? ''}</span><span class="flex-shrink-0" aria-hidden="true" data-price-tone="warning" hidden>${ICONS['info-circle-fill'] ?? ''}</span><span class="flex-shrink-0" aria-hidden="true" data-price-tone="danger" hidden>${ICONS['exclamation-octagon-fill'] ?? ''}</span>
   <output aria-label="Prices status" class="min-lh-1" aria-live="polite">No unsaved changes.</output>
  </div>
@@ -462,7 +467,7 @@ export const FILES_TEMPLATE = `
  * The status is a `badge` that `renderRecordRow` tones, and the styles sheet ends Details in a
  * chevron that turns with the row's `aria-expanded`.
  */
-export const RECORD_ROW_TEMPLATE = `<td><input type="checkbox" class="form-check-input" data-table-select></td><th scope="row"><span class="d-block text-nowrap" data-record-cell="title"></span><span class="d-block small fw-normal text-body-secondary" data-record-cell="id"></span></th><td data-record-cell="owner"></td><td><span class="badge rounded-pill border" data-record-cell="status"></span></td><td class="text-nowrap" data-record-cell="updated"></td><td class="text-end" data-record-cell="effort"></td><td><button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" data-table-expand>Details</button></td>`
+export const RECORD_ROW_TEMPLATE = `<td><input type="checkbox" class="form-check-input" data-table-select></td><th scope="row"><span class="d-block text-nowrap" data-record-cell="title"></span><span class="d-block small fw-normal text-body-secondary" data-record-cell="id"></span></th><td data-record-cell="owner"></td><td><span class="badge rounded-pill border" data-record-cell="status"></span></td><td class="text-nowrap" data-record-cell="updated"></td><td class="text-end" data-record-cell="effort"></td><td><button type="button" class="btn btn-sm btn-body text-nowrap" data-table-expand>Details</button></td>`
 
 /**
  * Holds the unknown-destination page in the reference index's chrome, with its recovery links.

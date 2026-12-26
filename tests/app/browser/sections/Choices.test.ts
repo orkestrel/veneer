@@ -325,7 +325,7 @@ describe('Choices', () => {
 			expect(inputs.map((input) => input.checked)).toStrictEqual([false, true, false, true])
 			expect(printed.map((word) => word.textContent)).toStrictEqual(['Off', 'On', 'Off', 'On'])
 			expect(
-				[...figure.querySelectorAll('.btn')].map((tile) =>
+				[...figure.querySelectorAll('.card-body .btn')].map((tile) =>
 					tile.classList.contains('bg-primary-subtle'),
 				),
 			).toStrictEqual([false, true])

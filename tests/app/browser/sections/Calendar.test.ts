@@ -373,7 +373,7 @@ describe('Calendar specimens', () => {
 			).toStrictEqual(['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'])
 			const day = await readAccessibilityNode(findCalendarDay(host, '2027-03-03'))
 			expect(day.name).toBe('Mittwoch, 3. März 2027')
-			const buttons = [...figure.querySelectorAll<HTMLElement>('.btn')]
+			const buttons = [...figure.querySelectorAll<HTMLElement>('.card-body .btn')]
 			expect(buttons.map((button) => button.innerText.trim())).toStrictEqual([
 				'Zurück',
 				'Heute',

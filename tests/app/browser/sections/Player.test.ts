@@ -259,7 +259,7 @@ describe('Player', () => {
 			const figure = resolveSpecimen('Sounds in a list')
 			const line = requireValue(figure.querySelector('[role="status"]'))
 			const sounds = [...figure.querySelectorAll('audio')]
-			const buttons = [...figure.querySelectorAll('button')]
+			const buttons = [...figure.querySelectorAll('.card-body button')]
 			expect(line.textContent).toBe('Choose an alarm.')
 			for (const [index, name] of ['Door open', 'Cargo too warm'].entries()) {
 				await userEvent.click(requireValue(buttons[index]))

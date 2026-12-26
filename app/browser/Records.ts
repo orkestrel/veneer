@@ -4,10 +4,17 @@ import type {
 	VeneerResizerInterface,
 	VeneerTableInterface,
 } from '@src/browser'
+import type { SpecimenTone } from './types.js'
 import { createGrid } from '@orkestrel/table'
 import { createVeneerConfirm, createVeneerResizer, createVeneerTable } from '@src/browser'
 import { RECORD_ROWS, RECORD_SCHEMA } from './constants.js'
-import { renderRecordDetail, renderRecordRow } from './helpers.js'
+import {
+	buildElement,
+	renderRecordDetail,
+	renderRecordRow,
+	showPane,
+	writeState,
+} from './helpers.js'
 import { RECORDS_TEMPLATE } from './templates.js'
 
 /**
@@ -23,11 +30,16 @@ export class Records {
 	readonly #document: GridInterface
 	readonly #binding: VeneerTableInterface
 	readonly #resizer: VeneerResizerInterface
+	readonly #state: HTMLElement
+	readonly #search: HTMLInputElement
+	readonly #wipe: HTMLElement
 	readonly #confirm: VeneerConfirmInterface
 	readonly #lifetime = new AbortController()
 	#undo: readonly GridRow[] | undefined
-	// The status sentence an armed Reset replaced, which returns when it disarms.
-	#rest = ''
+	// Whether the state line shows the warning of an armed Reset in the place of the last result.
+	#warned = false
+	// The last result, which returns when Reset disarms.
+	#result: readonly [string, SpecimenTone] = ['Ready. Check records to review them.', 'secondary']
 
 	/** Mounts the resettable records example.
 	 * @param host - Example region with its title and lead already mounted.
@@ -37,7 +49,14 @@ export class Records {
 		host.insertAdjacentHTML('beforeend', RECORDS_TEMPLATE)
 		const table = host.querySelector('table')
 		const reset = host.querySelector<HTMLButtonElement>('button[data-record-reset]')
-		if (table === null || reset === null) throw new Error('Records template is incomplete')
+		const state = host.querySelector<HTMLElement>('[data-record-state]')
+		const search = host.querySelector<HTMLInputElement>('#records-search')
+		const wipe = host.querySelector<HTMLElement>('[data-record-wipe]')
+		if (table === null || reset === null || state === null || search === null || wipe === null)
+			throw new Error('Records template is incomplete')
+		this.#state = state
+		this.#search = search
+		this.#wipe = wipe
 		this.#document = createGrid(RECORD_SCHEMA, {
 			rows: RECORD_ROWS,
 			limit: 5,
@@ -73,37 +92,32 @@ export class Records {
 					range: (range) =>
 						range.count === 0
 							? 'No matching records'
-							: `${range.first}–${range.last} of ${range.count} records · Page ${range.page}`,
+							: `${range.first}–${range.last} of ${range.count} records`,
 				},
 				// The page items follow the buttons the binding drew last.
 				on: { render: () => this.#pager() },
 			},
 		})
 		this.#resizer = createVeneerResizer(table)
-		const warning = 'Press Reset again to drop your reviews.'
 		this.#confirm = createVeneerConfirm(reset, {
 			keep: true,
 			when: () => this.#changed(),
 			on: {
 				arm: () => {
-					reset.classList.replace('btn-outline-secondary', 'btn-danger')
-					this.#rest = this.#status()?.value ?? ''
-					this.#announce(warning)
+					reset.classList.replace('btn-body', 'btn-danger')
+					this.#warned = true
+					writeState(this.#state, 'Press Reset again to drop your reviews.', 'warning')
 				},
 				disarm: () => {
-					reset.classList.replace('btn-danger', 'btn-outline-secondary')
-					if (this.#status()?.value === warning) this.#announce(this.#rest)
+					reset.classList.replace('btn-danger', 'btn-body')
+					if (this.#warned) this.#announce(...this.#result)
 				},
 			},
 		})
 		host.addEventListener(
 			'input',
 			(event) => {
-				if (
-					event.target instanceof HTMLInputElement &&
-					event.target.id === 'records-search' &&
-					(!(event instanceof InputEvent) || !event.isComposing)
-				)
+				if (event.target === this.#search && (!(event instanceof InputEvent) || !event.isComposing))
 					this.#filter()
 			},
 			{ signal: this.#lifetime.signal },
@@ -131,21 +145,17 @@ export class Records {
 	}
 
 	#filter(): void {
-		const search = this.#host.querySelector<HTMLInputElement>('#records-search')
 		const status = this.#host.querySelector<HTMLSelectElement>('#records-status')
-		if (search === null || status === null) return
+		if (status === null) return
+		const text = this.#search.value.trim()
 		this.#document.filter.remove()
-		if (search.value.trim() !== '')
-			this.#document.filter.set({
-				column: 'title',
-				operator: 'contains',
-				text: search.value.trim(),
-			})
+		if (text !== '') this.#document.filter.set({ column: 'title', operator: 'contains', text })
 		if (status.value !== '')
 			this.#document.filter.set({ column: 'status', operator: 'equals', value: status.value })
 		this.#document.pagination.move(1)
 		this.#refresh()
-		this.#announce(`${this.#document.count} matching records.`)
+		const { count } = this.#document
+		this.#announce(`${count} matching ${count === 1 ? 'record' : 'records'}.`)
 	}
 
 	// Returns the selected records, whichever page or filter hides them, that a review would change.
@@ -174,9 +184,8 @@ export class Records {
 		const button = event.target.closest('button')
 		if (button === null || button.disabled) return
 		if (button.hasAttribute('data-record-clear') || button.hasAttribute('data-record-reset')) {
-			const search = this.#host.querySelector<HTMLInputElement>('#records-search')
 			const status = this.#host.querySelector<HTMLSelectElement>('#records-status')
-			if (search !== null) search.value = ''
+			this.#search.value = ''
 			if (status !== null) status.value = ''
 			if (button.hasAttribute('data-record-reset')) {
 				this.#document.clear()
@@ -185,14 +194,15 @@ export class Records {
 				this.#undo = undefined
 			}
 			this.#filter()
-			search?.focus()
+			this.#search.focus()
 		} else if (button.hasAttribute('data-record-review')) {
 			const pending = this.#pending()
 			if (pending.length === 0) return
 			this.#undo = pending
 			this.#document.rows.update(pending.map((row) => ({ ...row, status: 'Reviewed' })))
 			this.#announce(
-				`${pending.length} selected ${pending.length === 1 ? 'record' : 'records'} marked reviewed. Undo is available.`,
+				`${pending.length} selected ${pending.length === 1 ? 'record' : 'records'} marked reviewed.`,
+				'success',
 			)
 			this.#refresh()
 		} else if (button.hasAttribute('data-record-undo') && this.#undo !== undefined) {
@@ -207,8 +217,19 @@ export class Records {
 		const table = this.#document
 		const held = this.#host.ownerDocument.activeElement
 		const selected = this.#host.querySelector('[data-record-selected]')
-		const count = selected?.querySelector('.badge')
-		if (count !== null && count !== undefined) count.textContent = String(table.selection.keys.size)
+		const { size } = table.selection.keys
+		// The count takes the place of the caption beside the check box while records are selected.
+		if (selected !== null) {
+			selected.replaceChildren(
+				...(size === 0
+					? []
+					: [
+							`${size} selected`,
+							buildElement(selected.ownerDocument, 'span', 'd-none d-sm-inline', ' across pages'),
+						]),
+			)
+			showPane(selected.parentElement, size === 0 ? 0 : 1)
+		}
 		const review = this.#host.querySelector<HTMLButtonElement>('[data-record-review]')
 		if (review !== null) review.disabled = this.#pending().length === 0
 		const undo = this.#host.querySelector<HTMLButtonElement>('[data-record-undo]')
@@ -225,16 +246,14 @@ export class Records {
 		if (header !== null && header !== undefined) header.hidden = none
 		const hint = this.#host.querySelector<HTMLElement>('#records-table-help')
 		if (hint !== null) hint.hidden = none
+		this.#wipe.classList.toggle('invisible', this.#search.value === '')
 		const checkbox = this.#host.querySelector<HTMLInputElement>('[data-table-page]')
 		if (checkbox !== null) checkbox.disabled = table.view.length === 0
 		// Focus leaves a control that went inactive for the one that answers it, or the search field.
 		if (held instanceof HTMLButtonElement && held.disabled && (held === review || held === undo)) {
 			const partner = held === review ? undo : review
-			const target =
-				partner !== null && !partner.disabled
-					? partner
-					: this.#host.querySelector<HTMLInputElement>('#records-search')
-			target?.focus()
+			const target = partner !== null && !partner.disabled ? partner : this.#search
+			target.focus()
 		}
 	}
 
@@ -250,12 +269,9 @@ export class Records {
 		if (region !== null) region.scrollTop = 0
 	}
 
-	#status(): HTMLOutputElement | null {
-		return this.#host.querySelector<HTMLOutputElement>('output[aria-label="Records status"]')
-	}
-
-	#announce(message: string): void {
-		const output = this.#status()
-		if (output !== null) output.value = message
+	#announce(message: string, tone: SpecimenTone = 'secondary'): void {
+		this.#warned = false
+		this.#result = [message, tone]
+		writeState(this.#state, message, tone)
 	}
 }

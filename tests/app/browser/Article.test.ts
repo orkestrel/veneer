@@ -111,7 +111,7 @@ describe('Article', () => {
 	})
 
 	it.each([390])(
-		'keeps phone article navigation and comparison actions deliberately stacked at %s',
+		'keeps the brand and Related reading in one row and the footnotes inside their lines at %i px',
 		async (width) => {
 			await page.viewport(width, 844)
 			await buildShowcase()
@@ -124,16 +124,17 @@ describe('Article', () => {
 				.getByRole('link', { name: 'Related reading', exact: true })
 				.element()
 				.getBoundingClientRect()
-			const caption = requireValue(
-				document.querySelector('#article-figure figcaption'),
-			).getBoundingClientRect()
-			const full = page
-				.getByRole('button', { name: 'Full screen', exact: true })
-				.element()
-				.getBoundingClientRect()
-			expect.soft(related.left).toBe(brand.left)
-			expect.soft(related.top).toBeGreaterThanOrEqual(brand.bottom)
-			expect.soft(full.width).toBe(caption.width)
+			const full = page.getByRole('button', { name: 'Full screen', exact: true }).element()
+			const label = requireValue(document.querySelector('[data-article-bar] .text-truncate'))
+			const paragraph = requireValue(document.querySelector('#article sup')?.closest('p'))
+			const rows = paragraph.getBoundingClientRect().height / 24
+			expect.soft(related.left).toBeGreaterThan(brand.right)
+			expect.soft(related.top).toBeLessThan(brand.bottom)
+			expect.soft(label.scrollWidth).toBe(label.clientWidth)
+			expect.soft(full.textContent?.trim()).toBe('')
+			expect.soft(full.getAttribute('title')).toBe('Full screen')
+			// A raised box would add a fraction of a line to the paragraph that holds the footnote.
+			expect.soft(rows).toBe(Math.round(rows))
 		},
 	)
 })

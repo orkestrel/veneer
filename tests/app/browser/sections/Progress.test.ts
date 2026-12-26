@@ -222,7 +222,7 @@ describe('Progress', () => {
 				'Ring colors',
 				'Half-circle gauge',
 				'Rings in a table',
-			].map((title) => [...resolveSpecimen(title).querySelectorAll('svg')])
+			].map((title) => [...resolveSpecimen(title).querySelectorAll('.card-body svg')])
 			if (!sizes || !colors || !gauge || !table) throw new Error('Missing ring')
 			const widths = sizes.map((ring) => ring.getBoundingClientRect().width)
 			expect(widths.map((width) => width / requireValue(widths[2]))).toStrictEqual([

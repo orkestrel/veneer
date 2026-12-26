@@ -1765,7 +1765,7 @@ describe('showcase journeys', () => {
 					() => readName(copied) === 'Copy snippet' && !copied.hasAttribute('data-vn-copied'),
 					COMPONENT_WAIT,
 				)
-				expect(copied.classList.contains('btn-outline-secondary')).toBe(true)
+				expect(copied.classList.contains('btn-body')).toBe(true)
 				{
 					await waitForAnimations(document.body)
 					const subjects = collectTextSubjects(document.body)

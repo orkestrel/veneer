@@ -409,8 +409,10 @@ describe('Cart specimens', () => {
 			const link = requireValue(figure.querySelector<HTMLAnchorElement>('a.btn'))
 			expect(figure.querySelector('.card-body')?.textContent).toContain('Your cart is empty')
 			expect([link.textContent.trim(), link.hash]).toStrictEqual(['Shop', '#card'])
+			const trigger = document.querySelector('[data-bs-target="#cart-drawer-panel"]')
+			const caption = requireValue(trigger?.closest('figure')?.querySelector('figcaption'))
 			requireValue(
-				document.querySelector<HTMLElement>('[data-bs-target="#cart-drawer-panel"]'),
+				[...caption.querySelectorAll('button')].filter((button) => button.checkVisibility()).at(-1),
 			).focus()
 			await pressKeys('{Tab}')
 			expect(document.activeElement).toBe(link)

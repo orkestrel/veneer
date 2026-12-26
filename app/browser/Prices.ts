@@ -40,7 +40,7 @@ import { PRICES_TEMPLATE } from './templates.js'
  * the refused names again, because the row that held a name can give it up. Save otherwise writes one
  * partial row per changed product and acknowledges the receipt. Discard confirms with a second press
  * and returns every cell to the saved list. Reset confirms with a second press while anything differs
- * from the sample, and otherwise clears the search at once. Each keeps its word and takes the danger
+ * from the sample, and otherwise clears the search at once. Each keeps its content and takes the danger
  * fill while armed.
  */
 export class Prices {
@@ -49,6 +49,7 @@ export class Prices {
 	readonly #element: HTMLTableElement
 	readonly #region: HTMLElement
 	readonly #search: HTMLInputElement
+	readonly #wipe: HTMLElement
 	readonly #status: HTMLOutputElement
 	readonly #strip: HTMLElement
 	readonly #save: HTMLButtonElement
@@ -80,6 +81,7 @@ export class Prices {
 		const table = host.querySelector('table')
 		const region = host.querySelector<HTMLElement>('[role="region"]')
 		const search = host.querySelector<HTMLInputElement>('#prices-search')
+		const wipe = host.querySelector<HTMLElement>('[data-price-wipe]')
 		const status = host.querySelector<HTMLOutputElement>('output[aria-label="Prices status"]')
 		const strip = host.querySelector<HTMLElement>('[data-price-strip]')
 		const save = host.querySelector<HTMLButtonElement>('button[data-price-save]')
@@ -90,6 +92,7 @@ export class Prices {
 			table === null ||
 			region === null ||
 			search === null ||
+			wipe === null ||
 			status === null ||
 			strip === null ||
 			save === null ||
@@ -101,6 +104,7 @@ export class Prices {
 		this.#element = table
 		this.#region = region
 		this.#search = search
+		this.#wipe = wipe
 		this.#status = status
 		this.#strip = strip
 		this.#save = save
@@ -145,7 +149,7 @@ export class Prices {
 					range: (range) =>
 						range.count === 0
 							? 'No matching products'
-							: `${range.first}–${range.last} of ${range.count} products · Page ${range.page}`,
+							: `${range.first}–${range.last} of ${range.count} products`,
 				},
 				// The pager items and the status follow the rows the binding drew last.
 				on: {
@@ -456,6 +460,7 @@ export class Prices {
 		] as const)
 			if (element !== null && element !== undefined && element.hidden !== hidden)
 				element.hidden = hidden
+		this.#wipe.classList.toggle('invisible', this.#search.value === '')
 		const view = new Set(table.view.map((row) => String(row[PRICE_SCHEMA.key])))
 		const invalid = new Set(
 			document.errors

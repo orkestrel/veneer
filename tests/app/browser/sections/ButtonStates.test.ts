@@ -212,7 +212,7 @@ describe('ButtonStates', () => {
 			expect(document.activeElement).toBe(cancel.element())
 			expect(readOffsetBoxes(held, figure)).toStrictEqual(boxes)
 			expect(readPaintedContrast(requireValue(question.querySelector('span')))).toBeGreaterThan(4.5)
-			for (const button of figure.querySelectorAll('button'))
+			for (const button of figure.querySelectorAll('.card-body button'))
 				expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
 			await pressKeys('{Enter}')
 			expect(document.activeElement).toBe(close.element())
@@ -377,7 +377,7 @@ describe('ButtonStates', () => {
 			for (const { name, value } of document.documentElement.attributes)
 				inner.documentElement.setAttribute(name, value)
 			const shown = [specimen, inner].map((root) =>
-				[...root.querySelectorAll('[role="tabpanel"], .collapse, button')]
+				[...root.querySelectorAll('.card-body :is([role="tabpanel"], .collapse, button)')]
 					.filter((part) => part.checkVisibility({ visibilityProperty: true }))
 					.map((part) => part.id || part.textContent.trim()),
 			)
@@ -395,7 +395,7 @@ describe('ButtonStates', () => {
 			await waitForPaint()
 			const figure = resolveSpecimen('Reading order')
 			const rows = [...figure.querySelectorAll('[role="group"]')]
-			const buttons = [...figure.querySelectorAll('button')]
+			const buttons = [...figure.querySelectorAll<HTMLElement>('.card-body button')]
 			expect(rows.map((row) => row.classList.contains('reading-flow-visual'))).toStrictEqual([
 				true,
 				false,

@@ -49,22 +49,25 @@ describe('Records', () => {
 				expect(box.left).toBeGreaterThanOrEqual(0)
 				expect(box.right).toBeLessThanOrEqual(390)
 			}
-			expect(readPerception('Review the work')).toContain('0 selected across pages')
+			// Nothing is selected on arrival, so the bar shows its caption and no count.
+			expect(readPerception('Review the work')).toContain('Select this page')
+			expect(readPerception('Review the work')).not.toContain('selected')
 		},
 	)
 
-	it('keeps Clear in place while Reset is armed, so a press on Clear clears the filters', async () => {
+	it('keeps Clear search in place while Reset is armed, so a press on it clears the search', async () => {
 		await page.viewport(1280, 900)
 		await buildShowcase()
 		await enterExample('Records')
 		const region = page.getByRole('region', { name: 'Review the work', exact: true })
 		const search = region.getByRole('searchbox', { name: 'Find by title', exact: true })
-		const clear = region.getByRole('button', { name: 'Clear', exact: true })
+		const clear = region.getByRole('button', { name: 'Clear search', exact: true })
 		const reset = requireValue(document.querySelector<HTMLButtonElement>('[data-record-reset]'))
 		await region.getByRole('checkbox', { name: 'Select Navigation labels', exact: true }).click()
 		await region.getByRole('button', { name: 'Review', exact: true }).click()
+		expect(clear.elements()).toHaveLength(0)
 		await search.fill('Navigation')
-		expect(readPerception('Records status')).toBe('1 matching records.')
+		expect(readPerception('Records status')).toBe('1 matching record.')
 		clear.element().scrollIntoView({ block: 'center', behavior: 'instant' })
 		const rest = clear.element().getBoundingClientRect().toJSON()
 		await userEvent.click(reset)
@@ -77,7 +80,7 @@ describe('Records', () => {
 		expect(search.element()).toHaveProperty('value', '')
 		expect(readPerception('Records status')).toBe('8 matching records.')
 		expect(reset.hasAttribute('data-vn-armed')).toBe(false)
-		expect([...reset.classList]).toStrictEqual(['btn', 'btn-outline-secondary'])
+		expect([...reset.classList]).toStrictEqual(['btn', 'btn-body'])
 		// Reset dropped nothing: the review stands.
 		expect(
 			region
@@ -86,6 +89,34 @@ describe('Records', () => {
 				.elements(),
 		).toHaveLength(1)
 	})
+
+	it.each([390, 1280])(
+		'keeps the table and the state line in place through a selection, a review, and an armed Reset at %i px',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterExample('Records')
+			const region = page.getByRole('region', { name: 'Review the work', exact: true })
+			const parts = [
+				requireValue(region.element().querySelector<HTMLElement>('table')),
+				requireValue(region.element().querySelector<HTMLElement>('[data-record-state] output')),
+			]
+			const rest = parts.map((part) => [
+				part.offsetLeft,
+				part.getBoundingClientRect().top + scrollY,
+			])
+			for (const name of ['Select Navigation labels', 'Select this page'])
+				await region.getByRole('checkbox', { name, exact: true }).click()
+			await region.getByRole('button', { name: 'Review', exact: true }).click()
+			// One of the five records on the page stands reviewed in the sample.
+			expect(readPerception('Records status')).toBe('4 selected records marked reviewed.')
+			await region.getByRole('button', { name: 'Reset', exact: true }).click()
+			expect(readPerception('Records status')).toBe('Press Reset again to drop your reviews.')
+			expect(
+				parts.map((part) => [part.offsetLeft, part.getBoundingClientRect().top + scrollY]),
+			).toStrictEqual(rest)
+		},
+	)
 
 	it('keeps selection across pages, applies review, undoes statuses, and resets the session', async () => {
 		await buildShowcase()
@@ -163,7 +194,7 @@ describe('Records', () => {
 		)
 		expect(
 			page.getByRole('region', { name: 'Review the work', exact: true }).element().textContent,
-		).toContain('0 selected across pages')
+		).not.toContain('selected across pages')
 		expect(
 			page.getByRole('checkbox', { name: 'Select Navigation labels', exact: true }).element(),
 		).toHaveProperty('checked', false)

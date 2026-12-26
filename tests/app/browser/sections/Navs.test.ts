@@ -605,7 +605,7 @@ describe('Navs', () => {
 				requireValue(figure.querySelector('.breadcrumb')).getBoundingClientRect().bottom,
 			).toBeLessThanOrEqual(heading.getBoundingClientRect().top)
 			const action = requireValue(figure.querySelector<HTMLElement>('.btn-primary'))
-			expect(figure.querySelectorAll('.btn')).toHaveLength(1)
+			expect(figure.querySelectorAll('.card-body .btn')).toHaveLength(1)
 			await userEvent.click(action)
 			expect(document.activeElement).toBe(action)
 			await waitForPaint()

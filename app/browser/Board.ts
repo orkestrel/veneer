@@ -9,7 +9,7 @@ import type {
 	BootstrapDropdownInterface,
 	BootstrapModalInterface,
 } from '@src/browser'
-import type { BoardCard, BoardColumn } from './types.js'
+import type { BoardCard, BoardColumn, SpecimenTone } from './types.js'
 import {
 	createVeneerConfirm,
 	createVeneerDrag,
@@ -19,7 +19,7 @@ import {
 } from '@src/browser'
 import { BOARD_COLUMNS, BOARD_MOVEMENTS } from './constants.js'
 import { createIcon } from './factories.js'
-import { buildElement } from './helpers.js'
+import { buildElement, showPane, writeState } from './helpers.js'
 import { BOARD_TEMPLATE } from './templates.js'
 
 /**
@@ -27,10 +27,10 @@ import { BOARD_TEMPLATE } from './templates.js'
  *
  * @remarks
  * While the card editor's fields differ from what it opened with, Cancel confirms with a second
- * press, and Close, Escape, and the backdrop arm Cancel instead of closing; the footer note gives way
- * to the discard warning while it is armed. A card that needs other cards shows a lock and their
- * count, and the last column refuses it by every input until each of them stands there or moves
- * there beside it.
+ * press, and Close, Escape, and the backdrop arm Cancel instead of closing; the footer's state line
+ * turns to the discard warning while it is armed. A card that waits for other cards shows a lock
+ * beside their names, and the last column refuses it by every input until each of them stands there
+ * or moves there beside it. The state line of the toolbar reports each move, refusal, and edit.
  */
 export class Board {
 	readonly #host: HTMLElement
@@ -42,8 +42,8 @@ export class Board {
 	readonly #lists = new Map<string, HTMLElement>()
 	readonly #dialog: BootstrapModalInterface
 	readonly #cancel: HTMLButtonElement
-	readonly #note: HTMLElement
-	readonly #warning: HTMLOutputElement
+	readonly #warning: HTMLElement
+	readonly #state: HTMLElement
 	readonly #confirm: VeneerConfirmInterface
 	readonly #commit: VeneerDragCommitHandler = this.#move.bind(this)
 	readonly #selection: VeneerDragSelectionHandler = this.#members.bind(this)
@@ -69,24 +69,24 @@ export class Board {
 		const selection = host.querySelector('[data-board-selection]')
 		const clear = host.querySelector('[data-board-clear]')
 		const cancel = host.querySelector<HTMLButtonElement>('button[data-board-cancel]')
-		const note = host.querySelector<HTMLElement>('[data-board-note]')
-		const warning = host.querySelector<HTMLOutputElement>('output[data-board-warning]')
+		const warning = host.querySelector<HTMLElement>('[data-board-warning]')
+		const state = host.querySelector<HTMLElement>('[data-board-state]')
 		if (
 			columns === null ||
 			dialog === null ||
 			selection === null ||
 			clear === null ||
 			cancel === null ||
-			note === null ||
-			warning === null
+			warning === null ||
+			state === null
 		)
 			throw new Error(
-				'Board template is incomplete: columns, editor, selection, clear, and the editor footer are required',
+				'Board template is incomplete: columns, editor, selection, clear, the state line, and the editor footer are required',
 			)
 		this.#dialog = createBootstrapModal(dialog)
 		this.#cancel = cancel
-		this.#note = note
 		this.#warning = warning
+		this.#state = state
 		this.#confirm = createVeneerConfirm(cancel, {
 			keep: true,
 			when: () => this.#dirty(),
@@ -116,13 +116,14 @@ export class Board {
 			const body = buildElement(
 				document,
 				'div',
-				'card-body d-flex flex-column gap-2 position-relative',
+				'card-body d-flex flex-column position-relative p-2',
 			)
+			// The hint stands one card high, and the empty list covers the whole column to take a drop.
 			const hint = buildElement(
 				document,
 				'p',
-				'small text-body-secondary mb-0 position-absolute top-50 start-50 translate-middle w-100 px-4 text-center pe-none',
-				'Drop a card here or use its Move menu.',
+				'small text-body-secondary mb-0 py-5 px-3 border border-dashed rounded text-center',
+				'Drop a card here, or use its menu.',
 			)
 			hint.setAttribute('data-board-empty', column.id)
 			hint.hidden = true
@@ -133,7 +134,6 @@ export class Board {
 			)
 			list.id = `board-${column.id}`
 			list.setAttribute('aria-label', column.title)
-			list.setAttribute('aria-describedby', 'board-help')
 			list.setAttribute('data-vn-drag', 'release-board')
 			this.#lists.set(column.id, list)
 			body.append(hint, list)
@@ -154,11 +154,11 @@ export class Board {
 						},
 						end: (event) => {
 							if (event.detail.outcome === 'interrupted') {
-								this.#announce('Move interrupted. Check the card positions and try again.')
+								this.#announce('Move interrupted. Check the cards and try again.', 'danger')
 								return
 							}
 							if (event.detail.outcome !== 'moved') {
-								if (this.#reason !== undefined) this.#announce(this.#reason)
+								if (this.#reason !== undefined) this.#announce(this.#reason, 'warning')
 								return
 							}
 							const card = event.detail.anchor
@@ -168,20 +168,19 @@ export class Board {
 								destination === null ? -1 : [...destination.children].indexOf(members[0] ?? card)
 							const freed = this.#free(members)
 							this.#announce(
-								[
-									members.length === 1
+								freed.length > 0
+									? `${this.#name(freed)} can move to ${this.#columns.at(-1)?.title}.`
+									: members.length === 1
 										? `${card.getAttribute('aria-label') ?? 'Card'} moved to ${destination?.getAttribute('aria-label') ?? 'the board'}.`
 										: `${members.length} cards moved to ${destination?.getAttribute('aria-label') ?? 'the board'}, positions ${first + 1}–${first + members.length}.`,
-									...(freed.length === 0
-										? []
-										: [`${this.#name(freed)} can move to ${this.#columns.at(-1)?.title}.`]),
-								].join(' '),
+								'success',
 							)
 						},
 					},
 				}),
 			)
-			list.nextElementSibling?.classList.add('small', 'text-body-secondary')
+			// The state line shows each result, so the engine's own position sentence is spoken alone.
+			list.nextElementSibling?.classList.add('visually-hidden')
 		}
 		host.addEventListener(
 			'click',
@@ -200,8 +199,14 @@ export class Board {
 		clear.addEventListener(
 			'click',
 			() => {
+				const [first] = this.#selected
 				this.#selected = []
 				this.#render()
+				// Clear leaves with the selection, so the focus returns to a card that held it.
+				this.#nodes
+					.get(first ?? '')
+					?.querySelector<HTMLInputElement>('[data-board-select]')
+					?.focus({ preventScroll: true })
 			},
 			{ signal: this.#lifetime.signal },
 		)
@@ -263,7 +268,7 @@ export class Board {
 	}
 
 	// Refuses, for the last column, the first member that still waits for a card. The engine speaks
-	// the sentence beside the column, and the end of the gesture repeats it in the board's status.
+	// the sentence, and the state line shows it at the end of the gesture.
 	#hold({ members, target }: VeneerDragCrossing): string | undefined {
 		if (target !== this.#lists.get(this.#columns.at(-1)?.id ?? '')) return undefined
 		const keys = members.map((member) => member.getAttribute('data-vn-key') ?? '')
@@ -271,10 +276,11 @@ export class Board {
 			.flatMap((column) => column.cards)
 			.filter((card) => keys.includes(card.id))
 			.find((card) => this.#pending(card, keys).length > 0)
+		const count = held === undefined ? 0 : this.#pending(held, keys).length
 		this.#reason =
 			held === undefined
 				? undefined
-				: `${held.title} waits for ${this.#name(this.#pending(held, keys))}.`
+				: `${held.title} waits for ${count} ${count === 1 ? 'card' : 'cards'}.`
 		return this.#reason
 	}
 
@@ -382,20 +388,15 @@ export class Board {
 		)
 		const selection = this.#host.querySelector('[data-board-selection]')
 		if (selection !== null) {
-			if (this.#selected.length === 0) selection.textContent = 'No cards selected.'
-			else
-				selection.replaceChildren(
-					buildElement(
-						document,
-						'span',
-						'badge rounded-pill text-bg-primary',
-						String(this.#selected.length),
-					),
-					` ${this.#selected.length === 1 ? 'card' : 'cards'} selected in ${scope?.title ?? 'the board'}.`,
-				)
+			selection.textContent =
+				this.#selected.length === 0
+					? ''
+					: `${this.#selected.length} ${this.#selected.length === 1 ? 'card' : 'cards'} selected in ${scope?.title ?? 'the board'}.`
+			showPane(selection.closest('.level'), this.#selected.length === 0 ? 0 : 1)
 		}
-		const clear = this.#host.querySelector<HTMLButtonElement>('[data-board-clear]')
-		if (clear !== null) clear.disabled = this.#selected.length === 0
+		const total = this.#host.querySelector('[data-board-total]')
+		const size = this.#columns.flatMap((column) => column.cards).length
+		if (total !== null) total.textContent = `${size} ${size === 1 ? 'card' : 'cards'}`
 		for (const [columnIndex, column] of this.#columns.entries()) {
 			const count = this.#host.querySelector(`[data-board-count="${column.id}"]`)
 			if (count !== null) {
@@ -416,20 +417,12 @@ export class Board {
 				if (notes !== null) notes.textContent = card.notes
 				const lock = node.querySelector<HTMLElement>('[data-card-lock]')
 				const needs = node.querySelector<HTMLElement>('[data-card-needs]')
-				const open = columnIndex === this.#columns.length - 1 ? 0 : this.#pending(card).length
+				const open = columnIndex === this.#columns.length - 1 ? [] : this.#pending(card)
 				if (lock !== null) {
-					lock.hidden = open === 0
-					const figure = lock.querySelector('[data-card-open]')
-					if (figure !== null) figure.textContent = `${open} open`
+					lock.classList.toggle('d-flex', open.length > 0)
+					lock.classList.toggle('d-none', open.length === 0)
 				}
-				if (needs !== null) {
-					needs.hidden = card.needs === undefined
-					needs.textContent = `Needs ${this.#name(
-						this.#columns
-							.flatMap((candidate) => candidate.cards)
-							.filter(({ id }) => card.needs?.includes(id) === true),
-					)}.`
-				}
+				if (needs !== null) needs.textContent = `Needs ${this.#name(open)}.`
 				const checkbox = node.querySelector<HTMLInputElement>('[data-board-select]')
 				if (checkbox !== null) checkbox.checked = this.#selected.includes(card.id)
 				const indexes = this.#selected.includes(card.id)
@@ -442,10 +435,14 @@ export class Board {
 				for (const button of node.querySelectorAll('button')) {
 					const name = `${button.getAttribute('data-board-label') ?? button.textContent} ${card.title}`
 					button.setAttribute('aria-label', name)
-					// The grip shows its glyph alone, so its title states its name.
-					if (button.draggable) button.title = name
 					const command = button.getAttribute('command')
-					if (command === null) continue
+					// Each button of the card shows its glyph alone, so its title states its name.
+					if (command === null) {
+						button.title = name
+						// The tint of a checked card shows through the buttons at rest.
+						button.classList.toggle('bg-transparent', this.#selected.includes(card.id))
+						continue
+					}
 					button.setAttribute('commandfor', list.id)
 					button.disabled =
 						(command === '--previous' && first === 0) ||
@@ -461,8 +458,16 @@ export class Board {
 				list.append(node)
 			}
 			const vacant = column.cards.length === 0
-			list.classList.toggle('py-5', vacant)
-			for (const name of ['border', 'border-dashed', 'rounded']) list.classList.toggle(name, vacant)
+			for (const name of [
+				'position-absolute',
+				'top-0',
+				'end-0',
+				'bottom-0',
+				'start-0',
+				'm-2',
+				'rounded',
+			])
+				list.classList.toggle(name, vacant)
 			const hint = this.#host.querySelector<HTMLElement>(`[data-board-empty="${column.id}"]`)
 			if (hint !== null) hint.hidden = !vacant
 		}
@@ -473,12 +478,12 @@ export class Board {
 		}
 	}
 
-	// Builds one card's node with its drag grip and move menu, and keeps it for later renders.
+	// Builds one card's node with its grip, Edit, and move menu, and keeps it for later renders.
 	#build(document: Document, card: BoardCard): HTMLElement {
 		const node = buildElement(document, 'li', 'card')
 		node.setAttribute('data-vn-key', card.id)
-		const body = buildElement(document, 'div', 'card-body p-3 text-break')
-		const metadata = buildElement(document, 'div', 'd-flex flex-wrap align-items-center gap-2 mb-2')
+		const body = buildElement(document, 'div', 'card-body ps-3 pe-2 py-2 text-break')
+		const metadata = buildElement(document, 'div', 'd-flex align-items-center gap-2 mb-1')
 		const tag = buildElement(
 			document,
 			'span',
@@ -486,26 +491,20 @@ export class Board {
 			card.tag,
 		)
 		tag.setAttribute('data-card-tag', '')
-		const lock = buildElement(
-			document,
-			'span',
-			'badge rounded-pill bg-warning-subtle text-warning-emphasis d-inline-flex align-items-center gap-1',
-		)
+		const lock = buildElement(document, 'p', 'd-flex gap-2 small text-warning-emphasis mt-1 mb-0')
 		lock.setAttribute('data-card-lock', '')
-		const open = buildElement(document, 'span', 'font-monospace')
-		open.setAttribute('data-card-open', '')
-		lock.append(createIcon(document, 'lock'), open)
-		metadata.append(tag, buildElement(document, 'span', 'small text-body-secondary', card.id), lock)
+		const glyph = buildElement(document, 'span', 'flex-shrink-0')
+		glyph.append(createIcon(document, 'lock'))
+		const needs = buildElement(document, 'span', 'min-w-0')
+		needs.setAttribute('data-card-needs', '')
+		lock.append(glyph, needs)
 		const notes = buildElement(document, 'p', 'small text-body-secondary mb-0')
 		notes.setAttribute('data-card-notes', '')
-		const needs = buildElement(document, 'p', 'small text-body-secondary mt-2 mb-0')
-		needs.setAttribute('data-card-needs', '')
-		const check = buildElement(document, 'div', 'form-check mb-1')
+		const check = buildElement(document, 'div', 'form-check mb-0')
 		const checkbox = buildElement(document, 'input', 'form-check-input')
 		checkbox.type = 'checkbox'
 		checkbox.id = `board-select-${card.id}`
 		checkbox.setAttribute('data-board-select', card.id)
-		checkbox.setAttribute('aria-describedby', 'board-help')
 		const caption = buildElement(document, 'label', 'form-check-label fw-semibold')
 		caption.htmlFor = checkbox.id
 		caption.setAttribute('data-board-select-label', '')
@@ -513,31 +512,22 @@ export class Board {
 		title.setAttribute('data-card-title', '')
 		caption.append(buildElement(document, 'span', 'visually-hidden', 'Select '), title)
 		check.append(checkbox, caption)
-		const footer = buildElement(
-			document,
-			'div',
-			'card-footer bg-transparent d-flex flex-wrap align-items-center gap-2',
-		)
-		const grip = buildElement(
-			document,
-			'button',
-			'btn btn-sm btn-outline-secondary d-inline-flex align-items-center',
-		)
+		const actions = buildElement(document, 'div', 'd-flex flex-shrink-0 ms-auto')
+		const grip = buildElement(document, 'button', 'btn btn-sm btn-body border-0')
 		grip.append(createIcon(document, 'grip-vertical'))
 		grip.setAttribute('data-board-label', 'Drag')
 		grip.type = 'button'
 		grip.draggable = true
-		const edit = buildElement(document, 'button', 'btn btn-sm btn-outline-secondary', 'Edit')
+		const edit = buildElement(document, 'button', 'btn btn-sm btn-body border-0')
+		edit.append(createIcon(document, 'pencil'))
 		edit.type = 'button'
+		edit.setAttribute('data-board-label', 'Edit')
 		edit.setAttribute('data-board-edit', card.id)
-		const movements = buildElement(document, 'div', 'dropdown ms-auto')
-		const toggle = buildElement(
-			document,
-			'button',
-			'btn btn-sm btn-outline-secondary dropdown-toggle',
-			'Move',
-		)
+		const movements = buildElement(document, 'div', 'dropdown')
+		const toggle = buildElement(document, 'button', 'btn btn-sm btn-body border-0')
+		toggle.append(createIcon(document, 'three-dots'))
 		toggle.type = 'button'
+		toggle.setAttribute('data-board-label', 'Move')
 		toggle.setAttribute('data-bs-toggle', 'dropdown')
 		toggle.setAttribute('aria-expanded', 'false')
 		const menu = buildElement(document, 'ul', 'dropdown-menu dropdown-menu-end')
@@ -558,9 +548,14 @@ export class Board {
 			}
 		}
 		movements.append(toggle, menu)
-		footer.append(grip, edit, movements)
-		body.append(metadata, check, notes, needs)
-		node.append(body, footer)
+		actions.append(edit, movements, grip)
+		metadata.append(
+			tag,
+			buildElement(document, 'span', 'small text-body-secondary min-w-0', card.id),
+			actions,
+		)
+		body.append(metadata, check, notes, lock)
+		node.append(body)
 		this.#menus.push(
 			createBootstrapDropdown(toggle, {
 				on: {
@@ -664,14 +659,17 @@ export class Board {
 		if (!this.#confirm.armed) this.#cancel.click()
 	}
 
-	// The footer note and the discard warning share one cell, and the armed Cancel keeps its word, so
+	// One state line holds the note and the discard warning, and the armed Cancel keeps its word, so
 	// arming moves neither button.
 	#warn(): void {
 		const armed = this.#confirm.armed
 		this.#cancel.classList.toggle('btn-danger', armed)
-		this.#cancel.classList.toggle('btn-outline-secondary', !armed)
-		this.#warning.value = armed ? 'Press Cancel again to drop your changes.' : ''
-		this.#note.classList.toggle('active', !armed)
+		this.#cancel.classList.toggle('btn-body', !armed)
+		writeState(
+			this.#warning,
+			armed ? 'Press Cancel again to drop your changes.' : 'Changes last for this page session.',
+			armed ? 'warning' : 'secondary',
+		)
 	}
 
 	#save(event: Event): void {
@@ -707,13 +705,15 @@ export class Board {
 		this.#render()
 		this.#opener =
 			this.#nodes.get(id)?.querySelector<HTMLButtonElement>('[data-board-edit]') ?? this.#opener
-		this.#announce(`${card.title} ${this.#editing === undefined ? 'added' : 'updated'}.`)
+		this.#announce(
+			`${card.title} ${this.#editing === undefined ? `added to ${this.#columns[0]?.title}` : 'updated'}.`,
+			'success',
+		)
 		this.#baseline = undefined
 		this.#dialog.hide()
 	}
 
-	#announce(message: string): void {
-		const output = this.#host.querySelector<HTMLOutputElement>('output[aria-label="Board status"]')
-		if (output !== null) output.value = message
+	#announce(message: string, tone: SpecimenTone): void {
+		writeState(this.#state, message, tone)
 	}
 }

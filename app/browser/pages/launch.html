@@ -33,222 +33,239 @@
 		</div>
 	</div>
 </nav>
-<div class="px-3 px-lg-5 py-5" data-launch-hero>
-	<div class="row align-items-center g-5">
+<div class="px-3 px-lg-5 py-4 py-lg-5" data-launch-hero>
+	<div class="row align-items-center g-4 g-lg-5">
 		<div class="col-lg-6">
-			<span class="badge rounded-pill text-bg-primary mb-3">Live carrier events</span>
-			<h2 class="display-5 fw-bold">Every parcel, one timeline.</h2>
-			<p class="fs-5 text-body-secondary mb-4">
-				Harborline Track gathers every carrier event, customs hold, and handover for a shipment into
-				one timeline your whole dispatch team reads the same way.
+			<h2 class="display-5 fw-bold text-balance">Every parcel, one timeline.</h2>
+			<p class="fs-5 text-body-secondary mb-4 mw-measure">
+				Harborline Track gathers each scan, customs hold, and handover of a shipment into one
+				timeline that your whole dispatch team reads.
 			</p>
 			<div class="d-grid gap-2 d-sm-flex mb-4">
 				<a class="btn btn-primary btn-lg" href="#launch-pricing">Plans</a>
-				<button class="btn btn-outline-secondary btn-lg" type="button" data-launch-contact disabled>
+				<button class="btn btn-body btn-lg" type="button" data-launch-contact disabled>
 					Contact
 				</button>
 			</div>
 			<dl class="row row-cols-3 g-3 mb-0">
 				<div>
-					<dt class="fs-3 fw-bold">14</dt>
-					<dd class="small text-body-secondary mb-0">sample carriers</dd>
+					<dt class="fs-3 fw-bold font-tabular">14</dt>
+					<dd class="small text-body-secondary mb-0">carriers</dd>
 				</div>
 				<div>
-					<dt class="fs-3 fw-bold">2 min</dt>
-					<dd class="small text-body-secondary mb-0">sample event delay</dd>
+					<dt class="fs-3 fw-bold font-tabular">2 min</dt>
+					<dd class="small text-body-secondary mb-0">event delay</dd>
 				</div>
 				<div>
-					<dt class="fs-3 fw-bold">96%</dt>
-					<dd class="small text-body-secondary mb-0">sample on-time handovers</dd>
+					<dt class="fs-3 fw-bold font-tabular">96%</dt>
+					<dd class="small text-body-secondary mb-0">on time</dd>
 				</div>
 			</dl>
 		</div>
 		<div class="col-lg-6">
-			<figure class="card rounded-4 mb-0">
-				<div class="card-header bg-body-tertiary p-4">
-					<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-						<span class="small text-body-secondary">Sample shipment · HL-2048</span>
-						<span class="badge rounded-pill text-bg-success">On schedule</span>
+			<figure class="card shadow-sm mb-0" aria-labelledby="launch-shipment">
+				<div class="card-header d-flex align-items-center justify-content-between gap-2 py-3">
+					<div>
+						<h3 class="h5 mb-0" id="launch-shipment">Rotterdam to Hamburg</h3>
+						<span class="small text-body-secondary font-monospace">HL-2048</span>
 					</div>
-					<h3 class="h5 mb-0">Rotterdam to Hamburg</h3>
+					<span
+						class="badge bg-success-subtle text-success-emphasis d-inline-flex align-items-center gap-1"
+						><span class="status-dot status-dot-success" aria-hidden="true"></span>On schedule</span
+					>
 				</div>
-				<ol class="list-group list-group-flush">
-					<li class="list-group-item d-flex gap-3 p-4">
-						<span data-workbench-icon="check-circle-fill"></span>
-						<div>
-							<strong class="d-block">Collected at Rotterdam</strong
-							><span class="small text-body-secondary">Oct 12, 2026, 08:15 UTC</span>
-						</div>
+				<ol class="list-group list-group-flush timeline" aria-label="Events of HL-2048">
+					<li class="list-group-item">
+						<strong class="d-block">Collected at Rotterdam</strong
+						><time class="small text-body-secondary font-tabular" datetime="2026-10-12T08:15:00Z"
+							>Oct 12, 2026, 08:15 UTC</time
+						>
 					</li>
-					<li class="list-group-item d-flex gap-3 p-4">
-						<span data-workbench-icon="check-circle-fill"></span>
-						<div>
-							<strong class="d-block">Customs cleared</strong
-							><span class="small text-body-secondary">Oct 12, 2026, 09:40 UTC</span>
-						</div>
+					<li class="list-group-item">
+						<strong class="d-block">Customs cleared</strong
+						><time class="small text-body-secondary font-tabular" datetime="2026-10-12T09:40:00Z"
+							>Oct 12, 2026, 09:40 UTC</time
+						>
 					</li>
-					<li class="list-group-item d-flex gap-3 p-4">
-						<span data-workbench-icon="truck"></span>
-						<div>
-							<strong class="d-block">On the road to Hamburg</strong
-							><span class="small text-body-secondary">Oct 12, 2026, 10:00 UTC</span>
-						</div>
+					<li class="list-group-item" aria-current="step">
+						<strong class="d-block">On the road to Hamburg</strong
+						><time class="small font-tabular" datetime="2026-10-12T10:00:00Z"
+							>Oct 12, 2026, 10:00 UTC</time
+						>
 					</li>
 				</ol>
-				<figcaption class="card-footer small text-body-secondary p-4">
-					Next shift: delivery notes are ready beside the carrier events.
+				<figcaption class="card-footer small text-body-secondary">
+					Delivery notes for the next shift stand beside the events.
 				</figcaption>
 			</figure>
 		</div>
 	</div>
 </div>
 <section
-	class="px-3 px-lg-5 py-5 border-top"
+	class="px-3 px-lg-5 py-4 py-lg-5 border-top"
 	id="launch-features"
 	aria-labelledby="launch-features-title"
 >
-	<h2 class="h3 mb-4" id="launch-features-title">Features</h2>
-	<div class="row row-cols-1 row-cols-md-3 g-4">
-		<div class="col">
-			<span class="text-bg-primary rounded-3 p-2 d-inline-flex fs-4 mb-3"
+	<h2 class="h3 mb-3 mb-lg-4" id="launch-features-title">Features</h2>
+	<div class="row row-cols-1 row-cols-lg-3 g-4">
+		<div class="col d-flex gap-3">
+			<span class="avatar rounded-3 bg-primary-subtle text-primary-emphasis fs-5"
 				><span data-workbench-icon="clock-history"></span
 			></span>
-			<h3 class="h5">One timeline per parcel</h3>
-			<p class="mb-0">
-				Carrier scans, customs holds, and dock handovers land in order, so nobody pieces a shipment
-				together from three inboxes.
-			</p>
+			<div class="min-w-0">
+				<h3 class="h5 mb-1">One timeline per parcel</h3>
+				<p class="text-body-secondary mb-0">
+					Scans, customs holds, and dock handovers land in order, in one place.
+				</p>
+			</div>
 		</div>
-		<div class="col">
-			<span class="text-bg-primary rounded-3 p-2 d-inline-flex fs-4 mb-3"
+		<div class="col d-flex gap-3">
+			<span class="avatar rounded-3 bg-primary-subtle text-primary-emphasis fs-5"
 				><span data-workbench-icon="bell"></span
 			></span>
-			<h3 class="h5">Alerts that name the parcel</h3>
-			<p class="mb-0">
-				A delay or a hold arrives with the tracking number, the port, and the next step, ready for
-				the person on shift.
-			</p>
+			<div class="min-w-0">
+				<h3 class="h5 mb-1">Alerts that name the parcel</h3>
+				<p class="text-body-secondary mb-0">
+					A delay arrives with the tracking number, the port, and the next step.
+				</p>
+			</div>
 		</div>
-		<div class="col">
-			<span class="text-bg-primary rounded-3 p-2 d-inline-flex fs-4 mb-3"
+		<div class="col d-flex gap-3">
+			<span class="avatar rounded-3 bg-primary-subtle text-primary-emphasis fs-5"
 				><span data-workbench-icon="people"></span
 			></span>
-			<h3 class="h5">Handovers that stick</h3>
-			<p class="mb-0">
-				The next shift opens the same timeline you closed, with your notes beside the events they
-				explain.
-			</p>
+			<div class="min-w-0">
+				<h3 class="h5 mb-1">Handovers that stick</h3>
+				<p class="text-body-secondary mb-0">
+					The next shift opens the timeline you closed, with your notes beside the events.
+				</p>
+			</div>
 		</div>
 	</div>
 </section>
-<section class="px-3 px-lg-5 py-5 border-top" aria-labelledby="launch-quotes-title">
-	<h2 class="h3 mb-4" id="launch-quotes-title">What dispatch teams say</h2>
-	<div class="carousel slide d-flex flex-column gap-3" id="launch-quotes" data-launch-quotes>
-		<div class="carousel-indicators position-static m-0 order-1">
-			<button
-				class="active bg-secondary"
-				type="button"
-				data-bs-target="#launch-quotes"
-				data-bs-slide-to="0"
-				aria-current="true"
-				aria-label="Quote 1"
-				title="Quote 1"
-			></button>
-			<button
-				class="bg-secondary"
-				type="button"
-				data-bs-target="#launch-quotes"
-				data-bs-slide-to="1"
-				aria-label="Quote 2"
-				title="Quote 2"
-			></button>
-			<button
-				class="bg-secondary"
-				type="button"
-				data-bs-target="#launch-quotes"
-				data-bs-slide-to="2"
-				aria-label="Quote 3"
-				title="Quote 3"
-			></button>
-		</div>
+<section class="px-3 px-lg-5 py-4 py-lg-5 border-top" aria-labelledby="launch-quotes-title">
+	<h2 class="h3 mb-3 mb-lg-4" id="launch-quotes-title">What dispatch teams say</h2>
+	<div class="carousel slide" id="launch-quotes" data-launch-quotes>
 		<div class="carousel-inner">
 			<div class="carousel-item active">
-				<div class="card bg-body-tertiary rounded-4 px-5 pt-4 pb-5 py-lg-5">
-					<figure class="col-lg-8 mx-auto mb-0 text-center">
-						<blockquote class="blockquote">
-							<p>“Our next shift can read the whole shipment story in one place.”</p>
-						</blockquote>
-						<figcaption class="d-flex justify-content-center align-items-center gap-3 text-start">
-							<span class="rounded-circle bg-body fw-semibold p-3" aria-hidden="true">LC</span>
-							<span
-								><strong class="d-block">Leah Chen</strong
-								><span class="small text-body-secondary">Northline Freight</span></span
-							>
-						</figcaption>
-					</figure>
-				</div>
+				<figure class="card bg-body-tertiary align-items-center text-center px-3 py-4 mb-0">
+					<blockquote class="blockquote d-flex align-items-center min-lh-3 mb-3 mw-measure">
+						<p class="text-balance mb-0">
+							“Our next shift can read the whole shipment story in one place.”
+						</p>
+					</blockquote>
+					<figcaption class="d-flex align-items-center gap-2 text-start">
+						<span
+							class="avatar bg-secondary-subtle text-secondary-emphasis small fw-semibold"
+							aria-hidden="true"
+							>LC</span
+						>
+						<span
+							><strong class="d-block">Leah Chen</strong
+							><span class="small text-body-secondary">Northline Freight</span></span
+						>
+					</figcaption>
+				</figure>
 			</div>
 			<div class="carousel-item">
-				<div class="card bg-body-tertiary rounded-4 px-5 pt-4 pb-5 py-lg-5">
-					<figure class="col-lg-8 mx-auto mb-0 text-center">
-						<blockquote class="blockquote">
-							<p>“We spend less time asking which arrival update is the right one.”</p>
-						</blockquote>
-						<figcaption class="d-flex justify-content-center align-items-center gap-3 text-start">
-							<span class="rounded-circle bg-body fw-semibold p-3" aria-hidden="true">SL</span>
-							<span
-								><strong class="d-block">Sofia Lind</strong
-								><span class="small text-body-secondary">Baltic Reefer Lines</span></span
-							>
-						</figcaption>
-					</figure>
-				</div>
+				<figure class="card bg-body-tertiary align-items-center text-center px-3 py-4 mb-0">
+					<blockquote class="blockquote d-flex align-items-center min-lh-3 mb-3 mw-measure">
+						<p class="text-balance mb-0">
+							“We spend less time asking which arrival update is the right one.”
+						</p>
+					</blockquote>
+					<figcaption class="d-flex align-items-center gap-2 text-start">
+						<span
+							class="avatar bg-secondary-subtle text-secondary-emphasis small fw-semibold"
+							aria-hidden="true"
+							>SL</span
+						>
+						<span
+							><strong class="d-block">Sofia Lind</strong
+							><span class="small text-body-secondary">Baltic Reefer Lines</span></span
+						>
+					</figcaption>
+				</figure>
 			</div>
 			<div class="carousel-item">
-				<div class="card bg-body-tertiary rounded-4 px-5 pt-4 pb-5 py-lg-5">
-					<figure class="col-lg-8 mx-auto mb-0 text-center">
-						<blockquote class="blockquote">
-							<p>“A shared timeline makes the morning dispatch meeting shorter.”</p>
-						</blockquote>
-						<figcaption class="d-flex justify-content-center align-items-center gap-3 text-start">
-							<span class="rounded-circle bg-body fw-semibold p-3" aria-hidden="true">TW</span>
-							<span
-								><strong class="d-block">Tomas Weber</strong
-								><span class="small text-body-secondary">Kestrel Produce</span></span
-							>
-						</figcaption>
-					</figure>
-				</div>
+				<figure class="card bg-body-tertiary align-items-center text-center px-3 py-4 mb-0">
+					<blockquote class="blockquote d-flex align-items-center min-lh-3 mb-3 mw-measure">
+						<p class="text-balance mb-0">
+							“A shared timeline makes the morning dispatch meeting shorter.”
+						</p>
+					</blockquote>
+					<figcaption class="d-flex align-items-center gap-2 text-start">
+						<span
+							class="avatar bg-secondary-subtle text-secondary-emphasis small fw-semibold"
+							aria-hidden="true"
+							>TW</span
+						>
+						<span
+							><strong class="d-block">Tomas Weber</strong
+							><span class="small text-body-secondary">Kestrel Produce</span></span
+						>
+					</figcaption>
+				</figure>
 			</div>
 		</div>
-		<div class="d-flex justify-content-between gap-2 order-2">
+		<div class="d-flex align-items-center justify-content-center gap-3 mt-3">
 			<button
-				class="btn btn-sm btn-outline-secondary"
+				class="btn btn-body"
 				type="button"
 				data-bs-target="#launch-quotes"
 				data-bs-slide="prev"
+				aria-label="Previous"
+				title="Previous"
 			>
-				Previous
+				<span data-workbench-icon="chevron-left"></span>
 			</button>
+			<div class="carousel-indicators position-static m-0">
+				<button
+					class="active bg-secondary"
+					type="button"
+					data-bs-target="#launch-quotes"
+					data-bs-slide-to="0"
+					aria-current="true"
+					aria-label="Quote 1"
+					title="Quote 1"
+				></button>
+				<button
+					class="bg-secondary"
+					type="button"
+					data-bs-target="#launch-quotes"
+					data-bs-slide-to="1"
+					aria-label="Quote 2"
+					title="Quote 2"
+				></button>
+				<button
+					class="bg-secondary"
+					type="button"
+					data-bs-target="#launch-quotes"
+					data-bs-slide-to="2"
+					aria-label="Quote 3"
+					title="Quote 3"
+				></button>
+			</div>
 			<button
-				class="btn btn-sm btn-outline-secondary"
+				class="btn btn-body"
 				type="button"
 				data-bs-target="#launch-quotes"
 				data-bs-slide="next"
+				aria-label="Next"
+				title="Next"
 			>
-				Next
+				<span data-workbench-icon="chevron-right"></span>
 			</button>
 		</div>
 	</div>
-	<p class="small text-body-secondary mt-2 mb-0">Sample quotes from fictional customers.</p>
 </section>
 <section
-	class="px-3 px-lg-5 py-5 border-top"
+	class="px-3 px-lg-5 py-4 py-lg-5 border-top"
 	id="launch-pricing"
 	aria-labelledby="launch-pricing-title"
 >
-	<h2 class="h3 mb-4" id="launch-pricing-title">Pricing</h2>
-	<div class="d-flex flex-wrap align-items-center column-gap-3 row-gap-2 mb-4">
+	<h2 class="h3 mb-3" id="launch-pricing-title">Pricing</h2>
+	<div class="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 mb-3 mb-lg-4">
 		<div class="form-check form-switch mb-0">
 			<input
 				class="form-check-input"
@@ -257,139 +274,161 @@
 				id="launch-annual"
 				data-launch-annual
 				disabled
-			/><label class="form-check-label" for="launch-annual">Bill annually (two months free)</label>
+			/><label class="form-check-label" for="launch-annual">Bill annually, two months free</label>
 		</div>
 		<output
-			class="small text-body-secondary"
+			class="small text-body-secondary font-tabular min-lh-1"
 			for="launch-annual"
 			aria-live="polite"
 			data-launch-billing
-			>Prices shown per month, billed monthly.</output
+			>Billed each month.</output
 		>
 	</div>
-	<div class="row row-cols-1 row-cols-lg-3 g-4" data-launch-plans>
+	<div class="row row-cols-fit g-3" data-launch-plans>
 		<div class="col">
-			<div class="card h-100" data-launch-plan="starter">
-				<div class="card-body d-flex flex-column">
-					<h3 class="h5">Starter</h3>
-					<p class="mb-3">
-						<span class="fs-1 fw-bold" data-launch-price="starter">$29</span>
-						<small class="text-body-secondary">/ month</small>
+			<article
+				class="card card-subgrid"
+				aria-labelledby="launch-plan-starter"
+				data-launch-plan="starter"
+			>
+				<div class="card-header bg-transparent py-3">
+					<h3 class="h5" id="launch-plan-starter">Starter</h3>
+					<p class="mb-0">
+						<span class="fs-1 fw-bold font-tabular" data-launch-price="starter">$29</span>
+						<span class="text-body-secondary">a month</span>
 					</p>
-					<ul class="list-unstyled vstack gap-2">
-						<li class="d-flex align-items-center gap-2">
-							<span data-workbench-icon="check-lg"></span>One dispatch workspace
-						</li>
-						<li class="d-flex align-items-center gap-2">
-							<span data-workbench-icon="check-lg"></span>Shipment timelines
-						</li>
-						<li class="d-flex align-items-center gap-2">
-							<span data-workbench-icon="check-lg"></span>Email summaries
-						</li>
-					</ul>
-					<a class="btn btn-outline-primary mt-auto" href="#sign-in"
+				</div>
+				<ul class="list-group list-group-flush list-group-subgrid">
+					<li class="list-group-item d-flex align-items-center gap-2">
+						<span data-workbench-icon="check-lg"></span>One dispatch workspace
+					</li>
+					<li class="list-group-item d-flex align-items-center gap-2">
+						<span data-workbench-icon="check-lg"></span>Shipment timelines
+					</li>
+					<li class="list-group-item d-flex align-items-center gap-2">
+						<span data-workbench-icon="check-lg"></span>Email summaries
+					</li>
+				</ul>
+				<div class="card-footer bg-transparent d-flex gap-2 py-3">
+					<a class="btn btn-body flex-grow-1" href="#sign-in"
 						>Choose<span class="visually-hidden"> Starter</span></a
 					>
-				</div>
-				<div class="card-footer small">
 					<button
-						class="btn btn-link link-body-emphasis p-0 align-baseline"
+						class="btn btn-body"
 						type="button"
 						data-bs-toggle="popover"
+						data-bs-placement="top"
+						data-bs-auto-close="outside"
+						data-bs-persistent="true"
 						data-bs-title="Starter terms"
 						data-bs-content="Sample price per workspace. Annual billing charges ten monthly payments for twelve months."
+						aria-label="Terms for Starter"
+						title="Terms for Starter"
 					>
-						Terms<span class="visually-hidden"> for Starter</span>
+						<span data-workbench-icon="info-circle"></span>
 					</button>
 				</div>
-			</div>
+			</article>
 		</div>
 		<div class="col">
-			<div class="card h-100 border-primary" data-launch-plan="team">
-				<div class="card-body d-flex flex-column">
-					<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-						<h3 class="h5 mb-0">Team</h3>
-						<span class="badge text-bg-primary">Most chosen</span>
+			<article
+				class="card card-subgrid border-primary"
+				aria-labelledby="launch-plan-team"
+				data-launch-plan="team"
+			>
+				<div class="card-header bg-transparent py-3">
+					<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+						<h3 class="h5 mb-0" id="launch-plan-team">Team</h3>
+						<span class="badge bg-primary-subtle text-primary-emphasis">Most chosen</span>
 					</div>
-					<p class="mb-3">
-						<span class="fs-1 fw-bold" data-launch-price="team">$79</span>
-						<small class="text-body-secondary">/ month</small>
+					<p class="mb-0">
+						<span class="fs-1 fw-bold font-tabular" data-launch-price="team">$79</span>
+						<span class="text-body-secondary">a month</span>
 					</p>
-					<ul class="list-unstyled vstack gap-2">
-						<li class="d-flex align-items-center gap-2">
-							<span data-workbench-icon="check-lg"></span>Shared dispatch workspaces
-						</li>
-						<li class="d-flex align-items-center gap-2">
-							<span data-workbench-icon="check-lg"></span>Carrier event history
-						</li>
-						<li class="d-flex align-items-center gap-2">
-							<span data-workbench-icon="check-lg"></span>Account handovers
-						</li>
-					</ul>
-					<a class="btn btn-primary mt-auto" href="#sign-in"
+				</div>
+				<ul class="list-group list-group-flush list-group-subgrid">
+					<li class="list-group-item d-flex align-items-center gap-2">
+						<span data-workbench-icon="check-lg"></span>Shared dispatch workspaces
+					</li>
+					<li class="list-group-item d-flex align-items-center gap-2">
+						<span data-workbench-icon="check-lg"></span>Carrier event history
+					</li>
+					<li class="list-group-item d-flex align-items-center gap-2">
+						<span data-workbench-icon="check-lg"></span>Account handovers
+					</li>
+				</ul>
+				<div class="card-footer bg-transparent d-flex gap-2 py-3">
+					<a class="btn btn-primary flex-grow-1" href="#sign-in"
 						>Choose<span class="visually-hidden"> Team</span></a
 					>
-				</div>
-				<div class="card-footer small">
 					<button
-						class="btn btn-link link-body-emphasis p-0 align-baseline"
+						class="btn btn-body"
 						type="button"
 						data-bs-toggle="popover"
+						data-bs-placement="top"
+						data-bs-auto-close="outside"
+						data-bs-persistent="true"
 						data-bs-title="Team terms"
 						data-bs-content="Sample price per workspace. Annual billing charges ten monthly payments for twelve months."
+						aria-label="Terms for Team"
+						title="Terms for Team"
 					>
-						Terms<span class="visually-hidden"> for Team</span>
+						<span data-workbench-icon="info-circle"></span>
 					</button>
 				</div>
-			</div>
+			</article>
 		</div>
 		<div class="col">
-			<div class="card h-100" data-launch-plan="enterprise">
-				<div class="card-body d-flex flex-column">
-					<h3 class="h5">Enterprise</h3>
-					<p class="mb-3"><span class="fs-1 fw-bold">Custom</span></p>
-					<ul class="list-unstyled vstack gap-2">
-						<li class="d-flex align-items-center gap-2">
-							<span data-workbench-icon="check-lg"></span>Coordinated fleet planning
-						</li>
-						<li class="d-flex align-items-center gap-2">
-							<span data-workbench-icon="check-lg"></span>Regional workspaces
-						</li>
-						<li class="d-flex align-items-center gap-2">
-							<span data-workbench-icon="check-lg"></span>A named onboarding contact
-						</li>
-					</ul>
-					<button
-						class="btn btn-outline-primary mt-auto"
-						type="button"
-						data-launch-contact
-						disabled
-					>
+			<article
+				class="card card-subgrid"
+				aria-labelledby="launch-plan-enterprise"
+				data-launch-plan="enterprise"
+			>
+				<div class="card-header bg-transparent py-3">
+					<h3 class="h5" id="launch-plan-enterprise">Enterprise</h3>
+					<p class="fs-1 fw-bold mb-0">Custom</p>
+				</div>
+				<ul class="list-group list-group-flush list-group-subgrid">
+					<li class="list-group-item d-flex align-items-center gap-2">
+						<span data-workbench-icon="check-lg"></span>Coordinated fleet planning
+					</li>
+					<li class="list-group-item d-flex align-items-center gap-2">
+						<span data-workbench-icon="check-lg"></span>Regional workspaces
+					</li>
+					<li class="list-group-item d-flex align-items-center gap-2">
+						<span data-workbench-icon="check-lg"></span>A named onboarding contact
+					</li>
+				</ul>
+				<div class="card-footer bg-transparent d-flex gap-2 py-3">
+					<button class="btn btn-body flex-grow-1" type="button" data-launch-contact disabled>
 						Contact<span class="visually-hidden"> for Enterprise</span>
 					</button>
-				</div>
-				<div class="card-footer small">
 					<button
-						class="btn btn-link link-body-emphasis p-0 align-baseline"
+						class="btn btn-body"
 						type="button"
 						data-bs-toggle="popover"
+						data-bs-placement="top"
+						data-bs-auto-close="outside"
+						data-bs-persistent="true"
 						data-bs-title="Enterprise terms"
 						data-bs-content="Custom sample pricing discussed through Contact."
+						aria-label="Terms for Enterprise"
+						title="Terms for Enterprise"
 					>
-						Terms<span class="visually-hidden"> for Enterprise</span>
+						<span data-workbench-icon="info-circle"></span>
 					</button>
 				</div>
-			</div>
+			</article>
 		</div>
 	</div>
 </section>
 <section
-	class="px-3 px-lg-5 py-5 border-top"
+	class="row gx-lg-5 px-3 px-lg-5 py-4 py-lg-5 mx-0 border-top"
 	id="launch-questions"
 	aria-labelledby="launch-questions-title"
 >
-	<h2 class="h3 mb-4" id="launch-questions-title">Questions</h2>
-	<div class="accordion" id="launch-faq">
+	<h2 class="col-lg-4 h3 mb-3 px-0" id="launch-questions-title">Questions</h2>
+	<div class="col-lg-8 accordion px-0" id="launch-faq">
 		<div class="accordion-item">
 			<h3 class="accordion-header">
 				<button
@@ -495,8 +534,8 @@
 		</div>
 	</div>
 </section>
-<div class="border-top px-3 py-4 small text-body-secondary">
-	Harborline is a sample company. Prices are sample prices.
+<div class="border-top px-3 px-lg-5 py-3 small text-body-secondary">
+	Harborline is a sample company. Its figures, quotes, and prices are samples.
 </div>
 <div
 	class="modal fade"
@@ -514,19 +553,23 @@
 					type="button"
 					data-bs-dismiss="modal"
 					aria-label="Close form"
+					title="Close form"
 				></button>
 			</div>
 			<form aria-label="Contact sales" novalidate data-launch-form>
 				<div class="modal-body">
 					<div
-						class="alert alert-success d-flex gap-2 mb-0 d-none"
+						class="d-flex gap-2 rounded px-2 py-2 bg-success-subtle text-success-emphasis d-none"
 						role="status"
 						tabindex="-1"
 						data-launch-sent
 						hidden
 					>
-						<span data-workbench-icon="check-circle-fill"></span>
-						<p class="mb-0" data-launch-thanks></p>
+						<span
+							class="status-dot status-dot-success flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<p class="min-w-0 mb-0" data-launch-thanks></p>
 					</div>
 					<div data-launch-fields>
 						<div
@@ -593,27 +636,25 @@
 						<div>
 							<label class="form-label" for="launch-contact-message"
 								>Message <span class="text-body-secondary">(optional)</span></label
-							><textarea
-								class="form-control"
-								id="launch-contact-message"
-								name="message"
-								autocomplete="off"
-								rows="4"
-								maxlength="800"
-								aria-describedby="launch-contact-message-help"
-							></textarea>
+							>
+							<div class="form-control">
+								<textarea
+									class="d-block w-100 min-lh-3 max-lh-6 p-0 border-0 bg-transparent resize-none field-sizing-content"
+									id="launch-contact-message"
+									name="message"
+									autocomplete="off"
+									rows="3"
+									maxlength="800"
+									aria-describedby="launch-contact-message-help"
+								></textarea>
+							</div>
 							<div class="form-text" id="launch-contact-message-help">Up to 800 characters.</div>
 							<div data-launch-feedback="message"></div>
 						</div>
 					</div>
 				</div>
 				<div class="modal-footer">
-					<button
-						class="btn btn-outline-secondary"
-						type="button"
-						data-bs-dismiss="modal"
-						data-launch-cancel
-					>
+					<button class="btn btn-body" type="button" data-bs-dismiss="modal" data-launch-cancel>
 						Cancel</button
 					><button class="btn btn-primary" type="submit" data-launch-send>Send</button>
 				</div>

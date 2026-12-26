@@ -114,12 +114,12 @@ export class Documents {
 			keep: true,
 			on: {
 				arm: () => {
-					discard.classList.replace('btn-outline-secondary', 'btn-danger')
+					discard.classList.replace('btn-body', 'btn-danger')
 					this.#message = this.#caution()
 					this.#render()
 				},
 				disarm: () => {
-					discard.classList.replace('btn-danger', 'btn-outline-secondary')
+					discard.classList.replace('btn-danger', 'btn-body')
 					if (this.#message !== this.#caution()) return
 					this.#message = ''
 					this.#render()
@@ -516,7 +516,7 @@ export class Documents {
 		// action dominates without a second button of the same name.
 		const create = this.#content.querySelector('[data-documents-new]')
 		create?.classList.toggle('btn-primary', files.length === 0)
-		create?.classList.toggle('btn-outline-secondary', files.length !== 0)
+		create?.classList.toggle('btn-body', files.length !== 0)
 		const pending = this.#preparing || this.#document?.pending !== undefined
 		const dirty = this.#document?.dirty === true
 		const state = this.#content.querySelector('[data-documents-state]')
@@ -641,8 +641,7 @@ export class Documents {
 					: visible.length === 0
 						? 'No saved text matches. Clear your search to see all documents.'
 						: `${visible.length} ${visible.length === 1 ? 'document matches' : 'documents match'} saved text`
-		// Clear keeps its box while hidden, so the result row holds its height and the list does not
-		// move when the first character is typed.
+		// Clear keeps its box while hidden, so the field holds its width.
 		this.#content
 			.querySelector('[data-documents-clear]')
 			?.classList.toggle('invisible', query === '')

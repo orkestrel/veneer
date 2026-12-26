@@ -132,7 +132,9 @@ describe('Tables', () => {
 					.reduce((sum, [, amount = 0]) => sum + amount, 0)
 					.toLocaleString('en-US', { minimumFractionDigits: 2 }),
 			])
-			const rest = readOffsetBoxes(figure.querySelectorAll('*'), figure)
+			// An element without a box reads its place from the scroll, so the case holds the drawn ones.
+			const drawn = [...figure.querySelectorAll('*')].filter((element) => element.checkVisibility())
+			const rest = readOffsetBoxes(drawn, figure)
 			const box = requireValue(table.querySelector('input'))
 			box.focus()
 			await pressKeys(' ')
@@ -147,7 +149,7 @@ describe('Tables', () => {
 				false,
 				false,
 			])
-			expect(readOffsetBoxes(figure.querySelectorAll('*'), figure)).toStrictEqual(rest)
+			expect(readOffsetBoxes(drawn, figure)).toStrictEqual(rest)
 			await clickAccessible('checkbox', 'Check INV-3079')
 			await clickAccessible('checkbox', 'Check INV-3081')
 			expect(line.textContent).toBe('No invoice is checked.')

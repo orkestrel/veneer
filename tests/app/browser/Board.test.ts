@@ -31,7 +31,7 @@ const LOOKS = [
 	['One Half', 'light', true],
 	['One Half', 'dark', true],
 ] as const
-const WAITS = 'Publish the release waits for Review navigation labels and Test preference recovery.'
+const WAITS = 'Publish the release waits for 2 cards.'
 // The registry's classes, and the tokens each icon's own markup carries.
 const ADMITTED: ReadonlySet<string> = new Set([
 	...collectNames(CLASS_NAMES),
@@ -99,9 +99,10 @@ describe('Board', () => {
 		const root = document.documentElement
 		const card = requireValue(document.querySelector<HTMLElement>('[data-vn-key="publish"]'))
 		const lock = requireValue(card.querySelector<HTMLElement>('[data-card-lock]'))
-		const needs = requireValue(card.querySelector<HTMLElement>('[data-card-needs]'))
-		expect([lock.checkVisibility(), lock.innerText]).toStrictEqual([true, '2 open'])
-		expect(needs.textContent).toBe('Needs Review navigation labels and Test preference recovery.')
+		expect([lock.checkVisibility(), lock.innerText]).toStrictEqual([
+			true,
+			'Needs Review navigation labels and Test preference recovery.',
+		])
 		const grip = page.getByRole('button', { name: 'Drag Publish the release', exact: true })
 		const element = grip.element()
 		if (!(element instanceof HTMLElement)) throw new Error('The grip is no HTML element')
@@ -114,13 +115,11 @@ describe('Board', () => {
 		expect(document.activeElement).toBe(element)
 		await clickAccessibleWithin('Plan a release', 'button', 'Move Test preference recovery')
 		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Test preference recovery')
-		expect(lock.innerText).toBe('1 open')
+		expect(lock.innerText).toBe('Needs Review navigation labels.')
 		await clickAccessibleWithin('Plan a release', 'button', 'Move Publish the release')
 		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Publish the release')
 		expect(card.parentElement?.id).toBe('board-progress')
-		expect(readPerception('Board status')).toBe(
-			'Publish the release waits for Review navigation labels.',
-		)
+		expect(readPerception('Board status')).toBe('Publish the release waits for 1 card.')
 		for (const stage of ['board-progress', 'board-complete']) {
 			await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
 			await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
@@ -128,9 +127,7 @@ describe('Board', () => {
 				null,
 			)
 		}
-		expect(readPerception('Board status')).toBe(
-			'Review navigation labels moved to Complete. Publish the release can move to Complete.',
-		)
+		expect(readPerception('Board status')).toBe('Publish the release can move to Complete.')
 		expect(lock.checkVisibility()).toBe(false)
 		element.focus()
 		await pressKeys('{Alt>}{ArrowRight}{/Alt}')
@@ -193,8 +190,7 @@ describe('Board', () => {
 			() => document.querySelector('#board-editor.show') === null,
 		)
 		const card = requireValue(document.querySelector('[data-vn-key="navigation"]'))
-		expect(card.querySelector<HTMLElement>('[data-card-lock]')?.innerText).toBe('1 open')
-		expect(card.querySelector('[data-card-needs]')?.textContent).toBe(
+		expect(card.querySelector<HTMLElement>('[data-card-lock]')?.innerText).toBe(
 			'Needs Walk the keyboard flow.',
 		)
 	})
@@ -221,6 +217,29 @@ describe('Board', () => {
 		expect(board.querySelectorAll('.badge[aria-label]')).toHaveLength(0)
 	})
 
+	it('keeps the columns in place through a selection, a refusal, and Clear at 390 px, and returns the focus to the card', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await waitForPaint()
+		const columns = requireValue(document.querySelector('[data-board-columns]'))
+		const clear = requireValue(document.querySelector<HTMLElement>('[data-board-clear]'))
+		const top = columns.getBoundingClientRect().top + scrollY
+		expect(clear.checkVisibility({ visibilityProperty: true })).toBe(false)
+		const box = page.getByRole('checkbox', { name: 'Select Publish the release', exact: true })
+		await box.click()
+		expect(clear.checkVisibility({ visibilityProperty: true })).toBe(true)
+		expect(columns.getBoundingClientRect().top + scrollY).toBe(top)
+		requireValue(document.querySelector<HTMLElement>('[data-vn-key="publish"] [draggable]')).focus()
+		await pressKeys('{Alt>}{ArrowRight}{/Alt}')
+		await pressKeys('{Alt>}{ArrowRight}{/Alt}')
+		expect(readPerception('Board status')).toBe(WAITS)
+		expect(columns.getBoundingClientRect().top + scrollY).toBe(top)
+		await page.getByRole('button', { name: 'Clear', exact: true }).click()
+		expect(clear.checkVisibility({ visibilityProperty: true })).toBe(false)
+		expect(document.activeElement).toBe(box.element())
+		expect(columns.getBoundingClientRect().top + scrollY).toBe(top)
+	})
+
 	it('keeps Save in place while Cancel is armed, and closes the editor on its second press', async () => {
 		await page.viewport(1280, 900)
 		await buildShowcase()
@@ -243,7 +262,7 @@ describe('Board', () => {
 			() => document.querySelector('#board-editor.show') === null,
 		)
 		const resting = requireValue(document.querySelector('[data-board-cancel]'))
-		expect([...resting.classList]).toStrictEqual(['btn', 'btn-outline-secondary'])
+		expect([...resting.classList]).toStrictEqual(['btn', 'btn-body'])
 		expect(document.querySelector('#board')?.textContent).not.toContain('Check the berth')
 	})
 
