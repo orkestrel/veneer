@@ -5146,7 +5146,12 @@ export function collectShowcaseReferences(): readonly string[] {
 			if (!value || (attribute === 'href' && !value.startsWith('#'))) continue
 			const targets = attribute.startsWith('aria-')
 				? value.split(/\s+/u)
-				: value.split(',').map((target) => target.trim().replace(/^#/u, '').replace(/:~:.*$/u, ''))
+				: value.split(',').map((target) =>
+						target
+							.trim()
+							.replace(/^#/u, '')
+							.replace(/:~:.*$/u, ''),
+					)
 			for (const target of targets)
 				if (target && !ids.includes(target))
 					findings.push(`${element.id || element.localName} ${attribute}: ${target}`)
@@ -5359,6 +5364,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'charts',
 				'clear-button',
 				'clipboard-copy',
+				'clock',
 				'close-button',
 				'collapse',
 				'color-background',
@@ -5377,16 +5383,19 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'files',
 				'focus-ring',
 				'form-controls',
+				'gallery',
 				'gantt',
 				'javascript',
 				'keycaps',
 				'log-tail',
+				'map-pins',
 				'modal',
 				'object-fit',
 				'options',
 				'page-headers',
 				'pagination',
 				'position-utilities',
+				'print',
 				'progress',
 				'ratio',
 				'reboot',
@@ -5447,6 +5456,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'grid',
 				'gutters',
 				'icon-link',
+				'image-compare',
 				'images',
 				'input-group',
 				'interactions',

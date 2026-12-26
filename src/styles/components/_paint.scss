@@ -95,6 +95,15 @@
 		--bs-dropdown-header-color: var(--bs-gray-600);
 	}
 
+	// The engine writes the last four classes on a submenu that opens under its item, so the caret
+	// points down to it. The attribute form adds no rule on Bootstrap classes alone.
+	[class~='dropend']
+		> [class~='dropdown-item'][class~='dropdown-toggle']:has(
+			+ [class~='show'][class~='position-static'][class~='ms-3'][class~='py-0'][class~='border-0']
+		)::after {
+		rotate: 90deg;
+	}
+
 	.nav-pills {
 		--bs-nav-pills-link-active-bg: var(--bs-primary);
 	}

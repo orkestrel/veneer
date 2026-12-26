@@ -199,9 +199,19 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		if (!this.visible) return
 		if (isRealmMouseEvent(event) && event.button === 2) return
 		if (event.type === 'keyup' && (!isRealmKeyboardEvent(event) || event.key !== 'Tab')) return
+		const path = event.composedPath()
+		const locked = `.${CLASS_NAMES.bootstrap.components.dropdown.item.base}[aria-disabled="true"]`
+		if (
+			event.type === 'click' &&
+			path.some(
+				(target) => isBrowserElement(target) && menu.contains(target) && target.matches(locked),
+			)
+		) {
+			event.preventDefault()
+			return
+		}
 		const dismiss = this.#options.dismiss
 		if (!dismiss?.inside && !dismiss?.outside) return
-		const path = event.composedPath()
 		if (event.type === 'click') {
 			if (findParentMenu(this.#element) !== undefined) return
 			if (

@@ -758,6 +758,15 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 				cells: buildMatrixSubjects({ phase: ['hidden'] }),
 			},
 			{
+				name: 'Page placeholder',
+				outcomes: ['prompt'],
+				cells: buildMatrixSubjects({
+					place: ['first', 'opened', 'closed', 'destroyed'],
+					given: [true, false],
+					marked: [true, false],
+				}),
+			},
+			{
 				name: 'Tab stops',
 				outcomes: ['tab'],
 				cells: buildMatrixSubjects({ stop: ['option', 'field', 'close'] }),
@@ -930,7 +939,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		}
 		const cells = buildMatrixSubjects({ from: states, event: events, ...axes })
 		const releases = ['click', 'secondary', 'tab', 'enter']
-		const targets = ['toggle', 'item', 'content', 'field', 'page']
+		const targets = ['toggle', 'item', 'locked', 'content', 'field', 'page']
 		const dismissals = buildMatrixSubjects({
 			inside: flags,
 			outside: flags,
@@ -1006,6 +1015,107 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 				spoken,
 			).map(({ id }) => id),
 		).toStrictEqual(['dropdown-4'])
+	})
+
+	it('proves dropdown.md submenu keys, pointer, presses, closes, layout, locked items, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'dropdown')
+		const flags = [true, false]
+		const ends = ['closed', 'open']
+		const levels = {
+			parent: ['root', 'submenu'],
+			seat: ['opener', 'item'],
+			submenu: ends,
+			key: ['ahead', 'back', 'enter', 'space', 'escape', 'arrow'],
+		}
+		const pointers = {
+			input: ['rest', 'finger', 'mouse', 'tap'],
+			spot: ['opener', 'beside'],
+			submenu: ends,
+			stands: ['side', 'inline'],
+		}
+		const presses = { inside: flags, outside: flags, press: ['opener', 'item', 'page'] }
+		const rooms = { room: ['end', 'start', 'both', 'neither'] }
+		const locks = { mark: ['locked', 'plain'], act: ['press', 'enter', 'space', 'arrow'] }
+		// Each section drops one row and loses one value of an axis, and the scans name what either leaves.
+		const sections = [
+			{
+				section: 'Submenu keys',
+				axes: levels,
+				subjects: buildMatrixSubjects(levels).filter(
+					({ seat, submenu }) => seat === 'opener' || submenu === 'open',
+				),
+				outcomes: ['level', 'outer', 'goes'],
+				dropped: { id: 'dropdown-44', silent: 6 },
+				lost: { axis: 'key', value: 'arrow', idle: ['dropdown-37', 'dropdown-43'] },
+			},
+			{
+				section: 'Submenu pointer',
+				axes: pointers,
+				subjects: buildMatrixSubjects(pointers).filter(
+					({ input, spot }) => spot === 'opener' || input === 'rest' || input === 'finger',
+				),
+				outcomes: ['shows'],
+				dropped: { id: 'dropdown-50', silent: 2 },
+				lost: { axis: 'input', value: 'finger', idle: ['dropdown-51', 'dropdown-52'] },
+			},
+			{
+				section: 'Submenu presses',
+				axes: presses,
+				subjects: buildMatrixSubjects(presses),
+				outcomes: ['levels'],
+				dropped: { id: 'dropdown-53', silent: 4 },
+				lost: { axis: 'press', value: 'page', idle: ['dropdown-56', 'dropdown-57'] },
+			},
+			{
+				section: 'Submenu closes',
+				axes: { vetoed: flags },
+				subjects: buildMatrixSubjects({ vetoed: flags, disabled: flags }),
+				outcomes: ['inner'],
+				dropped: { id: 'dropdown-59', silent: 2 },
+				lost: { axis: 'vetoed', value: true, idle: ['dropdown-59'] },
+			},
+			{
+				section: 'Submenu layout',
+				axes: rooms,
+				subjects: buildMatrixSubjects(rooms),
+				outcomes: ['opens'],
+				dropped: { id: 'dropdown-62', silent: 1 },
+				lost: { axis: 'room', value: 'start', idle: ['dropdown-61'] },
+			},
+			{
+				section: 'Locked items',
+				axes: locks,
+				subjects: buildMatrixSubjects({ ...locks, holder: ['root', 'submenu'] }),
+				outcomes: ['answers'],
+				dropped: { id: 'dropdown-66', silent: 4 },
+				lost: { axis: 'mark', value: 'locked', idle: ['dropdown-64'] },
+			},
+		]
+		for (const { section, axes, subjects, outcomes, dropped, lost } of sections) {
+			const rows = filterMatrixRows(matrix, (row) => row.section === section)
+			for (const [axis, values] of Object.entries(axes)) {
+				expect(scanMatrixUnlisted(rows, axis, values), `${section} ${axis}`).toStrictEqual([])
+				expect(
+					scanMatrixUnlisted(rows, axis, [...values, 'phantom']).map(({ id }) => id),
+					`${section} ${axis}`,
+				).toStrictEqual(['phantom'])
+			}
+			for (const outcome of outcomes) {
+				expect(scanMatrixSilent(rows, subjects, outcome), `${section} ${outcome}`).toStrictEqual([])
+				expect(
+					scanMatrixSilent(dropMatrixRow(rows, dropped.id), subjects, outcome),
+					`${section} ${outcome}`,
+				).toHaveLength(dropped.silent)
+			}
+			expect(scanMatrixIdle(rows, subjects), `${section} rows`).toStrictEqual([])
+			expect(
+				scanMatrixIdle(
+					rows,
+					subjects.filter((subject) => subject[lost.axis] !== lost.value),
+				).map(({ id }) => id),
+				`${section} rows`,
+			).toStrictEqual(lost.idle)
+		}
 	})
 
 	it('proves splitter.md transitions, gesture endings, requests, and planted faults', () => {
@@ -1645,7 +1755,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const offers = buildMatrixSubjects({
 			verdict: ['accepted', 'refused', 'vetoed', 'empty'],
 			door: ['picker', 'drop'],
-			multiple: ['kept', 'absent', 'lost'],
+			multiple: ['kept', 'absent', 'lost', 'folder'],
 			room: ['free', 'passed'],
 		}).filter(({ verdict, door }) => verdict !== 'empty' || door === 'picker')
 		const faults = ['nothing', 'input', 'fieldset', 'destroyed']
@@ -1672,7 +1782,9 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			next: flags,
 			twin: flags,
 		}).filter(({ next, twin }) => next === true || twin === false)
-		expect(scanMatrixUnlisted(batches, 'multiple', ['kept', 'absent', 'lost'])).toStrictEqual([])
+		expect(
+			scanMatrixUnlisted(batches, 'multiple', ['kept', 'absent', 'lost', 'folder']),
+		).toStrictEqual([])
 		expect(scanMatrixUnlisted(requests, 'fault', [...faults, 'foreign'])).toStrictEqual([])
 		expect(scanMatrixUnlisted(controls, 'phase', ['blocked', 'released'])).toStrictEqual([])
 		expect(scanMatrixUnlisted(resets, 'step', steps)).toStrictEqual([])
@@ -2082,6 +2194,31 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(teardown, stops, 'leaves')).toStrictEqual([])
 		expect(scanMatrixIdle(teardown, stops)).toStrictEqual([])
 		expect(scanMatrixSilent(dropMatrixRow(teardown, 'menu-37'), stops, 'leaves')).toHaveLength(2)
+		const placement = filterMatrixRows(matrix, (row) => row.section === 'Placement')
+		const places = {
+			pointer: flags,
+			input: ['secondary', 'key', 'press'],
+			menu: ['closed', 'open'],
+		}
+		// A press on the toggle of an open menu closes it, so nothing is placed.
+		const spots = buildMatrixSubjects(places).filter(
+			({ input, menu }) => input !== 'press' || menu === 'closed',
+		)
+		for (const [axis, values] of Object.entries(places)) {
+			expect(scanMatrixUnlisted(placement, axis, values)).toStrictEqual([])
+			expect(
+				scanMatrixUnlisted(placement, axis, [...values, 'phantom']).map(({ id }) => id),
+			).toStrictEqual(['phantom'])
+		}
+		expect(scanMatrixSilent(placement, spots, 'at')).toStrictEqual([])
+		expect(scanMatrixIdle(placement, spots)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(placement, 'menu-38'), spots, 'at')).toHaveLength(5)
+		expect(
+			scanMatrixIdle(
+				placement,
+				spots.filter(({ menu }) => menu !== 'open'),
+			).map(({ id }) => id),
+		).toStrictEqual(['menu-41'])
 		const spoken: Parameters<typeof scanMatrixSpoken>[1] = [
 			[/\bvetoed show\b/iu, ['verdict']],
 			[/\bdisabled toggle\b/iu, ['toggle']],
@@ -2437,6 +2574,43 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixIdle(parents, shares)).toStrictEqual([])
 		expect(scanMatrixIdle(upkeep, laters)).toStrictEqual([])
 		expect(scanMatrixSilent(dropMatrixRow(parents, 'tree-79'), shares, 'marks')).toHaveLength(3)
+	})
+
+	it('proves time.md and timer.md texts, transitions, events, marks, hidden pages, and planted faults', () => {
+		const time = readMatrix(MATRIX_ROOT, 'time')
+		const matrix = readMatrix(MATRIX_ROOT, 'timer')
+		const transitions = filterMatrixRows(matrix, (row) => row.section === 'Lifecycle transitions')
+		const events = filterMatrixRows(matrix, (row) => row.section === 'Events')
+		const marks = filterMatrixRows(matrix, (row) => row.section === 'Marks')
+		const pages = filterMatrixRows(matrix, (row) => row.section === 'Hidden page')
+		const flags = [true, false]
+		const texts = buildMatrixSubjects({
+			clock: ['absent', 'minute', 'second', 'hour'],
+			zone: ['absent', 'known', 'unknown'],
+			datetime: ['absent', 'valid', 'invalid'],
+		})
+		const calls = buildMatrixSubjects({
+			from: ['resting', 'running', 'paused', 'ended', 'destroyed'],
+			event: ['start', 'pause', 'resume', 'lap', 'clear', 'destroy', 'elapse'],
+			counts: ['up', 'down', 'until'],
+		}).filter(({ from, counts }) => counts !== 'until' || (from !== 'resting' && from !== 'paused'))
+		const ticks = buildMatrixSubjects({ crossed: [0, 1, 2], left: flags })
+		const views = buildMatrixSubjects({ page: ['visible', 'hidden'], runs: ['up', 'down'] })
+		for (const key of ['writes', 'stamp', 'reports'])
+			expect(scanMatrixSilent(time, texts, key)).toStrictEqual([])
+		expect(scanMatrixIdle(time, texts)).toStrictEqual([])
+		expect(scanMatrixSilent(transitions, calls, 'to')).toStrictEqual([])
+		expect(scanMatrixSilent(events, calls, 'emits')).toStrictEqual([])
+		expect(scanMatrixSilent(marks, ticks, 'says')).toStrictEqual([])
+		for (const key of ['text', 'zero'])
+			expect(scanMatrixSilent(pages, views, key)).toStrictEqual([])
+		expect(scanMatrixIdle(transitions, calls)).toStrictEqual([])
+		expect(scanMatrixIdle(events, calls)).toStrictEqual([])
+		expect(scanMatrixIdle(marks, ticks)).toStrictEqual([])
+		expect(scanMatrixIdle(pages, views)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(time, 'time-5'), texts, 'reports')).toHaveLength(9)
+		expect(scanMatrixSilent(dropMatrixRow(transitions, 'timer-7'), calls, 'to')).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(marks, 'timer-37'), ticks, 'says')).toHaveLength(1)
 	})
 
 	it('proves tagger.md admission, field keys, reentrant calls, and planted faults', () => {

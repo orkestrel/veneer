@@ -1,0 +1,58 @@
+@layer utilities {
+	// Bootstrap's `bg-KEY`, `text-KEY`, `shadow`, `border`, `p-KEY`, and `d-KEY` utilities are important,
+	// so the declarations that take them off a printed sheet are important too.
+	@media print {
+		// The page gives the sheet its margins, so the sheet drops its own frame.
+		@page paper {
+			margin: 15mm;
+		}
+
+		.paper {
+			aspect-ratio: auto;
+			page: paper;
+			padding: 0 !important;
+			margin: 0 !important;
+			color-scheme: light;
+			border: 0 !important;
+		}
+
+		// A check draws its tick in white on its own fill, and Bootstrap prints that fill, so it stays.
+		.paper :not(.form-check-input) {
+			background-color: transparent !important;
+		}
+
+		.paper,
+		.paper * {
+			color: var(--bs-black) !important;
+			box-shadow: none !important;
+		}
+
+		.paper [class*='sticky'] {
+			position: static !important;
+		}
+
+		// An address reads on paper as the mark of a link reads on a screen, and a screen reader that
+		// opens the printed file hears the link alone.
+		.paper-links a[href^='http']::after {
+			position: static;
+			overflow-wrap: anywhere;
+			content: ' (' attr(href) ')' / '';
+		}
+
+		// The boxes around a sheet that prints alone leave the layout with their paint, their padding,
+		// and their scroll, and the root paints the page up to the edge of the paper.
+		:has(.paper-alone) {
+			display: contents !important;
+			color-scheme: light;
+		}
+
+		.paper,
+		:has(.paper-alone) {
+			background-color: var(--bs-white) !important;
+		}
+
+		:root:has(.paper-alone) body :not(.paper-alone, .paper-alone *, :has(.paper-alone)) {
+			display: none !important;
+		}
+	}
+}

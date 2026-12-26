@@ -372,12 +372,15 @@ describe('CommandPalette', () => {
 			const { host, input, figure, line } = await openPalette('command-palette-pages-dialog')
 			const root = ['Set the status', 'Find a parcel', 'Print the labels']
 			expect(readPalette(host).options).toStrictEqual(root)
+			expect(input.placeholder).toBe('Find a command')
 			for (const back of ['{Escape}', '{Backspace}']) {
 				await pressKeys('{Enter}')
 				expect(readPalette(host).options).toStrictEqual(['Planned', 'Loaded', 'Delivered'])
 				expect(requireValue(host.querySelector('.chip')).textContent).toContain('Status')
+				expect(input.placeholder).toBe('Find a status')
 				await pressKeys(back)
 				expect(readPalette(host).options).toStrictEqual(root)
+				expect(input.placeholder).toBe('Find a command')
 			}
 			await pressKeys('{Enter}')
 			expect(readPalette(host).options).toStrictEqual(['Planned', 'Loaded', 'Delivered'])
@@ -408,8 +411,9 @@ describe('CommandPalette', () => {
 		})
 
 		it('carries the typed text of a page to its row, and runs nothing before a text stands in the field', async () => {
-			const { host, line } = await openPalette('command-palette-pages-dialog')
+			const { host, input, line } = await openPalette('command-palette-pages-dialog')
 			await pressKeys('{ArrowDown}{Enter}{Enter}')
+			expect(input.placeholder).toBe('Type a code')
 			await waitForPaint()
 			expect([host.checkVisibility(), line?.textContent]).toStrictEqual([
 				true,
@@ -614,7 +618,7 @@ describe('CommandPalette', () => {
 				...[
 					...['palette', 'key', 'limit', 'filter', 'debounce', 'recent', 'page', 'opens', 'query'],
 					...['more', 'pinned', 'stay', 'confirm', 'armed', 'keywords', 'aside', 'label', 'value'],
-					...['empty', 'loading', 'failed', 'active', 'expanded'],
+					...['empty', 'loading', 'failed', 'active', 'expanded', 'placeholder'],
 				].map((name) => `data-vn-${name}`),
 				TOKEN_NAMES.veneer.palette.height,
 			]

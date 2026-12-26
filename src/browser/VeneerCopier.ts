@@ -9,6 +9,7 @@ import {
 	emitEngineEvent,
 	holdWidth,
 	inferCopierPaint,
+	readCopierMarkup,
 	sanitizeMarkup,
 } from './helpers.js'
 import { HTML_ALLOWLIST, VENEER_COPIER_DEFAULTS, VENEER_COPIER_EVENTS } from './constants.js'
@@ -41,11 +42,6 @@ export class VeneerCopier implements VeneerCopierInterface {
 		thead: Object.freeze([]),
 		tr: Object.freeze([]),
 	})
-	static #formats: ReadonlySet<string> = new Set<VeneerCopierFormat>([
-		'text/html',
-		'image/png',
-		'image/svg+xml',
-	])
 	#element: HTMLElement
 	#context: ComponentContext<VeneerCopierInterface>
 	#lifetime = new AbortController()
@@ -70,10 +66,9 @@ export class VeneerCopier implements VeneerCopierInterface {
 	) {
 		this.#element = element
 		this.#context = context
-		const format = element.getAttribute(ATTRIBUTE_NAMES.veneer.copier.format)
 		this.#options = Object.freeze({
 			...VENEER_COPIER_DEFAULTS,
-			...(this.#isFormat(format) ? { format } : {}),
+			...readCopierMarkup(element),
 			...options,
 		})
 		context.own(this)
@@ -204,10 +199,6 @@ export class VeneerCopier implements VeneerCopierInterface {
 		} catch (error) {
 			return { success: false, error }
 		}
-	}
-
-	#isFormat(value: string | null): value is VeneerCopierFormat {
-		return value !== null && VeneerCopier.#formats.has(value)
 	}
 
 	#text(): string {

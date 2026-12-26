@@ -1252,6 +1252,11 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 			5: /* @__PURE__ */ Object.freeze({ size: '--vn-heading-5-size' as const } as const),
 			6: /* @__PURE__ */ Object.freeze({ size: '--vn-heading-6-size' as const } as const),
 		} as const),
+		blockquote: /* @__PURE__ */ Object.freeze({
+			footer: /* @__PURE__ */ Object.freeze({
+				dash: '--vn-blockquote-footer-dash' as const,
+			} as const),
+		} as const),
 		link: /* @__PURE__ */ Object.freeze({
 			external: /* @__PURE__ */ Object.freeze({
 				text: '--vn-link-external-text' as const,
@@ -4475,6 +4480,19 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				base: 'chart' as const,
 				bar: 'chart-bar' as const,
 			}),
+			image: /* @__PURE__ */ Object.freeze({
+				compare: /* @__PURE__ */ Object.freeze({
+					base: 'image-compare' as const,
+					grip: 'image-compare-grip' as const,
+					pane: 'image-compare-pane' as const,
+					range: 'image-compare-range' as const,
+				}),
+			}),
+			paper: /* @__PURE__ */ Object.freeze({
+				base: 'paper' as const,
+				alone: 'paper-alone' as const,
+				links: 'paper-links' as const,
+			}),
 			status: /* @__PURE__ */ Object.freeze({
 				dot: 'status-dot' as const,
 			}),
@@ -5057,6 +5075,11 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					visual: 'reading-flow-visual' as const,
 				}),
 			}),
+			break: /* @__PURE__ */ Object.freeze({
+				inside: /* @__PURE__ */ Object.freeze({ avoid: 'break-inside-avoid' as const }),
+				before: /* @__PURE__ */ Object.freeze({ page: 'break-before-page' as const }),
+				after: /* @__PURE__ */ Object.freeze({ page: 'break-after-page' as const }),
+			}),
 			flex: /* @__PURE__ */ Object.freeze({
 				wrap: /* @__PURE__ */ Object.freeze({
 					balance: 'flex-wrap-balance' as const,
@@ -5280,6 +5303,21 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		time: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-time' as const,
+			clock: 'data-vn-time-clock' as const,
+			zone: 'data-vn-time-zone' as const,
+			dial: 'data-vn-time-dial' as const,
+			hand: 'data-vn-time-hand' as const,
+		}),
+		timer: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-timer' as const,
+			duration: 'data-vn-timer-duration' as const,
+			deadline: 'data-vn-timer-deadline' as const,
+			marks: 'data-vn-timer-marks' as const,
+			next: 'data-vn-timer-next' as const,
+			text: 'data-vn-timer-text' as const,
+			value: 'data-vn-timer-value' as const,
+			word: 'data-vn-timer-word' as const,
+			progress: 'data-vn-timer-progress' as const,
 		}),
 		form: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-form' as const,
@@ -5303,6 +5341,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			key: 'data-vn-key' as const,
 			limit: 'data-vn-limit' as const,
 			page: 'data-vn-page' as const,
+			placeholder: 'data-vn-placeholder' as const,
 			opens: 'data-vn-opens' as const,
 			stay: 'data-vn-stay' as const,
 			query: 'data-vn-query' as const,
@@ -5383,6 +5422,8 @@ export const VENEER_ERROR_CODES = /* @__PURE__ */ Object.freeze([
 	'LISTBOX_ANATOMY',
 	'FOLLOW_ANATOMY',
 	'CONFIRM_BUTTON',
+	'TIME_OPTIONS',
+	'TIMER_OPTIONS',
 	'TOASTER_ANATOMY',
 	'TOASTER_OPTIONS',
 	'AUTOCOMPLETE_MARKER',

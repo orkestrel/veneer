@@ -1,0 +1,99 @@
+@use '../mixins' as *;
+
+// The width a finger needs, and the width of the range's thumb.
+$handle: 2.75rem;
+
+// Two pictures of one size share a frame. The pane holds the first one from the start edge up to the
+// share its attribute names, and a native range over the frame moves the share.
+@layer components {
+	.image-compare {
+		position: relative;
+		overflow: hidden;
+	}
+
+	.image-compare-pane {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-start: 0;
+		// A browser that reads no typed `attr()` keeps the divider at half.
+		inline-size: 50%;
+		inline-size: calc(attr(data-vn-share type(<number>), 50) * 1%);
+
+		// A line in the text color between two in the page color reads on a picture of any color.
+		&::after {
+			position: absolute;
+			inset-block: 0;
+			inset-inline-end: -3px;
+			inline-size: 6px;
+			content: '';
+			background-color: var(--bs-body-color);
+			border: solid var(--bs-body-bg);
+			border-width: 0 2px;
+
+			@media (forced-colors: active) {
+				background-color: CanvasText;
+				border-color: Canvas;
+				forced-color-adjust: none;
+			}
+		}
+	}
+
+	.image-compare-grip {
+		position: absolute;
+		z-index: 1;
+		inset-block-start: 50%;
+		inset-inline-end: -1.125rem;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		inline-size: 2.25rem;
+		block-size: 2.25rem;
+		margin-block-start: -1.125rem;
+		color: var(--bs-body-color);
+		background-color: var(--bs-body-bg);
+		border: 2px solid var(--bs-body-color);
+		border-radius: 50%;
+
+		// The range draws nothing, so the grip carries its ring.
+		.image-compare-pane:has(+ .image-compare-range:focus-visible) > & {
+			@include ring;
+		}
+	}
+
+	// The range runs half a thumb past each side of the frame, so the middle of its thumb stands on the
+	// edge of the pane at every share.
+	.image-compare-range {
+		position: absolute;
+		z-index: 2;
+		inset-block-start: 0;
+		inset-inline-start: calc($handle * -0.5);
+		inline-size: calc(100% + $handle);
+		block-size: 100%;
+		margin: 0;
+		appearance: none;
+		cursor: ew-resize;
+		background-color: transparent;
+
+		&:focus-visible {
+			outline: 0;
+		}
+
+		&::-webkit-slider-runnable-track {
+			block-size: 100%;
+		}
+
+		&::-webkit-slider-thumb {
+			inline-size: $handle;
+			block-size: 100%;
+			appearance: none;
+		}
+
+		&::-moz-range-thumb {
+			inline-size: $handle;
+			block-size: 100%;
+			background-color: transparent;
+			border: 0;
+			border-radius: 0;
+		}
+	}
+}

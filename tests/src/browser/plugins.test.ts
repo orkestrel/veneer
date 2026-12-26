@@ -50,6 +50,7 @@ import type {
 	VeneerTableInterface,
 	VeneerTaggerInterface,
 	VeneerTimeInterface,
+	VeneerTimerInterface,
 	VeneerToasterInterface,
 	VeneerTreeInterface,
 	VeneerWakeEventMap,
@@ -145,6 +146,7 @@ import {
 	createVeneerFormPlugin,
 	createVeneerTablePlugin,
 	createVeneerTimePlugin,
+	createVeneerTimerPlugin,
 	VENEER_TIME_EVENTS,
 	VENEER_WAKE_EVENTS,
 	createVeneerWake,
@@ -1068,6 +1070,28 @@ describe('plugin factories', () => {
 		} finally {
 			scope.destroy()
 			frame.remove()
+		}
+	})
+
+	it('lays the data-vn-format of a copier host over the format of the plugin record, and keeps the record where the host names none', async () => {
+		const root = render(
+			'<p id="named" data-vn-format="image/svg+xml">Lane <svg aria-label="DSP-2048" width="12" height="8"></svg></p><p id="unknown" data-vn-format="text/rtf">Lane 7</p><p id="plain">Lane 8</p><button command="--copy" commandfor="named">Copy</button><button command="--copy" commandfor="unknown">Copy</button><button command="--copy" commandfor="plain">Copy</button>',
+		)
+		const results = createRecorder<readonly [CustomEvent<{ readonly format?: string }>]>()
+		const scope = createVeneer(root, {
+			plugins: [createVeneerCopierPlugin({ format: 'text/html', on: { result: results.handler } })],
+		})
+		try {
+			const formats: Array<string | undefined> = []
+			for (const button of root.querySelectorAll('button')) {
+				await userEvent.click(button)
+				await waitForCondition('the copy ends', () => results.count === formats.length + 1)
+				formats.push(results.calls.at(-1)?.[0].detail.format)
+			}
+			expect(formats).toStrictEqual(['image/svg+xml', 'text/html', 'text/html'])
+		} finally {
+			scope.destroy()
+			root.remove()
 		}
 	})
 
@@ -2753,6 +2777,36 @@ describe('plugin factories', () => {
 		}
 	})
 
+	it('boots clocks and timers from their attributes alone, over the leaves the plugins carry', () => {
+		const root = render(
+			'<time lang="en-GB" data-vn-time data-vn-time-clock="second"></time><time lang="en-GB" data-vn-time datetime="2020-01-01T00:00:00Z"></time><div data-vn-timer data-vn-timer-duration="5000"></div><div data-vn-timer></div><div data-part></div>',
+		)
+		const times = createVeneerTimePlugin({ clock: 'minute' })
+		const timers = createVeneerTimerPlugin({ duration: 9000 })
+		const scope = createVeneer(root, { plugins: [times, timers] })
+		const registry = new VeneerRegistry(document)
+		try {
+			expect(
+				[...root.querySelectorAll('time')].map(({ textContent }) =>
+					textContent.replaceAll(/\d/gu, '0'),
+				),
+			).toStrictEqual(['00:00:00', '00:00'])
+			expect(
+				[...root.querySelectorAll('div')].map((host) => {
+					const component = registry.component(timers, host)
+					return [component?.phase, component?.reading]
+				}),
+			).toStrictEqual([
+				['resting', 5000],
+				['resting', 9000],
+				[undefined, undefined],
+			])
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
 	it('writes pressed intent only onto --wake buttons on a host that other commands target', async () => {
 		const root = render(
 			'<dialog id="wake-recipe"><button commandfor="wake-recipe" command="close">Close</button></dialog><button commandfor="wake-recipe" command="show-modal">Show recipe</button><button commandfor="wake-recipe" command="--wake">Keep screen on</button>',
@@ -3374,6 +3428,9 @@ describe('plugin factories', () => {
 		>()
 		expectTypeOf<ReturnType<typeof createVeneerTimePlugin>>().toEqualTypeOf<
 			PluginInterface<VeneerTimeInterface>
+		>()
+		expectTypeOf<ReturnType<typeof createVeneerTimerPlugin>>().toEqualTypeOf<
+			PluginInterface<VeneerTimerInterface>
 		>()
 		expectTypeOf<ReturnType<typeof createVeneerToasterPlugin>>().toEqualTypeOf<
 			PluginInterface<VeneerToasterInterface>

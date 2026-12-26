@@ -61,6 +61,7 @@ import {
 	BOOTSTRAP_TAB_EVENTS,
 	VENEER_TAGGER_EVENTS,
 	VENEER_TIME_EVENTS,
+	VENEER_TIMER_EVENTS,
 	BOOTSTRAP_TIP_EVENTS,
 	VENEER_TOASTER_EVENTS,
 	BOOTSTRAP_TOAST_EVENTS,
@@ -2566,6 +2567,27 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
+				id: 'gallery',
+				title: 'Gallery',
+				group: 'content',
+				lead: 'A grid of pictures that opens each one large in a dialog, and columns that keep the shape of each picture.',
+				kind: 'bootstrap-class',
+			}),
+			Object.freeze({
+				id: 'image-compare',
+				title: 'Image compare',
+				group: 'content',
+				lead: 'Two versions of one picture in one frame, with a divider that moves between them.',
+				kind: 'veneer-class',
+			}),
+			Object.freeze({
+				id: 'map-pins',
+				title: 'Map pins',
+				group: 'content',
+				lead: 'Pins and a route on a drawn map, matched to a list of the same places.',
+				kind: 'bootstrap-class',
+			}),
+			Object.freeze({
 				id: 'tables',
 				title: 'Tables',
 				group: 'content',
@@ -2598,6 +2620,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				title: 'Relative time',
 				group: 'content',
 				lead: 'Timestamps that read as relative to the time of reading, in the language of the page.',
+				kind: 'native',
+			}),
+			Object.freeze({
+				id: 'clock',
+				title: 'Clock and timers',
+				group: 'content',
+				lead: 'The time of day in digits, on a face, and in other cities, with a stopwatch, a timer, and a deadline.',
 				kind: 'native',
 			}),
 			Object.freeze({
@@ -3327,7 +3356,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 	Object.freeze({
 		id: 'platform',
 		title: 'Platform',
-		lead: 'Browser abilities Bootstrap leaves out: clipboard copy, fullscreen, and wake lock.',
+		lead: 'Browser abilities Bootstrap leaves out: clipboard copy, fullscreen, print, and wake lock.',
 		icon: 'cpu',
 		sections: Object.freeze([
 			Object.freeze({
@@ -3343,6 +3372,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				group: 'platform',
 				lead: 'A button that expands any element to fill the screen and returns on the same control.',
 				kind: 'native',
+			}),
+			Object.freeze({
+				id: 'print',
+				title: 'Print',
+				group: 'platform',
+				lead: 'A button that prints one sheet alone, the page breaks inside it, and a form made for paper.',
+				kind: 'veneer-class',
 			}),
 			Object.freeze({
 				id: 'wake-lock',
@@ -3388,6 +3424,10 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'org-chart', section: 'tree' }),
 	Object.freeze({ prefix: 'table-schedule', section: 'schedule' }),
 	Object.freeze({ prefix: 'chart', section: 'charts' }),
+	Object.freeze({ prefix: 'image-compare', section: 'image-compare' }),
+	// A script writes `paper-alone` for the time of a print, so no markup shows it.
+	Object.freeze({ prefix: 'paper-links', section: 'print' }),
+	Object.freeze({ prefix: 'break', section: 'print' }),
 	Object.freeze({ prefix: 'status-dot', section: 'status-dots' }),
 	Object.freeze({ prefix: 'avatar', section: 'avatars' }),
 	Object.freeze({ prefix: 'keycap', section: 'keycaps' }),
@@ -4512,7 +4552,11 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	Object.freeze({
 		component: 'Relative time',
 		events: VENEER_TIME_EVENTS,
-		payload: Object.freeze({ change: 'value, unit', error: 'error' }),
+		payload: Object.freeze({
+			change: 'value, unit',
+			tick: 'instant, offset',
+			error: 'error',
+		}),
 		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
@@ -4558,6 +4602,20 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 		events: BOOTSTRAP_TAB_EVENTS,
 		payload: Object.freeze({ show: 'related', open: 'related', hide: 'related', close: 'related' }),
 		cancelable: Object.freeze(['show', 'hide']),
+	}),
+	Object.freeze({
+		component: 'Timer',
+		events: VENEER_TIMER_EVENTS,
+		payload: Object.freeze({
+			start: 'None',
+			pause: 'None',
+			resume: 'None',
+			lap: 'time, total',
+			mark: 'mark',
+			end: 'None',
+			clear: 'None',
+		}),
+		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
 		component: 'Toast',

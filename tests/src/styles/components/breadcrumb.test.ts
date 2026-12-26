@@ -11,7 +11,7 @@ import {
 	readStyle,
 	render,
 } from '@orkestrel/test/browser'
-import { CLASS_NAMES } from '@src/core'
+import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { readAtPlacement, readPlacement, scanSheetRules } from '../../../setupStyles.js'
 
@@ -26,8 +26,9 @@ const LOOKS = [
 describe('breadcrumb components', () => {
 	afterEach(() => teardown.destroy())
 
-	it('names the chevron divider and writes the breadcrumb component partial in one components block, beside a planted bootstrap control', () => {
+	it('names the chevron divider and the footer dash and writes the breadcrumb component partial in one theme block and one components block, beside a planted bootstrap control', () => {
 		expect(CLASS_NAMES.veneer.components.breadcrumb.chevron).toBe('breadcrumb-chevron')
+		expect(TOKEN_NAMES.veneer.blockquote.footer.dash).toBe('--vn-blockquote-footer-dash')
 		const control = partial.replace('@layer components', '@layer bootstrap')
 		expect(control).not.toBe(partial)
 		const readings = [partial, control].map((text) => {
@@ -44,11 +45,17 @@ describe('breadcrumb components', () => {
 		})
 		expect(readings).toEqual(
 			['components', 'bootstrap'].map((name) => ({
-				blocks: [{ keyword: '@layer', name, layer: undefined }],
-				layers: [name],
+				blocks: ['theme', name].map((layer) => ({
+					keyword: '@layer',
+					name: layer,
+					layer: undefined,
+				})),
+				layers: ['theme', name],
 				selectors: [
+					':where(html)',
 					'.breadcrumb-item + .breadcrumb-item::before',
 					'.breadcrumb-chevron > .breadcrumb-item + .breadcrumb-item::before',
+					'.blockquote-footer::before',
 				],
 			})),
 		)
@@ -99,6 +106,43 @@ describe('breadcrumb components', () => {
 		},
 	)
 
+	it.each(LOOKS)(
+		'draws the dash of Bootstrap before a blockquote footer and an authored dash, and speaks neither, beside the dash that Bootstrap alone speaks, in $name',
+		async ({ pack, mode }) => {
+			const stock = adoptSheet(bootstrap)
+			teardown.add(() => stock.release())
+			const fixture = render(
+				`<div class="bg-body" data-vn-theme="${pack}" data-bs-theme="${mode}">${[
+					'',
+					' style="--vn-blockquote-footer-dash: \'~ \'"',
+				]
+					.map(
+						(style) =>
+							`<a class="blockquote-footer d-inline-block" href="#log"${style}>Harbor log</a>`,
+					)
+					.join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const footers = [...fixture.querySelectorAll('.blockquote-footer')]
+			const drawn = requireValue(footers[0]).getBoundingClientRect().width
+			expect(readStyle(requireValue(footers[0]), 'content', '::before')).toBe('"—\u00a0"')
+			expect((await readAccessibilityNode(requireValue(footers[0]))).name).toMatch(
+				/^—\s?Harbor log$/u,
+			)
+			for (const text of [styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			expect(footers.map((footer) => readStyle(footer, 'content', '::before'))).toStrictEqual([
+				'"—\u00a0" / ""',
+				'"~ " / ""',
+			])
+			expect(requireValue(footers[0]).getBoundingClientRect().width).toBe(drawn)
+			for (const footer of footers)
+				expect((await readAccessibilityNode(footer)).name).toBe('Harbor log')
+		},
+	)
+
 	it('gives every mark of the styles sheet an empty text or the text it shows, and speaks the hint of an empty list', async () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)
@@ -120,9 +164,11 @@ describe('breadcrumb components', () => {
 		).toStrictEqual([
 			'.breadcrumb-item + .breadcrumb-item::before | var(--bs-breadcrumb-divider, "/")/""',
 			'.breadcrumb-chevron > .breadcrumb-item + .breadcrumb-item::before | var(--bs-breadcrumb-divider, "\\203A")/""',
+			'.blockquote-footer::before | var(--vn-blockquote-footer-dash, "\\2014\\00A0")/""',
 			'[data-vn-drag][data-vn-hint]:not(:has(> *))::before | attr(data-vn-hint)',
 			'.list-multilevel > li::marker, .list-multilevel ol > li::marker | counters(list-item, ".") " "',
 			'.link-external[target="_blank"]::after, .link-external [target="_blank"]::after | "\\00a0\\2197\\fe0e"/var(--vn-link-external-text)',
+			'.paper-links a[href^="http"]::after | " (" attr(href) ")"/""',
 		])
 		const fixture = render(
 			'<button type="button" data-vn-drag data-vn-hint="Drop a parcel here"></button>',

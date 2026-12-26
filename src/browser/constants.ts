@@ -32,6 +32,8 @@ import type {
 	VeneerTableOptions,
 	VeneerTimeEventMap,
 	VeneerTimeOptions,
+	VeneerTimerEventMap,
+	VeneerTimerOptions,
 	VeneerWakeEventMap,
 	VeneerWakeOptions,
 	VeneerIntakeEventMap,
@@ -546,12 +548,38 @@ export const VENEER_TABLE_DEFAULTS: VeneerTableOptions = Object.freeze({})
 export const VENEER_TIME_EVENTS: Readonly<Record<keyof VeneerTimeEventMap, string>> = Object.freeze(
 	{
 		change: 'change.vn.time',
+		tick: 'tick.vn.time',
 		error: 'error.vn.time',
 	},
 )
 
 /** Supplies relative-time options with no initial hooks. */
 export const VENEER_TIME_DEFAULTS: VeneerTimeOptions = Object.freeze({})
+
+/** Maps timer hooks to their wire events. */
+export const VENEER_TIMER_EVENTS: Readonly<Record<keyof VeneerTimerEventMap, string>> =
+	Object.freeze({
+		start: 'start.vn.timer',
+		pause: 'pause.vn.timer',
+		resume: 'resume.vn.timer',
+		lap: 'lap.vn.timer',
+		mark: 'mark.vn.timer',
+		end: 'end.vn.timer',
+		clear: 'clear.vn.timer',
+	})
+
+/** Supplies timer options that count up, with no marks and no initial hooks. */
+export const VENEER_TIMER_DEFAULTS: VeneerTimerOptions = Object.freeze({})
+
+/** Lists the units a timer shows, largest first, with the milliseconds of each and the count at which it turns over. */
+export const VENEER_TIMER_UNITS: ReadonlyArray<
+	Readonly<{ unit: 'day' | 'hour' | 'minute' | 'second'; span: number; size: number }>
+> = Object.freeze([
+	Object.freeze({ unit: 'day', span: 86_400_000, size: Infinity }),
+	Object.freeze({ unit: 'hour', span: 3_600_000, size: 24 }),
+	Object.freeze({ unit: 'minute', span: 60_000, size: 60 }),
+	Object.freeze({ unit: 'second', span: 1000, size: 60 }),
+])
 
 /** Maps screen wake lock hooks to their wire events. */
 export const VENEER_WAKE_EVENTS: Readonly<Record<keyof VeneerWakeEventMap, string>> = Object.freeze(

@@ -53,6 +53,10 @@ import {
 	VeneerTime,
 	createVeneerTime,
 	createVeneerTimePlugin,
+	VENEER_TIMER_EVENTS,
+	VeneerTimer,
+	createVeneerTimer,
+	createVeneerTimerPlugin,
 	VENEER_WAKE_EVENTS,
 	VeneerWake,
 	createVeneerWake,
@@ -574,6 +578,26 @@ describe('factories', () => {
 		replacement.destroy()
 	})
 
+	it('settles a configured timer over a booted one and replaces it after destruction', () => {
+		const host = document.createElement('div')
+		const starts = createRecorder<readonly [Event]>()
+		const automatic = createVeneerTimerPlugin().create(host, new VeneerRegistry(document))
+		const configured = createVeneerTimer(host, { duration: 5000, on: { start: starts.handler } })
+		try {
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).toBeInstanceOf(VeneerTimer)
+			expect(configured.reading).toBe(5000)
+			expect(createVeneerTimer(host)).toBe(configured)
+			configured.start()
+			expect(starts.count).toBe(1)
+		} finally {
+			configured.destroy()
+		}
+		const replacement = createVeneerTimer(host)
+		expect(replacement).not.toBe(configured)
+		replacement.destroy()
+	})
+
 	it('settles one configured wake lifetime and replaces it after destruction', () => {
 		const host = document.createElement('pre')
 		const plugin = createVeneerWakePlugin()
@@ -730,6 +754,21 @@ describe('factories', () => {
 			const settled = changes.count
 			host.dispatchEvent(new Event(VENEER_TIME_EVENTS.change))
 			expect(changes.count).toBe(settled + 1)
+		} finally {
+			component.destroy()
+		}
+	})
+
+	it('fires a hook passed to createVeneerTimerPlugin', () => {
+		const host = document.createElement('div')
+		const starts = createRecorder<readonly [Event]>()
+		const component = createVeneerTimerPlugin({ on: { start: starts.handler } }).create(
+			host,
+			new VeneerRegistry(document),
+		)
+		try {
+			host.dispatchEvent(new Event(VENEER_TIMER_EVENTS.start))
+			expect(starts.count).toBe(1)
 		} finally {
 			component.destroy()
 		}

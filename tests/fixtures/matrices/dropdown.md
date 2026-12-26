@@ -1,6 +1,6 @@
 # Dropdown
 
-Whether a `BootstrapDropdown` menu is open after each call and native event, which events its dismissal policy admits, where focus goes after a close, what a call from inside an event does, and how a submenu opens, stands, and closes.
+Whether a `BootstrapDropdown` menu is open after each call and native event, which events its dismissal policy admits, where focus goes after a close, what a call from inside an event does, how a submenu opens, stands, and closes, and how a locked item answers.
 
 ## Reading
 
@@ -20,7 +20,7 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 | inside      | condition | the `dismiss.inside` option                                                   |
 | outside     | condition | the `dismiss.outside` option                                                  |
 | release     | condition | click, secondary, tab, or enter: a click, a secondary click, or a key release |
-| target      | condition | toggle, item, content, field, or page, the element the event starts on        |
+| target      | condition | toggle, item, locked for an `aria-disabled` item, content, field, or page     |
 | returnFocus | condition | the `returnFocus` option                                                      |
 | by          | condition | item, content, page, or hide: the click that closes the menu, or a call       |
 | focus       | condition | menu, body, or elsewhere, where focus is when the menu closes                 |
@@ -35,6 +35,9 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 | stands      | condition | side or inline, where the open submenu stands                                 |
 | press       | condition | opener, item in the submenu, or page: the element a click lands on            |
 | room        | condition | end, start, both, or neither: the sides of the opener the submenu fits at     |
+| mark        | condition | locked for an item with `aria-disabled="true"`, or plain                      |
+| act         | condition | press, enter, space, or arrow from the item before it                         |
+| holder      | condition | root or submenu, the menu that holds the item                                 |
 | to          | outcome   | closed, open, or destroyed                                                    |
 | menu        | outcome   | the menu after the event: open or closed                                      |
 | leaves      | outcome   | the menu after the outer request returns: open or closed                      |
@@ -47,6 +50,7 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 | levels      | outcome   | the root menu and its submenu after the press: open or closed                 |
 | inner       | outcome   | the submenu after the root menu closes: open or closed                        |
 | opens       | outcome   | end, start, or inline, where the submenu opens                                |
+| answers     | outcome   | nothing, runs for a close and the item's own action, or reached               |
 
 ## Lifecycle transitions
 
@@ -72,6 +76,7 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 | dropdown-13 |        |         | click \| tab       | toggle                   | open   | The toggle's own event belongs to its toggle request.                     | holds |       |
 | dropdown-14 | false  |         | click \| tab       | item \| content \| field | open   | Without the inside option, an event in the menu dismisses nothing.        | holds |       |
 | dropdown-15 | true   |         | click              | item \| content          | closed | The inside option closes the menu on a click in it.                       | holds |       |
+| dropdown-63 |        |         | click \| tab       | locked                   | open   | A click on a locked item, or Tab from it, keeps the menu open.            | holds |       |
 | dropdown-16 |        |         | click              | field                    | open   | A click on a form control in the menu keeps the menu open.                | holds |       |
 | dropdown-17 | true   |         | tab                | item \| content \| field | open   | Tab moves between the controls of an open menu.                           | holds |       |
 | dropdown-18 |        | true    | click \| tab       | page                     | closed | The outside option closes the menu on an event elsewhere on the page.     | holds |       |
@@ -154,3 +159,11 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 | dropdown-60 | both \| end | end    | A submenu opens at the end side of its item where that side has room.                 | holds |       |
 | dropdown-61 | start       | start  | With no room at the end side, the submenu opens at the start side.                    | holds |       |
 | dropdown-62 | neither     | inline | With no room at either side, the submenu opens under its item inside the parent menu. | holds |       |
+
+## Locked items
+
+| id          | mark   | act                     | holder | answers | why                                                                 | state | today |
+| ----------- | ------ | ----------------------- | ------ | ------- | ------------------------------------------------------------------- | ----- | ----- |
+| dropdown-64 | locked | press \| enter \| space |        | nothing | A locked item keeps every level open and runs no action of its own. | holds |       |
+| dropdown-65 | plain  | press \| enter \| space |        | runs    | Any other item runs and closes every level.                         | holds |       |
+| dropdown-66 |        | arrow                   |        | reached | The arrow keys reach a locked item as they reach any other.         | holds |       |

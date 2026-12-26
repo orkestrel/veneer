@@ -46,6 +46,9 @@ When the `VeneerPalette` shortcut acts, when an option the person or a script ch
 | claim   | condition | whether another live palette of the document holds the key: free or taken            |
 | view    | condition | whether the view is shorter than 36rem: short or tall                                |
 | stop    | condition | the element the Tab key could reach: option, field, or close                         |
+| place   | condition | where the palette stands: first page, opened page, closed after one, or destroyed    |
+| given   | condition | whether the target of `open` names a placeholder                                     |
+| marked  | condition | whether the page's container carries `data-vn-placeholder`                           |
 | act     | outcome   | what the shortcut does: opens, closes, or nothing                                    |
 | goes    | outcome   | the one step a key or the button takes: disarms, clears, back, closes, or nothing    |
 | default | outcome   | prevented or kept                                                                    |
@@ -75,6 +78,7 @@ When the `VeneerPalette` shortcut acts, when an option the person or a script ch
 | height  | outcome   | whether the host carries `--vn-palette-height`: written or absent                    |
 | menu    | outcome   | whether an open Dropdown menu closes or stays                                        |
 | tab     | outcome   | whether the Tab key stops at the element: yes or no                                  |
+| prompt  | outcome   | whose placeholder the field shows: target, container, or its own                     |
 
 ## Shortcut
 
@@ -247,6 +251,15 @@ When the `VeneerPalette` shortcut acts, when an option the person or a script ch
 | ---------- | -------------- | --- | --------------------------------------------------------- | ----- | ----- |
 | palette-67 | option         | no  | The arrows reach the options, so the Tab key passes them. | holds |       |
 | palette-68 | field \| close | yes | The Tab key moves between the field and Close.            | holds |       |
+
+## Page placeholder
+
+| id         | place                        | given | marked | prompt    | why                                                           | state | today |
+| ---------- | ---------------------------- | ----- | ------ | --------- | ------------------------------------------------------------- | ----- | ----- |
+| palette-74 | opened                       | true  |        | target    | The words a script gives win over the container's.            | holds |       |
+| palette-75 | opened                       | false | true   | container | A page shows the words its container carries.                 | holds |       |
+| palette-76 | opened                       | false | false  | own       | A page with no words of its own leaves the field's own.       | holds |       |
+| palette-77 | first \| closed \| destroyed |       |        | own       | Only an opened page writes the field, which then returns its. | holds |       |
 
 ## Prevented show
 

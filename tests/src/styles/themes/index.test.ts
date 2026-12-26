@@ -309,6 +309,44 @@ describe('theme packs', () => {
 		},
 	)
 
+	it("holds a label on One Half dark's success, danger, and secondary fills, and reads each one as ink on the body under 3:1, where its emphasis color reads at 4.5:1", () => {
+		for (const text of [stock, styles, sheet]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const words = ['success', 'danger', 'secondary']
+			.map(
+				(key) =>
+					`<p><span class="text-bg-${key}">Quay</span><span class="text-${key}">Quay</span><span class="text-${key}-emphasis">Quay</span></p>`,
+			)
+			.join('')
+		const fixture = render(
+			['dark', 'light']
+				.map(
+					(mode) =>
+						`<div class="bg-body" data-vn-theme="one-half" data-bs-theme="${mode}">${words}</div>`,
+				)
+				.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		const [dark, light] = Array.from(fixture.children, (scope) =>
+			Array.from(scope.children, (row) =>
+				Array.from(row.children, (word) => readContrast(word)),
+			).map(([label = 0, ink = 0, emphasis = 0]) => [label >= 4.5, ink < 3, emphasis >= 4.5]),
+		)
+		expect(dark).toEqual([
+			[true, true, true],
+			[true, true, true],
+			[true, true, true],
+		])
+		// One Half light holds the same fills at 4.5:1 as ink, so the reading tells the modes apart.
+		expect(light).toEqual([
+			[true, false, true],
+			[true, false, true],
+			[true, false, true],
+		])
+	})
+
 	it.each(['light', 'dark'] as const)(
 		'holds every One Half text, link, ring, opacity, and primary fill bar of the body on the page color, but for the bars the light tertiary surface leaves unheld, and every purple bar, in %s',
 		(mode) => {

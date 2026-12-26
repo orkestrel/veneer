@@ -28,10 +28,14 @@ import type {
 	VeneerSplitterInterface,
 	VeneerTableInterface,
 	VeneerTaggerInterface,
+	VeneerTimerEventMap,
+	VeneerTimerInterface,
+	VeneerTimerOptions,
 	VeneerToasterInterface,
 	VeneerToasterSeverity,
 	VeneerTreeInterface,
 } from '@src/browser'
+import { attempt } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
 import {
 	buildMatrixSubjects,
@@ -72,6 +76,8 @@ import {
 	VENEER_SPLITTER_EVENTS,
 	VENEER_TABLE_EVENTS,
 	VENEER_TAGGER_EVENTS,
+	VENEER_TIME_EVENTS,
+	VENEER_TIMER_EVENTS,
 	VENEER_TREE_EVENTS,
 	VENEER_TREE_SETTLE,
 	VeneerListbox,
@@ -94,6 +100,8 @@ import {
 	createVeneerSplitter,
 	createVeneerTable,
 	createVeneerTagger,
+	createVeneerTime,
+	createVeneerTimer,
 	createVeneerToaster,
 	createVeneerTreePlugin,
 	describeListboxCount,
@@ -173,6 +181,8 @@ import resizerMatrix from '../../fixtures/matrices/resizer.md?raw'
 import splitterMatrix from '../../fixtures/matrices/splitter.md?raw'
 import tableMatrix from '../../fixtures/matrices/table.md?raw'
 import taggerMatrix from '../../fixtures/matrices/tagger.md?raw'
+import timeMatrix from '../../fixtures/matrices/time.md?raw'
+import timerMatrix from '../../fixtures/matrices/timer.md?raw'
 import tipMatrix from '../../fixtures/matrices/tip.md?raw'
 import toasterMatrix from '../../fixtures/matrices/toaster.md?raw'
 import treeMatrix from '../../fixtures/matrices/tree.md?raw'
@@ -579,6 +589,19 @@ const PALETTE_ENDS: Readonly<Record<string, (palette: VeneerPaletteInterface) =>
 	filter: (palette) => palette.choices?.filter('zebra'),
 }
 
+// Each step leaves an opened page for the place it names.
+const PALETTE_PLACES: Readonly<
+	Record<string, (palette: VeneerPaletteInterface, input: HTMLInputElement) => unknown>
+> = {
+	first: (_palette, input) =>
+		input.dispatchEvent(
+			new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }),
+		),
+	opened: () => undefined,
+	closed: (palette) => palette.modal.hide(),
+	destroyed: (palette) => palette.destroy(),
+}
+
 const PALETTE_CHANGES: Readonly<Record<string, (palette: VeneerPaletteInterface) => unknown>> = {
 	type: ({ input }) => {
 		input.value = 'zq'
@@ -713,11 +736,12 @@ const SPLITTER_FAULTS: Readonly<Record<string, (host: HTMLElement, signal: Abort
 	}
 
 const DROPDOWN_MARKUP =
-	'<div class="dropdown"><button type="button">Actions</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Archive</button><p>Recent files</p><input aria-label="File name" /></div></div><button type="button" data-page>Page</button>'
+	'<div class="dropdown"><button type="button">Actions</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Archive</button><button type="button" class="dropdown-item" aria-disabled="true">Restore</button><p>Recent files</p><input aria-label="File name" /></div></div><button type="button" data-page>Page</button>'
 
 const DROPDOWN_TARGETS: Readonly<Record<string, string>> = {
 	toggle: '.dropdown > button',
 	item: '.dropdown-item',
+	locked: '[aria-disabled="true"]',
 	content: 'p',
 	field: 'input',
 	page: '[data-page]',
@@ -1742,6 +1766,49 @@ const CONFIRM_HOOKS: Readonly<Record<string, { readonly name: string; readonly p
 		arm: { name: VENEER_CONFIRM_EVENTS.arm, presses: 1 },
 		disarm: { name: VENEER_CONFIRM_EVENTS.disarm, presses: 2 },
 	}
+
+const TIME_ZONES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+	absent: {},
+	known: { [ATTRIBUTE_NAMES.veneer.time.zone]: 'Asia/Singapore' },
+	unknown: { [ATTRIBUTE_NAMES.veneer.time.zone]: 'Northline/Depot' },
+}
+
+const TIME_VALUES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+	absent: {},
+	valid: { datetime: '2026-10-07T17:00:00Z' },
+	invalid: { datetime: 'Wednesday' },
+}
+
+const TIMER_STEPS: Readonly<Record<string, (timer: VeneerTimerInterface) => unknown>> = {
+	start: (timer) => timer.start(),
+	pause: (timer) => timer.pause(),
+	resume: (timer) => timer.resume(),
+	lap: (timer) => timer.lap(),
+	clear: (timer) => timer.clear(),
+	elapse: () => waitForDelay(80),
+	destroy: (timer) => timer.destroy(),
+}
+
+// A deadline runs from its construction, so its steps before the event change nothing.
+const TIMER_PHASES: Readonly<Record<string, readonly string[]>> = {
+	resting: [],
+	running: ['start'],
+	paused: ['start', 'pause'],
+	ended: ['start', 'elapse'],
+	destroyed: ['destroy'],
+}
+
+const TIMER_LENGTHS: Readonly<Record<string, () => VeneerTimerOptions>> = {
+	up: () => ({}),
+	down: () => ({ duration: 50 }),
+	until: () => ({ deadline: new Date(Date.now() + 50) }),
+}
+
+const TIMER_REACHED: Readonly<Record<string, readonly string[]>> = {
+	up: ['resting', 'running', 'paused', 'destroyed'],
+	down: ['resting', 'running', 'paused', 'ended', 'destroyed'],
+	until: ['running', 'ended', 'destroyed'],
+}
 
 const MENU_MARKUP =
 	'<div data-within tabindex="-1"><button type="button" data-early>Early</button><div class="dropdown"><button type="button" class="dropdown-toggle" data-bs-toggle="dropdown" data-vn-menu data-vn-context="menu-card">Actions</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Open</button></div></div><div id="menu-card" tabindex="0">Card <button type="button" data-share>Share</button></div></div><button type="button" data-page>Page</button>'
@@ -4299,6 +4366,42 @@ describe('decision matrix parity', () => {
 		}
 	})
 
+	it('shows the placeholder palette.md rules on each page, after a close, and after teardown', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('palette', paletteMatrix),
+			(row) => row.section === 'Page placeholder',
+		)
+		const cases = buildMatrixSubjects({
+			place: Object.keys(PALETTE_PLACES),
+			given: [true, false],
+			marked: [true, false],
+		}).map((subject): MatrixCase => {
+			const fixture = renderPaletteFixture()
+			fixture.input.placeholder = 'own'
+			fixture.listbox.insertAdjacentHTML('beforeend', PALETTE_PAGE)
+			const page = requireValue(fixture.listbox.querySelector('[data-vn-page="status"]'))
+			for (const words of subject.marked === true ? ['container'] : [])
+				page.setAttribute('data-vn-placeholder', words)
+			const palette = createVeneerPalette(fixture.host)
+			try {
+				palette.open({
+					page: 'status',
+					...(subject.given === true ? { placeholder: 'target' } : {}),
+				})
+				requireValue(PALETTE_PLACES[String(subject.place)])(palette, fixture.input)
+				return { subject, observed: { prompt: fixture.input.placeholder } }
+			} finally {
+				palette.destroy()
+				fixture.root.remove()
+			}
+		})
+		expect(cases).toHaveLength(16)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'palette-74', 'prompt', 'container'), cases),
+		).not.toStrictEqual([])
+	})
+
 	it('writes the height of the view on the palette host as palette.md rules', () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('palette', paletteMatrix),
@@ -6378,6 +6481,62 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it('answers a press, a key, and an arrow on a locked menu item as dropdown.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('dropdown', dropdownMatrix),
+			(row) => row.section === 'Locked items',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			mark: ['locked', 'plain'],
+			act: ['press', 'enter', 'space', 'arrow'],
+			holder: ['root', 'submenu'],
+		})) {
+			const root = render(SUBMENU_MARKUP.replace('ROOM', SUBMENU_ROOMS.end))
+			const levels = [...root.querySelectorAll<HTMLElement>('[data-level]')]
+			const menus = [...root.querySelectorAll<HTMLElement>('.dropdown-menu')]
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const depth = subject.holder === 'root' ? 1 : 2
+			const before = requireValue(levels[depth])
+			const item = requireValue(
+				before.parentElement?.parentElement?.querySelector<HTMLElement>(
+					':scope > .dropdown-item:last-child',
+				),
+			)
+			const presses = createRecorder<readonly [Event]>()
+			window.addEventListener('click', presses.handler)
+			try {
+				item.setAttribute('aria-disabled', String(subject.mark === 'locked'))
+				for (const level of levels.slice(0, 2)) createBootstrapDropdown(level).show()
+				for (const element of [subject.act === 'arrow' ? before : item]) element.focus()
+				for (const element of subject.act === 'press' ? [item] : []) element.click()
+				for (const key of { enter: ['{Enter}'], space: [' '], arrow: ['{ArrowDown}'] }[
+					String(subject.act)
+				] ?? [])
+					await pressKeys(key)
+				const open = menus.slice(0, depth).map((menu) => menu.classList.contains('show'))
+				const held = presses.calls.map(([event]) => event.defaultPrevented)
+				cases.push({
+					subject,
+					observed: {
+						answers:
+							{
+								'true, true, true': 'nothing',
+								'false, false, false': 'runs',
+								'true, true, ': document.activeElement === item ? 'reached' : 'passed',
+							}[[requireValue(open[0]), requireValue(open.at(-1)), held.join(' ')].join(', ')] ??
+							'mixed',
+					},
+				})
+			} finally {
+				window.removeEventListener('click', presses.handler)
+				scope.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
 	it('moves the drag host between the states drag.md rules for every event', () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('drag', dragMatrix),
@@ -7548,18 +7707,21 @@ describe('decision matrix parity', () => {
 		const cases = buildMatrixSubjects({
 			verdict: ['accepted', 'refused', 'vetoed', 'empty'],
 			door: ['picker', 'drop'],
-			multiple: ['kept', 'absent', 'lost'],
+			multiple: ['kept', 'absent', 'lost', 'folder'],
 			room: ['free', 'passed'],
 		})
 			.filter(({ verdict, door }) => verdict !== 'empty' || door === 'picker')
 			.map((subject): MatrixCase => {
-				const { form, host, input } = renderAttachFixture(subject.multiple !== 'absent')
+				const { form, host, input } = renderAttachFixture(
+					subject.multiple === 'kept' || subject.multiple === 'lost',
+				)
+				input.webkitdirectory = subject.multiple === 'folder'
 				const errors = createRecorder<readonly [VeneerAttachEventMap['error']]>()
 				const held = ['a.txt', 'b.txt']
 					.slice(0, subject.multiple === 'absent' ? 1 : 2)
 					.map((name) => new File([name], name))
-				const added = ['c.txt', 'd.txt']
-					.slice(0, subject.multiple === 'lost' ? 2 : 1)
+				const added = ['c.txt', 'd.txt', 'e.txt']
+					.slice(0, { lost: 2, folder: 3 }[String(subject.multiple)] ?? 1)
 					.map((name) => new File([name], name))
 				const attach = createVeneerAttach(host, {
 					limit: subject.room === 'passed' ? held.length : 9,
@@ -8299,6 +8461,176 @@ describe('decision matrix parity', () => {
 				button.remove()
 			}
 		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('writes the text and the attribute, and reports the event, that time.md rules for every clock, zone, and value', () => {
+		const names = ATTRIBUTE_NAMES.veneer.time
+		const cases = buildMatrixSubjects({
+			clock: ['absent', 'minute', 'second', 'hour'],
+			zone: Object.keys(TIME_ZONES),
+			datetime: Object.keys(TIME_VALUES),
+		}).map((subject): MatrixCase => {
+			const host = build('time', {
+				text: 'Author text',
+				attributes: {
+					...(subject.clock === 'absent' ? {} : { [names.clock]: String(subject.clock) }),
+					...TIME_ZONES[String(subject.zone)],
+					...TIME_VALUES[String(subject.datetime)],
+				},
+			})
+			const authored = host.getAttribute('datetime')
+			const events = createRecorder<readonly [Event]>()
+			for (const name of Object.values(VENEER_TIME_EVENTS))
+				host.addEventListener(name, events.handler)
+			const created = attempt(() => createVeneerTime(host))
+			try {
+				const text = host.textContent
+				return {
+					subject,
+					observed: {
+						writes:
+							text === 'Author text' ? 'nothing' : /^\d\d:\d\d/u.test(text) ? 'time' : 'relative',
+						stamp: host.getAttribute('datetime') === authored ? 'kept' : 'written',
+						reports: created.success
+							? events.calls.map(([{ type }]) => type.split('.')[0]).join(' ')
+							: isVeneerError(created.error) && created.error.code === 'TIME_OPTIONS'
+								? 'refusal'
+								: 'another error',
+					},
+				}
+			} finally {
+				attempt(() => createVeneerTime(host).destroy())
+			}
+		})
+		const matrix = parseMatrix('time', timeMatrix)
+		expect(cases).toHaveLength(36)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'time-3', 'reports', 'change'), cases),
+		).not.toStrictEqual([])
+	})
+
+	it('moves the timer between the phases, and reports the events, that timer.md rules', async () => {
+		const matrix = parseMatrix('timer', timerMatrix)
+		const phases: MatrixCase[] = []
+		const reports: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			from: Object.keys(TIMER_PHASES),
+			event: Object.keys(TIMER_STEPS),
+			counts: Object.keys(TIMER_LENGTHS),
+		}).filter(({ from, counts }) => TIMER_REACHED[String(counts)]?.includes(String(from)))) {
+			const host = document.createElement('div')
+			const events = createRecorder<readonly [Event]>()
+			for (const name of Object.values(VENEER_TIMER_EVENTS))
+				host.addEventListener(name, events.handler)
+			const timer = createVeneerTimer(host, requireValue(TIMER_LENGTHS[String(subject.counts)])())
+			try {
+				for (const step of requireValue(TIMER_PHASES[String(subject.from)]))
+					await requireValue(TIMER_STEPS[step])(timer)
+				expect(timer.destroyed ? 'destroyed' : timer.phase).toBe(subject.from)
+				events.clear()
+				await requireValue(TIMER_STEPS[String(subject.event)])(timer)
+				phases.push({ subject, observed: { to: timer.destroyed ? 'destroyed' : timer.phase } })
+				reports.push({
+					subject,
+					observed: {
+						emits: events.calls.map(([{ type }]) => type.split('.')[0]).join(' ') || 'nothing',
+					},
+				})
+			} finally {
+				timer.destroy()
+			}
+		}
+		const lifecycle = filterMatrixRows(matrix, (row) => row.section === 'Lifecycle transitions')
+		const notices = filterMatrixRows(matrix, (row) => row.section === 'Events')
+		expect(phases).toHaveLength(84)
+		expect([
+			...scanMatrixCases(lifecycle, phases),
+			...scanMatrixCases(notices, reports),
+		]).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(lifecycle, 'timer-8', 'to', 'running'), phases),
+		).not.toStrictEqual([])
+	})
+
+	it('reports the mark, or the end, that timer.md rules for every count of marks a tick crosses', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('timer', timerMatrix),
+			(row) => row.section === 'Marks',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({ crossed: [0, 1, 2, 3], left: [true, false] })) {
+			const events = createRecorder<readonly [Event]>()
+			const marks = createRecorder<readonly [VeneerTimerEventMap['mark']]>()
+			const lengths = [350, 320, 290].slice(0, Number(subject.crossed))
+			const timer = createVeneerTimer(document.createElement('div'), {
+				duration: 400,
+				marks: lengths,
+				on: { mark: marks.handler, end: events.handler },
+			})
+			try {
+				timer.start()
+				const wake = performance.now() + (subject.left ? 150 : 420)
+				// A blocked thread runs no timer, as a page that sleeps does.
+				while (performance.now() < wake);
+				await waitForDelay(20)
+				const [mark, ...others] = marks.calls.map(([event]) => event.detail.mark)
+				const said = [
+					...(mark === undefined
+						? []
+						: [
+								mark !== lengths.at(-1) || others.length > 0
+									? 'another mark'
+									: lengths.length === 1
+										? 'the mark'
+										: 'the last mark',
+							]),
+					...events.calls.map(() => 'the end'),
+				]
+				cases.push({ subject, observed: { says: said.join(' ') || 'nothing' } })
+			} finally {
+				timer.destroy()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('moves the running text, and reaches zero, as timer.md rules on a visible page and a hidden one', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('timer', timerMatrix),
+			(row) => row.section === 'Hidden page',
+		)
+		const cases = await Promise.all(
+			buildMatrixSubjects({ page: ['visible', 'hidden'], runs: ['up', 'down'] }).map(
+				async (subject): Promise<MatrixCase> => {
+					const page =
+						subject.page === 'visible' ? document : document.implementation.createHTMLDocument()
+					expect(page.visibilityState).toBe(subject.page)
+					const host = page.createElement('div')
+					const part = page.createElement('span')
+					part.setAttribute(ATTRIBUTE_NAMES.veneer.timer.value, 'second')
+					host.append(part)
+					page.body.append(host)
+					const timer = createVeneerTimer(host, subject.runs === 'up' ? {} : { duration: 1700 })
+					try {
+						timer.start()
+						const authored = part.textContent
+						await waitForDelay(1250)
+						const text = part.textContent === authored ? 'stands' : 'moves'
+						expect(timer.phase).toBe('running')
+						await waitForDelay(700)
+						return {
+							subject,
+							observed: { text, zero: timer.phase === 'ended' ? 'ends' : 'never' },
+						}
+					} finally {
+						timer.destroy()
+						host.remove()
+					}
+				},
+			),
+		)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 

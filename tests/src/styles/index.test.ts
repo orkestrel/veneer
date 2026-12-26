@@ -1097,6 +1097,7 @@ describe('styles entry', () => {
 					`${FORCED_RINGS} | components | @media (forced-colors: active) | forced`,
 					'.btn | components | all | token',
 					'.navbar-toggler:focus | components | all | token',
+					'.blockquote-footer::before | components | all | token',
 					':where(.dropdown-item, .list-group-item):where(:not([class~="list-group-item-primary"].active, [class~="list-group-item-secondary"].active, [class~="list-group-item-success"].active, [class~="list-group-item-info"].active, [class~="list-group-item-warning"].active, [class~="list-group-item-danger"].active, [class~="list-group-item-light"].active, [class~="list-group-item-dark"].active)):where(:focus-visible) | reset | all | focus',
 					':where(.dropdown-item, .list-group-item):where(:not([class~="list-group-item-primary"].active, [class~="list-group-item-secondary"].active, [class~="list-group-item-success"].active, [class~="list-group-item-info"].active, [class~="list-group-item-warning"].active, [class~="list-group-item-danger"].active, [class~="list-group-item-light"].active, [class~="list-group-item-dark"].active)):where(.active:focus-visible) | reset | all | focus',
 				]),

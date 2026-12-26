@@ -1403,6 +1403,11 @@ describe('Copier', () => {
 			])
 			expect(requireValue(table.querySelector('td')).colSpan).toBe(2)
 			expect(table.className).toBe('table')
+			expect(
+				['thead > tr > th[scope="col"]', 'tbody > tr > td'].map(
+					(cells) => table.querySelectorAll(`:scope > ${cells}`).length,
+				),
+			).toStrictEqual([2, 1])
 			expect(rich.querySelectorAll('[id], [style], [onclick], script')).toHaveLength(0)
 			await userEvent.click(plain)
 			await userEvent.keyboard('{Control>}v{/Control}')

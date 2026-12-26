@@ -28,6 +28,7 @@ import {
 	readAtPlacement,
 	readDragItem,
 	readPlacement,
+	scanSheetRules,
 	visitDragCells,
 } from '../../../setupStyles.js'
 
@@ -327,6 +328,92 @@ describe('sortable composables', () => {
 		expect(over[0]).toEqual(['rgb(1, 2, 3)', 'rgb(1, 2, 3)', ...(rest[0]?.slice(2) ?? [])])
 		expect(over.slice(1)).toEqual(rest.slice(1))
 	})
+
+	it('clears the cell fill of an over host to its tint and writes the cell ink in the emphasis color, in one rule of the sheet', () => {
+		const adopted = adoptSheet(styles)
+		teardown.add(() => adopted.release())
+		const rules = scanSheetRules(adopted.sheet).flatMap(({ rule }) =>
+			rule instanceof CSSStyleRule && rule.selectorText === '[data-vn-drag][data-vn-over]'
+				? [rule.style]
+				: [],
+		)
+		expect(
+			rules.map((style) =>
+				['--bs-table-bg', '--bs-table-color'].map((name) => style.getPropertyValue(name).trim()),
+			),
+		).toStrictEqual([['var(--vn-drag-tint, transparent)', 'var(--bs-emphasis-color)']])
+	})
+
+	it.each(CONTRAST_LOOKS)(
+		'paints the cells of a table body, head, or foot under the pointer in the tint of a list host, with each drag class and with none, in forced colors too, at 4.5:1 and with the insertion line in its place, in $name',
+		async (look) => {
+			teardown.add(() => releaseMedia())
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const keys = ['', ...Object.keys(CLASS_NAMES.veneer.modifiers.drag)]
+			const fixture = render(
+				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3">${keys
+					.map((key) => {
+						const names = key === '' ? '' : ` drag-${key}`
+						const parts = ['thead', 'tbody', 'tfoot']
+							.map(
+								(tag) =>
+									`<${tag} class="${names}" data-vn-drag><tr data-vn-insert="bottom"><td>Gdynia</td></tr><tr class="table-warning"><td>Held</td></tr></${tag}>`,
+							)
+							.join('')
+						return `<div data-key="${key}"><ul class="list-group${names}" data-vn-drag aria-label="Lanes"><li class="list-group-item">Gdynia</li></ul><table class="table">${parts}</table><table class="table table-dark">${parts}</table></div>`
+					})
+					.join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const groups = Array.from(fixture.querySelectorAll<HTMLElement>('[data-key]'), (group) => ({
+				list: requireValue(group.querySelector('ul')),
+				parts: [...group.querySelectorAll<HTMLElement>('thead, tbody, tfoot')].map((host) => ({
+					host,
+					cells: [...host.querySelectorAll('td')],
+					row: requireValue(host.querySelector('tr')),
+				})),
+			}))
+			expect(groups.map(({ parts }) => parts.length)).toStrictEqual(keys.map(() => 6))
+			// The insertion line and a contextual cell read the same at rest and under the pointer.
+			const [rest, over] = [false, true].map((entered) => {
+				for (const host of fixture.querySelectorAll('[data-vn-drag]'))
+					host.toggleAttribute('data-vn-over', entered)
+				return groups.flatMap(({ parts }) =>
+					parts.map(({ row, cells }) => [
+						readStyle(requireValue(cells[1]), 'background-color'),
+						...['top', 'bottom', 'left', 'right', 'width', 'border-bottom-width'].map((name) =>
+							readStyle(row, name, '::after'),
+						),
+					]),
+				)
+			})
+			expect(over).toStrictEqual(rest)
+			for (const { parts } of groups)
+				for (const { cells } of parts)
+					expect(
+						readColorContrast(requireValue(cells[0]), readStyle(requireValue(cells[0]), 'color')),
+					).toBeGreaterThanOrEqual(4.5)
+			expect(
+				new Set(groups.map(({ list }) => readStyle(list, 'background-color'))).size,
+			).toBeGreaterThan(5)
+			for (const forced of [false, true]) {
+				await stageMedia({ forced })
+				for (const { list, parts } of groups)
+					// The first fill that holds a color, from the cell out, is the one a person sees.
+					expect(
+						parts.map(({ host, cells, row }) =>
+							[requireValue(cells[0]), row, host]
+								.map((element) => readStyle(element, 'background-color'))
+								.find((color) => !/^rgba\(.*, 0\)$/u.test(color)),
+						),
+					).toStrictEqual(parts.map(() => readStyle(list, 'background-color')))
+			}
+		},
+	)
 
 	it.each(CONTRAST_LOOKS)(
 		'shows an empty host its authored hint at 4.5:1 inside a dashed outline at 3:1, on the page and in a card, in $name',

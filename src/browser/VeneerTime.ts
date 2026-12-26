@@ -1,13 +1,15 @@
 import type { ComponentContext } from './types.js'
 import type { VeneerTimeInterface, VeneerTimeOptions } from './types.js'
+import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { attempt } from '@orkestrel/contract'
-import { bindEventMap, emitEngineEvent } from './helpers.js'
+import { bindEventMap, computeTimeReading, emitEngineEvent, readTimeMarkup } from './helpers.js'
 import { VENEER_TIME_DEFAULTS, VENEER_TIME_EVENTS } from './constants.js'
 
-/** Owns a host's relative text, boundary timeout, and visibility lifetime. */
+/** Owns a host's relative text or time of day, boundary timeout, and visibility lifetime. */
 export class VeneerTime implements VeneerTimeInterface {
 	#element: HTMLElement
 	#context: ComponentContext<VeneerTimeInterface>
+	#options: VeneerTimeOptions
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	// Retains this engine's timer handle; the platform exposes no pending relative-text update query.
@@ -17,19 +19,31 @@ export class VeneerTime implements VeneerTimeInterface {
 	#invalid: string | undefined
 
 	/**
-	 * Registers a host, binds its hooks, and writes its initial relative text.
-	 * @param element - Time host carrying an ISO datetime attribute. The engine runs on any element and reports an unparseable value through `error`.
+	 * Registers a host, binds its hooks, and writes its initial text.
+	 * @param element - Time host carrying an ISO datetime attribute, which a clock writes itself. The engine runs on any element and reports an unparseable value through `error`.
 	 * @param context - Registry ownership for this component kind.
-	 * @param options - Initial notification hooks.
+	 * @param options - Clock leaves and initial notification hooks. Each clock leaf resolves the host's markup, then this record, the last winning.
+	 * @throws Thrown for a clock other than minute or second, a dial id that names no element, or a zone the browser does not know: VeneerError with code TIME_OPTIONS.
 	 */
 	constructor(
 		element: HTMLElement,
 		context: ComponentContext<VeneerTimeInterface>,
 		options: VeneerTimeOptions = {},
 	) {
-		const resolved = Object.freeze({ ...VENEER_TIME_DEFAULTS, ...options })
+		const resolved = Object.freeze({
+			...VENEER_TIME_DEFAULTS,
+			...readTimeMarkup(element),
+			...options,
+		})
+		const { zone } = resolved
+		if (zone !== undefined && !attempt(() => computeTimeReading(0, zone)).success)
+			throw new VeneerError('The zone must be an IANA time zone the browser knows', {
+				code: 'TIME_OPTIONS',
+				context: { zone },
+			})
 		this.#element = element
 		this.#context = context
+		this.#options = resolved
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_TIME_EVENTS, resolved.on)
@@ -63,11 +77,15 @@ export class VeneerTime implements VeneerTimeInterface {
 		return this.#timeout !== undefined
 	}
 
-	/** Re-reads the instant, writes relative text, and re-arms its timeout. */
+	/** Re-reads the instant, writes the text, and re-arms its timeout. */
 	write(): void {
 		if (this.destroyed) return
 		this.#release()
 		const revision = ++this.#revision
+		if (this.#options.clock !== undefined) {
+			this.#tell(revision, this.#options.clock === 'second')
+			return
+		}
 		const attribute = this.#element.getAttribute('datetime') ?? ''
 		const instant = new Date(attribute)
 		if (Number.isNaN(instant.getTime())) {
@@ -95,14 +113,10 @@ export class VeneerTime implements VeneerTimeInterface {
 			earlier.getMonth() -
 			Number(later.getDate() < earlier.getDate())
 		const { unit, value, span } = this.#measure(difference, months)
-		const language =
-			this.#element.closest('[lang]')?.getAttribute('lang') ||
-			this.#element.ownerDocument.defaultView?.navigator.language ||
-			navigator.language
-		const text = new Intl.RelativeTimeFormat(language, { numeric: 'auto', style: 'long' }).format(
-			value,
-			unit,
-		)
+		const text = new Intl.RelativeTimeFormat(this.#language(), {
+			numeric: 'auto',
+			style: 'long',
+		}).format(value, unit)
 		if (revision === 1 || this.#element.textContent !== text) {
 			this.#element.textContent = text
 			emitEngineEvent(this.#element, VENEER_TIME_EVENTS.change, { value, unit }, false)
@@ -123,6 +137,54 @@ export class VeneerTime implements VeneerTimeInterface {
 		this.#release()
 		this.#unbind?.()
 		this.#context.release(this)
+	}
+
+	#language(): string {
+		return (
+			this.#element.closest('[lang]')?.getAttribute('lang') ||
+			this.#element.ownerDocument.defaultView?.navigator.language ||
+			navigator.language
+		)
+	}
+
+	// Writes the time of day to the host and its dial, and arms the next second or minute.
+	#tell(revision: number, seconds: boolean): void {
+		const { zone, dial } = this.#options
+		const instant = Date.now()
+		const text = new Intl.DateTimeFormat(this.#language(), {
+			timeZone: zone,
+			hour: '2-digit',
+			minute: '2-digit',
+			...(seconds ? { second: '2-digit' } : {}),
+		}).format(instant)
+		if (revision === 1 || this.#element.textContent !== text) {
+			const { hour, minute, second, offset } = computeTimeReading(instant, zone)
+			this.#element.textContent = text
+			this.#element.setAttribute(
+				'datetime',
+				[hour, minute, ...(seconds ? [second] : [])]
+					.map((field) => String(field).padStart(2, '0'))
+					.join(':'),
+			)
+			dial?.setAttribute('aria-label', text)
+			for (const [hand, turn] of [
+				['hour', (hour % 12) * 30 + minute / 2],
+				['minute', minute * 6],
+				['second', second * 6],
+			] as const)
+				for (const part of dial?.querySelectorAll(
+					`[${ATTRIBUTE_NAMES.veneer.time.hand}="${hand}"]`,
+				) ?? [])
+					part.setAttribute('transform', `rotate(${turn} 50 50)`)
+			emitEngineEvent(
+				this.#element,
+				VENEER_TIME_EVENTS.tick,
+				{ instant, offset: offset - computeTimeReading(instant).offset },
+				false,
+			)
+		}
+		const span = seconds ? 1000 : 60_000
+		if (revision === this.#revision) this.#arm((Math.floor(instant / span) + 1) * span)
 	}
 
 	// Picks the largest unit the difference spans, with the signed value and the unit's length in milliseconds.

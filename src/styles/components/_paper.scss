@@ -1,0 +1,6 @@
+@layer components {
+	// A block with a preferred ratio still grows with its text, so no word leaves the sheet.
+	.paper {
+		aspect-ratio: 210 / 297;
+	}
+}

@@ -46,11 +46,15 @@ const OWNERS: readonly string[] = Object.freeze([
 	'reference:content:typography',
 	'reference:content:keycaps',
 	'reference:content:images',
+	'reference:content:gallery',
+	'reference:content:image-compare',
+	'reference:content:map-pins',
 	'reference:content:tables',
 	'reference:content:data-tables',
 	'reference:content:charts',
 	'reference:content:log-tail',
 	'reference:content:relative-time',
+	'reference:content:clock',
 	'reference:content:figures',
 	'reference:content:writing-systems',
 	'reference:forms:form-controls',
@@ -149,6 +153,7 @@ const OWNERS: readonly string[] = Object.freeze([
 	'reference:utilities:z-index',
 	'reference:platform:clipboard-copy',
 	'reference:platform:fullscreen',
+	'reference:platform:print',
 	'reference:platform:wake-lock',
 ])
 

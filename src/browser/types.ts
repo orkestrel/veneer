@@ -3693,29 +3693,141 @@ export type VeneerFormDocumentHandler = (element: HTMLFormElement) => FormInterf
  */
 export type VeneerTableDocumentHandler = (element: HTMLTableElement) => GridInterface
 
-/** Describes a host whose text follows its datetime attribute. */
+/** Describes a host whose text follows its datetime attribute, or the clock under the `clock` option. */
 export interface VeneerTimeInterface extends ComponentInterface {
 	/** Reports whether a timeout is armed. */
 	readonly active: boolean
-	/** Re-reads the instant, writes relative text, and re-arms its timeout. */
+	/** Re-reads the instant, writes the text, and re-arms its timeout. */
 	write(): void
 }
 
-/** Maps relative-time notifications to their payloads. */
+/** Maps relative-time and time-of-day notifications to their payloads. */
 export interface VeneerTimeEventMap {
 	/** Not cancelable. Carries the signed value and unit written to the host. */
 	readonly change: ComponentEvent<{
 		readonly value: number
 		readonly unit: Intl.RelativeTimeFormatUnit
 	}>
+	/** Not cancelable. Carries the epoch milliseconds a clock wrote, and the minutes its zone is ahead of the reader's zone, negative when it is behind. */
+	readonly tick: ComponentEvent<{ readonly instant: number; readonly offset: number }>
 	/** Not cancelable. Carries a refusal naming the datetime attribute. */
 	readonly error: ComponentEvent<{ readonly error: RangeError }>
 }
 
-/** Configures the initial relative-time hooks. */
+/** Names the smallest unit that a time of day shows. */
+export type VeneerTimeClock = 'minute' | 'second'
+
+/**
+ * Describes the time of day in one time zone.
+ * @example
+ * const reading: VeneerTimeReading = { hour: 14, minute: 32, second: 5, offset: 60 }
+ */
+export interface VeneerTimeReading {
+	/** Counts the hours since midnight, 0 to 23. */
+	readonly hour: number
+	readonly minute: number
+	readonly second: number
+	/** Counts the minutes the zone is ahead of UTC, negative when it is behind. */
+	readonly offset: number
+}
+
+/**
+ * Configures the relative text, or the time of day that takes its place.
+ * @remarks
+ * The host's `data-vn-time-clock`, `data-vn-time-zone`, and `data-vn-time-dial` attributes set the
+ * first three options, and an option overrides its attribute. `zone` and `dial` act under `clock` alone.
+ */
 export interface VeneerTimeOptions {
+	/** Writes the time of day down to this unit in place of the relative text, and writes the same time to `datetime`. Default: none, which writes relative text. */
+	readonly clock?: VeneerTimeClock
+	/** Names the IANA time zone of the clock, such as `Europe/Amsterdam`. Default: the reader's zone. */
+	readonly zone?: string
+	/** Shows the clock on this dial: each part whose `data-vn-time-hand` names `hour`, `minute`, or `second` turns about the middle of a 100 by 100 view box, and `aria-label` takes the text. The attribute holds the dial's id. Default: none. */
+	readonly dial?: Element
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<VeneerTimeEventMap>
+}
+
+/** Names the phase of a timer: `resting` before a start, `running`, `paused`, or `ended` at zero. */
+export type VeneerTimerPhase = 'resting' | 'running' | 'paused' | 'ended'
+
+/**
+ * Describes one lap of a stopwatch in milliseconds, to a tenth of a second.
+ * @example
+ * const lap: VeneerTimerLap = { time: 2100, total: 5300 }
+ */
+export interface VeneerTimerLap {
+	/** Counts the milliseconds since the lap before, or since the start for the first lap. */
+	readonly time: number
+	/** Counts the milliseconds since the start. */
+	readonly total: number
+}
+
+/**
+ * Describes a host whose parts show a stopwatch, a timer, or a deadline.
+ * @remarks
+ * Without a length the timer counts up. `duration` makes it count down from that length, and
+ * `deadline` makes it count down to that instant from construction on, so no method starts, pauses,
+ * or clears a deadline. Every write computes the reading from the clock, so a page that slept shows the
+ * right time at its first write. A running text changes one time a second at most and stops while the
+ * page is hidden; a stopwatch adds the tenth while it does not run.
+ * @example
+ * function readTimer(timer: VeneerTimerInterface): boolean { return timer.phase === 'running' }
+ */
+export interface VeneerTimerInterface extends ComponentInterface {
+	/** Returns the phase the last transition reached; teardown pauses a running timer. */
+	readonly phase: VeneerTimerPhase
+	/** Returns the milliseconds the timer shows: the time it ran when it counts up, and the time left when it counts down. */
+	readonly reading: number
+	/** Returns the laps since the start, oldest first. */
+	readonly laps: readonly VeneerTimerLap[]
+	/** Runs the timer from the top, whatever a pause, an end, or a lap left. A running timer keeps its time. */
+	start(): void
+	/** Holds the reading of a running timer, and writes it. */
+	pause(): void
+	/** Runs a paused timer on from its reading. */
+	resume(): void
+	/** Records a lap of a running stopwatch. A timer that counts down records none. */
+	lap(): void
+	/** Returns the timer to rest at the top, drops its laps, and hides what follows. */
+	clear(): void
+}
+
+/** Maps timer notifications to their payloads. */
+export interface VeneerTimerEventMap {
+	/** Not cancelable. Announces that the timer runs from the top. */
+	readonly start: ComponentEvent
+	/** Not cancelable. Announces that the timer holds its reading. */
+	readonly pause: ComponentEvent
+	/** Not cancelable. Announces that the timer runs on. */
+	readonly resume: ComponentEvent
+	/** Not cancelable. Carries the lap the stopwatch recorded. */
+	readonly lap: ComponentEvent<VeneerTimerLap>
+	/** Not cancelable. Carries the mark, in milliseconds left, that the timer reached. A page that slept past several marks hears the last one alone. */
+	readonly mark: ComponentEvent<{ readonly mark: number }>
+	/** Not cancelable. Announces zero, one time for each run. */
+	readonly end: ComponentEvent
+	/** Not cancelable. Announces that the timer rests at the top. */
+	readonly clear: ComponentEvent
+}
+
+/**
+ * Configures the length of a timer, its marks, and what follows it.
+ * @remarks
+ * The host's `data-vn-timer-duration`, `data-vn-timer-deadline`, `data-vn-timer-marks`, and
+ * `data-vn-timer-next` attributes set the first four options, and an option overrides its attribute.
+ */
+export interface VeneerTimerOptions {
+	/** Counts down from this length in milliseconds. Beside a `deadline`, it is the length of the span that the progress bar measures. Default: none, which counts up. */
+	readonly duration?: number
+	/** Counts down to this instant, which the attribute holds as an ISO date-time. Default: none. */
+	readonly deadline?: Date
+	/** Lists the milliseconds left at which the timer reports a `mark`. The attribute separates them with spaces. Default: none. */
+	readonly marks?: readonly number[]
+	/** Shows this element at zero and hides it before. The attribute holds its id. Default: none. */
+	readonly next?: HTMLElement
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<VeneerTimerEventMap>
 }
 
 /**
@@ -3867,7 +3979,7 @@ export interface VeneerAttachChange {
 
 /** Describes a refused selection update, which leaves the retained files as the input submits them. */
 export interface VeneerAttachIssue {
-	/** Names the refusal: `limit` is an accepted batch that would pass the retained limit, `multiple` is an accepted batch of more than one file for an input without `multiple`, and `write` is an assignment the input did not read back. Neither `limit` nor `multiple` refuses a removal. */
+	/** Names the refusal: `limit` is an accepted batch that would pass the retained limit, `multiple` is an accepted batch of more than one file for an input with neither `multiple` nor `webkitdirectory`, and `write` is an assignment the input did not read back. Neither `limit` nor `multiple` refuses a removal. */
 	readonly reason: 'limit' | 'multiple' | 'write'
 	/** Carries the proposed files the selection refused. */
 	readonly files: readonly File[]
@@ -4559,14 +4671,14 @@ export interface VeneerPaletteInterface extends ComponentInterface {
 	select(option: HTMLElement): boolean
 	/**
 	 * Opens a named page, and shows the palette on it when the palette is hidden.
-	 * @param target - Page to open and the words its label shows.
+	 * @param target - Page to open and the words its label and its field show.
 	 * @returns True if the page opened or the modal began showing toward it; false for a name no container declares, during a transition of the modal, or when the show is prevented.
 	 */
 	open(target: VeneerPaletteTarget): boolean
 }
 
 /**
- * Names a palette page to open and the words of its label.
+ * Names a palette page to open and the words of its label and its field.
  *
  * @example
  * ```ts
@@ -4578,6 +4690,8 @@ export interface VeneerPaletteTarget {
 	readonly page: string
 	/** Supplies the words beside the field. Default: the container's accessible name, or the page's name when it has none. */
 	readonly label?: string
+	/** Supplies the field's placeholder while the page is open. Default: the container's `data-vn-placeholder`, or the field's own placeholder. */
+	readonly placeholder?: string
 }
 
 /**

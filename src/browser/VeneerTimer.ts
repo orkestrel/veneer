@@ -1,0 +1,276 @@
+import type {
+	ComponentContext,
+	VeneerTimerInterface,
+	VeneerTimerLap,
+	VeneerTimerOptions,
+	VeneerTimerPhase,
+} from './types.js'
+import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
+import { attempt, isFiniteNumber } from '@orkestrel/contract'
+import { VENEER_TIMER_DEFAULTS, VENEER_TIMER_EVENTS, VENEER_TIMER_UNITS } from './constants.js'
+import { bindEventMap, emitEngineEvent, readTimerMarkup, renderTimerDuration } from './helpers.js'
+import { VeneerHold } from './VeneerHold.js'
+
+/** Owns a host's stopwatch, timer, or deadline: its phase, its parts, and what follows at zero. */
+export class VeneerTimer implements VeneerTimerInterface {
+	#element: HTMLElement
+	#context: ComponentContext<VeneerTimerInterface>
+	#options: VeneerTimerOptions
+	#lifetime = new AbortController()
+	#unbind: (() => void) | undefined
+	#hold = new VeneerHold()
+	#phase: VeneerTimerPhase = 'resting'
+	// The length the timer counts down from; a stopwatch has none.
+	#length: number | undefined
+	// The clock at a reading of zero elapsed while the timer runs, and the elapsed time while it does not.
+	#origin = 0
+	#elapsed = 0
+	#laps: readonly VeneerTimerLap[] = []
+	// The time left at the last tick, so a mark reports when the timer crosses it.
+	#left = Infinity
+	#timeout: number | undefined
+
+	/**
+	 * Registers a host, writes its parts, and runs a deadline.
+	 * @param element - Host whose descendants carry the `data-vn-timer-text`, `data-vn-timer-value`, `data-vn-timer-word`, and `data-vn-timer-progress` parts.
+	 * @param context - Registry ownership for this component kind.
+	 * @param options - Length, deadline, marks, what follows, and initial hooks. Each leaf resolves the host's markup, then this record, the last winning.
+	 * @throws Thrown for a length or a mark that is not a positive number, a deadline that is no date, or an id that names no element: VeneerError with code TIMER_OPTIONS.
+	 */
+	constructor(
+		element: HTMLElement,
+		context: ComponentContext<VeneerTimerInterface>,
+		options: VeneerTimerOptions = {},
+	) {
+		const resolved = Object.freeze({
+			...VENEER_TIMER_DEFAULTS,
+			...readTimerMarkup(element),
+			...options,
+		})
+		const { duration, deadline, marks = [], next } = resolved
+		const instant = deadline?.getTime()
+		if (
+			(instant !== undefined && !isFiniteNumber(instant)) ||
+			[...(duration === undefined ? [] : [duration]), ...marks].some(
+				(length) => !isFiniteNumber(length) || length <= 0,
+			)
+		)
+			throw new VeneerError(
+				'The timer requires a positive length, an ISO deadline, and positive marks',
+				{ code: 'TIMER_OPTIONS', context: { duration, deadline, marks } },
+			)
+		this.#element = element
+		this.#context = context
+		this.#options = resolved
+		this.#length = duration ?? (instant === undefined ? undefined : instant - Date.now())
+		context.own(this)
+		try {
+			this.#unbind = bindEventMap(element, VENEER_TIMER_EVENTS, resolved.on)
+			element.ownerDocument.addEventListener('visibilitychange', () => this.#tick(), {
+				signal: this.#lifetime.signal,
+			})
+			if (next !== undefined) this.#hold.attributes.acquire(next, 'hidden')
+			if (instant === undefined) this.#write()
+			else {
+				this.#origin = instant - (this.#length ?? 0)
+				this.#phase = 'running'
+				this.#left = this.reading
+				this.#tick()
+			}
+		} catch (error) {
+			attempt(() => this.destroy())
+			throw error
+		}
+	}
+
+	/** Returns the timer host. */
+	get element(): HTMLElement {
+		return this.#element
+	}
+
+	/** Reports whether teardown ran. */
+	get destroyed(): boolean {
+		return this.#lifetime.signal.aborted
+	}
+
+	/** Returns the phase the last transition reached; teardown pauses a running timer. */
+	get phase(): VeneerTimerPhase {
+		return this.#phase
+	}
+
+	/** Returns the milliseconds the timer shows: the time it ran when it counts up, and the time left when it counts down. */
+	get reading(): number {
+		const elapsed = this.#phase === 'running' ? Date.now() - this.#origin : this.#elapsed
+		return Math.max(0, this.#length === undefined ? elapsed : this.#length - elapsed)
+	}
+
+	/** Returns the laps since the start, oldest first. */
+	get laps(): readonly VeneerTimerLap[] {
+		return this.#laps
+	}
+
+	/** Runs the timer from the top, whatever a pause, an end, or a lap left. A running timer keeps its time. */
+	start(): void {
+		if (this.destroyed || this.#phase === 'running' || this.#options.deadline !== undefined) return
+		this.#rest()
+		this.#run('start')
+	}
+
+	/** Holds the reading of a running timer, and writes it. */
+	pause(): void {
+		if (this.destroyed || this.#phase !== 'running' || this.#options.deadline !== undefined) return
+		if (this.#length !== undefined && this.reading <= 0) {
+			this.#end()
+			return
+		}
+		this.#stop('paused')
+		this.#write()
+		emitEngineEvent(this.#element, VENEER_TIMER_EVENTS.pause, null, false)
+	}
+
+	/** Runs a paused timer on from its reading. */
+	resume(): void {
+		if (this.destroyed || this.#phase !== 'paused') return
+		this.#run('resume')
+	}
+
+	/** Records a lap of a running stopwatch. A timer that counts down records none. */
+	lap(): void {
+		if (this.destroyed || this.#phase !== 'running' || this.#length !== undefined) return
+		const total = Math.floor(this.reading / 100) * 100
+		const lap = Object.freeze({ time: total - (this.#laps.at(-1)?.total ?? 0), total })
+		this.#laps = Object.freeze([...this.#laps, lap])
+		emitEngineEvent(this.#element, VENEER_TIMER_EVENTS.lap, lap, false)
+	}
+
+	/** Returns the timer to rest at the top, drops its laps, and hides what follows. */
+	clear(): void {
+		if (this.destroyed || this.#phase === 'resting' || this.#options.deadline !== undefined) return
+		this.#rest()
+		this.#write()
+		emitEngineEvent(this.#element, VENEER_TIMER_EVENTS.clear, null, false)
+	}
+
+	/** Removes the timeout and listeners, restores what follows, and releases registry ownership last. */
+	destroy(): void {
+		if (this.destroyed) return
+		if (this.#phase === 'running') this.#stop('paused')
+		this.#lifetime.abort()
+		this.#unbind?.()
+		this.#hold.release()
+		this.#context.release(this)
+	}
+
+	#run(event: 'start' | 'resume'): void {
+		this.#origin = Date.now() - this.#elapsed
+		this.#phase = 'running'
+		this.#left = this.reading
+		this.#write()
+		emitEngineEvent(this.#element, VENEER_TIMER_EVENTS[event], null, false)
+		this.#tick()
+	}
+
+	#rest(): void {
+		this.#release()
+		this.#phase = 'resting'
+		this.#elapsed = 0
+		this.#laps = []
+	}
+
+	#stop(phase: 'paused' | 'ended'): void {
+		this.#release()
+		this.#elapsed = Date.now() - this.#origin
+		this.#phase = phase
+	}
+
+	#end(): void {
+		this.#stop('ended')
+		this.#write()
+		emitEngineEvent(this.#element, VENEER_TIMER_EVENTS.end, null, false)
+	}
+
+	// Reads the clock, writes the parts of a visible page, arms the next change, and reports what was crossed.
+	#tick(): void {
+		if (this.destroyed || this.#phase !== 'running') return
+		this.#release()
+		const reading = this.reading
+		const counts = this.#length !== undefined
+		if (counts && reading <= 0) {
+			this.#end()
+			return
+		}
+		const marks = this.#options.marks ?? []
+		const mark = counts
+			? Math.min(...marks.filter((value) => value >= reading && value < this.#left))
+			: Infinity
+		this.#left = reading
+		const hidden = this.#element.ownerDocument.visibilityState === 'hidden'
+		if (!hidden) this.#write()
+		if (!hidden || counts) {
+			// A hidden page wakes for its marks and its end alone.
+			const next = counts
+				? reading -
+					Math.max(
+						hidden ? 0 : (Math.ceil(reading / 1000) - 1) * 1000,
+						...marks.filter((value) => value < reading),
+					)
+				: 1000 - (reading % 1000)
+			// Browser timers accept only signed 32-bit delays; a longer wait ticks once on the way.
+			this.#timeout = (this.#element.ownerDocument.defaultView ?? window).setTimeout(
+				() => {
+					this.#timeout = undefined
+					this.#tick()
+				},
+				Math.min(2147483647, Math.max(1, next)),
+			)
+		}
+		if (mark !== Infinity) emitEngineEvent(this.#element, VENEER_TIMER_EVENTS.mark, { mark }, false)
+	}
+
+	// Writes the reading into every part, and shows what follows at the end alone.
+	#write(): void {
+		const element = this.#element
+		const names = ATTRIBUTE_NAMES.veneer.timer
+		const reading = this.reading
+		const counts = this.#length !== undefined
+		// A part of a second is still left, so a timer that counts down rounds up and reaches zero at its end.
+		const shown = counts ? Math.ceil(reading / 1000) * 1000 : reading
+		const language =
+			element.closest('[lang]')?.getAttribute('lang') ||
+			element.ownerDocument.defaultView?.navigator.language
+		const digits = counts || this.#phase === 'running' ? 0 : 1
+		for (const part of element.querySelectorAll(`[${names.text}]`))
+			this.#print(part, renderTimerDuration(shown, digits))
+		for (const { unit, span, size } of VENEER_TIMER_UNITS) {
+			const count = Math.floor(shown / span) % size
+			for (const part of element.querySelectorAll(`[${names.value}="${unit}"]`))
+				this.#print(part, String(count).padStart(2, '0'))
+			for (const part of element.querySelectorAll(`[${names.word}="${unit}"]`))
+				this.#print(
+					part,
+					new Intl.NumberFormat(language, { style: 'unit', unit, unitDisplay: 'long' })
+						.formatToParts(count)
+						.find(({ type }) => type === 'unit')?.value ?? unit,
+				)
+		}
+		const { duration, next } = this.#options
+		if (duration !== undefined)
+			for (const bar of element.querySelectorAll<HTMLProgressElement>(
+				`progress[${names.progress}]`,
+			)) {
+				bar.max = duration
+				bar.value = reading
+			}
+		if (next !== undefined) next.hidden = this.#phase !== 'ended'
+	}
+
+	#print(part: Element, text: string): void {
+		if (part.textContent !== text) part.textContent = text
+	}
+
+	#release(): void {
+		if (this.#timeout === undefined) return
+		;(this.#element.ownerDocument.defaultView ?? window).clearTimeout(this.#timeout)
+		this.#timeout = undefined
+	}
+}

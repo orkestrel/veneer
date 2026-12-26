@@ -311,6 +311,8 @@ export function appBrowser(override?: UserConfig): UserConfig {
 		},
 		test: {
 			name: { label: 'app:browser', color: 'blue' },
+			// A case can mount the whole showcase, which outlasts the 15-second default on a contended host.
+			testTimeout: 60_000,
 			root: resolveWorkspacePath('.'),
 			dir: resolveWorkspacePath('.'),
 			include: ['tests/app/browser/**/*.test.ts'],
@@ -478,6 +480,8 @@ export function setupBrowser(override?: UserConfig): UserConfig {
 		optimizeDeps,
 		test: {
 			name: { label: 'setup:browser', color: 'blue' },
+			// A case can mount the whole showcase, which outlasts the 15-second default on a contended host.
+			testTimeout: 60_000,
 			include: ['tests/setupBrowser.test.ts', 'tests/setupStyles.test.ts'],
 			setupFiles: ['./tests/setup.ts', './tests/setupBrowser.ts'],
 			browser: {

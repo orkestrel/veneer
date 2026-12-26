@@ -70,10 +70,14 @@ $edges: (
 	}
 
 	// A list group's rows paint over the host, so its row fill takes the tint too. An active row and a
-	// contextual row read other values, and each fallback is Bootstrap's own.
+	// contextual row read other values, and each fallback is Bootstrap's own. The cells of a table paint
+	// over a host that is its head, body, or foot, so they take the tint, or clear to show the host's.
+	// The tint follows the color mode and not a `table-dark` ink, so the ink follows the mode too.
 	[data-vn-drag][data-vn-over] {
 		--bs-list-group-bg: var(--vn-drag-tint, var(--bs-body-bg));
 		--bs-list-group-disabled-bg: var(--vn-drag-tint, var(--bs-body-bg));
+		--bs-table-bg: var(--vn-drag-tint, transparent);
+		--bs-table-color: var(--bs-emphasis-color);
 
 		background-color: var(--vn-drag-tint, color-mix(in oklab, #{$color} 15%, transparent));
 	}

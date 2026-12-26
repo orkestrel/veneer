@@ -42,7 +42,8 @@ const LOOKS = [
 	['One Half', 'light', true],
 	['One Half', 'dark', true],
 ] as const
-const TITLES = ['Lanes with rules', 'Stops on a route', 'Shelf that takes links']
+const GRIPS = ['Dispatch priorities', 'Parcel board', 'Tile grid', 'Returns queue']
+const TITLES = [...GRIPS, 'Lanes with rules', 'Stops on a route', 'Shelf that takes links']
 
 describe('Sortable', () => {
 	// The way into a section reads its title at the width of a desk, so each entry returns to the phone.
@@ -76,6 +77,10 @@ describe('Sortable', () => {
 					expect(readStyle(grip, 'touch-action')).toBe('none')
 					const row = requireValue(grip.closest('li, tr'))
 					expect(row.getBoundingClientRect().right - box.right).toBeLessThanOrEqual(20)
+					expect(grip.getAttribute('aria-label')).toMatch(/^Move \S/u)
+					expect(grip.getAttribute('aria-label')).toBe(grip.getAttribute('title'))
+					expect([...row.querySelectorAll('a, button, input')].at(-1)).toBe(grip)
+					expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
 					for (const control of row.querySelectorAll('.btn-group'))
 						expect(control.getBoundingClientRect().right).toBeLessThanOrEqual(box.left)
 				}
@@ -87,6 +92,33 @@ describe('Sortable', () => {
 				expect(words.length).toBeGreaterThan(0)
 				for (const word of words) expect(readContrast(word)).toBeGreaterThanOrEqual(4.5)
 			},
+		)
+
+		it.each(GRIPS)(
+			'moves the first row of the figure %s past the second by a touch on its grip',
+			async (title) => {
+				const host = requireValue(
+					resolveSpecimen(title).querySelector<HTMLElement>('[data-vn-drag]'),
+				)
+				const [row, next] = [...host.children].map((item) => requireValue(item))
+				const target = requireValue(next)
+				const grip = requireValue(
+					requireValue(row).querySelector<HTMLElement>('button[draggable="true"]'),
+				)
+				host.scrollIntoView({ block: 'center', behavior: 'instant' })
+				await waitForPaint()
+				const box = target.getBoundingClientRect()
+				try {
+					await startTouchDrag(grip)
+					await moveTouchDrag(target, { x: box.width - 10, y: box.height - 6 })
+					await sendTouch('touchEnd')
+					await waitForCondition('the row lands second', () => host.children[0] === target)
+					expect(host.children[1]).toBe(row)
+				} finally {
+					await releaseTouchDrag()
+				}
+			},
+			60_000,
 		)
 
 		it('fills Dock 1 by touch, then refuses the next load by touch, mouse, key, and button, and writes ranks and totals after each move', async () => {

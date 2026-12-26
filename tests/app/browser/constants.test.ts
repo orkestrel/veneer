@@ -127,11 +127,15 @@ describe('run labels', () => {
 				'typography',
 				'keycaps',
 				'images',
+				'gallery',
+				'image-compare',
+				'map-pins',
 				'tables',
 				'data-tables',
 				'charts',
 				'log-tail',
 				'relative-time',
+				'clock',
 				'figures',
 				'writing-systems',
 			],
@@ -239,7 +243,7 @@ describe('run labels', () => {
 				'visibility',
 				'z-index',
 			],
-			platform: ['clipboard-copy', 'fullscreen', 'wake-lock'],
+			platform: ['clipboard-copy', 'fullscreen', 'print', 'wake-lock'],
 		})
 	})
 
@@ -414,6 +418,9 @@ describe('OWNERSHIP', () => {
 			'field-sizing-content',
 			'content-visibility-auto',
 			'reading-flow-visual',
+			'break-inside-avoid',
+			'break-before-page',
+			'break-after-page',
 			'flex-wrap-balance',
 			'scrollbar-width-thin',
 			'scrollbar-gutter-stable',
@@ -697,6 +704,7 @@ describe('SECTIONS', () => {
 		expect(platform.map((section) => section.id)).toEqual([
 			'clipboard-copy',
 			'fullscreen',
+			'print',
 			'wake-lock',
 		])
 		expect(SECTIONS.slice(-platform.length)).toEqual(platform)

@@ -11,7 +11,8 @@ import {
 	VeneerAttach,
 	VeneerRegistry,
 } from '@src/browser'
-import { userEvent } from 'vitest/browser'
+import { readProtocolPoint, sendProtocol } from '@orkestrel/test/browser'
+import { commands, server, userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
 import {
 	dispatchFilesDrop,
@@ -190,6 +191,51 @@ describe('Attach', () => {
 			expect(attach.files).toEqual([beta])
 			expect(input.files).toHaveLength(1)
 			expect(errors.count).toBe(0)
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
+	it('attaches every file of a chosen folder and of a dropped one, writes no multiple on the folder field, and holds the newest folder', async () => {
+		const { form, host, input, list } = renderAttachFixture(false)
+		input.webkitdirectory = true
+		for (const name of ['north.txt', 'south.txt', 'west.txt'])
+			await commands.writeFile(`tmp/drag/attach/lane/${name}`, 'four')
+		const errors = createRecorder<readonly [CustomEvent<VeneerAttachIssue>]>()
+		const attach = createVeneerAttach(host, { limit: 3, on: { error: errors.handler } })
+		const chosen = ['alpha.txt', 'beta.txt'].map((name) => new File([name], name))
+		try {
+			dispatchIntakeSelection(input, chosen)
+			expect(attach.files).toStrictEqual(chosen)
+			expect(new FormData(form).getAll('attachments')).toHaveLength(2)
+			expect(list.children).toHaveLength(2)
+			for (const type of ['dragEnter', 'dragOver', 'drop'])
+				await sendProtocol('Input.dispatchDragEvent', {
+					type,
+					...readProtocolPoint(host),
+					data: {
+						items: [],
+						files: [`${server.config.root}/tmp/drag/attach/lane`],
+						dragOperationsMask: 1,
+					},
+				})
+			await waitForCondition('the folder is attached', () => attach.files.length === 3)
+			expect(Array.from(input.files ?? [], ({ name }) => name)).toStrictEqual([
+				'north.txt',
+				'south.txt',
+				'west.txt',
+			])
+			expect(new FormData(form).getAll('attachments')).toHaveLength(3)
+			expect([errors.count, input.multiple]).toStrictEqual([0, false])
+			dispatchIntakeSelection(input, [...chosen, ...chosen])
+			expect(errors.calls.map(([event]) => event.detail.reason)).toStrictEqual(['limit'])
+			expect(attach.files).toHaveLength(3)
+			attach.remove(requireValue(attach.files[1]))
+			expect(Array.from(input.files ?? [], ({ name }) => name)).toStrictEqual([
+				'north.txt',
+				'west.txt',
+			])
 		} finally {
 			attach.destroy()
 			form.remove()

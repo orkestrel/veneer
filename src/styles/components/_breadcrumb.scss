@@ -1,12 +1,26 @@
+// Interpolation keeps each escape as written. A decoded mark would open the sheet with a `@charset`
+// rule, before the layer statement.
+$dash: #{'"\\2014\\00A0"'};
+
+// The default of the dash sits where a pack or a page wins over it.
+@layer theme {
+	:where(html) {
+		--vn-blockquote-footer-dash: #{$dash};
+	}
+}
+
 @layer components {
 	// The order of the list says the hierarchy, so the divider is seen and never spoken.
 	.breadcrumb-item + .breadcrumb-item::before {
 		content: var(--bs-breadcrumb-divider, '/') / '';
 	}
 
-	// Interpolation keeps the escape as written. A decoded mark would open the sheet with a `@charset`
-	// rule, before the layer statement.
 	.breadcrumb-chevron > .breadcrumb-item + .breadcrumb-item::before {
 		content: var(--bs-breadcrumb-divider, #{'"\\203A"'}) / '';
+	}
+
+	// The footer names its source with or without the dash, so the dash is seen and never spoken.
+	.blockquote-footer::before {
+		content: var(--vn-blockquote-footer-dash, #{$dash}) / '';
 	}
 }

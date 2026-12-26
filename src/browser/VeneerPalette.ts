@@ -82,11 +82,16 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	// Names the open page, absent on the first one, with the pages and texts to go back to.
 	#page: string | undefined
 	#label = ''
+	// Holds the placeholder a script gave the open page, absent for the container's own.
+	#placeholder: string | undefined
 	#trail: ReadonlyArray<{
 		readonly page: string | undefined
 		readonly label: string
 		readonly text: string
+		readonly placeholder?: string | undefined
 	}> = []
+	// Holds the placeholder projected on the field while a page is open.
+	#prompt: readonly EngineProjection[] = []
 	// Holds each page container's authored `hidden` attribute, absent as null, which destroy restores.
 	#covers = new Map<HTMLElement, string | null>()
 	#chip: HTMLElement | undefined
@@ -334,7 +339,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 
 	/**
 	 * Opens a named page, and shows the palette on it when the palette is hidden.
-	 * @param target - Page to open and the words its label shows.
+	 * @param target - Page to open and the words its label and its field show.
 	 * @returns True if the page opened or the modal began showing toward it; false for a name no container declares, during a transition of the modal, or when the show is prevented.
 	 */
 	open(target: VeneerPaletteTarget): boolean {
@@ -342,7 +347,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		if (this.destroyed || modal.destroyed || this.#containers(target.page).length === 0)
 			return false
 		if (modal.phase === 'shown')
-			return this.#enter(target.page, target.label ?? this.#name(target.page))
+			return this.#enter(target.page, target.label ?? this.#name(target.page), target.placeholder)
 		if (modal.phase !== 'hidden') return false
 		this.#target = target
 		modal.show()
@@ -351,7 +356,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		return false
 	}
 
-	/** Removes the recent copies and the page's label, restores the authored `hidden` state of the Recent group and of every page and the options' `tabindex`, releases the shortcut and its claim, destroys a modal the palette constructed, and releases the listbox, hooks, and registry entry. */
+	/** Removes the recent copies and the page's label, restores the authored `hidden` state of the Recent group and of every page, the options' `tabindex`, and the field's `placeholder`, releases the shortcut and its claim, destroys a modal the palette constructed, and releases the listbox, hooks, and registry entry. */
 	destroy(): void {
 		if (this.destroyed) return
 		executeCleanup([
@@ -392,11 +397,13 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				restoreEngineProperties([
 					...this.#projections,
 					...this.#room,
+					...this.#prompt,
 					...Array.from(this.#stops.values()).flat(),
 				]),
 			() => {
 				this.#projections = []
 				this.#room = []
+				this.#prompt = []
 				this.#stops.clear()
 			},
 			() => {
@@ -434,7 +441,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		this.#trail = []
 		if (target) {
 			this.#trail = [{ page: undefined, label: '', text: '' }]
-			this.#turn(target.page, target.label ?? this.#name(target.page), '')
+			this.#turn(target.page, target.label ?? this.#name(target.page), '', target.placeholder)
 		} else this.#turn(undefined, '', '')
 	}
 
@@ -450,8 +457,9 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		this.#disarm()
 		this.#interrupt()
 		this.#listbox?.collapse()
-		restoreEngineProperties(this.#room)
+		restoreEngineProperties([...this.#room, ...this.#prompt])
 		this.#room = []
+		this.#prompt = []
 		const pending = this.#pending
 		const opener = this.#opener
 		this.#pending = undefined
@@ -545,11 +553,14 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		}
 	}
 
-	#enter(page: string, label: string): boolean {
+	#enter(page: string, label: string, placeholder?: string): boolean {
 		const text = this.#anatomy.input.value
 		if (page !== this.#page)
-			this.#trail = [...this.#trail, { page: this.#page, label: this.#label, text }]
-		this.#turn(page, label, page === this.#page ? text : '')
+			this.#trail = [
+				...this.#trail,
+				{ page: this.#page, label: this.#label, text, placeholder: this.#placeholder },
+			]
+		this.#turn(page, label, page === this.#page ? text : '', placeholder)
 		return true
 	}
 
@@ -557,13 +568,13 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		const last = this.#trail.at(-1)
 		if (!last) return false
 		this.#trail = this.#trail.slice(0, -1)
-		this.#turn(last.page, last.label, last.text)
+		this.#turn(last.page, last.label, last.text, last.placeholder)
 		return true
 	}
 
 	// Shows one page over one text: the running query ends, and a source is asked for a text its rows
 	// do not answer.
-	#turn(page: string | undefined, label: string, text: string): void {
+	#turn(page: string | undefined, label: string, text: string, placeholder?: string): void {
 		const listbox = this.#listbox
 		const { input } = this.#anatomy
 		// A failure stands on the page it met: its text asks again there, and no other page shows it.
@@ -574,8 +585,10 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		listbox?.collapse()
 		this.#page = page
 		this.#label = label
+		this.#placeholder = placeholder
 		this.#cover()
 		this.#tag()
+		this.#suggest()
 		input.value = text
 		this.#spell()
 		this.#arrange()
@@ -610,6 +623,18 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		chip.append(label, button)
 		this.#anatomy.input.before(chip)
 		this.#chip = chip
+	}
+
+	// Writes the open page's placeholder into the field, or gives the field its own back.
+	#suggest(): void {
+		const [container] = this.#page === undefined ? [] : this.#containers(this.#page)
+		const words =
+			this.#placeholder ?? container?.getAttribute(ATTRIBUTE_NAMES.veneer.palette.placeholder)
+		restoreEngineProperties(this.#prompt)
+		this.#prompt =
+			words === undefined || words === null
+				? []
+				: projectEngineProperty([], this.#anatomy.input, 'placeholder', words, 'attribute')
 	}
 
 	#interrupt(): void {

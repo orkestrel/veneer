@@ -6,6 +6,7 @@ import { Buttons } from './sections/Buttons.js'
 import { Cards } from './sections/Cards.js'
 import { Charts } from './sections/Charts.js'
 import { Choices } from './sections/Choices.js'
+import { Clock } from './sections/Clock.js'
 import { CommandPalette } from './sections/CommandPalette.js'
 import { Conversation } from './sections/Conversation.js'
 import { Entry } from './sections/Entry.js'
@@ -20,9 +21,11 @@ import { Menus } from './sections/Menus.js'
 import { Modals } from './sections/Modals.js'
 import { Navbar } from './sections/Navbar.js'
 import { Navs } from './sections/Navs.js'
+import { Pictures } from './sections/Pictures.js'
 import { Placeholders } from './sections/Placeholders.js'
 import { Planning } from './sections/Planning.js'
 import { Popovers } from './sections/Popovers.js'
+import { Print } from './sections/Print.js'
 import { Progress } from './sections/Progress.js'
 import { Questionnaire } from './sections/Questionnaire.js'
 import { Options } from './sections/Options.js'
@@ -66,6 +69,7 @@ import {
 	createVeneerMenuPlugin,
 	createVeneerForm,
 	createVeneerTimePlugin,
+	createVeneerTimerPlugin,
 	createVeneerTable,
 	createVeneerResizer,
 	VENEER_MODE_CHOICES,
@@ -216,6 +220,7 @@ export class Reference {
 				createVeneerToasterPlugin(),
 				createVeneerFullscreenPlugin(),
 				createVeneerTimePlugin(),
+				createVeneerTimerPlugin(),
 				createVeneerWakePlugin(),
 				createVeneerTreePlugin({
 					on: {
@@ -890,6 +895,10 @@ export class Reference {
 			const entry = new Entry(host)
 			lifetime.signal.addEventListener('abort', () => entry.destroy(), { once: true })
 		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-clock]')) {
+			const clock = new Clock(host)
+			lifetime.signal.addEventListener('abort', () => clock.destroy(), { once: true })
+		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-charts]')) {
 			const charts = new Charts(host)
 			lifetime.signal.addEventListener('abort', () => charts.destroy(), { once: true })
@@ -921,6 +930,14 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-media]')) {
 			const media = new Media(host)
 			lifetime.signal.addEventListener('abort', () => media.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-pictures]')) {
+			const pictures = new Pictures(host)
+			lifetime.signal.addEventListener('abort', () => pictures.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-print]')) {
+			const sheet = new Print(host)
+			lifetime.signal.addEventListener('abort', () => sheet.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-menus]')) {
 			const menus = new Menus(host)

@@ -1,0 +1,15 @@
+@layer utilities {
+	// Where a printed page, or a text column, can end. A screen page holds no break, so the classes
+	// change nothing there.
+	.break-inside-avoid {
+		break-inside: avoid;
+	}
+
+	.break-before-page {
+		break-before: page;
+	}
+
+	.break-after-page {
+		break-after: page;
+	}
+}

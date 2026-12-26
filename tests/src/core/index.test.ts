@@ -138,12 +138,19 @@ describe('src core entry', () => {
 			external: { text: '--vn-link-external-text' },
 		})
 		expectTypeOf(TOKEN_NAMES.veneer.link.external.text).toEqualTypeOf<'--vn-link-external-text'>()
+		expect(TOKEN_NAMES.veneer.blockquote).toStrictEqual({
+			footer: { dash: '--vn-blockquote-footer-dash' },
+		})
+		expectTypeOf(
+			TOKEN_NAMES.veneer.blockquote.footer.dash,
+		).toEqualTypeOf<'--vn-blockquote-footer-dash'>()
 		expect(
 			collectLeaves(TOKEN_NAMES.veneer)
 				.map(([, name]) => name)
 				.sort(),
 		).toStrictEqual([
 			'--vn-avatar-size',
+			'--vn-blockquote-footer-dash',
 			'--vn-btn-danger-active-bg',
 			'--vn-btn-danger-active-border',
 			'--vn-btn-danger-focus-rgb',
@@ -418,6 +425,11 @@ describe('src core entry', () => {
 			field: { sizing: { content: 'field-sizing-content' } },
 			content: { visibility: { auto: 'content-visibility-auto' } },
 			reading: { flow: { visual: 'reading-flow-visual' } },
+			break: {
+				inside: { avoid: 'break-inside-avoid' },
+				before: { page: 'break-before-page' },
+				after: { page: 'break-after-page' },
+			},
 			flex: { wrap: { balance: 'flex-wrap-balance' } },
 			scrollbar: {
 				width: { thin: 'scrollbar-width-thin' },
@@ -488,7 +500,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(192)
+		expect(leaves).toHaveLength(199)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['avatar', 'base'], 'avatar'],
 			[['avatar', 'group'], 'avatar-group'],
@@ -520,6 +532,13 @@ describe('src core entry', () => {
 			[['org', 'chart'], 'org-chart'],
 			[['chart', 'base'], 'chart'],
 			[['chart', 'bar'], 'chart-bar'],
+			[['image', 'compare', 'base'], 'image-compare'],
+			[['image', 'compare', 'grip'], 'image-compare-grip'],
+			[['image', 'compare', 'pane'], 'image-compare-pane'],
+			[['image', 'compare', 'range'], 'image-compare-range'],
+			[['paper', 'base'], 'paper'],
+			[['paper', 'alone'], 'paper-alone'],
+			[['paper', 'links'], 'paper-links'],
 			[['status', 'dot'], 'status-dot'],
 			[['chip', 'base'], 'chip'],
 			[['chip', 'remove'], 'chip-remove'],
@@ -620,6 +639,7 @@ describe('src core entry', () => {
 			'intake',
 			'attach',
 			'time',
+			'timer',
 			'form',
 			'table',
 			'autocomplete',
@@ -730,19 +750,38 @@ describe('src core entry', () => {
 			key: 'data-vn-key',
 			limit: 'data-vn-limit',
 			page: 'data-vn-page',
+			placeholder: 'data-vn-placeholder',
 			opens: 'data-vn-opens',
 			stay: 'data-vn-stay',
 			query: 'data-vn-query',
 			more: 'data-vn-more',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.popover).toStrictEqual({ template: 'data-vn-popover' })
+		expect(ATTRIBUTE_NAMES.veneer.time).toStrictEqual({
+			host: 'data-vn-time',
+			clock: 'data-vn-time-clock',
+			zone: 'data-vn-time-zone',
+			dial: 'data-vn-time-dial',
+			hand: 'data-vn-time-hand',
+		})
+		expect(ATTRIBUTE_NAMES.veneer.timer).toStrictEqual({
+			host: 'data-vn-timer',
+			duration: 'data-vn-timer-duration',
+			deadline: 'data-vn-timer-deadline',
+			marks: 'data-vn-timer-marks',
+			next: 'data-vn-timer-next',
+			text: 'data-vn-timer-text',
+			value: 'data-vn-timer-value',
+			word: 'data-vn-timer-word',
+			progress: 'data-vn-timer-progress',
+		})
 		expect(ATTRIBUTE_NAMES.bootstrap.tip).toStrictEqual({
 			persistent: 'data-bs-persistent',
 			close: 'data-bs-auto-close',
 			padding: 'data-bs-padding',
 			role: 'data-bs-role',
 		})
-		expect(leaves).toHaveLength(113)
+		expect(leaves).toHaveLength(127)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			format: 'data-vn-format',
 			copied: 'data-vn-copied',

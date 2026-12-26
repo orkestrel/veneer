@@ -1635,6 +1635,79 @@ describe('Palette', () => {
 		}
 	})
 
+	it("shows the open page's placeholder, the target's over the container's, and gives the field its own back on the first page and on close", async () => {
+		const fixture = renderPaletteFixture()
+		const { input } = fixture
+		input.placeholder = 'Find a command'
+		fixture.listbox.insertAdjacentHTML('beforeend', PAGES)
+		const status = requireValue(fixture.listbox.querySelector('[data-vn-page="status"]'))
+		status.setAttribute('data-vn-placeholder', 'Find a status')
+		const opener = document.createElement('div')
+		opener.role = 'option'
+		opener.setAttribute('data-vn-opens', 'status')
+		fixture.listbox.prepend(opener)
+		const palette = createVeneerPalette(fixture.host)
+		try {
+			palette.modal.show()
+			expect(input.placeholder).toBe('Find a command')
+			expect(palette.select(opener)).toBe(true)
+			expect(input.placeholder).toBe('Find a status')
+			expect(palette.open({ page: 'status', placeholder: 'Find a state' })).toBe(true)
+			expect(input.placeholder).toBe('Find a state')
+			// A page that names no words shows the field's own, and a step back shows what stood before.
+			palette.open({ page: 'parcel' })
+			expect(input.placeholder).toBe('Find a command')
+			await userEvent.keyboard('{Backspace}')
+			expect(input.placeholder).toBe('Find a state')
+			await userEvent.keyboard('{Backspace}')
+			expect([input.placeholder, fixture.host.querySelector('.chip')]).toEqual([
+				'Find a command',
+				null,
+			])
+			palette.open({ page: 'parcel', placeholder: 'Type a code' })
+			expect(input.placeholder).toBe('Type a code')
+			palette.modal.hide()
+			expect([palette.modal.phase, input.placeholder]).toEqual(['hidden', 'Find a command'])
+			expect(palette.open({ page: 'status' })).toBe(true)
+			expect(input.placeholder).toBe('Find a status')
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it("leaves the field's placeholder alone when a page is refused, and restores its presence or absence on destroy", () => {
+		for (const authored of ['Find a command', null]) {
+			const fixture = renderPaletteFixture()
+			const { input } = fixture
+			for (const words of authored === null ? [] : [authored]) input.placeholder = words
+			fixture.listbox.insertAdjacentHTML('beforeend', PAGES)
+			const palette = createVeneerPalette(fixture.host)
+			const stop = new AbortController()
+			try {
+				expect(palette.open({ page: 'missing', placeholder: 'Find a state' })).toBe(false)
+				fixture.host.addEventListener('show.bs.modal', (event) => event.preventDefault(), {
+					signal: stop.signal,
+				})
+				expect(palette.open({ page: 'status', placeholder: 'Find a state' })).toBe(false)
+				stop.abort()
+				expect(input.getAttribute('placeholder')).toBe(authored)
+				palette.modal.show()
+				expect(input.getAttribute('placeholder')).toBe(authored)
+				palette.open({ page: 'status', placeholder: 'Find a state' })
+				expect(input.placeholder).toBe('Find a state')
+				palette.destroy()
+				expect(input.getAttribute('placeholder')).toBe(authored)
+				expect(palette.open({ page: 'status', placeholder: 'Find a state' })).toBe(false)
+				expect(input.getAttribute('placeholder')).toBe(authored)
+			} finally {
+				stop.abort()
+				palette.destroy()
+				fixture.root.remove()
+			}
+		}
+	})
+
 	it('keeps its options out of the Tab order and restores them on destroy', async () => {
 		const fixture = renderPaletteFixture()
 		requireValue(fixture.options[4]).setAttribute('tabindex', '0')

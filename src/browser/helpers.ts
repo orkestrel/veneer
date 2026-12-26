@@ -62,6 +62,9 @@ import type {
 	FocusReturnOptions,
 	VeneerTaggerNotice,
 	VeneerTaggerOptions,
+	VeneerTimeOptions,
+	VeneerTimeReading,
+	VeneerTimerOptions,
 	VeneerTreeAnnouncement,
 	VeneerTreeCommand,
 	VeneerTreeEntry,
@@ -71,6 +74,7 @@ import type {
 	VeneerTreeRow,
 	VeneerTreeSlot,
 	VeneerTreeSlotInput,
+	VeneerCopierOptions,
 	VeneerCopierPaint,
 	VeneerHoldInterface,
 } from './types.js'
@@ -2038,6 +2042,20 @@ export function inferCopierPaint(button: Element): VeneerCopierPaint | undefined
 }
 
 /**
+ * Reads the copier format a host declares, for the layer between the plugin record and the instance record.
+ * @param element - Copier host.
+ * @returns The `data-vn-format` value as the format leaf, or an empty record for an absent or unknown value.
+ * @example
+ * readCopierMarkup(host) // { format: 'text/html' }
+ */
+export function readCopierMarkup(element: HTMLElement): VeneerCopierOptions {
+	const format = element.getAttribute(ATTRIBUTE_NAMES.veneer.copier.format)
+	return format === 'text/html' || format === 'image/png' || format === 'image/svg+xml'
+		? { format }
+		: {}
+}
+
+/**
  * Resolves a clear command to the enabled input's nearest list-control host.
  * @param trigger - Invoking button carrying a native command target.
  * @returns The marked host, or an empty collection for a readonly, disabled, or unrelated target.
@@ -2789,6 +2807,130 @@ export function readToasterMarkup(element: HTMLElement): VeneerToasterOptions {
 			: {}),
 		...(element.hasAttribute(names.overlay) ? { overlay: true } : {}),
 	}
+}
+
+/**
+ * Reads the clock leaves a time host declares, for the layer between the plugin option and the instance option.
+ * @param element - Time host.
+ * @returns Only the declared leaves; the constructor's validation refuses an unknown zone.
+ * @throws Thrown for a clock other than minute or second, or a dial id that names no element: VeneerError with code TIME_OPTIONS.
+ * @example
+ * readTimeMarkup(host) // { clock: 'second', zone: 'Europe/Amsterdam' }
+ */
+export function readTimeMarkup(element: HTMLElement): VeneerTimeOptions {
+	const names = ATTRIBUTE_NAMES.veneer.time
+	const clock = element.getAttribute(names.clock)
+	const zone = element.getAttribute(names.zone)
+	const id = element.getAttribute(names.dial)
+	const dial = id === null ? null : element.ownerDocument.getElementById(id)
+	if (
+		(clock !== null && clock !== 'minute' && clock !== 'second') ||
+		(id !== null && dial === null)
+	)
+		throw new VeneerError(
+			'The clock must be minute or second, and its dial must be the id of an element',
+			{ code: 'TIME_OPTIONS', context: { clock, dial: id } },
+		)
+	return {
+		...(clock === null ? {} : { clock }),
+		...(zone === null ? {} : { zone }),
+		...(dial === null ? {} : { dial }),
+	}
+}
+
+/**
+ * Computes the time of day in a zone and the zone's offset from UTC at an instant.
+ * @param instant - Epoch milliseconds.
+ * @param zone - IANA time zone name. Default: the reader's zone.
+ * @returns The hour, the minute, the second, and the offset in minutes.
+ * @throws Thrown when the browser knows no such zone: RangeError.
+ * @example
+ * computeTimeReading(Date.UTC(2026, 9, 7, 12, 30), 'Europe/Amsterdam') // { hour: 14, minute: 30, second: 0, offset: 120 }
+ */
+export function computeTimeReading(instant: number, zone?: string): VeneerTimeReading {
+	const parts = new Map(
+		new Intl.DateTimeFormat('en-US-u-ca-gregory-nu-latn', {
+			timeZone: zone,
+			hourCycle: 'h23',
+			year: 'numeric',
+			month: 'numeric',
+			day: 'numeric',
+			hour: 'numeric',
+			minute: 'numeric',
+			second: 'numeric',
+		})
+			.formatToParts(instant)
+			.map(({ type, value }) => [type, Number(value)]),
+	)
+	const [year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0] = (
+		['year', 'month', 'day', 'hour', 'minute', 'second'] as const
+	).map((name) => parts.get(name))
+	const local = Date.UTC(year, month - 1, day, hour, minute, second)
+	return Object.freeze({
+		hour,
+		minute,
+		second,
+		offset: (local - Math.floor(instant / 1000) * 1000) / 60_000,
+	})
+}
+
+/**
+ * Reads the timer leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Timer host.
+ * @returns Only the declared leaves; a duration or a mark that is not a valid number reads as NaN, and a deadline that is no date as an invalid date, so the constructor's validation refuses it.
+ * @throws Thrown when the id of what follows names no element: VeneerError with code TIMER_OPTIONS.
+ * @remarks
+ * The duration and the marks read through {@link parseMarkupNumber}.
+ * @example
+ * readTimerMarkup(host) // { duration: 300000, marks: [60000, 10000] }
+ */
+export function readTimerMarkup(element: HTMLElement): VeneerTimerOptions {
+	const names = ATTRIBUTE_NAMES.veneer.timer
+	const deadline = element.getAttribute(names.deadline)
+	const marks = element.getAttribute(names.marks)
+	const id = element.getAttribute(names.next)
+	const next = id === null ? null : element.ownerDocument.getElementById(id)
+	if (id !== null && next === null)
+		throw new VeneerError('What follows a timer must be the id of an element', {
+			code: 'TIMER_OPTIONS',
+			context: { next: id },
+		})
+	return {
+		...(element.hasAttribute(names.duration)
+			? { duration: parseMarkupNumber(element.getAttribute(names.duration)) ?? NaN }
+			: {}),
+		...(deadline === null ? {} : { deadline: new Date(deadline) }),
+		...(marks === null
+			? {}
+			: {
+					marks: marks
+						.split(/\s+/u)
+						.filter(Boolean)
+						.map((mark) => parseMarkupNumber(mark) ?? NaN),
+				}),
+		...(next === null ? {} : { next }),
+	}
+}
+
+/**
+ * Renders a length of time as hours, minutes, and seconds at a width that holds up to 99 hours.
+ * @param milliseconds - Length to render; the digits after the last one are cut.
+ * @param digits - Digits of the second after its point, 0 to 3. Default: 0.
+ * @returns The text, such as `00:01:05.3`.
+ * @example
+ * renderTimerDuration(65_340, 1) // '00:01:05.3'
+ */
+export function renderTimerDuration(milliseconds: number, digits = 0): string {
+	const total = Math.max(0, Math.floor(milliseconds))
+	const fields = [
+		Math.floor(total / 3_600_000),
+		Math.floor(total / 60_000) % 60,
+		Math.floor(total / 1000) % 60,
+	].map((field) => String(field).padStart(2, '0'))
+	const rest = String(total % 1000)
+		.padStart(3, '0')
+		.slice(0, digits)
+	return `${fields.join(':')}${rest === '' ? '' : `.${rest}`}`
 }
 
 /**

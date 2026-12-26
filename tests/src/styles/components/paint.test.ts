@@ -17,8 +17,9 @@ import {
 	stageMedia,
 	waitForAnimations,
 } from '@orkestrel/test/browser'
+import { BOOTSTRAP_DROPDOWN_INLINE, createBootstrapPlugins, createVeneer } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import {
 	collectOwnedElements,
 	readOwnedInks,
@@ -32,10 +33,12 @@ import {
 	readAtPlacement,
 	readPlacement,
 	readSequences,
+	scanSheetRules,
 } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 const ROWS = buildPaintRows()
+const CARET = `[class~="dropend"] > [class~="dropdown-item"][class~="dropdown-toggle"]:has(+ [class~="show"]${BOOTSTRAP_DROPDOWN_INLINE.map((name) => `[class~="${name}"]`).join('')})::after`
 const GUARD = ':not(.is-valid, .is-invalid, .was-validated :valid, .was-validated :invalid)'
 const SUBJECTS = ROWS.map(
 	({ subject }, index) => `<div class="${subject}" data-row="${index}"></div>`,
@@ -146,6 +149,7 @@ describe('paint components', () => {
 			'.btn-link',
 			'.dropdown-menu',
 			'.dropdown-menu:not(.dropdown-menu-dark)',
+			CARET,
 			'.nav-pills',
 			'.pagination',
 			'.list-group',
@@ -846,6 +850,78 @@ describe('paint components', () => {
 		expect(bare.text.flat().filter(Boolean)).toEqual([])
 		expect(bare.labels.flat().filter(Boolean)).toEqual([])
 	})
+
+	it('turns the caret of an item in one rule that names each class of an inline submenu, beside no other rule that rotates', () => {
+		const adopted = adoptSheet(styles)
+		teardown.add(() => adopted.release())
+		const carets = scanSheetRules(adopted.sheet).flatMap(({ rule }) =>
+			rule instanceof CSSStyleRule &&
+			rule.selectorText.includes('dropdown-toggle') &&
+			rule.style.rotate !== ''
+				? [{ selector: rule.selectorText, written: [...rule.style], rotate: rule.style.rotate }]
+				: [],
+		)
+		expect(carets).toStrictEqual([
+			{
+				selector: CARET,
+				written: ['rotate'],
+				rotate: '90deg',
+			},
+		])
+	})
+
+	it.each([
+		{ width: 390, stands: 'under its item', inline: true, rotate: '90deg' },
+		{ width: 1280, stands: 'at the side', inline: false, rotate: 'none' },
+	])(
+		'points the caret of an open submenu that stands $stands at $width px where the submenu is, and to the side again after it closes, at once',
+		async ({ width, inline, rotate }) => {
+			const original = { width: innerWidth, height: innerHeight }
+			teardown.add(() => page.viewport(original.width, original.height))
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			await page.viewport(width, 844)
+			const levels = ['Night lanes', 'Road carriers of the north'].reduce(
+				(inner, name) =>
+					`<li class="dropend"><button type="button" class="dropdown-item dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">${name}</button><ul class="dropdown-menu">${inner}</ul></li>`,
+				'<li><button type="button" class="dropdown-item">Tern Haulage</button></li>',
+			)
+			const fixture = render(
+				`<div class="dropdown"><button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Carrier</button><ul class="dropdown-menu">${levels}</ul></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const scope = createVeneer(fixture, { plugins: createBootstrapPlugins() })
+			teardown.add(() => scope.destroy())
+			const [root, first, second] = [...fixture.querySelectorAll('button')]
+			// Each press opens or closes one level, and each item reads the turn of its caret, whether its
+			// menu stands in the flow, and the motions that run on it.
+			const side = { rotate: 'none', stands: false, motions: 0 }
+			const open = { rotate, stands: inline, motions: 0 }
+			for (const { press, carets } of [
+				{ press: root, carets: [side, side] },
+				{ press: first, carets: [open, side] },
+				{ press: second, carets: [open, open] },
+				{ press: second, carets: [open, side] },
+			]) {
+				requireValue(press).click()
+				expect(
+					[requireValue(first), requireValue(second)].map((item) => ({
+						rotate: readStyle(item, 'rotate', '::after'),
+						stands: requireValue(item.nextElementSibling).classList.contains('position-static'),
+						motions: item.getAnimations({ subtree: true }).length,
+					})),
+				).toStrictEqual(carets)
+			}
+			// The caret is a triangle whose left border is its base, so it points right until it turns.
+			expect(
+				['left', 'right'].map(
+					(edge) => readStyle(requireValue(first), `border-${edge}-width`, '::after') === '0px',
+				),
+			).toStrictEqual([false, true])
+		},
+	)
 
 	it("keeps the dark dropdown menu's own header gray under a sentinel pack, beside a light menu that follows it", () => {
 		for (const text of [bootstrap, styles, pack]) {

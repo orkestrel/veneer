@@ -640,6 +640,34 @@ describe('Planning', () => {
 			}
 		}, 60_000)
 
+		it('stands the dates of each task on two lines at most at 390 px, the word to beside the last date and each date whole', async () => {
+			await enterShowcaseRegion('Gantt chart')
+			await page.viewport(390, 844)
+			await waitForPaint()
+			const figure = resolveSpecimen('Plan across twelve months')
+			const heads = [...figure.querySelectorAll('tbody th')]
+			expect(heads).toHaveLength(TASKS.length)
+			for (const [index, [name, dates]] of TASKS.entries()) {
+				const times = [...requireValue(heads[index]).querySelectorAll('time')]
+				const row = requireValue(requireValue(times[0]).closest('.d-block'))
+				const words = [row, ...row.querySelectorAll('span')]
+					.flatMap((element) => [...element.childNodes])
+					.filter((node) => node.textContent?.trim() === 'to')
+				// The boxes of one line can differ in height, so the middle of a box names its line.
+				const [whole, first, ...rest] = [row, ...times, ...words].map((node) => {
+					const range = document.createRange()
+					range.selectNodeContents(node)
+					const boxes = [...range.getClientRects()].filter(({ width }) => width > 0)
+					return [...new Set(boxes.map(({ top, bottom }) => Math.round((top + bottom) / 2)))]
+				})
+				expect(whole, `${name} in full`).toHaveLength(dates.length)
+				expect(first, `${name} first date`).toHaveLength(1)
+				expect(rest, `${name} last date and its word`).toStrictEqual(
+					dates.slice(1).flatMap(() => [whole?.slice(1), whole?.slice(1)]),
+				)
+			}
+		}, 60_000)
+
 		it('scrolls the months sideways inside their region while the tasks stay in view, and shows the hint at each width that scrolls', async () => {
 			await enterShowcaseRegion('Gantt chart')
 			const figure = resolveSpecimen('Plan across twelve months')

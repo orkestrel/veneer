@@ -48,6 +48,8 @@ import type {
 	VeneerTableOptions,
 	VeneerTimeInterface,
 	VeneerTimeOptions,
+	VeneerTimerInterface,
+	VeneerTimerOptions,
 	VeneerWakeInterface,
 	VeneerWakeOptions,
 	VeneerIntakeInterface,
@@ -110,6 +112,7 @@ import {
 	createVeneerFormPlugin,
 	createVeneerTablePlugin,
 	createVeneerTimePlugin,
+	createVeneerTimerPlugin,
 	createVeneerWakePlugin,
 	createVeneerIntakePlugin,
 	createVeneerAttachPlugin,
@@ -125,6 +128,7 @@ import { VeneerRegistry } from './VeneerRegistry.js'
 import { VeneerForm } from './VeneerForm.js'
 import { VeneerTable } from './VeneerTable.js'
 import { VeneerTime } from './VeneerTime.js'
+import { VeneerTimer } from './VeneerTimer.js'
 import { Veneer } from './Veneer.js'
 import { VeneerWake } from './VeneerWake.js'
 import { VeneerError } from '@src/core'
@@ -636,8 +640,8 @@ export function createVeneerTable(
 
 /**
  * Creates or returns the registered relative-time controller for a host.
- * @param element - Time host carrying an ISO datetime attribute.
- * @param options - Initial hooks, applied when configuring the lifetime.
+ * @param element - Time host carrying an ISO datetime attribute, or a clock leaf in its place.
+ * @param options - Clock leaves and initial hooks, applied when configuring the lifetime.
  * @returns The host's live relative-time controller.
  * @example
  * const time = createVeneerTime(document.createElement('time'))
@@ -653,6 +657,29 @@ export function createVeneerTime(
 		element,
 		options,
 		(context) => new VeneerTime(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered timer for a host.
+ * @param element - Host whose parts show the timer.
+ * @param options - Length, deadline, marks, what follows, and initial hooks, applied when configuring the lifetime.
+ * @returns The host's live timer.
+ * @example
+ * const timer = createVeneerTimer(document.createElement('div'), { duration: 300_000 })
+ * timer.start()
+ * timer.destroy()
+ */
+export function createVeneerTimer(
+	element: HTMLElement,
+	options: VeneerTimerOptions = {},
+): VeneerTimerInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	return registry.settle(
+		createVeneerTimerPlugin(),
+		element,
+		options,
+		(context) => new VeneerTimer(element, context, options),
 	)
 }
 

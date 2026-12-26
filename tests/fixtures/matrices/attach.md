@@ -15,7 +15,7 @@ Which files `VeneerAttach` retains after each batch, removal, and form reset, wh
 | -------- | --------- | ------------------------------------------------------------------------------------------- |
 | verdict  | condition | accepted, refused, or vetoed by the intake, or empty for a dismissed chooser                |
 | door     | condition | picker or drop for a batch; remove, clear, or press on a row control for a request          |
-| multiple | condition | kept, absent, or lost when a listener removes it while the intake proposes two files        |
+| multiple | condition | kept, absent, folder for a `webkitdirectory` input without it, or lost during the intake    |
 | room     | condition | free or passed, the retained total against the `limit` option                               |
 | fault    | condition | nothing, input or fieldset for what disables the input, foreign for a File never retained   |
 | block    | condition | what disables the input: its attribute, a fieldset around the host, or one around the input |
@@ -36,13 +36,15 @@ Which files `VeneerAttach` retains after each batch, removal, and form reset, wh
 
 ## Batches
 
-| id       | verdict      | door | multiple | room   | retained | error    | why                                                                     | state | today |
-| -------- | ------------ | ---- | -------- | ------ | -------- | -------- | ----------------------------------------------------------------------- | ----- | ----- |
-| attach-1 | accepted     |      | kept     | free   | appended | nothing  | An accepted batch joins the retained files.                             | holds |       |
-| attach-2 | accepted     |      | kept     | passed | kept     | limit    | A batch that passes the retained limit is refused whole.                | holds |       |
-| attach-3 | accepted     |      | absent   |        | replaced | nothing  | An input without multiple holds the newest file.                        | holds |       |
-| attach-4 | accepted     |      | lost     |        | kept     | multiple | Two files for an input that lost multiple are refused before the limit. | holds |       |
-| attach-5 | not accepted |      |          |        | kept     | nothing  | A batch the intake never delivers leaves the submitted files alone.     | holds |       |
+| id        | verdict      | door | multiple | room   | retained | error    | why                                                                     | state | today |
+| --------- | ------------ | ---- | -------- | ------ | -------- | -------- | ----------------------------------------------------------------------- | ----- | ----- |
+| attach-1  | accepted     |      | kept     | free   | appended | nothing  | An accepted batch joins the retained files.                             | holds |       |
+| attach-2  | accepted     |      | kept     | passed | kept     | limit    | A batch that passes the retained limit is refused whole.                | holds |       |
+| attach-3  | accepted     |      | absent   |        | replaced | nothing  | An input without multiple holds the newest file.                        | holds |       |
+| attach-4  | accepted     |      | lost     |        | kept     | multiple | Two files for an input that lost multiple are refused before the limit. | holds |       |
+| attach-21 | accepted     |      | folder   | free   | replaced | nothing  | A folder field without multiple holds every file of the newest folder.  | holds |       |
+| attach-22 | accepted     |      | folder   | passed | kept     | limit    | A folder that passes the retained limit is refused whole.               | holds |       |
+| attach-5  | not accepted |      |          |        | kept     | nothing  | A batch the intake never delivers leaves the submitted files alone.     | holds |       |
 
 ## Requests
 

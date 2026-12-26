@@ -1,0 +1,616 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-clock>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clock-day-title">
+			<div class="card-body">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+					Dispatch desk
+				</p>
+				<dl class="d-flex flex-wrap gap-4 mb-0">
+					<div>
+						<dt class="small fw-normal text-body-secondary">To the minute</dt>
+						<dd class="mb-0">
+							<time
+								class="fs-2 font-monospace"
+								lang="en-GB"
+								data-vn-time
+								data-vn-time-clock="minute"
+								>--:--</time
+							>
+						</dd>
+					</div>
+					<div>
+						<dt class="small fw-normal text-body-secondary">To the second</dt>
+						<dd class="mb-0">
+							<time
+								class="fs-2 font-monospace"
+								lang="en-GB"
+								data-vn-time
+								data-vn-time-clock="second"
+								>--:--:--</time
+							>
+						</dd>
+					</div>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clock-day-title" class="d-block fw-semibold">Time of day</span>
+				<code class="text-body-secondary">data-vn-time data-vn-time-clock font-monospace</code>
+				<span class="d-block text-body-secondary"
+					>Each <code class="text-body-secondary">time</code> element shows your time in the form of
+					its language. One changes with the minute, the other with the second.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clock-face-title">
+			<div class="card-body">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+					Loading hall
+				</p>
+				<div class="d-flex flex-wrap align-items-center gap-4">
+					<svg
+						id="clock-face"
+						class="flex-shrink-0"
+						width="160"
+						height="160"
+						viewBox="0 0 100 100"
+						fill="none"
+						stroke="currentColor"
+						stroke-linecap="round"
+						role="img"
+						aria-label="Clock face"
+					>
+						<circle cx="50" cy="50" r="48" stroke-width="2" />
+						<line x1="50" y1="6" x2="50" y2="14" stroke-width="2" />
+						<line x1="50" y1="6" x2="50" y2="10" stroke-width="2" transform="rotate(30 50 50)" />
+						<line x1="50" y1="6" x2="50" y2="10" stroke-width="2" transform="rotate(60 50 50)" />
+						<line x1="50" y1="6" x2="50" y2="14" stroke-width="2" transform="rotate(90 50 50)" />
+						<line x1="50" y1="6" x2="50" y2="10" stroke-width="2" transform="rotate(120 50 50)" />
+						<line x1="50" y1="6" x2="50" y2="10" stroke-width="2" transform="rotate(150 50 50)" />
+						<line x1="50" y1="6" x2="50" y2="14" stroke-width="2" transform="rotate(180 50 50)" />
+						<line x1="50" y1="6" x2="50" y2="10" stroke-width="2" transform="rotate(210 50 50)" />
+						<line x1="50" y1="6" x2="50" y2="10" stroke-width="2" transform="rotate(240 50 50)" />
+						<line x1="50" y1="6" x2="50" y2="14" stroke-width="2" transform="rotate(270 50 50)" />
+						<line x1="50" y1="6" x2="50" y2="10" stroke-width="2" transform="rotate(300 50 50)" />
+						<line x1="50" y1="6" x2="50" y2="10" stroke-width="2" transform="rotate(330 50 50)" />
+						<line x1="50" y1="50" x2="50" y2="28" stroke-width="5" data-vn-time-hand="hour" />
+						<line x1="50" y1="50" x2="50" y2="16" stroke-width="3" data-vn-time-hand="minute" />
+						<line
+							x1="50"
+							y1="58"
+							x2="50"
+							y2="14"
+							stroke-width="1"
+							class="text-primary"
+							data-vn-time-hand="second"
+						/>
+					</svg>
+					<time
+						class="fs-2 font-monospace"
+						lang="en-GB"
+						data-vn-time
+						data-vn-time-clock="second"
+						data-vn-time-dial="clock-face"
+						>--:--:--</time
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clock-face-title" class="d-block fw-semibold">Clock face</span>
+				<code class="text-body-secondary"
+					>data-vn-time data-vn-time-clock data-vn-time-dial data-vn-time-hand</code
+				>
+				<span class="d-block text-body-secondary"
+					>The face is one picture whose name is the time. Its hands step to each second with no
+					motion between two steps.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clock-cities-title">
+			<div class="card-body">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+					Northline Freight offices
+				</p>
+				<table class="table align-middle mb-0">
+					<thead>
+						<tr>
+							<th scope="col">City</th>
+							<th scope="col">Time</th>
+							<th scope="col">From you</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Rotterdam</th>
+							<td>
+								<time
+									class="font-monospace"
+									lang="en-GB"
+									data-vn-time
+									data-vn-time-clock="minute"
+									data-vn-time-zone="Europe/Amsterdam"
+									data-clock-city
+									>--:--</time
+								>
+							</td>
+							<td class="small text-body-secondary"></td>
+						</tr>
+						<tr>
+							<th scope="row">New York</th>
+							<td>
+								<time
+									class="font-monospace"
+									lang="en-GB"
+									data-vn-time
+									data-vn-time-clock="minute"
+									data-vn-time-zone="America/New_York"
+									data-clock-city
+									>--:--</time
+								>
+							</td>
+							<td class="small text-body-secondary"></td>
+						</tr>
+						<tr>
+							<th scope="row">Singapore</th>
+							<td>
+								<time
+									class="font-monospace"
+									lang="en-GB"
+									data-vn-time
+									data-vn-time-clock="minute"
+									data-vn-time-zone="Asia/Singapore"
+									data-clock-city
+									>--:--</time
+								>
+							</td>
+							<td class="small text-body-secondary"></td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clock-cities-title" class="d-block fw-semibold">Time in three cities</span>
+				<code class="text-body-secondary">data-vn-time data-vn-time-clock data-vn-time-zone</code>
+				<span class="d-block text-body-secondary"
+					>One moment in three time zones. Each row says in words how far its clock stands from
+					yours.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clock-stopwatch-title">
+			<div class="card-body vstack gap-3" data-vn-timer data-clock-timer>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Loading at Dock 4
+				</p>
+				<p class="fs-1 lh-1 font-monospace mb-0" data-vn-timer-text>00:00:00.0</p>
+				<div class="d-flex flex-wrap gap-2">
+					<button type="button" class="btn btn-primary lh-lg py-2 py-md-1" data-clock-toggle>
+						<span class="tab-content level"
+							><span class="tab-pane active">Start</span><span class="tab-pane">Stop</span></span
+						>
+					</button>
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						aria-disabled="true"
+						data-clock-lap
+					>
+						Lap
+					</button>
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						aria-disabled="true"
+						data-clock-reset
+					>
+						Reset
+					</button>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status">Ready to start.</span>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clock-stopwatch-title" class="d-block fw-semibold">Stopwatch with laps</span>
+				<code class="text-body-secondary">data-vn-timer data-vn-timer-text font-monospace</code>
+				<span class="d-block text-body-secondary"
+					>The running text moves each second, and Stop and Lap read the tenth. The laps stand in a
+					numbered list, and Reset asks for a second press before it drops them.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clock-timer-title">
+			<div
+				class="card-body vstack gap-3"
+				lang="en"
+				data-vn-timer
+				data-vn-timer-duration="300000"
+				data-vn-timer-marks="60000 10000"
+				data-vn-timer-next="clock-timer-next"
+				data-clock-timer
+			>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Seal check on trailer 214
+				</p>
+				<div class="row row-cols-4 g-2 text-center">
+					<p class="mb-0">
+						<span class="d-block fs-2 lh-1 font-monospace" data-vn-timer-value="day">00</span>
+						<span class="small text-body-secondary" data-vn-timer-word="day">days</span>
+					</p>
+					<p class="mb-0">
+						<span class="d-block fs-2 lh-1 font-monospace" data-vn-timer-value="hour">00</span>
+						<span class="small text-body-secondary" data-vn-timer-word="hour">hours</span>
+					</p>
+					<p class="mb-0">
+						<span class="d-block fs-2 lh-1 font-monospace" data-vn-timer-value="minute">05</span>
+						<span class="small text-body-secondary" data-vn-timer-word="minute">minutes</span>
+					</p>
+					<p class="mb-0">
+						<span class="d-block fs-2 lh-1 font-monospace" data-vn-timer-value="second">00</span>
+						<span class="small text-body-secondary" data-vn-timer-word="second">seconds</span>
+					</p>
+				</div>
+				<progress value="1" max="1" aria-label="Time left" data-vn-timer-progress></progress>
+				<div class="d-flex flex-wrap gap-2">
+					<button type="button" class="btn btn-primary lh-lg py-2 py-md-1" data-clock-toggle>
+						<span class="tab-content level"
+							><span class="tab-pane active">Start</span><span class="tab-pane">Pause</span></span
+						>
+					</button>
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						aria-disabled="true"
+						data-clock-reset
+					>
+						Reset
+					</button>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status">Ready to start.</span>
+				</div>
+				<div class="min-lh-1">
+					<p id="clock-timer-next" class="fw-semibold mb-0" hidden>Release trailer 214.</p>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clock-timer-title" class="d-block fw-semibold">Five-minute timer</span>
+				<code class="text-body-secondary"
+					>data-vn-timer data-vn-timer-duration data-vn-timer-marks data-vn-timer-next</code
+				>
+				<span class="d-block text-body-secondary"
+					>The line speaks one minute and ten seconds before the end, and at the end. Then the next
+					step shows.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clock-deadline-title">
+			<div
+				class="card-body vstack gap-3"
+				lang="en"
+				data-vn-timer
+				data-vn-timer-marks="3600000 600000"
+				data-vn-timer-next="clock-deadline-next"
+				data-clock-timer
+			>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Weekly carrier call
+				</p>
+				<div class="row row-cols-4 g-2 text-center">
+					<p class="mb-0">
+						<span class="d-block fs-2 lh-1 font-monospace" data-vn-timer-value="day">00</span>
+						<span class="small text-body-secondary" data-vn-timer-word="day">days</span>
+					</p>
+					<p class="mb-0">
+						<span class="d-block fs-2 lh-1 font-monospace" data-vn-timer-value="hour">00</span>
+						<span class="small text-body-secondary" data-vn-timer-word="hour">hours</span>
+					</p>
+					<p class="mb-0">
+						<span class="d-block fs-2 lh-1 font-monospace" data-vn-timer-value="minute">00</span>
+						<span class="small text-body-secondary" data-vn-timer-word="minute">minutes</span>
+					</p>
+					<p class="mb-0">
+						<span class="d-block fs-2 lh-1 font-monospace" data-vn-timer-value="second">00</span>
+						<span class="small text-body-secondary" data-vn-timer-word="second">seconds</span>
+					</p>
+				</div>
+				<progress value="1" max="1" aria-label="Time left" data-vn-timer-progress></progress>
+				<p class="mb-0">
+					Opens <time class="font-monospace" data-clock-deadline>on Friday at 17:00</time>
+				</p>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status"
+						>The call is not open.</span
+					>
+				</div>
+				<div class="min-lh-1">
+					<p id="clock-deadline-next" class="fw-semibold mb-0" hidden>Join on line 3.</p>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clock-deadline-title" class="d-block fw-semibold">Weekly deadline</span>
+				<code class="text-body-secondary"
+					>data-vn-timer data-vn-timer-value data-vn-timer-word data-vn-timer-progress</code
+				>
+				<span class="d-block text-body-secondary"
+					>The count runs to the next Friday at 17:00 of your clock, and the bar shows the share of
+					the week that is left. No button holds a deadline.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clock-past-title">
+			<div
+				class="card-body vstack gap-3"
+				lang="en"
+				data-vn-timer
+				data-vn-timer-deadline="2026-10-07T17:00:00Z"
+				data-vn-timer-duration="604800000"
+				data-vn-timer-next="clock-past-next"
+			>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Lane bids for 2027
+				</p>
+				<div class="row row-cols-4 g-2 text-center">
+					<p class="mb-0">
+						<span class="d-block fs-2 lh-1 font-monospace" data-vn-timer-value="day">00</span>
+						<span class="small text-body-secondary" data-vn-timer-word="day">days</span>
+					</p>
+					<p class="mb-0">
+						<span class="d-block fs-2 lh-1 font-monospace" data-vn-timer-value="hour">00</span>
+						<span class="small text-body-secondary" data-vn-timer-word="hour">hours</span>
+					</p>
+					<p class="mb-0">
+						<span class="d-block fs-2 lh-1 font-monospace" data-vn-timer-value="minute">00</span>
+						<span class="small text-body-secondary" data-vn-timer-word="minute">minutes</span>
+					</p>
+					<p class="mb-0">
+						<span class="d-block fs-2 lh-1 font-monospace" data-vn-timer-value="second">00</span>
+						<span class="small text-body-secondary" data-vn-timer-word="second">seconds</span>
+					</p>
+				</div>
+				<progress value="0" max="1" aria-label="Time left" data-vn-timer-progress></progress>
+				<p class="mb-0">
+					Closed
+					<time class="font-monospace" datetime="2026-10-07T17:00:00Z">2026-10-07 17:00 UTC</time>
+				</p>
+				<div class="min-lh-1">
+					<p id="clock-past-next" class="fw-semibold mb-0">Ask the lane desk for a late bid.</p>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clock-past-title" class="d-block fw-semibold">Past deadline</span>
+				<code class="text-body-secondary"
+					>data-vn-timer data-vn-timer-deadline data-vn-timer-next</code
+				>
+				<span class="d-block text-body-secondary"
+					>A deadline that has passed stands at zero and shows what follows at once.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clock-attributes-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-time</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Marks a time element for the engine.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-time-clock</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Takes minute or second, and shows the time of day to that unit. Without it, the element
+						shows the time since its date-time.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-time-zone</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Names a time zone, such as Europe/Amsterdam. Without it, your zone applies.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-time-dial</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Holds the id of a clock face. The engine turns its hands and names it by the time.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-time-hand</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks a part of the face as the hour, minute, or second hand, drawn at twelve in a view
+						box of 100 by 100.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">datetime</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Written by the clock: the time in 24 hours, for a machine.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">lang</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						The closest ancestor language sets the digits and their order.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clock-attributes-title" class="d-block fw-semibold">Clock attributes</span>
+				<span class="d-block text-body-secondary"
+					>A clock takes no class of its own. The monospace font keeps the width of its
+					digits.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clock-parts-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-timer</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks the element that holds the parts. Alone, it is a stopwatch.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-timer-duration</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The milliseconds the timer counts down from. Beside a deadline, the length the bar shows
+						as full.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-timer-deadline</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The ISO date-time the timer counts to. It runs without a start.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-timer-marks</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The milliseconds left at which the timer reports a mark, with a space between two.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-timer-next</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The id of the element that shows at the end and hides before it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-timer-text</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks a part that shows hours, minutes, and seconds. A stopwatch adds the tenth while it
+						does not run.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-timer-value</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks a part that shows the count of one unit: day, hour, minute, or second.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-timer-word</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks a part that shows the word of that unit in the closest ancestor language.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-timer-progress</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Marks a progress element that shows the share of the length that is left.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clock-parts-title" class="d-block fw-semibold">Timer attributes</span>
+				<span class="d-block text-body-secondary"
+					>A timer writes the parts its element holds, and needs none of them.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clock-methods-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">createVeneerTime</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Takes clock, zone, dial, and on. Each option wins over its attribute.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">write()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reads the time again and writes the text.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">createVeneerTimer</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Takes duration, deadline, marks, next, and on. Each option wins over its attribute.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">start()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Runs from the top. A timer that runs keeps its time.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">pause()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Holds the time.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">resume()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Runs on from the held time.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">lap()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Records a lap of a running stopwatch.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">clear()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Returns to the top, drops the laps, and hides what follows.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">destroy()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Stops the engine and leaves its last text.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">phase</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reads resting, running, paused, or ended.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">reading</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reads the milliseconds run, or left when the timer counts down.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">laps</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Reads the time and the total of each lap, oldest first.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clock-methods-title" class="d-block fw-semibold">Options and methods</span>
+				<span class="d-block text-body-secondary"
+					>A deadline runs until its date, so start, pause, resume, lap, and clear change nothing on
+					it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clock-events-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">tick.vn.time</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reports each text of a clock with its instant and the minutes its zone stands ahead of
+						yours.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">start.vn.timer</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Reports a start from the top.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">pause.vn.timer</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Reports that the time is held.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">resume.vn.timer</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Reports a run on from a pause.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">lap.vn.timer</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reports a lap with its time and the total.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">mark.vn.timer</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reports a mark that is reached. After a sleep, the last mark alone.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">end.vn.timer</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Reports zero, one time.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">clear.vn.timer</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">Reports a return to the top.</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clock-events-title" class="d-block fw-semibold">Clock and timer events</span>
+				<span class="d-block text-body-secondary"
+					>Each event bubbles from its element, and none can be canceled.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#relative-time">Relative time</a>, <a href="#progress">Progress</a>,
+	<a href="#button-states">Button states</a>, and <a href="#events">Events</a>.
+</p>

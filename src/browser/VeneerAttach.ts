@@ -259,7 +259,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 		const reason =
 			removed !== undefined
 				? undefined
-				: !input.multiple && files.length > 1
+				: !input.multiple && !input.webkitdirectory && files.length > 1
 					? 'multiple'
 					: limit !== undefined && files.length > limit
 						? 'limit'

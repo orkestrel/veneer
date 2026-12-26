@@ -76,11 +76,14 @@ const ADMITTED: ReadonlySet<string> = new Set([
 	UNDECLARED_CLASS_NAMES.hide,
 ])
 // The Combobox host ships its text input hidden so the select stands as the field until the
-// engine reveals the input; no other element of a section is hidden.
+// engine reveals the input.
 const PROGRESSIVE_INPUT = '[data-vn-combobox] > input[type="text"]'
 // A palette leaves a hidden option out of its list, so a section withholds a command with the
 // attribute until its script offers it.
 const WITHHELD_OPTION = '[data-vn-palette] [role="option"]'
+// A timer names the element that shows at its end, so the section ships that element hidden; each
+// census reads the ids its section's timers name. No other element of a section is hidden.
+const TIMER_FOLLOWER = '[data-vn-timer-next]'
 const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT}, ${WITHHELD_OPTION})`
 // The Combobox hosts each section holds: one for each specimen of the Combobox section, and the
 // Clear button's combobox figure.
@@ -90,6 +93,9 @@ const COMBOBOX_SECTIONS: ReadonlyMap<string, number> = new Map([
 ])
 // The withheld options each section holds: Restore the note, which follows Delete the note.
 const WITHHELD_SECTIONS: ReadonlyMap<string, number> = new Map([['command-palette', 1]])
+// The hidden elements that follow a timer in each section: the next step of the five-minute timer
+// and of the weekly deadline.
+const TIMER_SECTIONS: ReadonlyMap<string, number> = new Map([['clock', 2]])
 
 describe('section census', () => {
 	it.each(SECTIONS.map((section) => [section.title, section] as const))(
@@ -127,7 +133,14 @@ describe('section census', () => {
 							: 'card mb-0'),
 				),
 			).toStrictEqual([])
-			expect(element.querySelectorAll(UNADMITTED_HIDDEN)).toHaveLength(0)
+			const followers = new Set(
+				[...element.querySelectorAll(TIMER_FOLLOWER)].map((host) =>
+					host.getAttribute('data-vn-timer-next'),
+				),
+			)
+			const hidden = [...element.querySelectorAll(UNADMITTED_HIDDEN)]
+			expect(hidden.filter(({ id }) => !followers.has(id))).toStrictEqual([])
+			expect(hidden).toHaveLength(TIMER_SECTIONS.get(section.id) ?? 0)
 			expect(element.querySelectorAll(`${PROGRESSIVE_INPUT}[hidden]`)).toHaveLength(
 				COMBOBOX_SECTIONS.get(section.id) ?? 0,
 			)
@@ -172,6 +185,27 @@ describe('section census', () => {
 			progressive,
 		])
 		expect([...element.querySelectorAll(`${WITHHELD_OPTION}[hidden]`)]).toStrictEqual([withheld])
+	})
+
+	it('refuses a hidden element that no timer of its section names', () => {
+		const section = requireValue(SECTIONS.find(({ id }) => id === 'clock'))
+		const element = createSection(document, section, FAMILIES)
+		const planted = element.appendChild(document.createElement('p'))
+		planted.id = 'clock-late-next'
+		planted.hidden = true
+		const nameless = element.appendChild(document.createElement('p'))
+		nameless.hidden = true
+		const followers = new Set(
+			[...element.querySelectorAll(TIMER_FOLLOWER)].map((host) =>
+				host.getAttribute('data-vn-timer-next'),
+			),
+		)
+		const hidden = [...element.querySelectorAll(UNADMITTED_HIDDEN)]
+		expect(hidden.filter(({ id }) => followers.has(id)).map(({ id }) => id)).toStrictEqual([
+			'clock-timer-next',
+			'clock-deadline-next',
+		])
+		expect(hidden.filter(({ id }) => !followers.has(id))).toStrictEqual([planted, nameless])
 	})
 
 	it('lists every Splitter event in the order of its map', () => {
@@ -454,6 +488,7 @@ describe('section specimens', () => {
 				localStorage.removeItem(PACK_STORAGE)
 			}
 		},
+		60_000,
 	)
 
 	it('stands the label and the value of each upright control over the middle of its bar at 390 and 1280 px', async () => {

@@ -6,7 +6,9 @@ import {
 	pressKeys,
 	readActiveElement,
 	readColorContrast,
+	readProtocolPoint,
 	readStyle,
+	sendProtocol,
 } from '@orkestrel/test/browser'
 import { BOOTSTRAP_TIP_EVENTS, createVeneer } from '@src/browser'
 import { Tooltips } from '@app/browser'
@@ -21,7 +23,9 @@ import {
 	collectOpenTips,
 	collectTipDepartures,
 	enterShowcaseRegion,
+	pressMouse,
 	readTipFit,
+	releaseMouse,
 	resetShowcase,
 	resolveSpecimen,
 	waitForNoTip,
@@ -133,12 +137,18 @@ describe('Tooltips', () => {
 			const [previous, next, add] = [...figure.querySelectorAll('button')].map((button) =>
 				requireValue(button),
 			)
+			// `userEvent` names its target by a selector it proves unique in the whole showcase, which takes
+			// seconds an act, so the mouse goes to the point where a person sees the button.
+			figure.scrollIntoView({ block: 'center', behavior: 'instant' })
 			for (const [button, name] of [
 				[requireValue(previous), 'Previous'],
 				[requireValue(next), 'Next'],
 				[requireValue(add), 'Add page'],
 			] as const) {
-				await userEvent.hover(button)
+				await sendProtocol('Input.dispatchMouseEvent', {
+					type: 'mouseMoved',
+					...readProtocolPoint(button),
+				})
 				expect((await waitForTip(name)).innerText.trim()).toBe(name)
 				expect(button.getAttribute('aria-label')).toBe(name)
 			}
@@ -152,10 +162,17 @@ describe('Tooltips', () => {
 			expect(readActiveElement()).toBe(next)
 			await pressKeys('{Enter}')
 			expect(line.textContent).toBe('Page 4 of 4')
-			await userEvent.click(requireValue(add))
-			expect(line.textContent).toBe('Page 5 of 5')
-			await userEvent.click(requireValue(previous))
-			expect(line.textContent).toBe('Page 4 of 5')
+			for (const [button, turned] of [
+				[requireValue(add), 'Page 5 of 5'],
+				[requireValue(previous), 'Page 4 of 5'],
+			] as const) {
+				const { x, y, width, height } = button.getBoundingClientRect()
+				const reached = document.elementFromPoint(x + width / 2, y + height / 2)
+				expect(reached?.closest('button')).toBe(button)
+				await pressMouse(readProtocolPoint(button))
+				await releaseMouse(readProtocolPoint(button))
+				expect(line.textContent).toBe(turned)
+			}
 			expect(next?.getAttribute('aria-disabled')).toBe('false')
 		})
 

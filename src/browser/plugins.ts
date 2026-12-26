@@ -18,6 +18,7 @@ import type {
 	VeneerWakeInterface,
 	VeneerTreeInterface,
 	VeneerTimeInterface,
+	VeneerTimerInterface,
 	VeneerTaggerInterface,
 	VeneerSplitterInterface,
 	VeneerResizerInterface,
@@ -42,6 +43,7 @@ import type {
 	VeneerFullscreenOptions,
 	VeneerModeOptions,
 	VeneerTimeOptions,
+	VeneerTimerOptions,
 	VeneerWakeOptions,
 	VeneerTableDocumentHandler,
 	VeneerTableOptions,
@@ -97,6 +99,7 @@ import {
 	findParentMenu,
 	focusDropdownItem,
 	isDisabled,
+	readCopierMarkup,
 	readIntakeMarkup,
 	readIntakeInput,
 	readAttachMarkup,
@@ -106,12 +109,15 @@ import {
 	readMenuMarkup,
 	readPaletteMarkup,
 	readTaggerMarkup,
+	readTimeMarkup,
+	readTimerMarkup,
 	readDragMarkup,
 } from './helpers.js'
 import { parseDatum } from './parsers.js'
 import { VeneerForm } from './VeneerForm.js'
 import { VeneerTable } from './VeneerTable.js'
 import { VeneerTime } from './VeneerTime.js'
+import { VeneerTimer } from './VeneerTimer.js'
 import {
 	isBrowserButton,
 	isBrowserElement,
@@ -619,7 +625,8 @@ export function createVeneerCopierPlugin(
 	return buildPlugin<VeneerCopierInterface>({
 		name: 'copier',
 		is: (value): value is VeneerCopier => isInstance(value, VeneerCopier),
-		create: (element, context) => new VeneerCopier(element, context, options),
+		create: (element, context) =>
+			new VeneerCopier(element, context, { ...options, ...readCopierMarkup(element) }),
 		routes: [
 			{
 				event: 'click',
@@ -976,7 +983,7 @@ export function createVeneerTablePlugin(
 
 /**
  * Creates the relative-time plugin without registering components or listeners.
- * @param options - Initial notification hooks shared by hosts this plugin creates.
+ * @param options - Clock leaves and initial notification hooks shared by hosts this plugin creates; a host's own attributes override the clock leaves.
  * @returns The frozen relative-time plugin.
  * @example
  * createVeneerTimePlugin()
@@ -987,8 +994,28 @@ export function createVeneerTimePlugin(
 	return buildPlugin<VeneerTimeInterface>({
 		name: 'time',
 		is: (value): value is VeneerTime => isInstance(value, VeneerTime),
-		create: (element, context) => new VeneerTime(element, context, options),
+		create: (element, context) =>
+			new VeneerTime(element, context, { ...options, ...readTimeMarkup(element) }),
 		boot: { selector: `time[${ATTRIBUTE_NAMES.veneer.time.host}]` },
+	})
+}
+
+/**
+ * Creates the timer plugin without registering components or listeners.
+ * @param options - Length, marks, and initial hooks shared by hosts this plugin creates; a host's own attributes override each leaf.
+ * @returns The frozen timer plugin.
+ * @example
+ * createVeneerTimerPlugin()
+ */
+export function createVeneerTimerPlugin(
+	options: VeneerTimerOptions = {},
+): PluginInterface<VeneerTimerInterface> {
+	return buildPlugin<VeneerTimerInterface>({
+		name: 'timer',
+		is: (value): value is VeneerTimer => isInstance(value, VeneerTimer),
+		create: (element, context) =>
+			new VeneerTimer(element, context, { ...options, ...readTimerMarkup(element) }),
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.timer.host}]` },
 	})
 }
 

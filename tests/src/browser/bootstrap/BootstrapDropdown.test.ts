@@ -1966,6 +1966,46 @@ describe('Dropdown oracle', () => {
 		}
 	})
 
+	it('records the locked item departure: a click keeps the menu open and runs no default action', async () => {
+		const oracle = await createOracle({ plugin: 'Dropdown', markup: SUBMENU_MARKUP })
+		const root = render(SUBMENU_MARKUP)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		try {
+			const transcripts = [oracle.root, root].map((container) => {
+				const [toggle, menu, item] = ['#root', '#first', '#track'].map((selector) =>
+					requireValue(container.querySelector<HTMLElement>(selector)),
+				)
+				const press = createPointerEvent('click', { bubbles: true, cancelable: true })
+				requireValue(toggle).click()
+				requireValue(item).setAttribute('aria-disabled', 'true')
+				requireValue(item).dispatchEvent(press)
+				return [
+					{
+						label: 'dropdown:locked',
+						readings: [
+							{
+								path: '$',
+								property: 'click',
+								value: String(requireValue(menu).classList.contains('show')),
+							},
+							{ path: '$', property: 'prevented', value: String(press.defaultPrevented) },
+						],
+					},
+				]
+			})
+			const expected = requireValue(transcripts[0])
+			const actual = requireValue(transcripts[1])
+			const rows = ledger.rows.filter((row) => row.scenario === 'dropdown:locked')
+			expect(rows).toHaveLength(2)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(2)
+		} finally {
+			scope.destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
+
 	it.each([
 		{ width: 1280, stands: 'side', placement: 'right-start' },
 		{ width: 390, stands: 'inline', placement: undefined },

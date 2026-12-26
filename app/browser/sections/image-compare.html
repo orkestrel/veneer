@@ -1,0 +1,65 @@
+<svg class="d-none" aria-hidden="true" focusable="false">
+	<symbol id="image-compare-glyph-arrow-left-right" viewBox="0 0 16 16">
+		<path
+			fill-rule="evenodd"
+			d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+		/>
+	</symbol>
+</svg>
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-pictures>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="image-compare-divider-title">
+			<div class="card-body">
+				<div class="image-compare rounded" data-pictures-compare>
+					<img
+						class="img-fluid d-block w-100"
+						src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='540' viewBox='0 0 960 540'%3E%3Cpath d='M0 0H960V390H0Z' fill='%23cfe2ff'/%3E%3Cpath d='M0 390H960V540H0Z' fill='%236c757d'/%3E%3Cpath d='M0 330Q240 250 480 320T960 290V390H0Z' fill='%23a3cfbb'/%3E%3Cpath d='M60 300H220V390H60ZM740 210H900V300H740Z' fill='%23b02a37'/%3E%3Cpath d='M240 300H400V390H240ZM560 210H720V300H560Z' fill='%230a58ca'/%3E%3Cpath d='M560 300H720V390H560ZM150 210H310V300H150Z' fill='%23146c43'/%3E%3Cpath d='M740 300H900V390H740Z' fill='%23fd7e14'/%3E%3Cpath d='M430 390V90H880M530 90V390M430 190H530M810 90V150' fill='none' stroke='%23212529' stroke-width='18'/%3E%3C/svg%3E"
+						width="960"
+						height="540"
+						alt="After: the yard full of containers under a crane"
+					/>
+					<div class="image-compare-pane" data-vn-share="50">
+						<img
+							class="w-100 h-100 object-fit-cover object-position-start"
+							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='540' viewBox='0 0 960 540'%3E%3Cpath d='M0 0H960V390H0Z' fill='%23cfe2ff'/%3E%3Cpath d='M0 390H960V540H0Z' fill='%23997404'/%3E%3Cpath d='M0 330Q240 250 480 320T960 290V390H0Z' fill='%23a3cfbb'/%3E%3Cpath d='M60 300H220V390H60Z' fill='%23b02a37'/%3E%3Cpath d='M620 320 700 270 780 320V390H620Z' fill='%23adb5bd'/%3E%3C/svg%3E"
+							alt="Before: the yard with one container and a shed"
+						/>
+						<span class="image-compare-grip" aria-hidden="true"
+							><svg width="1em" height="1em" fill="currentColor" focusable="false">
+								<use href="#image-compare-glyph-arrow-left-right" /></svg
+						></span>
+					</div>
+					<input
+						class="image-compare-range"
+						type="range"
+						min="0"
+						max="100"
+						step="1"
+						value="50"
+						autocomplete="off"
+						aria-label="Divider"
+						aria-valuetext="Before 50%, after 50%"
+					/>
+				</div>
+				<div class="d-flex justify-content-between gap-3 small mt-2">
+					<span>Before <span class="font-monospace" data-pictures-share>50%</span></span>
+					<span>After <span class="font-monospace" data-pictures-share>50%</span></span>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="image-compare-divider-title" class="d-block fw-semibold">Before and after</span>
+				<code class="text-body-secondary"
+					>image-compare image-compare-pane image-compare-grip image-compare-range</code
+				>
+				<span class="d-block text-body-secondary"
+					>A native range covers both pictures, so a press, a drag, or an arrow key moves the
+					divider. Home shows the whole later picture, and End shows the whole earlier one.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#images">Images</a>, <a href="#range">Range</a>,
+	<a href="#object-fit">Object fit</a>, and <a href="#splitter">Splitter</a>.
+</p>

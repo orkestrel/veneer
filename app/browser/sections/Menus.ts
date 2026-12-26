@@ -40,11 +40,6 @@ export class Menus implements ComponentInterface {
 	#press(event: MouseEvent): void {
 		const item = event.target instanceof Element ? event.target.closest('.dropdown-item') : null
 		if (!(item instanceof HTMLElement)) return
-		if (item.getAttribute('aria-disabled') === 'true') {
-			// The Dropdown closes a menu from the document, so a stopped press leaves the menu open.
-			event.stopPropagation()
-			return
-		}
 		if (item.getAttribute('role') === 'menuitemcheckbox') this.#tick(item)
 		else if (item.dataset.menusSay !== undefined) this.#say(item, item.dataset.menusSay)
 	}

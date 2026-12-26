@@ -143,6 +143,7 @@ import {
 	hasIntakeFiles,
 	projectEngineProperty,
 	readIntakePayload,
+	readCopierMarkup,
 	readIntakeMarkup,
 	readIntakeSnapshot,
 	readSplitterAnatomy,
@@ -158,6 +159,10 @@ import {
 	readListboxOption,
 	matchesListboxLabel,
 	readTaggerMarkup,
+	readTimeMarkup,
+	readTimerMarkup,
+	computeTimeReading,
+	renderTimerDuration,
 	readListboxAnatomy,
 	hasListboxPopover,
 	hasHiddenAncestor,
@@ -554,6 +559,18 @@ describe('touch workaround ownership', () => {
 			const button = document.createElement('button')
 			button.className = className
 			expect(inferCopierPaint(button)).toEqual(expected)
+		}
+	})
+	it('reads a known copier format from the host and nothing from an absent, empty, or unknown one', () => {
+		const host = document.createElement('table')
+		expect(readCopierMarkup(host)).toEqual({})
+		for (const format of ['text/html', 'image/png', 'image/svg+xml']) {
+			host.setAttribute('data-vn-format', format)
+			expect(readCopierMarkup(host)).toEqual({ format })
+		}
+		for (const format of ['', 'text/rtf', 'TEXT/HTML', ' text/html']) {
+			host.setAttribute('data-vn-format', format)
+			expect(readCopierMarkup(host)).toEqual({})
 		}
 	})
 	it('holds a rendered width and restores an absent or authored style attribute', () => {
@@ -4295,6 +4312,97 @@ describe('listbox leaves', () => {
 		host.removeAttribute('data-vn-strict')
 		host.setAttribute('data-vn-maximum', '2')
 		expect(readTaggerMarkup(host)).toStrictEqual({})
+	})
+
+	it('reads the clock markup leaves, and refuses a clock or a dial id that names nothing with TIME_OPTIONS', () => {
+		const root = render('<svg id="time-dial"></svg><time></time>')
+		const host = requireValue(root.querySelector('time'))
+		try {
+			expect(readTimeMarkup(host)).toStrictEqual({})
+			host.setAttribute('data-vn-time-clock', 'second')
+			host.setAttribute('data-vn-time-zone', 'Northline/Depot')
+			host.setAttribute('data-vn-time-dial', 'time-dial')
+			expect(readTimeMarkup(host)).toStrictEqual({
+				clock: 'second',
+				zone: 'Northline/Depot',
+				dial: root.querySelector('#time-dial'),
+			})
+			for (const [name, value] of [
+				['data-vn-time-dial', 'time-face'],
+				['data-vn-time-clock', ''],
+			] as const) {
+				host.setAttribute(name, value)
+				expect(() => readTimeMarkup(host)).toThrow(
+					expect.objectContaining({ code: 'TIME_OPTIONS' }),
+				)
+				host.removeAttribute(name)
+			}
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('reads the timer markup leaves, and refuses an id of what follows that names nothing with TIMER_OPTIONS', () => {
+		const root = render('<p id="timer-following"></p><div data-host></div>')
+		const host = requireValue(root.querySelector<HTMLElement>('[data-host]'))
+		try {
+			expect(readTimerMarkup(host)).toStrictEqual({})
+			host.setAttribute('data-vn-timer-duration', '300000')
+			host.setAttribute('data-vn-timer-deadline', '2026-10-07T17:00:00Z')
+			host.setAttribute('data-vn-timer-marks', ' 60000  ten ')
+			host.setAttribute('data-vn-timer-next', 'timer-following')
+			expect(readTimerMarkup(host)).toStrictEqual({
+				duration: 300_000,
+				deadline: new Date(Date.UTC(2026, 9, 7, 17)),
+				marks: [60_000, NaN],
+				next: root.querySelector('#timer-following'),
+			})
+			host.setAttribute('data-vn-timer-duration', '')
+			host.setAttribute('data-vn-timer-deadline', 'Wednesday')
+			host.setAttribute('data-vn-timer-marks', '')
+			expect(readTimerMarkup(host)).toMatchObject({ duration: NaN, marks: [] })
+			expect(readTimerMarkup(host).deadline?.getTime()).toBeNaN()
+			host.setAttribute('data-vn-timer-next', 'timer-ending')
+			expect(() => readTimerMarkup(host)).toThrow(
+				expect.objectContaining({ code: 'TIMER_OPTIONS' }),
+			)
+		} finally {
+			root.remove()
+		}
+	})
+
+	it.for([
+		['Europe/Amsterdam', Date.UTC(2026, 6, 7, 22, 30, 5), [0, 30, 5, 120]],
+		['Europe/Amsterdam', Date.UTC(2026, 11, 31, 23, 0, 0), [0, 0, 0, 60]],
+		['America/New_York', Date.UTC(2027, 0, 1, 2, 0, 59), [21, 0, 59, -300]],
+		['Asia/Kolkata', Date.UTC(2026, 9, 7, 17, 0, 0), [22, 30, 0, 330]],
+		['UTC', -1, [23, 59, 59, 0]],
+	] as const)('computes the time of day and the offset in %s at %i', ([zone, instant, fields]) => {
+		const [hour, minute, second, offset] = fields
+		expect(computeTimeReading(instant, zone)).toStrictEqual({ hour, minute, second, offset })
+	})
+
+	it("computes the time of day in the reader's zone, and refuses an unknown zone", () => {
+		const now = new Date()
+		const { offset, ...reading } = computeTimeReading(now.getTime())
+		expect(reading).toStrictEqual({
+			hour: now.getHours(),
+			minute: now.getMinutes(),
+			second: now.getSeconds(),
+		})
+		expect(offset + now.getTimezoneOffset()).toBe(0)
+		expect(() => computeTimeReading(0, 'Northline/Depot')).toThrow(RangeError)
+	})
+
+	it.for([
+		[0, 0, '00:00:00'],
+		[-5, 1, '00:00:00.0'],
+		[59_999, 0, '00:00:59'],
+		[65_349, 1, '00:01:05.3'],
+		[65_049, 3, '00:01:05.049'],
+		[360_000_000, 0, '100:00:00'],
+	] as const)('renders %i milliseconds to %i digits as %s', ([milliseconds, digits, text]) => {
+		expect(renderTimerDuration(milliseconds, digits)).toBe(text)
 	})
 
 	it('reads listbox anatomy and refuses a missing or doubled input, listbox, frame, or empty row with LISTBOX_ANATOMY', () => {
