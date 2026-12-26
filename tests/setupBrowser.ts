@@ -1702,7 +1702,7 @@ export function collectContrastSubjects(): readonly Element[] {
 			':scope > p',
 			':scope > nav[aria-labelledby] > span',
 			':scope > nav[aria-label="Breadcrumb"] a',
-			'figure > figcaption > span',
+			'figure > figcaption span:not(.visually-hidden)',
 			'figure > figcaption code',
 		])
 			subjects.push(...region.querySelectorAll(selector))
@@ -5130,7 +5130,7 @@ export async function readShowcaseTargets(): Promise<readonly RingReading[]> {
  * A key press opens the keyboard modality, so each control that script then focuses matches
  * `:focus-visible` as it would after a Tab. The population is collected before the first focus, so a
  * popup that a focused field opens does not change it. A visually hidden toggle input reads the ring
- * on the label that follows it. The ring reads against the surface that the control's ancestors paint,
+ * on the label that follows it, and a `tags-input` reads the ring on its `tags` field. The ring reads against the surface that the control's ancestors paint,
  * so a control that overlays a surface no ancestor paints needs its own reading.
  *
  * @example
@@ -5153,8 +5153,12 @@ export async function readShowcaseRings(
 		control.focus({ preventScroll: true })
 		if (document.activeElement !== control)
 			throw new Error(`The control ${readName(control)} did not take focus`)
-		const label = control.matches('.btn-check') ? control.nextElementSibling : null
-		readings.push(readFocusRing(control, label instanceof HTMLElement ? label : undefined))
+		const worn = control.matches('.btn-check')
+			? control.nextElementSibling
+			: control.matches('.tags-input')
+				? control.closest('.tags')
+				: null
+		readings.push(readFocusRing(control, worn ?? undefined))
 	}
 	return Object.freeze(readings)
 }
@@ -8138,6 +8142,8 @@ export const TWO_WORD_LABELS: readonly string[] = Object.freeze([
 export const LABEL_GLYPHS: readonly string[] = Object.freeze([
 	'x-lg',
 	'list',
+	'reply',
+	'archive',
 	'search',
 	'plus-lg',
 	'pencil',

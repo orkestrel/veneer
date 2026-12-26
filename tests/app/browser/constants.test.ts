@@ -127,6 +127,7 @@ describe('run labels', () => {
 				'reboot',
 				'syntax',
 				'typography',
+				'rich-text',
 				'keycaps',
 				'images',
 				'gallery',

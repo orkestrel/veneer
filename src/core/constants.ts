@@ -4440,6 +4440,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				light: 'callout-light' as const,
 				dark: 'callout-dark' as const,
 			}),
+			prose: 'prose' as const,
 			h1: 'h1' as const,
 			h2: 'h2' as const,
 			h3: 'h3' as const,

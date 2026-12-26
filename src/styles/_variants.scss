@@ -82,19 +82,18 @@ $table-inks: ($white, $black);
 $purple: #6f42c1;
 $page-shade: 15%;
 
-// The code families take Bootstrap 5.3.8's own ramp: `$orange` and `$pink` beside the hues above, each
+// The code families take Bootstrap 5.3.8's own ramp: `$orange` beside the hues above, each
 // at a step that reads at 4.5:1 on the page, a block of code, a marked line, an inserted line, and a
 // deleted line. Bootstrap steps a hue by 20% toward black, which light takes, and toward white, which
-// dark takes. Three pairs of families share one ink: tag and property, constant and attribute, and
-// variable and punctuation.
+// dark takes. Four pairs of families share one ink: escape and type, tag and property, constant and
+// attribute, and variable and punctuation.
 $orange: #fd7e14;
-$pink: #d63384;
 $mode-tokens: (
 	'light': (
 		'--vn-syntax-comment': var(--bs-secondary-color),
 		'--vn-syntax-keyword': $purple,
 		'--vn-syntax-string': mixins.blend($black, map.get($variants, 'success', 'fill'), 20%),
-		'--vn-syntax-escape': mixins.blend($black, $pink, 20%),
+		'--vn-syntax-escape': mixins.blend($black, map.get($variants, 'info', 'fill'), 60%),
 		'--vn-syntax-constant': mixins.blend($black, $orange, 40%),
 		'--vn-syntax-function': mixins.blend($black, map.get($variants, 'primary', 'fill'), 20%),
 		'--vn-syntax-type': mixins.blend($black, map.get($variants, 'info', 'fill'), 60%),
@@ -113,7 +112,7 @@ $mode-tokens: (
 		'--vn-syntax-comment': var(--bs-secondary-color),
 		'--vn-syntax-keyword': mixins.blend($white, $purple, 60%),
 		'--vn-syntax-string': mixins.blend($white, map.get($variants, 'success', 'fill'), 40%),
-		'--vn-syntax-escape': mixins.blend($white, $pink, 40%),
+		'--vn-syntax-escape': mixins.blend($white, map.get($variants, 'info', 'fill'), 40%),
 		'--vn-syntax-constant': mixins.blend($white, $orange, 40%),
 		'--vn-syntax-function': mixins.blend($white, map.get($variants, 'primary', 'fill'), 40%),
 		'--vn-syntax-type': mixins.blend($white, map.get($variants, 'info', 'fill'), 40%),

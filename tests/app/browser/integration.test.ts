@@ -1082,6 +1082,7 @@ describe('showcase matrix', () => {
 								census.tokens.includes(name),
 						),
 						...undeclared,
+						'language-ts',
 						...ICON_TOKENS.filter((token) => census.tokens.includes(token)),
 						'bi',
 						control.mark,
@@ -1091,6 +1092,7 @@ describe('showcase matrix', () => {
 				expect(census.undeclared).toEqual(
 					[
 						...undeclared,
+						'language-ts',
 						...ICON_TOKENS.filter((token) => census.tokens.includes(token)),
 						control.mark,
 						control.token,

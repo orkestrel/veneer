@@ -1,0 +1,111 @@
+$headings: 'h1, h2, h3, h4, h5, h6';
+$lists: 'ul, ol';
+
+// A document that arrives as plain elements, as Markdown and sanitized HTML write it. Each descendant
+// stands in `:where()`, so a rule weighs one class. This partial loads first, so a component class of
+// this layer wins over it, and each paint rule leaves out the Bootstrap class that draws the same
+// element, because this layer outranks Bootstrap's.
+@layer components {
+	// A heading stands closer to its own text than to the text before it.
+	.prose :where(* + :is(#{$headings})) {
+		margin-block-start: 1.5rem;
+	}
+
+	.prose :where(:is(#{$headings}) + :is(#{$headings})) {
+		margin-block-start: 0;
+	}
+
+	.prose :where(hr) {
+		margin-block: 1.5rem;
+	}
+
+	// Markdown writes a paragraph around the words of an item that holds a list, and none around the
+	// words of the items beside it.
+	.prose :where(li > p:first-child:has(+ :is(#{$lists}))) {
+		margin-block-end: 0;
+	}
+
+	.prose :where(details) {
+		margin-block-end: 1rem;
+	}
+
+	.prose :where(details > summary + *) {
+		margin-block-start: 0.5rem;
+	}
+
+	.prose :where(blockquote:not([class~='blockquote'])) {
+		padding-inline-start: 1rem;
+		border-inline-start: calc(var(--bs-border-width) * 3) solid var(--bs-border-color);
+	}
+
+	.prose :where(pre) {
+		padding: 1rem;
+		background-color: var(--bs-tertiary-bg);
+		border-radius: var(--bs-border-radius);
+	}
+
+	.prose :where(img) {
+		max-inline-size: 100%;
+		block-size: auto;
+	}
+
+	.prose :where(figcaption:not([class~='blockquote-footer'])) {
+		font-size: 0.875em;
+		color: var(--bs-secondary-color);
+	}
+
+	.prose :where(* + figcaption) {
+		margin-block-start: 0.5rem;
+	}
+
+	// The table is its own scroller, because a document brings no element around it. Its rows keep the
+	// width of their words.
+	.prose :where(table:not([class~='table'])) {
+		display: block;
+		inline-size: fit-content;
+		max-inline-size: 100%;
+		margin-block-end: 1rem;
+		overflow-x: auto;
+	}
+
+	.prose :where(table:not([class~='table']) > * > tr > *) {
+		padding: 0.5rem;
+		vertical-align: top;
+		border-block-end: var(--bs-border-width) solid var(--bs-border-color);
+	}
+
+	// The words of the outer columns stand on the edges of the text around the table.
+	.prose :where(table:not([class~='table']) > * > tr > :first-child) {
+		padding-inline-start: 0;
+	}
+
+	.prose :where(table:not([class~='table']) > * > tr > :last-child) {
+		padding-inline-end: 0;
+	}
+
+	// Reboot sets the alignment of a header cell, which outranks its attribute.
+	@each $side in left, center, right {
+		.prose :where(:is(th, td)[align='#{$side}']) {
+			text-align: $side;
+		}
+	}
+
+	// No outer margin shows at an edge of the document or of a block inside it. These rules weigh the
+	// same as the preceding ones, so they stand after them.
+	.prose > :where(:first-child) {
+		margin-block-start: 0;
+	}
+
+	.prose > :where(:last-child),
+	.prose :where(blockquote, dd, details, figure, td, th, li:last-child) > :where(:last-child),
+	.prose :where(dd:last-child, li > p:only-child) {
+		margin-block-end: 0;
+	}
+
+	// The words of an empty region that a person edits.
+	.prose[aria-placeholder]:empty::before {
+		content: attr(aria-placeholder) / '';
+		color: var(--bs-secondary-color);
+		pointer-events: none;
+	}
+}

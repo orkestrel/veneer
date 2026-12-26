@@ -2614,6 +2614,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
+				id: 'rich-text',
+				title: 'Rich text',
+				group: 'content',
+				lead: 'A document that Markdown or HTML writes as plain elements, and the region where a person edits one.',
+				kind: 'veneer-class',
+			}),
+			Object.freeze({
 				id: 'keycaps',
 				title: 'Keycaps',
 				group: 'content',
@@ -3608,6 +3615,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'avatar', section: 'avatars' }),
 	Object.freeze({ prefix: 'keycap', section: 'keycaps' }),
 	Object.freeze({ prefix: 'syntax', section: 'syntax' }),
+	Object.freeze({ prefix: 'prose', section: 'rich-text' }),
 	Object.freeze({ prefix: 'chip', section: 'tags-input' }),
 	Object.freeze({ prefix: 'tags', section: 'tags-input' }),
 	Object.freeze({ prefix: 'drop-zone', section: 'file-drop' }),

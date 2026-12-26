@@ -81,6 +81,8 @@ const ADMITTED: ReadonlySet<string> = new Set([
 	UNDECLARED_CLASS_NAMES.slide,
 	UNDECLARED_CLASS_NAMES.modal.open,
 	UNDECLARED_CLASS_NAMES.hide,
+	// Markdown names the language of a code block in this class, and no sheet reads it.
+	'language-ts',
 ])
 // The Combobox host ships its text input hidden so the select stands as the field until the
 // engine reveals the input.

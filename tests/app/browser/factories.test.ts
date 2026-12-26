@@ -2205,6 +2205,8 @@ describe('createShell', () => {
 			UNDECLARED_CLASS_NAMES.slide,
 			UNDECLARED_CLASS_NAMES.modal.open,
 			UNDECLARED_CLASS_NAMES.hide,
+			// Markdown names the language of a code block in this class, and no sheet reads it.
+			'language-ts',
 			...ICON_TOKENS,
 		])
 		expect(
@@ -2635,8 +2637,11 @@ describe('reference specimens', () => {
 				link.value = before
 				for (const list of crumbs.querySelectorAll('.breadcrumb'))
 					expect(
-						new Set([...list.children].map((item) => Math.round(item.getBoundingClientRect().top)))
-							.size,
+						new Set(
+							[...list.children]
+								.map((item) => item.getBoundingClientRect())
+								.map((box) => Math.round((box.top + box.bottom) / 2)),
+						).size,
 						`${list.closest('nav')?.getAttribute('aria-label')}`,
 					).toBe(1)
 			} finally {
