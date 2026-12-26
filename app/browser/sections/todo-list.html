@@ -1,0 +1,485 @@
+<svg class="d-none" aria-hidden="true" focusable="false">
+	<symbol id="todo-list-glyph-pencil" viewBox="0 0 16 16">
+		<path
+			d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"
+		/>
+	</symbol>
+	<symbol id="todo-list-glyph-trash" viewBox="0 0 16 16">
+		<path
+			d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"
+		/>
+		<path
+			d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"
+		/>
+	</symbol>
+	<symbol id="todo-list-glyph-x-lg" viewBox="0 0 16 16">
+		<path
+			d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"
+		/>
+	</symbol>
+</svg>
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-apps>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="todo-list-shift-title">
+			<div class="card-body vstack gap-3" data-apps-tasks>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Morning shift
+				</p>
+				<form novalidate data-apps-add>
+					<label for="todo-list-name" class="form-label">Task</label>
+					<div class="d-flex gap-2">
+						<input
+							id="todo-list-name"
+							class="form-control lh-lg py-2 py-md-1"
+							type="text"
+							maxlength="40"
+							autocomplete="off"
+							enterkeyhint="done"
+						/>
+						<button type="submit" class="btn btn-primary lh-lg py-2 py-md-1 flex-shrink-0">
+							Add
+						</button>
+					</div>
+				</form>
+				<div class="d-grid d-md-block">
+					<div class="btn-group" role="radiogroup" aria-label="Tasks to show">
+						<input
+							id="todo-list-filter-all"
+							class="btn-check"
+							type="radio"
+							name="todo-list-filter"
+							value="all"
+							autocomplete="off"
+							data-apps-filter
+							checked
+						/>
+						<label class="btn btn-body lh-lg py-2 py-md-1" for="todo-list-filter-all"
+							>All <span class="font-monospace" data-apps-total="all">4</span></label
+						>
+						<input
+							id="todo-list-filter-open"
+							class="btn-check"
+							type="radio"
+							name="todo-list-filter"
+							value="open"
+							autocomplete="off"
+							data-apps-filter
+						/>
+						<label class="btn btn-body lh-lg py-2 py-md-1" for="todo-list-filter-open"
+							>Open <span class="font-monospace" data-apps-total="open">3</span></label
+						>
+						<input
+							id="todo-list-filter-done"
+							class="btn-check"
+							type="radio"
+							name="todo-list-filter"
+							value="done"
+							autocomplete="off"
+							data-apps-filter
+						/>
+						<label class="btn btn-body lh-lg py-2 py-md-1" for="todo-list-filter-done"
+							>Done <span class="font-monospace" data-apps-total="done">1</span></label
+						>
+					</div>
+				</div>
+				<div class="d-flex align-items-center gap-2">
+					<div
+						class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 text-secondary-emphasis"
+						data-tone="secondary"
+						data-apps-line
+					>
+						<span
+							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<span
+							class="d-block flex-grow-1 min-w-0 min-lh-3 text-break"
+							role="status"
+							aria-label="Task state"
+							>3 tasks are open.</span
+						>
+					</div>
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1 flex-shrink-0 invisible"
+						data-apps-undo
+					>
+						Undo
+					</button>
+				</div>
+				<ul class="list-group list-group-flush" aria-label="Tasks" data-apps-list>
+					<li class="list-group-item px-0 py-1" data-apps-task>
+						<div class="tab-content level">
+							<div class="tab-pane active">
+								<div class="d-flex align-items-center gap-2">
+									<div class="form-check d-flex align-items-center flex-grow-1 min-w-0 mb-0">
+										<input
+											id="todo-list-dock"
+											class="form-check-input flex-shrink-0 mt-0"
+											type="checkbox"
+											autocomplete="off"
+										/>
+										<label
+											class="form-check-label flex-fill min-w-0 text-break ps-2 py-3 py-md-2"
+											for="todo-list-dock"
+											>Confirm dock 4</label
+										>
+									</div>
+									<button
+										type="button"
+										class="btn btn-body lh-lg px-3 py-2 py-md-1 flex-shrink-0"
+										aria-label="Rename Confirm dock 4"
+										title="Rename Confirm dock 4"
+										data-apps-rename
+									>
+										<svg
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#todo-list-glyph-pencil" />
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-body lh-lg px-3 py-2 py-md-1 flex-shrink-0"
+										aria-label="Delete Confirm dock 4"
+										title="Delete Confirm dock 4"
+										data-apps-delete
+									>
+										<svg
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#todo-list-glyph-trash" />
+										</svg>
+									</button>
+								</div>
+							</div>
+							<div class="tab-pane">
+								<form class="d-flex gap-2 py-1" novalidate>
+									<input
+										class="form-control lh-lg py-2 py-md-1"
+										type="text"
+										maxlength="40"
+										autocomplete="off"
+										enterkeyhint="done"
+										aria-label="Task name"
+									/>
+									<button type="submit" class="btn btn-body lh-lg py-2 py-md-1 flex-shrink-0">
+										Save
+									</button>
+									<button
+										type="button"
+										class="btn btn-body lh-lg px-3 py-2 py-md-1 flex-shrink-0"
+										aria-label="Cancel"
+										title="Cancel"
+										data-apps-cancel
+									>
+										<svg
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#todo-list-glyph-x-lg" />
+										</svg>
+									</button>
+								</form>
+							</div>
+						</div>
+					</li>
+					<li class="list-group-item px-0 py-1" data-apps-task>
+						<div class="tab-content level">
+							<div class="tab-pane active">
+								<div class="d-flex align-items-center gap-2">
+									<div class="form-check d-flex align-items-center flex-grow-1 min-w-0 mb-0">
+										<input
+											id="todo-list-weigh"
+											class="form-check-input flex-shrink-0 mt-0"
+											type="checkbox"
+											autocomplete="off"
+											checked
+										/>
+										<label
+											class="form-check-label flex-fill min-w-0 text-break ps-2 py-3 py-md-2 text-decoration-line-through text-body-secondary"
+											for="todo-list-weigh"
+											>Weigh parcel HB-2071</label
+										>
+									</div>
+									<button
+										type="button"
+										class="btn btn-body lh-lg px-3 py-2 py-md-1 flex-shrink-0"
+										aria-label="Rename Weigh parcel HB-2071"
+										title="Rename Weigh parcel HB-2071"
+										data-apps-rename
+									>
+										<svg
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#todo-list-glyph-pencil" />
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-body lh-lg px-3 py-2 py-md-1 flex-shrink-0"
+										aria-label="Delete Weigh parcel HB-2071"
+										title="Delete Weigh parcel HB-2071"
+										data-apps-delete
+									>
+										<svg
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#todo-list-glyph-trash" />
+										</svg>
+									</button>
+								</div>
+							</div>
+							<div class="tab-pane">
+								<form class="d-flex gap-2 py-1" novalidate>
+									<input
+										class="form-control lh-lg py-2 py-md-1"
+										type="text"
+										maxlength="40"
+										autocomplete="off"
+										enterkeyhint="done"
+										aria-label="Task name"
+									/>
+									<button type="submit" class="btn btn-body lh-lg py-2 py-md-1 flex-shrink-0">
+										Save
+									</button>
+									<button
+										type="button"
+										class="btn btn-body lh-lg px-3 py-2 py-md-1 flex-shrink-0"
+										aria-label="Cancel"
+										title="Cancel"
+										data-apps-cancel
+									>
+										<svg
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#todo-list-glyph-x-lg" />
+										</svg>
+									</button>
+								</form>
+							</div>
+						</div>
+					</li>
+					<li class="list-group-item px-0 py-1" data-apps-task>
+						<div class="tab-content level">
+							<div class="tab-pane active">
+								<div class="d-flex align-items-center gap-2">
+									<div class="form-check d-flex align-items-center flex-grow-1 min-w-0 mb-0">
+										<input
+											id="todo-list-labels"
+											class="form-check-input flex-shrink-0 mt-0"
+											type="checkbox"
+											autocomplete="off"
+										/>
+										<label
+											class="form-check-label flex-fill min-w-0 text-break ps-2 py-3 py-md-2"
+											for="todo-list-labels"
+											>Print labels for lane 12</label
+										>
+									</div>
+									<button
+										type="button"
+										class="btn btn-body lh-lg px-3 py-2 py-md-1 flex-shrink-0"
+										aria-label="Rename Print labels for lane 12"
+										title="Rename Print labels for lane 12"
+										data-apps-rename
+									>
+										<svg
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#todo-list-glyph-pencil" />
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-body lh-lg px-3 py-2 py-md-1 flex-shrink-0"
+										aria-label="Delete Print labels for lane 12"
+										title="Delete Print labels for lane 12"
+										data-apps-delete
+									>
+										<svg
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#todo-list-glyph-trash" />
+										</svg>
+									</button>
+								</div>
+							</div>
+							<div class="tab-pane">
+								<form class="d-flex gap-2 py-1" novalidate>
+									<input
+										class="form-control lh-lg py-2 py-md-1"
+										type="text"
+										maxlength="40"
+										autocomplete="off"
+										enterkeyhint="done"
+										aria-label="Task name"
+									/>
+									<button type="submit" class="btn btn-body lh-lg py-2 py-md-1 flex-shrink-0">
+										Save
+									</button>
+									<button
+										type="button"
+										class="btn btn-body lh-lg px-3 py-2 py-md-1 flex-shrink-0"
+										aria-label="Cancel"
+										title="Cancel"
+										data-apps-cancel
+									>
+										<svg
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#todo-list-glyph-x-lg" />
+										</svg>
+									</button>
+								</form>
+							</div>
+						</div>
+					</li>
+					<li class="list-group-item px-0 py-1" data-apps-task>
+						<div class="tab-content level">
+							<div class="tab-pane active">
+								<div class="d-flex align-items-center gap-2">
+									<div class="form-check d-flex align-items-center flex-grow-1 min-w-0 mb-0">
+										<input
+											id="todo-list-call"
+											class="form-check-input flex-shrink-0 mt-0"
+											type="checkbox"
+											autocomplete="off"
+										/>
+										<label
+											class="form-check-label flex-fill min-w-0 text-break ps-2 py-3 py-md-2"
+											for="todo-list-call"
+											>Call Harbor Haulage</label
+										>
+									</div>
+									<button
+										type="button"
+										class="btn btn-body lh-lg px-3 py-2 py-md-1 flex-shrink-0"
+										aria-label="Rename Call Harbor Haulage"
+										title="Rename Call Harbor Haulage"
+										data-apps-rename
+									>
+										<svg
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#todo-list-glyph-pencil" />
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-body lh-lg px-3 py-2 py-md-1 flex-shrink-0"
+										aria-label="Delete Call Harbor Haulage"
+										title="Delete Call Harbor Haulage"
+										data-apps-delete
+									>
+										<svg
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#todo-list-glyph-trash" />
+										</svg>
+									</button>
+								</div>
+							</div>
+							<div class="tab-pane">
+								<form class="d-flex gap-2 py-1" novalidate>
+									<input
+										class="form-control lh-lg py-2 py-md-1"
+										type="text"
+										maxlength="40"
+										autocomplete="off"
+										enterkeyhint="done"
+										aria-label="Task name"
+									/>
+									<button type="submit" class="btn btn-body lh-lg py-2 py-md-1 flex-shrink-0">
+										Save
+									</button>
+									<button
+										type="button"
+										class="btn btn-body lh-lg px-3 py-2 py-md-1 flex-shrink-0"
+										aria-label="Cancel"
+										title="Cancel"
+										data-apps-cancel
+									>
+										<svg
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#todo-list-glyph-x-lg" />
+										</svg>
+									</button>
+								</form>
+							</div>
+						</div>
+					</li>
+				</ul>
+				<p class="text-center text-body-secondary py-4 mb-0 d-none" data-apps-empty>
+					No tasks yet. Add the first one.
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="todo-list-shift-title" class="d-block fw-semibold">Tasks for a shift</span>
+				<code class="text-body-secondary"
+					>form-check list-group list-group-flush btn-group btn-check level
+					text-decoration-line-through</code
+				>
+				<span class="d-block text-body-secondary"
+					>Add a task, check it off, or press the pencil to rename it in its row, where Enter saves
+					and Escape returns to the old name. Delete moves the focus to the next task, and Undo
+					brings the deleted one back in its place. The line counts the open tasks after each
+					change.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#checks-radios">Checks and radios</a>, <a href="#list-group">List group</a>,
+	<a href="#sortable-list">Sortable list</a>, <a href="#tree">Tree</a>, and
+	<a href="#notification-center">Notification center</a>.
+</p>

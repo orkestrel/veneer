@@ -1199,7 +1199,9 @@ export function createContents(
 			link.href = `#${section.id}`
 			link.tabIndex = -1
 			if (
-				['layout', 'content', 'forms', 'components', 'helpers', 'utilities'].includes(group.id) &&
+				['layout', 'content', 'forms', 'components', 'blocks', 'helpers', 'utilities'].includes(
+					group.id,
+				) &&
 				(section.kind === 'veneer-class' || section.kind === 'native')
 			) {
 				const mark = buildElement(document, 'span', 'badge text-bg-secondary ms-2', 'Veneer')
@@ -1337,7 +1339,9 @@ export function createGoTo(
 			option.href = `#${section.id}`
 			option.setAttribute('role', 'option')
 			if (
-				['layout', 'content', 'forms', 'components', 'helpers', 'utilities'].includes(group.id) &&
+				['layout', 'content', 'forms', 'components', 'blocks', 'helpers', 'utilities'].includes(
+					group.id,
+				) &&
 				(section.kind === 'veneer-class' || section.kind === 'native')
 			) {
 				const mark = buildElement(document, 'span', 'badge text-bg-secondary ms-2', 'Veneer')

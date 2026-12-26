@@ -1,0 +1,465 @@
+<svg class="d-none" aria-hidden="true" focusable="false">
+	<symbol id="newsletter-glyph-check-circle-fill" viewBox="0 0 16 16">
+		<path
+			d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"
+		/>
+	</symbol>
+	<symbol id="newsletter-glyph-envelope" viewBox="0 0 16 16">
+		<path
+			d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1zm13 2.383-4.708 2.825L15 11.105zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741M1 11.105l4.708-2.897L1 5.383z"
+		/>
+	</symbol>
+</svg>
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-offers>
+	<div class="col-xl-12 d-flex">
+		<figure id="newsletter-bar" class="card flex-fill mb-0" aria-labelledby="newsletter-bar-title">
+			<div class="card-body vstack gap-3 p-2 p-sm-3" data-offers-signup>
+				<div class="border rounded bg-body px-3 px-md-4 py-4">
+					<div class="row align-items-center g-3">
+						<div class="col-lg-5">
+							<h2 class="h4 mb-1">Lane rates every Monday</h2>
+							<p class="text-body-secondary mb-0">One message with the rates of the week ahead.</p>
+						</div>
+						<div class="col-lg-7">
+							<div class="tab-content level">
+								<div class="tab-pane active">
+									<form novalidate data-offers-form>
+										<label class="form-label" for="newsletter-bar-email">Email</label>
+										<div class="input-group input-group-lg">
+											<input
+												id="newsletter-bar-email"
+												class="form-control min-w-0"
+												type="email"
+												autocomplete="off"
+												required
+												aria-describedby="newsletter-bar-state"
+												data-offers-refusal="Enter an email address"
+											/>
+											<button type="submit" class="btn btn-primary">Join</button>
+										</div>
+									</form>
+								</div>
+								<div class="tab-pane">
+									<div class="d-flex align-items-center gap-3">
+										<svg
+											class="flex-shrink-0 fs-4 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#newsletter-glyph-check-circle-fill" />
+										</svg>
+										<p id="newsletter-bar-answer" class="flex-grow-1 min-w-0 mb-0">
+											Lane rates go to
+											<span class="fw-semibold text-break" data-offers-address></span>
+										</p>
+										<button
+											type="button"
+											class="btn btn-body btn-lg flex-shrink-0"
+											aria-describedby="newsletter-bar-answer"
+											data-offers-edit
+										>
+											Edit
+										</button>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span id="newsletter-bar-state" class="d-block flex-grow-1 min-w-0 min-lh-1" role="status"
+						>No address sent</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="newsletter-bar-title" class="d-block fw-semibold">Sign-up bar</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">input-group input-group-lg form-control level</code>
+				<span class="d-block text-body-secondary"
+					>One field and its button make one bar. The confirmation takes the place of the bar and
+					shows the address, and Edit brings the field back.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="newsletter-card"
+			class="card flex-fill mb-0"
+			aria-labelledby="newsletter-card-title"
+		>
+			<div class="card-body vstack gap-3 p-2 p-sm-3" data-offers-signup>
+				<div
+					class="d-flex flex-column justify-content-center flex-grow-1 border rounded bg-body px-3 py-4"
+				>
+					<div class="card">
+						<div class="card-body">
+							<h2 class="h4">Strikes and closures</h2>
+							<p class="text-body-secondary">
+								A message on the morning a port or a road on your lanes closes.
+							</p>
+							<div class="tab-content level">
+								<div class="tab-pane active">
+									<form class="vstack gap-2" novalidate data-offers-form>
+										<label class="form-label mb-0" for="newsletter-card-email">Email</label>
+										<input
+											id="newsletter-card-email"
+											class="form-control form-control-lg"
+											type="email"
+											autocomplete="off"
+											required
+											aria-describedby="newsletter-card-state"
+											data-offers-refusal="Enter an email address"
+										/>
+										<div class="form-check my-1">
+											<input
+												id="newsletter-card-consent"
+												class="form-check-input"
+												type="checkbox"
+												autocomplete="off"
+												required
+												aria-describedby="newsletter-card-state"
+												data-offers-refusal="Check the consent box"
+											/>
+											<label class="form-check-label" for="newsletter-card-consent"
+												>Northline Freight can write to this address until I leave the list.</label
+											>
+										</div>
+										<button type="submit" class="btn btn-primary btn-lg">Join</button>
+									</form>
+								</div>
+								<div class="tab-pane">
+									<div class="vstack align-items-start gap-3">
+										<svg
+											class="fs-1 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#newsletter-glyph-check-circle-fill" />
+										</svg>
+										<p id="newsletter-card-answer" class="mw-100 mb-0">
+											News of strikes and closures goes to
+											<span class="fw-semibold text-break" data-offers-address></span>
+										</p>
+										<button
+											type="button"
+											class="btn btn-body btn-lg"
+											aria-describedby="newsletter-card-answer"
+											data-offers-edit
+										>
+											Edit
+										</button>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						id="newsletter-card-state"
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						>No address sent</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="newsletter-card-title" class="d-block fw-semibold">Sign-up card</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">card form-control-lg form-check btn-lg level</code>
+				<span class="d-block text-body-secondary"
+					>A heading says what arrives, and a box asks for consent. The form refuses an empty box as
+					it refuses an empty address.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="newsletter-topics"
+			class="card flex-fill mb-0"
+			aria-labelledby="newsletter-topics-title"
+		>
+			<div class="card-body vstack gap-3 p-2 p-sm-3" data-offers-signup>
+				<div
+					class="d-flex flex-column justify-content-center flex-grow-1 border rounded bg-body px-3 py-4"
+				>
+					<h2 class="h4">Pick what you read</h2>
+					<div class="tab-content level">
+						<div class="tab-pane active">
+							<form class="vstack gap-2" novalidate data-offers-form>
+								<fieldset data-offers-refusal="Choose a topic">
+									<legend class="fs-6 text-body-secondary">Topics</legend>
+									<div class="list-group">
+										<label class="list-group-item d-flex gap-2 py-3">
+											<input
+												class="form-check-input flex-shrink-0"
+												type="checkbox"
+												autocomplete="off"
+												value="Lane rates"
+												aria-describedby="newsletter-topics-state"
+											/>
+											Lane rates
+										</label>
+										<label class="list-group-item d-flex gap-2 py-3">
+											<input
+												class="form-check-input flex-shrink-0"
+												type="checkbox"
+												autocomplete="off"
+												value="Strikes and closures"
+												aria-describedby="newsletter-topics-state"
+											/>
+											Strikes and closures
+										</label>
+										<label class="list-group-item d-flex gap-2 py-3">
+											<input
+												class="form-check-input flex-shrink-0"
+												type="checkbox"
+												autocomplete="off"
+												value="Customs rules"
+												aria-describedby="newsletter-topics-state"
+											/>
+											Customs rules
+										</label>
+										<label class="list-group-item d-flex gap-2 py-3">
+											<input
+												class="form-check-input flex-shrink-0"
+												type="checkbox"
+												autocomplete="off"
+												value="Fuel prices"
+												aria-describedby="newsletter-topics-state"
+											/>
+											Fuel prices
+										</label>
+									</div>
+								</fieldset>
+								<label class="form-label mb-0 mt-2" for="newsletter-topics-email">Email</label>
+								<div class="input-group input-group-lg">
+									<input
+										id="newsletter-topics-email"
+										class="form-control min-w-0"
+										type="email"
+										autocomplete="off"
+										required
+										aria-describedby="newsletter-topics-state"
+										data-offers-refusal="Enter an email address"
+									/>
+									<button type="submit" class="btn btn-primary">Join</button>
+								</div>
+							</form>
+						</div>
+						<div class="tab-pane">
+							<div class="vstack align-items-start gap-3">
+								<svg
+									class="fs-1 text-success-emphasis"
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+								>
+									<use href="#newsletter-glyph-check-circle-fill" />
+								</svg>
+								<div id="newsletter-topics-answer" class="mw-100">
+									<p class="mb-1">
+										Your topics go to
+										<span class="fw-semibold text-break" data-offers-address></span>
+									</p>
+									<p class="text-body-secondary mb-0" data-offers-topics></p>
+								</div>
+								<button
+									type="button"
+									class="btn btn-body btn-lg"
+									aria-describedby="newsletter-topics-answer"
+									data-offers-edit
+								>
+									Edit
+								</button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						id="newsletter-topics-state"
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						>No address sent</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="newsletter-topics-title" class="d-block fw-semibold">Topic picker</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>list-group list-group-item form-check-input input-group level</code
+				>
+				<span class="d-block text-body-secondary"
+					>Each row of the list is one large target for its box. The form asks for one topic at
+					least, and the confirmation repeats the ones you chose.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="newsletter-prompt"
+			class="card flex-fill mb-0"
+			aria-labelledby="newsletter-prompt-title"
+		>
+			<div class="card-body vstack gap-3 p-2 p-sm-3" data-offers-signup>
+				<div class="border rounded bg-body overflow-hidden">
+					<div class="px-3 px-md-4 py-4">
+						<h2 class="h4">Rotterdam to Milan, week by week</h2>
+						<p class="mw-measure mb-0">
+							The Gotthard tunnel closes for repairs on six nights in October. Trucks that leave
+							Rotterdam before noon reach Basel before the barriers close, and the others wait until
+							<span class="font-monospace">05:00</span>.
+						</p>
+					</div>
+					<div class="tab-content level">
+						<div class="tab-pane active">
+							<div class="border-top bg-body-tertiary px-3 px-md-4 py-3">
+								<div class="d-flex align-items-start justify-content-between gap-3">
+									<p id="newsletter-prompt-label" class="fw-semibold mb-0 pt-2">
+										Read the next closure first
+									</p>
+									<button
+										type="button"
+										class="btn-close flex-shrink-0 p-3"
+										aria-label="Close"
+										data-offers-close
+									></button>
+								</div>
+								<form
+									class="vstack gap-2"
+									novalidate
+									aria-labelledby="newsletter-prompt-label"
+									data-offers-form
+								>
+									<label class="form-label mb-0" for="newsletter-prompt-email">Email</label>
+									<div class="input-group input-group-lg">
+										<input
+											id="newsletter-prompt-email"
+											class="form-control min-w-0"
+											type="email"
+											autocomplete="off"
+											required
+											aria-describedby="newsletter-prompt-state"
+											data-offers-refusal="Enter an email address"
+										/>
+										<button type="submit" class="btn btn-primary">Join</button>
+									</div>
+								</form>
+							</div>
+						</div>
+						<div class="tab-pane">
+							<div
+								class="h-100 d-flex align-items-center gap-3 border-top bg-body-tertiary px-3 px-md-4 py-3"
+							>
+								<svg
+									class="flex-shrink-0 fs-4 text-success-emphasis"
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+								>
+									<use href="#newsletter-glyph-check-circle-fill" />
+								</svg>
+								<p id="newsletter-prompt-answer" class="flex-grow-1 min-w-0 mb-0">
+									News of closures goes to
+									<span class="fw-semibold text-break" data-offers-address></span>
+								</p>
+								<button
+									type="button"
+									class="btn btn-body btn-lg flex-shrink-0"
+									aria-describedby="newsletter-prompt-answer"
+									data-offers-edit
+								>
+									Edit
+								</button>
+							</div>
+						</div>
+						<div class="tab-pane">
+							<div class="h-100 d-flex align-items-end justify-content-end px-3 px-md-4 py-3">
+								<button type="button" class="btn btn-body btn-lg" data-offers-open>
+									<svg
+										class="me-1"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+									>
+										<use href="#newsletter-glyph-envelope" />
+									</svg>
+									Newsletter
+								</button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						id="newsletter-prompt-state"
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						>No address sent</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="newsletter-prompt-title" class="d-block fw-semibold">Sign-up prompt</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>border-top bg-body-tertiary btn-close input-group level</code
+				>
+				<span class="d-block text-body-secondary"
+					>The prompt stands at the foot of the page, after the text and over none of it. Close
+					leaves one button in its place, and that button opens the prompt again.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#heroes">Heroes</a>, <a href="#input-group">Input group</a>,
+	<a href="#checks-radios">Checks and radios</a>, and <a href="#validation">Validation</a>.
+</p>

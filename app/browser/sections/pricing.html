@@ -1,0 +1,654 @@
+<svg class="d-none" aria-hidden="true" focusable="false">
+	<symbol id="pricing-glyph-check-lg" viewBox="0 0 16 16">
+		<path
+			d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
+		/>
+	</symbol>
+	<symbol id="pricing-glyph-dash-lg" viewBox="0 0 16 16">
+		<path fill-rule="evenodd" d="M2 8a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11A.5.5 0 0 1 2 8" />
+	</symbol>
+</svg>
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-offers>
+	<div class="col-xl-12 d-flex">
+		<figure id="pricing-alone" class="card flex-fill mb-0" aria-labelledby="pricing-alone-title">
+			<div class="card-body vstack gap-3 p-2 p-sm-3">
+				<div class="border rounded bg-body px-3 px-md-4 py-4">
+					<div class="card">
+						<div class="row g-0">
+							<div class="col-md-7">
+								<div class="card-body p-3 p-md-4">
+									<h2 class="h4">Northline Tracking</h2>
+									<p class="text-body-secondary">One plan for every dispatch desk.</p>
+									<ul class="list-unstyled vstack gap-2 mb-0">
+										<li class="d-flex gap-2">
+											<svg
+												class="flex-shrink-0 mt-1 text-success-emphasis"
+												width="1em"
+												height="1em"
+												aria-hidden="true"
+												focusable="false"
+												fill="currentColor"
+											>
+												<use href="#pricing-glyph-check-lg" />
+											</svg>
+											<span>Every lane and every parcel</span>
+										</li>
+										<li class="d-flex gap-2">
+											<svg
+												class="flex-shrink-0 mt-1 text-success-emphasis"
+												width="1em"
+												height="1em"
+												aria-hidden="true"
+												focusable="false"
+												fill="currentColor"
+											>
+												<use href="#pricing-glyph-check-lg" />
+											</svg>
+											<span>A message to the customer at each stop</span>
+										</li>
+										<li class="d-flex gap-2">
+											<svg
+												class="flex-shrink-0 mt-1 text-success-emphasis"
+												width="1em"
+												height="1em"
+												aria-hidden="true"
+												focusable="false"
+												fill="currentColor"
+											>
+												<use href="#pricing-glyph-check-lg" />
+											</svg>
+											<span>Customs papers for each border on the lane</span>
+										</li>
+									</ul>
+								</div>
+							</div>
+							<div class="col-md-5 d-flex">
+								<div
+									class="flex-fill d-flex flex-column justify-content-center gap-2 bg-body-tertiary rounded p-3 p-md-4"
+								>
+									<p class="mb-0">
+										<span class="display-5 fw-semibold font-monospace">€39</span>
+										<span class="text-body-secondary">a month for each desk</span>
+									</p>
+									<p class="small text-body-secondary mb-0">
+										The first <span class="font-monospace">30</span> days cost nothing.
+									</p>
+									<a class="btn btn-primary btn-lg" href="#" data-offers-page="Order">Start</a>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status">Page: Prices</span>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="pricing-alone-title" class="d-block fw-semibold">One plan alone</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">card row g-0 display-5 font-monospace btn-lg</code>
+				<span class="d-block text-body-secondary"
+					>One wide card holds what the plan includes on one side, and its price and its one action
+					on the other. On a phone the price follows the list.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure id="pricing-plans" class="card flex-fill mb-0" aria-labelledby="pricing-plans-title">
+			<div class="card-body vstack gap-3 p-2 p-sm-3">
+				<div class="border rounded bg-body px-3 px-md-4 py-4">
+					<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+						<h2 class="h4 mb-0">Plans for your freight</h2>
+						<div class="btn-group" role="group" aria-label="Billing">
+							<input
+								id="pricing-plans-monthly"
+								class="btn-check"
+								type="radio"
+								name="pricing-plans-billing"
+								value="monthly"
+								autocomplete="off"
+								checked
+								data-offers-billing
+							/>
+							<label class="btn btn-body btn-lg" for="pricing-plans-monthly">Monthly</label>
+							<input
+								id="pricing-plans-annual"
+								class="btn-check"
+								type="radio"
+								name="pricing-plans-billing"
+								value="annual"
+								autocomplete="off"
+								data-offers-billing
+							/>
+							<label class="btn btn-body btn-lg" for="pricing-plans-annual">Annual</label>
+						</div>
+					</div>
+					<div class="row row-cols-fit g-3">
+						<div class="col">
+							<article
+								class="card card-subgrid"
+								aria-labelledby="pricing-plans-parcel"
+								data-offers-plan="19"
+							>
+								<div class="card-header bg-transparent py-3">
+									<div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+										<h3 id="pricing-plans-parcel" class="h5 mb-0">Parcel</h3>
+									</div>
+									<p class="mb-0">
+										<span class="fs-2 fw-semibold font-monospace" data-offers-price>€19</span>
+										<span class="text-body-secondary" data-offers-period>a month</span>
+									</p>
+									<p class="small text-body-secondary mb-0" data-offers-saving>Billed each month</p>
+								</div>
+								<ul
+									class="list-group list-group-flush list-group-subgrid"
+									aria-label="Features of Parcel"
+								>
+									<li class="list-group-item d-flex gap-2">
+										<svg
+											class="flex-shrink-0 mt-1 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-check-lg" />
+										</svg>
+										<span
+											><span class="visually-hidden">Included: </span
+											><span class="font-monospace">3</span> lanes</span
+										>
+									</li>
+									<li class="list-group-item d-flex gap-2">
+										<svg
+											class="flex-shrink-0 mt-1 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-check-lg" />
+										</svg>
+										<span
+											><span class="visually-hidden">Included: </span
+											><span class="font-monospace">1</span> desk</span
+										>
+									</li>
+									<li class="list-group-item d-flex gap-2">
+										<svg
+											class="flex-shrink-0 mt-1 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-check-lg" />
+										</svg>
+										<span><span class="visually-hidden">Included: </span>Live tracking</span>
+									</li>
+									<li class="list-group-item d-flex gap-2 text-body-secondary">
+										<svg
+											class="flex-shrink-0 mt-1"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-dash-lg" />
+										</svg>
+										<span
+											><span class="visually-hidden">Not included: </span>Customer messages</span
+										>
+									</li>
+									<li class="list-group-item d-flex gap-2 text-body-secondary">
+										<svg
+											class="flex-shrink-0 mt-1"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-dash-lg" />
+										</svg>
+										<span><span class="visually-hidden">Not included: </span>Customs papers</span>
+									</li>
+									<li class="list-group-item d-flex gap-2 text-body-secondary">
+										<svg
+											class="flex-shrink-0 mt-1"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-dash-lg" />
+										</svg>
+										<span><span class="visually-hidden">Not included: </span>Night desk</span>
+									</li>
+								</ul>
+								<div class="card-footer bg-transparent py-3">
+									<button type="button" class="btn btn-body btn-lg w-100" data-offers-choose>
+										Choose<span class="visually-hidden"> Parcel</span>
+									</button>
+								</div>
+							</article>
+						</div>
+						<div class="col">
+							<article
+								class="card card-subgrid border-primary"
+								aria-labelledby="pricing-plans-pallet"
+								data-offers-plan="49"
+							>
+								<div class="card-header bg-transparent py-3">
+									<div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+										<h3 id="pricing-plans-pallet" class="h5 mb-0">Pallet</h3>
+										<span class="badge text-bg-primary">Usual choice</span>
+									</div>
+									<p class="mb-0">
+										<span class="fs-2 fw-semibold font-monospace" data-offers-price>€49</span>
+										<span class="text-body-secondary" data-offers-period>a month</span>
+									</p>
+									<p class="small text-body-secondary mb-0" data-offers-saving>Billed each month</p>
+								</div>
+								<ul
+									class="list-group list-group-flush list-group-subgrid"
+									aria-label="Features of Pallet"
+								>
+									<li class="list-group-item d-flex gap-2">
+										<svg
+											class="flex-shrink-0 mt-1 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-check-lg" />
+										</svg>
+										<span
+											><span class="visually-hidden">Included: </span
+											><span class="font-monospace">20</span> lanes</span
+										>
+									</li>
+									<li class="list-group-item d-flex gap-2">
+										<svg
+											class="flex-shrink-0 mt-1 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-check-lg" />
+										</svg>
+										<span
+											><span class="visually-hidden">Included: </span
+											><span class="font-monospace">10</span> desks</span
+										>
+									</li>
+									<li class="list-group-item d-flex gap-2">
+										<svg
+											class="flex-shrink-0 mt-1 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-check-lg" />
+										</svg>
+										<span><span class="visually-hidden">Included: </span>Live tracking</span>
+									</li>
+									<li class="list-group-item d-flex gap-2">
+										<svg
+											class="flex-shrink-0 mt-1 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-check-lg" />
+										</svg>
+										<span><span class="visually-hidden">Included: </span>Customer messages</span>
+									</li>
+									<li class="list-group-item d-flex gap-2">
+										<svg
+											class="flex-shrink-0 mt-1 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-check-lg" />
+										</svg>
+										<span><span class="visually-hidden">Included: </span>Customs papers</span>
+									</li>
+									<li class="list-group-item d-flex gap-2 text-body-secondary">
+										<svg
+											class="flex-shrink-0 mt-1"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-dash-lg" />
+										</svg>
+										<span><span class="visually-hidden">Not included: </span>Night desk</span>
+									</li>
+								</ul>
+								<div class="card-footer bg-transparent py-3">
+									<button type="button" class="btn btn-primary btn-lg w-100" data-offers-choose>
+										Choose<span class="visually-hidden"> Pallet</span>
+									</button>
+								</div>
+							</article>
+						</div>
+						<div class="col">
+							<article
+								class="card card-subgrid"
+								aria-labelledby="pricing-plans-container"
+								data-offers-plan="129"
+							>
+								<div class="card-header bg-transparent py-3">
+									<div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+										<h3 id="pricing-plans-container" class="h5 mb-0">Container</h3>
+									</div>
+									<p class="mb-0">
+										<span class="fs-2 fw-semibold font-monospace" data-offers-price>€129</span>
+										<span class="text-body-secondary" data-offers-period>a month</span>
+									</p>
+									<p class="small text-body-secondary mb-0" data-offers-saving>Billed each month</p>
+								</div>
+								<ul
+									class="list-group list-group-flush list-group-subgrid"
+									aria-label="Features of Container"
+								>
+									<li class="list-group-item d-flex gap-2">
+										<svg
+											class="flex-shrink-0 mt-1 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-check-lg" />
+										</svg>
+										<span><span class="visually-hidden">Included: </span>Every lane</span>
+									</li>
+									<li class="list-group-item d-flex gap-2">
+										<svg
+											class="flex-shrink-0 mt-1 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-check-lg" />
+										</svg>
+										<span
+											><span class="visually-hidden">Included: </span
+											><span class="font-monospace">50</span> desks</span
+										>
+									</li>
+									<li class="list-group-item d-flex gap-2">
+										<svg
+											class="flex-shrink-0 mt-1 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-check-lg" />
+										</svg>
+										<span
+											><span class="visually-hidden">Included: </span>Live tracking, with the
+											temperature of each trailer</span
+										>
+									</li>
+									<li class="list-group-item d-flex gap-2">
+										<svg
+											class="flex-shrink-0 mt-1 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-check-lg" />
+										</svg>
+										<span><span class="visually-hidden">Included: </span>Customer messages</span>
+									</li>
+									<li class="list-group-item d-flex gap-2">
+										<svg
+											class="flex-shrink-0 mt-1 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-check-lg" />
+										</svg>
+										<span><span class="visually-hidden">Included: </span>Customs papers</span>
+									</li>
+									<li class="list-group-item d-flex gap-2">
+										<svg
+											class="flex-shrink-0 mt-1 text-success-emphasis"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+										>
+											<use href="#pricing-glyph-check-lg" />
+										</svg>
+										<span><span class="visually-hidden">Included: </span>Night desk</span>
+									</li>
+								</ul>
+								<div class="card-footer bg-transparent py-3">
+									<button type="button" class="btn btn-body btn-lg w-100" data-offers-choose>
+										Choose<span class="visually-hidden"> Container</span>
+									</button>
+								</div>
+							</article>
+						</div>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status"
+						>Prices for each month</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="pricing-plans-title" class="d-block fw-semibold">Plans side by side</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>row-cols-fit card-subgrid list-group-subgrid border-primary btn-check btn-body</code
+				>
+				<span class="d-block text-body-secondary"
+					>Each feature stands level with the same feature of the next plan, and a dash marks one
+					the plan leaves out. A badge and a border mark the usual choice. Switch to Annual to read
+					each price for a year and what it saves.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure id="pricing-list" class="card flex-fill mb-0" aria-labelledby="pricing-list-title">
+			<div class="card-body vstack gap-3 p-2 p-sm-3">
+				<div class="border rounded bg-body px-3 px-md-4 py-4">
+					<h2 class="h4 mb-3">Services and what they cost</h2>
+					<div class="row row-cols-1 row-cols-lg-2 g-4 gx-lg-5">
+						<div class="col">
+							<h3 class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								On the road
+							</h3>
+							<dl class="vstack gap-2 mb-0">
+								<div class="d-flex align-items-baseline gap-2">
+									<dt class="fw-normal">Pallet to Utrecht</dt>
+									<dd class="flex-grow-1 d-flex align-items-baseline gap-2 mb-0">
+										<hr
+											class="flex-grow-1 my-0 text-body-secondary opacity-100"
+											aria-hidden="true"
+											data-offers-leader
+										/>
+										<span
+											><span class="fw-semibold font-monospace">€64</span>
+											<span class="text-body-secondary">a pallet</span></span
+										>
+									</dd>
+								</div>
+								<div class="d-flex align-items-baseline gap-2">
+									<dt class="fw-normal">Pallet to Milan</dt>
+									<dd class="flex-grow-1 d-flex align-items-baseline gap-2 mb-0">
+										<hr
+											class="flex-grow-1 my-0 text-body-secondary opacity-100"
+											aria-hidden="true"
+											data-offers-leader
+										/>
+										<span
+											><span class="fw-semibold font-monospace">€182</span>
+											<span class="text-body-secondary">a pallet</span></span
+										>
+									</dd>
+								</div>
+								<div class="d-flex align-items-baseline gap-2">
+									<dt class="fw-normal">Night delivery</dt>
+									<dd class="flex-grow-1 d-flex align-items-baseline gap-2 mb-0">
+										<hr
+											class="flex-grow-1 my-0 text-body-secondary opacity-100"
+											aria-hidden="true"
+											data-offers-leader
+										/>
+										<span
+											><span class="fw-semibold font-monospace">€42</span>
+											<span class="text-body-secondary">a stop</span></span
+										>
+									</dd>
+								</div>
+								<div class="d-flex align-items-baseline gap-2">
+									<dt class="fw-normal">Tail lift</dt>
+									<dd class="flex-grow-1 d-flex align-items-baseline gap-2 mb-0">
+										<hr
+											class="flex-grow-1 my-0 text-body-secondary opacity-100"
+											aria-hidden="true"
+											data-offers-leader
+										/>
+										<span
+											><span class="fw-semibold font-monospace">€18</span>
+											<span class="text-body-secondary">a stop</span></span
+										>
+									</dd>
+								</div>
+							</dl>
+						</div>
+						<div class="col">
+							<h3 class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+								At the dock
+							</h3>
+							<dl class="vstack gap-2 mb-0">
+								<div class="d-flex align-items-baseline gap-2">
+									<dt class="fw-normal">Customs papers</dt>
+									<dd class="flex-grow-1 d-flex align-items-baseline gap-2 mb-0">
+										<hr
+											class="flex-grow-1 my-0 text-body-secondary opacity-100"
+											aria-hidden="true"
+											data-offers-leader
+										/>
+										<span
+											><span class="fw-semibold font-monospace">€35</span>
+											<span class="text-body-secondary">a shipment</span></span
+										>
+									</dd>
+								</div>
+								<div class="d-flex align-items-baseline gap-2">
+									<dt class="fw-normal">Waiting</dt>
+									<dd class="flex-grow-1 d-flex align-items-baseline gap-2 mb-0">
+										<hr
+											class="flex-grow-1 my-0 text-body-secondary opacity-100"
+											aria-hidden="true"
+											data-offers-leader
+										/>
+										<span
+											><span class="fw-semibold font-monospace">€28</span>
+											<span class="text-body-secondary">an hour</span></span
+										>
+									</dd>
+								</div>
+								<div class="d-flex align-items-baseline gap-2">
+									<dt class="fw-normal">Repacking</dt>
+									<dd class="flex-grow-1 d-flex align-items-baseline gap-2 mb-0">
+										<hr
+											class="flex-grow-1 my-0 text-body-secondary opacity-100"
+											aria-hidden="true"
+											data-offers-leader
+										/>
+										<span
+											><span class="fw-semibold font-monospace">€12</span>
+											<span class="text-body-secondary">a pallet</span></span
+										>
+									</dd>
+								</div>
+								<div class="d-flex align-items-baseline gap-2">
+									<dt class="fw-normal">Storage</dt>
+									<dd class="flex-grow-1 d-flex align-items-baseline gap-2 mb-0">
+										<hr
+											class="flex-grow-1 my-0 text-body-secondary opacity-100"
+											aria-hidden="true"
+											data-offers-leader
+										/>
+										<span
+											><span class="fw-semibold font-monospace">€4</span>
+											<span class="text-body-secondary">a day</span></span
+										>
+									</dd>
+								</div>
+							</dl>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="pricing-list-title" class="d-block fw-semibold">Price list</span>
+				<code class="text-body-secondary"
+					>align-items-baseline flex-grow-1 opacity-100 font-monospace</code
+				>
+				<span class="d-block text-body-secondary"
+					>A line leads from each service to its price, so the eye keeps its row. Each price is one
+					number with its unit in words.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#tables">Tables</a>, <a href="#card">Card</a>,
+	<a href="#list-group">List group</a>, and <a href="#launch">Launch</a>.
+</p>

@@ -1600,7 +1600,7 @@ describe('createContents', () => {
 				expect(readName(link)).toBe(section.title)
 				expect(readName(option)).toBe(section.title)
 				const marked =
-					['layout', 'content', 'forms', 'components', 'helpers', 'utilities'].includes(
+					['layout', 'content', 'forms', 'components', 'blocks', 'helpers', 'utilities'].includes(
 						section.group,
 					) &&
 					(section.kind === 'native' || section.kind === 'veneer-class')

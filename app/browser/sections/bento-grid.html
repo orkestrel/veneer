@@ -1,0 +1,166 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="bento-grid-week"
+			class="card flex-fill mb-0"
+			aria-labelledby="bento-grid-week-title"
+		>
+			<div class="card-body p-2 p-sm-3">
+				<div class="border rounded bg-body p-3 p-md-4">
+					<div class="pane">
+						<div class="bento gap-3">
+							<div class="card bento-wide bento-tall">
+								<div class="card-body d-flex flex-column justify-content-between gap-3">
+									<h3 class="h5 fw-semibold mb-0">Parcels delivered</h3>
+									<p class="mb-0">
+										<span class="d-block display-4 fw-semibold font-monospace">41,208</span>
+										<span class="text-body-secondary">by Sunday night</span>
+									</p>
+								</div>
+							</div>
+							<div class="card bento-wide">
+								<div class="card-body d-flex flex-column justify-content-between gap-2">
+									<h3 class="h6 fw-semibold mb-0">On time</h3>
+									<p class="mb-0">
+										<span class="fs-2 fw-semibold font-monospace">98.4</span>
+										<span class="small text-body-secondary">percent</span>
+									</p>
+								</div>
+							</div>
+							<div class="card">
+								<div class="card-body d-flex flex-column justify-content-between gap-2">
+									<h3 class="h6 fw-semibold mb-0">Lanes</h3>
+									<p class="fs-2 fw-semibold font-monospace mb-0">126</p>
+								</div>
+							</div>
+							<div class="card">
+								<div class="card-body d-flex flex-column justify-content-between gap-2">
+									<h3 class="h6 fw-semibold mb-0">Ports</h3>
+									<p class="fs-2 fw-semibold font-monospace mb-0">14</p>
+								</div>
+							</div>
+							<div class="card bento-wide">
+								<div class="card-body d-flex flex-column justify-content-between gap-2">
+									<h3 class="h6 fw-semibold mb-0">Fullest lane</h3>
+									<p class="small text-body-secondary mb-0">
+										Rotterdam to Utrecht carried <span class="font-monospace">3,180</span>
+										parcels.
+									</p>
+								</div>
+							</div>
+							<div class="card bento-wide">
+								<div class="card-body d-flex flex-column justify-content-between gap-2">
+									<h3 class="h6 fw-semibold mb-0">Longest wait</h3>
+									<p class="small text-body-secondary mb-0">
+										Gate 2 held one truck for <span class="font-monospace">52</span> minutes.
+									</p>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="bento-grid-week-title" class="d-block fw-semibold">Week in tiles</span>
+				<code class="text-body-secondary">pane bento bento-wide bento-tall gap-3 card</code>
+				<span class="d-block text-body-secondary"
+					>The largest tile holds the figure to read first. The tiles stand in four columns, two, or
+					one by the width of the pane, always in the order of the markup.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="bento-grid-beside"
+			class="card flex-fill mb-0"
+			aria-labelledby="bento-grid-beside-title"
+		>
+			<div class="card-body p-2 p-sm-3">
+				<div class="border rounded bg-body p-3 p-md-4">
+					<div class="row align-items-center g-4">
+						<div class="col-xl-3">
+							<h3 class="fw-semibold text-balance">One desk for every load</h3>
+							<p class="text-body-secondary mb-0">
+								The dispatcher, the driver, and the customer read the same record.
+							</p>
+						</div>
+						<div class="col-xl-9 pane">
+							<div class="bento gap-3">
+								<div class="card bento-wide bento-tall">
+									<div class="card-body">
+										<h4 class="h5 fw-semibold mb-2">Live board</h4>
+										<p class="text-body-secondary mb-0">
+											Every scan moves a parcel on the board, and a load that falls behind its plan
+											rises to the top of its lane.
+										</p>
+									</div>
+								</div>
+								<div class="card bento-wide">
+									<div class="card-body">
+										<h4 class="h6 fw-semibold mb-1">Dock slots</h4>
+										<p class="small text-body-secondary mb-0">
+											A driver books a gate by the half hour.
+										</p>
+									</div>
+								</div>
+								<div class="card">
+									<div class="card-body">
+										<h4 class="h6 fw-semibold mb-1">Labels</h4>
+										<p class="small text-body-secondary mb-0">One code for the whole trip.</p>
+									</div>
+								</div>
+								<div class="card">
+									<div class="card-body">
+										<h4 class="h6 fw-semibold mb-1">Invoices</h4>
+										<p class="small text-body-secondary mb-0">One line for each lane.</p>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="bento-grid-beside-title" class="d-block fw-semibold">Tiles beside text</span>
+				<code class="text-body-secondary">col-xl-9 pane bento bento-wide bento-tall gap-3</code>
+				<span class="d-block text-body-secondary"
+					>The tiles share the row with a text, so their pane is narrower than the one before it and
+					the same classes give two columns in the same window.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="bento-grid-classes-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">pane</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The part around the grid whose width sets the columns.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">bento</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						One column, two from 576 px of the pane, and four from 768 px, in rows of equal height.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">bento-wide</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">A tile over two columns.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">bento-tall</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">A tile over two rows.</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="bento-grid-classes-title" class="d-block fw-semibold">Bento classes</span>
+				<span class="d-block text-body-secondary"
+					>A single column drops both spans, and a
+					<code class="text-body-secondary">gap-KEY</code> class sets the space between the
+					tiles.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#containers">Containers</a>, <a href="#grid">Grid</a>, <a href="#card">Card</a>,
+	and <a href="#page-sections">Page sections</a>.
+</p>

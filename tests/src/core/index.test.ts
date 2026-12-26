@@ -500,7 +500,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(199)
+		expect(leaves).toHaveLength(203)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['avatar', 'base'], 'avatar'],
 			[['avatar', 'group'], 'avatar-group'],
@@ -521,6 +521,9 @@ describe('src core entry', () => {
 			[['row', 'cols', 'pane', 'md', '3'], 'row-cols-pane-md-3'],
 			[['row', 'cols', 'pane', 'lg', '4'], 'row-cols-pane-lg-4'],
 			[['pane'], 'pane'],
+			[['bento', 'base'], 'bento'],
+			[['bento', 'tall'], 'bento-tall'],
+			[['bento', 'wide'], 'bento-wide'],
 			[['gap', 'rule'], 'gap-rule'],
 			[['sticky', 'raised'], 'sticky-raised'],
 			[['keycap'], 'keycap'],
@@ -556,6 +559,7 @@ describe('src core entry', () => {
 			[['form', 'rating'], 'form-rating'],
 			[['form', 'swatch'], 'form-swatch'],
 			[['list', 'group', 'rows'], 'list-group-rows'],
+			[['list', 'group', 'subgrid'], 'list-group-subgrid'],
 			[['nav', 'indicator'], 'nav-indicator'],
 			[['navbar', 'nav'], 'navbar-nav'],
 			[['offcanvas', 'titled'], 'offcanvas-titled'],

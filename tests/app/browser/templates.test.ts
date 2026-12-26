@@ -40,6 +40,7 @@ describe('ICONS', () => {
 			'clipboard',
 			'copy',
 			'cpu',
+			'dash-lg',
 			'device-ssd',
 			'diagram-3',
 			'download',

@@ -4452,6 +4452,11 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				}),
 			}),
 			pane: 'pane' as const,
+			bento: /* @__PURE__ */ Object.freeze({
+				base: 'bento' as const,
+				tall: 'bento-tall' as const,
+				wide: 'bento-wide' as const,
+			}),
 			gap: /* @__PURE__ */ Object.freeze({
 				rule: 'gap-rule' as const,
 			}),
@@ -4616,6 +4621,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					flush: 'list-group-flush' as const,
 					numbered: 'list-group-numbered' as const,
 					rows: 'list-group-rows' as const,
+					subgrid: 'list-group-subgrid' as const,
 					horizontal: /* @__PURE__ */ Object.freeze({
 						base: 'list-group-horizontal' as const,
 						sm: 'list-group-horizontal-sm' as const,

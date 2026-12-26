@@ -1,8 +1,11 @@
 import type { SpecimenTone, WakeReading } from './types.js'
 import { Alerts } from './sections/Alerts.js'
+import { Apps } from './sections/Apps.js'
 import { Badge } from './sections/Badge.js'
+import { Blocks } from './sections/Blocks.js'
 import { ButtonStates } from './sections/ButtonStates.js'
 import { Buttons } from './sections/Buttons.js'
+import { Calendar } from './sections/Calendar.js'
 import { Cards } from './sections/Cards.js'
 import { Charts } from './sections/Charts.js'
 import { Choices } from './sections/Choices.js'
@@ -21,6 +24,7 @@ import { Menus } from './sections/Menus.js'
 import { Modals } from './sections/Modals.js'
 import { Navbar } from './sections/Navbar.js'
 import { Navs } from './sections/Navs.js'
+import { Offers } from './sections/Offers.js'
 import { Pictures } from './sections/Pictures.js'
 import { Placeholders } from './sections/Placeholders.js'
 import { Planning } from './sections/Planning.js'
@@ -883,6 +887,14 @@ export class Reference {
 			const counts = new Badge(host)
 			lifetime.signal.addEventListener('abort', () => counts.destroy(), { once: true })
 		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-blocks]')) {
+			const blocks = new Blocks(host)
+			lifetime.signal.addEventListener('abort', () => blocks.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-offers]')) {
+			const offers = new Offers(host)
+			lifetime.signal.addEventListener('abort', () => offers.destroy(), { once: true })
+		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-placeholders]')) {
 			const placeholders = new Placeholders(host)
 			lifetime.signal.addEventListener('abort', () => placeholders.destroy(), { once: true })
@@ -899,6 +911,10 @@ export class Reference {
 			const clock = new Clock(host)
 			lifetime.signal.addEventListener('abort', () => clock.destroy(), { once: true })
 		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-apps]')) {
+			const apps = new Apps(host)
+			lifetime.signal.addEventListener('abort', () => apps.destroy(), { once: true })
+		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-charts]')) {
 			const charts = new Charts(host)
 			lifetime.signal.addEventListener('abort', () => charts.destroy(), { once: true })
@@ -906,6 +922,10 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-planning]')) {
 			const planning = new Planning(host)
 			lifetime.signal.addEventListener('abort', () => planning.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-calendar]')) {
+			const calendar = new Calendar(host)
+			lifetime.signal.addEventListener('abort', () => calendar.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-form-state]')) {
 			const forms = new FormState(host)

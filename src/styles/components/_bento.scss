@@ -1,0 +1,34 @@
+@use 'sass:map';
+@use '../../bootstrap/maps';
+
+// Tiles of different sizes share one grid that follows the width of the nearest `pane` around it: one
+// column, two from `sm`, and four from `md`. The rows of one grid share a height, so a tile of two
+// rows meets the tiles beside it. The flow stays in the order of the markup at every width.
+@layer components {
+	.bento {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	// One column holds every tile at its own height, so the spans start with the second column.
+	@container vn-pane (min-width: #{map.get(maps.$grid-breakpoints, 'sm')}) {
+		.bento {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-auto-rows: 1fr;
+		}
+
+		.bento-wide {
+			grid-column: span 2;
+		}
+
+		.bento-tall {
+			grid-row: span 2;
+		}
+	}
+
+	@container vn-pane (min-width: #{map.get(maps.$grid-breakpoints, 'md')}) {
+		.bento {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+}

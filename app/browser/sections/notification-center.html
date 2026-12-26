@@ -1,0 +1,650 @@
+<svg class="d-none" aria-hidden="true" focusable="false">
+	<symbol id="notification-center-glyph-bell" viewBox="0 0 16 16">
+		<path
+			d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2M8 1.918l-.797.161A4 4 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4 4 0 0 0-3.203-3.92zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5 5 0 0 1 13 6c0 .88.32 4.2 1.22 6"
+		/>
+	</symbol>
+</svg>
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-apps>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="notification-center-bell-title">
+			<div class="card-body" data-apps-notices>
+				<div class="dropdown d-flex align-items-center justify-content-between gap-3">
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+						Northline Freight
+					</p>
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						data-bs-toggle="dropdown"
+						data-bs-auto-close="outside"
+						aria-expanded="false"
+						data-apps-bell
+					>
+						<span class="d-inline-flex align-items-center gap-2"
+							><svg
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<use href="#notification-center-glyph-bell" /></svg
+							>Notifications
+							<span class="badge rounded-pill text-bg-danger font-monospace" data-apps-badge
+								><span data-apps-unread>3</span><span class="visually-hidden"> unread</span></span
+							></span
+						>
+					</button>
+					<div
+						class="dropdown-menu dropdown-menu-end p-3"
+						role="group"
+						aria-labelledby="notification-center-panel-title"
+					>
+						<div class="vstack gap-3" data-apps-panel>
+							<div class="d-flex align-items-center justify-content-between gap-3">
+								<h3 id="notification-center-panel-title" class="h6 mb-0">Notifications</h3>
+								<button
+									type="button"
+									class="btn btn-body lh-lg py-2 py-md-1"
+									aria-disabled="false"
+									data-apps-read
+								>
+									Mark read<span class="visually-hidden">, all notifications</span>
+								</button>
+							</div>
+							<div class="list-group list-group-flush">
+								<button
+									type="button"
+									class="list-group-item list-group-item-action d-flex align-items-start gap-2 px-2"
+									data-apps-notice="unread"
+								>
+									<span class="flex-shrink-0" data-apps-mark
+										><span class="status-dot status-dot-primary" aria-hidden="true"></span
+										><span class="visually-hidden">Unread: </span></span
+									>
+									<span class="flex-grow-1 min-w-0"
+										><span class="d-block fw-semibold" data-apps-title>Customs hold</span
+										><span class="d-block small text-body-secondary"
+											>Parcel HB-2071 waits in Halden.</span
+										></span
+									>
+									<time
+										class="flex-shrink-0 small text-body-secondary"
+										datetime="2027-01-12T09:40:00Z"
+										data-vn-time
+										data-apps-age="4"
+										>2027-01-12</time
+									>
+								</button>
+								<button
+									type="button"
+									class="list-group-item list-group-item-action d-flex align-items-start gap-2 px-2"
+									data-apps-notice="unread"
+								>
+									<span class="flex-shrink-0" data-apps-mark
+										><span class="status-dot status-dot-primary" aria-hidden="true"></span
+										><span class="visually-hidden">Unread: </span></span
+									>
+									<span class="flex-grow-1 min-w-0"
+										><span class="d-block fw-semibold" data-apps-title>Invoice paid</span
+										><span class="d-block small text-body-secondary"
+											>Baltic Freight paid INV-2048.</span
+										></span
+									>
+									<time
+										class="flex-shrink-0 small text-body-secondary"
+										datetime="2027-01-12T09:19:00Z"
+										data-vn-time
+										data-apps-age="25"
+										>2027-01-12</time
+									>
+								</button>
+								<button
+									type="button"
+									class="list-group-item list-group-item-action d-flex align-items-start gap-2 px-2"
+									data-apps-notice="unread"
+								>
+									<span class="flex-shrink-0" data-apps-mark
+										><span class="status-dot status-dot-primary" aria-hidden="true"></span
+										><span class="visually-hidden">Unread: </span></span
+									>
+									<span class="flex-grow-1 min-w-0"
+										><span class="d-block fw-semibold" data-apps-title>Rate change</span
+										><span class="d-block small text-body-secondary"
+											>Alpine Road raised lane 12.</span
+										></span
+									>
+									<time
+										class="flex-shrink-0 small text-body-secondary"
+										datetime="2027-01-11T08:44:00Z"
+										data-vn-time
+										data-apps-age="1500"
+										>2027-01-11</time
+									>
+								</button>
+								<button
+									type="button"
+									class="list-group-item list-group-item-action d-flex align-items-start gap-2 px-2"
+									data-apps-notice="read"
+								>
+									<span class="flex-shrink-0 invisible" data-apps-mark
+										><span class="status-dot status-dot-primary" aria-hidden="true"></span
+										><span class="visually-hidden">Unread: </span></span
+									>
+									<span class="flex-grow-1 min-w-0"
+										><span class="d-block" data-apps-title>Dock closed</span
+										><span class="d-block small text-body-secondary"
+											>Dock 4 opens again at 06:00.</span
+										></span
+									>
+									<time
+										class="flex-shrink-0 small text-body-secondary"
+										datetime="2027-01-09T08:24:00Z"
+										data-vn-time
+										data-apps-age="4400"
+										>2027-01-09</time
+									>
+								</button>
+							</div>
+							<div class="d-flex align-items-center gap-2">
+								<div
+									class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 text-secondary-emphasis"
+									data-tone="secondary"
+									data-apps-line
+								>
+									<span
+										class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+										aria-hidden="true"
+									></span>
+									<span
+										class="d-block flex-grow-1 min-w-0 min-lh-2"
+										role="status"
+										aria-label="Notification state"
+										>3 notifications are unread.</span
+									>
+								</div>
+								<button
+									type="button"
+									class="btn btn-body lh-lg py-2 py-md-1 flex-shrink-0 invisible"
+									data-apps-undo
+								>
+									Undo
+								</button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div
+					class="offcanvas offcanvas-bottom h-auto rounded-top-4"
+					tabindex="-1"
+					aria-labelledby="notification-center-panel-title"
+					data-bs-return-focus="true"
+				>
+					<div class="offcanvas-body vstack gap-3" data-apps-slot>
+						<button type="button" class="btn btn-body lh-lg py-2" data-bs-dismiss="offcanvas">
+							Close
+						</button>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="notification-center-bell-title" class="d-block fw-semibold"
+					>Bell with a panel</span
+				>
+				<code class="text-body-secondary"
+					>dropdown-menu offcanvas-bottom list-group-item-action badge status-dot</code
+				>
+				<span class="d-block text-body-secondary"
+					>The bell counts the unread notifications and opens one panel, a menu from 768 px and a
+					sheet at the bottom of a narrower screen. Press a notification to mark it read. Mark read
+					takes every mark away, and Undo brings them back.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="notification-center-answers-title">
+			<div class="card-body vstack gap-3" data-apps-requests>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Requests
+				</p>
+				<ul class="list-group list-group-flush" aria-label="Requests">
+					<li
+						class="list-group-item d-sm-flex align-items-center justify-content-between gap-3 px-0"
+						data-apps-request=""
+					>
+						<div class="min-w-0 mb-2 mb-sm-0">
+							<p class="fw-semibold mb-0" data-apps-title>Lisbon run</p>
+							<p class="small text-body-secondary mb-0">
+								Harbor Haulage asks for a driver on
+								<span class="font-monospace text-nowrap">2027-01-14</span>.
+							</p>
+							<time
+								class="small text-body-secondary"
+								datetime="2027-01-12T09:32:00Z"
+								data-vn-time
+								data-apps-age="12"
+								>2027-01-12</time
+							>
+						</div>
+						<div class="tab-content level flex-shrink-0">
+							<div class="tab-pane active">
+								<div class="d-flex gap-2">
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1 flex-fill"
+										aria-label="Accept the Lisbon run"
+										data-apps-answer="Accepted"
+									>
+										Accept
+									</button>
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1 flex-fill"
+										aria-label="Decline the Lisbon run"
+										data-apps-answer="Declined"
+									>
+										Decline
+									</button>
+								</div>
+							</div>
+							<div class="tab-pane">
+								<div class="d-flex align-items-center justify-content-between gap-2">
+									<div
+										class="d-flex align-items-center gap-2 rounded-2 small px-2 py-1 bg-success-subtle text-success-emphasis"
+										data-tone="success"
+									>
+										<span
+											class="status-dot status-dot-success flex-shrink-0"
+											aria-hidden="true"
+										></span>
+										<span>Accepted</span>
+									</div>
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1"
+										aria-label="Undo the Lisbon run"
+										data-apps-undo
+									>
+										Undo
+									</button>
+								</div>
+							</div>
+						</div>
+					</li>
+					<li
+						class="list-group-item d-sm-flex align-items-center justify-content-between gap-3 px-0"
+						data-apps-request=""
+					>
+						<div class="min-w-0 mb-2 mb-sm-0">
+							<p class="fw-semibold mb-0" data-apps-title>Dock change</p>
+							<p class="small text-body-secondary mb-0">
+								Marta Lindqvist moves parcel
+								<span class="font-monospace text-nowrap">HB-2071</span> to
+								<span class="text-nowrap">dock 6</span>.
+							</p>
+							<time
+								class="small text-body-secondary"
+								datetime="2027-01-12T09:06:00Z"
+								data-vn-time
+								data-apps-age="38"
+								>2027-01-12</time
+							>
+						</div>
+						<div class="tab-content level flex-shrink-0">
+							<div class="tab-pane active">
+								<div class="d-flex gap-2">
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1 flex-fill"
+										aria-label="Accept the dock change"
+										data-apps-answer="Accepted"
+									>
+										Accept
+									</button>
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1 flex-fill"
+										aria-label="Decline the dock change"
+										data-apps-answer="Declined"
+									>
+										Decline
+									</button>
+								</div>
+							</div>
+							<div class="tab-pane">
+								<div class="d-flex align-items-center justify-content-between gap-2">
+									<div
+										class="d-flex align-items-center gap-2 rounded-2 small px-2 py-1 bg-success-subtle text-success-emphasis"
+										data-tone="success"
+									>
+										<span
+											class="status-dot status-dot-success flex-shrink-0"
+											aria-hidden="true"
+										></span>
+										<span>Accepted</span>
+									</div>
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1"
+										aria-label="Undo the dock change"
+										data-apps-undo
+									>
+										Undo
+									</button>
+								</div>
+							</div>
+						</div>
+					</li>
+				</ul>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+					data-apps-line
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-2"
+						role="status"
+						aria-label="Request state"
+						>2 requests wait for an answer.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="notification-center-answers-title" class="d-block fw-semibold"
+					>Answers in place</span
+				>
+				<code class="text-body-secondary"
+					>list-group list-group-flush tab-content level status-dot</code
+				>
+				<span class="d-block text-body-secondary"
+					>Accept and Decline answer a request where it stands. The answer takes the place of the
+					buttons, and Undo brings the question back.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="notification-center-page-title">
+			<div class="card-body vstack gap-3" data-apps-notices>
+				<div class="d-flex align-items-center justify-content-between gap-3">
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+						Notifications
+					</p>
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						aria-disabled="false"
+						data-apps-read
+					>
+						Mark read<span class="visually-hidden">, all notifications</span>
+					</button>
+				</div>
+				<div class="d-grid d-md-block">
+					<div class="btn-group" role="radiogroup" aria-label="Notifications to show">
+						<input
+							id="notification-center-filter-all"
+							class="btn-check"
+							type="radio"
+							name="notification-center-filter"
+							value="all"
+							autocomplete="off"
+							data-apps-filter
+							checked
+						/>
+						<label class="btn btn-body lh-lg py-2 py-md-1" for="notification-center-filter-all"
+							>All <span class="font-monospace">5</span></label
+						>
+						<input
+							id="notification-center-filter-unread"
+							class="btn-check"
+							type="radio"
+							name="notification-center-filter"
+							value="unread"
+							autocomplete="off"
+							data-apps-filter
+						/>
+						<label class="btn btn-body lh-lg py-2 py-md-1" for="notification-center-filter-unread"
+							>Unread <span class="font-monospace" data-apps-unread>3</span></label
+						>
+					</div>
+				</div>
+				<div class="d-flex align-items-center gap-2">
+					<div
+						class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 text-secondary-emphasis"
+						data-tone="secondary"
+						data-apps-line
+					>
+						<span
+							class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<span class="d-block flex-grow-1 min-w-0 min-lh-2" role="status" aria-label="Page state"
+							>3 notifications are unread.</span
+						>
+					</div>
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1 flex-shrink-0 invisible"
+						data-apps-undo
+					>
+						Undo
+					</button>
+				</div>
+				<div data-apps-group>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Today
+					</p>
+					<div class="accordion accordion-flush">
+						<div class="accordion-item" data-apps-notice="unread">
+							<h3 class="accordion-header">
+								<button
+									type="button"
+									class="accordion-button collapsed align-items-start gap-2 px-2 py-3"
+									data-bs-toggle="collapse"
+									data-bs-target="#notification-center-customs"
+									aria-expanded="false"
+									aria-controls="notification-center-customs"
+								>
+									<span class="flex-shrink-0" data-apps-mark
+										><span class="status-dot status-dot-primary" aria-hidden="true"></span
+										><span class="visually-hidden">Unread: </span></span
+									>
+									<span class="d-md-flex flex-grow-1 min-w-0 justify-content-between gap-3"
+										><span class="d-block"
+											><span class="d-block fw-semibold" data-apps-title>Customs hold</span
+											><span class="d-block small">Parcel HB-2071 waits in Halden.</span></span
+										><time
+											class="small"
+											datetime="2027-01-12T09:40:00Z"
+											data-vn-time
+											data-apps-age="4"
+											>2027-01-12</time
+										></span
+									>
+								</button>
+							</h3>
+							<div id="notification-center-customs" class="accordion-collapse collapse">
+								<div class="accordion-body small px-2 py-3">
+									The officer asks for the export form of 12 pallets. Send it before 16:00 to keep
+									the ferry.
+								</div>
+							</div>
+						</div>
+						<div class="accordion-item" data-apps-notice="unread">
+							<h3 class="accordion-header">
+								<button
+									type="button"
+									class="accordion-button collapsed align-items-start gap-2 px-2 py-3"
+									data-bs-toggle="collapse"
+									data-bs-target="#notification-center-invoice"
+									aria-expanded="false"
+									aria-controls="notification-center-invoice"
+								>
+									<span class="flex-shrink-0" data-apps-mark
+										><span class="status-dot status-dot-primary" aria-hidden="true"></span
+										><span class="visually-hidden">Unread: </span></span
+									>
+									<span class="d-md-flex flex-grow-1 min-w-0 justify-content-between gap-3"
+										><span class="d-block"
+											><span class="d-block fw-semibold" data-apps-title>Invoice paid</span
+											><span class="d-block small">Baltic Freight paid INV-2048.</span></span
+										><time
+											class="small"
+											datetime="2027-01-12T09:19:00Z"
+											data-vn-time
+											data-apps-age="25"
+											>2027-01-12</time
+										></span
+									>
+								</button>
+							</h3>
+							<div id="notification-center-invoice" class="accordion-collapse collapse">
+								<div class="accordion-body small px-2 py-3">
+									<span class="font-monospace">€1,480.00</span> arrived for the run from Rotterdam
+									to Lisbon.
+								</div>
+							</div>
+						</div>
+						<div class="accordion-item" data-apps-notice="read">
+							<h3 class="accordion-header">
+								<button
+									type="button"
+									class="accordion-button collapsed align-items-start gap-2 px-2 py-3"
+									data-bs-toggle="collapse"
+									data-bs-target="#notification-center-driver"
+									aria-expanded="false"
+									aria-controls="notification-center-driver"
+								>
+									<span class="flex-shrink-0 invisible" data-apps-mark
+										><span class="status-dot status-dot-primary" aria-hidden="true"></span
+										><span class="visually-hidden">Unread: </span></span
+									>
+									<span class="d-md-flex flex-grow-1 min-w-0 justify-content-between gap-3"
+										><span class="d-block"
+											><span class="d-block" data-apps-title>Driver assigned</span
+											><span class="d-block small">Jonas Weber drives lane 12.</span></span
+										><time
+											class="small"
+											datetime="2027-01-12T08:52:00Z"
+											data-vn-time
+											data-apps-age="52"
+											>2027-01-12</time
+										></span
+									>
+								</button>
+							</h3>
+							<div id="notification-center-driver" class="accordion-collapse collapse">
+								<div class="accordion-body small px-2 py-3">
+									He loads at dock 4 and leaves at <span class="font-monospace">14:30</span>.
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div data-apps-group>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Earlier
+					</p>
+					<div class="accordion accordion-flush">
+						<div class="accordion-item" data-apps-notice="unread">
+							<h3 class="accordion-header">
+								<button
+									type="button"
+									class="accordion-button collapsed align-items-start gap-2 px-2 py-3"
+									data-bs-toggle="collapse"
+									data-bs-target="#notification-center-rate"
+									aria-expanded="false"
+									aria-controls="notification-center-rate"
+								>
+									<span class="flex-shrink-0" data-apps-mark
+										><span class="status-dot status-dot-primary" aria-hidden="true"></span
+										><span class="visually-hidden">Unread: </span></span
+									>
+									<span class="d-md-flex flex-grow-1 min-w-0 justify-content-between gap-3"
+										><span class="d-block"
+											><span class="d-block fw-semibold" data-apps-title>Rate change</span
+											><span class="d-block small">Alpine Road raised lane 12.</span></span
+										><time
+											class="small"
+											datetime="2027-01-11T08:44:00Z"
+											data-vn-time
+											data-apps-age="1500"
+											>2027-01-11</time
+										></span
+									>
+								</button>
+							</h3>
+							<div id="notification-center-rate" class="accordion-collapse collapse">
+								<div class="accordion-body small px-2 py-3">
+									A pallet costs <span class="font-monospace">€148.00</span> from
+									<span class="font-monospace">2027-02-01</span>.
+								</div>
+							</div>
+						</div>
+						<div class="accordion-item" data-apps-notice="read">
+							<h3 class="accordion-header">
+								<button
+									type="button"
+									class="accordion-button collapsed align-items-start gap-2 px-2 py-3"
+									data-bs-toggle="collapse"
+									data-bs-target="#notification-center-dock"
+									aria-expanded="false"
+									aria-controls="notification-center-dock"
+								>
+									<span class="flex-shrink-0 invisible" data-apps-mark
+										><span class="status-dot status-dot-primary" aria-hidden="true"></span
+										><span class="visually-hidden">Unread: </span></span
+									>
+									<span class="d-md-flex flex-grow-1 min-w-0 justify-content-between gap-3"
+										><span class="d-block"
+											><span class="d-block" data-apps-title>Dock closed</span
+											><span class="d-block small">Dock 4 opens again at 06:00.</span></span
+										><time
+											class="small"
+											datetime="2027-01-09T08:24:00Z"
+											data-vn-time
+											data-apps-age="4400"
+											>2027-01-09</time
+										></span
+									>
+								</button>
+							</h3>
+							<div id="notification-center-dock" class="accordion-collapse collapse">
+								<div class="accordion-body small px-2 py-3">
+									The door is repaired overnight. Trucks unload at docks 5 and 6.
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<p class="text-center text-body-secondary py-4 mb-0 d-none" data-apps-empty>
+					No unread notifications.
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="notification-center-page-title" class="d-block fw-semibold"
+					>Page of notifications</span
+				>
+				<code class="text-body-secondary"
+					>accordion accordion-flush btn-group btn-check status-dot</code
+				>
+				<span class="d-block text-body-secondary"
+					>Open a notification to read the rest of it, which takes its mark away. Unread leaves out
+					the read ones, and one you open there stays until you pick a filter or press Mark
+					read.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#dropdowns">Dropdowns</a>, <a href="#offcanvas">Offcanvas</a>,
+	<a href="#relative-time">Relative time</a>, <a href="#toast-queue">Toast queue</a>, and
+	<a href="#conversation">Conversation</a>.
+</p>

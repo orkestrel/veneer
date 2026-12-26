@@ -24,6 +24,7 @@ import clockHistory from 'bootstrap-icons/icons/clock-history.svg?raw'
 import clipboard from 'bootstrap-icons/icons/clipboard.svg?raw'
 import copy from 'bootstrap-icons/icons/copy.svg?raw'
 import cpu from 'bootstrap-icons/icons/cpu.svg?raw'
+import dashLg from 'bootstrap-icons/icons/dash-lg.svg?raw'
 import deviceSsd from 'bootstrap-icons/icons/device-ssd.svg?raw'
 import diagram3 from 'bootstrap-icons/icons/diagram-3.svg?raw'
 import download from 'bootstrap-icons/icons/download.svg?raw'
@@ -133,6 +134,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			clipboard,
 			copy,
 			cpu,
+			'dash-lg': dashLg,
 			'device-ssd': deviceSsd,
 			'diagram-3': diagram3,
 			download,

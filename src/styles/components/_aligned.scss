@@ -1,0 +1,21 @@
+// The rows of a list group that is the direct child of a `card-subgrid` take row tracks of their own,
+// so one row stands level across the cards of a line. Each card spans twelve tracks: the header takes
+// the first, the footer the last, and the rows the ones between them, which gives a list ten rows at
+// most. A track that no row takes has no height.
+@layer components {
+	.card-subgrid:has(> .list-group-subgrid),
+	.row-cols-fit > :has(> .card-subgrid > .list-group-subgrid) {
+		grid-row: span 12;
+	}
+
+	.card-subgrid > .list-group-subgrid {
+		display: grid;
+		grid-row: 2 / -2;
+		grid-template-rows: subgrid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.card-subgrid > .list-group-subgrid ~ .card-footer {
+		grid-row: -2;
+	}
+}
