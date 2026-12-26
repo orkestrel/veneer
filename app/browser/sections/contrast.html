@@ -441,6 +441,72 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="contrast-preference-title">
+			<div class="card-body vstack gap-3">
+				<div
+					id="contrast-preference-raised"
+					class="vstack gap-3"
+					role="group"
+					aria-label="Device preference specimen"
+				>
+					<div>
+						<label class="form-label" for="contrast-preference-dock">Dock</label>
+						<input
+							id="contrast-preference-dock"
+							class="form-control"
+							type="text"
+							autocomplete="off"
+						/>
+					</div>
+					<div class="form-check mb-0">
+						<input class="form-check-input" type="checkbox" id="contrast-preference-hold" />
+						<label class="form-check-label" for="contrast-preference-hold">Hold at the gate</label>
+					</div>
+					<div class="d-flex flex-wrap gap-2">
+						<button type="button" class="btn btn-outline-success">Approve</button>
+						<button type="button" class="btn btn-primary" disabled>Send</button>
+					</div>
+				</div>
+				<div
+					id="contrast-preference-stock"
+					class="contrast-none vstack gap-3 border-top pt-3"
+					role="group"
+					aria-label="Device preference stock specimen"
+				>
+					<div>
+						<label class="form-label" for="contrast-preference-stock-dock">Dock, stock</label>
+						<input
+							id="contrast-preference-stock-dock"
+							class="form-control"
+							type="text"
+							autocomplete="off"
+						/>
+					</div>
+					<div class="form-check mb-0">
+						<input class="form-check-input" type="checkbox" id="contrast-preference-stock-hold" />
+						<label class="form-check-label" for="contrast-preference-stock-hold"
+							>Hold at the gate, stock</label
+						>
+					</div>
+					<div class="d-flex flex-wrap gap-2">
+						<button type="button" class="btn btn-outline-success">Approve</button>
+						<button type="button" class="btn btn-primary" disabled>Send</button>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="contrast-preference-title" class="d-block fw-semibold">Device preference</span>
+				<code class="text-body-secondary">contrast-none</code>
+				<span class="d-block text-body-secondary"
+					>The first group shows the paint a page takes with no class, while the device asks for
+					more contrast. This reference wears every scope on its own root, so the group shows that
+					paint on any device. The stock group under
+					<code class="text-body-secondary">contrast-none</code> keeps Bootstrap's.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a href="#themes">Themes</a>, <a href="#tokens">Tokens</a>,

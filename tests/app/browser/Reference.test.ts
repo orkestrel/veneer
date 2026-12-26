@@ -14,20 +14,28 @@ import {
 	clickAccessible,
 	matchesColor,
 	mount,
+	parkPointer,
+	pressKeys,
+	readAccessibilityNode,
+	readClasses,
 	readColorContrast,
 	readContrast,
+	readPixels,
 	readRole,
 	readStyle,
 	render,
 	sendProtocol,
+	tapTouch,
 } from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
 import { isObject, isString } from '@orkestrel/contract'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { EVENT_ROWS, PACK_STORAGE } from '../../../app/browser/constants.js'
 import { createShell } from '../../../app/browser/factories.js'
-import { describeColor } from '../../../app/browser/helpers.js'
+import { collectNames, describeColor } from '../../../app/browser/helpers.js'
 import { Reference } from '../../../app/browser/Reference.js'
+import tree from '../../../app/browser/sections/tree.html?raw'
 import {
 	BODY_BACKGROUNDS,
 	COMPONENT_WAIT,
@@ -52,6 +60,17 @@ import {
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
+const TREE_SPECIMENS = ['Lines between levels', 'Checkbox outline', 'Reporting lines'] as const
+// The first press only waits, so the shape at rest is read beside each later one.
+const LANE_PRESSES: ReadonlyArray<(parent: HTMLElement, leaf: HTMLElement) => Promise<unknown>> = [
+	() => waitForPaint(),
+	() => pressKeys(' '),
+	() => pressKeys('{ArrowDown}{ArrowDown} '),
+	(parent) => userEvent.click(parent),
+	(_parent, leaf) => tapTouch(leaf),
+	(parent) => tapTouch(parent),
+	(parent) => tapTouch(parent),
+]
 
 describe('Customize', () => {
 	afterEach(() => {
@@ -994,4 +1013,198 @@ describe('Wave 1 specimens', () => {
 			fixture.remove()
 		}
 	}, 120_000)
+})
+
+describe('Tree specimens', () => {
+	describe.each([
+		['default', 'light', false],
+		['default', 'dark', false],
+		['One Half', 'light', true],
+		['One Half', 'dark', true],
+	] as const)('in the %s pack and %s mode at 390 px', (_pack, mode, packed) => {
+		// One mount serves the cases of a look: each case drives its own figure.
+		beforeAll(async () => {
+			await page.viewport(1280, 844)
+			await buildShowcase()
+			await enterShowcaseRegion('Tree')
+			await applyPack(packed)
+			await applyTheme(mode)
+		}, 120_000)
+
+		beforeEach(async () => {
+			await parkPointer()
+			await page.viewport(390, 844)
+			await waitForPaint()
+		})
+
+		afterAll(async () => {
+			localStorage.removeItem(PACK_STORAGE)
+			await resetShowcase(VIEWPORT)
+		})
+
+		it.each(TREE_SPECIMENS)(
+			'keeps %s inside its frame at 390 px and 1280 px, with its text over 4.5:1',
+			async (title) => {
+				const root = document.documentElement
+				const figure = resolveSpecimen(title)
+				const frame = requireValue(figure.querySelector('.card-body'))
+				for (const width of [390, 1280]) {
+					await page.viewport(width, 844)
+					await waitForPaint()
+					expect(root.scrollWidth).toBe(root.clientWidth)
+					const edge = frame.getBoundingClientRect().right
+					const parts = [...frame.querySelectorAll('*')].filter((part) => part.checkVisibility())
+					expect(parts.length).toBeGreaterThan(7)
+					expect(parts.filter((part) => part.getBoundingClientRect().right > edge)).toStrictEqual(
+						[],
+					)
+					for (const part of parts.filter(
+						({ childElementCount, textContent }) =>
+							childElementCount === 0 && textContent.trim() !== '',
+					))
+						expect(readContrast(part)).toBeGreaterThanOrEqual(4.5)
+				}
+			},
+		)
+
+		it('draws the lines of Lines between levels at two depths, marks a changed and a faulty file in paint and in words, and keeps the focus as a branch closes', async () => {
+			const figure = resolveSpecimen('Lines between levels')
+			const rows = [...figure.querySelectorAll<HTMLElement>('[role="treeitem"]')]
+			const depths = rows.map((row) => Number(row.getAttribute('aria-level')))
+			expect(Math.max(...depths)).toBe(3)
+			// The mark of a row spans the lines of the levels around it and its own branch.
+			expect(rows.map((row) => readPixels(row, 'width', '::after') || 0)).toStrictEqual(
+				depths.map((depth) => (depth === 1 ? 0 : (depth - 2) * 20 + 15)),
+			)
+			const marked = [...figure.querySelectorAll('[role="treeitem"]:has(.visually-hidden)')]
+			const names: unknown[] = []
+			for (const row of marked) names.push((await readAccessibilityNode(row)).name)
+			expect(names).toStrictEqual(['northeast.csv changed', '2026-11.csv faulty'])
+			const changed = requireValue(figure.querySelector('[data-vn-changed]'))
+			expect(readStyle(changed, 'border-bottom-style')).toBe('dashed')
+			expect(readColorContrast(changed, readStyle(changed, 'border-bottom-color'))).toBeGreaterThan(
+				3,
+			)
+			const glyph = requireValue(figure.querySelector('svg.bi'))
+			expect(readColorContrast(glyph, readStyle(glyph, 'color'))).toBeGreaterThan(3)
+			// The open file is the one row in the solid active fill.
+			const fills = rows.map((row) => readStyle(row, 'background-color'))
+			const open = rows.filter((row) => row.matches('[aria-current="true"]'))
+			expect(open.map((row) => row.textContent.trim())).toStrictEqual(['drivers.csv'])
+			expect(
+				open.map((row) => fills.filter((fill) => fill === fills[rows.indexOf(row)]).length),
+			).toStrictEqual([1])
+			const branch = requireValue(rows[0])
+			await userEvent.click(branch)
+			expect(rows.slice(1, 5).every((row) => row.hidden)).toBe(true)
+			expect(document.activeElement).toBe(branch)
+			await pressKeys('{ArrowRight}')
+			expect(rows.some((row) => row.hidden)).toBe(false)
+			expect(document.activeElement).toBe(branch)
+		})
+
+		it('checks and unchecks the lanes of Checkbox outline by key, mouse, and touch, posts the checked ones, says the count, and holds the focus and every box', async () => {
+			const figure = resolveSpecimen('Checkbox outline')
+			const form = requireValue(figure.querySelector('form'))
+			const rows = [...figure.querySelectorAll<HTMLElement>('[role="treeitem"]')]
+			const line = requireValue(figure.querySelector<HTMLElement>('[data-tone]'))
+			const status = requireValue(line.querySelector('output'))
+			const parent = requireValue(rows[0])
+			const parentBox = requireValue(parent.querySelector('input'))
+			const leaf = requireValue(rows[2])
+			const readings: unknown[] = []
+			// The figure's own top moves with the page, so each box reads from it.
+			const shapes = new Set<string>()
+			expect(status.value).toBe('1 lane selected')
+			expect(parentBox.indeterminate).toBe(true)
+			// A press target of 44 px stands on every checkbox, and a parent leaves its name to open the branch.
+			for (const label of figure.querySelectorAll('label')) {
+				const box = label.getBoundingClientRect()
+				expect(
+					label.checkVisibility() ? Math.min(box.width, box.height) : 44,
+				).toBeGreaterThanOrEqual(44)
+			}
+			parent.focus()
+			for (const press of LANE_PRESSES) {
+				await press(parentBox, requireValue(leaf.querySelector('label')))
+				await waitForPaint()
+				readings.push([
+					rows.findIndex((row) => row === document.activeElement),
+					parent.getAttribute('aria-checked'),
+					new FormData(form).getAll('lane').length,
+					status.value,
+				])
+				const origin = figure.getBoundingClientRect().top
+				shapes.add(
+					[line, ...rows.filter((row) => !row.hidden)]
+						.map((part) => part.getBoundingClientRect())
+						.map(({ top, height }) => `${(top - origin).toFixed(1)} ${height.toFixed(1)}`)
+						.join('\n'),
+				)
+			}
+			expect(readings).toStrictEqual([
+				[0, 'mixed', 1, '1 lane selected'],
+				[0, 'true', 3, '3 lanes selected'],
+				[2, 'mixed', 2, '2 lanes selected'],
+				[0, 'true', 3, '3 lanes selected'],
+				[2, 'mixed', 2, '2 lanes selected'],
+				[0, 'true', 3, '3 lanes selected'],
+				[0, 'false', 0, 'No lanes selected'],
+			])
+			expect([...shapes].slice(1)).toStrictEqual([])
+			expect(parent.getAttribute('aria-expanded')).toBe('true')
+			await userEvent.click(requireValue(parent.lastElementChild))
+			expect(parent.getAttribute('aria-expanded')).toBe('false')
+			expect(status.value).toBe('No lanes selected')
+			await pressKeys('{ArrowRight}')
+			expect(rows.slice(1, 4).some((row) => row.hidden)).toBe(false)
+		})
+
+		it('draws Reporting lines as three rows of boxes at 1280 px and as one indented outline at 390 px', async () => {
+			const figure = resolveSpecimen('Reporting lines')
+			const people = [...figure.querySelectorAll('li')].map((item) =>
+				requireValue(item.firstElementChild),
+			)
+			expect(people).toHaveLength(7)
+			const outline = people.map((person) => person.getBoundingClientRect())
+			expect(outline.map(({ left }) => left - requireValue(outline[0]).left)).toStrictEqual([
+				0, 20, 40, 40, 20, 40, 40,
+			])
+			expect(outline.map(({ top }) => top)).toStrictEqual(
+				outline.map(({ top }) => top).toSorted((first, second) => first - second),
+			)
+			await page.viewport(1280, 844)
+			await waitForPaint()
+			const chart = people.map((person) => person.getBoundingClientRect())
+			expect(new Set(chart.map(({ top }) => Math.round(top))).size).toBe(3)
+			// Each box stands midway between the middles of the two boxes that report to it.
+			const middles = chart.map(({ left, width }) => left + width / 2)
+			for (const [index, first, last] of [
+				[0, 1, 4],
+				[1, 2, 3],
+				[4, 5, 6],
+			] as const)
+				expect(middles[index]).toBeCloseTo(
+					(requireValue(middles[first]) + requireValue(middles[last])) / 2,
+					0,
+				)
+			const [, manager] = [...figure.querySelectorAll('li')]
+			expect(readStyle(requireValue(manager), 'content', '::after')).toBe('""')
+		})
+	})
+
+	it('carries no style attribute and only registry and glyph classes in every specimen of Tree', () => {
+		const host = document.createElement('div')
+		host.innerHTML = tree
+		const titles = [...host.querySelectorAll('figcaption .fw-semibold')].map((title) =>
+			title.textContent.trim(),
+		)
+		expect(titles).toEqual(expect.arrayContaining([...TREE_SPECIMENS]))
+		expect(host.querySelectorAll('[style]')).toHaveLength(0)
+		const registry = new Set(collectNames(CLASS_NAMES))
+		// A `bi-NAME` class names a Bootstrap Icons glyph and carries no rule.
+		for (const glyph of host.querySelectorAll('svg.bi'))
+			glyph.classList.remove(...[...glyph.classList].filter((name) => name.startsWith('bi-')))
+		expect([...readClasses(host)].filter((name) => !registry.has(name))).toStrictEqual([])
+	})
 })

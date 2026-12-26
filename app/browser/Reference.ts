@@ -4,9 +4,11 @@ import { Badge } from './sections/Badge.js'
 import { ButtonStates } from './sections/ButtonStates.js'
 import { Buttons } from './sections/Buttons.js'
 import { Cards } from './sections/Cards.js'
+import { Charts } from './sections/Charts.js'
 import { Choices } from './sections/Choices.js'
 import { CommandPalette } from './sections/CommandPalette.js'
 import { Conversation } from './sections/Conversation.js'
+import { Entry } from './sections/Entry.js'
 import { Fields } from './sections/Fields.js'
 import { FileDrop } from './sections/FileDrop.js'
 import { FormState } from './sections/FormState.js'
@@ -14,9 +16,12 @@ import { InputGroup } from './sections/InputGroup.js'
 import { Layout } from './sections/Layout.js'
 import { ListGroup } from './sections/ListGroup.js'
 import { Media } from './sections/Media.js'
+import { Menus } from './sections/Menus.js'
+import { Modals } from './sections/Modals.js'
 import { Navbar } from './sections/Navbar.js'
 import { Navs } from './sections/Navs.js'
 import { Placeholders } from './sections/Placeholders.js'
+import { Planning } from './sections/Planning.js'
 import { Popovers } from './sections/Popovers.js'
 import { Progress } from './sections/Progress.js'
 import { Questionnaire } from './sections/Questionnaire.js'
@@ -233,6 +238,17 @@ export class Reference {
 								event.detail.node,
 								'The archive is offline. Open it to retry.',
 								'danger',
+							)
+						},
+						change: ({ detail }) => {
+							// A moved section carries no leaves, and its outline words the move itself.
+							if (!('leaves' in detail)) return
+							const { length } = detail.leaves
+							const count = length === 0 ? 'No' : String(length)
+							writeTreeStatus(
+								detail.node,
+								`${count} ${length === 1 ? 'lane' : 'lanes'} selected`,
+								'secondary',
 							)
 						},
 					},
@@ -870,6 +886,18 @@ export class Reference {
 			const progress = new Progress(host)
 			lifetime.signal.addEventListener('abort', () => progress.destroy(), { once: true })
 		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-entry]')) {
+			const entry = new Entry(host)
+			lifetime.signal.addEventListener('abort', () => entry.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-charts]')) {
+			const charts = new Charts(host)
+			lifetime.signal.addEventListener('abort', () => charts.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-planning]')) {
+			const planning = new Planning(host)
+			lifetime.signal.addEventListener('abort', () => planning.destroy(), { once: true })
+		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-form-state]')) {
 			const forms = new FormState(host)
 			lifetime.signal.addEventListener('abort', () => forms.destroy(), { once: true })
@@ -893,6 +921,14 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('[data-media]')) {
 			const media = new Media(host)
 			lifetime.signal.addEventListener('abort', () => media.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-menus]')) {
+			const menus = new Menus(host)
+			lifetime.signal.addEventListener('abort', () => menus.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-modals]')) {
+			const modals = new Modals(host)
+			lifetime.signal.addEventListener('abort', () => modals.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-layout]')) {
 			const layout = new Layout(host)

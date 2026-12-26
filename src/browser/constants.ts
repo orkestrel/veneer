@@ -112,7 +112,7 @@ export const BOOTSTRAP_COLLAPSE_EVENTS: Readonly<Record<keyof BootstrapCollapseE
 	})
 
 /** Supplies Bootstrap collapse option defaults. */
-export const BOOTSTRAP_COLLAPSE_DEFAULTS = Object.freeze({ toggle: true })
+export const BOOTSTRAP_COLLAPSE_DEFAULTS = Object.freeze({ toggle: true, searchable: false })
 
 /** Maps dropdown hooks to their wire events. */
 export const BOOTSTRAP_DROPDOWN_EVENTS: Readonly<Record<keyof BootstrapDropdownEventMap, string>> =
@@ -264,6 +264,20 @@ export const BOOTSTRAP_TIP_FALLBACK: readonly FloatingPlacement[] = Object.freez
 
 /** Selects an enabled dropdown toggle, as Bootstrap's data API and keyboard handler do (`node_modules/bootstrap/js/src/dropdown.js:55`). */
 export const BOOTSTRAP_DROPDOWN_TOGGLE = '[data-bs-toggle="dropdown"]:not(.disabled):not(:disabled)'
+
+/** Selects a dropdown item that opens a submenu: a toggle directly inside a `dropend` of its menu. */
+export const BOOTSTRAP_DROPDOWN_SUBMENU = `.${CLASS_NAMES.bootstrap.components.dropdown.menu.base} .${CLASS_NAMES.bootstrap.components.dropend} > .${CLASS_NAMES.bootstrap.components.dropdown.item.base}[data-bs-toggle="dropdown"]`
+
+/** Sets how long a pointer rests on a dropdown item before its submenu opens, in milliseconds. */
+export const BOOTSTRAP_DROPDOWN_HOVER_DELAY = 150
+
+/** Lists the classes a submenu takes while it opens under its item, because neither side has room for it. */
+export const BOOTSTRAP_DROPDOWN_INLINE: readonly string[] = Object.freeze([
+	CLASS_NAMES.bootstrap.utilities.position.static,
+	CLASS_NAMES.bootstrap.utilities.ms['3'],
+	CLASS_NAMES.bootstrap.utilities.py['0'],
+	CLASS_NAMES.bootstrap.utilities.border['0'],
+])
 
 /** Names Bootstrap's fixed and sticky content selectors for scrollbar compensation. */
 export const BOOTSTRAP_LOCK_SELECTORS = Object.freeze({
@@ -669,6 +683,9 @@ export const VENEER_PALETTE_DEFAULTS: VeneerPaletteOptions &
 	late: 150,
 	recent: Object.freeze({ limit: VENEER_PALETTE_RECENT, values: Object.freeze([]) }),
 })
+
+/** Names the Trusted Types policy that writes the markup of a tip, as a page's `trusted-types` directive lists it. */
+export const TRUSTED_MARKUP_POLICY = 'veneer'
 
 /** Sets the minimum pointer travel allowance between an opted-in trigger and its tip, in milliseconds. */
 export const BOOTSTRAP_TIP_HOVER_DELAY = 100

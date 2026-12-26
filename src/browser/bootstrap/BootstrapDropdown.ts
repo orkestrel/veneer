@@ -1,4 +1,5 @@
 import type {
+	BootstrapCloserInterface,
 	BootstrapPlacementInterface,
 	BootstrapDropdownInterface,
 	BootstrapDropdownOptions,
@@ -9,17 +10,34 @@ import type {
 } from '../types.js'
 import { parseInput } from '../parsers.js'
 import { CLASS_NAMES, VeneerError } from '@src/core'
-import { BOOTSTRAP_DROPDOWN_EVENTS } from '../constants.js'
+import {
+	BOOTSTRAP_DROPDOWN_EVENTS,
+	BOOTSTRAP_DROPDOWN_HOVER_DELAY,
+	BOOTSTRAP_DROPDOWN_INLINE,
+	BOOTSTRAP_DROPDOWN_SUBMENU,
+} from '../constants.js'
 import {
 	bindEventMap,
 	bindTouch,
+	collectSubmenus,
 	emitEvent,
+	findParentMenu,
+	resolveCollaborator,
 	resolveDropdownOptions,
+	resolveSubmenuPlacement,
 	isDisabled,
+	isVisible,
 	returnFocus,
 	findSibling,
 } from '../helpers.js'
-import { isBrowserElement, isRealmMouseEvent, isRealmKeyboardEvent } from '../validators.js'
+import {
+	isBrowserElement,
+	isRealmElement,
+	isRealmMouseEvent,
+	isRealmKeyboardEvent,
+	isRealmPointerEvent,
+} from '../validators.js'
+import { BootstrapCloser } from './BootstrapCloser.js'
 import { BootstrapPlacement } from './BootstrapPlacement.js'
 
 /** Owns a dropdown's menu, cancellable visibility, placement, and routed interactions. */
@@ -32,7 +50,12 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	#touch: AbortController | undefined
 	#position: BootstrapPlacementInterface | undefined
 	#navbar: boolean
+	#closer: BootstrapCloserInterface
 	#unbind: () => void
+	#pointer: AbortController | undefined
+	#resting: HTMLElement | undefined
+	#timer: number | undefined
+	#inline: readonly string[] = []
 
 	/** Resolves markup options and registers the dropdown's routed interactions.
 	 * @param element - Toggle whose sibling or parent contains the menu.
@@ -64,6 +87,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		}
 		this.#context = context
 		this.#options = resolveDropdownOptions(parseInput(element), options, element.ownerDocument)
+		this.#closer = new BootstrapCloser(element, { request: () => this.#answer() })
 		context.own(this)
 		this.#unbind = bindEventMap(element, BOOTSTRAP_DROPDOWN_EVENTS, options.on)
 	}
@@ -71,6 +95,11 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	/** Returns the dynamic placement controller, absent before creation, while placement is bypassed, and after hide or destruction clears it. The parent owns its lifetime; a later dynamic show creates a replacement. */
 	get position(): BootstrapPlacementInterface | undefined {
 		return this.#position
+	}
+
+	/** Returns the watch on the platform's close requests, present from construction and active while the menu is open. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	get closer(): BootstrapCloserInterface {
+		return this.#closer
 	}
 
 	/** Returns the toggle host. */
@@ -94,9 +123,13 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		return this.visible ? this.#position?.placement : undefined
 	}
 
-	/** Opens the menu after the show veto and focuses its toggle before the visibility writes. */
-	show(): void {
-		if (this.destroyed || isDisabled(this.#element) || this.visible) return
+	/**
+	 * Opens the menu after the show veto and focuses its toggle before the visibility writes.
+	 * @param reference - Connected element this opening is placed against, on the dynamic path; a submenu ignores it.
+	 */
+	show(reference?: HTMLElement): void {
+		const outer = findParentMenu(this.#element)
+		if (this.destroyed || isDisabled(this.#element, outer !== undefined) || this.visible) return
 		const menu = this.#menu
 		if (!menu) throw new VeneerError('Dropdown toggle requires a menu', { code: 'DROPDOWN_MENU' })
 		const detail: MenuDetail = { related: this.#element }
@@ -107,7 +140,12 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 			return
 		const parent = this.#element.parentElement
 		const classes = CLASS_NAMES.bootstrap.components
-		if (this.#navbar || this.#options.position?.display === 'static') {
+		if (outer !== undefined) {
+			this.#clear(outer)
+			this.#open(menu, parent, detail)
+			return
+		}
+		if (!reference && (this.#navbar || this.#options.position?.display === 'static')) {
 			menu.setAttribute('data-bs-popper', 'static')
 			this.#open(menu, parent, detail)
 			return
@@ -127,18 +165,24 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 					: parent?.classList.contains(classes.dropdown.center)
 						? 'bottom'
 						: `${parent?.classList.contains(classes.dropup.base) ? 'top' : 'bottom'}-${end !== rtl ? 'end' : 'start'}`
-		const reference = this.#options.position?.reference
+		const anchor = reference ?? this.#options.position?.reference
 		const { reference: _reference, display: _display, ...position } = this.#options.position ?? {}
-		this.#open(menu, parent, detail, {
-			reference: isBrowserElement(reference)
-				? reference
-				: reference === 'parent' && parent
-					? parent
-					: this.#element,
-			element: menu,
-			placement: requested,
-			...position,
-		})
+		this.#open(
+			menu,
+			parent,
+			detail,
+			{
+				reference: isBrowserElement(anchor)
+					? anchor
+					: anchor === 'parent' && parent
+						? parent
+						: this.#element,
+				element: menu,
+				placement: requested,
+				...position,
+			},
+			reference !== undefined,
+		)
 	}
 	/** Closes an enabled open menu after the hide veto. */
 	hide(): void {
@@ -158,6 +202,18 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		const dismiss = this.#options.dismiss
 		if (!dismiss?.inside && !dismiss?.outside) return
 		const path = event.composedPath()
+		if (event.type === 'click') {
+			if (findParentMenu(this.#element) !== undefined) return
+			if (
+				path.some(
+					(target) =>
+						isBrowserElement(target) &&
+						menu.contains(target) &&
+						target.matches(BOOTSTRAP_DROPDOWN_SUBMENU),
+				)
+			)
+				return
+		}
 		const inside = path.includes(menu)
 		if (path.includes(this.#element) || (inside ? !dismiss?.inside : !dismiss?.outside)) return
 		if (
@@ -184,9 +240,11 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#controller.abort()
+		this.#closer.destroy()
 		this.#touch?.abort()
 		this.#position?.destroy()
 		this.#position = undefined
+		this.#leave()
 		this.#unbind()
 		this.#context.release(this)
 	}
@@ -196,6 +254,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		parent: HTMLElement | null,
 		detail: MenuDetail,
 		placement?: BootstrapPlacementOptions,
+		still = false,
 	): void {
 		if (
 			'ontouchstart' in this.#element.ownerDocument.documentElement &&
@@ -205,15 +264,101 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 			this.#touch = new AbortController()
 			bindTouch(this.#element.ownerDocument, this.#touch.signal)
 		}
-		this.#element.focus()
+		this.#element.focus({ preventScroll: still })
 		if (this.destroyed) return
 		this.#element.setAttribute('aria-expanded', 'true')
 		menu.classList.add(CLASS_NAMES.bootstrap.composables.show)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.show)
+		this.#closer.acquire()
+		const settled = findParentMenu(this.#element) ? this.#settle(menu) : placement
+		this.#watch(menu)
 		emitEvent(this.#element, BOOTSTRAP_DROPDOWN_EVENTS.open, detail)
-		if (placement && !this.destroyed && this.visible && !this.#position)
-			this.#position = new BootstrapPlacement(placement)
+		if (settled && !this.destroyed && this.visible && !this.#position)
+			this.#position = new BootstrapPlacement(settled)
 	}
+
+	// The side is held for the whole opening, so a resize never moves an open submenu across its item.
+	#settle(menu: HTMLElement): BootstrapPlacementOptions | undefined {
+		const placement = resolveSubmenuPlacement(this.#element, menu)
+		if (placement !== undefined)
+			return {
+				...(this.#options.position?.offset ? { offset: this.#options.position.offset } : {}),
+				reference: this.#element,
+				element: menu,
+				placement,
+				fallback: [placement],
+			}
+		this.#inline = BOOTSTRAP_DROPDOWN_INLINE.filter((name) => !menu.classList.contains(name))
+		menu.classList.add(...this.#inline)
+		return undefined
+	}
+
+	#watch(menu: HTMLElement): void {
+		if (this.#pointer || collectSubmenus(menu).length === 0) return
+		this.#pointer = new AbortController()
+		const settings = { signal: this.#pointer.signal }
+		menu.addEventListener('pointermove', (event) => this.#rest(event, menu), settings)
+		menu.addEventListener('pointerleave', () => this.#rest(undefined, menu), settings)
+	}
+
+	// Chromium sends no pointermove for a layout shift, so a row that slides under a still mouse opens nothing.
+	#rest(event: Event | undefined, menu: HTMLElement): void {
+		if (event && (!isRealmPointerEvent(event) || event.pointerType === 'touch')) return
+		const realm = menu.ownerDocument.defaultView ?? window
+		const classes = CLASS_NAMES.bootstrap.components.dropdown
+		const target = event?.target
+		const item = isRealmElement(target) ? target.closest(`.${classes.item.base}`) : null
+		const own =
+			isBrowserElement(item) && item.closest(`.${classes.menu.base}`) === menu ? item : undefined
+		if (own === this.#resting) return
+		realm.clearTimeout(this.#timer)
+		this.#resting = own
+		if (own)
+			this.#timer = realm.setTimeout(() => this.#rested(own, menu), BOOTSTRAP_DROPDOWN_HOVER_DELAY)
+	}
+
+	#rested(item: HTMLElement, menu: HTMLElement): void {
+		if (this.destroyed || !this.visible || !item.isConnected) return
+		if (item.matches(BOOTSTRAP_DROPDOWN_SUBMENU)) {
+			if (this.#context.admits(item))
+				resolveCollaborator(
+					item,
+					this.#context,
+					(context) => new BootstrapDropdown(item, context),
+				).component.show()
+			return
+		}
+		const focused = item.ownerDocument.activeElement
+		this.#clear(menu)
+		if (isBrowserElement(focused) && menu.contains(focused) && !isVisible(focused)) item.focus()
+	}
+
+	// A submenu under its item keeps its place in the parent menu, so only the ones at a side give way.
+	#clear(menu: HTMLElement): void {
+		for (const toggle of collectSubmenus(menu)) {
+			const component = this.#context.component(toggle)
+			if (component !== this && component?.visible && component.position) component.hide()
+		}
+	}
+
+	#leave(): void {
+		this.#pointer?.abort()
+		this.#pointer = undefined
+		this.#resting = undefined
+		this.#element.ownerDocument.defaultView?.clearTimeout(this.#timer)
+		// An empty removal still writes the class attribute, which the oracle compares.
+		if (this.#inline.length > 0) this.#menu?.classList.remove(...this.#inline)
+		this.#inline = []
+	}
+
+	// Focus inside the menu goes to the toggle, as Escape sends it, and focus elsewhere stays.
+	#answer(): void {
+		const menu = this.#menu
+		const inside = menu?.contains(this.#element.ownerDocument.activeElement) ?? false
+		this.hide()
+		if (menu && inside && !this.destroyed && !this.visible) returnFocus(menu, this.#element)
+	}
+
 	#close(event?: Event): void {
 		const menu = this.#menu
 		if (!menu) return
@@ -237,10 +382,17 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 			this.destroyed
 		)
 			return
+		for (const toggle of collectSubmenus(menu)) {
+			const component = this.#context.component(toggle)
+			if (component && #close in component && component.visible) component.#close()
+		}
+		if (this.destroyed) return
 		this.#touch?.abort()
 		this.#touch = undefined
 		this.#position?.destroy()
 		this.#position = undefined
+		this.#leave()
+		this.#closer.release()
 		menu.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		this.#element.setAttribute('aria-expanded', 'false')

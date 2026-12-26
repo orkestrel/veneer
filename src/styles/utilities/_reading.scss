@@ -1,0 +1,11 @@
+@layer utilities {
+	// An `order-N` class moves an item in the paint alone, and the class sends Tab and a screen reader
+	// along the shown order. A grid reads no flex value, so it takes the rows of the grid.
+	.reading-flow-visual {
+		reading-flow: flex-visual;
+
+		&:where([class~='d-grid'], [class~='d-inline-grid']) {
+			reading-flow: grid-rows;
+		}
+	}
+}

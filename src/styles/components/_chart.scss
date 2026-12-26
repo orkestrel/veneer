@@ -1,0 +1,48 @@
+@use '../mixins' as *;
+
+// A chart is one `svg` of plain shapes that take their place and size from attributes: a `line` is a
+// grid line, a `text` names an axis, and a `polyline`, `polygon`, `circle`, or `rect` is a part of a
+// series in the text color of its group.
+@layer components {
+	.chart {
+		display: block;
+		color: var(--bs-secondary-color);
+		fill: currentcolor;
+
+		line {
+			stroke: var(--bs-border-color);
+		}
+
+		polyline {
+			fill: none;
+			stroke: currentcolor;
+			stroke-width: 2;
+			stroke-linejoin: round;
+		}
+
+		polygon {
+			fill-opacity: 0.25;
+		}
+
+		// Forced colors leave the ink of an `svg` alone.
+		@media (forced-colors: active) {
+			fill: CanvasText;
+
+			line {
+				stroke: GrayText;
+			}
+
+			polyline {
+				stroke: CanvasText;
+			}
+		}
+	}
+
+	.chart-bar {
+		display: block;
+		inline-size: calc(attr(data-vn-share type(<number>), 0) * 1%);
+		block-size: 1em;
+		background-color: currentcolor;
+		@include forced-fill;
+	}
+}

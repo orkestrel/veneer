@@ -5,9 +5,14 @@
  * interface. `isBrowserRecord` is a plain-record guard for Bootstrap input, not a DOM brand check.
  * @module
  */
-import type { FloatingPlacement, FloatingSide } from './types.js'
+import type {
+	CloseRequestWatcher,
+	FloatingPlacement,
+	FloatingSide,
+	TrustedMarkupFactory,
+} from './types.js'
 import type { Guard } from '@orkestrel/contract'
-import { isString, isArray, isRecord, literalOf } from '@orkestrel/contract'
+import { isString, isArray, isFunction, isObject, isRecord, literalOf } from '@orkestrel/contract'
 
 /**
  * Checks whether a value is an element of any namespace through a native brand check across browser realms.
@@ -462,6 +467,41 @@ export function isInputAllowlist(
 					isArray(attributes) && attributes.every((attribute: unknown) => isString(attribute)),
 			)
 		)
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a watcher of the platform's close requests, by its listener and request methods.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the value holds the methods a layer calls; false otherwise.
+ * @example
+ * isCloseRequestWatcher(document) // false
+ */
+export function isCloseRequestWatcher(value: unknown): value is CloseRequestWatcher {
+	try {
+		return (
+			isObject(value) &&
+			['addEventListener', 'requestClose', 'destroy'].every((name) =>
+				isFunction(Reflect.get(value, name)),
+			)
+		)
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is the browser's `trustedTypes` object, by its `createPolicy` method.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the value holds a `createPolicy` function; false otherwise.
+ * @example
+ * isTrustedMarkupFactory(undefined) // false
+ */
+export function isTrustedMarkupFactory(value: unknown): value is TrustedMarkupFactory {
+	try {
+		return isObject(value) && isFunction(Reflect.get(value, 'createPolicy'))
 	} catch {
 		return false
 	}

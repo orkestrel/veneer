@@ -129,6 +129,7 @@ describe('run labels', () => {
 				'images',
 				'tables',
 				'data-tables',
+				'charts',
 				'log-tail',
 				'relative-time',
 				'figures',
@@ -147,6 +148,9 @@ describe('run labels', () => {
 				'validation',
 				'form-state',
 				'questionnaire',
+				'code-field',
+				'star-rating',
+				'color-swatches',
 			],
 			'search-selection': [
 				'suggestion-lists',
@@ -175,6 +179,9 @@ describe('run labels', () => {
 				'dropdowns',
 				'list-group',
 				'steps-timeline',
+				'agenda',
+				'gantt',
+				'schedule',
 				'sortable-list',
 				'tree',
 				'modal',
@@ -406,6 +413,7 @@ describe('OWNERSHIP', () => {
 			'mw-measure',
 			'field-sizing-content',
 			'content-visibility-auto',
+			'reading-flow-visual',
 			'flex-wrap-balance',
 			'scrollbar-width-thin',
 			'scrollbar-gutter-stable',
@@ -730,13 +738,15 @@ describe('SECTIONS', () => {
 		expect(new Set(destinations.map((section) => section.title)).size).toBe(destinations.length)
 	})
 
-	it('routes no registry class to a section of the interactions group', () => {
+	it('routes no registry class but the reading order to a section of the interactions group', () => {
 		const live = SECTIONS.filter((section) =>
 			['javascript', 'focus-management'].includes(section.id),
 		).map((section) => section.id)
 		expect(live).toStrictEqual(['javascript', 'focus-management'])
 		expect(live.every((id) => Object.hasOwn(FRAGMENTS, id))).toBe(true)
-		expect(OWNERSHIP.filter((owner) => live.includes(owner.section))).toStrictEqual([])
+		expect(OWNERSHIP.filter((owner) => live.includes(owner.section))).toStrictEqual([
+			{ prefix: 'reading-flow', section: 'focus-management' },
+		])
 	})
 
 	it('lists sections group by group, in group order', () => {

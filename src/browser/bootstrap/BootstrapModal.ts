@@ -1,5 +1,6 @@
 import type {
 	BootstrapBackdropInterface,
+	BootstrapCloserInterface,
 	BootstrapTrapInterface,
 	BootstrapLockInterface,
 	ComponentContext,
@@ -20,6 +21,7 @@ import {
 import { CLASS_NAMES } from '@src/core'
 import { BootstrapBackdrop } from './BootstrapBackdrop.js'
 import { UNDECLARED_CLASS_NAMES, BOOTSTRAP_MODAL_EVENTS } from '../constants.js'
+import { BootstrapCloser } from './BootstrapCloser.js'
 import { BootstrapLock } from './BootstrapLock.js'
 import { BootstrapTrap } from './BootstrapTrap.js'
 
@@ -41,6 +43,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 	#backdrop: BootstrapBackdropInterface
 	#trap: BootstrapTrapInterface
 	#lock: BootstrapLockInterface
+	#closer: BootstrapCloserInterface
 	#unbind: () => void
 	#role: string | undefined
 	#opener: HTMLElement | undefined
@@ -72,14 +75,26 @@ export class BootstrapModal implements BootstrapModalInterface {
 		})
 		this.#trap = new BootstrapTrap(element)
 		this.#lock = new BootstrapLock(element.ownerDocument)
+		this.#closer = new BootstrapCloser(element, {
+			request: () => {
+				if (resolved.dismiss?.escape === false || resolved.dismiss?.backdrop === 'static')
+					void this.#prevent()
+				else this.hide()
+			},
+		})
 		context.own(this)
 		this.#unbind = bindEventMap(element, BOOTSTRAP_MODAL_EVENTS, resolved.on)
 		element.addEventListener(
 			'keydown',
 			(event) => {
 				if (event.key !== 'Escape') return
-				if (this.#options.dismiss?.escape !== false) this.hide()
-				else void this.#prevent()
+				const refused = this.#options.dismiss?.escape === false
+				// A modal that already closes leaves the key to the layer under it.
+				if (!refused && !this.visible) return
+				this.#closer.claim(event, () => {
+					if (refused) void this.#prevent()
+					else this.hide()
+				})
 			},
 			{ signal: this.#lifetime.signal },
 		)
@@ -120,6 +135,11 @@ export class BootstrapModal implements BootstrapModalInterface {
 	/** Returns the scroll lock, present from construction before acquisition. The parent owns its lifetime and retains the destroyed controller after teardown. */
 	get lock(): BootstrapLockInterface {
 		return this.#lock
+	}
+
+	/** Returns the watch on the platform's close requests, present from construction and active while the modal is visible. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	get closer(): BootstrapCloserInterface {
+		return this.#closer
 	}
 
 	/** Returns the modal host. */
@@ -164,6 +184,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 		this.#showing = new AbortController()
 		this.#opener = findOpener(this.#element, related)
 		this.#lock.acquire()
+		this.#closer.acquire()
 		this.#element.ownerDocument.body.classList.add(UNDECLARED_CLASS_NAMES.modal.open)
 		this.update()
 		void this.#open(related, this.#showing)
@@ -175,6 +196,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 		if (emitEvent(this.#element, BOOTSTRAP_MODAL_EVENTS.hide).defaultPrevented || this.destroyed)
 			return
 		this.#hiding = new AbortController()
+		this.#closer.release()
 		this.#trap.deactivate()
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		void this.#close(this.#hiding)
@@ -212,6 +234,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 		this.#showing?.abort()
 		this.#hiding?.abort()
 		for (const transition of this.#bounces.keys()) transition.abort()
+		this.#closer.destroy()
 		this.#trap.destroy()
 		this.#backdrop.destroy()
 		this.#lock.destroy()

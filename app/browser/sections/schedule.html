@@ -1,0 +1,944 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-planning>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="schedule-week-title">
+			<div class="card-body vstack gap-3" data-planning-schedule="08:00 to 16:00">
+				<div class="d-flex justify-content-between align-items-center gap-3">
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+						Depot week from 2027-03-01
+					</p>
+					<button type="button" class="btn btn-body" data-planning-now>
+						<span class="d-block py-1 py-md-0">Now</span>
+					</button>
+				</div>
+				<fieldset class="d-md-none">
+					<legend class="visually-hidden">Day</legend>
+					<div class="row row-cols-5 g-1">
+						<div class="col position-relative">
+							<input
+								id="schedule-week-1"
+								type="radio"
+								class="btn-check"
+								name="schedule-week"
+								value="1"
+								autocomplete="off"
+								data-planning-name="Monday 2027-03-01"
+							/>
+							<label class="btn btn-outline-primary w-100 px-0" for="schedule-week-1"
+								><span class="d-block small">Mon</span>
+								<span class="d-block font-monospace">1</span></label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								id="schedule-week-2"
+								type="radio"
+								class="btn-check"
+								name="schedule-week"
+								value="2"
+								autocomplete="off"
+								data-planning-name="Tuesday 2027-03-02"
+							/>
+							<label class="btn btn-outline-primary w-100 px-0" for="schedule-week-2"
+								><span class="d-block small">Tue</span>
+								<span class="d-block font-monospace">2</span></label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								id="schedule-week-3"
+								type="radio"
+								class="btn-check"
+								name="schedule-week"
+								value="3"
+								autocomplete="off"
+								data-planning-name="Wednesday 2027-03-03"
+								checked
+							/>
+							<label class="btn btn-outline-primary w-100 px-0" for="schedule-week-3"
+								><span class="d-block small">Wed</span>
+								<span class="d-block font-monospace">3</span></label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								id="schedule-week-4"
+								type="radio"
+								class="btn-check"
+								name="schedule-week"
+								value="4"
+								autocomplete="off"
+								data-planning-name="Thursday 2027-03-04"
+							/>
+							<label class="btn btn-outline-primary w-100 px-0" for="schedule-week-4"
+								><span class="d-block small">Thu</span>
+								<span class="d-block font-monospace">4</span></label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								id="schedule-week-5"
+								type="radio"
+								class="btn-check"
+								name="schedule-week"
+								value="5"
+								autocomplete="off"
+								data-planning-name="Friday 2027-03-05"
+							/>
+							<label class="btn btn-outline-primary w-100 px-0" for="schedule-week-5"
+								><span class="d-block small">Fri</span>
+								<span class="d-block font-monospace">5</span></label
+							>
+						</div>
+					</div>
+				</fieldset>
+				<table
+					class="table table-sm table-bordered table-schedule mb-0"
+					aria-label="Bookings of the week"
+				>
+					<thead>
+						<tr>
+							<th scope="col">Time</th>
+							<th class="d-none d-md-table-cell" scope="col" data-planning-column="1">
+								<time datetime="2027-03-01">Mon 1</time>
+							</th>
+							<th class="d-none d-md-table-cell" scope="col" data-planning-column="2">
+								<time datetime="2027-03-02">Tue 2</time>
+							</th>
+							<th class="d-md-table-cell" scope="col" aria-current="date" data-planning-column="3">
+								<time datetime="2027-03-03">Wed 3</time>
+								<span class="badge text-bg-primary align-middle">Today</span>
+							</th>
+							<th class="d-none d-md-table-cell" scope="col" data-planning-column="4">
+								<time datetime="2027-03-04">Thu 4</time>
+							</th>
+							<th class="d-none d-md-table-cell" scope="col" data-planning-column="5">
+								<time datetime="2027-03-05">Fri 5</time>
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="08:00">08:00</time>
+							</th>
+							<td class="d-none d-md-table-cell" rowspan="4" data-planning-column="1">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="08:00">08:00</time> to
+										<time datetime="10:00">10:00</time></span
+									>
+									<span class="d-block fw-semibold">Load NL-4108</span>
+								</div>
+							</td>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-md-table-cell" data-planning-column="3"></td>
+							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="4">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="08:00">08:00</time> to
+										<time datetime="09:30">09:30</time></span
+									>
+									<span class="d-block fw-semibold">Rate call</span>
+								</div>
+							</td>
+							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="08:30">08:30</time>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-md-table-cell" rowspan="3" data-planning-column="3">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="08:30">08:30</time> to
+										<time datetime="10:00">10:00</time></span
+									>
+									<span class="d-block fw-semibold">Dock audit</span>
+								</div>
+							</td>
+							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="09:00">09:00</time>
+							</th>
+							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="2">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="09:00">09:00</time> to
+										<time datetime="10:30">10:30</time></span
+									>
+									<span class="d-block fw-semibold">Driver briefing</span>
+								</div>
+							</td>
+							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="09:30">09:30</time>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="4"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="10:00">10:00</time>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-md-table-cell" data-planning-column="3"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="4"></td>
+							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="5">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="10:00">10:00</time> to
+										<time datetime="11:30">11:30</time></span
+									>
+									<span class="d-block fw-semibold">Rate review</span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="10:30">10:30</time>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="2">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="10:30">10:30</time> to
+										<time datetime="12:00">12:00</time></span
+									>
+									<span class="d-block fw-semibold">Lane review</span>
+								</div>
+							</td>
+							<td class="d-md-table-cell" rowspan="5" data-planning-column="3">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="10:30">10:30</time> to
+										<time datetime="13:00">13:00</time></span
+									>
+									<span class="d-block fw-semibold">Load NL-4116</span>
+								</div>
+							</td>
+							<td class="d-none d-md-table-cell" data-planning-column="4"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="11:00">11:00</time>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="4"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="11:30">11:30</time>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="4"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="12:00">12:00</time>
+								<div class="d-inline text-danger-emphasis" data-planning-line>
+									<span class="badge bg-danger-subtle text-danger-emphasis align-middle">Now</span>
+									<hr
+										class="position-absolute top-0 start-0 w-100 m-0 border-2 opacity-100 pe-none"
+										aria-hidden="true"
+									/>
+								</div>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="4"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="12:30">12:30</time>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="4"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="13:00">13:00</time>
+							</th>
+							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="1">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="13:00">13:00</time> to
+										<time datetime="14:30">14:30</time></span
+									>
+									<span class="d-block fw-semibold">Invoice review</span>
+								</div>
+							</td>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-md-table-cell" data-planning-column="3"></td>
+							<td class="d-none d-md-table-cell" rowspan="6" data-planning-column="4">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="13:00">13:00</time> to
+										<time datetime="16:00">16:00</time></span
+									>
+									<span class="d-block fw-semibold">Load NL-4121</span>
+								</div>
+							</td>
+							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="13:30">13:30</time>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-md-table-cell" data-planning-column="3"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="14:00">14:00</time>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-md-table-cell" rowspan="3" data-planning-column="3">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="14:00">14:00</time> to
+										<time datetime="15:30">15:30</time></span
+									>
+									<span class="d-block fw-semibold">Carrier call</span>
+								</div>
+							</td>
+							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="5">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="14:00">14:00</time> to
+										<time datetime="15:30">15:30</time></span
+									>
+									<span class="d-block fw-semibold">Week close</span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="14:30">14:30</time>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="15:00">15:00</time>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="15:30">15:30</time>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-md-table-cell" data-planning-column="3"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+						</tr>
+					</tbody>
+				</table>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status"
+						>The line stands at 12:00.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="schedule-week-title" class="d-block fw-semibold">Week of bookings</span>
+				<code class="text-body-secondary">table-schedule h-100 bg-primary-subtle btn-check</code>
+				<span class="d-block text-body-secondary"
+					>A booking starts in the row of its first half hour and spans the rows it takes, so two
+					bookings of one day never overlap. Below the md breakpoint the buttons choose the one day
+					the table shows. The line stands at 12:00 on 2027-03-03 until Now moves it to the half
+					hour the clock of the device reads.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="schedule-docks-title">
+			<div class="card-body vstack gap-3" data-planning-schedule="08:00 to 16:00">
+				<div class="d-flex justify-content-between align-items-center gap-3">
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+						Docks on 2027-03-03
+					</p>
+					<button type="button" class="btn btn-body" data-planning-now>
+						<span class="d-block py-1 py-md-0">Now</span>
+					</button>
+				</div>
+				<fieldset class="d-md-none">
+					<legend class="visually-hidden">Dock</legend>
+					<div class="row row-cols-3 g-1">
+						<div class="col position-relative">
+							<input
+								id="schedule-docks-1"
+								type="radio"
+								class="btn-check"
+								name="schedule-docks"
+								value="1"
+								autocomplete="off"
+								data-planning-name="Dock 1"
+								checked
+							/>
+							<label class="btn btn-outline-primary w-100 px-0" for="schedule-docks-1"
+								><span class="d-block py-1">Dock 1</span></label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								id="schedule-docks-2"
+								type="radio"
+								class="btn-check"
+								name="schedule-docks"
+								value="2"
+								autocomplete="off"
+								data-planning-name="Dock 2"
+							/>
+							<label class="btn btn-outline-primary w-100 px-0" for="schedule-docks-2"
+								><span class="d-block py-1">Dock 2</span></label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								id="schedule-docks-3"
+								type="radio"
+								class="btn-check"
+								name="schedule-docks"
+								value="3"
+								autocomplete="off"
+								data-planning-name="Dock 3"
+							/>
+							<label class="btn btn-outline-primary w-100 px-0" for="schedule-docks-3"
+								><span class="d-block py-1">Dock 3</span></label
+							>
+						</div>
+					</div>
+				</fieldset>
+				<table
+					class="table table-sm table-bordered table-schedule mb-0"
+					aria-label="Bookings of the docks"
+				>
+					<thead>
+						<tr>
+							<th scope="col">Time</th>
+							<th class="d-md-table-cell" scope="col" data-planning-column="1">Dock 1</th>
+							<th class="d-none d-md-table-cell" scope="col" data-planning-column="2">Dock 2</th>
+							<th class="d-none d-md-table-cell" scope="col" data-planning-column="3">Dock 3</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="08:00">08:00</time>
+							</th>
+							<td class="d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-none d-md-table-cell" rowspan="4" data-planning-column="3">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="08:00">08:00</time> to
+										<time datetime="10:00">10:00</time></span
+									>
+									<span class="d-block fw-semibold">Unload HB-2057</span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="08:30">08:30</time>
+							</th>
+							<td class="d-md-table-cell" rowspan="3" data-planning-column="1">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="08:30">08:30</time> to
+										<time datetime="10:00">10:00</time></span
+									>
+									<span class="d-block fw-semibold">Dock audit</span>
+								</div>
+							</td>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="09:00">09:00</time>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="09:30">09:30</time>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="10:00">10:00</time>
+							</th>
+							<td class="d-md-table-cell" rowspan="5" data-planning-column="1">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="10:00">10:00</time> to
+										<time datetime="12:30">12:30</time></span
+									>
+									<span class="d-block fw-semibold">Load NL-4117</span>
+								</div>
+							</td>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="3">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="10:00">10:00</time> to
+										<time datetime="11:30">11:30</time></span
+									>
+									<span class="d-block fw-semibold">Unload HB-2061</span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="10:30">10:30</time>
+							</th>
+							<td class="d-none d-md-table-cell" rowspan="5" data-planning-column="2">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="10:30">10:30</time> to
+										<time datetime="13:00">13:00</time></span
+									>
+									<span class="d-block fw-semibold">Load NL-4116</span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="11:00">11:00</time>
+							</th>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="11:30">11:30</time>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="3"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="12:00">12:00</time>
+								<div class="d-inline text-danger-emphasis" data-planning-line>
+									<span class="badge bg-danger-subtle text-danger-emphasis align-middle">Now</span>
+									<hr
+										class="position-absolute top-0 start-0 w-100 m-0 border-2 opacity-100 pe-none"
+										aria-hidden="true"
+									/>
+								</div>
+							</th>
+							<td class="d-none d-md-table-cell" data-planning-column="3"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="12:30">12:30</time>
+							</th>
+							<td class="d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="3"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="13:00">13:00</time>
+							</th>
+							<td class="d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="3"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="13:30">13:30</time>
+							</th>
+							<td class="d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="3"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="14:00">14:00</time>
+							</th>
+							<td class="d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="2">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="14:00">14:00</time> to
+										<time datetime="15:30">15:30</time></span
+									>
+									<span class="d-block fw-semibold">Gate repair</span>
+								</div>
+							</td>
+							<td class="d-none d-md-table-cell" rowspan="4" data-planning-column="3">
+								<div
+									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
+								>
+									<span class="d-block font-monospace"
+										><time datetime="14:00">14:00</time> to
+										<time datetime="16:00">16:00</time></span
+									>
+									<span class="d-block fw-semibold">Load NL-4118</span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="14:30">14:30</time>
+							</th>
+							<td class="d-md-table-cell" data-planning-column="1"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="15:00">15:00</time>
+							</th>
+							<td class="d-md-table-cell" data-planning-column="1"></td>
+						</tr>
+						<tr>
+							<th class="small fw-normal font-monospace" scope="row">
+								<time datetime="15:30">15:30</time>
+							</th>
+							<td class="d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+						</tr>
+					</tbody>
+				</table>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status"
+						>The line stands at 12:00.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="schedule-docks-title" class="d-block fw-semibold">Docks on one day</span>
+				<code class="text-body-secondary"
+					>table-schedule position-absolute border-2 text-danger-emphasis</code
+				>
+				<span class="d-block text-body-secondary"
+					>The same table takes a column for each dock, room, or truck. Longer words grow a booking
+					and its rows, so the table never cuts them.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="schedule-free-title">
+			<div class="card-body vstack gap-3">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Free shifts of Dana Reyes
+				</p>
+				<table
+					class="table table-bordered align-middle text-center mb-0"
+					aria-label="Free shifts of Dana Reyes"
+				>
+					<thead>
+						<tr>
+							<th class="text-start" scope="col">Weekday</th>
+							<th scope="col">
+								Early
+								<time class="d-block small fw-normal font-monospace" datetime="06:00">06:00</time>
+							</th>
+							<th scope="col">
+								Day
+								<time class="d-block small fw-normal font-monospace" datetime="14:00">14:00</time>
+							</th>
+							<th scope="col">
+								Late
+								<time class="d-block small fw-normal font-monospace" datetime="22:00">22:00</time>
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th class="text-start" scope="row">Monday</th>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Monday, Early"
+										checked
+								/></label>
+							</td>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Monday, Day"
+										checked
+								/></label>
+							</td>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Monday, Late"
+								/></label>
+							</td>
+						</tr>
+						<tr>
+							<th class="text-start" scope="row">Tuesday</th>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Tuesday, Early"
+										checked
+								/></label>
+							</td>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Tuesday, Day"
+										checked
+								/></label>
+							</td>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Tuesday, Late"
+								/></label>
+							</td>
+						</tr>
+						<tr>
+							<th class="text-start" scope="row">Wednesday</th>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Wednesday, Early"
+								/></label>
+							</td>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Wednesday, Day"
+										checked
+								/></label>
+							</td>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Wednesday, Late"
+										checked
+								/></label>
+							</td>
+						</tr>
+						<tr>
+							<th class="text-start" scope="row">Thursday</th>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Thursday, Early"
+										checked
+								/></label>
+							</td>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Thursday, Day"
+								/></label>
+							</td>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Thursday, Late"
+								/></label>
+							</td>
+						</tr>
+						<tr>
+							<th class="text-start" scope="row">Friday</th>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Friday, Early"
+										checked
+								/></label>
+							</td>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Friday, Day"
+								/></label>
+							</td>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Friday, Late"
+								/></label>
+							</td>
+						</tr>
+						<tr>
+							<th class="text-start" scope="row">Saturday</th>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Saturday, Early"
+								/></label>
+							</td>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Saturday, Day"
+								/></label>
+							</td>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Saturday, Late"
+								/></label>
+							</td>
+						</tr>
+						<tr>
+							<th class="text-start" scope="row">Sunday</th>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Sunday, Early"
+								/></label>
+							</td>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Sunday, Day"
+								/></label>
+							</td>
+							<td class="p-0">
+								<label class="d-block p-3 lh-1"
+									><input
+										class="form-check-input m-0"
+										type="checkbox"
+										autocomplete="off"
+										aria-label="Sunday, Late"
+								/></label>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="schedule-free-title" class="d-block fw-semibold">Weekly availability</span>
+				<code class="text-body-secondary">table table-bordered form-check-input</code>
+				<span class="d-block text-body-secondary"
+					>Check each shift a driver can take. Each checkbox carries the name of its weekday and its
+					shift, and its whole cell takes the press.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#agenda">Agenda</a>, <a href="#gantt">Gantt chart</a>,
+	<a href="#tables">Tables</a>, <a href="#checks-radios">Checks and radios</a>, and
+	<a href="#button-group">Button group</a>.
+</p>

@@ -3,7 +3,7 @@ import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import partial from '../../../../src/styles/modifiers/_contrast.scss?inline'
-import { createTeardown, requireValue } from '@orkestrel/test'
+import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	adoptSheet,
 	driveHold,
@@ -19,6 +19,7 @@ import {
 	readToken,
 	releaseMedia,
 	releasePointer,
+	sendProtocol,
 	stageMedia,
 	waitForAnimations,
 } from '@orkestrel/test/browser'
@@ -240,14 +241,15 @@ describe('contrast modifiers', () => {
 		})
 		expect(requireValue(owned).layers).toEqual(['modifiers'])
 		expect(requireValue(planted).layers).toEqual(['bootstrap'])
+		// Each scope stands beside the same rules on the root, for a page whose reader asks for contrast.
 		expect(requireValue(owned).scopes).toEqual(
-			[OUTLINE, CHECK, FIELD, DISABLED, PROGRESS].map(
-				(name) => `.${name}:not(.${NONE}) to .${NONE} in modifiers`,
+			[OUTLINE, CHECK, FIELD, DISABLED, PROGRESS].flatMap((name) =>
+				[`.${name}`, ':root'].map((start) => `${start}:not(.${NONE}) to .${NONE} in modifiers`),
 			),
 		)
 		expect(requireValue(planted).scopes).toEqual(
-			[OUTLINE, CHECK, FIELD, DISABLED, PROGRESS].map(
-				(name) => `.${name}:not(.${NONE}) to .${NONE} in bootstrap`,
+			[OUTLINE, CHECK, FIELD, DISABLED, PROGRESS].flatMap((name) =>
+				[`.${name}`, ':root'].map((start) => `${start}:not(.${NONE}) to .${NONE} in bootstrap`),
 			),
 		)
 		expect(requireValue(owned).blocks).toEqual([
@@ -255,8 +257,88 @@ describe('contrast modifiers', () => {
 		])
 		// No scope draws a focus ring, so the partial holds no forced-colors repair; the progress scope
 		// paints only where colors are not forced.
-		expect(requireValue(owned).conditions).toEqual(['modifiers (forced-colors: none)'])
+		expect(requireValue(owned).conditions).toEqual([
+			...[OUTLINE, CHECK, FIELD, DISABLED].map(() => 'modifiers (prefers-contrast: more)'),
+			'modifiers (forced-colors: none)',
+			'modifiers (prefers-contrast: more)',
+			'modifiers (prefers-contrast: more) and (forced-colors: none)',
+		])
 	})
+
+	it('repeats every rule of each scope under prefers-contrast: more, beside a planted rule of a scope alone', () => {
+		const readings = [
+			partial,
+			`${partial}\n@layer modifiers { @scope (.${CHECK}) { .planted { color: red; } } }`,
+		].map((text) => {
+			const adopted = adoptSheet(text)
+			try {
+				const lines = flattenRules(adopted.sheet).flatMap(({ selector, context, declarations }) =>
+					declarations.map(({ property, value }) => ({
+						preferred: context.includes('(prefers-contrast: more)'),
+						text: `${selector} ${property}: ${value}`,
+					})),
+				)
+				const preferred = lines.filter((line) => line.preferred).map((line) => line.text)
+				const scoped = lines.filter((line) => !line.preferred).map((line) => line.text)
+				return {
+					count: preferred.length,
+					stray: scoped.filter((line) => !preferred.includes(line)),
+				}
+			} finally {
+				adopted.release()
+			}
+		})
+		expect(readings.map(({ stray }) => stray)).toEqual([[], ['.planted color: red']])
+		expect(requireValue(readings[0]).count).toBeGreaterThan(50)
+	})
+
+	it.each(CONTRAST_LOOKS)(
+		'takes the paint of every scope with no class on the page when the reader asks for more contrast, and stops at contrast-none, in $name',
+		async (look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const markup = ISOLATIONS.slice(0, 4)
+				.map((isolation) => isolation.markup.replaceAll('%own%', ''))
+				.join('')
+			const scopes = [OUTLINE, CHECK, FIELD, DISABLED, PROGRESS].join(' ')
+			const lifted = renderContrastLook(look, scopes, `${markup}${PROGRESS_FORMS}`)
+			const bare = renderContrastLook(look, '', `${markup}${PROGRESS_FORMS}`)
+			const kept = renderContrastLook(look, NONE, `${markup}${PROGRESS_FORMS}`)
+			for (const root of [lifted, bare, kept]) teardown.add(() => root.remove())
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			const readings = []
+			for (const value of ['no-preference', 'more']) {
+				await sendProtocol('Emulation.setEmulatedMedia', {
+					features: [{ name: 'prefers-contrast', value }],
+				})
+				await waitForCondition(
+					`the page reads prefers-contrast: ${value}`,
+					() => matchMedia(`(prefers-contrast: ${value})`).matches,
+				)
+				await waitForAnimations(document.body)
+				readings.push(
+					[lifted, bare, kept].map((root) =>
+						[
+							...root.querySelectorAll(
+								'.btn, .form-check-input, .form-control, .form-select, .input-group-text, .form-check-label, .progress-bar, progress',
+							),
+						].map((part) => PROPERTIES.map((property) => readStyle(part, property)).join(' ')),
+					),
+				)
+			}
+			const [rest, more] = readings.map(([worn, plain, outside]) => ({ worn, plain, outside }))
+			// Without the preference, a page with no class keeps Bootstrap's paint.
+			expect(rest?.plain).toStrictEqual(rest?.outside)
+			expect(rest?.plain).not.toStrictEqual(rest?.worn)
+			expect(more?.plain).toStrictEqual(rest?.worn)
+			expect(more?.worn).toStrictEqual(rest?.worn)
+			expect(more?.outside).toStrictEqual(rest?.outside)
+		},
+	)
 
 	it.each(DARK_LOOKS)(
 		'fills a dark bar, stacked bar, and native progress at 3:1 on the track and labels a bar at 4.5:1, where the stock fill falls under 3:1, leaves a labelled contextual bar as Bootstrap paints it whatever whitespace separates its classes, and lifts a plain bar that carries bg-gradient or bg-opacity-50 alone, in $name',

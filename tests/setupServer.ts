@@ -190,7 +190,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'src/browser/bootstrap/BootstrapOffcanvas.ts',
 			'src/browser/bootstrap/BootstrapBackdrop.ts',
 		]),
-		contract: 'src/browser/bootstrap/BootstrapOffcanvas.ts:155',
+		contract: 'src/browser/bootstrap/BootstrapOffcanvas.ts:175',
 		deadlock: false,
 		invariants: Object.freeze([
 			'trapsOnlyVisible',
@@ -615,6 +615,8 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 export const MATRIX_SCOPES = Object.freeze([
 	'attach',
 	'autocomplete',
+	'closer',
+	'collapse',
 	'combobox',
 	'confirm',
 	'copier',

@@ -1,17 +1,20 @@
 import type { ComponentInterface } from '@src/browser'
+import { createVeneerConfirm } from '@src/browser'
 import { delayAnswer, readClock, showPane, writeState } from '../helpers.js'
 
-/** Runs the button to receipt from its own controls; nothing starts on load. */
+/** Runs the button to receipt and the questions in place from their own controls; nothing starts on load. */
 export class ButtonStates implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 
-	/** Binds every receipt form inside the host.
+	/** Binds every receipt form and every question inside the host.
 	 * @param element - The element that holds the button state specimens.
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
 		this.#rate()
+		this.#note()
+		this.#loads()
 	}
 
 	/** Returns the element that holds the button state specimens. */
@@ -76,6 +79,109 @@ export class ButtonStates implements ComponentInterface {
 				writeState(line, `Undone. The rate is ${text}.`, 'secondary')
 			})
 		}
+	}
+
+	// Binds the driver note, whose Close asks only while the field holds a change that was not saved.
+	#note(): void {
+		for (const form of this.#element.querySelectorAll<HTMLElement>('[data-button-states-note]')) {
+			const input = form.querySelector('input')
+			const line = form.querySelector<HTMLElement>('[data-tone]')
+			const level = form.querySelector<HTMLElement>('[data-button-states-question]')
+			if (!input || !line || !level) continue
+			this.#listen(form, 'submit', (event) => {
+				event.preventDefault()
+				input.defaultValue = input.value
+				showPane(level, 0)
+				writeState(line, `Saved at ${readClock()}.`, 'success')
+			})
+			this.#ask(
+				level,
+				() => input.value !== input.defaultValue,
+				(answered) => {
+					input.value = input.defaultValue
+					writeState(
+						line,
+						answered ? 'Closed. The note keeps its saved text.' : 'Closed. Nothing had changed.',
+						'secondary',
+					)
+				},
+			)
+		}
+	}
+
+	// Binds the carrier loads: a release asks, a booking asks nothing, and Reset books every load.
+	#loads(): void {
+		for (const card of this.#element.querySelectorAll<HTMLElement>('[data-button-states-loads]')) {
+			const line = card.querySelector<HTMLElement>('[data-button-states-line]')
+			const reset = card.querySelector<HTMLButtonElement>('[data-vn-confirm]')
+			if (!line || !reset) continue
+			const loads = [...card.querySelectorAll<HTMLElement>('[data-button-states-load]')]
+			for (const load of loads) {
+				const level = load.querySelector<HTMLElement>('[data-button-states-question]')
+				if (!level) continue
+				this.#ask(
+					level,
+					() => load.dataset.buttonStatesLoad !== 'released',
+					(answered) => {
+						this.#book(load, !answered)
+						const code = load.querySelector('.font-monospace')?.textContent ?? ''
+						if (answered) writeState(line, `${code} is released.`, 'warning')
+						else writeState(line, `${code} is booked.`, 'success')
+					},
+				)
+			}
+			// The Confirm engine lets the second press alone through to this listener.
+			this.#listen(reset, 'click', () => {
+				for (const load of loads) this.#book(load, true)
+				writeState(line, 'Every load is booked.', 'secondary')
+			})
+			const confirm = createVeneerConfirm(reset, {
+				when: () => loads.some((load) => load.dataset.buttonStatesLoad === 'released'),
+			})
+			this.#lifetime.signal.addEventListener('abort', () => confirm.destroy(), { once: true })
+		}
+	}
+
+	// Writes one load's state: its badge and the word of its action.
+	#book(load: HTMLElement, booked: boolean): void {
+		const badge = load.querySelector<HTMLElement>('[data-button-states-badge]')
+		load.dataset.buttonStatesLoad = booked ? 'booked' : 'released'
+		if (badge) writeState(badge, booked ? 'Booked' : 'Released', booked ? 'success' : 'warning')
+		showPane(load.querySelector('[data-button-states-ask] .level'), booked ? 0 : 1)
+	}
+
+	// Swaps an action for its question and two answers inside one level. The focus moves to Cancel, so
+	// a second Enter changes nothing, and every way out returns it to the action.
+	#ask(level: HTMLElement, asks: () => boolean, settle: (answered: boolean) => void): void {
+		const action = level.querySelector<HTMLElement>('[data-button-states-ask]')
+		const question = level.querySelector<HTMLElement>('[role="alertdialog"]')
+		const [answer, cancel] = question?.querySelectorAll('button') ?? []
+		if (!action || !question || !answer || !cancel) return
+		this.#listen(action, 'click', () => {
+			if (!asks()) {
+				settle(false)
+				return
+			}
+			showPane(level, 1)
+			cancel.focus()
+		})
+		this.#listen(cancel, 'click', () => this.#rest(level, action))
+		this.#listen(answer, 'click', () => {
+			this.#rest(level, action)
+			settle(true)
+		})
+		this.#listen(question, 'keydown', (event) => {
+			if (!(event instanceof KeyboardEvent) || event.key !== 'Escape') return
+			event.preventDefault()
+			event.stopPropagation()
+			this.#rest(level, action)
+		})
+	}
+
+	// Shows the action in place of its question and returns the focus to it.
+	#rest(level: HTMLElement, action: HTMLElement): void {
+		showPane(level, 0)
+		action.focus()
 	}
 
 	// Returns the reason a typed rate is refused, or nothing for a rate the contract takes.

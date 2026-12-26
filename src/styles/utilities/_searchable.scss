@@ -1,0 +1,8 @@
+@layer utilities {
+	// The browser searches an element that carries `until-found` only while it takes part in the layout,
+	// and leaves its content undrawn at no height. The rule follows the `[hidden]` rule at equal
+	// specificity, so it wins by order.
+	[hidden='until-found' i] {
+		display: block !important;
+	}
+}

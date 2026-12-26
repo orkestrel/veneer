@@ -1,6 +1,6 @@
 # Tree
 
-Where `VeneerTree` moves focus and the tab stop on each key, when each branch opens and closes, what a filter keeps, and which branch moves it admits.
+Where `VeneerTree` moves focus and the tab stop on each key, when each branch opens and closes, what a filter keeps, which branch moves it admits, and what each press writes on the checkboxes of its rows.
 
 ## Reading
 
@@ -31,6 +31,12 @@ Where `VeneerTree` moves focus and the tab stop on each key, when each branch op
 | door     | condition | method, key, row command, or toolbar command                                                           |
 | fault    | condition | nothing, or the one reason to refuse that the move meets                                               |
 | call     | condition | what the listener calls                                                                                |
+| press    | condition | Space on the row, or a press on its checkbox, the checkbox's label, or the name beside them            |
+| bar      | condition | nothing, the row, box, or host that is disabled, or absent for a row with no checkbox                  |
+| items    | condition | every, part, or empty, the checked share of the items under the parent that are not disabled           |
+| locked   | condition | nothing, or the state of one more item, which is disabled: checked or unchecked                        |
+| later    | condition | load, refresh, detach, reset, or destroy, what follows the first reading                               |
+| above    | condition | whether the parent is checked before it                                                                |
 | to       | outcome   | closed, open, or destroyed                                                                             |
 | act      | outcome   | where focus goes, what the branch does, or nothing                                                     |
 | focus    | outcome   | moves or kept                                                                                          |
@@ -45,6 +51,14 @@ Where `VeneerTree` moves focus and the tab stop on each key, when each branch op
 | claim    | outcome   | the default of the chord or the row command's click: prevented or kept                                 |
 | outer    | outcome   | moved or refused, the answer of the move whose event the listener hears                                |
 | sentence | outcome   | the live output's text after the outer move: outer, inner, or nothing                                  |
+| effect   | outcome   | toggles the checkbox, expands the branch, or nothing                                                   |
+| scroll   | outcome   | the default of Space, which scrolls the page: prevented or kept                                        |
+| marks    | outcome   | the parent's `aria-checked` and native state: checked, unchecked, or mixed                             |
+| sets     | outcome   | checked or unchecked, what a press on the parent writes on each item that is not disabled              |
+| lock     | outcome   | kept, the disabled item after the press                                                                |
+| child    | outcome   | the item's checkbox: checked, kept, or default                                                         |
+| parent   | outcome   | follows or withdrawn, the parent's `aria-checked`                                                      |
+| tells    | outcome   | nothing or change, the event the tree emits                                                            |
 
 ## Row keys
 
@@ -158,3 +172,41 @@ Where `VeneerTree` moves focus and the tab stop on each key, when each branch op
 | tree-66 | change | filter \| disable | moved   | outer    | A move is complete in the change event.                                      | holds |       |
 | tree-67 | change | destroy           | moved   | nothing  | A tree destroyed in the change event has no output left.                     | holds |       |
 | tree-68 | change | move              |         | inner    | The output names the last move, whose sentence is true of the rows.          | holds |       |
+
+## Checkbox presses
+
+| id      | press                 | bar                      | row    | effect  | scroll    | why                                                               | state | today |
+| ------- | --------------------- | ------------------------ | ------ | ------- | --------- | ----------------------------------------------------------------- | ----- | ----- |
+| tree-69 | space \| box \| label | nothing                  |        | toggles |           | Space, the checkbox, and its label toggle the row alike.          | holds |       |
+| tree-70 | space \| box \| label | row \| box \| host       |        | nothing |           | Nothing toggles what the row, the checkbox, or the host disables. | holds |       |
+| tree-71 | space                 | absent                   |        | nothing |           | A row with no checkbox has nothing to toggle.                     | holds |       |
+| tree-72 | name                  | nothing \| box \| absent | closed | expands |           | A press beside the checkbox opens the branch and checks nothing.  | holds |       |
+| tree-73 | name                  | row \| host              | closed | nothing |           | A disabled name opens nothing.                                    | holds |       |
+| tree-74 | name                  |                          | leaf   | nothing |           | A press beside a leaf's checkbox moves the focus alone.           | holds |       |
+| tree-75 | space                 | nothing \| row \| box    |        |         | prevented | Space on a row with a checkbox never scrolls the page.            | holds |       |
+| tree-76 | space                 | host \| absent           |        |         | kept      | A disabled host and a row with no checkbox claim no Space.        | holds |       |
+
+## Parent checkboxes
+
+| id      | items         | locked               | marks     | sets      | lock | why                                                      | state | today |
+| ------- | ------------- | -------------------- | --------- | --------- | ---- | -------------------------------------------------------- | ----- | ----- |
+| tree-77 | every         | nothing \| checked   | checked   |           |      | A parent is checked when every item under it is.         | holds |       |
+| tree-78 | empty         | nothing \| unchecked | unchecked |           |      | A parent is unchecked when no item under it is checked.  | holds |       |
+| tree-79 | part          |                      | mixed     |           |      | A parent is mixed while its items differ.                | holds |       |
+| tree-80 | every         | unchecked            | mixed     |           |      | An item left unchecked keeps its parent mixed.           | holds |       |
+| tree-81 | empty         | checked              | mixed     |           |      | An item left checked keeps its parent mixed.             | holds |       |
+| tree-82 | empty \| part |                      |           | checked   |      | A press checks every item, folded or filtered out too.   | holds |       |
+| tree-83 | every         |                      |           | unchecked |      | A press after every item is checked unchecks every item. | holds |       |
+| tree-84 |               | not nothing          |           |           | kept | A press leaves an item that is disabled as it was.       | holds |       |
+
+## Checkbox upkeep
+
+| id      | later                                         | above | child   | parent    | tells   | why                                                              | state | today |
+| ------- | --------------------------------------------- | ----- | ------- | --------- | ------- | ---------------------------------------------------------------- | ----- | ----- |
+| tree-85 | load                                          | true  | checked |           |         | Items that load under a checked parent take its check.           | holds |       |
+| tree-86 | load                                          | false | kept    |           |         | Items that load under an unchecked parent keep their own state.  | holds |       |
+| tree-87 | refresh \| detach \| destroy                  |       | kept    |           |         | Only a person or a form writes an item's checkbox.               | holds |       |
+| tree-88 | reset                                         |       | default |           |         | A form reset returns each item to the state its markup gives it. | holds |       |
+| tree-89 | not destroy                                   |       |         | follows   |         | A parent reads its items again after each change to them.        | holds |       |
+| tree-90 | destroy                                       |       |         | withdrawn |         | Teardown takes back the marks and leaves the checkboxes.         | holds |       |
+| tree-91 | load \| refresh \| detach \| reset \| destroy |       |         |           | nothing | The change event reports a person's toggle alone.                | holds |       |

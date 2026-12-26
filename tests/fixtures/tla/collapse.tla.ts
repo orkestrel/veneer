@@ -1,4 +1,4 @@
-// Traces: src/browser/bootstrap/BootstrapCollapse.ts:98-104, src/browser/bootstrap/BootstrapCollapse.ts:107-181, src/browser/bootstrap/BootstrapCollapse.ts:188-199, src/browser/bootstrap/BootstrapCollapse.ts:210-227
+// Traces: src/browser/bootstrap/BootstrapCollapse.ts:105-111, src/browser/bootstrap/BootstrapCollapse.ts:114-193, src/browser/bootstrap/BootstrapCollapse.ts:217-228, src/browser/bootstrap/BootstrapCollapse.ts:239-257
 // Contract boundary: tests/src/browser/bootstrap/BootstrapCollapse.test.ts:57
 interface CollapseState {
 	phase: Record<'first' | 'second', 'closed' | 'opening' | 'open' | 'closing'>

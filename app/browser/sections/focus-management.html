@@ -338,6 +338,50 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure
+			id="focus-management-order"
+			class="card flex-fill mb-0"
+			aria-labelledby="focus-management-order-title"
+		>
+			<div class="card-body vstack gap-3">
+				<div>
+					<p id="focus-management-order-shown" class="small text-body-secondary mb-2">
+						Tab follows the shown order
+					</p>
+					<div
+						class="d-flex gap-2 reading-flow-visual"
+						role="group"
+						aria-labelledby="focus-management-order-shown"
+					>
+						<button type="button" class="btn btn-body lh-lg py-2 py-md-1 order-3">Invoice</button>
+						<button type="button" class="btn btn-body lh-lg py-2 py-md-1 order-1">Quote</button>
+						<button type="button" class="btn btn-body lh-lg py-2 py-md-1 order-2">Book</button>
+					</div>
+				</div>
+				<div>
+					<p id="focus-management-order-source" class="small text-body-secondary mb-2">
+						Tab follows the source order
+					</p>
+					<div class="d-flex gap-2" role="group" aria-labelledby="focus-management-order-source">
+						<button type="button" class="btn btn-body lh-lg py-2 py-md-1 order-3">Invoice</button>
+						<button type="button" class="btn btn-body lh-lg py-2 py-md-1 order-1">Quote</button>
+						<button type="button" class="btn btn-body lh-lg py-2 py-md-1 order-2">Book</button>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="focus-management-order-title" class="d-block fw-semibold">Reading order</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">reading-flow-visual order-1 order-2 order-3</code>
+				<span class="d-block text-body-secondary"
+					>Both rows hold Invoice, Quote, and Book in the source, and the order classes show Quote
+					first. The first row moves focus and speech in the order it shows; the second row starts
+					at Invoice.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 	<div class="col-xl-12 d-flex">
 		<figure
 			id="focus-management-helper"

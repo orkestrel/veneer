@@ -250,6 +250,47 @@ describe('ToastQueue', () => {
 			await waitForCondition('the swipe dismisses it', () => stack.querySelector('.toast') === null)
 		})
 
+		it('draws the time left under a receipt of one line, holds it while the pointer rests on the stack, and closes the receipt at its end, at 390 px and 1280 px', async () => {
+			const stack = page.getByRole('group', { name: 'Receipts', exact: true }).element()
+			const figure = resolveSpecimen('Time left')
+			for (const width of [1280, 390]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				requireValue(figure.querySelector('button')).focus()
+				await pressKeys('{Enter}')
+				await waitForCondition('the receipt shows', () => collectShownToasts(stack).length === 1)
+				const toast = requireValue(collectShownToasts(stack)[0])
+				const text = requireValue(toast.querySelector<HTMLElement>('[data-vn-toast-text]'))
+				expect(text.innerText).toBe('Gate 7 closes at 09:40.')
+				expect(text.getClientRects()).toHaveLength(1)
+				expect(text.clientHeight).toBeLessThan(50)
+				expect(toast.offsetWidth).toBeLessThan(350)
+				expect(readContrast(text)).toBeGreaterThan(4.5)
+				const line = requireValue(toast.querySelector('[data-vn-toast-time]'))
+				const [state] = line.getAnimations()
+				const time = requireValue(state)
+				await waitForCondition('the line runs', () => time.playState === 'running')
+				const full = line.getBoundingClientRect().width
+				await waitForCondition(
+					'the line shortens',
+					() => line.getBoundingClientRect().width < full - 2,
+					COMPONENT_WAIT,
+				)
+				await userEvent.hover(toast)
+				await waitForCondition('the pointer stops the line', () => time.playState === 'paused')
+				const held = line.getBoundingClientRect().width
+				await waitForDelay(200)
+				expect(line.getBoundingClientRect().width).toBe(held)
+				await parkPointer()
+				await waitForCondition('the line runs on', () => time.playState === 'running')
+				await waitForCondition(
+					'the receipt closes at the end of its line',
+					() => stack.querySelector('.toast') === null,
+					{ budget: 12_000 },
+				)
+			}
+		}, 60_000)
+
 		it('scrolls the field clear of a receipt that lands over it and keeps room at the foot of the page at 390 px', async () => {
 			// The runner's page sets `html { padding: 0 }` outside every layer, which hides the room that
 			// the sheet gives the root, so the case runs with that sheet off.

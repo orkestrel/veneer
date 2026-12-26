@@ -4,13 +4,14 @@ import type {
 	VeneerMenuInterface,
 	VeneerMenuOptions,
 } from './types.js'
-import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
+import { CLASS_NAMES, VeneerError } from '@src/core'
 import { attempt } from '@orkestrel/contract'
 import { BOOTSTRAP_DROPDOWN_EVENTS } from './constants.js'
 import {
 	executeCleanup,
 	focusDropdownItem,
 	isDisabled,
+	readMenuMarkup,
 	resolveCollaborator,
 	returnFocus,
 } from './helpers.js'
@@ -33,13 +34,15 @@ export class VeneerMenu implements VeneerMenuInterface {
 	#lifetime = new AbortController()
 	#origin: HTMLElement | undefined
 	#escape: KeyboardEvent | undefined
+	#pointer: boolean
+	#point: HTMLElement | undefined
 
 	/**
 	 * Resolves the targets, borrows or constructs the toggle's Dropdown, and listens for each target's context menu.
 	 * @param element - Dropdown toggle marked `data-vn-menu`.
 	 * @param context - Component registry ownership.
 	 * @param dropdowns - Dropdown registry ownership, which supplies the toggle's live Dropdown or registers the one the menu constructs.
-	 * @param options - Targets; they override the host's `data-vn-context` ids.
+	 * @param options - Targets and placement; they override the host's `data-vn-context` ids and `data-vn-pointer`.
 	 * @throws Thrown when the toggle has no menu: VeneerError with code DROPDOWN_MENU; partial work is rolled back.
 	 */
 	constructor(
@@ -48,20 +51,9 @@ export class VeneerMenu implements VeneerMenuInterface {
 		dropdowns: ComponentContext<BootstrapDropdownInterface>,
 		options: VeneerMenuOptions = {},
 	) {
-		const document = element.ownerDocument
-		const ids = element.getAttribute(ATTRIBUTE_NAMES.veneer.menu.context)
-		const markup: VeneerMenuOptions =
-			ids === null
-				? {}
-				: {
-						context: ids
-							.split(/[\t\n\f\r ]+/u)
-							.filter((id) => id !== '')
-							.map((id) => document.getElementById(id))
-							.filter(isBrowserElement),
-					}
-		const resolved = Object.freeze({ ...markup, ...options })
+		const resolved = Object.freeze({ ...readMenuMarkup(element), ...options })
 		this.#element = element
+		this.#pointer = resolved.pointer ?? false
 		this.#context = context
 		this.#dropdowns = dropdowns
 		const dropdown = resolveCollaborator(
@@ -75,7 +67,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 			if (!this.#dropdown.menu)
 				throw new VeneerError('The menu host requires a dropdown menu', { code: 'DROPDOWN_MENU' })
 			context.own(this)
-			const realm = document.defaultView ?? window
+			const realm = element.ownerDocument.defaultView ?? window
 			const settings = { signal: this.#lifetime.signal }
 			const capture = { capture: true, signal: this.#lifetime.signal }
 			// A show that no invocation started ends any earlier session before the toggle takes focus.
@@ -128,6 +120,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 				if (this.#owned && !this.#dropdown.destroyed) this.#dropdown.destroy()
 			},
 			() => this.#close(),
+			() => this.#lift(),
 			() => this.#context.release(this),
 		])
 	}
@@ -159,12 +152,38 @@ export class VeneerMenu implements VeneerMenuInterface {
 				? focused
 				: target
 		event.preventDefault()
-		dropdown.show()
+		// The platform reports a keyboard request with button -1 and a secondary click with button 2.
+		const click = isRealmMouseEvent(event) && event.button !== -1 ? event : undefined
+		if (this.#pointer) {
+			// A secondary click elsewhere moves the open menu; one inside it leaves it where it stands.
+			const inside = isBrowserElement(event.target) && menu.contains(event.target)
+			if (click && dropdown.visible && !inside) dropdown.hide()
+			if (!dropdown.visible) dropdown.show(click ? this.#place(click) : origin)
+			if (!dropdown.visible) this.#lift()
+		} else dropdown.show()
 		if (this.destroyed || dropdown.destroyed || !dropdown.visible) return
 		this.#origin = origin
-		// The platform reports a keyboard request with button -1 and a secondary click with button 2.
 		if (isRealmMouseEvent(event) && event.button === -1)
 			focusDropdownItem(menu, this.#element, true)
+	}
+
+	// The Dropdown is placed against an element, so a point needs one: it takes no space and no name.
+	#place(event: MouseEvent): HTMLElement {
+		this.#lift()
+		const root = this.#element.ownerDocument
+		const point = root.createElement('span')
+		point.setAttribute('aria-hidden', 'true')
+		point.style.setProperty('position', 'fixed')
+		point.style.setProperty('left', `${event.clientX}px`)
+		point.style.setProperty('top', `${event.clientY}px`)
+		root.body.prepend(point)
+		this.#point = point
+		return point
+	}
+
+	#lift(): void {
+		this.#point?.remove()
+		this.#point = undefined
 	}
 
 	#forward(): void {
@@ -175,6 +194,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 	}
 
 	#restore(event: Event): void {
+		if (event.target === this.#element && !this.#dropdown.visible) this.#lift()
 		const origin = this.#origin
 		const menu = this.#dropdown.menu
 		const escape = this.#escape

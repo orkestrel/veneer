@@ -1,0 +1,45 @@
+// The controls that only script answers. A tooltip's host keeps its own work, `data-bs-toggle="false"`
+// is an option of a panel, and the browser answers a submit or a reset button itself.
+$controls: (
+	"[data-bs-toggle='button']",
+	"[data-bs-toggle='collapse']",
+	"[data-bs-toggle='dropdown']",
+	"[data-bs-toggle='list']",
+	"[data-bs-toggle='modal']",
+	"[data-bs-toggle='offcanvas']",
+	"[data-bs-toggle='pill']",
+	"[data-bs-toggle='popover']",
+	"[data-bs-toggle='tab']",
+	'[data-bs-dismiss]',
+	"[type='button'][data-vn-confirm]",
+	'[data-vn-menu]',
+	'[data-vn-separator]',
+	"button[command^='--']"
+);
+
+@layer utilities {
+	@media (scripting: none) {
+		// No declaration here is important, so a `d-none` panel stays hidden and an expanded navbar keeps
+		// its row. The attribute form names the class of a panel and adds no rule on Bootstrap classes alone.
+		[class~='collapse']:not([class~='show']),
+		[class~='tab-content'] > [class~='tab-pane'] {
+			display: block;
+		}
+
+		[class~='tab-content']:not(.level) > [class~='tab-pane'],
+		[class~='tab-content'] > [class~='tab-pane'][role='tabpanel'] {
+			opacity: 1;
+		}
+
+		// The panes of a level tab content share one cell. A pane without the role is one copy of a label,
+		// and its copies stay stacked.
+		.tab-content.level > .tab-pane[role='tabpanel'] {
+			grid-area: auto;
+			visibility: inherit;
+		}
+
+		#{$controls} {
+			display: none !important;
+		}
+	}
+}

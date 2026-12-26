@@ -1244,6 +1244,14 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 			left: '--vn-inset-left' as const,
 			keyboard: '--vn-inset-keyboard' as const,
 		} as const),
+		heading: /* @__PURE__ */ Object.freeze({
+			1: /* @__PURE__ */ Object.freeze({ size: '--vn-heading-1-size' as const } as const),
+			2: /* @__PURE__ */ Object.freeze({ size: '--vn-heading-2-size' as const } as const),
+			3: /* @__PURE__ */ Object.freeze({ size: '--vn-heading-3-size' as const } as const),
+			4: /* @__PURE__ */ Object.freeze({ size: '--vn-heading-4-size' as const } as const),
+			5: /* @__PURE__ */ Object.freeze({ size: '--vn-heading-5-size' as const } as const),
+			6: /* @__PURE__ */ Object.freeze({ size: '--vn-heading-6-size' as const } as const),
+		} as const),
 		link: /* @__PURE__ */ Object.freeze({
 			external: /* @__PURE__ */ Object.freeze({
 				text: '--vn-link-external-text' as const,
@@ -4410,6 +4418,12 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				light: 'callout-light' as const,
 				dark: 'callout-dark' as const,
 			}),
+			h1: 'h1' as const,
+			h2: 'h2' as const,
+			h3: 'h3' as const,
+			h4: 'h4' as const,
+			h5: 'h5' as const,
+			h6: 'h6' as const,
 			range: /* @__PURE__ */ Object.freeze({
 				vertical: 'range-vertical' as const,
 			}),
@@ -4450,6 +4464,16 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				base: 'timeline' as const,
 				alternate: 'timeline-alternate' as const,
 				horizontal: 'timeline-horizontal' as const,
+			}),
+			tree: /* @__PURE__ */ Object.freeze({
+				lines: 'tree-lines' as const,
+			}),
+			org: /* @__PURE__ */ Object.freeze({
+				chart: 'org-chart' as const,
+			}),
+			chart: /* @__PURE__ */ Object.freeze({
+				base: 'chart' as const,
+				bar: 'chart-bar' as const,
 			}),
 			status: /* @__PURE__ */ Object.freeze({
 				dot: 'status-dot' as const,
@@ -4548,13 +4572,16 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				}),
 				control: /* @__PURE__ */ Object.freeze({
 					base: 'form-control' as const,
+					code: 'form-control-code' as const,
 					flush: 'form-control-flush' as const,
 				}),
 				floating: 'form-floating' as const,
 				range: 'form-range' as const,
+				rating: 'form-rating' as const,
 				select: /* @__PURE__ */ Object.freeze({
 					base: 'form-select' as const,
 				}),
+				swatch: 'form-swatch' as const,
 			}),
 			input: /* @__PURE__ */ Object.freeze({
 				group: /* @__PURE__ */ Object.freeze({
@@ -4635,6 +4662,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				}),
 				stacked: 'progress-stacked' as const,
 			}),
+			rating: 'rating' as const,
 			spinner: /* @__PURE__ */ Object.freeze({
 				border: /* @__PURE__ */ Object.freeze({
 					base: 'spinner-border' as const,
@@ -4656,6 +4684,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				info: 'table-info' as const,
 				light: 'table-light' as const,
 				primary: 'table-primary' as const,
+				schedule: 'table-schedule' as const,
 				secondary: 'table-secondary' as const,
 				sticky: /* @__PURE__ */ Object.freeze({
 					base: 'table-sticky' as const,
@@ -5023,6 +5052,11 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					auto: 'content-visibility-auto' as const,
 				}),
 			}),
+			reading: /* @__PURE__ */ Object.freeze({
+				flow: /* @__PURE__ */ Object.freeze({
+					visual: 'reading-flow-visual' as const,
+				}),
+			}),
 			flex: /* @__PURE__ */ Object.freeze({
 				wrap: /* @__PURE__ */ Object.freeze({
 					balance: 'flex-wrap-balance' as const,
@@ -5129,7 +5163,7 @@ export const HIGHLIGHT_NAMES = /* @__PURE__ */ Object.freeze({
  * Names attributes Veneer engines read or write and configuration additions to Bootstrap families, keyed by face, family or shared-group noun, and one-word role.
  *
  * @remarks
- * The `veneer` group holds every `data-vn-*` attribute a Veneer engine reads or writes: a host marker, an anatomy marker, an author option, or a projected state. The `bootstrap` group holds every `data-bs-*` attribute a Veneer engine reads or writes, plus Veneer's Bootstrap configuration additions: the `tip` group and `overlay.return`. Bootstrap-family code keeps Bootstrap's wire literals. A leaf that two engines write under one meaning appears under each engine. Every group is frozen.
+ * The `veneer` group holds every `data-vn-*` attribute a Veneer engine reads or writes: a host marker, an anatomy marker, an author option, or a projected state. It also holds `chart.share`, which a sheet rule alone reads. The `bootstrap` group holds every `data-bs-*` attribute a Veneer engine reads or writes, plus Veneer's Bootstrap configuration additions: the `tip` group and `overlay.return`. Bootstrap-family code keeps Bootstrap's wire literals. A leaf that two engines write under one meaning appears under each engine. Every group is frozen.
  *
  * @example
  * ```ts
@@ -5204,6 +5238,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			active: 'data-vn-active' as const,
 			reorder: 'data-vn-reorder' as const,
 			container: 'data-vn-container' as const,
+			check: 'data-vn-check' as const,
 		}),
 		drag: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-drag' as const,
@@ -5276,6 +5311,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		menu: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-menu' as const,
 			context: 'data-vn-context' as const,
+			pointer: 'data-vn-pointer' as const,
 		}),
 		mode: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-mode' as const,
@@ -5283,6 +5319,9 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		popover: /* @__PURE__ */ Object.freeze({
 			template: 'data-vn-popover' as const,
+		}),
+		chart: /* @__PURE__ */ Object.freeze({
+			share: 'data-vn-share' as const,
 		}),
 	}),
 	bootstrap: /* @__PURE__ */ Object.freeze({
@@ -5299,6 +5338,9 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		overlay: /* @__PURE__ */ Object.freeze({
 			return: 'data-bs-return-focus' as const,
+		}),
+		collapse: /* @__PURE__ */ Object.freeze({
+			searchable: 'data-bs-searchable' as const,
 		}),
 	}),
 })

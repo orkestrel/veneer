@@ -3,6 +3,8 @@ import type { MatrixCase } from '@orkestrel/test'
 import type {
 	BootstrapCollapseInterface,
 	BootstrapDropdownInterface,
+	BootstrapModalInterface,
+	BootstrapOffcanvasInterface,
 	BootstrapPopoverInterface,
 	BootstrapTooltipInterface,
 	VeneerAttachEventMap,
@@ -57,6 +59,7 @@ import {
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import {
+	BOOTSTRAP_DROPDOWN_HOVER_DELAY,
 	VENEER_AUTOCOMPLETE_EVENTS,
 	VENEER_COMBOBOX_EVENTS,
 	VENEER_CONFIRM_DURATION,
@@ -102,6 +105,7 @@ import {
 	createBootstrapButton,
 	createBootstrapCarousel,
 	createBootstrapCollapse,
+	createBootstrapCollapsePlugin,
 	createBootstrapDropdown,
 	createBootstrapDropdownPlugin,
 	createVeneer,
@@ -153,7 +157,9 @@ import 'bootstrap/dist/css/bootstrap.css'
 import guide from '../../../guides/veneer.md?raw'
 import attachMatrix from '../../fixtures/matrices/attach.md?raw'
 import autocompleteMatrix from '../../fixtures/matrices/autocomplete.md?raw'
+import closerMatrix from '../../fixtures/matrices/closer.md?raw'
 import comboboxMatrix from '../../fixtures/matrices/combobox.md?raw'
+import collapseMatrix from '../../fixtures/matrices/collapse.md?raw'
 import confirmMatrix from '../../fixtures/matrices/confirm.md?raw'
 import copierMatrix from '../../fixtures/matrices/copier.md?raw'
 import listboxMatrix from '../../fixtures/matrices/listbox.md?raw'
@@ -460,6 +466,54 @@ const TAGGER_CALLS: Readonly<Record<string, (field: VeneerTaggerInterface) => ()
 	},
 }
 
+// The sheet keeps a closed searchable panel in the layout, and no panel here takes time to move.
+const COLLAPSE_STYLES =
+	'<style>[hidden="until-found" i] { display: block !important } .collapsing { transition: none !important }</style>'
+
+const COLLAPSE_CALLS: Readonly<Record<string, (collapse: BootstrapCollapseInterface) => void>> = {
+	show: (collapse) => collapse.show(),
+	hide: (collapse) => collapse.hide(),
+	toggle: (collapse) => collapse.toggle(),
+	destroy: (collapse) => collapse.destroy(),
+	match: (collapse) =>
+		void collapse.element.dispatchEvent(new Event('beforematch', { bubbles: true })),
+}
+
+const COLLAPSE_PHASES = {
+	hidden: 'closed',
+	showing: 'opening',
+	shown: 'open',
+	hiding: 'closing',
+}
+
+const COLLAPSE_HIDDEN: Readonly<Record<string, string>> = {
+	bare: '',
+	plain: 'hidden',
+	found: 'hidden="until-found"',
+}
+
+// The calls that bring a closed panel to each moment, and the event that ends the last of them.
+const COLLAPSE_MOMENTS: Readonly<
+	Record<string, ReadonlyArray<readonly [call: string, end?: string]>>
+> = {
+	closed: [],
+	opening: [['show']],
+	open: [['show', 'shown.bs.collapse']],
+	closing: [['show', 'shown.bs.collapse'], ['hide']],
+	again: [
+		['show', 'shown.bs.collapse'],
+		['hide', 'hidden.bs.collapse'],
+	],
+	destroyed: [['show', 'shown.bs.collapse'], ['destroy']],
+}
+
+// The matrix word of each value the `hidden` attribute of a panel takes, absence included.
+const COLLAPSE_SEALS: Readonly<Record<string, string>> = {
+	null: 'bare',
+	'': 'plain',
+	'until-found': 'found',
+}
+
 const PALETTE_KEYS: Readonly<Record<string, KeyboardEventInit>> = {
 	text: { key: 'k', code: 'KeyK' },
 	code: { key: 'л', code: 'KeyK' },
@@ -694,6 +748,83 @@ const DROPDOWN_REQUESTS: Readonly<
 	open: { call: 'show', event: 'shown.bs.dropdown', end: 'shown.bs.dropdown' },
 	hide: { call: 'hide', event: 'hide.bs.dropdown', end: 'hidden.bs.dropdown' },
 	close: { call: 'hide', event: 'hidden.bs.dropdown', end: 'hidden.bs.dropdown' },
+}
+
+const CLOSER_MARKUP =
+	'<button type="button" data-page>Page</button><div class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><button type="button" data-seat>Save</button></div></div></div><div class="offcanvas offcanvas-end" tabindex="-1"><button type="button" data-seat>Track</button></div><div class="dropdown"><button type="button" data-bs-toggle="dropdown">Actions</button><div class="dropdown-menu"><button type="button" class="dropdown-item" data-seat>Archive</button></div></div>'
+
+const CLOSER_BACKDROPS: Readonly<Record<string, boolean | 'static'>> = {
+	dimmed: true,
+	static: 'static',
+	none: false,
+}
+
+// A dropdown has no option that refuses a close, so its toggle vetoes the hide event.
+const CLOSER_LAYERS: Readonly<
+	Record<
+		string,
+		(
+			root: HTMLElement,
+			escape: boolean,
+			backdrop: boolean | 'static',
+		) => BootstrapModalInterface | BootstrapOffcanvasInterface | BootstrapDropdownInterface
+	>
+> = {
+	modal: (root, escape, backdrop) =>
+		createBootstrapModal(requireValue(root.querySelector<HTMLElement>('.modal')), {
+			dismiss: { escape, backdrop },
+			focus: false,
+		}),
+	offcanvas: (root, escape, backdrop) =>
+		createBootstrapOffcanvas(requireValue(root.querySelector<HTMLElement>('.offcanvas')), {
+			dismiss: { escape, backdrop },
+			scroll: true,
+		}),
+	dropdown: (root, escape) => {
+		const toggle = requireValue(root.querySelector<HTMLElement>('.dropdown > button'))
+		if (!escape) toggle.addEventListener('hide.bs.dropdown', (event) => event.preventDefault())
+		return createBootstrapDropdown(toggle)
+	},
+}
+
+const SUBMENU_MARKUP =
+	'<div class="position-fixed top-0" style="ROOM"><button type="button" class="btn p-0" data-bs-toggle="dropdown" data-level="root">Shipment</button><div class="dropdown-menu" style="min-width:0;width:var(--outer)"><button type="button" class="dropdown-item">Track</button><div class="dropend"><button type="button" class="dropdown-item dropdown-toggle" data-bs-toggle="dropdown" data-level="second">Carrier</button><div class="dropdown-menu" style="min-width:0;width:100px"><button type="button" class="dropdown-item">Northline</button><div class="dropend"><button type="button" class="dropdown-item dropdown-toggle" data-bs-toggle="dropdown" data-level="third">Abroad</button><div class="dropdown-menu" style="min-width:0;width:100px"><button type="button" class="dropdown-item">Oslo</button><button type="button" class="dropdown-item">Riga</button></div></div><button type="button" class="dropdown-item">Skagen</button></div></div><button type="button" class="dropdown-item">Print</button></div></div><button type="button" data-page>Page</button>'
+
+const SUBMENU_KEYS: Readonly<Record<string, string>> = {
+	ahead: 'ArrowRight',
+	back: 'ArrowLeft',
+	enter: 'Enter',
+	space: ' ',
+	escape: 'Escape',
+	arrow: 'ArrowDown',
+}
+
+const SUBMENU_ROOMS = {
+	end: 'left:0;--outer:100px',
+	start: 'right:0;--outer:100px',
+	both: 'left:calc(50% - 50px);--outer:100px',
+	neither: 'left:0;--outer:100vw',
+}
+
+const SUBMENU_INPUTS: Readonly<Record<string, (target: Element) => Promise<void>>> = {
+	rest: async (target) => {
+		target.dispatchEvent(createPointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }))
+		await waitForDelay(BOOTSTRAP_DROPDOWN_HOVER_DELAY + 30)
+	},
+	finger: async (target) => {
+		target.dispatchEvent(createPointerEvent('pointermove', { bubbles: true, pointerType: 'touch' }))
+		await waitForDelay(BOOTSTRAP_DROPDOWN_HOVER_DELAY + 30)
+	},
+	mouse: async (target) => {
+		target.dispatchEvent(
+			createPointerEvent('click', { bubbles: true, cancelable: true, pointerType: 'mouse' }),
+		)
+	},
+	tap: async (target) => {
+		target.dispatchEvent(
+			createPointerEvent('click', { bubbles: true, cancelable: true, pointerType: 'touch' }),
+		)
+	},
 }
 
 const TOASTER_CONTROL = '<button type="button">Open</button>'
@@ -1886,6 +2017,65 @@ const TREE_CALLS: Readonly<
 	},
 	filter: (tree) => tree.filter('Guides'),
 	disable: ({ element }) => element.setAttribute('aria-disabled', 'true'),
+	destroy: (tree) => tree.destroy(),
+}
+
+// A branch of two items and a third that a case disables or removes, then a branch that loads.
+const TREE_CHECKS = `<form><div role="tree" aria-label="Lanes" data-vn-check>${[
+	['Northeast', 1, 'aria-expanded="true"'],
+	['Newark to Boston', 2],
+	['Albany to Buffalo', 2],
+	['Erie to Toledo', 2],
+	['Midwest', 1, 'aria-expanded="false" data-vn-lazy'],
+]
+	.map(
+		([name, level, extra = '']) =>
+			`<div role="treeitem" aria-level="${level}" ${extra}><label><input type="checkbox" aria-label="${name}"></label><span>${name}</span></div>`,
+	)
+	.join('')}</div></form>`
+
+const TREE_PRESSES: Readonly<Record<string, (node: HTMLElement, key: KeyboardEvent) => unknown>> = {
+	space: (node, key) => node.dispatchEvent(key),
+	box: (node) => node.querySelector('input')?.click(),
+	label: (node) => node.querySelector('label')?.click(),
+	name: (node) => node.querySelector('span')?.click(),
+}
+
+const TREE_BARS: Readonly<
+	Record<string, (host: HTMLElement, node: HTMLElement, box: HTMLInputElement) => void>
+> = {
+	nothing: () => {},
+	row: (_host, node) => node.setAttribute('aria-disabled', 'true'),
+	box: (_host, _node, box) => {
+		box.disabled = true
+	},
+	host: (host) => host.setAttribute('aria-disabled', 'true'),
+	absent: (_host, _node, box) => box.remove(),
+}
+
+// Each step leaves the items of its parent in a state the parent must read again.
+const TREE_LATERS: Readonly<
+	Record<
+		string,
+		(
+			tree: VeneerTreeInterface,
+			rows: readonly HTMLElement[],
+			boxes: readonly HTMLInputElement[],
+			above: boolean,
+		) => unknown
+	>
+> = {
+	load: (tree, rows) => tree.expand(requireValue(rows[4])),
+	refresh: (tree, _rows, boxes, above) => {
+		requireValue(boxes[1]).checked = !above
+		tree.refresh()
+	},
+	detach: (_tree, rows) => rows[3]?.remove(),
+	reset: (tree, _rows, boxes, above) => {
+		requireValue(boxes[1]).checked = !above
+		tree.refresh()
+		boxes[1]?.form?.reset()
+	},
 	destroy: (tree) => tree.destroy(),
 }
 
@@ -4980,6 +5170,256 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	describe('collapse.md', () => {
+		it('moves the panel between the phases it rules for every call and match', () => {
+			const matrix = filterMatrixRows(
+				parseMatrix('collapse', collapseMatrix),
+				(row) => row.section === 'Lifecycle transitions',
+			)
+			const steps: Readonly<Record<string, readonly string[]>> = {
+				opening: ['show'],
+				closing: ['hide'],
+				destroyed: ['destroy'],
+			}
+			const cases: MatrixCase[] = []
+			for (const subject of buildMatrixSubjects({
+				from: ['closed', 'opening', 'open', 'closing', 'destroyed'],
+				event: Object.keys(COLLAPSE_CALLS),
+				vetoed: [true, false],
+			})) {
+				const from = String(subject.from)
+				const root = render(
+					`<div class="collapse ${['open', 'closing'].includes(from) ? 'show' : ''}">Lane four</div>`,
+				)
+				const panel = requireValue(root.querySelector<HTMLElement>('.collapse'))
+				const collapse = createBootstrapCollapse(panel, { toggle: false, searchable: true })
+				try {
+					for (const step of steps[from] ?? []) requireValue(COLLAPSE_CALLS[step])(collapse)
+					for (const name of subject.vetoed === true ? ['show', 'hide'] : [])
+						panel.addEventListener(`${name}.bs.collapse`, (request) => request.preventDefault())
+					requireValue(COLLAPSE_CALLS[String(subject.event)])(collapse)
+					cases.push({
+						subject,
+						observed: {
+							to: collapse.destroyed ? 'destroyed' : COLLAPSE_PHASES[collapse.phase],
+						},
+					})
+				} finally {
+					collapse.destroy()
+					root.remove()
+				}
+			}
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(matrix, 'collapse-2', 'to', 'closed'), cases).map(
+					({ rule }) => rule,
+				),
+			).toContain('outcome')
+		})
+
+		it('takes the searchable option from the source it rules', () => {
+			const matrix = filterMatrixRows(
+				parseMatrix('collapse', collapseMatrix),
+				(row) => row.section === 'Option sources',
+			)
+			const texts: Readonly<Record<string, string>> = { on: 'true', off: 'false', other: 'other' }
+			const cases: MatrixCase[] = []
+			for (const subject of buildMatrixSubjects({
+				option: ['absent', 'on', 'off'],
+				attribute: ['absent', ...Object.keys(texts)],
+				config: ['absent', 'on', 'off'],
+			})) {
+				const root = render('<div class="collapse">Lane four</div>')
+				const panel = requireValue(root.querySelector<HTMLElement>('.collapse'))
+				for (const value of [texts[String(subject.attribute)] ?? []].flat())
+					panel.setAttribute('data-bs-searchable', value)
+				for (const searchable of subject.config === 'absent' ? [] : [subject.config === 'on'])
+					panel.setAttribute('data-bs-config', JSON.stringify({ searchable }))
+				const collapse = createBootstrapCollapse(panel, {
+					toggle: false,
+					...(subject.option === 'absent' ? {} : { searchable: subject.option === 'on' }),
+				})
+				try {
+					cases.push({
+						subject,
+						observed: {
+							resolves: panel.getAttribute('hidden') === 'until-found' ? 'on' : 'off',
+						},
+					})
+				} finally {
+					collapse.destroy()
+					root.remove()
+				}
+			}
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		})
+
+		it('writes the hidden attribute it rules at every moment', async () => {
+			const matrix = filterMatrixRows(
+				parseMatrix('collapse', collapseMatrix),
+				(row) => row.section === 'Hidden attribute',
+			)
+			const cases: MatrixCase[] = []
+			for (const subject of buildMatrixSubjects({
+				searchable: [true, false],
+				authored: Object.keys(COLLAPSE_HIDDEN),
+				moment: Object.keys(COLLAPSE_MOMENTS),
+			})) {
+				const root = render(
+					`${COLLAPSE_STYLES}<div class="collapse" ${COLLAPSE_HIDDEN[String(subject.authored)]}>Lane four</div>`,
+				)
+				const panel = requireValue(root.querySelector<HTMLElement>('.collapse'))
+				const collapse = createBootstrapCollapse(panel, {
+					toggle: false,
+					searchable: subject.searchable === true,
+				})
+				const ends = createRecorder<readonly [Event]>()
+				for (const name of ['shown.bs.collapse', 'hidden.bs.collapse'])
+					panel.addEventListener(name, ends.handler)
+				try {
+					for (const [call, end] of requireValue(COLLAPSE_MOMENTS[String(subject.moment)])) {
+						const heard = ends.count
+						requireValue(COLLAPSE_CALLS[call])(collapse)
+						for (const name of end === undefined ? [] : [end])
+							await waitForCondition(`${name} arrives`, () => ends.count > heard)
+					}
+					const hidden = requireValue(COLLAPSE_SEALS[String(panel.getAttribute('hidden'))])
+					cases.push({ subject, observed: { hidden } })
+				} finally {
+					collapse.destroy()
+					root.remove()
+				}
+			}
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		})
+
+		it('answers a match of the browser as it rules for a sibling and a veto', async () => {
+			const matrix = filterMatrixRows(
+				parseMatrix('collapse', collapseMatrix),
+				(row) => row.section === 'Matches',
+			)
+			const cases: MatrixCase[] = []
+			for (const [index, subject] of buildMatrixSubjects({
+				sibling: ['missing', 'open'],
+				vetoed: [true, false],
+			}).entries()) {
+				const root = render(
+					`${COLLAPSE_STYLES}<div data-lanes><button data-bs-toggle="collapse" data-bs-target="#match-${index}">Lane four</button><div id="match-${index}" class="collapse"><p id="match-text-${index}">Gate two</p></div><div class="collapse show" data-sibling>Lane five</div></div>`,
+				)
+				const lanes = requireValue(root.querySelector<HTMLElement>('[data-lanes]'))
+				const panel = requireValue(root.querySelector<HTMLElement>('.collapse'))
+				const sibling = requireValue(root.querySelector<HTMLElement>('[data-sibling]'))
+				for (const absent of subject.sibling === 'missing' ? [sibling] : []) absent.remove()
+				const collapse = createBootstrapCollapse(panel, {
+					toggle: false,
+					searchable: true,
+					parent: lanes,
+				})
+				for (const name of subject.vetoed === true ? ['show.bs.collapse'] : [])
+					panel.addEventListener(name, (request) => request.preventDefault())
+				try {
+					location.hash = `match-text-${index}`
+					// The engine answers a match in the task after its event.
+					await waitForDelay(50)
+					cases.push({
+						subject,
+						observed: {
+							panel: COLLAPSE_PHASES[collapse.phase],
+							trigger:
+								root.querySelector('button')?.getAttribute('aria-expanded') === 'true'
+									? 'expanded'
+									: 'collapsed',
+							after: requireValue(COLLAPSE_SEALS[String(panel.getAttribute('hidden'))]),
+							beside: !sibling.isConnected
+								? 'missing'
+								: sibling.classList.contains('show')
+									? 'open'
+									: 'closed',
+						},
+					})
+				} finally {
+					history.replaceState(null, '', location.pathname + location.search)
+					collapse.destroy()
+					new VeneerRegistry(document)
+						.component(createBootstrapCollapsePlugin(), sibling)
+						?.destroy()
+					root.remove()
+				}
+			}
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		})
+
+		it('opens the nested panels it rules for the place of the text', async () => {
+			const matrix = filterMatrixRows(
+				parseMatrix('collapse', collapseMatrix),
+				(row) => row.section === 'Nested panels',
+			)
+			const cases: MatrixCase[] = []
+			for (const [index, subject] of buildMatrixSubjects({
+				outer: ['closed', 'open'],
+				text: ['inner', 'outer'],
+			}).entries()) {
+				const root = render(
+					`${COLLAPSE_STYLES}<div class="collapse ${subject.outer === 'open' ? 'show' : ''}"><p id="nested-outer-${index}">Lane four</p><div class="collapse"><p id="nested-inner-${index}">Gate two</p></div></div>`,
+				)
+				const [outer, inner] = [...root.querySelectorAll<HTMLElement>('.collapse')].map((panel) =>
+					createBootstrapCollapse(panel, { toggle: false, searchable: true }),
+				)
+				try {
+					location.hash = `nested-${String(subject.text)}-${index}`
+					await waitForDelay(50)
+					cases.push({
+						subject,
+						observed: {
+							around: COLLAPSE_PHASES[requireValue(outer).phase],
+							inner: COLLAPSE_PHASES[requireValue(inner).phase],
+						},
+					})
+				} finally {
+					history.replaceState(null, '', location.pathname + location.search)
+					inner?.destroy()
+					outer?.destroy()
+					root.remove()
+				}
+			}
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		})
+
+		it('builds the panels it rules as a scope starts', () => {
+			const matrix = filterMatrixRows(
+				parseMatrix('collapse', collapseMatrix),
+				(row) => row.section === 'Scope start',
+			)
+			const marks: Readonly<Record<string, string>> = {
+				attribute: 'data-bs-searchable="true"',
+				config: `data-bs-config='{"searchable":true}'`,
+				off: 'data-bs-searchable="false"',
+				bare: '',
+			}
+			const cases: MatrixCase[] = []
+			for (const mark of Object.keys(marks)) {
+				const root = render(`<div class="collapse" ${marks[mark]}>Lane four</div>`)
+				const panel = requireValue(root.querySelector<HTMLElement>('.collapse'))
+				const plugin = createBootstrapCollapsePlugin()
+				const scope = createVeneer(root, { plugins: [plugin] })
+				try {
+					const built = new VeneerRegistry(document).component(plugin, panel) !== undefined
+					cases.push({
+						subject: { mark },
+						observed: {
+							built: built ? 'yes' : 'no',
+							starts: requireValue(COLLAPSE_SEALS[String(panel.getAttribute('hidden'))]),
+						},
+					})
+				} finally {
+					scope.destroy()
+					root.remove()
+				}
+			}
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		})
+	})
+
 	it('admits a toast as toaster.md rules for every door, place, and verdict', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('toaster', toasterMatrix),
@@ -5733,6 +6173,208 @@ describe('decision matrix parity', () => {
 				root.remove()
 			}
 		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers each submenu key as dropdown.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('dropdown', dropdownMatrix),
+			(row) => row.section === 'Submenu keys',
+		)
+		const cases = buildMatrixSubjects({
+			parent: ['root', 'submenu'],
+			seat: ['opener', 'item'],
+			submenu: ['closed', 'open'],
+			key: Object.keys(SUBMENU_KEYS),
+		})
+			.filter(({ seat, submenu }) => seat === 'opener' || submenu === 'open')
+			.map((subject): MatrixCase => {
+				const root = render(SUBMENU_MARKUP.replace('ROOM', SUBMENU_ROOMS.end))
+				const levels = [...root.querySelectorAll<HTMLElement>('[data-level]')]
+				const menus = [...root.querySelectorAll<HTMLElement>('.dropdown-menu')]
+				const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+				const depth = subject.parent === 'root' ? 1 : 2
+				const opener = requireValue(levels[depth])
+				const menu = requireValue(menus[depth])
+				const parent = requireValue(menus[depth - 1])
+				const items = menu.querySelectorAll<HTMLElement>('.dropdown-item')
+				const before = subject.seat === 'opener' ? opener : requireValue(items[0])
+				try {
+					for (const level of levels.slice(0, subject.submenu === 'open' ? depth + 1 : depth))
+						createBootstrapDropdown(level).show()
+					before.focus()
+					before.dispatchEvent(
+						createKeyboardEvent('keydown', { key: SUBMENU_KEYS[String(subject.key)] ?? '' }),
+					)
+					return {
+						subject,
+						observed: {
+							level: menu.classList.contains('show') ? 'open' : 'closed',
+							outer: parent.classList.contains('show') ? 'open' : 'closed',
+							goes:
+								[
+									{ name: 'opener', element: opener },
+									{
+										name: 'next',
+										element:
+											subject.seat === 'item' ? items[1] : opener.parentElement?.nextElementSibling,
+									},
+									{ name: subject.seat === 'item' ? 'kept' : 'first', element: items[0] },
+									{ name: 'owner', element: levels[depth - 1] },
+								].find(({ element }) => element === document.activeElement)?.name ?? 'another',
+						},
+					}
+				} finally {
+					scope.destroy()
+					root.remove()
+				}
+			})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers each pointer on a submenu item as dropdown.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('dropdown', dropdownMatrix),
+			(row) => row.section === 'Submenu pointer',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			input: Object.keys(SUBMENU_INPUTS),
+			spot: ['opener', 'beside'],
+			submenu: ['closed', 'open'],
+			stands: ['side', 'inline'],
+		}).filter(({ input, spot }) => spot === 'opener' || input === 'rest' || input === 'finger')) {
+			const room = subject.stands === 'side' ? SUBMENU_ROOMS.end : SUBMENU_ROOMS.neither
+			const root = render(SUBMENU_MARKUP.replace('ROOM', room))
+			const levels = [...root.querySelectorAll<HTMLElement>('[data-level]')]
+			const menus = [...root.querySelectorAll<HTMLElement>('.dropdown-menu')]
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const target = subject.spot === 'opener' ? levels[1] : root.querySelector('.dropdown-item')
+			try {
+				for (const level of levels.slice(0, subject.submenu === 'open' ? 2 : 1))
+					createBootstrapDropdown(level).show()
+				await requireValue(SUBMENU_INPUTS[String(subject.input)])(requireValue(target))
+				cases.push({
+					subject,
+					observed: { shows: menus[1]?.classList.contains('show') === true ? 'open' : 'closed' },
+				})
+			} finally {
+				scope.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('closes the levels of a menu on the presses dropdown.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('dropdown', dropdownMatrix),
+			(row) => row.section === 'Submenu presses',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			inside: [true, false],
+			outside: [true, false],
+			press: ['opener', 'item', 'page'],
+		})) {
+			const root = render(SUBMENU_MARKUP.replace('ROOM', SUBMENU_ROOMS.end))
+			const levels = [...root.querySelectorAll<HTMLElement>('[data-level]')]
+			const menus = [...root.querySelectorAll<HTMLElement>('.dropdown-menu')]
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const target = {
+				opener: levels[1],
+				item: menus[1]?.querySelector('.dropdown-item'),
+				page: root.querySelector('[data-page]'),
+			}[String(subject.press)]
+			try {
+				createBootstrapDropdown(requireValue(levels[0]), {
+					dismiss: { inside: subject.inside === true, outside: subject.outside === true },
+				}).show()
+				createBootstrapDropdown(requireValue(levels[1])).show()
+				await SUBMENU_INPUTS.mouse?.(requireValue(target))
+				const open = menus.map((menu) => menu.classList.contains('show')).slice(0, 2)
+				cases.push({
+					subject,
+					observed: {
+						levels: { 'true true': 'open', 'false false': 'closed' }[open.join(' ')] ?? 'mixed',
+					},
+				})
+			} finally {
+				scope.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('closes the submenus of a closing root as dropdown.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('dropdown', dropdownMatrix),
+			(row) => row.section === 'Submenu closes',
+		)
+		const cases = buildMatrixSubjects({ vetoed: [true, false], disabled: [true, false] }).map(
+			(subject): MatrixCase => {
+				const root = render(SUBMENU_MARKUP.replace('ROOM', SUBMENU_ROOMS.end))
+				const levels = [...root.querySelectorAll<HTMLElement>('[data-level]')]
+				const menus = [...root.querySelectorAll<HTMLElement>('.dropdown-menu')]
+				const opener = requireValue(levels[1])
+				const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+				const outer = createBootstrapDropdown(requireValue(levels[0]))
+				try {
+					outer.show()
+					createBootstrapDropdown(opener).show()
+					opener.classList.toggle('disabled', subject.disabled === true)
+					for (const vetoed of subject.vetoed === true ? [opener] : [])
+						vetoed.addEventListener('hide.bs.dropdown', (request) => request.preventDefault())
+					outer.hide()
+					expect(outer.visible).toBe(false)
+					return {
+						subject,
+						observed: { inner: menus[1]?.classList.contains('show') === true ? 'open' : 'closed' },
+					}
+				} finally {
+					scope.destroy()
+					root.remove()
+				}
+			},
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('opens a submenu where dropdown.md rules for the room beside its item', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('dropdown', dropdownMatrix),
+			(row) => row.section === 'Submenu layout',
+		)
+		const rooms = Object.entries(SUBMENU_ROOMS)
+		const cases = buildMatrixSubjects({ room: rooms.map(([room]) => room) }).map(
+			(subject): MatrixCase => {
+				const [, room] = requireValue(rooms.find(([name]) => name === subject.room))
+				const root = render(SUBMENU_MARKUP.replace('ROOM', room))
+				const levels = [...root.querySelectorAll<HTMLElement>('[data-level]')]
+				const menus = [...root.querySelectorAll<HTMLElement>('.dropdown-menu')]
+				const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+				try {
+					for (const level of levels.slice(0, 2)) createBootstrapDropdown(level).show()
+					const opener = requireValue(levels[1]).getBoundingClientRect()
+					const submenu = requireValue(menus[1]).getBoundingClientRect()
+					return {
+						subject,
+						observed: {
+							opens:
+								[
+									{ name: 'end', held: submenu.left >= opener.right },
+									{ name: 'start', held: submenu.right <= opener.left },
+									{ name: 'inline', held: submenu.top >= opener.bottom },
+								].find(({ held }) => held)?.name ?? 'over',
+						},
+					}
+				} finally {
+					scope.destroy()
+					root.remove()
+				}
+			},
+		)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
@@ -6561,6 +7203,168 @@ describe('decision matrix parity', () => {
 			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 		},
 	)
+
+	describe('closer.md', () => {
+		it('closes or keeps the one open layer on a close request as closer.md rules', async () => {
+			const matrix = filterMatrixRows(
+				parseMatrix('closer', closerMatrix),
+				(row) => row.section === 'One layer',
+			)
+			const cases: MatrixCase[] = []
+			for (const subject of [
+				...buildMatrixSubjects({
+					layer: ['modal', 'offcanvas'],
+					keyboard: [true, false],
+					backdrop: Object.keys(CLOSER_BACKDROPS),
+					phase: ['showing', 'shown'],
+					vetoed: [true, false],
+				}),
+				...buildMatrixSubjects({ layer: ['dropdown'], vetoed: [true, false] }),
+			]) {
+				const root = render(CLOSER_MARKUP)
+				const kind = String(subject.layer)
+				for (const modal of root.querySelectorAll('.modal'))
+					modal.classList.toggle('fade', subject.phase === 'showing')
+				const layer = requireValue(CLOSER_LAYERS[kind])(
+					root,
+					subject.keyboard !== false,
+					CLOSER_BACKDROPS[String(subject.backdrop)] ?? false,
+				)
+				const told = createRecorder<readonly [Event]>()
+				layer.element.addEventListener(`hidePrevented.bs.${kind}`, told.handler)
+				for (const name of subject.vetoed === true ? [`hide.bs.${kind}`] : [])
+					layer.element.addEventListener(name, (event) => event.preventDefault())
+				try {
+					layer.show()
+					await waitForCondition(
+						`the ${kind} is ${String(subject.phase)}`,
+						() => !('phase' in layer) || layer.phase === subject.phase,
+					)
+					requireValue(layer.closer.watcher).requestClose()
+					cases.push({
+						subject,
+						observed: {
+							to: layer.visible ? 'open' : 'closed',
+							told: told.count > 0 ? 'yes' : 'no',
+							watch: layer.closer.watcher === undefined ? 'ended' : 'held',
+						},
+					})
+				} finally {
+					layer.destroy()
+					root.remove()
+				}
+			}
+			expect(cases).toHaveLength(50)
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		})
+
+		it.each([
+			['modal', 'offcanvas'],
+			['modal', 'dropdown'],
+			['offcanvas', 'modal'],
+			['offcanvas', 'dropdown'],
+			['dropdown', 'modal'],
+			['dropdown', 'offcanvas'],
+		])(
+			'asks an open %s and the %s that opened after it in the order closer.md rules',
+			async (lower, upper) => {
+				const matrix = filterMatrixRows(
+					parseMatrix('closer', closerMatrix),
+					(row) => row.section === 'Two layers',
+				)
+				const cases: MatrixCase[] = []
+				for (const subject of buildMatrixSubjects({
+					upper: ['closes', 'refuses'],
+					sent: ['first', 'second'],
+				})) {
+					const root = render(CLOSER_MARKUP)
+					const first = requireValue(CLOSER_LAYERS[lower])(root, true, false)
+					const second = requireValue(CLOSER_LAYERS[upper])(root, subject.upper === 'closes', false)
+					try {
+						first.show()
+						second.show()
+						await waitForCondition('both layers are shown', () =>
+							[first, second].every((layer) => !('phase' in layer) || layer.phase === 'shown'),
+						)
+						const sent = subject.sent === 'first' ? first : second
+						requireValue(sent.closer.watcher).requestClose()
+						cases.push({
+							subject,
+							observed: {
+								first: first.visible ? 'open' : 'closed',
+								second: second.visible ? 'open' : 'closed',
+							},
+						})
+					} finally {
+						second.destroy()
+						first.destroy()
+						root.remove()
+					}
+				}
+				expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+			},
+		)
+
+		// The scope's own route answers an Escape that focus on a dropdown sends, so no dropdown opens first here.
+		it.each([
+			['modal', 'offcanvas'],
+			['modal', 'dropdown'],
+			['offcanvas', 'modal'],
+			['offcanvas', 'dropdown'],
+		])(
+			'closes one layer for each Escape over an open %s and the %s that opened after it as closer.md rules',
+			async (lower, upper) => {
+				const matrix = filterMatrixRows(
+					parseMatrix('closer', closerMatrix),
+					(row) => row.section === 'Escape over two layers',
+				)
+				const cases: MatrixCase[] = []
+				for (const subject of buildMatrixSubjects({
+					upper: ['closes', 'refuses'],
+					focus: ['first', 'second', 'page'],
+				})) {
+					const root = render(CLOSER_MARKUP)
+					const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+					const first = requireValue(CLOSER_LAYERS[lower])(root, true, false)
+					const second = requireValue(CLOSER_LAYERS[upper])(root, subject.upper === 'closes', false)
+					const seat = {
+						first: first.element.querySelector<HTMLElement>('[data-seat]'),
+						second:
+							second.element.querySelector<HTMLElement>('[data-seat]') ??
+							root.querySelector<HTMLElement>('.dropdown [data-seat]'),
+						page: root.querySelector<HTMLElement>('[data-page]'),
+					}[String(subject.focus)]
+					try {
+						// A key gives the browser the press that lets each layer hold a watch of its own.
+						for (const layer of [first, second]) {
+							requireValue(root.querySelector<HTMLElement>('[data-page]')).focus()
+							await pressKeys('x')
+							layer.show()
+						}
+						await waitForCondition('both layers are shown', () =>
+							[first, second].every((layer) => !('phase' in layer) || layer.phase === 'shown'),
+						)
+						requireValue(seat).focus()
+						expect(document.activeElement).toBe(seat)
+						await pressKeys('{Escape}')
+						cases.push({
+							subject,
+							observed: {
+								first: first.visible ? 'open' : 'closed',
+								second: second.visible ? 'open' : 'closed',
+							},
+						})
+					} finally {
+						scope.destroy()
+						second.destroy()
+						first.destroy()
+						root.remove()
+					}
+				}
+				expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+			},
+		)
+	})
 
 	describe('copier.md', () => {
 		// Only an asynchronous read names every type on the clipboard. It needs this permission, and it
@@ -7769,6 +8573,67 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it('opens the context menu against what menu.md rules for every request', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('menu', menuMatrix),
+			(row) => row.section === 'Placement',
+		)
+		const cases = buildMatrixSubjects({
+			pointer: [true, false],
+			input: ['secondary', 'key', 'press'],
+			menu: ['closed', 'open'],
+		})
+			.filter(({ input, menu }) => input !== 'press' || menu === 'closed')
+			.map((subject): MatrixCase => {
+				const root = render(MENU_MARKUP)
+				const toggle = requireValue(root.querySelector<HTMLElement>('.dropdown-toggle'))
+				const card = requireValue(root.querySelector<HTMLElement>('#menu-card'))
+				root.style.cssText = 'position:fixed;inset:20px auto auto 20px'
+				card.style.cssText = 'margin-top:200px'
+				const scope = createVeneer(root, {
+					plugins: [
+						...createBootstrapPlugins(),
+						createVeneerMenuPlugin({ pointer: subject.pointer === true }),
+					],
+				})
+				const menu = requireValue(
+					new VeneerRegistry(document).component(createVeneerMenuPlugin(), toggle),
+				)
+				try {
+					for (const { dropdown } of subject.menu === 'open' ? [menu] : []) dropdown.show()
+					for (const target of subject.input === 'press' ? [toggle] : []) target.click()
+					for (const target of subject.input === 'press' ? [] : [card])
+						target.dispatchEvent(
+							createPointerEvent('contextmenu', {
+								bubbles: true,
+								cancelable: true,
+								button: subject.input === 'key' ? -1 : 2,
+								clientX: 120,
+								clientY: 400,
+							}),
+						)
+					const box = requireValue(menu.dropdown.menu).getBoundingClientRect()
+					return {
+						subject,
+						observed: {
+							at:
+								[
+									{ name: 'toggle', top: toggle.getBoundingClientRect().bottom, left: 20 },
+									{ name: 'origin', top: card.getBoundingClientRect().bottom, left: 20 },
+									{ name: 'pointer', top: 400, left: 120 },
+								].find(
+									({ top, left }) => Math.abs(box.top - top) < 4 && Math.abs(box.left - left) < 4,
+								)?.name ?? `another ${box.left} ${box.top}`,
+						},
+					}
+				} finally {
+					scope.destroy()
+					root.remove()
+				}
+			})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
 	it('leaves the open menu as menu.md rules on the teardown of the context menu', () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('menu', menuMatrix),
@@ -8620,6 +9485,163 @@ describe('decision matrix parity', () => {
 			}
 		}
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('writes each checkbox of a tree as tree.md rules for every press, item state, and later change', async () => {
+		const matrix = parseMatrix('tree', treeMatrix)
+		const registry = new VeneerRegistry(document)
+		const contexts = [
+			registry.context(createVeneerTreePlugin()),
+			registry.context(createVeneerDragPlugin()),
+		] as const
+		const presses = buildMatrixSubjects({
+			press: ['space', 'box', 'label', 'name'],
+			bar: Object.keys(TREE_BARS),
+			row: ['leaf', 'closed'],
+		})
+			.filter(({ press, bar }) => bar !== 'absent' || press === 'space' || press === 'name')
+			.map((subject): MatrixCase => {
+				const root = render(TREE_CHECKS)
+				const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+				const rows = Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))
+				const node = requireValue(rows[subject.row === 'leaf' ? 1 : 0])
+				const box = requireValue(node.querySelector('input'))
+				rows[0]?.setAttribute('aria-expanded', String(subject.row === 'leaf'))
+				const tree = new VeneerTree(host, ...contexts)
+				const key = createKeyboardEvent('keydown', { key: ' ' })
+				try {
+					expect(node.getAttribute('aria-checked')).toBe('false')
+					requireValue(TREE_BARS[String(subject.bar)])(host, node, box)
+					tree.refresh()
+					requireValue(TREE_PRESSES[String(subject.press)])(node, key)
+					const effects = [
+						{ name: 'toggles', held: box.checked },
+						{
+							name: 'expands',
+							held: subject.row === 'closed' && node.getAttribute('aria-expanded') === 'true',
+						},
+						{ name: 'nothing', held: true },
+					]
+					return {
+						subject,
+						observed: {
+							effect: requireValue(effects.find(({ held }) => held)).name,
+							...(subject.press === 'space'
+								? { scroll: key.defaultPrevented ? 'prevented' : 'kept' }
+								: {}),
+						},
+					}
+				} finally {
+					tree.destroy()
+					root.remove()
+				}
+			})
+		const parents = buildMatrixSubjects({
+			items: ['every', 'part', 'empty'],
+			locked: ['nothing', 'checked', 'unchecked'],
+		}).map((subject): MatrixCase => {
+			const root = render(TREE_CHECKS)
+			const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+			const inputs = Array.from(root.querySelectorAll('input'))
+			const above = requireValue(inputs[0])
+			const boxes = inputs.slice(1, 3)
+			const locked = requireValue(inputs[3])
+			for (const [index, box] of boxes.entries())
+				box.checked = subject.items === 'every' || (subject.items === 'part' && index === 0)
+			locked.checked = subject.locked === 'checked'
+			locked.disabled = true
+			for (const row of subject.locked === 'nothing' ? [host.children[3]] : []) row?.remove()
+			const tree = new VeneerTree(host, ...contexts)
+			try {
+				const { indeterminate, checked } = above
+				const marks = indeterminate ? 'mixed' : checked ? 'checked' : 'unchecked'
+				expect(host.children[0]?.getAttribute('aria-checked')).toBe(
+					indeterminate ? 'mixed' : String(checked),
+				)
+				above.click()
+				expect(new Set(boxes.map((box) => box.checked)).size).toBe(1)
+				return {
+					subject,
+					observed: {
+						marks,
+						sets: boxes[0]?.checked ? 'checked' : 'unchecked',
+						...(subject.locked === 'nothing'
+							? {}
+							: {
+									lock: locked.checked === (subject.locked === 'checked') ? 'kept' : 'written',
+								}),
+					},
+				}
+			} finally {
+				tree.destroy()
+				root.remove()
+			}
+		})
+		const upkeep: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			later: Object.keys(TREE_LATERS),
+			above: [true, false],
+		})) {
+			const above = subject.above === true
+			const root = render(TREE_CHECKS)
+			const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+			const rows = Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))
+			const boxes = Array.from(root.querySelectorAll('input'))
+			for (const box of boxes) box.defaultChecked = above
+			// The row that loads carries the opposite state of its parent.
+			const arrival = render(TREE_CHECKS)
+			const child = requireValue(arrival.querySelector<HTMLElement>('[aria-level="2"]'))
+			const extra = requireValue(child.querySelector('input'))
+			extra.checked = !above
+			child.remove()
+			arrival.remove()
+			const changes = createRecorder<readonly [unknown]>()
+			const tree = new VeneerTree(host, ...contexts, {
+				on: { change: changes.handler, request: ({ detail }) => detail.respond([child]) },
+			})
+			try {
+				requireValue(TREE_LATERS[String(subject.later)])(tree, rows, boxes, above)
+				// The observer, a load, and a form reset each answer on a later task.
+				await waitForDelay(20)
+				const arrived = subject.later === 'load'
+				const item = arrived ? extra : requireValue(boxes[1])
+				const parent = requireValue(rows[arrived ? 4 : 0])
+				const states = (arrived ? [extra] : boxes.slice(1, 4))
+					.filter((box) => host.contains(box))
+					.map((box) => box.checked)
+				const read = new Set(states).size > 1 ? 'mixed' : String(states[0])
+				const children: Readonly<Record<string, string>> = {
+					load: item.checked === !above ? 'kept' : 'checked',
+					refresh: item.checked === !above ? 'kept' : 'written',
+					detach: item.checked === above ? 'kept' : 'written',
+					reset: item.checked === above ? 'default' : 'kept',
+					destroy: item.checked === above ? 'kept' : 'written',
+				}
+				const mark = parent.getAttribute('aria-checked')
+				upkeep.push({
+					subject,
+					observed: {
+						child: requireValue(children[String(subject.later)]),
+						parent: mark === null ? 'withdrawn' : mark === read ? 'follows' : mark,
+						tells: changes.count === 0 ? 'nothing' : 'change',
+					},
+				})
+			} finally {
+				tree.destroy()
+				root.remove()
+			}
+		}
+		for (const [section, cases] of [
+			['Checkbox presses', presses],
+			['Parent checkboxes', parents],
+			['Checkbox upkeep', upkeep],
+		] as const)
+			expect(
+				scanMatrixCases(
+					filterMatrixRows(matrix, (row) => row.section === section),
+					cases,
+				),
+			).toStrictEqual([])
 	})
 })
 

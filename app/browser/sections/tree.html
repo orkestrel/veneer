@@ -413,6 +413,282 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tree-lines-title">
+			<div class="card-body">
+				<div class="list-group tree-lines" role="tree" aria-label="Import files" data-vn-tree>
+					<div
+						class="list-group-item list-group-item-action"
+						role="treeitem"
+						aria-level="1"
+						aria-expanded="true"
+					>
+						Dispatch
+					</div>
+					<div
+						class="list-group-item list-group-item-action"
+						role="treeitem"
+						aria-level="2"
+						aria-expanded="true"
+					>
+						Lanes
+					</div>
+					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="3">
+						<span class="font-monospace" data-vn-changed>northeast.csv</span>
+						<span class="visually-hidden">changed</span>
+					</div>
+					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="3">
+						<span class="font-monospace">midwest.csv</span>
+					</div>
+					<div
+						class="list-group-item list-group-item-action"
+						role="treeitem"
+						aria-level="2"
+						aria-current="true"
+					>
+						<span class="font-monospace">drivers.csv</span>
+					</div>
+					<div
+						class="list-group-item list-group-item-action"
+						role="treeitem"
+						aria-level="1"
+						aria-expanded="true"
+					>
+						Invoices
+					</div>
+					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="2">
+						<span class="font-monospace">2026-11.csv</span
+						><svg
+							xmlns="http://www.w3.org/2000/svg"
+							width="16"
+							height="16"
+							fill="currentColor"
+							class="bi bi-exclamation-octagon-fill text-danger-emphasis ms-2"
+							viewBox="0 0 16 16"
+							aria-hidden="true"
+						>
+							<path
+								d="M11.46.146A.5.5 0 0 0 11.107 0H4.893a.5.5 0 0 0-.353.146L.146 4.54A.5.5 0 0 0 0 4.893v6.214a.5.5 0 0 0 .146.353l4.394 4.394a.5.5 0 0 0 .353.146h6.214a.5.5 0 0 0 .353-.146l4.394-4.394a.5.5 0 0 0 .146-.353V4.893a.5.5 0 0 0-.146-.353zM8 4c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995A.905.905 0 0 1 8 4m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"
+							/>
+						</svg>
+						<span class="visually-hidden">faulty</span>
+					</div>
+					<div class="list-group-item list-group-item-action" role="treeitem" aria-level="2">
+						<span class="font-monospace">2026-12.csv</span>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tree-lines-title" class="d-block fw-semibold">Lines between levels</span>
+				<code class="text-body-secondary">tree-lines data-vn-changed</code>
+				<span class="d-block text-body-secondary"
+					>One line runs down each open level, with a branch to every row. A dashed edge marks a
+					changed file, and the octagon marks a faulty one. The solid row is the file in use.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tree-check-title">
+			<div class="card-body">
+				<form>
+					<div
+						class="list-group"
+						role="tree"
+						aria-label="Lanes for tonight"
+						data-vn-tree
+						data-vn-check
+					>
+						<div
+							class="list-group-item list-group-item-action d-flex align-items-center py-0"
+							role="treeitem"
+							aria-level="1"
+							aria-expanded="true"
+						>
+							<label class="d-flex flex-shrink-0 p-3"
+								><input
+									type="checkbox"
+									class="form-check-input m-0"
+									aria-label="Northeast" /></label
+							><span>Northeast</span>
+						</div>
+						<div
+							class="list-group-item list-group-item-action d-flex align-items-center py-0"
+							role="treeitem"
+							aria-level="2"
+						>
+							<label class="d-flex align-items-center flex-grow-1 gap-3 py-2 ps-3"
+								><input
+									type="checkbox"
+									class="form-check-input flex-shrink-0 m-0"
+									name="lane"
+									value="newark-boston"
+									checked
+								/><span class="py-1">Newark to Boston</span></label
+							>
+						</div>
+						<div
+							class="list-group-item list-group-item-action d-flex align-items-center py-0"
+							role="treeitem"
+							aria-level="2"
+						>
+							<label class="d-flex align-items-center flex-grow-1 gap-3 py-2 ps-3"
+								><input
+									type="checkbox"
+									class="form-check-input flex-shrink-0 m-0"
+									name="lane"
+									value="albany-buffalo"
+								/><span class="py-1">Albany to Buffalo</span></label
+							>
+						</div>
+						<div
+							class="list-group-item list-group-item-action d-flex align-items-center py-0"
+							role="treeitem"
+							aria-level="2"
+						>
+							<label class="d-flex align-items-center flex-grow-1 gap-3 py-2 ps-3"
+								><input
+									type="checkbox"
+									class="form-check-input flex-shrink-0 m-0"
+									name="lane"
+									value="erie-toledo"
+								/><span class="py-1">Erie to Toledo</span></label
+							>
+						</div>
+						<div
+							class="list-group-item list-group-item-action d-flex align-items-center py-0"
+							role="treeitem"
+							aria-level="1"
+							aria-expanded="false"
+						>
+							<label class="d-flex flex-shrink-0 p-3"
+								><input type="checkbox" class="form-check-input m-0" aria-label="Midwest" /></label
+							><span>Midwest</span>
+						</div>
+						<div
+							class="list-group-item list-group-item-action d-flex align-items-center py-0"
+							role="treeitem"
+							aria-level="2"
+						>
+							<label class="d-flex align-items-center flex-grow-1 gap-3 py-2 ps-3"
+								><input
+									type="checkbox"
+									class="form-check-input flex-shrink-0 m-0"
+									name="lane"
+									value="chicago-detroit"
+								/><span class="py-1">Chicago to Detroit</span></label
+							>
+						</div>
+						<div
+							class="list-group-item list-group-item-action d-flex align-items-center py-0"
+							role="treeitem"
+							aria-level="2"
+						>
+							<label class="d-flex align-items-center flex-grow-1 gap-3 py-2 ps-3"
+								><input
+									type="checkbox"
+									class="form-check-input flex-shrink-0 m-0"
+									name="lane"
+									value="gary-toledo"
+								/><span class="py-1">Gary to Toledo</span></label
+							>
+						</div>
+					</div>
+				</form>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small text-secondary-emphasis px-2 py-1 mt-3"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<output
+						class="d-block flex-grow-1 min-w-0 min-lh-1 text-break"
+						aria-label="Selected lanes"
+						>1 lane selected</output
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tree-check-title" class="d-block fw-semibold">Checkbox outline</span>
+				<code class="text-body-secondary">data-vn-check</code>
+				<span class="d-block text-body-secondary"
+					>A region follows its lanes: checked when every lane is, and mixed when some are. Space or
+					a press on the checkbox of a region sets every lane in it, and a press on its name opens
+					it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tree-chart-title">
+			<div class="card-body">
+				<ul
+					class="org-chart tree-lines list-unstyled mb-0"
+					aria-label="Northline Freight operations"
+				>
+					<li>
+						<div>
+							<span class="d-block fw-semibold">Mara Ellison</span
+							><span class="d-block small text-body-secondary">Operations director</span>
+						</div>
+						<ul>
+							<li>
+								<div>
+									<span class="d-block fw-semibold">Tomas Reyes</span
+									><span class="d-block small text-body-secondary">Dispatch manager</span>
+								</div>
+								<ul>
+									<li>
+										<div>
+											<span class="d-block fw-semibold">Jonas Weber</span
+											><span class="d-block small text-body-secondary">Lane planner</span>
+										</div>
+									</li>
+									<li>
+										<div>
+											<span class="d-block fw-semibold">Aisha Karim</span
+											><span class="d-block small text-body-secondary">Driver coordinator</span>
+										</div>
+									</li>
+								</ul>
+							</li>
+							<li>
+								<div>
+									<span class="d-block fw-semibold">Priya Nair</span
+									><span class="d-block small text-body-secondary">Billing manager</span>
+								</div>
+								<ul>
+									<li>
+										<div>
+											<span class="d-block fw-semibold">Luca Romano</span
+											><span class="d-block small text-body-secondary">Invoice analyst</span>
+										</div>
+									</li>
+									<li>
+										<div>
+											<span class="d-block fw-semibold">Hana Sato</span
+											><span class="d-block small text-body-secondary">Claims analyst</span>
+										</div>
+									</li>
+								</ul>
+							</li>
+						</ul>
+					</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tree-chart-title" class="d-block fw-semibold">Reporting lines</span>
+				<code class="text-body-secondary">org-chart tree-lines</code>
+				<span class="d-block text-body-secondary"
+					>Nested lists draw who reports to whom. From
+					<code class="text-body-secondary">md</code> the levels stand in rows, and on a narrower
+					screen they indent along the lines.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="tree-options-title">
 			<div class="card-body">
@@ -435,6 +711,11 @@
 					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-container</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Marks an empty row that takes children, so a section can move into it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-check</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Keeps the checkbox of each row in step with the rows under it. Space toggles the focused
+						row, and a form posts the native checkboxes that carry a name.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">--vn-tree-indent</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
@@ -471,7 +752,8 @@
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.tree</dt>
 					<dd class="col-12 col-md-8 text-body-secondary mb-0">
-						Follows a move the engine verified, with the same detail.
+						Follows a move the engine verified, with the same detail. It also follows a toggled
+						checkbox, with { node, leaves }: the row, and each checked row with no row under it.
 					</dd>
 				</dl>
 			</div>

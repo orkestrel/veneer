@@ -1,6 +1,6 @@
 # Menu
 
-Which requests open the action menu `VeneerMenu` owns, which element each session returns focus to, and which close returns it.
+Which requests open the action menu `VeneerMenu` owns, which element each session returns focus to, which close returns it, and what the menu opens against.
 
 ## Reading
 
@@ -16,7 +16,8 @@ Which requests open the action menu `VeneerMenu` owns, which element each sessio
 | from     | condition | idle, plain, session, armed, or destroyed, read from the menu and from where a focus lands      |
 | event    | condition | a context request, a Dropdown call, an item click, a key, a press, or a focus on the toggle     |
 | verdict  | condition | allowed, or vetoed through `show.bs.dropdown`                                                   |
-| input    | condition | secondary for a secondary click, or key for the Menu key and Shift+F10                          |
+| input    | condition | secondary click, key for the Menu key and Shift+F10, or press for a click on the toggle         |
+| pointer  | condition | the `pointer` option                                                                            |
 | menu     | condition | closed or open when the request or the teardown arrives                                         |
 | toggle   | condition | enabled or disabled                                                                             |
 | items    | condition | whether the menu holds an enabled item                                                          |
@@ -33,6 +34,7 @@ Which requests open the action menu `VeneerMenu` owns, which element each sessio
 | returns  | outcome   | which element the session returns focus to: control, earlier, or target                         |
 | lands    | outcome   | where focus is after the close: origin, toggle, or page, or kept for a menu that stays open     |
 | leaves   | outcome   | the menu after the teardown: closed or open                                                     |
+| at       | outcome   | what the menu opens against: toggle, pointer, or origin                                         |
 
 ## Lifecycle transitions
 
@@ -95,3 +97,13 @@ Which requests open the action menu `VeneerMenu` owns, which element each sessio
 | ------- | ----------------------- | ---- | ------ | ------------------------------------------------------------------------------------------ | ----- | ----- |
 | menu-36 | constructed             | open | closed | Teardown closes the open menu of a Dropdown the menu constructed.                          | holds |       |
 | menu-37 | borrowed \| replacement | open | open   | Teardown leaves an open menu that a borrowed or a replacement Dropdown shows as it stands. | holds |       |
+
+## Placement
+
+| id      | pointer | input     | menu   | at      | why                                                                                  | state | today |
+| ------- | ------- | --------- | ------ | ------- | ------------------------------------------------------------------------------------ | ----- | ----- |
+| menu-38 | false   |           |        | toggle  | Without the option, every request opens the menu at its toggle.                      | holds |       |
+| menu-39 | true    | secondary |        | pointer | A secondary click opens the menu at the pointer and moves a menu that is open there. | holds |       |
+| menu-40 | true    | key       | closed | origin  | A key request opens the menu at the element it returns focus to.                     | holds |       |
+| menu-41 | true    | key       | open   | toggle  | A key request leaves an open menu where it stands.                                   | holds |       |
+| menu-42 | true    | press     | closed | toggle  | A press on the toggle opens the menu at the toggle.                                  | holds |       |

@@ -74,6 +74,13 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 					)
 			}
 		} else this.#writeTriggers(this.#triggers, this.visible)
+		if (resolved.searchable) {
+			this.#hold.attributes.acquire(element, 'hidden')
+			element.addEventListener('beforematch', (event) => this.#match(event), {
+				signal: this.#controller.signal,
+			})
+			this.#seal()
+		}
 		if (resolved.toggle) this.toggle()
 	}
 
@@ -105,33 +112,12 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 
 	/** Expands the panel after its show veto and the accordion sibling checks. */
 	show(): void {
-		if (
-			this.destroyed ||
-			this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.collapsing) ||
-			this.visible
-		)
-			return
-		const siblings = this.#children(
-			`.${CLASS_NAMES.bootstrap.components.collapse.base}.${CLASS_NAMES.bootstrap.composables.show}, .${CLASS_NAMES.bootstrap.components.collapse.base}.${CLASS_NAMES.bootstrap.composables.collapsing}`,
-		)
-			.filter(isBrowserElement)
-			.filter((element) => element !== this.#element)
-			.map((element) => {
-				const existing = this.#context.component(element)
-				return existing !== undefined
-					? existing
-					: new BootstrapCollapse(element, this.#context, { toggle: false })
-			})
-		if (siblings[0]?.element.classList.contains(CLASS_NAMES.bootstrap.composables.collapsing))
-			return
-		if (emitEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.show).defaultPrevented || this.destroyed)
-			return
-		for (const sibling of siblings) sibling.hide()
-		if (this.destroyed) return
+		if (!this.#admit()) return
 		const dimension = this.#dimension()
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.components.collapse.base)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.collapsing)
 		this.#element.style[dimension] = '0px'
+		this.#seal()
 		this.#writeTriggers(this.#triggers, true)
 		this.#element.style[dimension] =
 			`${dimension === 'width' ? this.#element.scrollWidth : this.#element.scrollHeight}px`
@@ -180,6 +166,49 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 		this.#context.release(this)
 	}
 
+	#admit(): boolean {
+		if (
+			this.destroyed ||
+			this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.collapsing) ||
+			this.visible
+		)
+			return false
+		const siblings = this.#children(
+			`.${CLASS_NAMES.bootstrap.components.collapse.base}.${CLASS_NAMES.bootstrap.composables.show}, .${CLASS_NAMES.bootstrap.components.collapse.base}.${CLASS_NAMES.bootstrap.composables.collapsing}`,
+		)
+			.filter(isBrowserElement)
+			.filter((element) => element !== this.#element)
+			.map((element) => {
+				const existing = this.#context.component(element)
+				return existing !== undefined
+					? existing
+					: new BootstrapCollapse(element, this.#context, { toggle: false })
+			})
+		if (siblings[0]?.element.classList.contains(CLASS_NAMES.bootstrap.composables.collapsing))
+			return false
+		if (emitEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.show).defaultPrevented || this.destroyed)
+			return false
+		for (const sibling of siblings) sibling.hide()
+		return !this.destroyed
+	}
+	#match(event: Event): void {
+		if (event.target !== this.#element) return
+		const admitted = this.#admit()
+		if (admitted) {
+			this.#element.classList.add(CLASS_NAMES.bootstrap.composables.show)
+			this.#writeTriggers(this.#triggers, true)
+		}
+		// The browser drops the attribute after this event, and a drop before that ends its walk to the outer panels.
+		setTimeout(() => {
+			this.#seal()
+			if (admitted && !this.destroyed) emitEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.open)
+		}, 0)
+	}
+	#seal(): void {
+		if (this.destroyed || !this.#options.searchable) return
+		if (this.phase === 'hidden') this.#element.setAttribute('hidden', 'until-found')
+		else this.#element.removeAttribute('hidden')
+	}
 	#dimension(): 'width' | 'height' {
 		return this.#element.classList.contains(CLASS_NAMES.bootstrap.components.collapse.horizontal)
 			? 'width'
@@ -223,6 +252,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 		if (this.destroyed) return
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.collapsing)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.components.collapse.base)
+		this.#seal()
 		emitEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.close)
 	}
 }

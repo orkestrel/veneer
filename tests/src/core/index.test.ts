@@ -132,6 +132,8 @@ describe('src core entry', () => {
 			keyboard: '--vn-inset-keyboard',
 		})
 		expectTypeOf(TOKEN_NAMES.veneer.inset.keyboard).toEqualTypeOf<'--vn-inset-keyboard'>()
+		expect(TOKEN_NAMES.veneer.heading[1]).toStrictEqual({ size: '--vn-heading-1-size' })
+		expectTypeOf(TOKEN_NAMES.veneer.heading[6].size).toEqualTypeOf<'--vn-heading-6-size'>()
 		expect(TOKEN_NAMES.veneer.link).toStrictEqual({
 			external: { text: '--vn-link-external-text' },
 		})
@@ -213,6 +215,12 @@ describe('src core entry', () => {
 			'--vn-form-range-active-bg',
 			'--vn-form-valid-focus-ring',
 			'--vn-form-valid-icon',
+			'--vn-heading-1-size',
+			'--vn-heading-2-size',
+			'--vn-heading-3-size',
+			'--vn-heading-4-size',
+			'--vn-heading-5-size',
+			'--vn-heading-6-size',
 			'--vn-inset-bottom',
 			'--vn-inset-keyboard',
 			'--vn-inset-left',
@@ -409,6 +417,7 @@ describe('src core entry', () => {
 			},
 			field: { sizing: { content: 'field-sizing-content' } },
 			content: { visibility: { auto: 'content-visibility-auto' } },
+			reading: { flow: { visual: 'reading-flow-visual' } },
 			flex: { wrap: { balance: 'flex-wrap-balance' } },
 			scrollbar: {
 				width: { thin: 'scrollbar-width-thin' },
@@ -479,7 +488,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(177)
+		expect(leaves).toHaveLength(192)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['avatar', 'base'], 'avatar'],
 			[['avatar', 'group'], 'avatar-group'],
@@ -507,6 +516,10 @@ describe('src core entry', () => {
 			[['timeline', 'base'], 'timeline'],
 			[['timeline', 'alternate'], 'timeline-alternate'],
 			[['timeline', 'horizontal'], 'timeline-horizontal'],
+			[['tree', 'lines'], 'tree-lines'],
+			[['org', 'chart'], 'org-chart'],
+			[['chart', 'base'], 'chart'],
+			[['chart', 'bar'], 'chart-bar'],
 			[['status', 'dot'], 'status-dot'],
 			[['chip', 'base'], 'chip'],
 			[['chip', 'remove'], 'chip-remove'],
@@ -519,13 +532,18 @@ describe('src core entry', () => {
 			[['btn', 'xl'], 'btn-xl'],
 			[['btn', 'xs'], 'btn-xs'],
 			[['form', 'check', 'default'], 'form-check-default'],
+			[['form', 'control', 'code'], 'form-control-code'],
 			[['form', 'control', 'flush'], 'form-control-flush'],
+			[['form', 'rating'], 'form-rating'],
+			[['form', 'swatch'], 'form-swatch'],
 			[['list', 'group', 'rows'], 'list-group-rows'],
 			[['nav', 'indicator'], 'nav-indicator'],
 			[['navbar', 'nav'], 'navbar-nav'],
 			[['offcanvas', 'titled'], 'offcanvas-titled'],
 			[['progress', 'ring', 'base'], 'progress-ring'],
 			[['progress', 'ring', 'bar'], 'progress-ring-bar'],
+			[['rating'], 'rating'],
+			[['table', 'schedule'], 'table-schedule'],
 			[['table', 'sticky', 'base'], 'table-sticky'],
 			[['table', 'sticky', 'start'], 'table-sticky-start'],
 			[['popover', 'scrollable'], 'popover-scrollable'],
@@ -578,7 +596,13 @@ describe('src core entry', () => {
 		expectTypeOf<AttributeName>().toEqualTypeOf<RegistryLeaf<AttributeMap>>()
 		expectTypeOf(ATTRIBUTE_NAMES.veneer.follow.host).toEqualTypeOf<'data-vn-follow'>()
 		expect(Object.keys(ATTRIBUTE_NAMES)).toStrictEqual(['veneer', 'bootstrap'])
-		expect(Object.keys(ATTRIBUTE_NAMES.bootstrap)).toStrictEqual(['toast', 'tip', 'overlay'])
+		expect(Object.keys(ATTRIBUTE_NAMES.bootstrap)).toStrictEqual([
+			'toast',
+			'tip',
+			'overlay',
+			'collapse',
+		])
+		expect(ATTRIBUTE_NAMES.bootstrap.collapse.searchable).toBe('data-bs-searchable')
 		expect(ATTRIBUTE_NAMES.bootstrap.tip.persistent).toBe('data-bs-persistent')
 		expect(ATTRIBUTE_NAMES.bootstrap.overlay.return).toBe('data-bs-return-focus')
 		expect(Object.keys(ATTRIBUTE_NAMES.veneer)).toStrictEqual([
@@ -604,7 +628,9 @@ describe('src core entry', () => {
 			'menu',
 			'mode',
 			'popover',
+			'chart',
 		])
+		expect(ATTRIBUTE_NAMES.veneer.chart).toStrictEqual({ share: 'data-vn-share' })
 		expect(ATTRIBUTE_NAMES.veneer.confirm).toStrictEqual({
 			host: 'data-vn-confirm',
 			armed: 'data-vn-armed',
@@ -617,6 +643,7 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.menu).toStrictEqual({
 			host: 'data-vn-menu',
 			context: 'data-vn-context',
+			pointer: 'data-vn-pointer',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.drag).toStrictEqual({
 			host: 'data-vn-drag',
@@ -682,6 +709,7 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.drag.layout).toBe('data-vn-layout')
 		expect(ATTRIBUTE_NAMES.veneer.tree.reorder).toBe('data-vn-reorder')
 		expect(ATTRIBUTE_NAMES.veneer.tree.container).toBe('data-vn-container')
+		expect(ATTRIBUTE_NAMES.veneer.tree.check).toBe('data-vn-check')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
 		expect(ATTRIBUTE_NAMES.veneer.combobox).toStrictEqual({
 			host: 'data-vn-combobox',
@@ -714,7 +742,7 @@ describe('src core entry', () => {
 			padding: 'data-bs-padding',
 			role: 'data-bs-role',
 		})
-		expect(leaves).toHaveLength(109)
+		expect(leaves).toHaveLength(113)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			format: 'data-vn-format',
 			copied: 'data-vn-copied',

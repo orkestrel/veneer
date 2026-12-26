@@ -9,9 +9,23 @@
 // it, because a custom property declared on the scope would carry the scope's own color mode into a
 // nested `data-bs-theme` scope. Each scope stops at `contrast-none`: the class and its subtree keep
 // Bootstrap's own paint, and a scope root nested inside that subtree lifts its own descendants again.
+// A reader who asks the browser for more contrast gets each scope on the whole page, with no class on
+// it, and `contrast-none` still ends it.
+@mixin lift($name) {
+	@scope (.contrast-#{$name}:not(.contrast-none)) to (.contrast-none) {
+		@content;
+	}
+
+	@media (prefers-contrast: more) {
+		@scope (:root:not(.contrast-none)) to (.contrast-none) {
+			@content;
+		}
+	}
+}
+
 @layer modifiers {
 	// The outline scope lifts ink and borders only. Focus keeps Bootstrap's own button shadow.
-	@scope (.contrast-outline:not(.contrast-none)) to (.contrast-none) {
+	@include lift(outline) {
 		@each $key in secondary, primary, success, danger {
 			// A copied or failed button owns its subtle pair even inside the page's contrast scope; its
 			// label reads 4.5:1 on its result's surface in every look.
@@ -56,7 +70,7 @@
 	// The rest boundary of a check box, radio, or switch. Every state that paints its own border keeps
 	// it: checked, indeterminate, and validated controls. A radio matches `:indeterminate` while its
 	// group has no checked member, so only a check box reads that state.
-	@scope (.contrast-check:not(.contrast-none)) to (.contrast-none) {
+	@include lift(check) {
 		.form-check-input:not(
 			:checked,
 			[type='checkbox']:indeterminate,
@@ -75,7 +89,7 @@
 	// boundary so that the boundary is what tells it from a field at rest. A select that holds a disabled
 	// option, Bootstrap's placeholder pattern, is not disabled and keeps the boundary, as does a read-only
 	// field.
-	@scope (.contrast-field:not(.contrast-none)) to (.contrast-none) {
+	@include lift(field) {
 		:is(.form-control, .form-select, .input-group-text):not(
 			.form-control-flush,
 			:focus-within,
@@ -102,7 +116,7 @@
 	// items. Ink is the secondary text color and fill is the secondary background, Bootstrap's own pair
 	// for a disabled page link, read on the element that wears them. Text controls, selects, nav links,
 	// page links, list items, a check input, and a navbar link keep Bootstrap's paint.
-	@scope (.contrast-disabled:not(.contrast-none)) to (.contrast-none) {
+	@include lift(disabled) {
 		// A button is disabled by the attribute, the class, a disabled fieldset, or the pending state that
 		// the paint partial paints as disabled. Every selector here has the specificity of one class, so
 		// a later rule wins: the solid pair, then each outline key and the link button, which keep a
@@ -182,7 +196,7 @@
 	// utility sets the fill alone, as important, and the scope skips the bar, so the label keeps
 	// `--bs-progress-bar-color`. A `text-bg-*` bar's fill and ink are both important. Under forced
 	// colors a native progress keeps its system-color fill.
-	@scope (.contrast-progress:not(.contrast-none)) to (.contrast-none) {
+	@include lift(progress) {
 		// Bootstrap 5.3.8's background-color utilities and Veneer's own, each matched as a whole class
 		// token, whatever whitespace separates it; `bg-gradient` and a `bg-opacity-*` class set no fill,
 		// so a bar that carries one alone is still lifted.

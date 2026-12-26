@@ -17,9 +17,17 @@ import {
 } from '@orkestrel/test'
 import { isObject } from '@orkestrel/contract'
 import { isVeneerError } from '@src/core'
-import { createPointerEvent, waitForFrame, render, sendProtocol } from '@orkestrel/test/browser'
+import {
+	createKeyboardEvent,
+	createPointerEvent,
+	parkPointer,
+	pressKeys,
+	waitForFrame,
+	render,
+	sendProtocol,
+} from '@orkestrel/test/browser'
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { readDepartures } from '../../../setup.js'
 import {
 	DepartureLedger,
@@ -31,6 +39,7 @@ import {
 	runSteps,
 	readPlacementGeometry,
 	readPlacementPoint,
+	readEventListeners,
 	readTipTranscript,
 	readTouchListeners,
 } from '../../../setupBrowser.js'
@@ -38,6 +47,9 @@ import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapDropdown')
+
+const SUBMENU_MARKUP =
+	'<div class="dropdown d-inline-block"><button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown" id="root">Shipment</button><div class="dropdown-menu" id="first"><button type="button" class="dropdown-item" id="track">Track</button><div class="dropend"><button type="button" class="dropdown-item dropdown-toggle" data-bs-toggle="dropdown" id="carrier">Carrier</button><div class="dropdown-menu" id="second"><button type="button" class="dropdown-item" id="north">Northline</button><div class="dropend"><button type="button" class="dropdown-item dropdown-toggle" data-bs-toggle="dropdown" id="abroad">Abroad</button><div class="dropdown-menu" id="third"><button type="button" class="dropdown-item" id="oslo">Oslo</button></div></div></div></div><div class="dropend"><button type="button" class="dropdown-item dropdown-toggle" data-bs-toggle="dropdown" id="papers">Papers</button><div class="dropdown-menu" id="other"><button type="button" class="dropdown-item">Manifest</button></div></div></div></div><button type="button" class="btn" id="page">Page</button>'
 
 describe('Dropdown oracle', () => {
 	it('exposes the dropdown placement across replacement and cleanup', () => {
@@ -1914,6 +1926,306 @@ describe('Dropdown oracle', () => {
 		} finally {
 			new VeneerRegistry(document).component(createBootstrapDropdownPlugin(), host)?.destroy()
 			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('records the submenu departures: a click on the item, Right on it, and Down on it', async () => {
+		const oracle = await createOracle({ plugin: 'Dropdown', markup: SUBMENU_MARKUP })
+		const root = render(SUBMENU_MARKUP)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		try {
+			const transcripts = [oracle.root, root].map((container) => {
+				const [toggle, opener, first, second] = ['#root', '#carrier', '#first', '#second'].map(
+					(selector) => requireValue(container.querySelector<HTMLElement>(selector)),
+				)
+				const readings = ['click', 'ArrowRight', 'ArrowDown'].map((act) => {
+					requireValue(toggle).click()
+					for (const target of act === 'click' ? [opener] : []) target?.click()
+					for (const target of act === 'click' ? [] : [opener]) {
+						target?.focus()
+						target?.dispatchEvent(createKeyboardEvent('keydown', { key: act }))
+					}
+					const open = [first, second].map((menu) => menu?.classList.contains('show') === true)
+					for (const element of container.querySelectorAll('.show'))
+						element.classList.remove('show')
+					return { path: '$', property: act, value: open.join(',') }
+				})
+				return [{ label: 'dropdown:submenu', readings }]
+			})
+			const expected = requireValue(transcripts[0])
+			const actual = requireValue(transcripts[1])
+			const rows = ledger.rows.filter((row) => row.scenario === 'dropdown:submenu')
+			expect(rows).toHaveLength(3)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(3)
+		} finally {
+			scope.destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
+
+	it.each([
+		{ width: 1280, stands: 'side', placement: 'right-start' },
+		{ width: 390, stands: 'inline', placement: undefined },
+	] as const)(
+		'opens three levels by the keys at $width px with every submenu $stands, and closes them one by one',
+		async ({ width, stands, placement }) => {
+			await page.viewport(width, 844)
+			const root = render(SUBMENU_MARKUP)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const levels = ['root', 'carrier', 'abroad'].map((id) =>
+				requireValue(root.querySelector<HTMLElement>(`#${id}`)),
+			)
+			const menus = ['first', 'second', 'third'].map((id) =>
+				requireValue(root.querySelector<HTMLElement>(`#${id}`)),
+			)
+			const classes = menus.map((menu) => menu.className)
+			for (const menu of menus) menu.style.minWidth = width === 390 ? '15rem' : ''
+			// A scrolled page stands its document edge off the view the sides are measured against.
+			root.style.paddingBlock = '1200px'
+			levels[0]?.scrollIntoView({ behavior: 'instant', block: 'center' })
+			try {
+				levels[0]?.focus()
+				await pressKeys('{ArrowDown}{ArrowDown}{ArrowRight}{ArrowDown}{Enter}')
+				await waitForFrame()
+				expect(document.activeElement?.id).toBe('oslo')
+				expect(levels.map((level) => level.getAttribute('aria-expanded'))).toStrictEqual([
+					'true',
+					'true',
+					'true',
+				])
+				const boxes = menus.map((menu) => menu.getBoundingClientRect())
+				for (const [index, level] of levels.slice(1).entries()) {
+					const item = level.getBoundingClientRect()
+					const outer = requireValue(boxes[index])
+					const inner = requireValue(boxes[index + 1])
+					const dropdown = createBootstrapDropdown(level)
+					expect(dropdown.placement).toBe(placement)
+					expect(
+						{
+							side: [inner.left - item.right > 0, Math.abs(inner.top - item.top) < 12],
+							inline: [inner.left - item.left === 16, inner.top === item.bottom],
+						}[stands],
+					).toStrictEqual([true, true])
+					expect(inner.bottom <= outer.bottom).toBe(stands === 'inline')
+					expect(inner.right).toBeLessThanOrEqual(width)
+				}
+				await pressKeys('{ArrowLeft}')
+				expect(document.activeElement).toBe(levels[2])
+				expect(menus.map((menu) => menu.classList.contains('show'))).toStrictEqual([
+					true,
+					true,
+					false,
+				])
+				await pressKeys('{Escape}')
+				expect(document.activeElement).toBe(levels[1])
+				expect(menus.map((menu) => menu.classList.contains('show'))).toStrictEqual([
+					true,
+					false,
+					false,
+				])
+				await pressKeys('{ArrowLeft}')
+				expect(document.activeElement).toBe(levels[1])
+				await pressKeys('{Escape}')
+				expect(document.activeElement).toBe(levels[0])
+				expect(menus.map((menu) => menu.className)).toStrictEqual(classes)
+			} finally {
+				scope.destroy()
+				root.remove()
+				await page.viewport(414, 896)
+			}
+		},
+	)
+
+	it('exchanges Right and Left in a right-to-left document and opens a submenu at the left', async () => {
+		await page.viewport(1280, 844)
+		document.documentElement.dir = 'rtl'
+		const root = render(SUBMENU_MARKUP)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const opener = requireValue(root.querySelector<HTMLElement>('#carrier'))
+		try {
+			createBootstrapDropdown(requireValue(root.querySelector<HTMLElement>('#root'))).show()
+			opener.focus()
+			await pressKeys('{ArrowRight}')
+			expect(createBootstrapDropdown(opener).visible).toBe(false)
+			await pressKeys('{ArrowLeft}')
+			await waitForFrame()
+			expect(document.activeElement?.id).toBe('north')
+			expect(createBootstrapDropdown(opener).placement).toBe('left-start')
+			await pressKeys('{ArrowRight}')
+			expect(document.activeElement).toBe(opener)
+		} finally {
+			scope.destroy()
+			root.remove()
+			document.documentElement.dir = 'ltr'
+			await page.viewport(414, 896)
+		}
+	})
+
+	it('opens on the rest of a real mouse, closes the submenu beside it, and brings focus out of the one it closes', async () => {
+		await page.viewport(1280, 844)
+		const root = render(SUBMENU_MARKUP)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const [toggle, carrier, papers, track, north] = [
+			'#root',
+			'#carrier',
+			'#papers',
+			'#track',
+			'#north',
+		].map((selector) => requireValue(root.querySelector<HTMLElement>(selector)))
+		const shown = createRecorder<readonly [Event]>()
+		try {
+			await userEvent.click(requireValue(toggle))
+			carrier?.addEventListener('shown.bs.dropdown', shown.handler)
+			await userEvent.hover(requireValue(carrier))
+			expect(shown.count).toBe(0)
+			await waitForCondition('the rest opens Carrier', () => shown.count === 1)
+			expect(document.activeElement).toBe(carrier)
+			await userEvent.click(requireValue(carrier))
+			expect(carrier?.getAttribute('aria-expanded')).toBe('true')
+			await userEvent.hover(requireValue(papers))
+			await waitForCondition(
+				'the rest opens Papers',
+				() => papers?.getAttribute('aria-expanded') === 'true',
+			)
+			expect(carrier?.getAttribute('aria-expanded')).toBe('false')
+			await userEvent.hover(requireValue(carrier))
+			await waitForCondition(
+				'the rest opens Carrier again',
+				() => carrier?.getAttribute('aria-expanded') === 'true',
+			)
+			north?.focus()
+			await userEvent.hover(requireValue(track))
+			await waitForCondition(
+				'the rest closes Carrier',
+				() => carrier?.getAttribute('aria-expanded') === 'false',
+			)
+			expect(document.activeElement).toBe(track)
+			expect(toggle?.getAttribute('aria-expanded')).toBe('true')
+		} finally {
+			await parkPointer()
+			scope.destroy()
+			root.remove()
+			await page.viewport(414, 896)
+		}
+	})
+
+	it('closes a submenu when Tab leaves it, and leaves its key to a modifier and to an aria-disabled item', async () => {
+		const root = render(SUBMENU_MARKUP)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const opener = requireValue(root.querySelector<HTMLElement>('#carrier'))
+		const dropdown = createBootstrapDropdown(opener)
+		try {
+			createBootstrapDropdown(requireValue(root.querySelector<HTMLElement>('#root'))).show()
+			opener.focus()
+			for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+				const event = createKeyboardEvent('keydown', { key: 'ArrowRight', [modifier]: true })
+				opener.dispatchEvent(event)
+				expect([dropdown.visible, event.defaultPrevented]).toStrictEqual([false, false])
+			}
+			opener.setAttribute('aria-disabled', 'true')
+			await pressKeys('{ArrowRight}')
+			opener.click()
+			expect([dropdown.visible, document.activeElement]).toStrictEqual([false, opener])
+			opener.removeAttribute('aria-disabled')
+			await pressKeys('{ArrowRight}')
+			expect(dropdown.visible).toBe(true)
+			await pressKeys('{Tab}{Tab}')
+			expect(document.activeElement?.id).toBe('papers')
+			expect(dropdown.visible).toBe(false)
+			expect(root.querySelector('#first')?.classList.contains('show')).toBe(true)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('places one opening against the element show takes, on the static path too, and the next against its toggle', () => {
+		const root = render(
+			'<div class="dropdown"><button type="button" data-bs-toggle="dropdown" data-bs-display="static">Actions</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Open</button></div></div><span style="position:fixed;left:120px;top:300px;width:40px;height:10px">Point</span>',
+		)
+		const toggle = requireValue(root.querySelector('button'))
+		const menu = requireValue(root.querySelector<HTMLElement>('.dropdown-menu'))
+		const dropdown = createBootstrapDropdown(toggle)
+		try {
+			dropdown.show(requireValue(root.querySelector('span')))
+			const box = menu.getBoundingClientRect()
+			expect([Math.round(box.left), Math.round(box.top)]).toStrictEqual([120, 312])
+			expect(document.activeElement).toBe(toggle)
+			dropdown.hide()
+			dropdown.show()
+			expect(dropdown.position).toBeUndefined()
+			expect(menu.getAttribute('data-bs-popper')).toBe('static')
+			dropdown.hide()
+		} finally {
+			dropdown.destroy()
+			root.remove()
+		}
+	})
+
+	it('listens for the pointer only while a menu with submenus is open, and opens nothing after it closes', async () => {
+		const root = render(SUBMENU_MARKUP)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const menu = requireValue(root.querySelector<HTMLElement>('#first'))
+		const opener = requireValue(root.querySelector<HTMLElement>('#carrier'))
+		const dropdown = createBootstrapDropdown(requireValue(root.querySelector<HTMLElement>('#root')))
+		const types = ['pointermove', 'pointerleave']
+		const readings: Array<readonly number[]> = [await readEventListeners(menu, types)]
+		try {
+			dropdown.show()
+			readings.push(await readEventListeners(menu, types))
+			opener.dispatchEvent(
+				createPointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }),
+			)
+			dropdown.hide()
+			readings.push(await readEventListeners(menu, types))
+			dropdown.show()
+			opener.dispatchEvent(
+				createPointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }),
+			)
+			dropdown.destroy()
+			readings.push(await readEventListeners(menu, types))
+			await waitForDelay(200)
+			expect(opener.getAttribute('aria-expanded')).not.toBe('true')
+			expect(readings).toStrictEqual([
+				[0, 0],
+				[1, 1],
+				[0, 0],
+				[0, 0],
+			])
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('closes the deepest open menu on each close request of the browser, and returns focus from inside it to its toggle', () => {
+		const root = render(SUBMENU_MARKUP)
+		const carrier = requireValue(root.querySelector<HTMLElement>('#carrier'))
+		const link = requireValue(root.querySelector<HTMLElement>('#page'))
+		const outer = createBootstrapDropdown(requireValue(root.querySelector<HTMLElement>('#root')))
+		const inner = createBootstrapDropdown(carrier)
+		try {
+			expect(outer.closer.active).toBe(false)
+			outer.show()
+			inner.show()
+			requireValue(root.querySelector<HTMLElement>('#north')).focus()
+			requireValue(outer.closer.watcher).requestClose()
+			expect([outer.visible, inner.visible]).toStrictEqual([true, false])
+			expect(document.activeElement).toBe(carrier)
+			link.focus()
+			requireValue(outer.closer.watcher).requestClose()
+			expect([outer.visible, outer.closer.active]).toStrictEqual([false, false])
+			// Focus outside the menu stays where the person left it.
+			expect(document.activeElement).toBe(link)
+			outer.show()
+			outer.destroy()
+			expect([outer.closer.active, outer.closer.destroyed]).toStrictEqual([false, true])
+		} finally {
+			inner.destroy()
+			outer.destroy()
 			root.remove()
 		}
 	})

@@ -1,0 +1,1316 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-charts>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="charts-bars-title">
+			<div class="card-body">
+				<p
+					id="charts-bars-label"
+					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+				>
+					Parcels sent, by day
+				</p>
+				<table
+					class="table table-borderless align-middle mb-2"
+					aria-labelledby="charts-bars-label"
+					aria-describedby="charts-bars-range"
+				>
+					<thead class="visually-hidden">
+						<tr>
+							<th scope="col">Day</th>
+							<th scope="col">Parcels</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">Monday</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">412</span>
+									<span class="col"
+										><span class="chart-bar text-primary" data-vn-share="82.4"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">Tuesday</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">438</span>
+									<span class="col"
+										><span class="chart-bar text-primary" data-vn-share="87.6"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">Wednesday</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">465</span>
+									<span class="col"
+										><span class="chart-bar text-primary" data-vn-share="93"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">Thursday</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">451</span>
+									<span class="col"
+										><span class="chart-bar text-primary" data-vn-share="90.2"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">Friday</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">390</span>
+									<span class="col"
+										><span class="chart-bar text-primary" data-vn-share="78"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">Saturday</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">124</span>
+									<span class="col"
+										><span class="chart-bar text-primary" data-vn-share="24.8"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">Sunday</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">62</span>
+									<span class="col"
+										><span class="chart-bar text-primary" data-vn-share="12.4"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+				<p id="charts-bars-range" class="small text-body-secondary mb-0">
+					Highest: 465 on Wednesday. Lowest: 62 on Sunday.
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="charts-bars-title" class="d-block fw-semibold">Bars from table cells</span>
+				<code class="text-body-secondary">table chart-bar</code>
+				<span class="d-block text-body-secondary"
+					>The table is the chart: each cell holds its count and a bar beside it. Set
+					<code class="text-body-secondary">data-vn-share</code> to the count as a percent of a full
+					bar, which stands for 500 parcels here.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="charts-donut-title">
+			<div class="card-body">
+				<p
+					id="charts-donut-label"
+					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+				>
+					Parcels sent, by carrier
+				</p>
+				<div class="d-flex flex-wrap align-items-center gap-4 mb-2">
+					<svg
+						class="chart font-monospace small"
+						width="220"
+						height="220"
+						viewBox="0 0 220 220"
+						role="img"
+						aria-labelledby="charts-donut-label"
+						aria-describedby="charts-donut-range"
+					>
+						<svg class="progress-ring" x="40" y="40" width="140" height="140" viewBox="0 0 100 100">
+							<circle
+								class="progress-ring-bar text-primary"
+								cx="50"
+								cy="50"
+								r="45"
+								pathLength="100"
+								stroke-dasharray="41 100"
+								stroke-dashoffset="-0.5"
+							/>
+							<circle
+								class="progress-ring-bar text-warning-emphasis"
+								cx="50"
+								cy="50"
+								r="45"
+								pathLength="100"
+								stroke-dasharray="27 100"
+								stroke-dashoffset="-42.5"
+							/>
+							<circle
+								class="progress-ring-bar text-body-secondary"
+								cx="50"
+								cy="50"
+								r="45"
+								pathLength="100"
+								stroke-dasharray="17 100"
+								stroke-dashoffset="-70.5"
+							/>
+							<circle
+								class="progress-ring-bar text-success-emphasis"
+								cx="50"
+								cy="50"
+								r="45"
+								pathLength="100"
+								stroke-dasharray="11 100"
+								stroke-dashoffset="-88.5"
+							/>
+						</svg>
+						<text
+							class="fs-4 text-body"
+							x="110"
+							y="106"
+							text-anchor="middle"
+							dominant-baseline="central"
+						>
+							1,250
+						</text>
+						<text x="110" y="128" text-anchor="middle" dominant-baseline="central">parcels</text>
+						<text x="199.1" y="87.1" text-anchor="middle" dominant-baseline="central">42%</text>
+						<text x="76.1" y="195.6" text-anchor="middle" dominant-baseline="central">28%</text>
+						<text x="20.9" y="87.1" text-anchor="middle" dominant-baseline="central">18%</text>
+						<text x="76.1" y="24.4" text-anchor="middle" dominant-baseline="central">12%</text>
+					</svg>
+					<ul class="list-unstyled vstack gap-2 mb-0">
+						<li class="d-flex align-items-center gap-2">
+							<svg
+								class="chart text-primary flex-shrink-0"
+								width="16"
+								height="16"
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+							>
+								<rect width="16" height="16" />
+							</svg>
+							Harbor Haulage
+							<span class="font-monospace ms-auto">42%</span>
+						</li>
+						<li class="d-flex align-items-center gap-2">
+							<svg
+								class="chart text-warning-emphasis flex-shrink-0"
+								width="16"
+								height="16"
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+							>
+								<rect width="16" height="16" />
+							</svg>
+							Baltic Freight
+							<span class="font-monospace ms-auto">28%</span>
+						</li>
+						<li class="d-flex align-items-center gap-2">
+							<svg
+								class="chart text-body-secondary flex-shrink-0"
+								width="16"
+								height="16"
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+							>
+								<rect width="16" height="16" />
+							</svg>
+							Alpine Road
+							<span class="font-monospace ms-auto">18%</span>
+						</li>
+						<li class="d-flex align-items-center gap-2">
+							<svg
+								class="chart text-success-emphasis flex-shrink-0"
+								width="16"
+								height="16"
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+							>
+								<rect width="16" height="16" />
+							</svg>
+							Northbound Vans
+							<span class="font-monospace ms-auto">12%</span>
+						</li>
+					</ul>
+				</div>
+				<p id="charts-donut-range" class="small text-body-secondary mb-0">
+					Highest: 525 from Harbor Haulage. Lowest: 150 from Northbound Vans.
+				</p>
+				<details>
+					<summary class="fw-semibold py-2 lh-lg">Data</summary>
+					<table class="table table-sm mb-0" aria-labelledby="charts-donut-label">
+						<thead>
+							<tr>
+								<th scope="col">Carrier</th>
+								<th scope="col" class="text-end">Parcels</th>
+								<th scope="col" class="text-end">Share</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row" class="fw-normal">Harbor Haulage</th>
+								<td class="text-end font-monospace">525</td>
+								<td class="text-end font-monospace">42%</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">Baltic Freight</th>
+								<td class="text-end font-monospace">350</td>
+								<td class="text-end font-monospace">28%</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">Alpine Road</th>
+								<td class="text-end font-monospace">225</td>
+								<td class="text-end font-monospace">18%</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">Northbound Vans</th>
+								<td class="text-end font-monospace">150</td>
+								<td class="text-end font-monospace">12%</td>
+							</tr>
+						</tbody>
+					</table>
+				</details>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="charts-donut-title" class="d-block fw-semibold">Shares of one total</span>
+				<code class="text-body-secondary">chart progress-ring progress-ring-bar</code>
+				<span class="d-block text-body-secondary"
+					>Each arc is a part of the total, and its percent stands beside it, so no part is known by
+					its color alone. On a circle with a path length of 100, set the dash to the percent less 1
+					and move it back by half a percent and by every part before it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="charts-lines-title">
+			<div class="card-body">
+				<p
+					id="charts-lines-label"
+					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+				>
+					Parcels a month, by carrier
+				</p>
+				<ul class="list-unstyled d-flex flex-wrap column-gap-4 row-gap-1 small mb-2">
+					<li class="d-flex align-items-center gap-2">
+						<svg
+							class="chart text-primary flex-shrink-0"
+							width="32"
+							height="12"
+							viewBox="0 0 32 12"
+							aria-hidden="true"
+						>
+							<polyline points="0,6 32,6" />
+							<circle cx="16" cy="6" r="4" />
+						</svg>
+						Harbor Haulage
+					</li>
+					<li class="d-flex align-items-center gap-2">
+						<svg
+							class="chart text-warning-emphasis flex-shrink-0"
+							width="32"
+							height="12"
+							viewBox="0 0 32 12"
+							aria-hidden="true"
+						>
+							<polyline points="0,6 32,6" stroke-dasharray="6 4" />
+							<rect x="12" y="2" width="8" height="8" />
+						</svg>
+						Baltic Freight
+					</li>
+				</ul>
+				<svg
+					class="chart w-100 font-monospace small"
+					height="220"
+					viewBox="0 0 320 220"
+					role="img"
+					aria-labelledby="charts-lines-label"
+					aria-describedby="charts-lines-range"
+					data-charts-plot
+				>
+					<g data-charts-axis></g>
+					<polyline data-charts-guide />
+					<g class="text-primary" data-charts-series>
+						<polyline />
+						<circle r="4" />
+					</g>
+					<g class="text-warning-emphasis" data-charts-series>
+						<polyline stroke-dasharray="6 4" />
+						<rect width="8" height="8" />
+					</g>
+				</svg>
+				<label for="charts-lines-month" class="form-label d-block small mb-0 mt-2">Month</label>
+				<input
+					id="charts-lines-month"
+					type="range"
+					class="form-range d-block h-auto py-4"
+					min="0"
+					max="11"
+					value="11"
+					aria-valuetext="2026-12"
+				/>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 mb-2 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status"
+						>2026-12: Harbor Haulage 486, Baltic Freight 412.</span
+					>
+				</div>
+				<p id="charts-lines-range" class="small text-body-secondary mb-0">
+					Highest: 512 in 2026-11, Harbor Haulage. Lowest: 231 in 2026-02, Baltic Freight.
+				</p>
+				<details>
+					<summary class="fw-semibold py-2 lh-lg">Data</summary>
+					<table class="table table-sm mb-0" aria-labelledby="charts-lines-label">
+						<thead>
+							<tr>
+								<th scope="col">Month</th>
+								<th scope="col" class="text-end">Harbor Haulage</th>
+								<th scope="col" class="text-end">Baltic Freight</th>
+							</tr>
+						</thead>
+						<tbody class="font-monospace">
+							<tr>
+								<th scope="row" class="fw-normal">2026-01</th>
+								<td class="text-end">310</td>
+								<td class="text-end">264</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-02</th>
+								<td class="text-end">298</td>
+								<td class="text-end">231</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-03</th>
+								<td class="text-end">342</td>
+								<td class="text-end">276</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-04</th>
+								<td class="text-end">365</td>
+								<td class="text-end">305</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-05</th>
+								<td class="text-end">388</td>
+								<td class="text-end">322</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-06</th>
+								<td class="text-end">402</td>
+								<td class="text-end">298</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-07</th>
+								<td class="text-end">431</td>
+								<td class="text-end">336</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-08</th>
+								<td class="text-end">417</td>
+								<td class="text-end">351</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-09</th>
+								<td class="text-end">446</td>
+								<td class="text-end">342</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-10</th>
+								<td class="text-end">468</td>
+								<td class="text-end">367</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-11</th>
+								<td class="text-end">512</td>
+								<td class="text-end">394</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-12</th>
+								<td class="text-end">486</td>
+								<td class="text-end">412</td>
+							</tr>
+						</tbody>
+					</table>
+				</details>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="charts-lines-title" class="d-block fw-semibold">Two lines over a year</span>
+				<code class="text-body-secondary">chart form-range</code>
+				<span class="d-block text-body-secondary"
+					>Point at the chart, touch it, or move the slider to mark a month and read its numbers in
+					the line under it. A solid line with a circle and a dashed line with a square stay apart
+					without color. A script draws both lines from the table.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="charts-area-title">
+			<div class="card-body">
+				<p
+					id="charts-area-label"
+					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+				>
+					Parcels a month, Alpine Road
+				</p>
+				<svg
+					class="chart w-100 font-monospace small mb-2"
+					height="220"
+					viewBox="0 0 320 220"
+					role="img"
+					aria-labelledby="charts-area-label"
+					aria-describedby="charts-area-range"
+					data-charts-plot
+				>
+					<g data-charts-axis></g>
+					<g class="text-primary" data-charts-series>
+						<polygon />
+						<polyline />
+					</g>
+				</svg>
+				<p id="charts-area-range" class="small text-body-secondary mb-0">
+					Highest: 243 in 2026-11. Lowest: 120 in 2026-01.
+				</p>
+				<details>
+					<summary class="fw-semibold py-2 lh-lg">Data</summary>
+					<table class="table table-sm mb-0" aria-labelledby="charts-area-label">
+						<thead>
+							<tr>
+								<th scope="col">Month</th>
+								<th scope="col" class="text-end">Parcels</th>
+							</tr>
+						</thead>
+						<tbody class="font-monospace">
+							<tr>
+								<th scope="row" class="fw-normal">2026-01</th>
+								<td class="text-end">120</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-02</th>
+								<td class="text-end">134</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-03</th>
+								<td class="text-end">128</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-04</th>
+								<td class="text-end">152</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-05</th>
+								<td class="text-end">171</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-06</th>
+								<td class="text-end">165</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-07</th>
+								<td class="text-end">188</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-08</th>
+								<td class="text-end">204</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-09</th>
+								<td class="text-end">196</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-10</th>
+								<td class="text-end">221</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-11</th>
+								<td class="text-end">243</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-12</th>
+								<td class="text-end">238</td>
+							</tr>
+						</tbody>
+					</table>
+				</details>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="charts-area-title" class="d-block fw-semibold">Area under one line</span>
+				<code class="text-body-secondary">chart</code>
+				<span class="d-block text-body-secondary"
+					>A polygon fills the space from the line down to zero. Keep an area to one series, because
+					a second one covers the first.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="charts-cells-title">
+			<div class="card-body">
+				<p
+					id="charts-cells-label"
+					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+				>
+					Parcels in 2026-12
+				</p>
+				<table class="table align-middle mb-2" aria-labelledby="charts-cells-label">
+					<thead>
+						<tr>
+							<th scope="col">Carrier</th>
+							<th scope="col" class="text-end">Parcels</th>
+							<th scope="col">Trend</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row" class="fw-normal">Harbor Haulage</th>
+							<td class="text-end font-monospace">486</td>
+							<td>
+								<svg
+									class="chart text-primary"
+									width="96"
+									height="24"
+									viewBox="0 0 96 24"
+									role="img"
+									aria-label="Harbor Haulage, 2026-07 to 2026-12"
+									aria-description="Highest: 512 in 2026-11. Lowest: 417 in 2026-08."
+									data-charts-trend
+								>
+									<polyline />
+									<circle r="3" />
+								</svg>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">Baltic Freight</th>
+							<td class="text-end font-monospace">412</td>
+							<td>
+								<svg
+									class="chart text-primary"
+									width="96"
+									height="24"
+									viewBox="0 0 96 24"
+									role="img"
+									aria-label="Baltic Freight, 2026-07 to 2026-12"
+									aria-description="Highest: 412 in 2026-12. Lowest: 336 in 2026-07."
+									data-charts-trend
+								>
+									<polyline />
+									<circle r="3" />
+								</svg>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="fw-normal">Alpine Road</th>
+							<td class="text-end font-monospace">238</td>
+							<td>
+								<svg
+									class="chart text-primary"
+									width="96"
+									height="24"
+									viewBox="0 0 96 24"
+									role="img"
+									aria-label="Alpine Road, 2026-07 to 2026-12"
+									aria-description="Highest: 243 in 2026-11. Lowest: 188 in 2026-07."
+									data-charts-trend
+								>
+									<polyline />
+									<circle r="3" />
+								</svg>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+				<details>
+					<summary class="fw-semibold py-2 lh-lg">Data</summary>
+					<table
+						class="table table-sm mb-0"
+						aria-label="Parcels a month, by carrier, 2026-07 to 2026-12"
+					>
+						<thead>
+							<tr>
+								<th scope="col">Month</th>
+								<th scope="col" class="text-end">Harbor Haulage</th>
+								<th scope="col" class="text-end">Baltic Freight</th>
+								<th scope="col" class="text-end">Alpine Road</th>
+							</tr>
+						</thead>
+						<tbody class="font-monospace">
+							<tr>
+								<th scope="row" class="fw-normal">2026-07</th>
+								<td class="text-end">431</td>
+								<td class="text-end">336</td>
+								<td class="text-end">188</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-08</th>
+								<td class="text-end">417</td>
+								<td class="text-end">351</td>
+								<td class="text-end">204</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-09</th>
+								<td class="text-end">446</td>
+								<td class="text-end">342</td>
+								<td class="text-end">196</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-10</th>
+								<td class="text-end">468</td>
+								<td class="text-end">367</td>
+								<td class="text-end">221</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-11</th>
+								<td class="text-end">512</td>
+								<td class="text-end">394</td>
+								<td class="text-end">243</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">2026-12</th>
+								<td class="text-end">486</td>
+								<td class="text-end">412</td>
+								<td class="text-end">238</td>
+							</tr>
+						</tbody>
+					</table>
+				</details>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="charts-cells-title" class="d-block fw-semibold">Small charts in table cells</span>
+				<code class="text-body-secondary">table chart</code>
+				<span class="d-block text-body-secondary"
+					>Each line runs from the lowest to the highest month of its own carrier, so read its shape
+					and not its height. The mark is the last month, which the cell beside it says.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="flex-fill mb-0" aria-labelledby="charts-tile-title">
+			<div class="card shadow-sm">
+				<div class="card-body">
+					<div class="d-flex align-items-end justify-content-between gap-3 mb-2">
+						<div>
+							<p id="charts-tile-label" class="small text-body-secondary mb-1">
+								Parcels in 2026-12
+							</p>
+							<p class="fs-2 fw-semibold lh-1 mb-1">1,136</p>
+							<p class="small text-body-secondary mb-0">13 fewer than in 2026-11</p>
+						</div>
+						<svg
+							class="chart text-primary flex-shrink-0"
+							width="128"
+							height="48"
+							viewBox="0 0 128 48"
+							role="img"
+							aria-label="Parcels a month, 2026-07 to 2026-12"
+							aria-describedby="charts-tile-range"
+							data-charts-trend
+						>
+							<polyline />
+							<circle r="3" />
+						</svg>
+					</div>
+					<p id="charts-tile-range" class="small text-body-secondary mb-0">
+						Highest: 1,149 in 2026-11. Lowest: 955 in 2026-07.
+					</p>
+					<details>
+						<summary class="fw-semibold py-2 lh-lg">Data</summary>
+						<table class="table table-sm mb-0" aria-label="Parcels a month, 2026-07 to 2026-12">
+							<thead>
+								<tr>
+									<th scope="col">Month</th>
+									<th scope="col" class="text-end">Parcels</th>
+								</tr>
+							</thead>
+							<tbody class="font-monospace">
+								<tr>
+									<th scope="row" class="fw-normal">2026-07</th>
+									<td class="text-end">955</td>
+								</tr>
+								<tr>
+									<th scope="row" class="fw-normal">2026-08</th>
+									<td class="text-end">972</td>
+								</tr>
+								<tr>
+									<th scope="row" class="fw-normal">2026-09</th>
+									<td class="text-end">984</td>
+								</tr>
+								<tr>
+									<th scope="row" class="fw-normal">2026-10</th>
+									<td class="text-end">1,056</td>
+								</tr>
+								<tr>
+									<th scope="row" class="fw-normal">2026-11</th>
+									<td class="text-end">1,149</td>
+								</tr>
+								<tr>
+									<th scope="row" class="fw-normal">2026-12</th>
+									<td class="text-end">1,136</td>
+								</tr>
+							</tbody>
+						</table>
+					</details>
+				</div>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="charts-tile-title" class="d-block fw-semibold">Tile with a trend</span>
+				<code class="text-body-secondary">card chart</code>
+				<span class="d-block text-body-secondary"
+					>A dashboard tile sets one number, its change in words, and six months of the same number
+					side by side.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0 min-w-0" aria-labelledby="charts-days-title">
+			<div class="card-body">
+				<p
+					id="charts-days-label"
+					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+				>
+					Loads booked each day in 2026
+				</p>
+				<ul
+					class="list-unstyled d-flex flex-wrap align-items-center gap-2 small mb-2"
+					aria-label="Loads a day"
+				>
+					<li>Less</li>
+					<li><span class="border px-2 bg-body-secondary">0</span></li>
+					<li><span class="border px-2 bg-success bg-opacity-10">1–2</span></li>
+					<li><span class="border px-2 bg-success bg-opacity-25">3–4</span></li>
+					<li><span class="border px-2 bg-success bg-opacity-50">5–6</span></li>
+					<li><span class="border px-2 bg-success text-white">7–9</span></li>
+					<li>More</li>
+				</ul>
+				<p class="small text-body-secondary mb-2">
+					<svg
+						aria-hidden="true"
+						xmlns="http://www.w3.org/2000/svg"
+						width="16"
+						height="16"
+						fill="currentColor"
+						class="bi bi-arrow-left-right"
+						viewBox="0 0 16 16"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+						/>
+					</svg>
+					Scroll sideways to see every week.
+				</p>
+				<div
+					class="table-responsive"
+					role="region"
+					aria-labelledby="charts-days-label"
+					tabindex="0"
+				>
+					<table
+						class="table table-sm table-bordered table-sticky-start text-center font-monospace small mb-0"
+						aria-labelledby="charts-days-label"
+					>
+						<thead>
+							<tr>
+								<th scope="col"><span class="visually-hidden">Weekday</span></th>
+								<th scope="colgroup" colspan="4" class="text-start fw-normal">
+									<time datetime="2026-01">Jan</time>
+								</th>
+								<th scope="colgroup" colspan="4" class="text-start fw-normal">
+									<time datetime="2026-02">Feb</time>
+								</th>
+								<th scope="colgroup" colspan="5" class="text-start fw-normal">
+									<time datetime="2026-03">Mar</time>
+								</th>
+								<th scope="colgroup" colspan="4" class="text-start fw-normal">
+									<time datetime="2026-04">Apr</time>
+								</th>
+								<th scope="colgroup" colspan="5" class="text-start fw-normal">
+									<time datetime="2026-05">May</time>
+								</th>
+								<th scope="colgroup" colspan="4" class="text-start fw-normal">
+									<time datetime="2026-06">Jun</time>
+								</th>
+								<th scope="colgroup" colspan="4" class="text-start fw-normal">
+									<time datetime="2026-07">Jul</time>
+								</th>
+								<th scope="colgroup" colspan="5" class="text-start fw-normal">
+									<time datetime="2026-08">Aug</time>
+								</th>
+								<th scope="colgroup" colspan="4" class="text-start fw-normal">
+									<time datetime="2026-09">Sep</time>
+								</th>
+								<th scope="colgroup" colspan="4" class="text-start fw-normal">
+									<time datetime="2026-10">Oct</time>
+								</th>
+								<th scope="colgroup" colspan="5" class="text-start fw-normal">
+									<time datetime="2026-11">Nov</time>
+								</th>
+								<th scope="colgroup" colspan="5" class="text-start fw-normal">
+									<time datetime="2026-12">Dec</time>
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row" class="fw-normal">Mon</th>
+								<td></td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-01-05: 5 loads">5</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-01-12: 5 loads">5</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-01-19: 2 loads">2</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-01-26: 2 loads">2</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-02-02: 4 loads">4</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-02-09: 6 loads">6</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-02-16: 6 loads">6</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-02-23: 3 loads">3</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-03-02: 4 loads">4</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-03-09: 6 loads">6</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-03-16: 3 loads">3</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-03-23: 3 loads">3</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-03-30: 5 loads">5</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-04-06: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-04-13: 8 loads">8</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-04-20: 5 loads">5</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-04-27: 5 loads">5</td>
+								<td class="bg-success text-white" aria-label="2026-05-04: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-05-11: 7 loads">7</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-05-18: 4 loads">4</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-05-25: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-06-01: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-06-08: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-06-15: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-06-22: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-06-29: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-07-06: 8 loads">8</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-07-13: 2 loads">2</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-07-20: 5 loads">5</td>
+								<td class="bg-success text-white" aria-label="2026-07-27: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-08-03: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-08-10: 8 loads">8</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-08-17: 5 loads">5</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-08-24: 5 loads">5</td>
+								<td class="bg-success text-white" aria-label="2026-08-31: 7 loads">7</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-09-07: 5 loads">5</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-09-14: 5 loads">5</td>
+								<td class="bg-success text-white" aria-label="2026-09-21: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-09-28: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-10-05: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-10-12: 6 loads">6</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-10-19: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-10-26: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-11-02: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-11-09: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-11-16: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-11-23: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-11-30: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-12-07: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-12-14: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-12-21: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-12-28: 8 loads">8</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">Tue</th>
+								<td></td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-01-06: 6 loads">6</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-01-13: 3 loads">3</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-01-20: 5 loads">5</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-01-27: 5 loads">5</td>
+								<td class="bg-success text-white" aria-label="2026-02-03: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-02-10: 7 loads">7</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-02-17: 4 loads">4</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-02-24: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-03-03: 7 loads">7</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-03-10: 4 loads">4</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-03-17: 4 loads">4</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-03-24: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-03-31: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-04-07: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-04-14: 6 loads">6</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-04-21: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-04-28: 8 loads">8</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-05-05: 5 loads">5</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-05-12: 5 loads">5</td>
+								<td class="bg-success text-white" aria-label="2026-05-19: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-05-26: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-06-02: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-06-09: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-06-16: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-06-23: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-06-30: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-07-07: 6 loads">6</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-07-14: 4 loads">4</td>
+								<td class="bg-success text-white" aria-label="2026-07-21: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-07-28: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-08-04: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-08-11: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-08-18: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-08-25: 8 loads">8</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-09-01: 6 loads">6</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-09-08: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-09-15: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-09-22: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-09-29: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-10-06: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-10-13: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-10-20: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-10-27: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-11-03: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-11-10: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-11-17: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-11-24: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-12-01: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-12-08: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-12-15: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-12-22: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-12-29: 6 loads">6</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">Wed</th>
+								<td></td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-01-07: 4 loads">4</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-01-14: 6 loads">6</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-01-21: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-01-28: 8 loads">8</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-02-04: 5 loads">5</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-02-11: 5 loads">5</td>
+								<td class="bg-success text-white" aria-label="2026-02-18: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-02-25: 7 loads">7</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-03-04: 5 loads">5</td>
+								<td class="bg-success text-white" aria-label="2026-03-11: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-03-18: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-03-25: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-04-01: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-04-08: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-04-15: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-04-22: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-04-29: 6 loads">6</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-05-06: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-05-13: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-05-20: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-05-27: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-06-03: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-06-10: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-06-17: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-06-24: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-07-01: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-07-08: 9 loads">9</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-07-15: 4 loads">4</td>
+								<td class="bg-success text-white" aria-label="2026-07-22: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-07-29: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-08-05: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-08-12: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-08-19: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-08-26: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-09-02: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-09-09: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-09-16: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-09-23: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-09-30: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-10-07: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-10-14: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-10-21: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-10-28: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-11-04: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-11-11: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-11-18: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-11-25: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-12-02: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-12-09: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-12-16: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-12-23: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-12-30: 9 loads">9</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">Thu</th>
+								<td class="bg-body-secondary" aria-label="2026-01-01: 0 loads">0</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-01-08: 5 loads">5</td>
+								<td class="bg-success text-white" aria-label="2026-01-15: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-01-22: 7 loads">7</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-01-29: 4 loads">4</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-02-05: 4 loads">4</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-02-12: 6 loads">6</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-02-19: 3 loads">3</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-02-26: 3 loads">3</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-03-05: 6 loads">6</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-03-12: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-03-19: 8 loads">8</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-03-26: 5 loads">5</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-04-02: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-04-09: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-04-16: 8 loads">8</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-04-23: 5 loads">5</td>
+								<td class="bg-success text-white" aria-label="2026-04-30: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-05-07: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-05-14: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-05-21: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-05-28: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-06-04: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-06-11: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-06-18: 6 loads">6</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-06-25: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-07-02: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-07-09: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-07-16: 5 loads">5</td>
+								<td class="bg-success text-white" aria-label="2026-07-23: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-07-30: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-08-06: 8 loads">8</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-08-13: 5 loads">5</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-08-20: 5 loads">5</td>
+								<td class="bg-success text-white" aria-label="2026-08-27: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-09-03: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-09-10: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-09-17: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-09-24: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-10-01: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-10-08: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-10-15: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-10-22: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-10-29: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-11-05: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-11-12: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-11-19: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-11-26: 9 loads">9</td>
+								<td class="bg-success text-white" aria-label="2026-12-03: 9 loads">9</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-12-10: 6 loads">6</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-12-17: 6 loads">6</td>
+								<td class="bg-body-secondary" aria-label="2026-12-24: 0 loads">0</td>
+								<td class="bg-success text-white" aria-label="2026-12-31: 9 loads">9</td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">Fri</th>
+								<td class="bg-success bg-opacity-25" aria-label="2026-01-02: 3 loads">3</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-01-09: 5 loads">5</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-01-16: 5 loads">5</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-01-23: 2 loads">2</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-01-30: 4 loads">4</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-02-06: 4 loads">4</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-02-13: 1 load">1</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-02-20: 1 load">1</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-02-27: 3 loads">3</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-03-06: 6 loads">6</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-03-13: 6 loads">6</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-03-20: 3 loads">3</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-03-27: 3 loads">3</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-04-03: 6 loads">6</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-04-10: 3 loads">3</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-04-17: 3 loads">3</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-04-24: 5 loads">5</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-05-01: 5 loads">5</td>
+								<td class="bg-success text-white" aria-label="2026-05-08: 7 loads">7</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-05-15: 4 loads">4</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-05-22: 4 loads">4</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-05-29: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-06-05: 7 loads">7</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-06-12: 4 loads">4</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-06-19: 6 loads">6</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-06-26: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-07-03: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-07-10: 8 loads">8</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-07-17: 2 loads">2</td>
+								<td class="bg-success text-white" aria-label="2026-07-24: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-07-31: 7 loads">7</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-08-07: 3 loads">3</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-08-14: 3 loads">3</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-08-21: 5 loads">5</td>
+								<td class="bg-success text-white" aria-label="2026-08-28: 7 loads">7</td>
+								<td class="bg-success text-white" aria-label="2026-09-04: 8 loads">8</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-09-11: 5 loads">5</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-09-18: 5 loads">5</td>
+								<td class="bg-success text-white" aria-label="2026-09-25: 7 loads">7</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-10-02: 4 loads">4</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-10-09: 4 loads">4</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-10-16: 6 loads">6</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-10-23: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-10-30: 8 loads">8</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-11-06: 6 loads">6</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-11-13: 6 loads">6</td>
+								<td class="bg-success text-white" aria-label="2026-11-20: 8 loads">8</td>
+								<td class="bg-success text-white" aria-label="2026-11-27: 8 loads">8</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-12-04: 4 loads">4</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-12-11: 6 loads">6</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-12-18: 6 loads">6</td>
+								<td class="bg-body-secondary" aria-label="2026-12-25: 0 loads">0</td>
+								<td></td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">Sat</th>
+								<td class="bg-success bg-opacity-10" aria-label="2026-01-03: 2 loads">2</td>
+								<td class="bg-body-secondary" aria-label="2026-01-10: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-01-17: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-01-24: 1 load">1</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-01-31: 1 load">1</td>
+								<td class="bg-body-secondary" aria-label="2026-02-07: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-02-14: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-02-21: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-02-28: 2 loads">2</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-03-07: 3 loads">3</td>
+								<td class="bg-body-secondary" aria-label="2026-03-14: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-03-21: 2 loads">2</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-03-28: 2 loads">2</td>
+								<td class="bg-body-secondary" aria-label="2026-04-04: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-04-11: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-04-18: 2 loads">2</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-04-25: 4 loads">4</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-05-02: 4 loads">4</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-05-09: 1 load">1</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-05-16: 1 load">1</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-05-23: 3 loads">3</td>
+								<td class="bg-body-secondary" aria-label="2026-05-30: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-06-06: 1 load">1</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-06-13: 3 loads">3</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-06-20: 3 loads">3</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-06-27: 5 loads">5</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-07-04: 2 loads">2</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-07-11: 2 loads">2</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-07-18: 2 loads">2</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-07-25: 4 loads">4</td>
+								<td class="bg-body-secondary" aria-label="2026-08-01: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-08-08: 2 loads">2</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-08-15: 2 loads">2</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-08-22: 4 loads">4</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-08-29: 4 loads">4</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-09-05: 2 loads">2</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-09-12: 4 loads">4</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-09-19: 4 loads">4</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-09-26: 1 load">1</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-10-03: 1 load">1</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-10-10: 3 loads">3</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-10-17: 5 loads">5</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-10-24: 5 loads">5</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-10-31: 2 loads">2</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-11-07: 3 loads">3</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-11-14: 5 loads">5</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-11-21: 2 loads">2</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-11-28: 2 loads">2</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-12-05: 3 loads">3</td>
+								<td class="bg-success bg-opacity-25" aria-label="2026-12-12: 3 loads">3</td>
+								<td class="bg-success bg-opacity-50" aria-label="2026-12-19: 5 loads">5</td>
+								<td class="bg-body-secondary" aria-label="2026-12-26: 0 loads">0</td>
+								<td></td>
+							</tr>
+							<tr>
+								<th scope="row" class="fw-normal">Sun</th>
+								<td class="bg-body-secondary" aria-label="2026-01-04: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-01-11: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-01-18: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-01-25: 1 load">1</td>
+								<td class="bg-body-secondary" aria-label="2026-02-01: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-02-08: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-02-15: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-02-22: 1 load">1</td>
+								<td class="bg-body-secondary" aria-label="2026-03-01: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-03-08: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-03-15: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-03-22: 1 load">1</td>
+								<td class="bg-body-secondary" aria-label="2026-03-29: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-04-05: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-04-12: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-04-19: 1 load">1</td>
+								<td class="bg-body-secondary" aria-label="2026-04-26: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-05-03: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-05-10: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-05-17: 1 load">1</td>
+								<td class="bg-body-secondary" aria-label="2026-05-24: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-05-31: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-06-07: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-06-14: 1 load">1</td>
+								<td class="bg-body-secondary" aria-label="2026-06-21: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-06-28: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-07-05: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-07-12: 1 load">1</td>
+								<td class="bg-body-secondary" aria-label="2026-07-19: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-07-26: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-08-02: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-08-09: 1 load">1</td>
+								<td class="bg-body-secondary" aria-label="2026-08-16: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-08-23: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-08-30: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-09-06: 1 load">1</td>
+								<td class="bg-body-secondary" aria-label="2026-09-13: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-09-20: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-09-27: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-10-04: 1 load">1</td>
+								<td class="bg-body-secondary" aria-label="2026-10-11: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-10-18: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-10-25: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-11-01: 1 load">1</td>
+								<td class="bg-body-secondary" aria-label="2026-11-08: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-11-15: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-11-22: 0 loads">0</td>
+								<td class="bg-success bg-opacity-10" aria-label="2026-11-29: 1 load">1</td>
+								<td class="bg-body-secondary" aria-label="2026-12-06: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-12-13: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-12-20: 0 loads">0</td>
+								<td class="bg-body-secondary" aria-label="2026-12-27: 0 loads">0</td>
+								<td></td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="charts-days-title" class="d-block fw-semibold">Year of days</span>
+				<code class="text-body-secondary">table table-bordered table-sticky-start bg-success</code>
+				<span class="d-block text-body-secondary"
+					>One cell is one day, and a stronger shade is a busier day. The number stays in the cell,
+					so nobody needs the shade to read it. Label each cell with its date and its count.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="charts-classes-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">chart</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						An svg whose lines take the border color, whose texts take the secondary color, and
+						whose shapes take the color of the group that holds them.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">text-primary</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The color of one series. Set a text color on the g element that holds its shapes, or on
+						a bar.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">chart-bar</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A bar in the text color, as high as one letter and as long as its share of the space
+						around it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-share</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						The length of a bar in percent, such as 82.4. A bar without it has no length, and
+						neither has one in a browser that reads no typed attr().
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="charts-classes-title" class="d-block fw-semibold">Classes and attributes</span>
+				<span class="d-block text-body-secondary"
+					>Every length and point stands in an attribute, so a page that refuses inline styles shows
+					the same charts.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#data-tables">Data tables</a>, <a href="#tables">Tables</a>,
+	<a href="#progress">Progress</a>, <a href="#meters">Meters</a>, and
+	<a href="#dispatch">Dispatch</a>.
+</p>

@@ -48,7 +48,7 @@ export interface VeneerTreeInterface extends ComponentInterface {
 	move(node: HTMLElement, placement: VeneerTreePlacement): boolean
 }
 
-/** Configures navigation tree event hooks, the filter matcher, and structural reorder. */
+/** Configures navigation tree event hooks, the filter matcher, structural reorder, and checkboxes. */
 export interface VeneerTreeOptions {
 	/** Supplies request, load, error, filter, move, and change hooks; {@link VeneerTreeEventMap} declares cancelability. */
 	readonly on?: ComponentHooks<VeneerTreeEventMap>
@@ -68,6 +68,16 @@ export interface VeneerTreeOptions {
 	 * committed order and levels are document state that teardown keeps.
 	 */
 	readonly reorder?: VeneerTreeReorder
+	/**
+	 * Keeps the checkbox of each row in step with the rows under it. Default: off.
+	 *
+	 * @remarks
+	 * The host's `data-vn-check` attribute turns it on. Each row holds one native checkbox. Space or a
+	 * press on the checkbox toggles it, a press on a parent sets every row under it that is not
+	 * disabled, and each `aria-checked` reads `true`, `false`, or `mixed`. The native checkboxes stay
+	 * the state: a form posts them, a reset restores them, and teardown keeps them.
+	 */
+	readonly check?: boolean
 }
 
 /** Configures a tree's structural reorder. */
@@ -209,6 +219,14 @@ export interface VeneerTreeMove {
 	readonly total: number
 }
 
+/** Carries a toggled checkbox to its `change` notification. */
+export interface VeneerTreeCheck {
+	/** Names the row the person toggled. */
+	readonly node: HTMLElement
+	/** Lists each checked row with no row under it, in preorder, hidden and disabled rows included. */
+	readonly leaves: readonly HTMLElement[]
+}
+
 /** Words a structural tree output's name, with no argument, or one verified move. */
 export type VeneerTreeDescribeHandler = (move?: VeneerTreeAnnouncement) => string
 
@@ -234,7 +252,7 @@ export interface VeneerTreeRequest {
 	readonly respond: (children: readonly HTMLElement[] | Promise<readonly HTMLElement[]>) => void
 }
 
-/** Maps lazy child requests, their settled outcomes, filter projections, and structural moves to DOM notifications. */
+/** Maps lazy requests and outcomes, filter projections, branch moves, and toggled checkboxes to DOM notifications. */
 export interface VeneerTreeEventMap {
 	/** Cancelable. Requests detached children; prevention refuses the request. */
 	readonly request: ComponentEvent<VeneerTreeRequest>
@@ -259,8 +277,14 @@ export interface VeneerTreeEventMap {
 	}>
 	/** Cancelable. Proposes a structurally valid move before any mutation; prevention refuses it. */
 	readonly move: ComponentEvent<VeneerTreeMove>
-	/** Not cancelable. Reports a move after Tree verified the resulting order and levels. */
-	readonly change: ComponentEvent<VeneerTreeMove>
+	/**
+	 * Not cancelable. Reports a move after Tree verified the resulting order and levels, or a toggled
+	 * checkbox after every row reads its state.
+	 *
+	 * @remarks
+	 * The detail of a toggled checkbox alone holds `leaves`, so `'leaves' in event.detail` tells the two apart.
+	 */
+	readonly change: ComponentEvent<VeneerTreeMove | VeneerTreeCheck>
 }
 
 /** Carries a validated flat row and its structural parent. */
@@ -877,6 +901,8 @@ export interface BootstrapCollapseInterface extends ComponentInterface {
 export interface BootstrapDropdownInterface extends ComponentInterface {
 	/** Returns the dynamic placement controller, absent before creation, while placement is bypassed, and after hide or destruction clears it. The parent owns its lifetime; a later dynamic show creates a replacement. */
 	readonly position: BootstrapPlacementInterface | undefined
+	/** Returns the watch on the platform's close requests, present from construction and active while the menu is open. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	readonly closer: BootstrapCloserInterface
 	/**
 	 * Closes an open menu when the event satisfies its dismissal policy.
 	 * @param event - Native click or key release to evaluate.
@@ -888,8 +914,11 @@ export interface BootstrapDropdownInterface extends ComponentInterface {
 	readonly menu: HTMLElement | undefined
 	/** Reports the dynamic placement controller's resolved side while the menu is open; `undefined` while closed, on the static path, or before the controller is created after the open event. */
 	readonly placement: FloatingPlacement | undefined
-	/** Opens a closed menu when the toggle is enabled and the lifetime is live. Thrown when those guards pass and construction found no menu: `VeneerError` with code `DROPDOWN_MENU`. */
-	show(): void
+	/**
+	 * Opens a closed menu when the toggle is enabled and the lifetime is live. Thrown when those guards pass and construction found no menu: `VeneerError` with code `DROPDOWN_MENU`.
+	 * @param reference - Connected element this opening is placed against, on the dynamic path whatever the `display` option holds; the toggle then takes focus without a scroll. Default: the `reference` option, then the toggle. A submenu ignores it.
+	 */
+	show(reference?: HTMLElement): void
 	/** Closes the menu. */
 	hide(): void
 	/** Closes an open menu and opens a closed one. */
@@ -915,6 +944,8 @@ export interface BootstrapModalInterface extends ComponentInterface {
 	readonly trap: BootstrapTrapInterface
 	/** Returns the scroll lock, present from construction before acquisition. The parent owns its lifetime and retains the destroyed controller after teardown. */
 	readonly lock: BootstrapLockInterface
+	/** Returns the watch on the platform's close requests, present from construction and active while the modal is visible. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	readonly closer: BootstrapCloserInterface
 	/** Reports whether the component owns conditional focus return. */
 	readonly returning: boolean
 	/** If `true`, the modal is shown or showing; if `false`, it is hidden or hiding. */
@@ -956,6 +987,8 @@ export interface BootstrapOffcanvasInterface extends ComponentInterface {
 	readonly trap: BootstrapTrapInterface
 	/** Returns the scroll lock, present from construction even when scrolling is permitted. The parent owns its lifetime and retains the destroyed controller after teardown. */
 	readonly lock: BootstrapLockInterface
+	/** Returns the watch on the platform's close requests, present from construction and active while the panel is visible. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	readonly closer: BootstrapCloserInterface
 	/** Reports whether the component owns conditional focus return. */
 	readonly returning: boolean
 	/** If `true`, the panel is shown or showing; if `false`, it is hidden or hiding. */
@@ -1648,6 +1681,12 @@ export interface BootstrapCollapseOptions {
 	 * Default: `true`.
 	 */
 	readonly toggle?: boolean
+	/**
+	 * If `true`, the closed panel carries `hidden="until-found"`, and the panel opens at once when the browser finds text in it; if `false`, the browser finds nothing in a closed panel. Reads `data-bs-searchable`.
+	 *
+	 * Default: `false`.
+	 */
+	readonly searchable?: boolean
 	/** Lists the hooks the factory binds to the panel's wire events. */
 	readonly on?: ComponentHooks<BootstrapCollapseEventMap>
 }
@@ -2029,6 +2068,8 @@ export interface BootstrapCollapseInput {
 	 * Default: `true`.
 	 */
 	readonly toggle?: boolean
+	/** Keeps the closed panel within reach of the browser's search through `data-bs-searchable`; a Veneer addition. */
+	readonly searchable?: boolean
 }
 
 /**
@@ -2696,6 +2737,75 @@ export interface BootstrapLockInterface {
 	release(): void
 	/** Releases this acquisition and ends the lifetime. */
 	destroy(): void
+}
+
+/** Configures how an open layer answers a close request of the platform. */
+export interface BootstrapCloserOptions {
+	/** Answers one close request while the layer is the last opened in its document. The layer closes, or refuses and stays open. */
+	readonly request: () => void
+}
+
+/**
+ * Describes the part of the browser's `CloseWatcher` a layer calls.
+ * @remarks The DOM library of TypeScript 6 does not declare `CloseWatcher`. Its `cancel` event asks, and its `close` event ends it.
+ */
+export interface CloseRequestWatcher extends EventTarget {
+	/** Sends the watcher a close request, which a `cancel` listener can refuse. */
+	readonly requestClose: () => void
+	/** Ends the watcher without either event. */
+	readonly destroy: () => void
+}
+
+/** Describes the watch an open layer keeps on the close requests of the platform. */
+export interface BootstrapCloserInterface extends ComponentInterface {
+	/** If `true`, the layer counts among its document's open layers; if `false`, it does not. */
+	readonly active: boolean
+	/** Returns the browser's `CloseWatcher` while the layer is open; absent while it is closed, and in a browser that has none. Its `requestClose()` sends the request that the Back gesture of a phone sends. */
+	readonly watcher: CloseRequestWatcher | undefined
+	/** Counts the layer as the last opened of its document and starts its watch. */
+	acquire(): void
+	/** Ends the watch, so the next close request goes to the layer opened before this one. */
+	release(): void
+	/**
+	 * Answers one Escape for this layer, so the same key closes no second layer.
+	 * @param event - Keydown that reached the layer.
+	 * @param answer - Function that closes the layer or tells why it stays; it does not run for a key another layer answers.
+	 */
+	claim(event: Event, answer: () => void): void
+}
+
+/**
+ * Describes a Trusted Types policy that writes a string of markup.
+ * @remarks The type of the returned value follows TypeScript's DOM library, which types every markup sink as a string.
+ */
+export interface TrustedMarkupPolicy {
+	/**
+	 * Returns the value a markup sink of the policy's window accepts.
+	 * @param html - Markup to write.
+	 */
+	readonly createHTML: (html: string) => string
+}
+
+/** Describes the part of the browser's `trustedTypes` object that creates a markup policy. */
+export interface TrustedMarkupFactory {
+	/**
+	 * Creates a policy, or throws where the page's `trusted-types` directive refuses its name.
+	 * @param name - Name the directive reads.
+	 * @param rules - Function that turns a string into the markup the policy vouches for.
+	 */
+	readonly createPolicy: (name: string, rules: TrustedMarkupPolicy) => TrustedMarkupPolicy
+}
+
+/** Describes the Trusted Types policy that Veneer's markup writes share in one window. */
+export interface BootstrapPolicyInterface {
+	/** Names the policy, as the `trusted-types` directive of a page lists it. */
+	readonly name: string
+	/**
+	 * Returns the value a markup sink of the window accepts: trusted markup where the window has `trustedTypes`, and the string itself elsewhere.
+	 * @param html - Markup to write.
+	 * @throws Thrown when the page's `trusted-types` directive refuses the policy: `VeneerError` with code `TIP_OPTIONS`.
+	 */
+	trust(html: string): string
 }
 
 /** Acquires counted holds on one shape of single-valued DOM slot. */
@@ -4534,7 +4644,7 @@ export interface VeneerPaletteOptions {
  * Describes an action menu on a Dropdown toggle that its named targets also open as their context menu.
  *
  * @remarks
- * The menu borrows the toggle's live Dropdown or constructs and owns one, and the Dropdown keeps its own show, hide, placement, and keys. A secondary click, the Menu key, or Shift+F10 on a target opens the menu anchored on its toggle while the toggle is enabled, and leaves the browser's own menu to a disabled toggle. A keyboard invocation focuses the first enabled item; a pointer invocation leaves focus on the toggle. The origin is the element inside the target that held focus at invocation, or else the target; a request from inside the menu or the toggle keeps an open menu's origin, or takes the target while the menu is closed. After the menu hides, focus inside the menu moves to the origin, an Escape that closes the menu while the toggle holds focus moves it there too, and the toggle's next focus forwards to the origin until the next key press or pointer press; an origin that is disconnected or cannot take focus leaves focus on the toggle.
+ * The menu borrows the toggle's live Dropdown or constructs and owns one, and the Dropdown keeps its own show, hide, placement, and keys. A secondary click, the Menu key, or Shift+F10 on a target opens the menu anchored on its toggle, or at the request with the `pointer` option, while the toggle is enabled, and leaves the browser's own menu to a disabled toggle. A keyboard invocation focuses the first enabled item; a pointer invocation leaves focus on the toggle. The origin is the element inside the target that held focus at invocation, or else the target; a request from inside the menu or the toggle keeps an open menu's origin, or takes the target while the menu is closed. After the menu hides, focus inside the menu moves to the origin, an Escape that closes the menu while the toggle holds focus moves it there too, and the toggle's next focus forwards to the origin until the next key press or pointer press; an origin that is disconnected or cannot take focus leaves focus on the toggle.
  *
  * @example
  * ```ts
@@ -4559,6 +4669,8 @@ export interface VeneerMenuInterface extends ComponentInterface {
 export interface VeneerMenuOptions {
 	/** Lists the elements whose secondary click, Menu key, and Shift+F10 open the menu. Booted by a plugin: default none, the plugin option, then the host's `data-vn-context` ids. A constructor call: default none, the host's `data-vn-context` ids, then this option. */
 	readonly context?: readonly HTMLElement[]
+	/** If `true`, a secondary click opens the menu at the pointer and a key request opens it at its origin; if `false`, both open it at the toggle. A press on the toggle opens it at the toggle either way. Booted by a plugin: default `false`, the plugin option, then the host's `data-vn-pointer`. A constructor call: default `false`, the host's `data-vn-pointer`, then this option. */
+	readonly pointer?: boolean
 }
 
 /**

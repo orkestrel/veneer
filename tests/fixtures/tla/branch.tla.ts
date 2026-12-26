@@ -1,4 +1,4 @@
-// Traces: src/browser/VeneerTree.ts:149-161, src/browser/VeneerTree.ts:291-333, src/browser/VeneerTree.ts:423-445, src/browser/VeneerTree.ts:842-956
+// Traces: src/browser/VeneerTree.ts:160-172, src/browser/VeneerTree.ts:304-346, src/browser/VeneerTree.ts:436-458, src/browser/VeneerTree.ts:962-1081
 interface BranchState {
 	slot: 'none' | 'first' | 'second'
 	phase: Record<'first' | 'second', 'idle' | 'pending' | 'settled'>

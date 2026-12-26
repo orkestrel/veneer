@@ -1,6 +1,6 @@
 # Dropdown
 
-Whether a `BootstrapDropdown` menu is open after each call and native event, which events its dismissal policy admits, where focus goes after a close, and what a call from inside an event does.
+Whether a `BootstrapDropdown` menu is open after each call and native event, which events its dismissal policy admits, where focus goes after a close, what a call from inside an event does, and how a submenu opens, stands, and closes.
 
 ## Reading
 
@@ -26,11 +26,27 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 | focus       | condition | menu, body, or elsewhere, where focus is when the menu closes                 |
 | during      | condition | show, open, hide, or close, the event whose listener makes the call           |
 | call        | condition | show, hide, toggle, or destroy                                                |
+| parent      | condition | root or submenu, the menu that holds the opener                               |
+| seat        | condition | opener or item: focus on the item that opens the submenu, or on one inside it |
+| submenu     | condition | closed or open when the key or the pointer arrives                            |
+| key         | condition | ahead (Right), back (Left), enter, space, escape, or arrow (Up and Down)      |
+| input       | condition | rest for a mouse at rest, mouse or tap for its click, finger for a touch move |
+| spot        | condition | opener, or beside for another item of the parent menu                         |
+| stands      | condition | side or inline, where the open submenu stands                                 |
+| press       | condition | opener, item in the submenu, or page: the element a click lands on            |
+| room        | condition | end, start, both, or neither: the sides of the opener the submenu fits at     |
 | to          | outcome   | closed, open, or destroyed                                                    |
 | menu        | outcome   | the menu after the event: open or closed                                      |
 | leaves      | outcome   | the menu after the outer request returns: open or closed                      |
 | lands       | outcome   | where focus is after the close: toggle or kept                                |
 | completes   | outcome   | how often the outer request's completion event is sent: never, once, or twice |
+| level       | outcome   | the submenu after the key: open or closed                                     |
+| outer       | outcome   | the parent menu after the key: open or closed                                 |
+| goes        | outcome   | first, next, opener, owner for the parent menu's toggle, or kept, after a key |
+| shows       | outcome   | the submenu after the pointer: open or closed                                 |
+| levels      | outcome   | the root menu and its submenu after the press: open or closed                 |
+| inner       | outcome   | the submenu after the root menu closes: open or closed                        |
+| opens       | outcome   | end, start, or inline, where the submenu opens                                |
 
 ## Lifecycle transitions
 
@@ -86,3 +102,55 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 | dropdown-33 | hide   | destroy        | open   | never     | Teardown in the hide event stops the close and leaves the menu as it is.  | holds |       |
 | dropdown-34 | open   | destroy        | open   | once      | Teardown leaves an open menu as it is.                                    | holds |       |
 | dropdown-35 | close  | destroy        | closed | once      | Teardown leaves a closed menu as it is.                                   | holds |       |
+
+## Submenu keys
+
+| id          | parent  | seat   | submenu | key                     | level  | outer  | goes   | why                                                                            | state | today |
+| ----------- | ------- | ------ | ------- | ----------------------- | ------ | ------ | ------ | ------------------------------------------------------------------------------ | ----- | ----- |
+| dropdown-36 |         | opener |         | ahead \| enter \| space | open   | open   | first  | A key that opens a submenu moves focus to its first item.                      | holds |       |
+| dropdown-37 |         | opener |         | arrow                   | closed | open   | next   | Up and Down move within the parent menu and close the submenu left behind.     | holds |       |
+| dropdown-38 |         | opener | open    | back \| escape          | closed | open   | opener | Back and Escape close the submenu alone.                                       | holds |       |
+| dropdown-39 |         | opener | closed  | escape                  | closed | closed | owner  | Escape with no submenu open closes the parent menu.                            | holds |       |
+| dropdown-40 | submenu | opener | closed  | back                    | closed | closed | owner  | Back steps out of a parent that is itself a submenu.                           | holds |       |
+| dropdown-41 | root    | opener | closed  | back                    | closed | open   | opener | A root menu has no level to step back to.                                      | holds |       |
+| dropdown-42 |         | item   |         | back \| escape          | closed | open   | opener | Back and Escape in a submenu return focus to the item that opened it.          | holds |       |
+| dropdown-43 |         | item   |         | arrow                   | open   | open   | next   | Up and Down move within the submenu that holds focus.                          | holds |       |
+| dropdown-44 |         | item   |         | ahead \| enter \| space | open   | open   | kept   | An item with no submenu has nothing to open and keeps its own Enter and Space. | holds |       |
+
+## Submenu pointer
+
+| id          | input         | spot   | submenu | stands | shows  | why                                                                                   | state | today |
+| ----------- | ------------- | ------ | ------- | ------ | ------ | ------------------------------------------------------------------------------------- | ----- | ----- |
+| dropdown-45 | rest \| mouse | opener |         |        | open   | A mouse that rests on the item or clicks it opens the submenu, and neither closes it. | holds |       |
+| dropdown-46 | tap           | opener | closed  |        | open   | A tap opens the submenu.                                                              | holds |       |
+| dropdown-47 | tap           | opener | open    |        | closed | A second tap closes the submenu, because a finger rests on nothing.                   | holds |       |
+| dropdown-48 | rest          | beside | open    | side   | closed | A mouse that rests on another item closes the submenu at the side.                    | holds |       |
+| dropdown-49 | rest          | beside | open    | inline | open   | A submenu under its item stays open, so no row moves under the mouse.                 | holds |       |
+| dropdown-50 | rest          | beside | closed  |        | closed | Another item has no submenu to open.                                                  | holds |       |
+| dropdown-51 | finger        |        | closed  |        | closed | A finger that moves over the menu opens nothing.                                      | holds |       |
+| dropdown-52 | finger        |        | open    |        | open   | A finger that moves over the menu closes nothing.                                     | holds |       |
+
+## Submenu presses
+
+| id          | inside | outside | press  | levels | why                                                                               | state | today |
+| ----------- | ------ | ------- | ------ | ------ | --------------------------------------------------------------------------------- | ----- | ----- |
+| dropdown-53 |        |         | opener | open   | A click on the item that opens a submenu belongs to that submenu.                 | holds |       |
+| dropdown-54 | true   |         | item   | closed | The root's inside option closes every level on a click in any of them.            | holds |       |
+| dropdown-55 | false  |         | item   | open   | Without the root's inside option, a click in a submenu closes no level.           | holds |       |
+| dropdown-56 |        | true    | page   | closed | The root's outside option closes every level on a click elsewhere on the page.    | holds |       |
+| dropdown-57 |        | false   | page   | open   | Without the root's outside option, a click elsewhere on the page closes no level. | holds |       |
+
+## Submenu closes
+
+| id          | vetoed | disabled | inner  | why                                                                               | state | today |
+| ----------- | ------ | -------- | ------ | --------------------------------------------------------------------------------- | ----- | ----- |
+| dropdown-58 | false  |          | closed | Closing the root closes its submenus, whatever the state of their openers.        | holds |       |
+| dropdown-59 | true   |          | open   | A submenu whose hide event is vetoed keeps its open state inside the closed root. | holds |       |
+
+## Submenu layout
+
+| id          | room        | opens  | why                                                                                   | state | today |
+| ----------- | ----------- | ------ | ------------------------------------------------------------------------------------- | ----- | ----- |
+| dropdown-60 | both \| end | end    | A submenu opens at the end side of its item where that side has room.                 | holds |       |
+| dropdown-61 | start       | start  | With no room at the end side, the submenu opens at the start side.                    | holds |       |
+| dropdown-62 | neither     | inline | With no room at either side, the submenu opens under its item inside the parent menu. | holds |       |

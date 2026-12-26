@@ -1,0 +1,177 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-entry>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="code-field-six-title">
+			<div class="card-body">
+				<label for="code-field-pickup" class="form-label">Pickup code</label>
+				<input
+					type="text"
+					id="code-field-pickup"
+					class="form-control form-control-code"
+					inputmode="numeric"
+					autocomplete="one-time-code"
+					pattern="[0-9]{6}"
+					maxlength="6"
+					aria-describedby="code-field-pickup-help"
+				/>
+				<div id="code-field-pickup-help" class="form-text">
+					The driver reads it from the booking message.
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="code-field-six-title" class="d-block fw-semibold">Six-digit code</span>
+				<code class="text-body-secondary">form-control form-control-code</code>
+				<span class="d-block text-body-secondary"
+					>One input draws a box for each character of its
+					<code class="text-body-secondary">maxlength</code>, so the keys, a paste, and the code a
+					device offers from a message fill one value.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="code-field-pin-title">
+			<div class="card-body">
+				<label for="code-field-gate" class="form-label">Dock gate PIN</label>
+				<input
+					type="text"
+					id="code-field-gate"
+					class="form-control form-control-lg form-control-code"
+					inputmode="numeric"
+					autocomplete="one-time-code"
+					pattern="[0-9]{4}"
+					maxlength="4"
+					aria-describedby="code-field-gate-help"
+				/>
+				<div id="code-field-gate-help" class="form-text">The PIN opens Dock 4 until 18:00.</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="code-field-pin-title" class="d-block fw-semibold">Four-digit PIN</span>
+				<code class="text-body-secondary">form-control-lg form-control-code</code>
+				<span class="d-block text-body-secondary"
+					>A <code class="text-body-secondary">maxlength</code> of four draws four boxes, and the
+					large form control gives them its height and its text size.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="code-field-invalid-title">
+			<div class="card-body">
+				<form class="was-validated" novalidate>
+					<label for="code-field-release" class="form-label">Release code</label>
+					<input
+						type="text"
+						id="code-field-release"
+						class="form-control form-control-code"
+						inputmode="numeric"
+						autocomplete="one-time-code"
+						pattern="[0-9]{6}"
+						maxlength="6"
+						value="48291"
+						required
+						aria-describedby="code-field-release-feedback"
+					/>
+					<div id="code-field-release-feedback" class="invalid-feedback">
+						Type all 6 digits of the code.
+					</div>
+					<div class="valid-feedback">The release code is complete.</div>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="code-field-invalid-title" class="d-block fw-semibold">Invalid code</span>
+				<code class="text-body-secondary">was-validated invalid-feedback valid-feedback</code>
+				<span class="d-block text-body-secondary"
+					>The <code class="text-body-secondary">pattern</code> refuses five digits, so the field
+					takes the edge, the glyph, and the message of an invalid form control. The sixth digit
+					turns all three to valid.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="code-field-resend-title">
+			<div class="card-body vstack gap-3" data-entry-resend>
+				<div>
+					<label for="code-field-account" class="form-label">Account code</label>
+					<div class="d-flex flex-wrap align-items-center gap-2">
+						<input
+							type="text"
+							id="code-field-account"
+							class="form-control form-control-code"
+							inputmode="numeric"
+							autocomplete="one-time-code"
+							pattern="[0-9]{6}"
+							maxlength="6"
+						/>
+						<button type="button" class="btn btn-body" aria-disabled="false" data-entry-send>
+							<span class="tab-content level"
+								><span class="tab-pane active">Resend</span
+								><span class="tab-pane"
+									>Resend<span aria-hidden="true">
+										in <span class="font-monospace lh-1" data-entry-wait>30</span> s</span
+									></span
+								></span
+							>
+						</button>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status"
+						>Code sent to the phone ending in 42.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="code-field-resend-title" class="d-block fw-semibold">Code with Resend</span>
+				<code class="text-body-secondary">form-control-code tab-content level</code>
+				<span class="d-block text-body-secondary"
+					>The button sends the code again and counts 30 seconds down in its own text before it
+					sends another. It keeps its width and the focus, and the line speaks the wait one
+					time.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="code-field-attributes-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">maxlength</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The count of the boxes and of the characters the field takes. A field without it draws
+						six boxes, and so does a browser that reads no typed attr().
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">pattern</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The whole code, such as [0-9]{6}. The browser refuses a shorter one.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">inputmode="numeric"</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A phone opens the number keys, and a leading zero stays in the value.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">autocomplete="one-time-code"</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						A device offers the code of a message it received.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="code-field-attributes-title" class="d-block fw-semibold">Field attributes</span>
+				<span class="d-block text-body-secondary"
+					>Each attribute stands on the input, which needs no script.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#form-controls">Form controls</a>, <a href="#validation">Validation</a>, and
+	<a href="#sign-in">Sign in</a>.
+</p>

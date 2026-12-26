@@ -1,0 +1,68 @@
+@use 'sass:list';
+
+// Bootstrap 5.3.8's heading sizes: the size under 1200px, then the size from there on. The fifth and
+// the sixth heading keep one size.
+$sizes: (
+	(calc(1.375rem + 1.5vw), 2.5rem),
+	(calc(1.325rem + 0.9vw), 2rem),
+	(calc(1.3rem + 0.6vw), 1.75rem),
+	(calc(1.275rem + 0.3vw), 1.5rem),
+	(1.25rem, null),
+	(1rem, null)
+);
+
+// Every class that gives an element a font size of its own in Bootstrap 5.3.8.
+$sized:
+	small, lead, display-1, display-2, display-3, display-4, display-5, display-6, initialism,
+	blockquote, blockquote-footer, figure-caption, col-form-label, col-form-label-lg,
+	col-form-label-sm, form-text, form-control, form-control-sm, form-control-lg, form-select,
+	form-select-sm, form-select-lg, input-group-text, valid-feedback, valid-tooltip, invalid-feedback,
+	invalid-tooltip, btn, dropdown-menu, dropdown-header, nav-link, navbar-brand, navbar-toggler,
+	accordion-button, breadcrumb, page-link, badge, progress, progress-stacked, toast, tooltip,
+	popover, popover-header;
+
+// The defaults sit in the theme layer, where a pack that sets a size wins over them. The Default pack
+// repeats each `:root` default, and one value cannot repeat a size that follows the width, so these
+// defaults stand on the element.
+@layer theme {
+	:where(html) {
+		@each $pair in $sizes {
+			--vn-heading-#{list.index($sizes, $pair)}-size: #{list.nth($pair, 1)};
+		}
+	}
+
+	@media (min-width: 1200px) {
+		:where(html) {
+			@each $pair in $sizes {
+				@if list.nth($pair, 2) {
+					--vn-heading-#{list.index($sizes, $pair)}-size: #{list.nth($pair, 2)};
+				}
+			}
+		}
+	}
+}
+
+@layer components {
+	@for $level from 1 through 6 {
+		h#{$level},
+		.h#{$level} {
+			font-size: var(--vn-heading-#{$level}-size);
+		}
+	}
+
+	// A heading that wears a class with a size of its own returns to Bootstrap's rules, which this layer
+	// outranks. The attribute form names each class and adds no rule on Bootstrap classes alone.
+	$headings: ();
+	$classes: ();
+	@for $level from 1 through 6 {
+		$headings: list.append($headings, 'h#{$level}', $separator: comma);
+		$headings: list.append($headings, "[class~='h#{$level}']", $separator: comma);
+	}
+	@each $name in $sized {
+		$classes: list.append($classes, "[class~='#{$name}']", $separator: comma);
+	}
+
+	:where(#{$headings}):is(#{$classes}) {
+		font-size: revert-layer;
+	}
+}

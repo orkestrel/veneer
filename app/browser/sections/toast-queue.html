@@ -124,6 +124,20 @@
 							</div>
 						</div>
 					</template>
+					<template data-vn-toast="time">
+						<div class="toast w-auto bg-body" aria-atomic="true" data-bs-delay="6000">
+							<div class="d-flex align-items-center">
+								<div class="toast-body me-auto" data-vn-toast-text></div>
+								<button
+									type="button"
+									class="btn-close me-2"
+									data-bs-dismiss="toast"
+									aria-label="Close receipt"
+								></button>
+							</div>
+							<span class="mx-2 text-primary" data-vn-toast-time></span>
+						</div>
+					</template>
 					<p class="badge text-bg-secondary" data-vn-toaster-more></p>
 				</div>
 				<div
@@ -312,6 +326,32 @@
 					that lands over the field scrolls it clear, and the page gains room at its end while the
 					stack shows. Each receipt carries <code class="text-body-secondary">bg-body</code>,
 					because the toast of the Default pack lets the page under it show through.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="toast-queue-time-title">
+			<div class="card-body">
+				<button
+					type="button"
+					class="btn btn-body mb-3"
+					data-toast-queue-push="Gate 7 closes at 09:40."
+					data-toast-queue-template="time"
+				>
+					Start
+				</button>
+				<p class="small text-body-secondary mb-0">
+					Rest the pointer on the receipt, and the line under it stops. It runs on when the pointer
+					leaves, and the receipt closes where the line ends.
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="toast-queue-time-title" class="d-block fw-semibold">Time left</span>
+				<span class="d-block text-body-secondary"
+					>A template with a <code class="text-body-secondary">data-vn-toast-time</code> slot draws
+					the line, and <code class="text-body-secondary">data-bs-delay</code> gives it 6 seconds.
+					The receipt is one line of text, as wide as its words.</span
 				>
 			</figcaption>
 		</figure>

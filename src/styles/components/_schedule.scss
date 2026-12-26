@@ -1,0 +1,23 @@
+// A table of half hours against days or rooms. A booking starts in the row its cell stands in and ends
+// where its `rowspan` ends, so no two bookings of one column can overlap. The height is a least one, as
+// every cell height is, so long words grow a booking.
+@layer components {
+	.table-schedule {
+		table-layout: fixed;
+
+		// The column of the hours holds a time and one mark beside it, and the other columns share the rest.
+		> * > tr > :first-child {
+			inline-size: 6rem;
+		}
+
+		// A line that marks a time spans the row from inside its header.
+		> tbody > tr {
+			position: relative;
+
+			> * {
+				block-size: 1.875rem;
+				block-size: calc(attr(rowspan type(<integer>), 1) * 1.875rem);
+			}
+		}
+	}
+}

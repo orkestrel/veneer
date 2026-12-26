@@ -8,6 +8,7 @@ import arrowUp from 'bootstrap-icons/icons/arrow-up.svg?raw'
 import arrowsFullscreen from 'bootstrap-icons/icons/arrows-fullscreen.svg?raw'
 import bell from 'bootstrap-icons/icons/bell.svg?raw'
 import boxArrowInRight from 'bootstrap-icons/icons/box-arrow-in-right.svg?raw'
+import boxArrowRight from 'bootstrap-icons/icons/box-arrow-right.svg?raw'
 import boxSeam from 'bootstrap-icons/icons/box-seam.svg?raw'
 import boxes from 'bootstrap-icons/icons/boxes.svg?raw'
 import braces from 'bootstrap-icons/icons/braces.svg?raw'
@@ -56,25 +57,30 @@ import lightbulb from 'bootstrap-icons/icons/lightbulb.svg?raw'
 import lightningCharge from 'bootstrap-icons/icons/lightning-charge.svg?raw'
 import list from 'bootstrap-icons/icons/list.svg?raw'
 import listUl from 'bootstrap-icons/icons/list-ul.svg?raw'
+import lock from 'bootstrap-icons/icons/lock.svg?raw'
 import moonStars from 'bootstrap-icons/icons/moon-stars.svg?raw'
 import newspaper from 'bootstrap-icons/icons/newspaper.svg?raw'
 import palette from 'bootstrap-icons/icons/palette.svg?raw'
 import patchCheckFill from 'bootstrap-icons/icons/patch-check-fill.svg?raw'
 import pauseFill from 'bootstrap-icons/icons/pause-fill.svg?raw'
+import pencil from 'bootstrap-icons/icons/pencil.svg?raw'
 import people from 'bootstrap-icons/icons/people.svg?raw'
 import personCircle from 'bootstrap-icons/icons/person-circle.svg?raw'
 import playFill from 'bootstrap-icons/icons/play-fill.svg?raw'
 import plusLg from 'bootstrap-icons/icons/plus-lg.svg?raw'
+import printer from 'bootstrap-icons/icons/printer.svg?raw'
 import puzzle from 'bootstrap-icons/icons/puzzle.svg?raw'
 import reply from 'bootstrap-icons/icons/reply.svg?raw'
 import rocketTakeoff from 'bootstrap-icons/icons/rocket-takeoff.svg?raw'
 import search from 'bootstrap-icons/icons/search.svg?raw'
 import send from 'bootstrap-icons/icons/send.svg?raw'
+import share from 'bootstrap-icons/icons/share.svg?raw'
 import sliders from 'bootstrap-icons/icons/sliders.svg?raw'
 import starFill from 'bootstrap-icons/icons/star-fill.svg?raw'
 import sun from 'bootstrap-icons/icons/sun.svg?raw'
 import table from 'bootstrap-icons/icons/table.svg?raw'
 import tags from 'bootstrap-icons/icons/tags.svg?raw'
+import threeDots from 'bootstrap-icons/icons/three-dots.svg?raw'
 import trash from 'bootstrap-icons/icons/trash.svg?raw'
 import truck from 'bootstrap-icons/icons/truck.svg?raw'
 import uiChecks from 'bootstrap-icons/icons/ui-checks.svg?raw'
@@ -111,6 +117,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'arrows-fullscreen': arrowsFullscreen,
 			bell,
 			'box-arrow-in-right': boxArrowInRight,
+			'box-arrow-right': boxArrowRight,
 			'box-seam': boxSeam,
 			boxes,
 			braces,
@@ -159,25 +166,30 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'lightning-charge': lightningCharge,
 			list,
 			'list-ul': listUl,
+			lock,
 			'moon-stars': moonStars,
 			newspaper,
 			palette,
 			'patch-check-fill': patchCheckFill,
 			'pause-fill': pauseFill,
+			pencil,
 			people,
 			'person-circle': personCircle,
 			'play-fill': playFill,
 			'plus-lg': plusLg,
+			printer,
 			puzzle,
 			reply,
 			'rocket-takeoff': rocketTakeoff,
 			search,
 			send,
+			share,
 			sliders,
 			'star-fill': starFill,
 			sun,
 			table,
 			tags,
+			'three-dots': threeDots,
 			trash,
 			truck,
 			'ui-checks': uiChecks,

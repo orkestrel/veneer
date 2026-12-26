@@ -319,6 +319,59 @@
 		</figure>
 	</div>
 	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="javascript-scriptless-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">collapse</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A closed panel shows its content in place.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">accordion-collapse</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Every item of the accordion shows its body.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">tab-pane</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Every pane of a tab-content shows, one after another in the source order.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-toggle</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A trigger of a button state, collapse, dropdown, list, modal, offcanvas, pill, popover,
+						or tab leaves the layout. A tooltip host stays, because it can act without its hint.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-dismiss</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">A close button leaves the layout.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-confirm</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A plain button leaves the layout. A submit or reset button stays, because the browser
+						answers its press.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-menu</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The trigger of a menu leaves the layout.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-separator</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The handle of a splitter leaves the layout, and its panes stay.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">command</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						A button whose command starts with two hyphens leaves the layout, because only a script
+						answers it.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="javascript-scriptless-title" class="d-block fw-semibold">Without script</span>
+				<span class="d-block text-body-secondary"
+					>These rules of the styles sheet apply where the media feature
+					<code class="text-body-secondary">scripting</code> reads none, in a browser that runs no
+					script, and change nothing on a page that runs one.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="javascript-scope-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
@@ -375,7 +428,7 @@
 					<dt class="col-12 col-md-4 font-monospace text-break">Boot selectors</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						At load a scope starts carousels with data-bs-ride, scroll spies with data-bs-spy, open
-						offcanvas panels, and active tab toggles.
+						offcanvas panels, active tab toggles, and collapse panels with data-bs-searchable.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">boot: true</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">

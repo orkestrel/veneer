@@ -1,6 +1,7 @@
 import type {
 	VeneerDragEventMap,
 	VeneerTreeAnnouncement,
+	VeneerTreeCheck,
 	VeneerTreeEventMap,
 	VeneerTreeInterface,
 	VeneerTreeMove,
@@ -30,6 +31,7 @@ import {
 	TREE_POINTER_ORDERS,
 	createCommandButton,
 	dropTreeGrip,
+	readTreeFixture,
 	readTreeOrder,
 	recordTreePointer,
 	releaseNativeDrag,
@@ -47,8 +49,31 @@ import {
 	createKeyboardEvent,
 	pressKeys,
 	readAccessibilityNode,
+	render,
+	tapTouch,
 	typeAccessible,
 } from '@orkestrel/test/browser'
+
+// A form whose tree holds one branch of two lanes and one row beside it, each with a checkbox.
+const CHECK_MARKUP = `<form><div class="list-group" role="tree" aria-label="Lanes" data-vn-tree data-vn-check>${[
+	['Northeast', 1, '', 'aria-expanded="true"'],
+	['Newark to Boston', 2, 'name="lane" value="1"', ''],
+	['Albany to Buffalo', 2, 'name="lane" value="2"', ''],
+	['Midwest', 1, 'name="lane" value="3"', ''],
+]
+	.map(
+		([name, level, field, state]) =>
+			`<div class="list-group-item" role="treeitem" aria-level="${level}" ${state}><label><input type="checkbox" class="form-check-input" ${field}> ${name}</label></div>`,
+	)
+	.join('')}</div></form>`
+
+// One press of each kind on the check fixture: the focused parent, an item, its sibling's label, and the parent.
+const CHECK_PRESSES: ReadonlyArray<(host: HTMLElement) => Promise<unknown>> = [
+	() => pressKeys(' '),
+	(host) => userEvent.click(requireValue(host.querySelector('[value="1"]'))),
+	(host) => userEvent.click(requireValue(host.querySelector('label:has([value="2"])'))),
+	(host) => tapTouch(requireValue(host.querySelector('input'))),
+]
 
 describe('Tree', () => {
 	it('validates an invalid first level before ownership, hook binding, or projection', () => {
@@ -1327,7 +1352,7 @@ describe('Tree reorder', () => {
 			host.querySelectorAll<HTMLElement>('[role="treeitem"]'),
 		)
 		const moves = createRecorder<readonly [VeneerTreeMove]>()
-		const changes = createRecorder<readonly [VeneerTreeMove]>()
+		const changes = createRecorder<readonly [VeneerTreeMove | VeneerTreeCheck]>()
 		const claims = createRecorder<readonly [boolean]>()
 		const listening = new AbortController()
 		window.addEventListener('keydown', (event) => claims.handler(event.defaultPrevented), {
@@ -2156,6 +2181,189 @@ describe('Tree reorder', () => {
 			expect(readTreeOrder(host)).toBe(
 				'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1)',
 			)
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+})
+
+describe('Tree checkboxes', () => {
+	it('reports the checked leaves in order, posts them with the form, and holds the focus on the row through Space, a click, and a touch', async () => {
+		const { root, host, rows } = readTreeFixture(render(CHECK_MARKUP))
+		const form = requireValue(host.closest('form'))
+		const changes = createRecorder<readonly [readonly [string, readonly string[]]]>()
+		const native = createRecorder<readonly [Event]>()
+		host.addEventListener('change', native.handler)
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerTreePlugin({
+					on: {
+						change: ({ detail }) =>
+							changes.handler([
+								detail.node.textContent.trim(),
+								'leaves' in detail ? detail.leaves.map((leaf) => leaf.textContent.trim()) : [],
+							]),
+					},
+				}),
+			],
+		})
+		try {
+			const [parent, first] = rows
+			const readings: unknown[] = []
+			parent?.focus()
+			for (const press of CHECK_PRESSES) {
+				await press(host)
+				readings.push([
+					document.activeElement?.textContent.trim(),
+					rows.map((row) => row.getAttribute('aria-checked')),
+					new FormData(form).getAll('lane'),
+				])
+			}
+			expect(readings).toStrictEqual([
+				['Northeast', ['true', 'true', 'true', 'false'], ['1', '2']],
+				['Newark to Boston', ['mixed', 'false', 'true', 'false'], ['2']],
+				['Albany to Buffalo', ['false', 'false', 'false', 'false'], []],
+				['Northeast', ['true', 'true', 'true', 'false'], ['1', '2']],
+			])
+			expect(changes.calls.map(([reading]) => reading)).toStrictEqual([
+				['Northeast', ['Newark to Boston', 'Albany to Buffalo']],
+				['Newark to Boston', ['Albany to Buffalo']],
+				['Albany to Buffalo', []],
+				['Northeast', ['Newark to Boston', 'Albany to Buffalo']],
+			])
+			expect(native.count).toBe(4)
+			expect(first?.getAttribute('aria-expanded')).toBeNull()
+			expect(parent?.getAttribute('aria-expanded')).toBe('true')
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('takes each checkbox out of the tab order and the accessibility tree while the row speaks its state, and gives both back at teardown', async () => {
+		const { root, host, rows } = readTreeFixture(render(CHECK_MARKUP))
+		const boxes = Array.from(host.querySelectorAll('input'))
+		host.removeAttribute('data-vn-check')
+		const before = host.innerHTML
+		const [, first] = rows
+		requireValue(boxes[1]).checked = true
+		const context = new VeneerRegistry(document).context(createVeneerTreePlugin())
+		const drags = new VeneerRegistry(document).context(createVeneerDragPlugin())
+		const plain = new VeneerTree(host, context, drags)
+		const readings: unknown[] = []
+		try {
+			expect(plain.activate(requireValue(first))).toBe(true)
+			await pressKeys(' ')
+			readings.push(first?.getAttribute('aria-checked'), boxes[1]?.checked)
+		} finally {
+			plain.destroy()
+		}
+		const tree = new VeneerTree(host, context, drags, { check: true })
+		try {
+			readings.push(
+				boxes.map((box) => [box.tabIndex, box.ariaHidden]),
+				(await readAccessibilityNode(requireValue(rows[0]))).properties.checked,
+				boxes[0]?.indeterminate,
+			)
+			tree.destroy()
+			readings.push(host.innerHTML === before, boxes[0]?.indeterminate, boxes[1]?.checked)
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+		expect(readings).toStrictEqual([
+			null,
+			true,
+			boxes.map(() => [-1, 'true']),
+			'mixed',
+			true,
+			true,
+			true,
+			true,
+		])
+	})
+
+	it.each([
+		{ held: 'Shift', init: { shiftKey: true }, claimed: false },
+		{ held: 'Control', init: { ctrlKey: true }, claimed: false },
+		{ held: 'a composition', init: { isComposing: true }, claimed: false },
+		{ held: 'the key itself', init: { repeat: true }, claimed: true },
+	])('toggles nothing on Space under $held', ({ init, claimed }) => {
+		const { root, host, rows } = readTreeFixture(render(CHECK_MARKUP))
+		const boxes = Array.from(host.querySelectorAll('input'))
+		const registry = new VeneerRegistry(document)
+		const tree = new VeneerTree(
+			host,
+			registry.context(createVeneerTreePlugin()),
+			registry.context(createVeneerDragPlugin()),
+		)
+		try {
+			const event = createKeyboardEvent('keydown', { key: ' ', ...init })
+			const control = createKeyboardEvent('keydown', { key: ' ' })
+			rows[1]?.dispatchEvent(event)
+			expect([boxes[1]?.checked, event.defaultPrevented]).toStrictEqual([false, claimed])
+			rows[1]?.dispatchEvent(control)
+			expect([boxes[1]?.checked, control.defaultPrevented]).toStrictEqual([true, true])
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it('sets folded and filtered items from a parent, and nothing from a press a listener prevents', () => {
+		const { root, host, rows } = readTreeFixture(render(CHECK_MARKUP))
+		const boxes = Array.from(host.querySelectorAll('input'))
+		const registry = new VeneerRegistry(document)
+		const tree = new VeneerTree(
+			host,
+			registry.context(createVeneerTreePlugin()),
+			registry.context(createVeneerDragPlugin()),
+		)
+		const veto = new AbortController()
+		const readings: unknown[] = []
+		try {
+			root.addEventListener('click', (event) => event.preventDefault(), { signal: veto.signal })
+			boxes[0]?.click()
+			readings.push(boxes.map((box) => box.checked))
+			veto.abort()
+			expect(tree.collapse(requireValue(rows[0]))).toBe(true)
+			boxes[0]?.click()
+			readings.push(boxes.map((box) => box.checked))
+			tree.filter('Boston')
+			expect(rows.map((row) => row.hidden)).toStrictEqual([false, false, true, true])
+			boxes[0]?.click()
+			readings.push(boxes.map((box) => box.checked))
+			expect(readings).toStrictEqual([
+				[false, false, false, false],
+				[true, true, true, false],
+				[false, false, false, false],
+			])
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it('reads the parents again after a move carries a checked row to another branch', () => {
+		const { root, host, rows } = readTreeFixture(render(CHECK_MARKUP))
+		host.setAttribute('data-vn-reorder', '')
+		requireValue(host.querySelectorAll('input')[1]).checked = true
+		const registry = new VeneerRegistry(document)
+		const tree = new VeneerTree(
+			host,
+			registry.context(createVeneerTreePlugin()),
+			registry.context(createVeneerDragPlugin()),
+		)
+		try {
+			const [parent, first, , last] = rows
+			expect(parent?.getAttribute('aria-checked')).toBe('mixed')
+			requireValue(last).setAttribute('data-vn-container', '')
+			expect(tree.move(requireValue(first), { parent: last })).toBe(true)
+			expect([parent, last].map((row) => row?.getAttribute('aria-checked'))).toStrictEqual([
+				'false',
+				'true',
+			])
 		} finally {
 			tree.destroy()
 			root.remove()

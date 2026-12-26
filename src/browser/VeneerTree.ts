@@ -31,9 +31,9 @@ import {
 	resolveTreeMove,
 	restoreEngineProperties,
 } from './helpers.js'
-import { isBrowserElement, isRealmElement } from './validators.js'
+import { isBrowserElement, isBrowserInput, isRealmElement } from './validators.js'
 
-/** Owns flat tree disclosure, roving focus, typeahead, filtering, abortable lazy children, and structural reorder. */
+/** Owns flat tree disclosure, roving focus, typeahead, filters, lazy children, structural reorder, and checkboxes. */
 export class VeneerTree implements VeneerTreeInterface {
 	// The invoker commands a reorder-mode tree serves; the sibling pair shares Drag's names.
 	static #commands: ReadonlyMap<string, VeneerTreeCommand> = new Map([
@@ -66,6 +66,8 @@ export class VeneerTree implements VeneerTreeInterface {
 	// Absent for a navigation-only tree.
 	#reorder: VeneerTreeReorder | undefined
 	#describe: VeneerTreeDescribeHandler
+	// Keeps the rows' native checkboxes in step; absent or false leaves every checkbox alone.
+	#check: VeneerTreeOptions['check']
 	// The one polite output a reorder-mode tree places after its host.
 	#output: HTMLOutputElement | undefined
 	#announcement: number | undefined
@@ -75,7 +77,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	 * @param element - Named role=tree host containing flat role=treeitem rows.
 	 * @param context - Component registry ownership.
 	 * @param drags - Drag lookup from the originating registry, read for the host's Drag in reorder mode.
-	 * @param options - Event hooks, the filter matcher, and structural reorder.
+	 * @param options - Event hooks, the filter matcher, structural reorder, and checkboxes.
 	 * @throws Thrown for invalid hierarchy or a reorder depth that is not a positive integer; partial projections are restored.
 	 * @throws Thrown in reorder mode when the host's live Drag, or for a host with none its markup, sets the grid layout: VeneerError with code TREE_LAYOUT.
 	 */
@@ -90,6 +92,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		readTreeEntries(element)
 		const resolved = Object.freeze({
 			...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.reorder) ? { reorder: {} } : {}),
+			...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.check) ? { check: true } : {}),
 			...options,
 		})
 		const depth = resolved.reorder?.depth
@@ -112,6 +115,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		this.#match = resolved.match
 		this.#reorder = resolved.reorder
 		this.#describe = resolved.reorder?.describe ?? describeTreeMove
+		this.#check = resolved.check
 		try {
 			context.own(this)
 			this.#unbind = bindEventMap(element, VENEER_TREE_EVENTS, resolved.on)
@@ -142,9 +146,16 @@ export class VeneerTree implements VeneerTreeInterface {
 				(event) => {
 					const node = this.#target(event)
 					if (node && this.#available(node)) this.#mark(node)
+					// A pressed checkbox hands the focus to its row, which every key and the spoken state need.
+					const row = this.#owner(event)
+					if (row) this.activate(row)
 				},
 				settings,
 			)
+			if (this.#check === true) {
+				element.addEventListener('change', (event) => this.#toggle(event), settings)
+				element.ownerDocument.addEventListener('reset', (event) => this.#reset(event), settings)
+			}
 			const realm = element.ownerDocument.defaultView ?? window
 			this.#observer = new realm.MutationObserver(() => {
 				// A change Tree did not make leaves the last move sentence naming a stale position.
@@ -193,9 +204,10 @@ export class VeneerTree implements VeneerTreeInterface {
 		)
 		for (const { node } of removed) {
 			this.#abort(node)
-			const projections = this.#projections.filter((projection) => projection.element === node)
+			// A row's projections include those on the checkbox inside it.
+			const projections = this.#projections.filter(({ element }) => node.contains(element))
 			restoreEngineProperties(projections)
-			this.#projections = this.#projections.filter((projection) => projection.element !== node)
+			this.#projections = this.#projections.filter(({ element }) => !node.contains(element))
 		}
 		const previous = this.#entries
 		const prior = previous.find(({ node }) => node === this.#active)
@@ -249,6 +261,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			this.#set(node, 'hidden', hidden ? '' : null)
 			if (hidden) this.#abort(node)
 		}
+		this.#tally()
 		const visible = this.#visible()
 		const ancestor = (prior === undefined ? [] : (lineage.get(prior.node) ?? [])).find((node) =>
 			visible.includes(node),
@@ -505,6 +518,89 @@ export class VeneerTree implements VeneerTreeInterface {
 			: undefined
 	}
 
+	#box(node: HTMLElement): HTMLInputElement | undefined {
+		const box = this.#check === true ? node.querySelector('input[type="checkbox"]') : null
+		return isBrowserInput(box) ? box : undefined
+	}
+
+	// Finds the row whose checkbox the event reached.
+	#owner(event: Event): HTMLElement | undefined {
+		return isBrowserInput(event.target)
+			? this.#entries.find(({ node }) => this.#box(node) === event.target)?.node
+			: undefined
+	}
+
+	// Writes each row's spoken state from its checkbox, and each parent's checkbox from the rows under
+	// it. The reversed preorder reads every row before its parent.
+	#tally(): void {
+		if (this.#check !== true) return
+		const states = new Map<HTMLElement | undefined, readonly string[]>()
+		for (const { node, parent } of this.#entries.toReversed()) {
+			const box = this.#box(node)
+			const items = states.get(node) ?? []
+			const mixed = new Set(items).size > 1 || items.includes('mixed')
+			if (box !== undefined && items.length > 0) {
+				box.checked = !mixed && items[0] === 'true'
+				box.indeterminate = mixed
+			}
+			const state = box === undefined ? null : box.indeterminate ? 'mixed' : String(box.checked)
+			const found = state === null ? items : [state]
+			states.set(parent, [...(states.get(parent) ?? []), ...found])
+			this.#set(node, 'aria-checked', state)
+			if (box === undefined) continue
+			// The row speaks the state and holds the tab stop, so its checkbox leaves both to it.
+			this.#set(box, 'tabindex', '-1')
+			this.#set(box, 'aria-hidden', 'true')
+		}
+	}
+
+	// The native change follows only a press that stands, so a prevented one writes no other row.
+	#toggle(event: Event): void {
+		const node = this.#owner(event)
+		if (node === undefined) return
+		const lineage = this.#lineage(this.#entries)
+		const parents = new Set(this.#entries.map(({ parent }) => parent))
+		const leaves = this.#entries.filter((entry) => !parents.has(entry.node))
+		if (parents.has(node)) {
+			const boxes = leaves
+				.filter(
+					(leaf) =>
+						lineage.get(leaf.node)?.includes(node) === true &&
+						leaf.node.getAttribute('aria-disabled') !== 'true',
+				)
+				.flatMap((leaf) => this.#box(leaf.node) ?? [])
+				.filter((box) => !box.matches(':disabled'))
+			const checked = boxes.some((box) => !box.checked)
+			for (const box of boxes) {
+				box.checked = checked
+				box.indeterminate = false
+			}
+			this.#tally()
+			if (boxes.length === 0) return
+		} else this.#tally()
+		emitEngineEvent(
+			this.#element,
+			VENEER_TREE_EVENTS.change,
+			Object.freeze({
+				node,
+				leaves: Object.freeze(
+					leaves.filter((leaf) => this.#box(leaf.node)?.checked === true).map((leaf) => leaf.node),
+				),
+			}),
+			false,
+		)
+	}
+
+	#reset(event: Event): void {
+		// A native reset writes the checkboxes after its event's dispatch, and leaves the parents mixed.
+		const timer = window.setTimeout(() => {
+			if (!event.defaultPrevented) this.#tally()
+		})
+		this.#lifetime.signal.addEventListener('abort', () => window.clearTimeout(timer), {
+			once: true,
+		})
+	}
+
 	#keyboard(event: KeyboardEvent): void {
 		const node = this.#target(event)
 		if (!node || event.isComposing || event.defaultPrevented) return
@@ -527,7 +623,15 @@ export class VeneerTree implements VeneerTreeInterface {
 				event.key,
 			)
 		) {
-			if (event.key.length !== 1 || event.key === ' ') return
+			if (event.key.length !== 1) return
+			if (event.key === ' ') {
+				const box = this.#box(node)
+				if (box === undefined) return
+				event.preventDefault()
+				this.#prefix = ''
+				if (!event.repeat) box.click()
+				return
+			}
 			this.#type(event.key, node)
 			event.preventDefault()
 			return
@@ -627,6 +731,21 @@ export class VeneerTree implements VeneerTreeInterface {
 			node.contains(grip)
 		) {
 			event.preventDefault()
+			return
+		}
+		// A press on a row's checkbox, or on the label that presses it, neither toggles the branch nor
+		// stands where the row refuses it.
+		const box = isBrowserElement(node) ? this.#box(node) : undefined
+		const label = isRealmElement(target) ? target.closest('label') : null
+		if (
+			isBrowserElement(node) &&
+			node.parentElement === this.#element &&
+			box !== undefined &&
+			(target === box || label?.control === box)
+		) {
+			if (!this.#available(node) || node.getAttribute('aria-disabled') === 'true')
+				event.preventDefault()
+			else this.activate(node)
 			return
 		}
 		if (!isBrowserElement(node) || !this.#available(node)) return
@@ -933,6 +1052,12 @@ export class VeneerTree implements VeneerTreeInterface {
 			else this.#captured?.delete(node)
 			this.#requests.delete(node)
 			this.#set(node, 'aria-busy', null)
+			// The check on an unloaded branch covers the rows it loads.
+			if (this.#box(node)?.checked === true)
+				for (const child of children) {
+					const box = this.#box(child)
+					if (box !== undefined && !box.matches(':disabled')) box.checked = true
+				}
 			this.refresh()
 			if (!this.destroyed)
 				emitEngineEvent(

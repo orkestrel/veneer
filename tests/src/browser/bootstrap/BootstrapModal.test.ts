@@ -1327,6 +1327,34 @@ describe('modal', () => {
 		}
 	})
 
+	it('answers a close request of the browser from show to hide, and refuses it with a static backdrop as with keyboard off', async () => {
+		const fixture = buildModal()
+		document.body.append(fixture.element)
+		const refusals = createRecorder<readonly [Event]>()
+		fixture.element.addEventListener('hidePrevented.bs.modal', refusals.handler)
+		try {
+			for (const [dismiss, closed] of [
+				[{ escape: false }, false],
+				[{ backdrop: 'static' }, false],
+				[{ escape: true }, true],
+			] as const) {
+				const modal = createBootstrapModal(fixture.element, { dismiss })
+				expect([modal.closer.active, modal.closer.watcher]).toStrictEqual([false, undefined])
+				modal.show()
+				expect(modal.closer.active).toBe(true)
+				await waitForCondition('modal shown', () => modal.phase === 'shown')
+				requireValue(modal.closer.watcher).requestClose()
+				expect([modal.visible, modal.closer.active]).toStrictEqual([!closed, !closed])
+				modal.destroy()
+				expect([modal.closer.active, modal.closer.destroyed]).toStrictEqual([false, true])
+			}
+			expect(refusals.count).toBe(2)
+		} finally {
+			createBootstrapModal(fixture.element).destroy()
+			fixture.element.remove()
+		}
+	})
+
 	it('consumes every selected departure', () => {
 		expect(ledger.unused).toEqual([])
 		expect(ledger.unproven).toEqual([])

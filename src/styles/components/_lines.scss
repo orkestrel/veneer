@@ -1,0 +1,104 @@
+$stroke: var(--bs-border-width);
+// The step between two levels, which a tree host sets and a plain nested list falls back on.
+$indent: var(--vn-tree-indent, 1.25rem);
+// A line runs down the middle of its parent's chevron, whose box is seven strokes wide.
+$start: calc(#{$stroke} * 3);
+// A branch stops two strokes before the box its row's chevron takes.
+$branch: calc(#{$indent} - #{$stroke} * 5);
+$level: attr(aria-level type(<integer>), 1);
+$middle: calc(var(--bs-list-group-item-padding-y) + 0.5lh);
+$own: calc((#{$level} - 2) * #{$indent});
+
+// Sizes the branch, the line of the row's own level at the given height, and the lines of the levels
+// around it.
+@function line-sizes($height) {
+	@return $branch $stroke, $stroke $height, $own 100%;
+}
+
+@layer components {
+	// A flat row draws its branch and every line that passes it on one mark, which a drag's insertion
+	// line takes over.
+	.tree-lines > [role='treeitem']:not([aria-level='1'], [data-vn-insert])::after {
+		content: '';
+		position: absolute;
+		inset-block: 0;
+		inset-inline-start: calc(var(--bs-list-group-item-padding-x) + #{$start});
+		inline-size: calc(#{$own} + #{$branch});
+		pointer-events: none;
+		color: var(--bs-border-color);
+		background-image:
+			linear-gradient(currentcolor, currentcolor), linear-gradient(currentcolor, currentcolor),
+			repeating-linear-gradient(
+				to right,
+				currentcolor 0 #{$stroke},
+				transparent #{$stroke} #{$indent}
+			);
+		background-repeat: no-repeat;
+		background-position:
+			#{$own} #{$middle},
+			#{$own} 0,
+			0 0;
+		// The line of a level ends at the branch of its last row, where the position reads the set size.
+		background-size: line-sizes(
+			calc(
+				#{$middle} + (100% - #{$middle}) *
+					min(1, attr(aria-setsize type(<integer>), 2) - attr(aria-posinset type(<integer>), 1))
+			)
+		);
+
+		// Forced colors repaint a border and leave an image's ink alone.
+		@media (forced-colors: active) {
+			color: CanvasText;
+			forced-color-adjust: none;
+		}
+	}
+
+	// An open last row carries the line of its level on to the rows under it.
+	.tree-lines
+		> [aria-expanded='true'][role='treeitem']:not([aria-level='1'], [data-vn-insert])::after {
+		background-size: line-sizes(100%);
+	}
+
+	.tree-lines:dir(rtl) > [role='treeitem']:not([data-vn-insert])::after {
+		transform: scaleX(-1);
+	}
+
+	// A nested list places each item inside its parent, so an item draws one line and one branch.
+	.tree-lines :is(ul, ol) {
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+
+	.tree-lines :is(ul, ol) > li {
+		position: relative;
+		padding-inline-start: $indent;
+
+		&::before {
+			content: '';
+			position: absolute;
+			inset-block: 0;
+			inset-inline-start: $start;
+			border-inline-start: $stroke solid var(--bs-border-color);
+		}
+
+		&:last-child::before {
+			inset-block-end: auto;
+			block-size: 0.5lh;
+		}
+
+		&::after {
+			content: '';
+			position: absolute;
+			inset-block-start: 0.5lh;
+			inset-inline-start: $start;
+			inline-size: $branch;
+			border-block-start: $stroke solid var(--bs-border-color);
+		}
+	}
+
+	// A changed file takes the dashed warning edge a changed answer takes in `_flush.scss`.
+	.tree-lines [data-vn-changed] {
+		border-block-end: $stroke dashed var(--bs-warning-text-emphasis);
+	}
+}

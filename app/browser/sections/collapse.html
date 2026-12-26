@@ -94,6 +94,38 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="collapse-searchable-title">
+			<div class="card-body">
+				<button
+					class="btn btn-body collapsed lh-lg py-2 py-md-1"
+					type="button"
+					data-bs-toggle="collapse"
+					data-bs-target="#collapse-searchable-panel"
+					aria-expanded="false"
+					aria-controls="collapse-searchable-panel"
+				>
+					Terms
+				</button>
+				<div class="collapse" id="collapse-searchable-panel" data-bs-searchable="true">
+					<div class="pt-3">
+						<p class="mb-2">Northline Freight stores a parcel for 5 days at no charge.</p>
+						<p id="collapse-searchable-demurrage" class="mb-0">
+							Demurrage starts on day 6 and is invoiced at the end of the month.
+						</p>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="collapse-searchable-title" class="d-block fw-semibold">Searchable panel</span>
+				<code class="text-body-secondary">data-bs-searchable</code>
+				<span class="d-block text-body-secondary"
+					>The browser's own search finds the word demurrage inside the closed panel. A match opens
+					the panel at once and turns its button to the expanded state.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a href="#accordion">Accordion</a>, <a href="#details">Details</a>,

@@ -1,5 +1,5 @@
-// Traces: src/browser/bootstrap/BootstrapOffcanvas.ts:124-132, src/browser/bootstrap/BootstrapOffcanvas.ts:144-181, src/browser/bootstrap/BootstrapOffcanvas.ts:193-209, src/browser/bootstrap/BootstrapOffcanvas.ts:211-245, src/browser/bootstrap/BootstrapBackdrop.ts:36-85
-// Contract boundary: src/browser/bootstrap/BootstrapOffcanvas.ts:155
+// Traces: src/browser/bootstrap/BootstrapOffcanvas.ts:144-152, src/browser/bootstrap/BootstrapOffcanvas.ts:164-205, src/browser/bootstrap/BootstrapOffcanvas.ts:217-234, src/browser/bootstrap/BootstrapOffcanvas.ts:236-272, src/browser/bootstrap/BootstrapBackdrop.ts:36-85
+// Contract boundary: src/browser/bootstrap/BootstrapOffcanvas.ts:175
 interface OffcanvasState {
 	turn: 0 | 1 | 2 | 3 | 4
 	pending: Record<1 | 2 | 3 | 4, boolean>

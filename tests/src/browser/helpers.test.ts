@@ -119,6 +119,7 @@ import {
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 	BootstrapButton,
 	BootstrapBackdrop,
+	BootstrapCloser,
 	BootstrapTrap,
 	BootstrapLock,
 	BootstrapToast,
@@ -129,6 +130,10 @@ import {
 	resolvePlugins,
 	resolveDismiss,
 	resolveDropdownToggle,
+	collectSubmenus,
+	findParentMenu,
+	readMenuMarkup,
+	resolveSubmenuPlacement,
 	focusDropdownItem,
 	VENEER_DRAG_SCROLL,
 	computeScroll,
@@ -1588,6 +1593,63 @@ describe('plugin binding helpers', () => {
 			root.remove()
 		}
 	})
+	it('reads the submenus of one menu, the menu each stands in, and the side with room, and keeps focus out of them', () => {
+		const root = render(
+			'<div style="position:fixed;top:0;left:0"><button id="top" data-bs-toggle="dropdown">Top</button><div class="dropdown-menu show" id="one" style="position:static;width:100px"><div class="dropend"><button class="dropdown-item" data-bs-toggle="dropdown" id="near">Near</button><div class="dropdown-menu show" id="two" style="min-width:0;width:80px"><button class="dropdown-item">Deep</button><div class="dropend"><button class="dropdown-item" data-bs-toggle="dropdown" id="far">Far</button></div></div></div><button class="dropdown-item" id="last">Last</button></div></div>',
+		)
+		try {
+			const [host, top, one, near, two, far, last] = [
+				'div',
+				'#top',
+				'#one',
+				'#near',
+				'#two',
+				'#far',
+				'#last',
+			].map((selector) => requireValue(root.querySelector<HTMLElement>(selector)))
+			expect(collectSubmenus(requireValue(one))).toStrictEqual([near])
+			expect(collectSubmenus(requireValue(two))).toStrictEqual([far])
+			expect([top, near, far].map((toggle) => findParentMenu(requireValue(toggle)))).toStrictEqual([
+				undefined,
+				one,
+				two,
+			])
+			focusDropdownItem(requireValue(one), requireValue(near), true)
+			expect(document.activeElement).toBe(last)
+			const placements = [0, innerWidth - 100, innerWidth / 2 - 50].map((left) => {
+				requireValue(host).style.left = `${left}px`
+				return resolveSubmenuPlacement(requireValue(near), requireValue(two))
+			})
+			expect(placements).toStrictEqual(['right-start', 'left-start', 'right-start'])
+			document.documentElement.dir = 'rtl'
+			expect(resolveSubmenuPlacement(requireValue(near), requireValue(two))).toBe('left-start')
+			document.documentElement.dir = 'ltr'
+			// The menu behind the parent takes the left, and the viewport edge takes the right.
+			requireValue(two).style.cssText = 'position:fixed;top:0;min-width:0;width:80px;left:101px'
+			requireValue(host).style.left = '0'
+			requireValue(two).style.left = `${innerWidth - 80}px`
+			requireValue(one).style.width = `${innerWidth - 90}px`
+			expect(resolveSubmenuPlacement(requireValue(far), requireValue(two))).toBeUndefined()
+		} finally {
+			document.documentElement.dir = 'ltr'
+			root.remove()
+		}
+	})
+	it('reads only the menu leaves a host declares', () => {
+		const root = render(
+			'<div id="menu-card">Card</div><button data-vn-context="menu-card  missing" data-vn-pointer></button><button></button>',
+		)
+		try {
+			const [host, bare] = root.querySelectorAll('button')
+			expect(readMenuMarkup(requireValue(host))).toStrictEqual({
+				context: [root.querySelector('#menu-card')],
+				pointer: true,
+			})
+			expect(readMenuMarkup(requireValue(bare))).toStrictEqual({})
+		} finally {
+			root.remove()
+		}
+	})
 })
 
 describe('placement helpers', () => {
@@ -2022,7 +2084,13 @@ describe('Bootstrap input projection', () => {
 			expect(resolveCollapseOptions({ parent: '#mechanics-parent', toggle: false })).toEqual({
 				parent,
 				toggle: false,
+				searchable: false,
 			})
+			expect(resolveCollapseOptions({ searchable: true }).searchable).toBe(true)
+			expect(resolveCollapseOptions({ searchable: 'yes' }).searchable).toBe(false)
+			expect(resolveCollapseOptions({ searchable: true }, { searchable: false }).searchable).toBe(
+				false,
+			)
 			expect(
 				resolveScrollspyOptions({
 					target: '#mechanics-parent',
@@ -2677,7 +2745,8 @@ describe('overlay activation', () => {
 		const backdrop = new BootstrapBackdrop()
 		const trap = new BootstrapTrap(host)
 		const lock = new BootstrapLock(document)
-		const overlay = buildOverlay(host, { backdrop, trap, lock }, toggles)
+		const closer = new BootstrapCloser(host, { request: () => undefined })
+		const overlay = { ...buildOverlay(host, { backdrop, trap, lock }, toggles), closer }
 		const previous = buildPreviousOverlay(overlay, other, hides)
 		try {
 			activateOverlay(overlay, trigger, BOOTSTRAP_MODAL_EVENTS, previous, true)
@@ -2740,6 +2809,39 @@ describe('tip template rendering', () => {
 			expect(sanitizeMarkup('<section><b>Removed with parent</b></section>')).toBe('')
 		} finally {
 			oracle.destroy()
+		}
+	})
+	it('writes the template, a slot, and the sanitizer input through the policy a page can refuse, and plain text without it', () => {
+		const slot = build('p', { text: 'Loading' })
+		const saved = Reflect.getOwnPropertyDescriptor(window, 'trustedTypes')
+		// A refusing factory of its own reaches the policy path without a policy created earlier in the page.
+		Reflect.defineProperty(window, 'trustedTypes', {
+			configurable: true,
+			value: {
+				createPolicy() {
+					throw new TypeError('Refused by the page')
+				},
+			},
+		})
+		try {
+			const raw = { enabled: false }
+			for (const error of [
+				captureError(() =>
+					renderTip(document, { template: '<div></div>', content: {}, sanitize: raw }),
+				),
+				captureError(() => renderTipSlot(slot, '<b>Rates</b>', { html: true, sanitize: raw })),
+				captureError(() => sanitizeMarkup('<b>Rates</b>')),
+			])
+				expect(isVeneerError(error) ? [error.code, error.context] : error).toStrictEqual([
+					'TIP_OPTIONS',
+					{ policy: 'veneer' },
+				])
+			expect(slot.textContent).toBe('Loading')
+			renderTipSlot(slot, '<b>Rates</b>')
+			expect(slot.textContent).toBe('<b>Rates</b>')
+		} finally {
+			Reflect.deleteProperty(window, 'trustedTypes')
+			Reflect.defineProperty(window, 'trustedTypes', { configurable: true, ...saved })
 		}
 	})
 	it('moves element content only in HTML mode and removes empty slots', () => {

@@ -106,6 +106,112 @@ describe('Menu', () => {
 		}
 	})
 
+	it('opens at the pointer of a secondary click, at the origin of the Menu key, and at its toggle on a press, with the pointer option', async () => {
+		const root = render(MARKUP)
+		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
+		const file = requireValue(root.querySelector<HTMLElement>('#menu-file'))
+		const share = requireValue(root.querySelector<HTMLElement>('#menu-share'))
+		const folder = requireValue(root.querySelector<HTMLElement>('#menu-folder'))
+		toggle.setAttribute('data-vn-pointer', '')
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+		})
+		const children = document.body.childElementCount
+		try {
+			const menu = requireValue(
+				new VeneerRegistry(document).component(createVeneerMenuPlugin(), toggle),
+			)
+			const list = requireValue(menu.dropdown.menu)
+			const requests = createRecorder<[MouseEvent]>()
+			folder.addEventListener('contextmenu', requests.handler)
+			for (const position of [
+				{ x: 60, y: 30 },
+				{ x: 150, y: 12 },
+			]) {
+				await userEvent.click(folder, { button: 'right', position })
+				await waitForFrame()
+				const box = list.getBoundingClientRect()
+				const [request] = requireValue(requests.calls.at(-1))
+				expect([
+					Math.round(box.left - request.clientX) + 0,
+					Math.round(box.top - request.clientY) + 0,
+				]).toStrictEqual([0, 2])
+				expect(document.activeElement).toBe(toggle)
+				expect(document.body.childElementCount).toBe(children + 1)
+			}
+			// A secondary click inside the open menu leaves it where it stands.
+			const before = list.getBoundingClientRect().left
+			await userEvent.click(requireValue(root.querySelector('#menu-open')), { button: 'right' })
+			expect(list.getBoundingClientRect().left).toBe(before)
+			await pressKeys('{Escape}')
+			expect(document.activeElement).toBe(folder)
+			expect(document.body.childElementCount).toBe(children)
+			for (const [seat, origin] of [
+				[file, file],
+				[share, share],
+			] as const) {
+				seat.focus()
+				await pressKeys('{ContextMenu}')
+				await waitForFrame()
+				expect(document.activeElement?.id).toBe('menu-open')
+				const box = list.getBoundingClientRect()
+				const anchor = origin.getBoundingClientRect()
+				expect([
+					Math.round(box.left - anchor.left) + 0,
+					Math.round(box.top - anchor.bottom) + 0,
+				]).toStrictEqual([0, 2])
+				await pressKeys('{Escape}')
+				expect(document.activeElement).toBe(origin)
+			}
+			await userEvent.click(toggle)
+			await waitForFrame()
+			expect(
+				Math.round(list.getBoundingClientRect().top - toggle.getBoundingClientRect().bottom),
+			).toBe(2)
+			await userEvent.click(folder, { button: 'right' })
+			menu.destroy()
+			expect(document.body.childElementCount).toBe(children)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('resolves the pointer option as its default, the plugin option, and the host markup, leaf by leaf beside the targets', async () => {
+		const root = render(MARKUP)
+		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
+		const folder = requireValue(root.querySelector<HTMLElement>('#menu-folder'))
+		const readings: boolean[] = []
+		try {
+			for (const [option, markup] of [
+				[undefined, false],
+				[true, false],
+				[false, true],
+			] as const) {
+				toggle.toggleAttribute('data-vn-pointer', markup)
+				const scope = createVeneer(root, {
+					plugins: [
+						...createBootstrapPlugins(),
+						createVeneerMenuPlugin(option === undefined ? {} : { pointer: option }),
+					],
+				})
+				const menu = requireValue(
+					new VeneerRegistry(document).component(createVeneerMenuPlugin(), toggle),
+				)
+				await userEvent.click(folder, { button: 'right', position: { x: 60, y: 30 } })
+				await waitForFrame()
+				readings.push(
+					requireValue(menu.dropdown.menu).getBoundingClientRect().top >
+						folder.getBoundingClientRect().top,
+				)
+				scope.destroy()
+			}
+			expect(readings).toStrictEqual([false, true, true])
+		} finally {
+			root.remove()
+		}
+	})
+
 	it('focuses the first enabled item after a keyboard invocation and leaves a pointer invocation on its toggle', async () => {
 		const root = render(MARKUP)
 		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))

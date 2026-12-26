@@ -94,6 +94,7 @@ import {
 	resolveDropdownToggle,
 	activateOverlay,
 	resolveClearTargets,
+	findParentMenu,
 	focusDropdownItem,
 	isDisabled,
 	readIntakeMarkup,
@@ -102,6 +103,7 @@ import {
 	readSplitterMarkup,
 	readToasterMarkup,
 	readAutocompleteMarkup,
+	readMenuMarkup,
 	readPaletteMarkup,
 	readTaggerMarkup,
 	readDragMarkup,
@@ -119,6 +121,7 @@ import {
 	isRealmDocument,
 	isRealmElement,
 	isRealmKeyboardEvent,
+	isRealmPointerEvent,
 } from './validators.js'
 import { VeneerWake } from './VeneerWake.js'
 import { isInstance } from '@orkestrel/contract'
@@ -282,6 +285,9 @@ export function createBootstrapCollapsePlugin(): PluginInterface<BootstrapCollap
 				execute: (component) => component.toggle(),
 			},
 		],
+		boot: {
+			selector: `.collapse[${ATTRIBUTE_NAMES.bootstrap.collapse.searchable}="true"], .collapse[data-bs-config*='"searchable"']`,
+		},
 	})
 }
 
@@ -307,28 +313,48 @@ export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdo
 					if (!isRealmKeyboardEvent(event) || !menu || component.destroyed) return
 					if (event.defaultPrevented || event.isComposing) return
 					const key = event.key
-					if (!['ArrowUp', 'ArrowDown', 'Escape'].includes(key)) return
+					const parent = findParentMenu(component.element)
+					const rtl = menu.ownerDocument.documentElement.dir === 'rtl'
+					const seated = parent !== undefined && event.composedPath().includes(component.element)
+					const plain = !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
+					const back = parent !== undefined && plain && key === (rtl ? 'ArrowRight' : 'ArrowLeft')
+					const ahead =
+						seated && plain && [rtl ? 'ArrowLeft' : 'ArrowRight', 'Enter', ' '].includes(key)
+					if (!ahead && !back && !['ArrowUp', 'ArrowDown', 'Escape'].includes(key)) return
 					if (
 						isBrowserElement(event.target) &&
 						/input|textarea/i.test(event.target.tagName) &&
 						key !== 'Escape'
 					)
 						return
-					event.preventDefault()
-					if (key === 'Escape') {
-						if (component.visible) {
+					if (back || key === 'Escape') {
+						// A closed submenu passes the key to the menu its item stands in.
+						const [owner] =
+							parent === undefined || component.visible
+								? [component.element]
+								: resolveDropdownToggle(parent)
+						if (back && (owner === undefined || findParentMenu(owner) === undefined)) return
+						event.preventDefault()
+						const closing = owner === undefined ? undefined : interaction.context.component(owner)
+						if (closing?.visible === true) {
 							event.stopPropagation()
-							component.hide()
-							component.element.focus()
+							closing.hide()
+							closing.element.focus()
 						}
 						return
 					}
+					event.preventDefault()
 					event.stopPropagation()
+					if (seated && !ahead) {
+						component.hide()
+						focusDropdownItem(parent, component.element, key === 'ArrowDown')
+						return
+					}
 					component.show()
 					focusDropdownItem(
 						menu,
 						isBrowserElement(event.target) ? event.target : component.element,
-						key === 'ArrowDown',
+						ahead || key === 'ArrowDown',
 					)
 				},
 			},
@@ -336,7 +362,17 @@ export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdo
 				event: 'click',
 				selector: BOOTSTRAP_DROPDOWN_TOGGLE,
 				prevent: () => true,
-				execute: (component) => component.toggle(),
+				execute: (component, { event }) => {
+					// The rest of a mouse opened the submenu, so its click never closes it.
+					if (
+						component.visible &&
+						findParentMenu(component.element) !== undefined &&
+						isRealmPointerEvent(event) &&
+						event.pointerType === 'mouse'
+					)
+						return
+					component.toggle()
+				},
 			},
 		],
 		clear: {
@@ -1223,11 +1259,11 @@ export function createVeneerPalettePlugin(
  * @remarks
  * Boots each Dropdown toggle that carries `data-vn-menu`. Each booted menu borrows the live Dropdown
  * on its toggle through the originating registry, or constructs one owned by both its creator scope
- * and the menu's early cleanup. A host this plugin boots resolves `context` as default, then these
- * options, then the host's `data-vn-context` ids, so hosts under one scope can differ. A constructor
- * call that passes options on that host resolves the defaults, the host's markup, and its own
- * options alone, so these options do not carry over.
- * @param options - Targets for every booted host; the host's `data-vn-context` overrides them on the boot path.
+ * and the menu's early cleanup. A host this plugin boots resolves each option as default, then these
+ * options, then the host's `data-vn-context` ids and `data-vn-pointer`, so hosts under one scope can
+ * differ. A constructor call that passes options on that host resolves the defaults, the host's
+ * markup, and its own options alone, so these options do not carry over.
+ * @param options - Targets and placement for every booted host; the host's `data-vn-context` and `data-vn-pointer` override them on the boot path.
  * @returns The frozen menu plugin.
  * @example
  * createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()] })
@@ -1239,14 +1275,11 @@ export function createVeneerMenuPlugin(
 	return buildPlugin<VeneerMenuInterface>({
 		name: 'menu',
 		is: (value): value is VeneerMenu => isInstance(value, VeneerMenu),
-		// `context` is the only leaf, so the host's markup replaces the whole plugin record.
 		create: (element, context, registry) =>
-			new VeneerMenu(
-				element,
-				context,
-				registry.context(dropdowns),
-				element.hasAttribute(ATTRIBUTE_NAMES.veneer.menu.context) ? {} : options,
-			),
+			new VeneerMenu(element, context, registry.context(dropdowns), {
+				...options,
+				...readMenuMarkup(element),
+			}),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.menu.host}]` },
 	})
 }

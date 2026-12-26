@@ -1,7 +1,11 @@
+@use 'heading';
 @use 'tabs';
 @use 'paint';
 @use 'button';
 @use 'check';
+@use 'swatch';
+@use 'rating';
+@use 'code';
 @use 'flush';
 @use 'current';
 @use 'nav';
@@ -9,6 +13,9 @@
 @use 'steps';
 @use 'status';
 @use 'timeline';
+@use 'lines';
+@use 'org';
+@use 'chart';
 @use 'accordion';
 @use 'keycap';
 @use 'placeholder';
@@ -28,6 +35,7 @@
 @use 'progress';
 @use 'range';
 @use 'table';
+@use 'schedule';
 @use 'popover';
 @use 'tooltip';
 @use 'forced';

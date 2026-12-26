@@ -1331,6 +1331,33 @@ describe('offcanvas', () => {
 		}
 	})
 
+	it('answers a close request of the browser from show to hide, and refuses it with a static backdrop as with keyboard off', () => {
+		const root = render('<div class="offcanvas offcanvas-end" tabindex="-1">Panel</div>')
+		const host = requireValue(root.querySelector<HTMLElement>('.offcanvas'))
+		const refusals = createRecorder<readonly [Event]>()
+		host.addEventListener('hidePrevented.bs.offcanvas', refusals.handler)
+		try {
+			for (const [dismiss, closed] of [
+				[{ escape: false }, false],
+				[{ backdrop: 'static' }, false],
+				[{ escape: true }, true],
+			] as const) {
+				const panel = createBootstrapOffcanvas(host, { dismiss })
+				expect([panel.closer.active, panel.closer.watcher]).toStrictEqual([false, undefined])
+				panel.show()
+				expect(panel.closer.active).toBe(true)
+				requireValue(panel.closer.watcher).requestClose()
+				expect([panel.visible, panel.closer.active]).toStrictEqual([!closed, !closed])
+				panel.destroy()
+				expect([panel.closer.active, panel.closer.destroyed]).toStrictEqual([false, true])
+			}
+			expect(refusals.count).toBe(2)
+		} finally {
+			createBootstrapOffcanvas(host).destroy()
+			root.remove()
+		}
+	})
+
 	it('consumes every selected departure', () => {
 		expect(ledger.unused).toEqual([])
 		expect(ledger.unproven).toEqual([])

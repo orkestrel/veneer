@@ -57,6 +57,7 @@ import type {
 	VeneerListboxRange,
 	VeneerListboxWords,
 	VeneerAutocompleteOptions,
+	VeneerMenuOptions,
 	VeneerPaletteOptions,
 	FocusReturnOptions,
 	VeneerTaggerNotice,
@@ -85,6 +86,7 @@ import {
 	BOOTSTRAP_TOAST_DEFAULTS,
 	BOOTSTRAP_TIP_DEFAULTS,
 	BOOTSTRAP_TIP_FALLBACK,
+	BOOTSTRAP_DROPDOWN_SUBMENU,
 	BOOTSTRAP_DROPDOWN_TOGGLE,
 	HTML_ALLOWLIST,
 	HTML_URI_ATTRIBUTES,
@@ -109,6 +111,7 @@ import {
 	isFloatingPlacement,
 	isInputAllowlist,
 } from './validators.js'
+import { BootstrapPolicy } from './bootstrap/BootstrapPolicy.js'
 import type { Result } from '@orkestrel/contract'
 import { attempt, isArray, isBoolean, isNumber, isString, isFunction } from '@orkestrel/contract'
 
@@ -390,7 +393,7 @@ export function collectAncestors(element: Element | null, boundary?: Element): r
 }
 
 /**
- * Focuses the next visible enabled dropdown entry under Bootstrap's wrapping rules.
+ * Focuses the next visible enabled dropdown entry of one menu under Bootstrap's wrapping rules, leaving out the entries of its submenus.
  * @param menu - Menu containing dropdown entries.
  * @param target - Element that received the keyboard event.
  * @param forward - If true, advances; if false, moves backward.
@@ -398,12 +401,70 @@ export function collectAncestors(element: Element | null, boundary?: Element): r
  * focusDropdownItem(menu, toggle, true)
  */
 export function focusDropdownItem(menu: HTMLElement, target: HTMLElement, forward: boolean): void {
+	const classes = CLASS_NAMES.bootstrap.components
 	const entries = Array.from(
 		menu.querySelectorAll<HTMLElement>(
-			`.${CLASS_NAMES.bootstrap.components.dropdown.item.base}:not(.${CLASS_NAMES.bootstrap.components.disabled}):not(:disabled)`,
+			`.${classes.dropdown.item.base}:not(.${classes.disabled}):not(:disabled)`,
 		),
-	).filter(isVisible)
+	).filter((entry) => entry.closest(`.${classes.dropdown.menu.base}`) === menu && isVisible(entry))
 	findNext(entries, target, forward, !entries.includes(target))?.focus()
+}
+
+/**
+ * Finds the menu that holds a submenu's toggle.
+ * @param toggle - Dropdown toggle of any level.
+ * @returns The parent menu, or undefined for a toggle that opens a root menu.
+ * @example
+ * findParentMenu(item) // the menu the item stands in
+ */
+export function findParentMenu(toggle: Element): HTMLElement | undefined {
+	if (!toggle.matches(BOOTSTRAP_DROPDOWN_SUBMENU)) return undefined
+	const menu = toggle.closest(`.${CLASS_NAMES.bootstrap.components.dropdown.menu.base}`)
+	return isBrowserElement(menu) ? menu : undefined
+}
+
+/**
+ * Collects the items of one menu that open a submenu, leaving out the items its submenus hold.
+ * @param menu - Menu of any level.
+ * @returns The submenu toggles in document order.
+ * @example
+ * collectSubmenus(menu) // [item]
+ */
+export function collectSubmenus(menu: HTMLElement): readonly HTMLElement[] {
+	return Array.from(menu.querySelectorAll<HTMLElement>(BOOTSTRAP_DROPDOWN_SUBMENU)).filter(
+		(toggle) => findParentMenu(toggle) === menu,
+	)
+}
+
+/**
+ * Resolves the side of its item a submenu fits at, the end side first.
+ * @param toggle - Item that opens the submenu.
+ * @param menu - Displayed submenu, whose width decides.
+ * @returns The physical placement, or undefined when each side runs past the viewport or covers a menu behind the parent.
+ * @example
+ * resolveSubmenuPlacement(item, submenu) // 'right-start'
+ */
+export function resolveSubmenuPlacement(
+	toggle: HTMLElement,
+	menu: HTMLElement,
+): 'left-start' | 'right-start' | undefined {
+	const root = toggle.ownerDocument.documentElement
+	const item = toggle.getBoundingClientRect()
+	const width = menu.offsetWidth
+	const behind = collectAncestors(findParentMenu(toggle)?.parentElement ?? null)
+		.filter((ancestor) =>
+			ancestor.matches(`.${CLASS_NAMES.bootstrap.components.dropdown.menu.base}`),
+		)
+		.map((ancestor) => ancestor.getBoundingClientRect())
+	const sides = ['right-start', 'left-start'] as const
+	return (root.dir === 'rtl' ? sides.toReversed() : sides).find((side) => {
+		const left = side === 'right-start' ? item.right : item.left - width
+		return (
+			left >= 0 &&
+			left + width <= root.clientWidth &&
+			behind.every((box) => left + width <= box.left || left >= box.right)
+		)
+	})
 }
 
 /**
@@ -419,7 +480,9 @@ export function renderTip(
 	options: BootstrapTipRenderOptions,
 ): HTMLElement | undefined {
 	const wrapper = document.createElement('div')
-	wrapper.innerHTML = sanitizeMarkup(options.template, options.sanitize)
+	wrapper.innerHTML = new BootstrapPolicy(document.defaultView ?? window).trust(
+		sanitizeMarkup(options.template, options.sanitize),
+	)
 	for (const [selector, content] of Object.entries(options.content)) {
 		const slot = wrapper.querySelector(selector)
 		if (slot) renderTipSlot(slot, content, options)
@@ -451,7 +514,10 @@ export function renderTipSlot(
 	if (isBrowserElement(content)) {
 		if (options.html) slot.replaceChildren(content)
 		else slot.textContent = content.textContent
-	} else if (options.html) slot.innerHTML = sanitizeMarkup(content, options.sanitize)
+	} else if (options.html)
+		slot.innerHTML = new BootstrapPolicy(slot.ownerDocument.defaultView ?? window).trust(
+			sanitizeMarkup(content, options.sanitize),
+		)
 	else slot.textContent = content
 }
 
@@ -608,6 +674,9 @@ export function resolveCollapseOptions(
 		toggle:
 			options.toggle ??
 			Boolean(record.toggle === undefined ? BOOTSTRAP_COLLAPSE_DEFAULTS.toggle : record.toggle),
+		searchable:
+			options.searchable ??
+			resolveScalar(record.searchable, BOOTSTRAP_COLLAPSE_DEFAULTS.searchable),
 		...(parent ? { parent } : {}),
 	}
 }
@@ -1421,7 +1490,11 @@ export function sanitizeMarkup(html: string, options: BootstrapTipSanitizeOption
 	if (!html.length || options.enabled === false) return html
 	if (options.transform) return options.transform(html)
 	const allowlist = options.allowlist ?? HTML_ALLOWLIST
-	const parsed = new DOMParser().parseFromString(html, 'text/html')
+	// The parser is a markup sink too, though its document runs nothing.
+	const parsed = new DOMParser().parseFromString(
+		new BootstrapPolicy(window).trust(html),
+		'text/html',
+	)
 	for (const element of parsed.body.querySelectorAll('*')) {
 		const tag = element.nodeName.toLowerCase()
 		if (!Object.hasOwn(allowlist, tag)) {
@@ -2742,6 +2815,30 @@ export function readAutocompleteMarkup(element: HTMLElement): VeneerAutocomplete
 	return {
 		...(element.hasAttribute(names.press) ? { press: true } : {}),
 		...(min === undefined ? {} : { min }),
+	}
+}
+
+/**
+ * Reads the menu leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Menu host.
+ * @returns Only the declared leaves: `context` from the ids `data-vn-context` lists, and `pointer` when `data-vn-pointer` is present.
+ * @example
+ * readMenuMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.menu.host}]`)) // { context: [card], pointer: true }
+ */
+export function readMenuMarkup(element: HTMLElement): VeneerMenuOptions {
+	const names = ATTRIBUTE_NAMES.veneer.menu
+	const ids = element.getAttribute(names.context)
+	return {
+		...(ids === null
+			? {}
+			: {
+					context: ids
+						.split(/[\t\n\f\r ]+/u)
+						.filter((id) => id !== '')
+						.map((id) => element.ownerDocument.getElementById(id))
+						.filter(isBrowserElement),
+				}),
+		...(element.hasAttribute(names.pointer) ? { pointer: true } : {}),
 	}
 }
 

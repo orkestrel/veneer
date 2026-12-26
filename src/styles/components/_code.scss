@@ -1,0 +1,64 @@
+// A code field: one input whose paint stands each character in its own box, so a paste, the keys, and the
+// one-time code a device offers fill it as one value. A character and its letter spacing make one box,
+// and the count of the boxes is the `maxlength` of the field, or six where it has none or the browser
+// reads no typed `attr()`. The last box leaves out the gap after it, so no part of a next one shows.
+$pitch: calc(1ch + 1em);
+$gap: 0.25em;
+$boxes: repeating-linear-gradient(
+	90deg,
+	color-mix(in srgb, var(--bs-body-color) 10%, transparent) 0 calc(#{$pitch} - #{$gap}),
+	transparent 0 $pitch
+);
+$count: attr(maxlength type(<integer>), 6);
+
+// The boxes stand under the validation glyph, whose place and size are those of a form control. Forced
+// colors drop a gradient alone and keep it beside an image, so the glyph stays alone there.
+@mixin glyph($icon) {
+	$size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+	padding-inline-end: 1.5em;
+	background-image: var(#{$icon}), $boxes;
+	background-position:
+		right calc(0.375em + 0.1875rem) center,
+		left center;
+	background-origin: padding-box, content-box;
+	background-size:
+		$size,
+		calc(6 * #{$pitch} - #{$gap}) 100%;
+	background-size:
+		$size,
+		calc(#{$count} * #{$pitch} - #{$gap}) 100%;
+
+	@media (forced-colors: active) {
+		background-image: var(#{$icon});
+	}
+}
+
+@layer components {
+	.form-control-code {
+		box-sizing: content-box;
+		inline-size: calc(6 * #{$pitch} + 0.5em);
+		inline-size: calc(#{$count} * #{$pitch} + 0.5em);
+		// Bootstrap's least height counts the padding and the border, which this box leaves out.
+		min-block-size: 0;
+		padding-inline: 0.75em 0;
+		text-indent: 0.375em;
+		font-family: var(--bs-font-monospace);
+		letter-spacing: 1em;
+		background-image: $boxes;
+		background-repeat: no-repeat;
+		background-position: left center;
+		background-origin: content-box;
+		background-size: calc(6 * #{$pitch} - #{$gap}) 100%;
+		background-size: calc(#{$count} * #{$pitch} - #{$gap}) 100%;
+	}
+
+	.was-validated .form-control-code:valid,
+	.form-control-code.is-valid {
+		@include glyph('--vn-form-valid-icon');
+	}
+
+	.was-validated .form-control-code:invalid,
+	.form-control-code.is-invalid {
+		@include glyph('--vn-form-invalid-icon');
+	}
+}

@@ -11,7 +11,9 @@ import {
 	isRealmKeyboardEvent,
 	isBrowserRecord,
 	isFloatingPlacement,
+	isCloseRequestWatcher,
 	isFloatingSide,
+	isTrustedMarkupFactory,
 	isInputAllowlist,
 	isVisible,
 	isDisabled,
@@ -926,6 +928,25 @@ describe('browser input guards', () => {
 		}
 	})
 	it('distinguishes sides from aligned placements and unrelated strings', () => {
+		expect(isTrustedMarkupFactory({ createPolicy: () => undefined })).toBe(true)
+		expect(isTrustedMarkupFactory({ createPolicy: 'veneer' })).toBe(false)
+		expect(isTrustedMarkupFactory(undefined)).toBe(false)
+		const watcher: unknown = Reflect.construct(Reflect.get(window, 'CloseWatcher'), [])
+		expect(isCloseRequestWatcher(watcher)).toBe(true)
+		expect(isCloseRequestWatcher(document)).toBe(false)
+		for (const guard of [isTrustedMarkupFactory, isCloseRequestWatcher])
+			expect(
+				guard(
+					new Proxy(
+						{},
+						{
+							get() {
+								throw new Error('unreadable')
+							},
+						},
+					),
+				),
+			).toBe(false)
 		expect(isFloatingSide('auto')).toBe(true)
 		expect(isFloatingSide('bottom-end')).toBe(false)
 		expect(isFloatingPlacement('bottom-end')).toBe(true)

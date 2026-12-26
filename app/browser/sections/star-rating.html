@@ -1,0 +1,380 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="star-rating-give-title">
+			<div class="card-body">
+				<fieldset>
+					<legend class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Rate Harbor Haulage
+					</legend>
+					<div class="form-rating fs-2 text-primary">
+						<input type="radio" name="star-rating-give" value="1" aria-label="1 star" />
+						<input type="radio" name="star-rating-give" value="2" aria-label="2 stars" />
+						<input type="radio" name="star-rating-give" value="3" aria-label="3 stars" />
+						<input type="radio" name="star-rating-give" value="4" aria-label="4 stars" checked />
+						<input type="radio" name="star-rating-give" value="5" aria-label="5 stars" />
+					</div>
+				</fieldset>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="star-rating-give-title" class="d-block fw-semibold">Rating to give</span>
+				<code class="text-body-secondary">form-rating</code>
+				<span class="d-block text-body-secondary"
+					>Five radios of one name draw as stars and fill up to the checked one. The arrow keys move
+					the choice, and each radio names its count of stars.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="star-rating-required-title">
+			<div class="card-body">
+				<form class="was-validated" novalidate>
+					<fieldset aria-describedby="star-rating-required-feedback">
+						<legend
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+						>
+							Rate Baltic Freight
+						</legend>
+						<div class="form-rating fs-2 text-primary">
+							<input
+								type="radio"
+								name="star-rating-required"
+								value="1"
+								aria-label="1 star"
+								required
+							/>
+							<input
+								type="radio"
+								name="star-rating-required"
+								value="2"
+								aria-label="2 stars"
+								required
+							/>
+							<input
+								type="radio"
+								name="star-rating-required"
+								value="3"
+								aria-label="3 stars"
+								required
+							/>
+							<input
+								type="radio"
+								name="star-rating-required"
+								value="4"
+								aria-label="4 stars"
+								required
+							/>
+							<input
+								type="radio"
+								name="star-rating-required"
+								value="5"
+								aria-label="5 stars"
+								required
+							/>
+						</div>
+					</fieldset>
+					<div id="star-rating-required-feedback" class="invalid-feedback">
+						Choose 1 to 5 stars.
+					</div>
+					<div class="valid-feedback">The rating is complete.</div>
+					<button type="reset" class="btn btn-body mt-3">Reset</button>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="star-rating-required-title" class="d-block fw-semibold">Required rating</span>
+				<code class="text-body-secondary">form-rating was-validated invalid-feedback</code>
+				<span class="d-block text-body-secondary"
+					>A required rating without a choice takes the invalid color and its message under
+					<code class="text-body-secondary">was-validated</code>. A star clears both, and Reset
+					brings the empty rating back.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="star-rating-scores-title">
+			<div class="card-body">
+				<ul class="list-unstyled vstack gap-3 mb-0">
+					<li class="d-flex flex-wrap align-items-center gap-2">
+						<span class="fs-6 text-primary"
+							><meter
+								class="rating"
+								min="0"
+								max="5"
+								value="4.3"
+								aria-label="Rating of Harbor Haulage"
+								aria-valuetext="4.3 of 5 stars"
+							></meter
+						></span>
+						<span class="font-monospace">4.3</span>
+						<span>Harbor Haulage</span>
+					</li>
+					<li class="d-flex flex-wrap align-items-center gap-2">
+						<span class="fs-4 text-primary"
+							><meter
+								class="rating"
+								min="0"
+								max="5"
+								value="3.5"
+								aria-label="Rating of Baltic Freight"
+								aria-valuetext="3.5 of 5 stars"
+							></meter
+						></span>
+						<span class="font-monospace">3.5</span>
+						<span>Baltic Freight</span>
+					</li>
+					<li class="d-flex flex-wrap align-items-center gap-2">
+						<span class="fs-2 text-primary"
+							><meter
+								class="rating"
+								min="0"
+								max="5"
+								value="5"
+								aria-label="Rating of Alpine Road"
+								aria-valuetext="5 of 5 stars"
+							></meter
+						></span>
+						<span class="font-monospace">5.0</span>
+						<span>Alpine Road</span>
+					</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="star-rating-scores-title" class="d-block fw-semibold">Scores at three sizes</span>
+				<code class="text-body-secondary">rating fs-6 fs-4 fs-2</code>
+				<span class="d-block text-body-secondary"
+					>One <code class="text-body-secondary">meter</code> fills five stars to its value, down to
+					a part of one star. The stars take the size and the color of the text around them.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="star-rating-share-title">
+			<div class="card-body vstack gap-3">
+				<div class="d-flex flex-wrap align-items-center gap-2">
+					<span class="fs-4 text-primary"
+						><meter
+							class="rating"
+							min="0"
+							max="5"
+							value="4.3"
+							aria-label="Average rating of Harbor Haulage"
+							aria-valuetext="4.3 of 5 stars"
+						></meter
+					></span>
+					<span
+						><span class="font-monospace">4.3</span> from
+						<span class="font-monospace">120</span> reviews</span
+					>
+				</div>
+				<ul class="list-unstyled vstack gap-2 mb-0">
+					<li class="row gx-2 align-items-center">
+						<span class="col-3"><span class="font-monospace">5</span> stars</span>
+						<span class="col"
+							><progress value="68" max="120" aria-label="Reviews with 5 stars"></progress
+						></span>
+						<span class="col-2 text-end font-monospace">68</span>
+					</li>
+					<li class="row gx-2 align-items-center">
+						<span class="col-3"><span class="font-monospace">4</span> stars</span>
+						<span class="col"
+							><progress value="31" max="120" aria-label="Reviews with 4 stars"></progress
+						></span>
+						<span class="col-2 text-end font-monospace">31</span>
+					</li>
+					<li class="row gx-2 align-items-center">
+						<span class="col-3"><span class="font-monospace">3</span> stars</span>
+						<span class="col"
+							><progress value="13" max="120" aria-label="Reviews with 3 stars"></progress
+						></span>
+						<span class="col-2 text-end font-monospace">13</span>
+					</li>
+					<li class="row gx-2 align-items-center">
+						<span class="col-3"><span class="font-monospace">2</span> stars</span>
+						<span class="col"
+							><progress value="5" max="120" aria-label="Reviews with 2 stars"></progress
+						></span>
+						<span class="col-2 text-end font-monospace">5</span>
+					</li>
+					<li class="row gx-2 align-items-center">
+						<span class="col-3"><span class="font-monospace">1</span> star</span>
+						<span class="col"
+							><progress value="3" max="120" aria-label="Reviews with 1 star"></progress
+						></span>
+						<span class="col-2 text-end font-monospace">3</span>
+					</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="star-rating-share-title" class="d-block fw-semibold"
+					>Share of each star count</span
+				>
+				<code class="text-body-secondary">rating</code>
+				<span class="d-block text-body-secondary"
+					>Each row sets the reviews of one star count against all 120 in a native
+					<code class="text-body-secondary">progress</code> bar, with the count beside it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="star-rating-scale-title">
+			<div class="card-body">
+				<fieldset aria-describedby="star-rating-scale-help">
+					<legend class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Book Harbor Haulage again
+					</legend>
+					<div class="row row-cols-6 row-cols-md-auto g-1">
+						<div class="col position-relative">
+							<input
+								type="radio"
+								class="btn-check"
+								name="star-rating-scale"
+								id="star-rating-scale-0"
+								value="0"
+							/>
+							<label class="btn btn-outline-primary w-100 font-monospace" for="star-rating-scale-0"
+								>0</label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								type="radio"
+								class="btn-check"
+								name="star-rating-scale"
+								id="star-rating-scale-1"
+								value="1"
+							/>
+							<label class="btn btn-outline-primary w-100 font-monospace" for="star-rating-scale-1"
+								>1</label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								type="radio"
+								class="btn-check"
+								name="star-rating-scale"
+								id="star-rating-scale-2"
+								value="2"
+							/>
+							<label class="btn btn-outline-primary w-100 font-monospace" for="star-rating-scale-2"
+								>2</label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								type="radio"
+								class="btn-check"
+								name="star-rating-scale"
+								id="star-rating-scale-3"
+								value="3"
+							/>
+							<label class="btn btn-outline-primary w-100 font-monospace" for="star-rating-scale-3"
+								>3</label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								type="radio"
+								class="btn-check"
+								name="star-rating-scale"
+								id="star-rating-scale-4"
+								value="4"
+							/>
+							<label class="btn btn-outline-primary w-100 font-monospace" for="star-rating-scale-4"
+								>4</label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								type="radio"
+								class="btn-check"
+								name="star-rating-scale"
+								id="star-rating-scale-5"
+								value="5"
+							/>
+							<label class="btn btn-outline-primary w-100 font-monospace" for="star-rating-scale-5"
+								>5</label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								type="radio"
+								class="btn-check"
+								name="star-rating-scale"
+								id="star-rating-scale-6"
+								value="6"
+							/>
+							<label class="btn btn-outline-primary w-100 font-monospace" for="star-rating-scale-6"
+								>6</label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								type="radio"
+								class="btn-check"
+								name="star-rating-scale"
+								id="star-rating-scale-7"
+								value="7"
+							/>
+							<label class="btn btn-outline-primary w-100 font-monospace" for="star-rating-scale-7"
+								>7</label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								type="radio"
+								class="btn-check"
+								name="star-rating-scale"
+								id="star-rating-scale-8"
+								value="8"
+								checked
+							/>
+							<label class="btn btn-outline-primary w-100 font-monospace" for="star-rating-scale-8"
+								>8</label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								type="radio"
+								class="btn-check"
+								name="star-rating-scale"
+								id="star-rating-scale-9"
+								value="9"
+							/>
+							<label class="btn btn-outline-primary w-100 font-monospace" for="star-rating-scale-9"
+								>9</label
+							>
+						</div>
+						<div class="col position-relative">
+							<input
+								type="radio"
+								class="btn-check"
+								name="star-rating-scale"
+								id="star-rating-scale-10"
+								value="10"
+							/>
+							<label class="btn btn-outline-primary w-100 font-monospace" for="star-rating-scale-10"
+								>10</label
+							>
+						</div>
+					</div>
+				</fieldset>
+				<div id="star-rating-scale-help" class="form-text">0 is never, and 10 is always.</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="star-rating-scale-title" class="d-block fw-semibold">Scale from 0 to 10</span>
+				<code class="text-body-secondary">btn-check btn btn-outline-primary row-cols-6</code>
+				<span class="d-block text-body-secondary"
+					>Where stars do not fit the question, eleven radios draw as buttons, and the chosen one
+					takes the solid fill. The hint says what both ends mean.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#checks-radios">Checks and radios</a>, <a href="#meters">Meters</a>,
+	<a href="#progress">Progress</a>, and <a href="#validation">Validation</a>.
+</p>

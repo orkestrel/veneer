@@ -1983,6 +1983,48 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		).toStrictEqual(['confirm-23'])
 	})
 
+	it('proves closer.md single layers, stacked layers, Escape, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'closer')
+		const single = filterMatrixRows(matrix, (row) => row.section === 'One layer')
+		const stacked = filterMatrixRows(matrix, (row) => row.section === 'Two layers')
+		const keyed = filterMatrixRows(matrix, (row) => row.section === 'Escape over two layers')
+		const flags = [true, false]
+		const answers = ['closes', 'refuses']
+		const layers = [
+			...buildMatrixSubjects({
+				layer: ['modal', 'offcanvas'],
+				keyboard: flags,
+				backdrop: ['dimmed', 'static', 'none'],
+				phase: ['showing', 'shown'],
+				vetoed: flags,
+			}),
+			...buildMatrixSubjects({ layer: ['dropdown'], vetoed: flags }),
+		]
+		const pairs = buildMatrixSubjects({ upper: answers, sent: ['first', 'second'] })
+		const keys = buildMatrixSubjects({ upper: answers, focus: ['first', 'second', 'page'] })
+		expect(scanMatrixUnlisted(single, 'layer', ['modal', 'offcanvas', 'dropdown'])).toStrictEqual(
+			[],
+		)
+		expect(scanMatrixUnlisted(stacked, 'upper', answers)).toStrictEqual([])
+		expect(scanMatrixUnlisted(keyed, 'upper', answers)).toStrictEqual([])
+		for (const key of ['to', 'told', 'watch'])
+			expect(scanMatrixSilent(single, layers, key)).toStrictEqual([])
+		for (const key of ['first', 'second']) {
+			expect(scanMatrixSilent(stacked, pairs, key)).toStrictEqual([])
+			expect(scanMatrixSilent(keyed, keys, key)).toStrictEqual([])
+		}
+		expect(scanMatrixIdle(single, layers)).toStrictEqual([])
+		expect(scanMatrixIdle(stacked, pairs)).toStrictEqual([])
+		expect(scanMatrixIdle(keyed, keys)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(single, 'closer-9'), layers, 'to')).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(stacked, 'closer-11'), pairs, 'second')).toHaveLength(2)
+		expect(
+			scanMatrixUnlisted(single, 'layer', ['modal', 'offcanvas', 'dropdown', 'phantom']).map(
+				({ id }) => id,
+			),
+		).toStrictEqual(['phantom'])
+	})
+
 	it('proves menu.md transitions, requests, origins, closes, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'menu')
 		const lifecycle = filterMatrixRows(matrix, (row) => row.section === 'Lifecycle transitions')
@@ -2356,6 +2398,45 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 				spoken,
 			).map(({ id }) => id),
 		).toStrictEqual(['tree-43'])
+		const checks = filterMatrixRows(matrix, (row) => row.section === 'Checkbox presses')
+		const parents = filterMatrixRows(matrix, (row) => row.section === 'Parent checkboxes')
+		const upkeep = filterMatrixRows(matrix, (row) => row.section === 'Checkbox upkeep')
+		const touches = buildMatrixSubjects({
+			press: ['space', 'box', 'label', 'name'],
+			bar: ['nothing', 'row', 'box', 'host', 'absent'],
+			row: ['leaf', 'closed'],
+		}).filter(({ press, bar }) => bar !== 'absent' || press === 'space' || press === 'name')
+		const shares = buildMatrixSubjects({
+			items: ['every', 'part', 'empty'],
+			locked: ['nothing', 'checked', 'unchecked'],
+		})
+		const laters = buildMatrixSubjects({
+			later: ['load', 'refresh', 'detach', 'reset', 'destroy'],
+			above: flags,
+		})
+		expect(scanMatrixSilent(checks, touches, 'effect')).toStrictEqual([])
+		expect(
+			scanMatrixSilent(
+				checks,
+				touches.filter(({ press }) => press === 'space'),
+				'scroll',
+			),
+		).toStrictEqual([])
+		for (const key of ['marks', 'sets'])
+			expect(scanMatrixSilent(parents, shares, key)).toStrictEqual([])
+		expect(
+			scanMatrixSilent(
+				parents,
+				shares.filter(({ locked }) => locked !== 'nothing'),
+				'lock',
+			),
+		).toStrictEqual([])
+		for (const key of ['child', 'parent', 'tells'])
+			expect(scanMatrixSilent(upkeep, laters, key)).toStrictEqual([])
+		expect(scanMatrixIdle(checks, touches)).toStrictEqual([])
+		expect(scanMatrixIdle(parents, shares)).toStrictEqual([])
+		expect(scanMatrixIdle(upkeep, laters)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(parents, 'tree-79'), shares, 'marks')).toHaveLength(3)
 	})
 
 	it('proves tagger.md admission, field keys, reentrant calls, and planted faults', () => {

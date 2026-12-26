@@ -1,0 +1,94 @@
+@use 'sass:map';
+@use '../../bootstrap/maps';
+
+$stroke: var(--bs-border-width);
+// The box's inset and the space between two boxes.
+$pad: 0.5rem;
+// The height of each stroke between two levels.
+$drop: 1rem;
+$middle: calc(#{$pad} * 2 + #{$stroke} + 0.5lh);
+
+@layer components {
+	.org-chart li > :first-child {
+		padding: $pad calc(#{$pad} * 1.5);
+		border: $stroke solid var(--bs-border-color);
+		border-radius: var(--bs-border-radius);
+	}
+
+	.org-chart :is(ul, ol) > li {
+		padding-block-start: $pad;
+	}
+
+	// Under the breakpoint `tree-lines` draws the outline, whose branch meets the middle of a box's
+	// first line.
+	.org-chart :is(ul, ol) > li:last-child::before {
+		block-size: $middle;
+	}
+
+	.org-chart :is(ul, ol) > li::after {
+		inset-block-start: $middle;
+	}
+
+	// From it a list is a row: a stem leaves the box over it, a bar joins its items, and a drop
+	// enters each box. The outline's two marks become the bar and the drop.
+	@media (min-width: map.get(maps.$grid-breakpoints, 'md')) {
+		.org-chart,
+		.org-chart :is(ul, ol) {
+			display: flex;
+		}
+
+		.org-chart li {
+			display: flex;
+			flex: 1 1 0;
+			flex-direction: column;
+			align-items: center;
+			min-inline-size: 0;
+			text-align: center;
+		}
+
+		.org-chart :is(ul, ol) {
+			position: relative;
+			align-self: stretch;
+			padding-block-start: $drop;
+
+			&::before {
+				content: '';
+				position: absolute;
+				inset-block-start: 0;
+				inset-inline-start: 50%;
+				block-size: $drop;
+				border-inline-start: $stroke solid var(--bs-border-color);
+			}
+		}
+
+		.org-chart :is(ul, ol) > li {
+			padding: $drop calc(#{$pad} * 0.5) 0;
+
+			&::before {
+				inset-block: 0 auto;
+				inset-inline: 0;
+				block-size: 0;
+				border-block-start: $stroke solid var(--bs-border-color);
+				border-inline-start: 0;
+			}
+
+			&:first-child::before {
+				inset-inline-start: 50%;
+			}
+
+			&:last-child::before {
+				inset-inline-end: 50%;
+				block-size: 0;
+			}
+
+			&::after {
+				inset-block-start: 0;
+				inset-inline-start: 50%;
+				inline-size: 0;
+				block-size: $drop;
+				border-block-start: 0;
+				border-inline-start: $stroke solid var(--bs-border-color);
+			}
+		}
+	}
+}

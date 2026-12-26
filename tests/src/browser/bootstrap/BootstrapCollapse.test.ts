@@ -910,6 +910,72 @@ describe('Collapse oracle', () => {
 		}
 	})
 
+	it('opens a searchable panel at once on its own match, with its events and its trigger, and seals it after a close', async () => {
+		const fixture = buildCollapse()
+		document.body.append(fixture.element)
+		const host = requireValue(fixture.element.querySelector<HTMLElement>('#panel'))
+		const trigger = requireValue(fixture.element.querySelector('a'))
+		const collapse = createBootstrapCollapse(host, { toggle: false, searchable: true })
+		const heard = createRecorder<readonly [Event]>()
+		for (const name of ['show', 'shown', 'hide', 'hidden'])
+			host.addEventListener(`${name}.bs.collapse`, heard.handler)
+		try {
+			expect(host.getAttribute('hidden')).toBe('until-found')
+			// A match of a panel inside this one bubbles through it.
+			requireValue(host.firstElementChild).dispatchEvent(
+				new Event('beforematch', { bubbles: true }),
+			)
+			expect([collapse.phase, heard.count]).toEqual(['hidden', 0])
+			host.dispatchEvent(new Event('beforematch', { bubbles: true }))
+			expect([collapse.phase, host.className, host.style.height]).toEqual([
+				'shown',
+				'collapse show',
+				'',
+			])
+			// The browser drops the attribute after the event, so the panel reports its opening later.
+			expect(host.getAttribute('hidden')).toBe('until-found')
+			await waitForCondition('the panel reports its opening', () => heard.count === 2)
+			expect(heard.calls.map(([event]) => event.type)).toEqual([
+				'show.bs.collapse',
+				'shown.bs.collapse',
+			])
+			expect(host.hasAttribute('hidden')).toBe(false)
+			expect(host.getBoundingClientRect().height).toBe(48)
+			expect(trigger.getAttribute('aria-expanded')).toBe('true')
+			collapse.hide()
+			expect(host.hasAttribute('hidden')).toBe(false)
+			await waitForCondition('the panel closes', () => heard.count === 4)
+			expect(host.getAttribute('hidden')).toBe('until-found')
+			expect(trigger.getAttribute('aria-expanded')).toBe('false')
+			// The transition measures the panel, so it opens from a press at its full height.
+			collapse.show()
+			expect(host.style.height).toBe('48px')
+			await waitForCondition('the panel opens', () => heard.count === 6)
+			collapse.destroy()
+			expect(host.hasAttribute('hidden')).toBe(false)
+			host.dispatchEvent(new Event('beforematch', { bubbles: true }))
+			expect([host.className, heard.count]).toEqual(['collapse', 6])
+		} finally {
+			collapse.destroy()
+			fixture.element.remove()
+		}
+	})
+
+	it('leaves the hidden attribute and a match alone without the searchable option', () => {
+		const fixture = buildCollapse()
+		document.body.append(fixture.element)
+		const host = requireValue(fixture.element.querySelector<HTMLElement>('#panel'))
+		const collapse = createBootstrapCollapse(host, { toggle: false })
+		try {
+			expect(host.hasAttribute('hidden')).toBe(false)
+			host.dispatchEvent(new Event('beforematch', { bubbles: true }))
+			expect(collapse.phase).toBe('hidden')
+		} finally {
+			collapse.destroy()
+			fixture.element.remove()
+		}
+	})
+
 	it('rejects a transient dimension mutation even when the final state agrees', async () => {
 		const fixture = buildCollapse()
 		const expected = await recordTranscript(fixture.element, (checkpoint) => checkpoint('control'))

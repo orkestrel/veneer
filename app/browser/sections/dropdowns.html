@@ -1,4 +1,4 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4" data-options>
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-options data-menus>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="dropdowns-content-title">
 			<div
@@ -716,6 +716,797 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure
+			id="dropdowns-pointer"
+			class="card flex-fill mb-0"
+			aria-labelledby="dropdowns-pointer-title"
+		>
+			<div class="card-body vstack gap-3">
+				<div
+					id="dropdowns-pointer-parcel"
+					class="d-flex align-items-center justify-content-between gap-3 border rounded-2 p-3 focus-ring"
+					tabindex="0"
+					role="group"
+					aria-label="Parcel HB-2071"
+				>
+					<div class="min-w-0">
+						<p class="fw-semibold font-monospace mb-0">HB-2071</p>
+						<p class="small text-body-secondary mb-0">Oslo to Gothenburg</p>
+					</div>
+					<div class="dropdown">
+						<button
+							type="button"
+							class="btn btn-body"
+							data-bs-toggle="dropdown"
+							aria-expanded="false"
+							aria-label="More"
+							title="More"
+							data-vn-menu
+							data-vn-context="dropdowns-pointer-parcel"
+							data-vn-pointer
+						>
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+								class="bi bi-three-dots"
+								viewBox="0 0 16 16"
+							>
+								<path
+									d="M3 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3"
+								/>
+							</svg>
+						</button>
+						<ul class="dropdown-menu">
+							<li>
+								<button
+									type="button"
+									class="dropdown-item"
+									data-menus-say="Parcel HB-2071 is open."
+								>
+									Open
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									class="dropdown-item"
+									data-menus-say="Parcel HB-2071 is copied."
+								>
+									Duplicate
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									class="dropdown-item"
+									data-menus-say="Parcel HB-2071 is in the archive."
+								>
+									Archive
+								</button>
+							</li>
+						</ul>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Parcel state"
+						>Parcel HB-2071 is booked.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="dropdowns-pointer-title" class="d-block fw-semibold">Menu at the pointer</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">data-vn-menu data-vn-context data-vn-pointer</code>
+				<span class="d-block text-body-secondary"
+					>A secondary click on the parcel opens its menu at the pointer, and the Menu key opens it
+					at the parcel. The button opens the same menu for a finger.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="dropdowns-keys" class="card flex-fill mb-0" aria-labelledby="dropdowns-keys-title">
+			<div class="card-body vstack gap-3">
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Invoice NF-4471
+					</p>
+					<div class="dropdown d-inline-block">
+						<button
+							type="button"
+							class="btn btn-body dropdown-toggle"
+							data-bs-toggle="dropdown"
+							data-bs-return-focus="true"
+							aria-expanded="false"
+						>
+							Invoice
+						</button>
+						<ul class="dropdown-menu">
+							<li>
+								<button
+									type="button"
+									class="dropdown-item d-flex align-items-center gap-2"
+									aria-keyshortcuts="E"
+									data-menus-say="Invoice NF-4471 is open for editing."
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-pencil flex-shrink-0"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"
+										/>
+									</svg>
+									<span class="flex-grow-1">Edit</span
+									><kbd class="keycap ms-4" aria-hidden="true">E</kbd>
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									class="dropdown-item d-flex align-items-center gap-2"
+									aria-keyshortcuts="P"
+									data-menus-say="Invoice NF-4471 went to the printer."
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-printer flex-shrink-0"
+										viewBox="0 0 16 16"
+									>
+										<path d="M2.5 8a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1" />
+										<path
+											d="M5 1a2 2 0 0 0-2 2v2H2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1h1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1V3a2 2 0 0 0-2-2zM4 3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2H4zm1 5a2 2 0 0 0-2 2v1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v-1a2 2 0 0 0-2-2zm7 2v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1"
+										/>
+									</svg>
+									<span class="flex-grow-1">Print</span
+									><kbd class="keycap ms-4" aria-hidden="true">P</kbd>
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									class="dropdown-item d-flex align-items-center gap-2"
+									aria-keyshortcuts="C"
+									data-menus-say="The link to invoice NF-4471 is copied."
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-copy flex-shrink-0"
+										viewBox="0 0 16 16"
+									>
+										<path
+											fill-rule="evenodd"
+											d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"
+										/>
+									</svg>
+									<span class="flex-grow-1">Copy link</span
+									><kbd class="keycap ms-4" aria-hidden="true">C</kbd>
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									class="dropdown-item d-flex align-items-center gap-2"
+									aria-keyshortcuts="D"
+									data-menus-say="Invoice NF-4471 is downloaded."
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-download flex-shrink-0"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"
+										/>
+										<path
+											d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"
+										/>
+									</svg>
+									<span class="flex-grow-1">Download</span
+									><kbd class="keycap ms-4" aria-hidden="true">D</kbd>
+								</button>
+							</li>
+						</ul>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Invoice state"
+						>Invoice NF-4471 is a draft.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="dropdowns-keys-title" class="d-block fw-semibold"
+					>Items with glyphs and keys</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">dropdown-item d-flex gap-2 keycap ms-4</code>
+				<span class="d-block text-body-secondary"
+					>Each item starts with a glyph and ends with the key that runs it while the focus is on
+					the button or in the menu. The
+					<code class="text-body-secondary">aria-keyshortcuts</code> attribute says the key to a
+					screen reader.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure id="dropdowns-tick" class="card flex-fill mb-0" aria-labelledby="dropdowns-tick-title">
+			<div class="card-body vstack gap-3">
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Parcel table
+					</p>
+					<div class="dropdown d-inline-block">
+						<button
+							type="button"
+							class="btn btn-body dropdown-toggle"
+							data-bs-toggle="dropdown"
+							data-bs-auto-close="outside"
+							aria-haspopup="menu"
+							aria-expanded="false"
+						>
+							Columns
+						</button>
+						<ul class="dropdown-menu" role="menu" aria-label="Columns">
+							<li role="none">
+								<button
+									type="button"
+									class="dropdown-item d-flex align-items-center gap-2"
+									role="menuitemcheckbox"
+									aria-checked="true"
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-check-lg flex-shrink-0"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
+										/>
+									</svg>
+									<span>Carrier</span>
+								</button>
+							</li>
+							<li role="none">
+								<button
+									type="button"
+									class="dropdown-item d-flex align-items-center gap-2"
+									role="menuitemcheckbox"
+									aria-checked="true"
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-check-lg flex-shrink-0"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
+										/>
+									</svg>
+									<span>Lane</span>
+								</button>
+							</li>
+							<li role="none">
+								<button
+									type="button"
+									class="dropdown-item d-flex align-items-center gap-2"
+									role="menuitemcheckbox"
+									aria-checked="false"
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-check-lg flex-shrink-0 invisible"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
+										/>
+									</svg>
+									<span>Weight</span>
+								</button>
+							</li>
+						</ul>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Columns state"
+						>The table has 2 columns.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="dropdowns-tick-title" class="d-block fw-semibold">Items with a tick</span>
+				<code class="text-body-secondary">dropdown-item d-flex gap-2 invisible</code>
+				<span class="d-block text-body-secondary"
+					>Each item is a <code class="text-body-secondary">menuitemcheckbox</code>, and its glyph
+					keeps its place while <code class="text-body-secondary">invisible</code> hides it. The
+					menu stays open while you pick.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="dropdowns-person"
+			class="card flex-fill mb-0"
+			aria-labelledby="dropdowns-person-title"
+		>
+			<div class="card-body vstack gap-3">
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Northline Freight
+					</p>
+					<div class="dropdown d-inline-block">
+						<button
+							type="button"
+							class="btn btn-body dropdown-toggle"
+							data-bs-toggle="dropdown"
+							data-bs-return-focus="true"
+							aria-expanded="false"
+						>
+							Account
+						</button>
+						<ul class="dropdown-menu">
+							<li>
+								<div class="dropdown-item-text d-flex align-items-center gap-2">
+									<span
+										class="avatar flex-shrink-0 bg-secondary-subtle text-secondary-emphasis fw-semibold"
+										aria-hidden="true"
+										>IH</span
+									>
+									<span class="min-w-0"
+										><span class="d-block fw-semibold">Ida Holm</span
+										><span class="d-block small text-body-secondary">Dispatcher</span></span
+									>
+								</div>
+							</li>
+							<li><hr class="dropdown-divider" /></li>
+							<li>
+								<button
+									type="button"
+									class="dropdown-item d-flex align-items-center gap-2"
+									data-menus-say="The profile of Ida Holm is open."
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-person-circle flex-shrink-0"
+										viewBox="0 0 16 16"
+									>
+										<path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
+										<path
+											fill-rule="evenodd"
+											d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1"
+										/>
+									</svg>
+									<span>Profile</span>
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									class="dropdown-item d-flex align-items-center gap-2"
+									data-menus-say="The settings of Ida Holm are open."
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-gear flex-shrink-0"
+										viewBox="0 0 16 16"
+									>
+										<path
+											d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492M5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0"
+										/>
+										<path
+											d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z"
+										/>
+									</svg>
+									<span>Settings</span>
+								</button>
+							</li>
+							<li><hr class="dropdown-divider" /></li>
+							<li>
+								<button
+									type="button"
+									class="dropdown-item d-flex align-items-center gap-2"
+									data-menus-say="Ida Holm is signed out."
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+										class="bi bi-box-arrow-right flex-shrink-0"
+										viewBox="0 0 16 16"
+									>
+										<path
+											fill-rule="evenodd"
+											d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z"
+										/>
+										<path
+											fill-rule="evenodd"
+											d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"
+										/>
+									</svg>
+									<span>Sign out</span>
+								</button>
+							</li>
+						</ul>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Account state"
+						>Ida Holm is signed in.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="dropdowns-person-title" class="d-block fw-semibold">Menu with a person</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">dropdown-item-text avatar dropdown-divider</code>
+				<span class="d-block text-body-secondary"
+					>The first row names the person whose account the items change, and takes no press.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="dropdowns-lines"
+			class="card flex-fill mb-0"
+			aria-labelledby="dropdowns-lines-title"
+		>
+			<div class="card-body vstack gap-3">
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Parcel HB-2071
+					</p>
+					<div class="dropdown d-inline-block">
+						<button
+							type="button"
+							class="btn btn-body dropdown-toggle"
+							data-bs-toggle="dropdown"
+							data-bs-return-focus="true"
+							aria-expanded="false"
+						>
+							Change
+						</button>
+						<div class="dropdown-menu py-0 overflow-hidden">
+							<div class="list-group list-group-flush">
+								<button
+									type="button"
+									class="dropdown-item list-group-item list-group-item-action"
+									aria-labelledby="dropdowns-lines-reroute"
+									aria-describedby="dropdowns-lines-reroute-line"
+									data-menus-say="Parcel HB-2071 takes the lane through Malmö."
+								>
+									<span id="dropdowns-lines-reroute" class="d-block text-body">Reroute</span>
+									<span id="dropdowns-lines-reroute-line" class="d-block small text-body-secondary"
+										>Take the lane through Malmö.</span
+									>
+								</button>
+								<button
+									type="button"
+									class="dropdown-item list-group-item list-group-item-action"
+									aria-labelledby="dropdowns-lines-split"
+									aria-describedby="dropdowns-lines-split-line"
+									data-menus-say="Parcel HB-2071 is split over 2 trucks."
+								>
+									<span id="dropdowns-lines-split" class="d-block text-body">Split</span>
+									<span id="dropdowns-lines-split-line" class="d-block small text-body-secondary"
+										>Send the pallets on 2 trucks.</span
+									>
+								</button>
+								<button
+									type="button"
+									class="dropdown-item list-group-item list-group-item-action"
+									aria-disabled="true"
+									aria-labelledby="dropdowns-lines-cancel"
+									aria-describedby="dropdowns-lines-cancel-line"
+								>
+									<span class="d-flex align-items-center gap-2 text-body-secondary"
+										><svg
+											xmlns="http://www.w3.org/2000/svg"
+											width="1em"
+											height="1em"
+											aria-hidden="true"
+											focusable="false"
+											fill="currentColor"
+											class="bi bi-lock flex-shrink-0"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M8 0a4 4 0 0 1 4 4v2.05a2.5 2.5 0 0 1 2 2.45v5a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 2 13.5v-5a2.5 2.5 0 0 1 2-2.45V4a4 4 0 0 1 4-4M4.5 7A1.5 1.5 0 0 0 3 8.5v5A1.5 1.5 0 0 0 4.5 15h7a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 11.5 7zM8 1a3 3 0 0 0-3 3v2h6V4a3 3 0 0 0-3-3"
+											/></svg
+										><span id="dropdowns-lines-cancel">Cancel</span></span
+									>
+									<span id="dropdowns-lines-cancel-line" class="d-block small text-body-secondary"
+										>The driver has loaded it.</span
+									>
+								</button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status" aria-label="Lane state"
+						>Parcel HB-2071 takes the lane through Halden.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="dropdowns-lines-title" class="d-block fw-semibold"
+					>Second lines and a locked item</span
+				>
+				<code class="text-body-secondary"
+					>dropdown-item list-group-flush list-group-item-action</code
+				>
+				<span class="d-block text-body-secondary"
+					>The second line says what an item does, or why it is locked. The locked item carries
+					<code class="text-body-secondary">aria-disabled="true"</code>, so the arrow keys reach its
+					reason and a press changes nothing.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="dropdowns-submenus"
+			class="card flex-fill mb-0"
+			aria-labelledby="dropdowns-submenus-title"
+		>
+			<div class="card-body vstack gap-3">
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Carrier
+					</p>
+					<div class="dropdown d-inline-block">
+						<button
+							type="button"
+							class="btn btn-body dropdown-toggle"
+							data-bs-toggle="dropdown"
+							data-bs-return-focus="true"
+							aria-haspopup="menu"
+							aria-expanded="false"
+						>
+							Assign
+						</button>
+						<ul class="dropdown-menu" role="menu" aria-labelledby="dropdowns-submenus-parcel">
+							<li role="none">
+								<span id="dropdowns-submenus-parcel" class="dropdown-header text-body-secondary"
+									>Parcel HB-2071 to Gothenburg</span
+								>
+							</li>
+							<li role="none">
+								<button
+									type="button"
+									class="dropdown-item"
+									role="menuitem"
+									data-menus-say="Parcel HB-2071 goes with the own fleet."
+								>
+									Own fleet
+								</button>
+							</li>
+							<li class="dropend" role="none">
+								<button
+									type="button"
+									class="dropdown-item dropdown-toggle d-flex align-items-center justify-content-between gap-3"
+									role="menuitem"
+									data-bs-toggle="dropdown"
+									aria-haspopup="menu"
+									aria-expanded="false"
+								>
+									Road carriers
+								</button>
+								<ul class="dropdown-menu" role="menu" aria-label="Road carriers">
+									<li role="none">
+										<button
+											type="button"
+											class="dropdown-item"
+											role="menuitem"
+											data-menus-say="Parcel HB-2071 goes to Tern Haulage."
+										>
+											Tern Haulage
+										</button>
+									</li>
+									<li class="dropend" role="none">
+										<button
+											type="button"
+											class="dropdown-item dropdown-toggle d-flex align-items-center justify-content-between gap-3"
+											role="menuitem"
+											data-bs-toggle="dropdown"
+											aria-haspopup="menu"
+											aria-expanded="false"
+										>
+											Nordic partners
+										</button>
+										<ul class="dropdown-menu" role="menu" aria-label="Nordic partners">
+											<li role="none">
+												<button
+													type="button"
+													class="dropdown-item"
+													role="menuitem"
+													data-menus-say="Parcel HB-2071 goes to Skagen Cargo."
+												>
+													Skagen Cargo
+												</button>
+											</li>
+											<li role="none">
+												<button
+													type="button"
+													class="dropdown-item"
+													role="menuitem"
+													data-menus-say="Parcel HB-2071 goes to Fjord Freight."
+												>
+													Fjord Freight
+												</button>
+											</li>
+										</ul>
+									</li>
+								</ul>
+							</li>
+							<li class="dropend" role="none">
+								<button
+									type="button"
+									class="dropdown-item dropdown-toggle d-flex align-items-center justify-content-between gap-3"
+									role="menuitem"
+									data-bs-toggle="dropdown"
+									aria-haspopup="menu"
+									aria-expanded="false"
+								>
+									Sea carriers
+								</button>
+								<ul class="dropdown-menu" role="menu" aria-label="Sea carriers">
+									<li role="none">
+										<button
+											type="button"
+											class="dropdown-item"
+											role="menuitem"
+											data-menus-say="Parcel HB-2071 goes to Cobalt Lines."
+										>
+											Cobalt Lines
+										</button>
+									</li>
+									<li role="none">
+										<button
+											type="button"
+											class="dropdown-item"
+											role="menuitem"
+											data-menus-say="Parcel HB-2071 goes to Marsh Ferries."
+										>
+											Marsh Ferries
+										</button>
+									</li>
+								</ul>
+							</li>
+						</ul>
+					</div>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Carrier state"
+						>Parcel HB-2071 has no carrier.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="dropdowns-submenus-title" class="d-block fw-semibold">Submenus</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">dropdown-menu dropend dropdown-item dropdown-toggle</code>
+				<span class="d-block text-body-secondary"
+					>An item inside a <code class="text-body-secondary">dropend</code> opens the next menu at
+					its side, or under itself where the side has no room. Right or Enter opens it, Left or
+					Escape closes it, and a mouse opens it by resting on the item.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="dropdowns-attributes-title">
 			<div class="card-body">
@@ -765,8 +1556,15 @@
 					<dt class="col-12 col-md-4 font-monospace text-break">
 						data-vn-context <span class="badge text-bg-secondary">Veneer</span>
 					</dt>
-					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+					<dd class="col-12 col-md-8 text-body-secondary">
 						The ids of those elements, separated by spaces.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">
+						data-vn-pointer <span class="badge text-bg-secondary">Veneer</span>
+					</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Opens the menu at the pointer of a secondary click, and at the element for the Menu key.
+						Without it, the menu opens at its toggle.
 					</dd>
 				</dl>
 			</div>

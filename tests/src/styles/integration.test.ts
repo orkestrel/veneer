@@ -746,7 +746,9 @@ describe('style additions in the published cascade', () => {
 			})) {
 				const declared = readSequences(sheet.sheet).normal.filter(
 					({ selector, property }) =>
-						selector.includes(`::-webkit-meter-${state}-value`) && property === 'background-color',
+						selector.includes(`::-webkit-meter-${state}-value`) &&
+						!selector.includes('.rating') &&
+						property === 'background-color',
 				)
 				const own =
 					look.mode === 'light'

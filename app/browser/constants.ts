@@ -2440,7 +2440,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'focus-management',
 				title: 'Focus management',
 				group: 'getting-started',
-				lead: 'Focus return, focus trapping, and persistent hints for overlays, shown on the controls that use them.',
+				lead: 'Focus return, focus trapping, and persistent hints for overlays, and a rearranged row whose focus follows the shown order.',
 				kind: 'veneer-engine',
 			}),
 		]),
@@ -2534,7 +2534,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 	Object.freeze({
 		id: 'content',
 		title: 'Content',
-		lead: "Reboot, typography, images, tables, figures, and writing systems, with Veneer's keycaps, data tables, log tail, and relative time.",
+		lead: "Reboot, typography, images, tables, figures, and writing systems, with Veneer's keycaps, data tables, charts, log tail, and relative time.",
 		icon: 'file-earmark-text',
 		sections: Object.freeze([
 			Object.freeze({
@@ -2578,6 +2578,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				group: 'content',
 				lead: 'Tables that sort, filter, select, page, fold, nest, load, and save their rows while a status line reports the state.',
 				kind: 'native',
+			}),
+			Object.freeze({
+				id: 'charts',
+				title: 'Charts',
+				group: 'content',
+				lead: 'Bar, line, area, and donut charts over the table that holds their numbers, and a year of shaded days.',
+				kind: 'veneer-class',
 			}),
 			Object.freeze({
 				id: 'log-tail',
@@ -2697,6 +2704,27 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				title: 'Questionnaire',
 				group: 'forms',
 				lead: 'Patterns of a form that asks many numbered questions, each composed from stock and Veneer classes.',
+				kind: 'veneer-class',
+			}),
+			Object.freeze({
+				id: 'code-field',
+				title: 'Code field',
+				group: 'forms',
+				lead: 'One input that draws a short code in separate boxes, with the ring and the checks of a form control.',
+				kind: 'veneer-class',
+			}),
+			Object.freeze({
+				id: 'star-rating',
+				title: 'Star rating',
+				group: 'forms',
+				lead: 'Stars that take a score or show one, and the share of reviews behind each star count.',
+				kind: 'veneer-class',
+			}),
+			Object.freeze({
+				id: 'color-swatches',
+				title: 'Color swatches',
+				group: 'forms',
+				lead: 'Tiles that show a role color with its name, and sets of radios that pick one color.',
 				kind: 'veneer-class',
 			}),
 		]),
@@ -2824,7 +2852,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'button-states',
 				title: 'Button states',
 				group: 'components',
-				lead: 'Buttons that stay focusable while unavailable or busy, explain why, and write a receipt when the work ends.',
+				lead: 'Buttons that explain why they are unavailable or busy, write a receipt, and ask a question in their own place.',
 				kind: 'veneer-class',
 			}),
 			Object.freeze({
@@ -2866,7 +2894,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'dropdowns',
 				title: 'Dropdowns',
 				group: 'components',
-				lead: 'Menus that open from a trigger at each placement.',
+				lead: 'Menus that open from a button, at the pointer, and from an item of another menu.',
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
@@ -2884,6 +2912,27 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'veneer-class',
 			}),
 			Object.freeze({
+				id: 'agenda',
+				title: 'Agenda',
+				group: 'components',
+				lead: 'Events listed under a date tile for each day, with a strip of the week over them.',
+				kind: 'bootstrap-class',
+			}),
+			Object.freeze({
+				id: 'gantt',
+				title: 'Gantt chart',
+				group: 'components',
+				lead: 'Tasks of one year drawn as bars across the months, in a table that keeps the tasks in view.',
+				kind: 'bootstrap-class',
+			}),
+			Object.freeze({
+				id: 'schedule',
+				title: 'Schedule',
+				group: 'components',
+				lead: 'Bookings that span their half hours in a table of days or docks, and the shifts a driver is free.',
+				kind: 'veneer-class',
+			}),
+			Object.freeze({
 				id: 'sortable-list',
 				title: 'Sortable list',
 				group: 'components',
@@ -2894,14 +2943,14 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'tree',
 				title: 'Tree',
 				group: 'components',
-				lead: 'Nested lists that expand and collapse with the arrow keys, type-ahead, and lazy children.',
+				lead: 'Nested lists that open by arrow keys and type-ahead, load lazy children, check whole branches, and draw lines between levels.',
 				kind: 'native',
 			}),
 			Object.freeze({
 				id: 'modal',
 				title: 'Modal',
 				group: 'components',
-				lead: 'Dialogs with a backdrop, dismissal controls, and focus handling, shown at each size.',
+				lead: 'Dialogs with a backdrop and focus handling, at each size, for a question, a form, or a password shown one time.',
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
@@ -2922,7 +2971,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'offcanvas',
 				title: 'Offcanvas',
 				group: 'components',
-				lead: 'Panels that slide in from each edge over a backdrop.',
+				lead: 'Panels that slide in from each edge over a backdrop, and a sheet of actions.',
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
@@ -3328,9 +3377,17 @@ export const SECTIONS: readonly Section[] = Object.freeze(
  * ```
  */
 export const OWNERSHIP: readonly Owner[] = Object.freeze([
+	Object.freeze({ prefix: 'form-control-code', section: 'code-field' }),
+	Object.freeze({ prefix: 'form-rating', section: 'star-rating' }),
+	Object.freeze({ prefix: 'rating', section: 'star-rating' }),
+	Object.freeze({ prefix: 'form-swatch', section: 'color-swatches' }),
 	Object.freeze({ prefix: 'form-control-flush', section: 'flush-controls' }),
 	Object.freeze({ prefix: 'steps', section: 'steps-timeline' }),
 	Object.freeze({ prefix: 'timeline', section: 'steps-timeline' }),
+	Object.freeze({ prefix: 'tree-lines', section: 'tree' }),
+	Object.freeze({ prefix: 'org-chart', section: 'tree' }),
+	Object.freeze({ prefix: 'table-schedule', section: 'schedule' }),
+	Object.freeze({ prefix: 'chart', section: 'charts' }),
 	Object.freeze({ prefix: 'status-dot', section: 'status-dots' }),
 	Object.freeze({ prefix: 'avatar', section: 'avatars' }),
 	Object.freeze({ prefix: 'keycap', section: 'keycaps' }),
@@ -3467,6 +3524,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'dropstart', section: 'dropdowns' }),
 	Object.freeze({ prefix: 'list-group', section: 'list-group' }),
 	Object.freeze({ prefix: 'content-visibility', section: 'list-group' }),
+	Object.freeze({ prefix: 'reading-flow', section: 'focus-management' }),
 	Object.freeze({ prefix: 'modal', section: 'modal' }),
 	Object.freeze({ prefix: 'navbar', section: 'navbar' }),
 	Object.freeze({ prefix: 'nav', section: 'navs-tabs' }),
