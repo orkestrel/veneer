@@ -695,6 +695,41 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		]),
 	}),
 	Object.freeze({
+		name: 'settings',
+		subjects: Object.freeze(['app/browser/Settings.ts']),
+		contract: 'app/browser/Settings.ts:312',
+		deadlock: false,
+		invariants: Object.freeze([
+			'readsApartFromSaves',
+			'staysSilentAfterDestroy',
+			'saysSavedForStored',
+			'neverSaysSavedAfterCancel',
+		]),
+		states: 1090,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'readsApartFromSaves',
+				from: "	if (state.saving !== 'none') return\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'staysSilentAfterDestroy',
+				from: "	state.reading = 'none'\n	if (state.destroyed) return\n",
+				to: "	state.reading = 'none'\n",
+			}),
+			Object.freeze({
+				target: 'saysSavedForStored',
+				from: '	state.record = revision\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'neverSaysSavedAfterCancel',
+				from: '	if (state.canceled) return\n	state.canceledAt = false\n',
+				to: '',
+			}),
+		]),
+	}),
+	Object.freeze({
 		name: 'suggestions',
 		subjects: Object.freeze(['src/browser/VeneerCombobox.ts', 'src/browser/VeneerListbox.ts']),
 		deadlock: false,
