@@ -25,6 +25,7 @@ import {
 	enterShowcaseRegion,
 	readLabelledButton,
 	readLineBoxes,
+	readMarkContrast,
 	readOffsetBoxes,
 	resetShowcase,
 	resolveSpecimen,
@@ -135,10 +136,9 @@ describe('Apps', () => {
 				expect(
 					marks.filter(
 						(mark) =>
-							readColorContrast(
-								requireValue(mark.parentElement),
-								readStyle(mark, mark.matches('svg') ? 'color' : 'background-color'),
-							) < 3,
+							(mark.matches('svg')
+								? readColorContrast(requireValue(mark.parentElement), readStyle(mark, 'color'))
+								: readMarkContrast(mark)) < 3,
 					),
 				).toStrictEqual([])
 			},

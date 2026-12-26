@@ -1,6 +1,8 @@
 @use '../mixins' as *;
 
 @layer components {
+	// The shape wears the status color. A mark that names a solid shape draws its sign over it: the
+	// shape at 80%, so its edge stays under the glyph, less the glyph, which leaves the hole alone.
 	.status-dot {
 		display: inline-block;
 		inline-size: 1em;
@@ -8,7 +10,24 @@
 		flex: 0 0 auto;
 		vertical-align: -0.125em;
 		background-color: var(--vn-status-color, currentColor);
-		mask: var(--vn-status-icon, #{icon('circle-fill')}) center / contain no-repeat;
-		@include forced-fill;
+		mask: var(--vn-status-shape, var(--vn-status-icon, #{icon('circle-fill')})) center / contain
+			no-repeat;
+
+		&::before {
+			display: block;
+			block-size: 100%;
+			content: '';
+			background-color: var(--vn-status-ink, transparent);
+			mask:
+				var(--vn-status-shape, linear-gradient(transparent, transparent)) center / 80% 80% no-repeat,
+				var(--vn-status-icon, #{icon('circle-fill')}) center / contain no-repeat;
+			mask-composite: subtract;
+		}
+
+		@include forced-fill {
+			&::before {
+				background-color: Canvas;
+			}
+		}
 	}
 }

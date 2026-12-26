@@ -25,6 +25,7 @@ import {
 	buildShowcase,
 	enterShowcaseRegion,
 	readLineBoxes,
+	readMarkContrast,
 	readOffsetBoxes,
 	resetShowcase,
 	resolveSpecimen,
@@ -134,14 +135,12 @@ describe('Offers', () => {
 				expect(
 					marks
 						.map((mark) => {
-							const paint = mark.matches('svg')
-								? 'color'
-								: mark.matches('.status-dot')
-									? 'background-color'
-									: 'border-top-color'
+							const paint = mark.matches('svg') ? 'color' : 'border-top-color'
 							return [
 								mark.outerHTML,
-								readColorContrast(requireValue(mark.parentElement), readStyle(mark, paint)),
+								mark.matches('.status-dot')
+									? readMarkContrast(mark)
+									: readColorContrast(requireValue(mark.parentElement), readStyle(mark, paint)),
 							] as const
 						})
 						.filter(([, ratio]) => ratio < 3),

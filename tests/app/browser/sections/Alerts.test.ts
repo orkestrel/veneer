@@ -279,14 +279,12 @@ describe('Alerts', () => {
 				callouts.map((callout) => [
 					callout.getAttribute('role'),
 					document.getElementById(callout.getAttribute('aria-labelledby') ?? '')?.innerText.trim(),
-					[...callout.querySelectorAll('svg[aria-hidden="true"]')].map(
-						(glyph) => glyph.classList[1],
-					),
+					[...callout.querySelectorAll('.bi, .status-dot')].map((glyph) => glyph.classList[1]),
 				]),
 			).toStrictEqual([
-				['note', 'Note', ['bi-info-circle-fill']],
+				['note', 'Note', ['status-dot-info']],
 				['note', 'Tip', ['bi-lightbulb']],
-				['note', 'Warning', ['bi-exclamation-triangle-fill']],
+				['note', 'Warning', ['status-dot-warning']],
 			])
 			const colors = [
 				...resolveSpecimen('Callout colors').querySelectorAll<HTMLElement>('.callout'),
@@ -298,12 +296,13 @@ describe('Alerts', () => {
 			for (const callout of [...callouts, ...colors]) {
 				const role = requireValue(
 					[...callout.classList].find((name) => name.startsWith('callout-')),
-				)
+				).replace('callout-', '')
+				const neutral = role === 'light' || role === 'dark'
 				expect(readStyle(callout, 'border-left-width')).toBe('4px')
 				expect(
 					matchesColor(
 						requireValue(parseCSSColor(readStyle(callout, 'border-left-color'))),
-						readToken(callout, `--bs-${role.replace('callout-', '')}-text-emphasis`),
+						readToken(callout, `--bs-${role}${neutral ? '-text-emphasis' : ''}`),
 					),
 				).toBe(true)
 			}

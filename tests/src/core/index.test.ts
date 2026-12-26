@@ -247,6 +247,8 @@ describe('src core entry', () => {
 			'--vn-splitter-size',
 			'--vn-status-color',
 			'--vn-status-icon',
+			'--vn-status-ink',
+			'--vn-status-shape',
 			'--vn-sticky-size',
 			'--vn-table-danger-active-bg',
 			'--vn-table-danger-bg',

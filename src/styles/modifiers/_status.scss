@@ -1,26 +1,85 @@
+@use 'sass:list';
+@use 'sass:map';
 @use '../../bootstrap/maps';
 @use '../mixins' as *;
+@use '../variants';
 
 @layer modifiers {
 	/*!
 	 * Status glyphs are Bootstrap Icons 1.13.2 (https://icons.getbootstrap.com), MIT License,
 	 * Copyright (c) 2019-2024 The Bootstrap Authors.
 	 */
-	// Bootstrap's alert-icon pairing, with a distinct outline for each status.
+	// Bootstrap's alert-icon pairing, with a distinct outline for each status. A key that names a shape
+	// draws two parts, as a `text-bg-KEY` badge does: the shape in the fill and the sign in the ink.
 	$glyphs: (
-		'primary': 'circle-fill',
-		'secondary': 'dash-circle-fill',
-		'success': 'check-circle-fill',
-		'info': 'info-circle-fill',
-		'warning': 'exclamation-triangle-fill',
-		'danger': 'exclamation-octagon-fill',
-		'light': 'circle',
-		'dark': 'pause-circle-fill',
+		'primary': (
+			'icon': 'circle-fill',
+		),
+		'secondary': (
+			'icon': 'dash-circle-fill',
+			'shape': 'circle-fill',
+		),
+		'success': (
+			'icon': 'check-circle-fill',
+			'shape': 'circle-fill',
+		),
+		'info': (
+			'icon': 'info-circle-fill',
+			'shape': 'circle-fill',
+		),
+		'warning': (
+			'icon': 'exclamation-triangle-fill',
+			'shape': 'triangle-fill',
+		),
+		'danger': (
+			'icon': 'exclamation-octagon-fill',
+			'shape': 'octagon-fill',
+		),
+		'light': (
+			'icon': 'circle',
+		),
+		'dark': (
+			'icon': 'pause-circle-fill',
+		),
 	);
-	@each $key, $value in maps.$theme-colors {
+	// The fill of `light` is the page in light and the fill of `dark` the page in dark, so both keep
+	// the emphasis ink, which turns with the mode.
+	$neutral: ('light', 'dark');
+	// A role's own surface, where a mark is one glyph in the emphasis ink, as an alert's icon is.
+	$tints: ("[class~='alert']",);
+	@each $key in map.keys(maps.$theme-colors) {
+		$tints: list.append($tints, "[class~='bg-#{$key}-subtle']", $separator: comma);
+	}
+
+	@each $key in map.keys(maps.$theme-colors) {
+		$glyph: require-key($glyphs, $key, 'Status glyphs');
+		$shape: map.get($glyph, 'shape');
+		$color: var(--bs-#{$key});
+		@if list.index($neutral, $key) {
+			$color: var(--bs-#{$key}-text-emphasis);
+		}
+
 		.status-dot-#{$key} {
-			--vn-status-color: var(--bs-#{$key}-text-emphasis);
-			--vn-status-icon: #{icon(require-key($glyphs, $key, 'Status glyphs'))};
+			--vn-status-color: #{$color};
+			--vn-status-icon: #{icon(require-key($glyph, 'icon', 'The #{$key} glyph'))};
+			@if $shape {
+				$variant: require-key(variants.$variants, $key, 'variants.$variants');
+				$ink: 'white';
+				@if require-key($variant, 'ink', 'The #{$key} variant') == variants.$black {
+					$ink: 'black';
+				}
+				--vn-status-shape: #{icon($shape)};
+				--vn-status-ink: var(--bs-#{$ink});
+			}
+		}
+
+		@if not list.index($neutral, $key) {
+			:where(#{$tints}) .status-dot-#{$key} {
+				--vn-status-color: var(--bs-#{$key}-text-emphasis);
+				@if $shape {
+					--vn-status-shape: initial;
+				}
+			}
 		}
 	}
 }

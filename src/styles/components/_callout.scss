@@ -1,8 +1,9 @@
 @use '../../bootstrap/maps';
 
 // A note inside running text: one start edge on the tertiary surface, so the note reads as part of the
-// text and never as an alert. The edge takes the emphasis color of its role, as a status mark does,
-// because the solid colors of the light and the warning role do not stand out from the surface.
+// text and never as an alert. The edge takes the fill of its role, as a status mark does, and repeats
+// the role its label names. The fill of `light` is the page in light and of `dark` the page in dark,
+// so those two keep the emphasis ink.
 @layer components {
 	.callout {
 		padding: 0.75rem 1rem;
@@ -12,7 +13,11 @@
 
 	@each $key, $value in maps.$theme-colors {
 		.callout-#{$key} {
-			border-inline-start-color: var(--bs-#{$key}-text-emphasis);
+			@if $key == 'light' or $key == 'dark' {
+				border-inline-start-color: var(--bs-#{$key}-text-emphasis);
+			} @else {
+				border-inline-start-color: var(--bs-#{$key});
+			}
 		}
 	}
 }

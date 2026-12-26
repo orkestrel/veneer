@@ -11,6 +11,7 @@ import {
 	paintImage,
 	parkPointer,
 	parseCSSColor,
+	parseColor,
 	pressKeys,
 	readAccessibilityNode,
 	readBackdrop,
@@ -38,6 +39,7 @@ import {
 	CONTRAST_LOOKS,
 	matchesTokenColor,
 	readInlineShortfall,
+	readMarkContrast,
 	renderComboboxFixture,
 	renderContrastLook,
 	renderListboxFixture,
@@ -48,6 +50,15 @@ import {
 import { THEME_KEYS, buildSortTable, readSequences, readSortMark } from '../../setupStyles.js'
 
 const teardown = createTeardown()
+// The ink a badge of each key wears, for the keys whose status glyph holds a sign.
+const MARK_INKS: ReadonlyMap<string, string> = new Map([
+	['secondary', '--bs-white'],
+	['success', '--bs-white'],
+	['info', '--bs-black'],
+	['warning', '--bs-black'],
+	['danger', '--bs-white'],
+])
+const NEUTRAL_MARKS: ReadonlySet<string> = new Set(['light', 'dark'])
 describe('design library integration', () => {
 	afterEach(() => teardown.destroy())
 
@@ -920,29 +931,77 @@ describe('style additions in the published cascade', () => {
 			const shapes = new Set<string>()
 			for (const mark of fixture.querySelectorAll('[role="img"]')) {
 				const key = requireValue(mark.getAttribute('aria-label'))
-				shapes.add(readStyle(mark, 'mask-image'))
+				const sign = getComputedStyle(mark, '::before')
+				shapes.add(readToken(mark, '--vn-status-icon'))
 				expect(readStyle(mark, 'mask-image')).toContain('data:image/svg+xml')
 				expect(readStyle(mark, 'clip-path')).toBe('none')
 				expect(
 					matchesColor(
 						readStyle(mark, 'background-color'),
-						readToken(mark, `--bs-${key}-text-emphasis`),
+						readToken(mark, NEUTRAL_MARKS.has(key) ? `--bs-${key}-text-emphasis` : `--bs-${key}`),
 					),
+				).toBe(true)
+				// A sign wears the ink a badge of its key wears, and a mark with no sign paints none.
+				expect(readToken(mark, '--vn-status-shape') !== '', `${look.name} ${key} shape`).toBe(
+					MARK_INKS.has(key),
+				)
+				expect(
+					matchesColor(
+						sign.backgroundColor,
+						MARK_INKS.has(key) ? readToken(mark, requireValue(MARK_INKS.get(key))) : 'transparent',
+					),
+					`${look.name} ${key} sign`,
 				).toBe(true)
 				expect(readStyle(mark, 'width')).toBe(readStyle(mark, 'font-size'))
 				expect(readStyle(mark, 'height')).toBe(readStyle(mark, 'font-size'))
-				for (const token of ['--bs-body-bg', '--bs-secondary-bg']) {
-					const surface = requireValue(parseCSSColor(readToken(mark, token)))
-					expect(
-						measureContrast(
-							requireValue(parseCSSColor(readStyle(mark, 'background-color'))),
-							surface,
-						),
-						`${look.name} ${key} on ${token}`,
-					).toBeGreaterThanOrEqual(3)
-				}
 			}
 			expect(shapes.size).toBe(THEME_KEYS.length)
+			// A sign reads on its own shape on any surface, and a mark with no sign reads on the page.
+			for (const mark of fixture.querySelectorAll('[data-surface="body"] [role="img"]')) {
+				const key = requireValue(mark.getAttribute('aria-label'))
+				expect(readMarkContrast(mark), `${look.name} ${key}`).toBeGreaterThanOrEqual(
+					MARK_INKS.has(key) ? 4.5 : 3,
+				)
+			}
+		}
+	})
+
+	// S2
+	it('draws each status in one emphasis ink on the tinted surface of a role and in two parts on a plain one', () => {
+		for (const look of CONTRAST_LOOKS) {
+			const fixture = renderContrastLook(
+				look,
+				'',
+				THEME_KEYS.map(
+					(key) =>
+						`<div class="alert alert-${key}" data-key="${key}"><span class="status-dot status-dot-${key}"></span></div><span class="badge bg-${key}-subtle text-${key}-emphasis" data-key="${key}"><span class="status-dot status-dot-${key}"></span></span>`,
+				).join(''),
+			)
+			teardown.add(() => fixture.remove())
+			const homes = [...fixture.querySelectorAll('[data-key]')]
+			// Each home stands on the body and on the tertiary surface.
+			expect(homes).toHaveLength(THEME_KEYS.length * 2 * 2)
+			for (const home of homes) {
+				const key = requireValue(home.getAttribute('data-key'))
+				const dot = requireValue(home.querySelector('.status-dot'))
+				expect(readToken(dot, '--vn-status-shape'), `${look.name} ${home.className}`).toBe('')
+				expect(
+					matchesColor(
+						readStyle(dot, 'background-color'),
+						readToken(dot, `--bs-${key}-text-emphasis`),
+					),
+					`${look.name} ${home.className}`,
+				).toBe(true)
+				expect(readMarkContrast(dot), `${look.name} ${home.className}`).toBeGreaterThanOrEqual(3)
+			}
+			// The same mark in a toast or a callout stands on a plain surface.
+			const plain = render(
+				'<div class="toast show"><span class="status-dot status-dot-warning"></span></div><div class="callout callout-warning"><span class="status-dot status-dot-warning"></span></div>',
+			)
+			teardown.add(() => plain.remove())
+			const marks = [...plain.querySelectorAll('.status-dot')]
+			expect(marks).toHaveLength(2)
+			expect(marks.map((mark) => readToken(mark, '--vn-status-shape'))).not.toContain('')
 		}
 	})
 
@@ -1093,9 +1152,14 @@ describe('style additions in the published cascade', () => {
 		const shape = readStyle(mark, 'clip-path')
 		await stageMedia({ forced: true })
 		expect(readStyle(mark, 'clip-path')).toBe(shape)
-		expect(matchesColor(readStyle(mark, 'background-color'), 'CanvasText')).toBe(true)
-		expect(matchesColor(getComputedStyle(summary, '::before').borderRightColor, 'CanvasText')).toBe(
-			true,
+		// `parseCSSColor` reads a color through a probe that forced colors repaint, so a computed color is
+		// parsed as it stands.
+		expect(parseColor(readStyle(mark, 'background-color'))).toEqual(parseCSSColor('CanvasText'))
+		expect(parseColor(getComputedStyle(mark, '::before').backgroundColor)).toEqual(
+			parseCSSColor('Canvas'),
+		)
+		expect(parseColor(getComputedStyle(summary, '::before').borderRightColor)).toEqual(
+			parseCSSColor('LinkText'),
 		)
 		expect(readStyle(requireValue(fixture.querySelector('meter')), 'appearance')).toBe('auto')
 	})

@@ -54,7 +54,7 @@ describe('callout components', () => {
 	})
 
 	it.each(CONTRAST_LOOKS)(
-		'draws one start edge in the color of each role at 3:1 or more on the tertiary surface, and reads the label and the text at 4.5:1 or more, in $name',
+		'draws one start edge in the fill of each role, and in the emphasis ink at 3:1 or more for light and dark, on the tertiary surface, and reads the label and the text at 4.5:1 or more, in $name',
 		(look) => {
 			for (const text of [bootstrap, styles, themes]) {
 				const adopted = adoptSheet(text)
@@ -78,7 +78,10 @@ describe('callout components', () => {
 				const surface = readStyle(callout, 'background-color')
 				const edge = readStyle(callout, 'border-inline-start-color')
 				expect(matchesColor(surface, readToken(callout, '--bs-tertiary-bg'))).toBe(true)
-				expect(matchesColor(edge, readToken(callout, `--bs-${key}-text-emphasis`))).toBe(true)
+				const neutral = key === 'light' || key === 'dark'
+				expect(
+					matchesColor(edge, readToken(callout, `--bs-${key}${neutral ? '-text-emphasis' : ''}`)),
+				).toBe(true)
 				expect(
 					['left', 'top', 'right', 'bottom'].map((side) =>
 						readPixels(callout, `border-${side}-width`),
@@ -86,7 +89,7 @@ describe('callout components', () => {
 				).toEqual([4, 0, 0, 0])
 				expect(
 					measureContrast(requireValue(parseCSSColor(edge)), requireValue(parseCSSColor(surface))),
-				).toBeGreaterThanOrEqual(3)
+				).toBeGreaterThanOrEqual(neutral ? 3 : 1.5)
 				for (const text of callout.children) expect(readContrast(text)).toBeGreaterThanOrEqual(4.5)
 			}
 		},

@@ -3414,6 +3414,27 @@ describe('browser setup', () => {
 			expect(readMarkContrast(active)).toBeLessThan(3)
 		})
 
+		it('reads a status mark by its sign over its shape, and one with no shape by its fill over the page', () => {
+			const root = render(
+				[
+					"<style>.sign::before { content: ''; background-color: var(--sign) }</style>",
+					'<div style="background: #ffffff">',
+					'<span class="status-dot sign" style="--vn-status-shape: circle; --sign: #000000; background: #ffc107"></span>',
+					'<span class="status-dot sign" style="--vn-status-shape: circle; --sign: #ffffff; background: #ffc107"></span>',
+					'<span class="status-dot" style="background: #0d6efd"></span>',
+					'<span class="status-dot" style="background: #ffc107"></span>',
+					'</div>',
+				].join(''),
+			)
+			teardown.add(() => root.remove())
+			// Controls: a white sign on yellow, and a yellow mark with no sign on white, read under the bar.
+			expect(
+				[...root.querySelectorAll('.status-dot')].map((mark) =>
+					Number(readMarkContrast(mark).toFixed(2)),
+				),
+			).toStrictEqual([12.88, 1.63, 4.5, 1.63])
+		})
+
 		it('reads an unchecked box by its rest boundary over its own fill, beside a box with a faint boundary', () => {
 			const root = render(
 				[

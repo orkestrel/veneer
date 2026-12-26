@@ -1223,6 +1223,8 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 		status: /* @__PURE__ */ Object.freeze({
 			color: '--vn-status-color' as const,
 			icon: '--vn-status-icon' as const,
+			ink: '--vn-status-ink' as const,
+			shape: '--vn-status-shape' as const,
 		} as const),
 		avatar: /* @__PURE__ */ Object.freeze({
 			size: '--vn-avatar-size' as const,

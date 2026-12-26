@@ -1546,7 +1546,8 @@ export function collectStateMarks(root: Element): readonly Element[] {
  * @returns The contrast ratio of the mark's top border color for a valid or invalid field, and of
  * its background color otherwise, composited over its parent's backdrop, against that backdrop. An
  * unchecked box and a field at rest read their top border color composited over their own fill,
- * because the border paints over that fill. A pressed selector inside an active list row reads that row's fill, which
+ * because the border paints over that fill. A `status-dot` whose sign stands on a solid shape reads
+ * the sign against the shape, which hold on any surface. A pressed selector inside an active list row reads that row's fill, which
  * carries the selection, against the row's own surface.
  * @throws Thrown when the mark has no parent or paints an unreadable color.
  *
@@ -1562,6 +1563,10 @@ export function collectStateMarks(root: Element): readonly Element[] {
 export function readMarkContrast(mark: Element): number {
 	if (mark.matches(ROW_SELECTOR))
 		return readMarkContrast(requireValue(mark.closest('.list-group-item.active')))
+	if (mark.matches('.status-dot') && readToken(mark, '--vn-status-shape') !== '')
+		return readColorContrast(mark, getComputedStyle(mark, '::before').backgroundColor, {
+			floor: CANVAS_COLOR,
+		})
 	const parent = requireValue(mark.parentElement)
 	if (mark.matches('.is-valid, .is-invalid'))
 		return readColorContrast(parent, readStyle(mark, 'border-top-color'), { floor: CANVAS_COLOR })

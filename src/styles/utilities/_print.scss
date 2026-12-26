@@ -17,7 +17,8 @@
 		}
 
 		// A check draws its tick in white on its own fill, and Bootstrap prints that fill, so it stays.
-		.paper :not(.form-check-input) {
+		.paper :not(.form-check-input),
+		.paper .status-dot::before {
 			background-color: transparent !important;
 		}
 
