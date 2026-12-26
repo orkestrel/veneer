@@ -57,6 +57,18 @@ import {
 	VeneerTimer,
 	createVeneerTimer,
 	createVeneerTimerPlugin,
+	VENEER_PASSWORD_EVENTS,
+	VeneerPassword,
+	createVeneerPassword,
+	createVeneerPasswordPlugin,
+	VENEER_CALENDAR_EVENTS,
+	VeneerCalendar,
+	createVeneerCalendar,
+	createVeneerCalendarPlugin,
+	VENEER_WIZARD_EVENTS,
+	VeneerWizard,
+	createVeneerWizard,
+	createVeneerWizardPlugin,
 	VENEER_WAKE_EVENTS,
 	VeneerWake,
 	createVeneerWake,
@@ -598,6 +610,74 @@ describe('factories', () => {
 		replacement.destroy()
 	})
 
+	it('settles a configured password field over a booted one and replaces it after destruction', () => {
+		const host = document.createElement('div')
+		host.innerHTML = '<input type="password">'
+		const states = createRecorder<readonly [Event]>()
+		const automatic = createVeneerPasswordPlugin().create(host, new VeneerRegistry(document))
+		const configured = createVeneerPassword(host, { on: { state: states.handler } })
+		try {
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).toBeInstanceOf(VeneerPassword)
+			expect(createVeneerPassword(host)).toBe(configured)
+			configured.reveal()
+			expect(states.count).toBe(1)
+		} finally {
+			configured.destroy()
+		}
+		const replacement = createVeneerPassword(host)
+		expect(replacement).not.toBe(configured)
+		replacement.destroy()
+	})
+
+	it('settles a configured calendar over a booted one and replaces it after destruction', () => {
+		const host = document.createElement('div')
+		const changes = createRecorder<readonly [Event]>()
+		const automatic = createVeneerCalendarPlugin().create(host, new VeneerRegistry(document))
+		const configured = createVeneerCalendar(host, {
+			month: '2027-03',
+			on: { change: changes.handler },
+		})
+		try {
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).toBeInstanceOf(VeneerCalendar)
+			expect(configured.month).toBe('2027-03')
+			expect(host.querySelectorAll('table')).toHaveLength(1)
+			expect(createVeneerCalendar(host)).toBe(configured)
+			configured.select('2027-03-08')
+			expect(changes.count).toBe(1)
+		} finally {
+			configured.destroy()
+		}
+		const replacement = createVeneerCalendar(host)
+		expect(replacement).not.toBe(configured)
+		replacement.destroy()
+	})
+
+	it('settles a configured wizard over a booted one and replaces it after destruction', () => {
+		const root = render(
+			'<form><fieldset data-vn-wizard-step><legend>Parcel</legend></fieldset><fieldset data-vn-wizard-step><legend>Pickup</legend></fieldset></form>',
+		)
+		const host = requireValue(root.querySelector('form'))
+		const pickup = requireValue(host.querySelectorAll('fieldset')[1])
+		const changes = createRecorder<readonly [Event]>()
+		const automatic = createVeneerWizardPlugin().create(host, new VeneerRegistry(document))
+		const configured = createVeneerWizard(host, { on: { change: changes.handler } })
+		try {
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).toBeInstanceOf(VeneerWizard)
+			expect(createVeneerWizard(host)).toBe(configured)
+			configured.show(pickup)
+			expect([changes.count, pickup.hidden]).toStrictEqual([1, false])
+		} finally {
+			configured.destroy()
+		}
+		const replacement = createVeneerWizard(host)
+		expect(replacement).not.toBe(configured)
+		replacement.destroy()
+		root.remove()
+	})
+
 	it('settles one configured wake lifetime and replaces it after destruction', () => {
 		const host = document.createElement('pre')
 		const plugin = createVeneerWakePlugin()
@@ -771,6 +851,56 @@ describe('factories', () => {
 			expect(starts.count).toBe(1)
 		} finally {
 			component.destroy()
+		}
+	})
+
+	it('fires a hook passed to createVeneerPasswordPlugin', () => {
+		const host = document.createElement('div')
+		host.innerHTML = '<input type="password">'
+		const states = createRecorder<readonly [Event]>()
+		const component = createVeneerPasswordPlugin({ on: { state: states.handler } }).create(
+			host,
+			new VeneerRegistry(document),
+		)
+		try {
+			host.dispatchEvent(new Event(VENEER_PASSWORD_EVENTS.state))
+			expect(states.count).toBe(1)
+		} finally {
+			component.destroy()
+		}
+	})
+
+	it('fires a hook passed to createVeneerCalendarPlugin', () => {
+		const host = document.createElement('div')
+		const views = createRecorder<readonly [Event]>()
+		const component = createVeneerCalendarPlugin({ on: { view: views.handler } }).create(
+			host,
+			new VeneerRegistry(document),
+		)
+		try {
+			host.dispatchEvent(new Event(VENEER_CALENDAR_EVENTS.view))
+			expect(views.count).toBe(1)
+		} finally {
+			component.destroy()
+		}
+	})
+
+	it('fires a hook passed to createVeneerWizardPlugin', () => {
+		const root = render(
+			'<form><fieldset data-vn-wizard-step><legend>Parcel</legend></fieldset></form>',
+		)
+		const host = requireValue(root.querySelector('form'))
+		const moves = createRecorder<readonly [Event]>()
+		const component = createVeneerWizardPlugin({ on: { move: moves.handler } }).create(
+			host,
+			new VeneerRegistry(document),
+		)
+		try {
+			host.dispatchEvent(new Event(VENEER_WIZARD_EVENTS.move))
+			expect(moves.count).toBe(1)
+		} finally {
+			component.destroy()
+			root.remove()
 		}
 	})
 

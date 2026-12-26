@@ -2,7 +2,9 @@ import type {
 	VeneerConfirmInterface,
 	VeneerDragCommitHandler,
 	VeneerDragProposal,
+	VeneerDragCrossing,
 	VeneerDragInterface,
+	VeneerDragRefuseHandler,
 	VeneerDragSelectionHandler,
 	BootstrapDropdownInterface,
 	BootstrapModalInterface,
@@ -26,11 +28,14 @@ import { BOARD_TEMPLATE } from './templates.js'
  * @remarks
  * While the card editor's fields differ from what it opened with, Cancel confirms with a second
  * press, and Close, Escape, and the backdrop arm Cancel instead of closing; the footer note gives way
- * to the discard warning while it is armed.
+ * to the discard warning while it is armed. A card that needs other cards shows a lock and their
+ * count, and the last column refuses it by every input until each of them stands there or moves
+ * there beside it.
  */
 export class Board {
 	readonly #host: HTMLElement
 	readonly #lifetime = new AbortController()
+	readonly #refuse: VeneerDragRefuseHandler = this.#hold.bind(this)
 	readonly #controllers: VeneerDragInterface[] = []
 	readonly #menus: BootstrapDropdownInterface[] = []
 	readonly #nodes = new Map<string, HTMLElement>()
@@ -47,7 +52,9 @@ export class Board {
 	#editing: string | undefined
 	#opener: HTMLElement | undefined
 	// What the editor's fields held when it opened; absent while no draft is open.
-	#baseline: Pick<BoardCard, 'title' | 'notes'> | undefined
+	#baseline: Pick<BoardCard, 'title' | 'notes' | 'needs'> | undefined
+	// Why the last column refused the gesture that runs; absent while it refused nothing.
+	#reason: string | undefined
 	#sequence = 0
 
 	/** Mounts the board and binds one commit callback across its columns.
@@ -140,22 +147,35 @@ export class Board {
 				createVeneerDrag(list, {
 					commit: this.#commit,
 					selection: this.#selection,
+					refuse: this.#refuse,
 					on: {
+						start: () => {
+							this.#reason = undefined
+						},
 						end: (event) => {
 							if (event.detail.outcome === 'interrupted') {
 								this.#announce('Move interrupted. Check the card positions and try again.')
 								return
 							}
-							if (event.detail.outcome !== 'moved') return
+							if (event.detail.outcome !== 'moved') {
+								if (this.#reason !== undefined) this.#announce(this.#reason)
+								return
+							}
 							const card = event.detail.anchor
 							const members = event.detail.members
 							const destination = card.parentElement
 							const first =
 								destination === null ? -1 : [...destination.children].indexOf(members[0] ?? card)
+							const freed = this.#free(members)
 							this.#announce(
-								members.length === 1
-									? `${card.getAttribute('aria-label') ?? 'Card'} moved to ${destination?.getAttribute('aria-label') ?? 'the board'}.`
-									: `${members.length} cards moved to ${destination?.getAttribute('aria-label') ?? 'the board'}, positions ${first + 1}–${first + members.length}.`,
+								[
+									members.length === 1
+										? `${card.getAttribute('aria-label') ?? 'Card'} moved to ${destination?.getAttribute('aria-label') ?? 'the board'}.`
+										: `${members.length} cards moved to ${destination?.getAttribute('aria-label') ?? 'the board'}, positions ${first + 1}–${first + members.length}.`,
+									...(freed.length === 0
+										? []
+										: [`${this.#name(freed)} can move to ${this.#columns.at(-1)?.title}.`]),
+								].join(' '),
 							)
 						},
 					},
@@ -226,6 +246,62 @@ export class Board {
 				child instanceof HTMLElement &&
 				this.#selected.includes(child.getAttribute('data-vn-key') ?? '') &&
 				child.querySelector<HTMLInputElement>('[data-board-select]')?.checked === true,
+		)
+	}
+
+	// Names the cards in one phrase, in board order.
+	#name(cards: readonly BoardCard[]): string {
+		return new Intl.ListFormat('en').format(cards.map((card) => card.title))
+	}
+
+	// Lists the cards that a card needs and that neither stand in the last column nor move with it.
+	#pending(card: BoardCard, moved: readonly string[] = []): readonly BoardCard[] {
+		return this.#columns
+			.slice(0, -1)
+			.flatMap((column) => column.cards)
+			.filter(({ id }) => card.needs?.includes(id) === true && !moved.includes(id))
+	}
+
+	// Refuses, for the last column, the first member that still waits for a card. The engine speaks
+	// the sentence beside the column, and the end of the gesture repeats it in the board's status.
+	#hold({ members, target }: VeneerDragCrossing): string | undefined {
+		if (target !== this.#lists.get(this.#columns.at(-1)?.id ?? '')) return undefined
+		const keys = members.map((member) => member.getAttribute('data-vn-key') ?? '')
+		const held = this.#columns
+			.flatMap((column) => column.cards)
+			.filter((card) => keys.includes(card.id))
+			.find((card) => this.#pending(card, keys).length > 0)
+		this.#reason =
+			held === undefined
+				? undefined
+				: `${held.title} waits for ${this.#name(this.#pending(held, keys))}.`
+		return this.#reason
+	}
+
+	// Lists the cards outside the last column whose last open need the members met.
+	#free(members: readonly HTMLElement[]): readonly BoardCard[] {
+		const last = this.#columns.at(-1)
+		const keys = members
+			.map((member) => member.getAttribute('data-vn-key') ?? '')
+			.filter((key) => last?.cards.some((card) => card.id === key) === true)
+		return this.#columns
+			.slice(0, -1)
+			.flatMap((column) => column.cards)
+			.filter(
+				(card) =>
+					card.needs?.some((need) => keys.includes(need)) === true &&
+					this.#pending(card).length === 0,
+			)
+	}
+
+	// Reports whether a card reaches another through the cards it needs, itself included.
+	#leads(id: string, other: string): boolean {
+		return (
+			id === other ||
+			this.#columns
+				.flatMap((column) => column.cards)
+				.find((card) => card.id === id)
+				?.needs?.some((need) => this.#leads(need, other)) === true
 		)
 	}
 
@@ -338,6 +414,22 @@ export class Board {
 				const notes = node.querySelector('[data-card-notes]')
 				if (title !== null) title.textContent = card.title
 				if (notes !== null) notes.textContent = card.notes
+				const lock = node.querySelector<HTMLElement>('[data-card-lock]')
+				const needs = node.querySelector<HTMLElement>('[data-card-needs]')
+				const open = columnIndex === this.#columns.length - 1 ? 0 : this.#pending(card).length
+				if (lock !== null) {
+					lock.hidden = open === 0
+					const figure = lock.querySelector('[data-card-open]')
+					if (figure !== null) figure.textContent = `${open} open`
+				}
+				if (needs !== null) {
+					needs.hidden = card.needs === undefined
+					needs.textContent = `Needs ${this.#name(
+						this.#columns
+							.flatMap((candidate) => candidate.cards)
+							.filter(({ id }) => card.needs?.includes(id) === true),
+					)}.`
+				}
 				const checkbox = node.querySelector<HTMLInputElement>('[data-board-select]')
 				if (checkbox !== null) checkbox.checked = this.#selected.includes(card.id)
 				const indexes = this.#selected.includes(card.id)
@@ -394,9 +486,20 @@ export class Board {
 			card.tag,
 		)
 		tag.setAttribute('data-card-tag', '')
-		metadata.append(tag, buildElement(document, 'span', 'small text-body-secondary', card.id))
+		const lock = buildElement(
+			document,
+			'span',
+			'badge rounded-pill bg-warning-subtle text-warning-emphasis d-inline-flex align-items-center gap-1',
+		)
+		lock.setAttribute('data-card-lock', '')
+		const open = buildElement(document, 'span', 'font-monospace')
+		open.setAttribute('data-card-open', '')
+		lock.append(createIcon(document, 'lock'), open)
+		metadata.append(tag, buildElement(document, 'span', 'small text-body-secondary', card.id), lock)
 		const notes = buildElement(document, 'p', 'small text-body-secondary mb-0')
 		notes.setAttribute('data-card-notes', '')
+		const needs = buildElement(document, 'p', 'small text-body-secondary mt-2 mb-0')
+		needs.setAttribute('data-card-needs', '')
 		const check = buildElement(document, 'div', 'form-check mb-1')
 		const checkbox = buildElement(document, 'input', 'form-check-input')
 		checkbox.type = 'checkbox'
@@ -456,7 +559,7 @@ export class Board {
 		}
 		movements.append(toggle, menu)
 		footer.append(grip, edit, movements)
-		body.append(metadata, check, notes)
+		body.append(metadata, check, notes, needs)
 		node.append(body, footer)
 		this.#menus.push(
 			createBootstrapDropdown(toggle, {
@@ -490,14 +593,46 @@ export class Board {
 		const title = this.#host.querySelector<HTMLInputElement>('#board-card-title')
 		const notes = this.#host.querySelector<HTMLTextAreaElement>('#board-notes')
 		const heading = this.#host.querySelector('#board-editor-title')
-		if (title === null || notes === null || heading === null) return
+		const needs = this.#host.querySelector('[data-board-needs]')
+		if (title === null || notes === null || heading === null || needs === null) return
 		title.value = card?.title ?? ''
 		notes.value = card?.notes ?? ''
+		// A card that already waits for this one is no choice, because the two would hold each other.
+		needs.replaceChildren(
+			...this.#columns
+				.flatMap((column) => column.cards)
+				.filter(({ id }) => this.#editing === undefined || !this.#leads(id, this.#editing))
+				.map(({ id, title: name }) => {
+					const label = buildElement(
+						needs.ownerDocument,
+						'label',
+						'd-flex align-items-center gap-2 lh-lg py-2',
+					)
+					const box = buildElement(
+						needs.ownerDocument,
+						'input',
+						'form-check-input flex-shrink-0 m-0',
+					)
+					box.type = 'checkbox'
+					box.value = id
+					box.checked = card?.needs?.includes(id) === true
+					label.append(box, buildElement(needs.ownerDocument, 'span', '', name))
+					return label
+				}),
+		)
 		title.classList.remove('is-invalid')
 		title.removeAttribute('aria-invalid')
 		heading.textContent = card === undefined ? 'Add card' : 'Edit card'
-		this.#baseline = { title: title.value, notes: notes.value }
+		this.#baseline = { title: title.value, notes: notes.value, needs: this.#picked() }
 		this.#dialog.show(button)
+	}
+
+	// Lists the ids of the cards checked under Needs in the editor.
+	#picked(): readonly string[] {
+		return Array.from(
+			this.#host.querySelectorAll<HTMLInputElement>('[data-board-needs] input:checked'),
+			(box) => box.value,
+		)
 	}
 
 	// Reports whether the editor's fields differ from what it opened with.
@@ -506,7 +641,10 @@ export class Board {
 		const title = this.#host.querySelector<HTMLInputElement>('#board-card-title')
 		const notes = this.#host.querySelector<HTMLTextAreaElement>('#board-notes')
 		return (
-			baseline !== undefined && (title?.value !== baseline.title || notes?.value !== baseline.notes)
+			baseline !== undefined &&
+			(title?.value !== baseline.title ||
+				notes?.value !== baseline.notes ||
+				this.#picked().join(' ') !== baseline.needs?.join(' '))
 		)
 	}
 
@@ -551,11 +689,13 @@ export class Board {
 		const existing = this.#columns
 			.flatMap((column) => column.cards)
 			.find((candidate) => candidate.id === id)
+		const needs = this.#picked()
 		const card = {
 			id,
 			title: title.value.trim(),
 			notes: notes.value.trim(),
 			tag: existing?.tag ?? 'Task',
+			...(needs.length === 0 ? {} : { needs }),
 		}
 		this.#columns = this.#columns.map((column, index) => ({
 			...column,

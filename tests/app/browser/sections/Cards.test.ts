@@ -1,18 +1,21 @@
-import { requireValue } from '@orkestrel/test'
+import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	clickAccessible,
 	measureLuminance,
 	parseCSSColor,
 	pressKeys,
 	readClasses,
+	readColorContrast,
 	readContrast,
+	readName,
 	readRing,
 	readStyle,
+	sendTouch,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { Cards, collectNames } from '@app/browser'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import markup from '../../../../app/browser/sections/card.html?raw'
 import {
@@ -22,6 +25,7 @@ import {
 	collectTextSubjects,
 	enterShowcaseRegion,
 	readLineBoxes,
+	readMarkContrast,
 	resetShowcase,
 	resolveSpecimen,
 	waitForPaint,
@@ -49,7 +53,7 @@ const HELD = [
 	'Stat tiles',
 	'Card with a footer band',
 ] as const
-const TITLES = [...HELD, 'Fluid grid', 'Aligned cards'] as const
+const TITLES = [...HELD, 'Fluid grid', 'Aligned cards', 'Product cards'] as const
 // Names the elements whose boxes hold through every state of a specimen.
 const BOXES =
 	'.card, .card-header, .card-body, .card-footer, .level, .btn, .form-check, .progress, progress, img, dd, [data-cards-tally], [role="status"], figcaption'
@@ -546,6 +550,111 @@ describe('Cards', () => {
 			expect(words.get(title)?.at(-1)).toBe('Approved for payment.')
 			expect([...requireValue(boxes.get(title))]).toHaveLength(1)
 		})
+
+		it('adds the chosen size and color by key, pointer, and touch, says each on its card, saves it for later, and holds every box and the focus', async () => {
+			const figure = resolveSpecimen('Product cards')
+			const [strap, blanket] = figure.querySelectorAll<HTMLElement>('.card')
+			const line = requireValue(strap?.querySelector('[role="status"]'))
+			const other = requireValue(blanket?.querySelector('[role="status"]'))
+			const [add, save] = requireValue(strap).querySelectorAll<HTMLElement>('.card-footer .btn')
+			expect(
+				[...figure.querySelectorAll('[role="status"]')].map((status) => status.textContent),
+			).toStrictEqual(['None in the cart.', 'None in the cart.', 'None in the cart.'])
+			expect(readName(requireValue(add))).toBe('Add Ratchet strap')
+			expect(
+				[...figure.querySelectorAll<HTMLElement>('.btn, .form-swatch')]
+					.map((control) => control.closest('label:not(.btn)') ?? control)
+					.map((control) => control.getBoundingClientRect())
+					.filter((box) => Math.min(box.width, box.height) < 44),
+			).toStrictEqual([])
+			const [size, color] = requireValue(strap).querySelectorAll('fieldset')
+			requireValue(size?.querySelector<HTMLElement>('input:checked')).focus()
+			await pressKeys('{ArrowRight}')
+			const chosen = requireValue(size?.querySelector<HTMLInputElement>('input:checked'))
+			expect([chosen.value, document.activeElement]).toStrictEqual(['8 m', chosen])
+			expect(readRing(chosen, requireValue(chosen.nextElementSibling))).toBeDefined()
+			await userEvent.click(requireValue(color?.querySelectorAll('input')[1]))
+			requireValue(add).focus()
+			await pressKeys('{Enter}')
+			expect(document.activeElement).toBe(add)
+			expect(readRing(requireValue(add))).toBeDefined()
+			expect(line.textContent).toBe('Added 8 m, Gray. 1 in the cart.')
+			await userEvent.click(requireValue(add))
+			await userEvent.click(requireValue(save))
+			expect([save?.innerText.trim(), document.activeElement]).toStrictEqual(['Saved', save])
+			await userEvent.click(requireValue(save))
+			expect(save?.innerText.trim()).toBe('Save')
+			const touched = requireValue(blanket?.querySelector('.btn-primary'))
+			touched.scrollIntoView({ block: 'center', behavior: 'instant' })
+			await waitForPaint()
+			await sendTouch('touchStart', touched, { x: 12, y: 12 })
+			await sendTouch('touchEnd')
+			await waitForCondition(
+				'the touch adds the blanket',
+				() => other.textContent !== 'None in the cart.',
+			)
+			expect(other.textContent).toBe('Added 2 m, Blue. 1 in the cart.')
+			expect(words.get('Product cards')).toStrictEqual([
+				'Added 8 m, Gray. 1 in the cart.',
+				'Added 8 m, Gray. 2 in the cart.',
+				'Saved to your wish list.',
+				'Taken off your wish list.',
+			])
+			expect([line, other].filter((text) => readContrast(text) < 4.5)).toStrictEqual([])
+			expect([...requireValue(boxes.get('Product cards'))]).toHaveLength(1)
+		}, 60_000)
+
+		it('strikes the old price beside the lower one, reads the rating and the stock, and holds back the sold-out card with its reason', async () => {
+			const figure = resolveSpecimen('Product cards')
+			const [strap, , wrap] = figure.querySelectorAll<HTMLElement>('.card')
+			const old = requireValue(strap?.querySelector('del'))
+			expect([
+				strap?.querySelector('ins')?.textContent.trim(),
+				old.textContent.trim(),
+				readStyle(old, 'text-decoration-line'),
+			]).toStrictEqual(['Price €18.40', 'Old price €23.00', 'line-through'])
+			expect(strap?.innerText).toContain('Sale')
+			expect(
+				[...figure.querySelectorAll('meter')].map((rating) => rating.ariaValueText),
+			).toStrictEqual(['4.6 of 5 stars', '4.2 of 5 stars', '3.9 of 5 stars'])
+			expect(
+				[...figure.querySelectorAll<HTMLElement>('[data-cards-stock]')].map((stock) =>
+					stock.innerText.replaceAll(/\s+/gu, ' ').trim(),
+				),
+			).toStrictEqual(['48 in stock', 'Low stock: 3 left', 'Sold out until 2027-02-03'])
+			await page.viewport(1280, 844)
+			await waitForPaint()
+			expect(
+				new Set(
+					[...figure.querySelectorAll('.card-footer .btn-primary')].map((button) =>
+						Math.round(button.getBoundingClientRect().top),
+					),
+				).size,
+			).toBe(1)
+			const marks = [...figure.querySelectorAll('.card svg, .card .status-dot')].filter((mark) =>
+				mark.checkVisibility({ visibilityProperty: true }),
+			)
+			expect(marks.length).toBeGreaterThan(6)
+			expect(
+				marks.filter(
+					(mark) =>
+						mark.closest(':disabled') === null &&
+						(mark.matches('svg')
+							? readColorContrast(requireValue(mark.parentElement), readStyle(mark, 'color'))
+							: readMarkContrast(mark)) < 3,
+				),
+			).toStrictEqual([])
+			const add = requireValue(wrap?.querySelector<HTMLButtonElement>('.btn-primary'))
+			await expect.element(add).toHaveAccessibleDescription('Sold out until 2027-02-03')
+			expect([add.disabled, readName(add)]).toStrictEqual([true, 'Add Pallet wrap'])
+			add.click()
+			expect(wrap?.querySelector('[role="status"]')?.textContent).toBe('None in the cart.')
+			expect(
+				[...requireValue(wrap).querySelectorAll('input')].every((input) =>
+					input.matches(':disabled'),
+				),
+			).toBe(true)
+		}, 60_000)
 	})
 
 	it('carries no style attribute and only registry classes in the added card specimens', () => {
@@ -588,6 +697,9 @@ describe('Cards', () => {
 				'The cards share their rows.',
 			],
 			['Invoice state', 'd-block flex-grow-1 min-w-0 min-lh-1', 'Payment waits for your approval.'],
+			['Ratchet strap', 'd-block flex-grow-1 min-w-0 min-lh-2', 'None in the cart.'],
+			['Cargo blanket', 'd-block flex-grow-1 min-w-0 min-lh-2', 'None in the cart.'],
+			['Pallet wrap', 'd-block flex-grow-1 min-w-0 min-lh-2', 'None in the cart.'],
 		])
 		expect(
 			[...template.content.querySelectorAll<HTMLTimeElement>('.card-footer time')].map((time) => [

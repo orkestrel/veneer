@@ -174,11 +174,42 @@ export interface LaunchQuestion {
 	readonly answer: string
 }
 
-/** Carries a sample session identity and its hexadecimal password digest. */
+/** Carries a sample session identity, its phone number where it has one, and its hexadecimal password digest. */
 export interface AccessAccount {
 	readonly name: string
 	readonly email: string
+	readonly phone?: string
 	readonly digest: string
+}
+
+/** Names a field that a form of the Sign in page asks for. */
+export type AccessField = 'email' | 'phone' | 'password'
+
+/** Names a form that signs a person in or asks for a link; the dialog holds `expired`. */
+export type AccessForm =
+	| 'sign-in'
+	| 'steps'
+	| 'password'
+	| 'phone'
+	| 'link'
+	| 'reset'
+	| 'locked'
+	| 'expired'
+
+/** Names a view of the Sign in tab, which shows one at a time. */
+export type AccessView = Exclude<AccessForm, 'expired'> | 'sent' | 'accepted'
+
+/** Describes the fields of a sign-in form and what the status and the refused password field say. */
+export interface AccessEntry {
+	readonly fields: readonly AccessField[]
+	/** States what the form asks for when it opens; `{email}` stands for the address it holds. */
+	readonly lead: string
+	/** States, at the password field, why a check refused. */
+	readonly refusal?: string
+	/** States in the status that a refused check changed nothing. Default: `Not signed in.` */
+	readonly refused?: string
+	/** States in the status what an accepted check did. Default: `Signed in.` */
+	readonly accepted?: string
 }
 
 /** Pins PBKDF2 inputs; salt is UTF-8 text and length is measured in bits. */
@@ -307,6 +338,8 @@ export interface BoardCard {
 	readonly title: string
 	readonly notes: string
 	readonly tag: string
+	/** Lists the ids of the cards that reach the last column before this one can. */
+	readonly needs?: readonly string[]
 }
 
 /** Describes an ordered board column. */

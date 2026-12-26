@@ -3,6 +3,7 @@ import {
 	isReachable,
 	pressKeys,
 	readClasses,
+	readContrast,
 	readPerception,
 	readStyle,
 	readText,
@@ -10,10 +11,19 @@ import {
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { cdp, page } from 'vitest/browser'
+import { PACK_STORAGE } from '../../../app/browser/constants.js'
 import { collectNames } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
-import { buildShowcase, enterPage, readLabelFindings, resetShowcase } from '../../setupBrowser.js'
+import {
+	applyPack,
+	applyTheme,
+	buildShowcase,
+	enterPage,
+	readLabelFindings,
+	resetShowcase,
+	waitForPaint,
+} from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 // The registry's classes, and the tokens each icon's own markup carries.
@@ -27,7 +37,10 @@ const ADMITTED: ReadonlySet<string> = new Set([
 ])
 
 describe('Access', () => {
-	afterEach(() => resetShowcase(VIEWPORT))
+	afterEach(() => {
+		localStorage.removeItem(PACK_STORAGE)
+		return resetShowcase(VIEWPORT)
+	})
 
 	it.each([1280, 390, 320])(
 		'keeps Sign in and Register stationary through an invalid email blur at %s',
@@ -105,7 +118,7 @@ describe('Access', () => {
 				action: 'Sign in',
 				pairs: [
 					['[data-sign-in-feedback="email"]', '[for="sign-in-password"]'],
-					['[data-sign-in-feedback="password"]', '[data-bs-target="#sign-in-forgot"]'],
+					['[data-sign-in-feedback="password"]', '[data-sign-in-way="reset"]'],
 				],
 				messages: ['Enter a value for this field.', 'Enter a value for this field.'],
 			},
@@ -186,14 +199,20 @@ describe('Access', () => {
 		const card = requireValue(cards[0])
 		expect(card.classList.contains('shadow-sm')).toBe(true)
 		expect(card.closest('.bg-page')).not.toBeNull()
-		for (const [name, action] of [
-			['data-sign-in-form', 'Sign in'],
-			['data-sign-in-create', 'Register'],
+		for (const [name, actions] of [
+			['data-sign-in-form', ['Sign in', 'Steps', 'Phone', 'Link', 'Passkey', 'Company', 'Partner']],
+			['data-sign-in-create', ['Register', 'Company', 'Partner']],
+			['data-sign-in-view="steps"', ['Continue', 'Back']],
+			['data-sign-in-view="password"', ['Sign in', 'Back']],
+			['data-sign-in-view="phone"', ['Sign in', 'Back']],
+			['data-sign-in-view="link"', ['Send', 'Back']],
+			['data-sign-in-view="reset"', ['Send', 'Back']],
+			['data-sign-in-view="locked"', ['Unlock', 'Sign out']],
 		] as const) {
 			const form = requireValue(card.querySelector<HTMLFormElement>(`form[${name}]`))
 			const footer = requireValue(form.lastElementChild)
 			expect(footer.classList.contains('card-footer')).toBe(true)
-			expect(Array.from(footer.querySelectorAll('button'), readText)).toStrictEqual([action])
+			expect(Array.from(footer.querySelectorAll('button'), readText)).toStrictEqual(actions)
 		}
 		const label = page.getByRole('heading', { name: 'Account access', exact: true }).element()
 		expect(
@@ -373,6 +392,500 @@ describe('Access', () => {
 		await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 		await expect.element(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
 	})
+
+	it.each([
+		['default', 'light', false],
+		['default', 'dark', false],
+		['One Half', 'light', true],
+		['One Half', 'dark', true],
+	] as const)(
+		'opens each other way to sign in at its heading and says it, in one primary, 44 px targets, and text over 4.5:1 at 390 px, and gives the focus back, in the %s pack and %s mode',
+		async (_pack, mode, packed) => {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await applyPack(packed)
+			await applyTheme(mode)
+			await page.viewport(390, 844)
+			await enterPage('Sign in')
+			const stage = requireValue(document.querySelector<HTMLElement>('#sign-in'))
+			const root = document.documentElement
+			const tokens = new Set<string>()
+			const ways = requireValue(stage.querySelector('[data-sign-in-form] [data-sign-in-ways]'))
+			expect(
+				[...ways.querySelectorAll('button')].filter(
+					(button) => Math.min(button.offsetHeight, button.offsetWidth) < 44,
+				),
+			).toStrictEqual([])
+			for (const { way, heading, sentence, fields } of [
+				{
+					way: 'Steps',
+					heading: 'Your email',
+					sentence: 'Step 1 of 2. Enter your email.',
+					fields: [['email', 'username']],
+				},
+				{
+					way: 'Phone',
+					heading: 'Your phone number',
+					sentence: 'Enter your phone number and password.',
+					fields: [
+						['tel', 'tel'],
+						['password', 'current-password'],
+					],
+				},
+				{
+					way: 'Link',
+					heading: 'A link by email',
+					sentence: 'Enter your email to ask for a sign-in link.',
+					fields: [['email', 'username']],
+				},
+				{
+					way: 'Forgot password?',
+					heading: 'Reset your password',
+					sentence: 'Enter your email to ask for a reset link.',
+					fields: [['email', 'username']],
+				},
+			]) {
+				const opener = page.getByRole('button', { name: way, exact: true })
+				const element = opener.element()
+				await opener.click()
+				const title = page.getByRole('heading', { name: heading, exact: true }).element()
+				expect(document.activeElement).toBe(title)
+				expect(readPerception('Sign in status')).toBe(sentence)
+				const view = requireValue(title.closest<HTMLElement>('[data-sign-in-view]'))
+				await waitForPaint()
+				expect(root.scrollWidth).toBe(root.clientWidth)
+				expect(
+					[...view.querySelectorAll('input')].map((input) => [input.type, input.autocomplete]),
+				).toStrictEqual(fields)
+				const controls = [...view.querySelectorAll<HTMLElement>('input, button')].filter(
+					(control) => control.checkVisibility(),
+				)
+				expect(
+					controls.filter((control) => Math.min(control.offsetHeight, control.offsetWidth) < 44),
+				).toStrictEqual([])
+				expect([...stage.querySelectorAll('.btn-primary')].filter(isReachable)).toHaveLength(1)
+				const texts = [...view.querySelectorAll('*')].filter(
+					(part) =>
+						part.checkVisibility() &&
+						[...part.childNodes].some((node) => node instanceof Text && node.data.trim() !== ''),
+				)
+				expect(texts.length).toBeGreaterThan(3)
+				expect(
+					texts.filter((part) => readContrast(part) < 4.5).map((part) => part.outerHTML),
+				).toStrictEqual([])
+				for (const token of readClasses(view)) tokens.add(token)
+				expect(view.querySelectorAll('[style]')).toHaveLength(0)
+				await page.getByRole('button', { name: 'Back', exact: true }).click()
+				expect(document.activeElement).toBe(element)
+				expect(readPerception('Sign in status')).toBe('Not signed in.')
+			}
+			expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
+		},
+		60_000,
+	)
+
+	it('signs in by steps under floating labels, shows the address with a way to change it, and refuses a wrong password at its field', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Sign in')
+		await page.getByRole('button', { name: 'Steps', exact: true }).click()
+		await page.getByRole('button', { name: 'Continue', exact: true }).click()
+		const email = page.getByRole('textbox', { name: 'Email (required)', exact: true })
+		expect(document.activeElement).toBe(email.element())
+		expect(email.element().getAttribute('aria-invalid')).toBe('true')
+		expect(email.element().closest('.form-floating')).not.toBe(null)
+		await email.fill('rui@harborline.test')
+		await pressKeys('{Enter}')
+		const heading = page.getByRole('heading', { name: 'Your password', exact: true })
+		expect(document.activeElement).toBe(heading.element())
+		expect(readPerception('Sign in status')).toBe(
+			'Step 2 of 2. Enter the password of rui@harborline.test.',
+		)
+		await expect
+			.element(page.getByRole('textbox', { name: 'Email', exact: true }))
+			.toHaveValue('rui@harborline.test')
+		await page.getByRole('button', { name: 'Change', exact: true }).click()
+		await expect.element(email).toHaveValue('rui@harborline.test')
+		expect(document.activeElement).toBe(
+			page.getByRole('heading', { name: 'Your email', exact: true }).element(),
+		)
+		await email.fill('dana@harborline.test')
+		await page.getByRole('button', { name: 'Continue', exact: true }).click()
+		const form = page.getByRole('form', { name: 'Your password', exact: true })
+		const password = form.getByLabelText('Password (required)', { exact: true })
+		expect(password.element().closest('.form-floating')).not.toBe(null)
+		await password.fill('incorrect-password')
+		await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+		await waitForCondition(
+			'the refusal shows',
+			() => readPerception('Sign in status') === 'Not signed in.',
+		)
+		expect(readText(form.element())).toContain(
+			"That email and password don't match an account on this page.",
+		)
+		expect(document.activeElement).toBe(password.element())
+		await password.fill('harbor-sample-2026')
+		await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+		await expect
+			.element(page.getByText('Signed in as Dana Ortiz for this page session.'))
+			.toBeVisible()
+		expect(password.elements()).toHaveLength(0)
+	})
+
+	it('signs in by phone number in any spacing, and refuses one that is too short or unknown', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Sign in')
+		await page.getByRole('button', { name: 'Phone', exact: true }).click()
+		const form = page.getByRole('form', { name: 'Your phone number', exact: true })
+		const phone = form.getByRole('textbox', { name: 'Phone (required)', exact: true })
+		await form.getByLabelText('Password (required)', { exact: true }).fill('harbor-sample-2026')
+		await phone.fill('555')
+		await pressKeys('{Enter}')
+		expect(readText(form.element())).toContain('Enter a phone number with its country code.')
+		await phone.fill('+1 555 0199 000')
+		await pressKeys('{Enter}')
+		await waitForCondition('the refusal shows', () =>
+			readText(form.element()).includes(
+				"That phone number and password don't match an account on this page.",
+			),
+		)
+		await phone.fill('+15550142')
+		await form.getByLabelText('Password (required)', { exact: true }).fill('harbor-sample-2026')
+		await pressKeys('{Enter}')
+		await expect.element(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
+	})
+
+	it('says how long a kept session lasts on this device, and that the sample ends it sooner', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Sign in')
+		const keep = page.getByRole('checkbox', {
+			name: 'Keep me signed in for 30 days on this device',
+			exact: true,
+		})
+		expect(
+			requireValue(keep.element().closest('label')).getBoundingClientRect().height,
+		).toBeGreaterThanOrEqual(44)
+		await keep.click()
+		await page.getByRole('button', { name: 'Fill', exact: true }).click()
+		await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+		const leave = page.getByRole('button', { name: 'Sign out', exact: true })
+		await expect.element(leave).toBeVisible()
+		const day = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)
+		expect(readText(requireValue(leave.element().previousElementSibling))).toBe(
+			`Signed in as Dana Ortiz until ${day}. This sample ends the session sooner, when the page closes.`,
+		)
+		await leave.click()
+		await expect.element(keep).not.toBeChecked()
+	})
+
+	it('says that the sample has no provider on both forms, and that a device with no passkey offers none', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Sign in')
+		for (const name of ['Company', 'Partner']) {
+			const button = page.getByRole('button', { name, exact: true })
+			await button.click()
+			expect(readPerception('Sign in status')).toBe(
+				`This sample has no provider, so ${name} stops here. Use the sample account.`,
+			)
+			expect(document.activeElement).toBe(button.element())
+		}
+		const passkey = page.getByRole('button', { name: 'Passkey', exact: true })
+		await passkey.click()
+		await waitForCondition(
+			'the passkey answer shows',
+			() =>
+				readPerception('Sign in status') ===
+				'This device offers no passkey here. Use the sample account.',
+		)
+		expect(document.activeElement).toBe(passkey.element())
+		await page.getByRole('tab', { name: 'Register', exact: true }).click()
+		await waitForAnimations(document.body)
+		await page.getByRole('button', { name: 'Partner', exact: true }).click()
+		expect(readPerception('Sign in status')).toBe(
+			'This sample has no provider, so Partner stops here. Use the sample account.',
+		)
+	})
+
+	it('calls the platform for a passkey where a device offers one, says what came back, and keeps the focus', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Sign in')
+		const session = cdp()
+		await session.send('WebAuthn.enable')
+		const { authenticatorId } = await session.send('WebAuthn.addVirtualAuthenticator', {
+			options: {
+				protocol: 'ctap2',
+				transport: 'internal',
+				hasResidentKey: true,
+				hasUserVerification: true,
+				isUserVerified: true,
+				automaticPresenceSimulation: true,
+			},
+		})
+		try {
+			const passkey = page.getByRole('button', { name: 'Passkey', exact: true })
+			await passkey.click()
+			await waitForCondition(
+				'the platform answers with no passkey',
+				() => readPerception('Sign in status') === 'No passkey was used, so nothing changed.',
+			)
+			expect(document.activeElement).toBe(passkey.element())
+			await navigator.credentials.create({
+				publicKey: {
+					challenge: crypto.getRandomValues(new Uint8Array(32)),
+					rp: { name: 'Harborline' },
+					user: {
+						id: crypto.getRandomValues(new Uint8Array(16)),
+						name: 'dana@harborline.test',
+						displayName: 'Dana Ortiz',
+					},
+					pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+					authenticatorSelection: { residentKey: 'required' },
+				},
+			})
+			await passkey.click()
+			await waitForCondition(
+				'the platform answers with a passkey',
+				() =>
+					readPerception('Sign in status') ===
+					'Your passkey answered. This sample holds no passkey to check it against, so you are not signed in.',
+			)
+			expect(document.activeElement).toBe(passkey.element())
+			expect(passkey.element().getAttribute('aria-disabled')).toBe(null)
+		} finally {
+			await session.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId })
+			await session.send('WebAuthn.disable')
+		}
+	})
+
+	it('drops a running passkey request and an ended session with the page a person leaves', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Sign in')
+		const session = cdp()
+		await session.send('WebAuthn.enable')
+		const { authenticatorId } = await session.send('WebAuthn.addVirtualAuthenticator', {
+			options: {
+				protocol: 'ctap2',
+				transport: 'internal',
+				hasResidentKey: true,
+				hasUserVerification: true,
+				isUserVerified: true,
+				automaticPresenceSimulation: true,
+			},
+		})
+		try {
+			await navigator.credentials.create({
+				publicKey: {
+					challenge: crypto.getRandomValues(new Uint8Array(32)),
+					rp: { name: 'Harborline' },
+					user: {
+						id: crypto.getRandomValues(new Uint8Array(16)),
+						name: 'dana@harborline.test',
+						displayName: 'Dana Ortiz',
+					},
+					pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+					authenticatorSelection: { residentKey: 'required' },
+				},
+			})
+			await session.send('WebAuthn.setAutomaticPresenceSimulation', {
+				authenticatorId,
+				enabled: false,
+			})
+			const passkey = page.getByRole('button', { name: 'Passkey', exact: true })
+			await passkey.click()
+			expect(readPerception('Sign in status')).toBe('Asking this device for a passkey…')
+			expect(passkey.element().getAttribute('aria-disabled')).toBe('true')
+			await enterPage('Article')
+			await enterPage('Sign in')
+			expect(readPerception('Sign in status')).toBe('Not signed in.')
+			expect(passkey.element().getAttribute('aria-disabled')).toBe(null)
+		} finally {
+			await session.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId })
+			await session.send('WebAuthn.disable')
+		}
+		await page.getByRole('button', { name: 'Fill', exact: true }).click()
+		await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+		await page.getByRole('button', { name: 'Expire', exact: true }).click()
+		const dialog = page.getByRole('dialog', { name: 'Session ended', exact: true })
+		await expect.element(dialog).toBeVisible()
+		await waitForAnimations(document.body)
+		location.hash = '#article'
+		await waitForCondition(
+			'the dialog closes with its page',
+			() => document.querySelector('body > .modal-backdrop') === null,
+		)
+		expect(dialog.elements()).toHaveLength(0)
+		await enterPage('Sign in')
+		expect(readPerception('Sign in status')).toBe('Signed out. Sign in again to continue.')
+		await expect.element(page.getByRole('form', { name: 'Sign in', exact: true })).toBeVisible()
+	})
+
+	it('answers a reset request with one sentence for a known and an unknown address', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Sign in')
+		await page.getByRole('button', { name: 'Forgot password?', exact: true }).click()
+		const email = page.getByRole('textbox', { name: 'Email (required)', exact: true })
+		const send = page.getByRole('button', { name: 'Send', exact: true })
+		for (const address of ['dana@harborline.test', 'nobody@harborline.test']) {
+			await email.fill(address)
+			expect(readPerception('Sign in status')).toBe('Enter your email to ask for a reset link.')
+			await send.click()
+			expect(readPerception('Sign in status')).toBe(
+				'If an account uses that address, a reset link goes to it.',
+			)
+			expect(document.activeElement).toBe(send.element())
+			await page.getByRole('button', { name: 'Back', exact: true }).click()
+			await page.getByRole('button', { name: 'Forgot password?', exact: true }).click()
+		}
+	})
+
+	it('states where the link went, holds Resend for 30 s with its focus and its reason, and sends again after them', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Sign in')
+		await page.getByRole('button', { name: 'Link', exact: true }).click()
+		await page
+			.getByRole('textbox', { name: 'Email (required)', exact: true })
+			.fill('rui@harborline.test')
+		await page.getByRole('button', { name: 'Send', exact: true }).click()
+		expect(document.activeElement).toBe(
+			page.getByRole('heading', { name: 'Check your email', exact: true }).element(),
+		)
+		expect(readPerception('Sign in status')).toBe('The link went to rui@harborline.test.')
+		const resend = page.getByRole('button', { name: 'Resend', exact: true })
+		const view = requireValue(resend.element().closest<HTMLElement>('[data-sign-in-view]'))
+		const rest = resend.element().getBoundingClientRect().toJSON()
+		expect(readText(view)).toContain('The link went to rui@harborline.test.')
+		expect(resend.element().getAttribute('aria-disabled')).toBe('true')
+		const started = performance.now()
+		await resend.click({ force: true })
+		expect(document.activeElement).toBe(resend.element())
+		expect(readPerception('Sign in status')).toMatch(/^Resend opens in \d+ s\.$/u)
+		await waitForCondition(
+			'Resend opens',
+			() => resend.element().getAttribute('aria-disabled') === null,
+			{ budget: 40_000 },
+		)
+		expect(performance.now() - started).toBeGreaterThan(27_000)
+		expect(readPerception('Sign in status')).toBe('You can send the link again.')
+		expect(document.activeElement).toBe(resend.element())
+		expect(resend.element().getBoundingClientRect().toJSON()).toStrictEqual(rest)
+		await resend.click()
+		expect(readPerception('Sign in status')).toBe('The link went to rui@harborline.test again.')
+		expect(resend.element().getAttribute('aria-disabled')).toBe('true')
+		await page.getByRole('button', { name: 'Change', exact: true }).click()
+		await expect
+			.element(page.getByRole('textbox', { name: 'Email (required)', exact: true }))
+			.toHaveValue('rui@harborline.test')
+	}, 60_000)
+
+	it('locks a session to its password alone, refuses a wrong one, and opens it again', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Sign in')
+		await page.getByRole('button', { name: 'Fill', exact: true }).click()
+		await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+		await page.getByRole('button', { name: 'Lock', exact: true }).click()
+		const heading = page.getByRole('heading', { name: 'Session locked', exact: true })
+		expect(document.activeElement).toBe(heading.element())
+		expect(readPerception('Sign in status')).toBe('Session locked. Enter your password to go on.')
+		const form = page.getByRole('form', { name: 'Session locked', exact: true })
+		expect(readText(form.element())).toContain('Dana Ortiz')
+		await expect
+			.element(form.getByRole('textbox', { name: 'Email', exact: true }))
+			.toHaveValue('dana@harborline.test')
+		expect(
+			page.getByRole('tablist', { name: 'Account access', exact: true }).elements(),
+		).toHaveLength(0)
+		const password = form.getByLabelText('Password (required)', { exact: true })
+		await password.fill('incorrect-password')
+		await pressKeys('{Enter}')
+		await waitForCondition('the refusal shows', () =>
+			readText(form.element()).includes("That password doesn't match this account."),
+		)
+		expect(document.activeElement).toBe(password.element())
+		expect(readPerception('Sign in status')).toBe('Still locked.')
+		await password.fill('harbor-sample-2026')
+		await pressKeys('{Enter}')
+		await expect.element(page.getByRole('button', { name: 'Lock', exact: true })).toBeVisible()
+		expect(readPerception('Sign in status')).toBe('Unlocked.')
+		await page.getByRole('button', { name: 'Lock', exact: true }).click()
+		await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+		expect(readPerception('Sign in status')).toBe('Signed out. Sign in again to continue.')
+		expect(
+			page.getByRole('tablist', { name: 'Account access', exact: true }).elements(),
+		).toHaveLength(1)
+	})
+
+	it.each([390, 1280])(
+		'asks for the password over the page after a session ends, and gives the page and its focus back, at %i px',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterPage('Sign in')
+			const root = document.documentElement
+			await page.getByRole('button', { name: 'Fill', exact: true }).click()
+			await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+			const end = page.getByRole('button', { name: 'Expire', exact: true })
+			await end.click()
+			const opener = document.querySelector('[data-sign-in-way="expired"]')
+			const dialog = page.getByRole('dialog', { name: 'Session ended', exact: true })
+			await waitForCondition(
+				'the dialog takes the focus at its heading',
+				() =>
+					document.activeElement ===
+					page.getByRole('heading', { name: 'Session ended', exact: true }).elements()[0],
+			)
+			await waitForAnimations(document.body)
+			expect(readPerception('Sign in status')).toBe(
+				'Your session ended. Enter your password to go on.',
+			)
+			expect(document.querySelector('[data-sign-in-welcome]')?.textContent).toBe(
+				'Signed in as Dana Ortiz for this page session.',
+			)
+			await pressKeys('{Escape}')
+			await expect.element(dialog).toBeVisible()
+			const password = dialog.getByLabelText('Password (required)', { exact: true })
+			await password.fill('incorrect-password')
+			await pressKeys('{Enter}')
+			await waitForCondition('the refusal shows', () =>
+				readText(dialog.element()).includes("That password doesn't match this account."),
+			)
+			expect(document.activeElement).toBe(password.element())
+			const controls = [...dialog.element().querySelectorAll<HTMLElement>('input, button')]
+			expect(
+				controls.filter(
+					(control) => Math.min(control.offsetHeight, control.offsetWidth) < 44 && width < 768,
+				),
+			).toStrictEqual([])
+			expect(root.scrollWidth).toBeLessThanOrEqual(width)
+			await password.fill('harbor-sample-2026')
+			await pressKeys('{Enter}')
+			await waitForCondition(
+				'the page takes the focus back',
+				() => document.activeElement === opener,
+			)
+			await waitForAnimations(document.body)
+			expect(dialog.elements()).toHaveLength(0)
+			expect(readPerception('Sign in status')).toBe('Signed in again. The page is as you left it.')
+			await end.click()
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(document.body)
+			await dialog.getByRole('button', { name: 'Sign out', exact: true }).click()
+			await waitForCondition(
+				'the Sign in form takes the focus',
+				() => document.activeElement === document.querySelector('#sign-in-email'),
+			)
+			expect(document.querySelectorAll('body > .modal-backdrop.show')).toHaveLength(0)
+			expect(readPerception('Sign in status')).toBe('Signed out. Sign in again to continue.')
+		},
+		60_000,
+	)
 
 	it('keeps one filled primary in each access action view and neutral secondary actions', async () => {
 		await page.viewport(1280, 900)

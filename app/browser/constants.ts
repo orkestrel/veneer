@@ -17,6 +17,8 @@ import type {
 	LaunchQuestion,
 	AccessParameters,
 	AccessAccount,
+	AccessEntry,
+	AccessForm,
 	ArticleSection,
 	BoardColumn,
 	BoardMovement,
@@ -62,10 +64,13 @@ import {
 	VENEER_TAGGER_EVENTS,
 	VENEER_TIME_EVENTS,
 	VENEER_TIMER_EVENTS,
+	VENEER_PASSWORD_EVENTS,
+	VENEER_CALENDAR_EVENTS,
 	BOOTSTRAP_TIP_EVENTS,
 	VENEER_TOASTER_EVENTS,
 	BOOTSTRAP_TOAST_EVENTS,
 	VENEER_TREE_EVENTS,
+	VENEER_WIZARD_EVENTS,
 	VENEER_WAKE_EVENTS,
 	createBootstrapPlugins,
 } from '@src/browser'
@@ -392,7 +397,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				name: 'createBootstrapPlugins',
 				label: 'Bootstrap components',
 				source: 'veneer',
-				role: 'The password reset note.',
+				role: 'The dialog after a session ends.',
 			}),
 			Object.freeze({
 				name: 'createVeneerForm',
@@ -407,7 +412,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				role: 'Sign-in and account validation.',
 			}),
 		]),
-		links: Object.freeze(['navs-tabs', 'input-group', 'validation', 'spinners', 'collapse']),
+		links: Object.freeze(['navs-tabs', 'input-group', 'validation', 'spinners', 'modal']),
 		group: 'pages',
 		scope: 'session',
 	}),
@@ -1488,8 +1493,47 @@ export const ACCESS_PARAMETERS: AccessParameters = Object.freeze({
 export const ACCESS_ACCOUNT: AccessAccount = Object.freeze({
 	name: 'Dana Ortiz',
 	email: 'dana@harborline.test',
+	phone: '+1 555 0142',
 	digest: 'c7094cc84be0445d9e433ede2ecc407ffe707343f044fab9195ee0f601363622',
 })
+
+/** Declares the fields of each sign-in form and the sentences that open, refuse, and accept it. */
+export const ACCESS_FORMS: Readonly<Record<AccessForm, AccessEntry>> = Object.freeze({
+	'sign-in': { fields: ['email', 'password'], lead: 'Not signed in.' },
+	steps: { fields: ['email'], lead: 'Step 1 of 2. Enter your email.' },
+	password: {
+		fields: ['password'],
+		lead: 'Step 2 of 2. Enter the password of {email}.',
+		refusal: "That email and password don't match an account on this page.",
+	},
+	phone: {
+		fields: ['phone', 'password'],
+		lead: 'Enter your phone number and password.',
+		refusal: "That phone number and password don't match an account on this page.",
+	},
+	link: { fields: ['email'], lead: 'Enter your email to ask for a sign-in link.' },
+	reset: { fields: ['email'], lead: 'Enter your email to ask for a reset link.' },
+	locked: {
+		fields: ['password'],
+		lead: 'Session locked. Enter your password to go on.',
+		refusal: "That password doesn't match this account.",
+		refused: 'Still locked.',
+		accepted: 'Unlocked.',
+	},
+	expired: {
+		fields: ['password'],
+		lead: 'Your session ended. Enter your password to go on.',
+		refusal: "That password doesn't match this account.",
+		refused: 'Your session is still over.',
+		accepted: 'Signed in again. The page is as you left it.',
+	},
+})
+
+/** Counts the milliseconds between two sends of the emailed sign-in link. */
+export const ACCESS_RESEND = 30_000
+
+/** Counts the days a kept session lasts. */
+export const ACCESS_DAYS = 30
 
 /**
  * Lists the correspondents the compose To field suggests: one entry per distinct address in
@@ -2002,6 +2046,13 @@ export const BOARD_COLUMNS: readonly BoardColumn[] = Object.freeze([
 				tag: 'Accessibility',
 				title: 'Walk the keyboard flow',
 				notes: 'Reach every action with Tab and Enter.',
+			},
+			{
+				id: 'publish',
+				tag: 'Release',
+				title: 'Publish the release',
+				notes: 'Announce it to the desks that asked for it.',
+				needs: ['navigation', 'preferences'],
 			},
 		],
 	},
@@ -2722,6 +2773,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
+				id: 'password-fields',
+				title: 'Password fields',
+				group: 'forms',
+				lead: 'Password fields whose text can show, with rules that tick off, their count, and a Caps Lock hint.',
+				kind: 'veneer-engine',
+			}),
+			Object.freeze({
 				id: 'form-state',
 				title: 'Form state',
 				group: 'forms',
@@ -2755,6 +2813,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				group: 'forms',
 				lead: 'Tiles that show a role color with its name, and sets of radios that pick one color.',
 				kind: 'veneer-class',
+			}),
+			Object.freeze({
+				id: 'form-wizard',
+				title: 'Form wizard',
+				group: 'forms',
+				lead: 'A long form in steps, with a marker for each step and a check before each move forward.',
+				kind: 'veneer-engine',
 			}),
 		]),
 	}),
@@ -2895,8 +2960,8 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'calendar',
 				title: 'Calendar',
 				group: 'components',
-				lead: 'A strip of days with the free and the taken times of the chosen day.',
-				kind: 'bootstrap-class',
+				lead: 'A month to choose a day or a range from, with marks on busy days, and the free times of a day.',
+				kind: 'veneer-engine',
 			}),
 			Object.freeze({
 				id: 'card',
@@ -3156,6 +3221,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				title: 'Pricing',
 				group: 'blocks',
 				lead: 'Prices on a page: one plan alone, plans whose features line up, and a price list of services.',
+				kind: 'bootstrap-class',
+			}),
+			Object.freeze({
+				id: 'cart',
+				title: 'Cart',
+				group: 'blocks',
+				lead: 'A cart on a page and in a drawer, a checkout on one page, and the invoice that follows.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
@@ -3502,6 +3574,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'form-rating', section: 'star-rating' }),
 	Object.freeze({ prefix: 'rating', section: 'star-rating' }),
 	Object.freeze({ prefix: 'form-swatch', section: 'color-swatches' }),
+	Object.freeze({ prefix: 'form-rule', section: 'password-fields' }),
 	Object.freeze({ prefix: 'form-control-flush', section: 'flush-controls' }),
 	Object.freeze({ prefix: 'steps', section: 'steps-timeline' }),
 	Object.freeze({ prefix: 'timeline', section: 'steps-timeline' }),
@@ -3524,6 +3597,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'row-cols-pane', section: 'containers' }),
 	Object.freeze({ prefix: 'row-cols-fit', section: 'card' }),
 	Object.freeze({ prefix: 'bento', section: 'bento-grid' }),
+	Object.freeze({ prefix: 'calendar', section: 'calendar' }),
 	Object.freeze({
 		prefix: 'row-gap',
 		section: 'spacing',
@@ -4486,6 +4560,16 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
+		component: 'Calendar',
+		events: VENEER_CALENDAR_EVENTS,
+		payload: Object.freeze({
+			select: 'value',
+			change: 'value, absent after a clear',
+			view: 'month',
+		}),
+		cancelable: Object.freeze(['select']),
+	}),
+	Object.freeze({
 		component: 'Carousel',
 		events: BOOTSTRAP_CAROUSEL_EVENTS,
 		payload: Object.freeze({
@@ -4625,6 +4709,12 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 		cancelable: Object.freeze(['show', 'hide']),
 	}),
 	Object.freeze({
+		component: 'Password',
+		events: VENEER_PASSWORD_EVENTS,
+		payload: Object.freeze({ state: 'revealed, caps, level, total, valid' }),
+		cancelable: Object.freeze([]),
+	}),
+	Object.freeze({
 		component: 'Popover',
 		events: BOOTSTRAP_TIP_EVENTS.popover,
 		payload: Object.freeze({
@@ -4746,6 +4836,12 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 		events: VENEER_WAKE_EVENTS,
 		payload: Object.freeze({ acquire: 'None', release: 'None', change: 'active', error: 'error' }),
 		cancelable: Object.freeze(['acquire', 'release']),
+	}),
+	Object.freeze({
+		component: 'Wizard',
+		events: VENEER_WIZARD_EVENTS,
+		payload: Object.freeze({ move: 'from, to', change: 'from, to' }),
+		cancelable: Object.freeze(['move']),
 	}),
 ])
 
@@ -4918,6 +5014,27 @@ export const PREFERENCES_SCHEMA: FormSchema = cloneFormSchema({
 			choices: [
 				{ value: 'assignments', label: 'Assignments' },
 				{ value: 'mentions', label: 'Mentions' },
+			],
+		},
+		{
+			// Each value names a message and its channel. Security by email is locked on, so no answer
+			// holds it.
+			name: 'messages',
+			label: 'Messages',
+			control: 'checkbox',
+			default: ['delays-email', 'delays-push', 'invoices-email'],
+			choices: [
+				{ value: 'arrivals-email', label: 'Arrivals by email' },
+				{ value: 'arrivals-push', label: 'Arrivals by push' },
+				{ value: 'arrivals-text', label: 'Arrivals by text' },
+				{ value: 'delays-email', label: 'Delays by email' },
+				{ value: 'delays-push', label: 'Delays by push' },
+				{ value: 'delays-text', label: 'Delays by text' },
+				{ value: 'invoices-email', label: 'Invoices by email' },
+				{ value: 'invoices-push', label: 'Invoices by push' },
+				{ value: 'invoices-text', label: 'Invoices by text' },
+				{ value: 'security-push', label: 'Security by push' },
+				{ value: 'security-text', label: 'Security by text' },
 			],
 		},
 	],

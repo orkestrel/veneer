@@ -50,6 +50,12 @@ import type {
 	VeneerTimeOptions,
 	VeneerTimerInterface,
 	VeneerTimerOptions,
+	VeneerPasswordInterface,
+	VeneerPasswordOptions,
+	VeneerCalendarInterface,
+	VeneerCalendarOptions,
+	VeneerWizardInterface,
+	VeneerWizardOptions,
 	VeneerWakeInterface,
 	VeneerWakeOptions,
 	VeneerIntakeInterface,
@@ -113,6 +119,9 @@ import {
 	createVeneerTablePlugin,
 	createVeneerTimePlugin,
 	createVeneerTimerPlugin,
+	createVeneerPasswordPlugin,
+	createVeneerCalendarPlugin,
+	createVeneerWizardPlugin,
 	createVeneerWakePlugin,
 	createVeneerIntakePlugin,
 	createVeneerAttachPlugin,
@@ -129,6 +138,9 @@ import { VeneerForm } from './VeneerForm.js'
 import { VeneerTable } from './VeneerTable.js'
 import { VeneerTime } from './VeneerTime.js'
 import { VeneerTimer } from './VeneerTimer.js'
+import { VeneerPassword } from './VeneerPassword.js'
+import { VeneerCalendar } from './VeneerCalendar.js'
+import { VeneerWizard } from './VeneerWizard.js'
 import { Veneer } from './Veneer.js'
 import { VeneerWake } from './VeneerWake.js'
 import { VeneerError } from '@src/core'
@@ -680,6 +692,81 @@ export function createVeneerTimer(
 		element,
 		options,
 		(context) => new VeneerTimer(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered password field for a host.
+ * @param element - Host that holds the password input, its rules, its meter, and its hint.
+ * @param options - Duration, words, and initial hooks, applied when configuring the lifetime.
+ * @returns The host's live password field.
+ * @example
+ * const host = document.createElement('div')
+ * host.innerHTML = '<input type="password">'
+ * const password = createVeneerPassword(host)
+ * password.reveal() // true
+ * password.destroy()
+ */
+export function createVeneerPassword(
+	element: HTMLElement,
+	options: VeneerPasswordOptions = {},
+): VeneerPasswordInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	return registry.settle(
+		createVeneerPasswordPlugin(),
+		element,
+		options,
+		(context) => new VeneerPassword(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered calendar for a host.
+ * @param element - Host that takes the table of the month.
+ * @param options - Month, limits, range, refusals, marks, words, and initial hooks, applied when configuring the lifetime.
+ * @returns The host's live calendar.
+ * @example
+ * const calendar = createVeneerCalendar(document.createElement('div'), { month: '2027-03' })
+ * calendar.select('2027-03-08') // true
+ * calendar.destroy()
+ */
+export function createVeneerCalendar(
+	element: HTMLElement,
+	options: VeneerCalendarOptions = {},
+): VeneerCalendarInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	return registry.settle(
+		createVeneerCalendarPlugin(),
+		element,
+		options,
+		(context) => new VeneerCalendar(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered wizard for a form.
+ * @param element - Form whose direct or nested step fieldsets carry `data-vn-wizard-step`.
+ * @param options - Wording and initial hooks, applied when configuring the lifetime.
+ * @returns The form's live wizard.
+ * @throws Thrown for a form without a step, a step without a legend, or markers that do not match the steps: VeneerError with code WIZARD_ANATOMY.
+ * @example
+ * const wizard = createVeneerWizard(form, { on: { change: ({ detail }) => save(detail.to.name) } })
+ * wizard.destroy()
+ */
+export function createVeneerWizard(
+	element: HTMLFormElement,
+	options: VeneerWizardOptions = {},
+): VeneerWizardInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	// The wizard looks a live form up and never creates one, so this resolver never runs.
+	const forms = createVeneerFormPlugin(() => {
+		throw new VeneerError('The wizard creates no form', { code: 'FORM_DOCUMENT' })
+	})
+	return registry.settle(
+		createVeneerWizardPlugin(),
+		element,
+		options,
+		(context) => new VeneerWizard(element, context, registry.context(forms), options),
 	)
 }
 

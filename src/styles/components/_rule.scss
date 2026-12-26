@@ -1,0 +1,35 @@
+@use '../mixins' as *;
+
+// One rule of a field that a script marks as met: a circle on the resting tint, then a filled check on
+// the success tint. Every state takes the same box, and a second line starts under the first.
+@layer components {
+	.form-rule {
+		position: relative;
+		padding-block: 0.25em;
+		padding-inline: 2em 0.5em;
+		color: var(--bs-secondary-color);
+		background-color: var(--bs-tertiary-bg);
+		border-radius: var(--bs-border-radius-sm);
+
+		&::before {
+			position: absolute;
+			inset-block-start: 0.25em;
+			inset-inline-start: 0.5em;
+			inline-size: 1em;
+			block-size: 1lh;
+			content: '';
+			background-color: currentcolor;
+			mask: #{icon('circle')} center / contain no-repeat;
+			@include forced-fill;
+		}
+
+		&.is-valid {
+			color: var(--bs-success-text-emphasis);
+			background-color: var(--bs-success-bg-subtle);
+
+			&::before {
+				mask-image: #{icon('check-circle-fill')};
+			}
+		}
+	}
+}

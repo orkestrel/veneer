@@ -84,7 +84,9 @@ const WITHHELD_OPTION = '[data-vn-palette] [role="option"]'
 // A timer names the element that shows at its end, so the section ships that element hidden; each
 // census reads the ids its section's timers name. No other element of a section is hidden.
 const TIMER_FOLLOWER = '[data-vn-timer-next]'
-const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT}, ${WITHHELD_OPTION})`
+// A Caps Lock hint ships hidden, because its sentence is false until a key event reports the lock.
+const CAPS_HINT = '[data-vn-password-caps]'
+const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT}, ${WITHHELD_OPTION}, ${CAPS_HINT})`
 // The Combobox hosts each section holds: one for each specimen of the Combobox section, and the
 // Clear button's combobox figure.
 const COMBOBOX_SECTIONS: ReadonlyMap<string, number> = new Map([
@@ -146,6 +148,9 @@ describe('section census', () => {
 			)
 			expect(element.querySelectorAll(`${WITHHELD_OPTION}[hidden]`)).toHaveLength(
 				WITHHELD_SECTIONS.get(section.id) ?? 0,
+			)
+			expect(element.querySelectorAll(`${CAPS_HINT}[hidden]`)).toHaveLength(
+				section.id === 'password-fields' ? 1 : 0,
 			)
 		},
 	)

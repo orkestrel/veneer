@@ -136,7 +136,7 @@ Standing directives for the Veneer campaign. `.orkestrel/veneer/README.md` holds
 - **D1.** Write this file, the other files of `.orkestrel/veneer/`, the skill, and every brief as instructions for an agent, under scaffold `.claude/rules/writing.md` § Instruction files and § Substitutions.
 - **D2.** Put each statement in its one home:
   - product behavior and anatomy in `guides/veneer.md`, under its parity gate;
-  - composition craft in `skills/enterprise-veneer/`;
+  - composition craft in `skills/enterprise-veneer/`, with one card for each engine: its host, parts, options, members, events, and codes as an index that `tests/guides.test.ts` and `tests/distribution.test.ts` hold to the registries, while the guide keeps every statement of behavior;
   - code and process law in scaffold;
   - standing directives and consistency rules in `.orkestrel/veneer/tenets.md`;
   - the plan, the open decisions, and the deferred triggers in `.orkestrel/veneer/plan.md`;

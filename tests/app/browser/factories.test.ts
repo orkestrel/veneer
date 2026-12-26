@@ -2566,9 +2566,12 @@ describe('reference specimens', () => {
 	it('draws the Images and Figures illustrations in the dark scene palette that the Card section uses, beside the pale scene they drew before', async () => {
 		for (const id of ['card', 'images', 'figures']) {
 			const section = requireValue(SECTIONS.find((entry) => entry.id === id))
-			const sources = [...createSection(document, section, FAMILIES).querySelectorAll('img')].map(
-				(image) => image.src,
-			)
+			// A product picture stands on a pale ground of its own, inside a ratio.
+			const sources = [
+				...createSection(document, section, FAMILIES).querySelectorAll<HTMLImageElement>(
+					':not(.ratio) > img',
+				),
+			].map((image) => image.src)
 			expect(sources.length, ``).toBeGreaterThan(0)
 			for (const luminance of await Promise.all(
 				sources.map((source) => readImageLuminance(source)),

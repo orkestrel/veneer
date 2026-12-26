@@ -3830,6 +3830,235 @@ export interface VeneerTimerOptions {
 	readonly on?: ComponentHooks<VeneerTimerEventMap>
 }
 
+/** Names a rule that a password field states: a least length, a kind of character, or a comparison with another field. */
+export type VeneerPasswordRule =
+	| 'length'
+	| 'lower'
+	| 'upper'
+	| 'digit'
+	| 'symbol'
+	| 'differ'
+	| 'match'
+
+/**
+ * Describes what a password field shows, and never the value it holds.
+ * @example
+ * function readShare(state: VeneerPasswordState): string { return `${state.level} of ${state.total}` }
+ */
+export interface VeneerPasswordState {
+	/** If `true`, the field shows its text; if `false`, it hides it. */
+	readonly revealed: boolean
+	/** If `true`, the last key event in the field reported Caps Lock. */
+	readonly caps: boolean
+	/** Counts the met rules. */
+	readonly level: number
+	/** Counts the rules the host holds. */
+	readonly total: number
+	/** If `true`, each rule that the page marks as required is met. */
+	readonly valid: boolean
+}
+
+/**
+ * Describes a host whose password field shows its text on request, ticks its rules, and warns of Caps Lock.
+ * @remarks
+ * The engine reads the value to check the rules, and keeps, sends, and reports no copy of it. A `button`
+ * whose `commandfor` names the host shows and hides the text with `--reveal` and takes `aria-pressed`.
+ * The level is a count of met rules and estimates no strength.
+ * @example
+ * function readLevel(password: VeneerPasswordInterface): number { return password.state.level }
+ */
+export interface VeneerPasswordInterface extends ComponentInterface {
+	/** Returns the password field the host holds. */
+	readonly input: HTMLInputElement
+	/** Returns what the last event, call, or field change left. */
+	readonly state: VeneerPasswordState
+	/**
+	 * Shows the text and keeps the caret; without the focus in the field, the text hides again after `duration`.
+	 * @returns True if the text came into view; false when it was in view or the component is destroyed.
+	 */
+	reveal(): boolean
+	/**
+	 * Hides the text and keeps the caret.
+	 * @returns True if the text left the view; false when it was hidden or the component is destroyed.
+	 */
+	conceal(): boolean
+}
+
+/** Maps password notifications to their payloads. */
+export interface VeneerPasswordEventMap {
+	/** Not cancelable. Carries the state after a member of it changed. */
+	readonly state: ComponentEvent<VeneerPasswordState>
+}
+
+/** Carries what a word of a password field states: a met rule, an unmet rule, or the level. */
+export interface VeneerPasswordNotice {
+	/** Names the word: `met` or `unmet` for the state of one rule, or `level` for the count. */
+	readonly reason: 'met' | 'unmet' | 'level'
+	/** Counts the met rules. */
+	readonly count: number
+	/** Counts the rules the host holds. */
+	readonly total: number
+}
+
+/** Words the state of a rule and the level of a password field. */
+export type VeneerPasswordDescribeHandler = (notice: VeneerPasswordNotice) => string
+
+/**
+ * Configures how long revealed text outlasts the focus, and the words of the states.
+ * @remarks
+ * The host's `data-vn-password-duration` attribute sets `duration`, and an option overrides it.
+ */
+export interface VeneerPasswordOptions {
+	/** Hides revealed text this many milliseconds after the field loses the focus. Default: 5000; zero or a value that is not a finite positive number keeps the text in view until a press, a submission, or teardown. */
+	readonly duration?: number
+	/** Words each rule's state and the level. Default: `describePasswordNotice`. */
+	readonly describe?: VeneerPasswordDescribeHandler
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<VeneerPasswordEventMap>
+}
+
+/**
+ * Describes the days a calendar holds as chosen, each as `YYYY-MM-DD`; one day has equal ends.
+ * @example
+ * const range: VeneerCalendarRange = { start: '2027-03-08', end: '2027-03-12' }
+ */
+export interface VeneerCalendarRange {
+	/** Names the first chosen day. */
+	readonly start: string
+	/** Names the last chosen day. */
+	readonly end: string
+}
+
+/**
+ * Describes a host that shows one month as a grid of day buttons.
+ * @remarks
+ * The engine draws the table and takes the names, the numerals, and the first day of the week from the
+ * closest `lang`. A `button` whose `commandfor` names the host moves the view with `--previous`,
+ * `--next`, and `--today`. The engine reads the present day at construction and at each `refresh`.
+ * @example
+ * function readStart(calendar: VeneerCalendarInterface): string { return calendar.value?.start ?? '' }
+ */
+export interface VeneerCalendarInterface extends ComponentInterface {
+	/** Returns the chosen days, absent when none is chosen. The first press of a range is a range of one day. */
+	readonly value: VeneerCalendarRange | undefined
+	/** Returns the month in view as `YYYY-MM`. */
+	readonly month: string
+	/**
+	 * Chooses a day as a press on it does, through the cancelable select event, and shows its month.
+	 * @param day - Day to choose, as `YYYY-MM-DD`.
+	 * @returns True if the day was chosen; false when the day or a day of the range is refused, or the select event is prevented.
+	 */
+	select(day: string): boolean
+	/** Drops the choice. */
+	clear(): void
+	/** Reads the marks, the language, and the present day again, asks `refuse` again, and draws the month again. */
+	refresh(): void
+}
+
+/** Maps calendar notifications to their payloads. */
+export interface VeneerCalendarEventMap {
+	/** Proposes a choice before any write; prevention keeps the choice as it is. */
+	readonly select: ComponentEvent<{ readonly value: VeneerCalendarRange }>
+	/** Not cancelable. Carries the changed choice, absent after a clear. */
+	readonly change: ComponentEvent<{ readonly value: VeneerCalendarRange | undefined }>
+	/** Not cancelable. Carries the month that came into view. */
+	readonly view: ComponentEvent<{ readonly month: string }>
+}
+
+/**
+ * Configures the month a calendar opens on, the days it takes, and the days it marks.
+ * @remarks
+ * The host's `data-vn-calendar-month`, `data-vn-calendar-min`, `data-vn-calendar-max`,
+ * `data-vn-calendar-range`, `data-vn-calendar-refuse`, and `data-vn-calendar-marks` attributes set the
+ * first six options, and an option overrides its attribute.
+ */
+export interface VeneerCalendarOptions {
+	/** Names the month in view at first, as `YYYY-MM`. Default: the present month. */
+	readonly month?: string
+	/** Names the earliest day the calendar takes. Default: none. */
+	readonly min?: string
+	/** Names the latest day the calendar takes. Default: none. */
+	readonly max?: string
+	/** If `true`, two presses choose a range; if `false`, one press chooses a day. Default: `false`. */
+	readonly range?: boolean
+	/** Decides whether the calendar refuses a day. The attribute lists the refused days, separated by spaces. Default: none is refused. */
+	readonly refuse?: (day: string) => boolean
+	/** Counts the entries of each day that holds any. The attribute holds the id of an element whose `time[datetime]` descendants the engine counts by day. Default: none. */
+	readonly marks?: ReadonlyMap<string, number>
+	/** Words the count of entries in the spoken name of a marked day. Default: `describeCalendarCount`. */
+	readonly describe?: (count: number) => string
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<VeneerCalendarEventMap>
+}
+
+/**
+ * Carries the two steps of one move of a wizard.
+ * @example
+ * function readName(move: VeneerWizardMove): string { return move.to.name }
+ */
+export interface VeneerWizardMove {
+	/** Carries the step the move leaves. */
+	readonly from: HTMLFieldSetElement
+	/** Carries the step the move enters. */
+	readonly to: HTMLFieldSetElement
+}
+
+/**
+ * Describes one form whose steps show one at a time.
+ * @remarks
+ * Each step is a `fieldset` marked with `data-vn-wizard-step`, and its `legend` is its heading. A
+ * `button` whose `commandfor` names the form moves with `--previous` and `--next`. Enter in a field, or
+ * a press on a submit button without `formnovalidate`, moves forward while a step follows. On the last
+ * step it submits the whole form after every step passes its check.
+ * @example
+ * function readStep(wizard: VeneerWizardInterface): string { return wizard.step.name }
+ */
+export interface VeneerWizardInterface extends ComponentInterface {
+	readonly element: HTMLFormElement
+	/** Returns the step that shows. */
+	readonly step: HTMLFieldSetElement
+	/**
+	 * Moves to a step through the cancelable move event. A move back checks nothing; a move forward
+	 * checks the step that shows, and stops at the first step on the way that holds a refused field.
+	 * @param step - Step of this form to show.
+	 * @returns True if that step shows after the call; false when a check refuses, the move event is prevented, or the form holds no such step.
+	 */
+	show(step: HTMLFieldSetElement): boolean
+}
+
+/** Maps wizard notifications to their payloads. */
+export interface VeneerWizardEventMap {
+	/** Proposes a move before any write; prevention keeps the step. A refused check proposes none. */
+	readonly move: ComponentEvent<VeneerWizardMove>
+	/** Not cancelable. Reports a move after the step shows and its heading takes the focus. */
+	readonly change: ComponentEvent<VeneerWizardMove>
+}
+
+/** Carries what a wizard says for localized wording. */
+export interface VeneerWizardNotice {
+	/** Names the occasion: a step that shows, a refused move, or the spoken word of a finished marker. */
+	readonly reason: 'step' | 'refusal' | 'completed'
+	/** Carries the text of the step's legend. */
+	readonly label: string
+	/** Counts the steps up to this one, from 1. */
+	readonly position: number
+	/** Counts the steps of the form. */
+	readonly total: number
+	/** Counts the refused fields, a set of radios as one; 0 where no move was refused. */
+	readonly count: number
+}
+
+/** Words a wizard's status line and the spoken word of a finished marker. */
+export type VeneerWizardDescribeHandler = (notice: VeneerWizardNotice) => string
+
+/** Configures the wording and the initial hooks of a wizard. */
+export interface VeneerWizardOptions {
+	/** Supplies every sentence and word the engine writes. Default: `describeWizardNotice`. */
+	readonly describe?: VeneerWizardDescribeHandler
+	/** Supplies hooks for this component lifetime. Only move is cancelable. Default: none. */
+	readonly on?: ComponentHooks<VeneerWizardEventMap>
+}
+
 /**
  * Describes a host's screen wake lock and retained intent.
  * @remarks

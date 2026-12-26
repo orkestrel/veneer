@@ -183,7 +183,7 @@
 						</div>
 					</div>
 				</section>
-				<section class="pt-4" aria-labelledby="settings-updates-title">
+				<section class="pt-4 pb-3 border-bottom" aria-labelledby="settings-updates-title">
 					<div class="row g-3 g-lg-5">
 						<div class="col-12 col-lg-4">
 							<h2
@@ -240,6 +240,249 @@
 									<div class="text-break" data-settings-feedback="notifications"></div>
 								</fieldset>
 							</div>
+						</div>
+					</div>
+				</section>
+				<section class="pt-4" aria-labelledby="settings-messages-title">
+					<div class="row g-3 g-lg-5">
+						<div class="col-12 col-lg-4">
+							<h2
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1"
+								id="settings-messages-title"
+								aria-label="Messages"
+							>
+								Messages
+							</h2>
+							<p class="small text-body-secondary mb-0">
+								Where each kind of message goes. The switch under a channel sets its whole column.
+							</p>
+						</div>
+						<div class="col-12 col-lg-8">
+							<table class="table align-middle mb-0">
+								<caption class="visually-hidden">
+									Messages and channels
+								</caption>
+								<thead>
+									<tr>
+										<th class="ps-0 pt-0 align-bottom" scope="col">Message</th>
+										<th class="p-0" scope="col">
+											<label class="form-switch vstack align-items-center gap-1 ps-0 pb-2 mb-0"
+												><span aria-hidden="true">Email</span
+												><input
+													class="form-check-input m-0"
+													type="checkbox"
+													aria-label="Every message by email"
+													data-settings-column="email"
+												/><span
+													class="small fw-normal text-body-secondary"
+													aria-hidden="true"
+													data-settings-word
+													>Off</span
+												></label
+											>
+										</th>
+										<th class="p-0" scope="col">
+											<label class="form-switch vstack align-items-center gap-1 ps-0 pb-2 mb-0"
+												><span aria-hidden="true">Push</span
+												><input
+													class="form-check-input m-0"
+													type="checkbox"
+													aria-label="Every message by push"
+													data-settings-column="push"
+												/><span
+													class="small fw-normal text-body-secondary"
+													aria-hidden="true"
+													data-settings-word
+													>Off</span
+												></label
+											>
+										</th>
+										<th class="p-0" scope="col">
+											<label class="form-switch vstack align-items-center gap-1 ps-0 pb-2 mb-0"
+												><span aria-hidden="true">Text</span
+												><input
+													class="form-check-input m-0"
+													type="checkbox"
+													aria-label="Every message by text"
+													data-settings-column="text"
+												/><span
+													class="small fw-normal text-body-secondary"
+													aria-hidden="true"
+													data-settings-word
+													>Off</span
+												></label
+											>
+										</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<th class="ps-0 fw-normal" scope="row">Arrivals</th>
+										<td class="p-0">
+											<label
+												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												><input
+													class="form-check-input m-0"
+													type="checkbox"
+													role="switch"
+													name="messages"
+													value="arrivals-email"
+												/><span class="visually-hidden">Arrivals by email</span></label
+											>
+										</td>
+										<td class="p-0">
+											<label
+												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												><input
+													class="form-check-input m-0"
+													type="checkbox"
+													role="switch"
+													name="messages"
+													value="arrivals-push"
+												/><span class="visually-hidden">Arrivals by push</span></label
+											>
+										</td>
+										<td class="p-0">
+											<label
+												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												><input
+													class="form-check-input m-0"
+													type="checkbox"
+													role="switch"
+													name="messages"
+													value="arrivals-text"
+												/><span class="visually-hidden">Arrivals by text</span></label
+											>
+										</td>
+									</tr>
+									<tr>
+										<th class="ps-0 fw-normal" scope="row">Delays</th>
+										<td class="p-0">
+											<label
+												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												><input
+													class="form-check-input m-0"
+													type="checkbox"
+													role="switch"
+													name="messages"
+													value="delays-email"
+												/><span class="visually-hidden">Delays by email</span></label
+											>
+										</td>
+										<td class="p-0">
+											<label
+												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												><input
+													class="form-check-input m-0"
+													type="checkbox"
+													role="switch"
+													name="messages"
+													value="delays-push"
+												/><span class="visually-hidden">Delays by push</span></label
+											>
+										</td>
+										<td class="p-0">
+											<label
+												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												><input
+													class="form-check-input m-0"
+													type="checkbox"
+													role="switch"
+													name="messages"
+													value="delays-text"
+												/><span class="visually-hidden">Delays by text</span></label
+											>
+										</td>
+									</tr>
+									<tr>
+										<th class="ps-0 fw-normal" scope="row">Invoices</th>
+										<td class="p-0">
+											<label
+												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												><input
+													class="form-check-input m-0"
+													type="checkbox"
+													role="switch"
+													name="messages"
+													value="invoices-email"
+												/><span class="visually-hidden">Invoices by email</span></label
+											>
+										</td>
+										<td class="p-0">
+											<label
+												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												><input
+													class="form-check-input m-0"
+													type="checkbox"
+													role="switch"
+													name="messages"
+													value="invoices-push"
+												/><span class="visually-hidden">Invoices by push</span></label
+											>
+										</td>
+										<td class="p-0">
+											<label
+												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												><input
+													class="form-check-input m-0"
+													type="checkbox"
+													role="switch"
+													name="messages"
+													value="invoices-text"
+												/><span class="visually-hidden">Invoices by text</span></label
+											>
+										</td>
+									</tr>
+									<tr>
+										<th class="ps-0 fw-normal" scope="row">Security</th>
+										<td class="p-0">
+											<label
+												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												><input
+													class="form-check-input m-0"
+													type="checkbox"
+													role="switch"
+													aria-describedby="settings-messages-lock"
+													checked
+													disabled
+												/><span class="visually-hidden">Security by email</span></label
+											>
+										</td>
+										<td class="p-0">
+											<label
+												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												><input
+													class="form-check-input m-0"
+													type="checkbox"
+													role="switch"
+													name="messages"
+													value="security-push"
+												/><span class="visually-hidden">Security by push</span></label
+											>
+										</td>
+										<td class="p-0">
+											<label
+												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												><input
+													class="form-check-input m-0"
+													type="checkbox"
+													role="switch"
+													name="messages"
+													value="security-text"
+												/><span class="visually-hidden">Security by text</span></label
+											>
+										</td>
+									</tr>
+								</tbody>
+							</table>
+							<p class="d-flex align-items-start gap-2 small text-body-secondary mt-2 mb-0">
+								<span class="d-inline-flex flex-shrink-0 mt-1"
+									><span data-workbench-icon="lock"></span></span
+								><span id="settings-messages-lock"
+									>Security by email stays on, so a warning always reaches you.</span
+								>
+							</p>
+							<div class="text-break" data-settings-feedback="messages"></div>
 						</div>
 					</div>
 				</section>

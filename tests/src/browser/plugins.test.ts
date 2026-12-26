@@ -51,10 +51,13 @@ import type {
 	VeneerTaggerInterface,
 	VeneerTimeInterface,
 	VeneerTimerInterface,
+	VeneerPasswordInterface,
+	VeneerCalendarInterface,
 	VeneerToasterInterface,
 	VeneerTreeInterface,
 	VeneerWakeEventMap,
 	VeneerWakeInterface,
+	VeneerWizardInterface,
 	createVeneerFollowPlugin,
 	createVeneerModePlugin,
 	createVeneerStickyPlugin,
@@ -87,6 +90,7 @@ import {
 	createOracle,
 	moveNativeDrag,
 	moveTouchDrag,
+	readCalendarDays,
 	readCDPField,
 	readDragListeners,
 	readDragNames,
@@ -147,10 +151,13 @@ import {
 	createVeneerTablePlugin,
 	createVeneerTimePlugin,
 	createVeneerTimerPlugin,
+	createVeneerPasswordPlugin,
+	createVeneerCalendarPlugin,
 	VENEER_TIME_EVENTS,
 	VENEER_WAKE_EVENTS,
 	createVeneerWake,
 	createVeneerWakePlugin,
+	createVeneerWizardPlugin,
 	createVeneerAutocompletePlugin,
 	createBootstrapModalPlugin,
 	createVeneerPalettePlugin,
@@ -2807,6 +2814,76 @@ describe('plugin factories', () => {
 		}
 	})
 
+	it('boots password fields from their attributes alone, with the words the plugin carries', () => {
+		const root = render(
+			'<div data-vn-password><input type="password" value="freight"><p data-vn-password-rule="lower">A lower-case letter <span data-vn-password-word></span></p></div><div data-part></div>',
+		)
+		const passwords = createVeneerPasswordPlugin({ describe: ({ reason }) => `fact: ${reason}` })
+		const scope = createVeneer(root, { plugins: [passwords] })
+		const registry = new VeneerRegistry(document)
+		try {
+			expect(
+				[...root.querySelectorAll('div')].map(
+					(host) => registry.component(passwords, host)?.state.level,
+				),
+			).toStrictEqual([1, undefined])
+			expect(root.querySelector('[data-vn-password-word]')?.textContent).toBe('fact: met')
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('boots calendars from their attributes alone, over the leaves the plugin carries', () => {
+		const root = render(
+			'<div lang="en-GB" data-vn-calendar data-vn-calendar-month="2027-03" data-vn-calendar-min="2027-03-05"></div><div lang="en-GB" data-vn-calendar></div><div data-part></div>',
+		)
+		const calendars = createVeneerCalendarPlugin({
+			month: '2027-04',
+			min: '2027-04-10',
+			marks: new Map([['2027-04-05', 1]]),
+		})
+		const scope = createVeneer(root, { plugins: [calendars] })
+		try {
+			expect(
+				[...root.querySelectorAll('div')].map((host) => [
+					host.querySelector('caption')?.textContent,
+					readCalendarDays(host, '[aria-disabled="true"]').at(-1),
+					readCalendarDays(host, '.calendar-day-marked'),
+				]),
+			).toStrictEqual([
+				['March 2027', '2027-03-04', ['2027-04-05']],
+				['April 2027', '2027-04-09', ['2027-04-05']],
+				[undefined, undefined, []],
+			])
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('boots wizards from their attribute alone, with the wording the plugin carries', () => {
+		const root = render(
+			'<form data-vn-wizard><p data-vn-wizard-status></p><fieldset data-vn-wizard-step><legend>Parcel</legend></fieldset><fieldset data-vn-wizard-step><legend>Pickup</legend></fieldset></form><form><fieldset data-vn-wizard-step><legend>Parcel</legend></fieldset><fieldset data-vn-wizard-step><legend>Pickup</legend></fieldset></form>',
+		)
+		const wizards = createVeneerWizardPlugin({
+			describe: ({ label, position }) => `${label}, ${position}`,
+		})
+		const scope = createVeneer(root, { plugins: [wizards] })
+		try {
+			expect([...root.querySelectorAll('fieldset')].map(({ hidden }) => hidden)).toStrictEqual([
+				false,
+				true,
+				false,
+				false,
+			])
+			expect(root.querySelector('p')?.textContent).toBe('Parcel, 1')
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
 	it('writes pressed intent only onto --wake buttons on a host that other commands target', async () => {
 		const root = render(
 			'<dialog id="wake-recipe"><button commandfor="wake-recipe" command="close">Close</button></dialog><button commandfor="wake-recipe" command="show-modal">Show recipe</button><button commandfor="wake-recipe" command="--wake">Keep screen on</button>',
@@ -3431,6 +3508,15 @@ describe('plugin factories', () => {
 		>()
 		expectTypeOf<ReturnType<typeof createVeneerTimerPlugin>>().toEqualTypeOf<
 			PluginInterface<VeneerTimerInterface>
+		>()
+		expectTypeOf<ReturnType<typeof createVeneerPasswordPlugin>>().toEqualTypeOf<
+			PluginInterface<VeneerPasswordInterface>
+		>()
+		expectTypeOf<ReturnType<typeof createVeneerCalendarPlugin>>().toEqualTypeOf<
+			PluginInterface<VeneerCalendarInterface>
+		>()
+		expectTypeOf<ReturnType<typeof createVeneerWizardPlugin>>().toEqualTypeOf<
+			PluginInterface<VeneerWizardInterface>
 		>()
 		expectTypeOf<ReturnType<typeof createVeneerToasterPlugin>>().toEqualTypeOf<
 			PluginInterface<VeneerToasterInterface>

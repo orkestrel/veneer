@@ -1,0 +1,133 @@
+@use '../mixins' as *;
+
+// One month as a grid: seven equal columns of 2.75rem, which seven fit a phone, and a day of 2.5rem in
+// each. The engine writes `aria-current` on the present day and `aria-disabled` on a refused one.
+@layer components {
+	.calendar {
+		inline-size: 19.25rem;
+		max-inline-size: 100%;
+		table-layout: fixed;
+
+		> caption {
+			padding: 0 0 0.5rem;
+			caption-side: top;
+			font-weight: 600;
+			color: inherit;
+			text-align: center;
+		}
+
+		th {
+			padding: 0 0 0.25rem;
+			font-size: 0.875em;
+			font-weight: 400;
+			color: var(--bs-secondary-color);
+			text-align: center;
+		}
+
+		td {
+			padding: 0.125rem;
+		}
+	}
+
+	.calendar-day {
+		position: relative;
+		display: grid;
+		place-items: center;
+		inline-size: 100%;
+		block-size: 2.5rem;
+		padding: 0;
+		color: var(--bs-body-color);
+		background-color: transparent;
+		border: 0 solid currentcolor;
+		border-radius: var(--bs-border-radius);
+
+		// The target covers the whole cell.
+		&::before {
+			position: absolute;
+			inset: -0.125rem;
+			content: '';
+		}
+
+		// An inset counts from inside the border.
+		&[aria-current='date']::before,
+		&.calendar-day-between::before {
+			inset: calc(-0.125rem - var(--bs-border-width));
+		}
+
+		&:hover {
+			background-color: var(--bs-secondary-bg);
+		}
+
+		&[aria-current='date'] {
+			font-weight: 700;
+			border-width: var(--bs-border-width);
+		}
+
+		&:focus-visible {
+			z-index: 1;
+			@include ring;
+		}
+	}
+
+	.calendar-day-outside {
+		color: var(--bs-secondary-color);
+
+		@media (forced-colors: active) {
+			color: GrayText;
+		}
+	}
+
+	.calendar-day-between {
+		color: var(--bs-primary-text-emphasis);
+		background-color: var(--bs-primary-bg-subtle);
+		border: var(--bs-border-width) solid var(--bs-primary);
+
+		@media (forced-colors: active) {
+			border: calc(var(--bs-border-width) * 2) solid Highlight;
+		}
+	}
+
+	.calendar-day.active {
+		color: var(--bs-white);
+		background-color: var(--bs-primary);
+
+		@media (forced-colors: active) {
+			color: HighlightText;
+			background-color: Highlight;
+			forced-color-adjust: none;
+		}
+	}
+
+	.calendar-day[aria-disabled='true'] {
+		color: var(--bs-secondary-color);
+		text-decoration: line-through;
+		cursor: not-allowed;
+
+		&:hover {
+			background-color: transparent;
+		}
+
+		@media (forced-colors: active) {
+			color: GrayText;
+		}
+	}
+
+	.calendar-day-marked {
+		&::after {
+			position: absolute;
+			inset-block-end: 0.25rem;
+			inline-size: 0.3125rem;
+			block-size: 0.3125rem;
+			content: '';
+			background-color: currentcolor;
+			border-radius: 50%;
+			@include forced-fill;
+		}
+
+		&.active::after {
+			@media (forced-colors: active) {
+				background-color: HighlightText;
+			}
+		}
+	}
+}

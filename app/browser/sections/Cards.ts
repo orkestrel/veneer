@@ -18,6 +18,7 @@ export class Cards implements ComponentInterface {
 		this.#fit()
 		this.#align()
 		this.#close()
+		this.#shop()
 	}
 
 	/** Returns the element that holds the card specimens. */
@@ -163,6 +164,36 @@ export class Cards implements ComponentInterface {
 			this.#listen(button, 'click', () =>
 				writeState(line, button.dataset.cardsSay ?? '', tone ?? 'secondary'),
 			)
+		}
+	}
+
+	// Adds the chosen size and color of a product, and keeps it for later, on the state line of its card.
+	#shop(): void {
+		for (const add of this.#element.querySelectorAll<HTMLElement>('[data-cards-add]')) {
+			const card = add.closest('.card')
+			const wish = card?.querySelector<HTMLElement>('[data-cards-wish]')
+			const line = card?.querySelector<HTMLElement>('[data-tone]')
+			if (!card || !wish || !line) continue
+			this.#listen(add, 'click', () => {
+				const count = Number(add.dataset.cardsAdd) + 1
+				const choices = [...card.querySelectorAll<HTMLInputElement>('input:checked')]
+				add.dataset.cardsAdd = String(count)
+				writeState(
+					line,
+					`Added ${choices.map(({ value }) => value).join(', ')}. ${count} in the cart.`,
+					'success',
+				)
+			})
+			const level = wish.querySelector('.level')
+			this.#listen(wish, 'click', () => {
+				const kept = level?.lastElementChild?.classList.contains('active') !== true
+				this.#swap(level, kept ? 1 : 0)
+				writeState(
+					line,
+					kept ? 'Saved to your wish list.' : 'Taken off your wish list.',
+					kept ? 'success' : 'secondary',
+				)
+			})
 		}
 	}
 }

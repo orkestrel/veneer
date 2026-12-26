@@ -7,6 +7,7 @@ import { ButtonStates } from './sections/ButtonStates.js'
 import { Buttons } from './sections/Buttons.js'
 import { Calendar } from './sections/Calendar.js'
 import { Cards } from './sections/Cards.js'
+import { Cart } from './sections/Cart.js'
 import { Charts } from './sections/Charts.js'
 import { Choices } from './sections/Choices.js'
 import { Clock } from './sections/Clock.js'
@@ -25,6 +26,7 @@ import { Modals } from './sections/Modals.js'
 import { Navbar } from './sections/Navbar.js'
 import { Navs } from './sections/Navs.js'
 import { Offers } from './sections/Offers.js'
+import { Passwords } from './sections/Passwords.js'
 import { Pictures } from './sections/Pictures.js'
 import { Placeholders } from './sections/Placeholders.js'
 import { Planning } from './sections/Planning.js'
@@ -42,6 +44,7 @@ import { ToastQueue } from './sections/ToastQueue.js'
 import { Toasts } from './sections/Toasts.js'
 import { Tooltips } from './sections/Tooltips.js'
 import { Typography } from './sections/Typography.js'
+import { Wizard } from './sections/Wizard.js'
 import { createRemotePlugin } from './sections/plugins.js'
 import type {
 	BootstrapCarouselInterface,
@@ -74,6 +77,9 @@ import {
 	createVeneerForm,
 	createVeneerTimePlugin,
 	createVeneerTimerPlugin,
+	createVeneerPasswordPlugin,
+	createVeneerCalendarPlugin,
+	createVeneerWizardPlugin,
 	createVeneerTable,
 	createVeneerResizer,
 	VENEER_MODE_CHOICES,
@@ -225,6 +231,9 @@ export class Reference {
 				createVeneerFullscreenPlugin(),
 				createVeneerTimePlugin(),
 				createVeneerTimerPlugin(),
+				createVeneerPasswordPlugin(),
+				createVeneerCalendarPlugin(),
+				createVeneerWizardPlugin(),
 				createVeneerWakePlugin(),
 				createVeneerTreePlugin({
 					on: {
@@ -811,6 +820,10 @@ export class Reference {
 			const cards = new Cards(host)
 			lifetime.signal.addEventListener('abort', () => cards.destroy(), { once: true })
 		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-cart]')) {
+			const cart = new Cart(host)
+			lifetime.signal.addEventListener('abort', () => cart.destroy(), { once: true })
+		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-typography]')) {
 			const typography = new Typography(host)
 			lifetime.signal.addEventListener('abort', () => typography.destroy(), { once: true })
@@ -923,9 +936,17 @@ export class Reference {
 			const planning = new Planning(host)
 			lifetime.signal.addEventListener('abort', () => planning.destroy(), { once: true })
 		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-passwords]')) {
+			const passwords = new Passwords(host)
+			lifetime.signal.addEventListener('abort', () => passwords.destroy(), { once: true })
+		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-calendar]')) {
 			const calendar = new Calendar(host)
 			lifetime.signal.addEventListener('abort', () => calendar.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('[data-wizard]')) {
+			const wizard = new Wizard(host)
+			lifetime.signal.addEventListener('abort', () => wizard.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('[data-form-state]')) {
 			const forms = new FormState(host)

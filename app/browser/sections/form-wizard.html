@@ -1,0 +1,1219 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-wizard>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="form-wizard-booking-title">
+			<div class="card-body">
+				<div class="tab-content level">
+					<div class="tab-pane active">
+						<form
+							id="form-wizard-booking"
+							class="vstack gap-3"
+							aria-label="Book a parcel"
+							data-vn-wizard
+						>
+							<ol
+								class="list-group list-group-numbered list-group-horizontal-md steps d-none d-md-flex"
+								aria-label="Booking steps"
+								data-vn-wizard-markers
+							>
+								<li class="list-group-item" aria-current="step">
+									<button
+										type="button"
+										class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+										disabled
+									>
+										Parcel
+									</button>
+								</li>
+								<li class="list-group-item">
+									<button
+										type="button"
+										class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+										disabled
+									>
+										Pickup
+									</button>
+								</li>
+								<li class="list-group-item">
+									<button
+										type="button"
+										class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+										disabled
+									>
+										Delivery
+									</button>
+								</li>
+								<li class="list-group-item">
+									<button
+										type="button"
+										class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+										disabled
+									>
+										Review
+									</button>
+								</li>
+							</ol>
+							<div
+								class="d-flex align-items-center gap-2 rounded-2 px-2 py-1 text-secondary-emphasis"
+								data-tone="secondary"
+							>
+								<span
+									class="status-dot status-dot-secondary flex-shrink-0"
+									aria-hidden="true"
+								></span>
+								<span role="status" data-vn-wizard-status>Step 1 of 4: Parcel</span>
+							</div>
+							<fieldset name="parcel" data-vn-wizard-step>
+								<legend class="h5 mb-3">Parcel</legend>
+								<div class="row g-3">
+									<div class="col-12 col-sm-6" data-wizard-field>
+										<div class="d-flex align-items-baseline justify-content-between gap-2">
+											<label for="form-wizard-booking-contents" class="form-label mb-1"
+												>Contents</label
+											>
+											<span
+												id="form-wizard-booking-contents-need"
+												class="small text-danger-emphasis"
+												data-wizard-need="Enter the contents"
+											></span>
+										</div>
+										<input
+											id="form-wizard-booking-contents"
+											class="form-control lh-lg py-2 py-md-1"
+											type="text"
+											name="contents"
+											value="Brake discs"
+											autocomplete="off"
+											aria-describedby="form-wizard-booking-contents-need"
+											required
+										/>
+									</div>
+									<div class="col-12 col-sm-6" data-wizard-field>
+										<div class="d-flex align-items-baseline justify-content-between gap-2">
+											<label for="form-wizard-booking-weight" class="form-label mb-1"
+												>Weight in kg</label
+											>
+											<span
+												id="form-wizard-booking-weight-need"
+												class="small text-danger-emphasis"
+												data-wizard-need="Enter 1 to 900"
+											></span>
+										</div>
+										<input
+											id="form-wizard-booking-weight"
+											class="form-control font-monospace lh-lg py-2 py-md-1"
+											type="number"
+											name="weight"
+											min="1"
+											max="900"
+											inputmode="numeric"
+											autocomplete="off"
+											aria-describedby="form-wizard-booking-weight-need"
+											required
+										/>
+									</div>
+								</div>
+								<div class="d-flex gap-2 mt-3">
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1 ms-auto"
+										commandfor="form-wizard-booking"
+										command="--next"
+									>
+										Next
+									</button>
+								</div>
+							</fieldset>
+							<fieldset name="pickup" data-vn-wizard-step>
+								<legend class="h5 mb-3">Pickup</legend>
+								<div class="row g-3">
+									<div class="col-12 col-sm-6" data-wizard-field>
+										<div class="d-flex align-items-baseline justify-content-between gap-2">
+											<label for="form-wizard-booking-origin" class="form-label mb-1">City</label>
+											<span
+												id="form-wizard-booking-origin-need"
+												class="small text-danger-emphasis"
+												data-wizard-need="Enter a city"
+											></span>
+										</div>
+										<input
+											id="form-wizard-booking-origin"
+											class="form-control lh-lg py-2 py-md-1"
+											type="text"
+											name="origin"
+											autocomplete="off"
+											aria-describedby="form-wizard-booking-origin-need"
+											required
+										/>
+									</div>
+									<div class="col-12 col-sm-6" data-wizard-field>
+										<div class="d-flex align-items-baseline justify-content-between gap-2">
+											<label for="form-wizard-booking-date" class="form-label mb-1">Date</label>
+											<span
+												id="form-wizard-booking-date-need"
+												class="small text-danger-emphasis"
+												data-wizard-need="Choose a date"
+											></span>
+										</div>
+										<input
+											id="form-wizard-booking-date"
+											class="form-control font-monospace lh-lg py-2 py-md-1"
+											type="date"
+											name="date"
+											value="2027-01-12"
+											autocomplete="off"
+											aria-describedby="form-wizard-booking-date-need"
+											required
+										/>
+									</div>
+								</div>
+								<div class="d-flex gap-2 mt-3">
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1"
+										commandfor="form-wizard-booking"
+										command="--previous"
+									>
+										Back
+									</button>
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1 ms-auto"
+										commandfor="form-wizard-booking"
+										command="--next"
+									>
+										Next
+									</button>
+								</div>
+							</fieldset>
+							<fieldset name="delivery" data-vn-wizard-step>
+								<legend class="h5 mb-3">Delivery</legend>
+								<div class="row g-3">
+									<div class="col-12 col-sm-6" data-wizard-field>
+										<div class="d-flex align-items-baseline justify-content-between gap-2">
+											<label for="form-wizard-booking-destination" class="form-label mb-1"
+												>City</label
+											>
+											<span
+												id="form-wizard-booking-destination-need"
+												class="small text-danger-emphasis"
+												data-wizard-need="Enter a city"
+											></span>
+										</div>
+										<input
+											id="form-wizard-booking-destination"
+											class="form-control lh-lg py-2 py-md-1"
+											type="text"
+											name="destination"
+											value="Gdańsk"
+											autocomplete="off"
+											aria-describedby="form-wizard-booking-destination-need"
+											required
+										/>
+									</div>
+									<div class="col-12 col-sm-6">
+										<label for="form-wizard-booking-service" class="form-label mb-1">Service</label>
+										<select
+											id="form-wizard-booking-service"
+											class="form-select lh-lg py-2 py-md-1"
+											name="service"
+											autocomplete="off"
+										>
+											<option value="standard" selected>Standard</option>
+											<option value="express">Express</option>
+										</select>
+									</div>
+								</div>
+								<div class="d-flex gap-2 mt-3">
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1"
+										commandfor="form-wizard-booking"
+										command="--previous"
+									>
+										Back
+									</button>
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1 ms-auto"
+										commandfor="form-wizard-booking"
+										command="--next"
+									>
+										Next
+									</button>
+								</div>
+							</fieldset>
+							<fieldset name="review" data-vn-wizard-step>
+								<legend class="h5 mb-3">Review</legend>
+								<dl class="vstack gap-2 mb-0">
+									<div class="d-flex align-items-center gap-2">
+										<dt class="w-25">Parcel</dt>
+										<dd class="flex-fill min-w-0 text-break mb-0">
+											<span data-wizard-answer="contents">Brake discs</span>,
+											<span class="font-monospace" data-wizard-answer="weight">0</span> kg
+										</dd>
+										<dd class="mb-0">
+											<button
+												type="button"
+												class="btn btn-body lh-lg py-2 py-md-1"
+												aria-label="Edit parcel"
+												data-wizard-edit="parcel"
+											>
+												Edit
+											</button>
+										</dd>
+									</div>
+									<div class="d-flex align-items-center gap-2">
+										<dt class="w-25">Pickup</dt>
+										<dd class="flex-fill min-w-0 text-break mb-0">
+											<span data-wizard-answer="origin">No city</span>,
+											<span class="font-monospace" data-wizard-answer="date">2027-01-12</span>
+										</dd>
+										<dd class="mb-0">
+											<button
+												type="button"
+												class="btn btn-body lh-lg py-2 py-md-1"
+												aria-label="Edit pickup"
+												data-wizard-edit="pickup"
+											>
+												Edit
+											</button>
+										</dd>
+									</div>
+									<div class="d-flex align-items-center gap-2">
+										<dt class="w-25">Delivery</dt>
+										<dd class="flex-fill min-w-0 text-break mb-0">
+											<span data-wizard-answer="destination">Gdańsk</span>,
+											<span data-wizard-answer="service">Standard</span>
+										</dd>
+										<dd class="mb-0">
+											<button
+												type="button"
+												class="btn btn-body lh-lg py-2 py-md-1"
+												aria-label="Edit delivery"
+												data-wizard-edit="delivery"
+											>
+												Edit
+											</button>
+										</dd>
+									</div>
+								</dl>
+								<div class="d-flex gap-2 mt-3">
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1"
+										commandfor="form-wizard-booking"
+										command="--previous"
+									>
+										Back
+									</button>
+									<button type="submit" class="btn btn-primary lh-lg py-2 py-md-1 ms-auto">
+										Book
+									</button>
+								</div>
+							</fieldset>
+						</form>
+					</div>
+					<div class="tab-pane">
+						<div class="vstack align-items-start gap-3">
+							<h3
+								class="d-flex align-items-center gap-2 h6 rounded-2 px-2 py-1 bg-success-subtle text-success-emphasis mb-0"
+								tabindex="-1"
+								data-wizard-result
+							>
+								<span class="status-dot status-dot-success flex-shrink-0" aria-hidden="true"></span>
+								Booked
+							</h3>
+							<p class="mb-0">
+								Northline Freight collects load
+								<span class="font-monospace">NL-4108</span>.
+							</p>
+							<button type="button" class="btn btn-body lh-lg py-2 py-md-1" data-wizard-restart>
+								Restart
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-wizard-booking-title" class="d-block fw-semibold"
+					>Booking in four steps</span
+				>
+				<code class="text-body-secondary"
+					>list-group-numbered list-group-horizontal-md steps aria-current="step"</code
+				>
+				<span class="d-block text-body-secondary"
+					>Next checks the fields of its step alone. A finished marker leads back, and the line
+					under the markers names the step, alone on a phone.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="form-wizard-side-title">
+			<div class="card-body">
+				<div class="tab-content level">
+					<div class="tab-pane active">
+						<form id="form-wizard-side" aria-label="Book a return" data-vn-wizard>
+							<div class="row g-4">
+								<div class="col-lg-3 d-none d-lg-block">
+									<ol
+										class="list-group list-group-numbered list-group-horizontal flex-column steps"
+										aria-label="Return steps"
+										data-vn-wizard-markers
+									>
+										<li class="list-group-item border-0 rounded" aria-current="step">
+											<button
+												type="button"
+												class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+												disabled
+											>
+												Parcel
+											</button>
+										</li>
+										<li class="list-group-item border-0 rounded">
+											<button
+												type="button"
+												class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+												disabled
+											>
+												Pickup
+											</button>
+										</li>
+										<li class="list-group-item border-0 rounded">
+											<button
+												type="button"
+												class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+												disabled
+											>
+												Delivery
+											</button>
+										</li>
+										<li class="list-group-item border-0 rounded">
+											<button
+												type="button"
+												class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+												disabled
+											>
+												Review
+											</button>
+										</li>
+									</ol>
+								</div>
+								<div class="col-12 col-lg-9">
+									<div class="vstack gap-3">
+										<div
+											class="d-flex align-items-center gap-2 rounded-2 px-2 py-1 text-secondary-emphasis"
+											data-tone="secondary"
+										>
+											<span
+												class="status-dot status-dot-secondary flex-shrink-0"
+												aria-hidden="true"
+											></span>
+											<span role="status" data-vn-wizard-status>Step 1 of 4: Parcel</span>
+										</div>
+										<fieldset name="parcel" data-vn-wizard-step>
+											<legend class="h5 mb-3">Parcel</legend>
+											<div class="row g-3">
+												<div class="col-12 col-sm-6" data-wizard-field>
+													<div class="d-flex align-items-baseline justify-content-between gap-2">
+														<label for="form-wizard-side-contents" class="form-label mb-1"
+															>Contents</label
+														>
+														<span
+															id="form-wizard-side-contents-need"
+															class="small text-danger-emphasis"
+															data-wizard-need="Enter the contents"
+														></span>
+													</div>
+													<input
+														id="form-wizard-side-contents"
+														class="form-control lh-lg py-2 py-md-1"
+														type="text"
+														name="contents"
+														value="Empty crates"
+														autocomplete="off"
+														aria-describedby="form-wizard-side-contents-need"
+														required
+													/>
+												</div>
+												<div class="col-12 col-sm-6" data-wizard-field>
+													<div class="d-flex align-items-baseline justify-content-between gap-2">
+														<label for="form-wizard-side-weight" class="form-label mb-1"
+															>Weight in kg</label
+														>
+														<span
+															id="form-wizard-side-weight-need"
+															class="small text-danger-emphasis"
+															data-wizard-need="Enter 1 to 900"
+														></span>
+													</div>
+													<input
+														id="form-wizard-side-weight"
+														class="form-control font-monospace lh-lg py-2 py-md-1"
+														type="number"
+														name="weight"
+														min="1"
+														max="900"
+														inputmode="numeric"
+														autocomplete="off"
+														aria-describedby="form-wizard-side-weight-need"
+														required
+													/>
+												</div>
+											</div>
+											<div class="d-flex gap-2 mt-3">
+												<button
+													type="button"
+													class="btn btn-body lh-lg py-2 py-md-1 ms-auto"
+													commandfor="form-wizard-side"
+													command="--next"
+												>
+													Next
+												</button>
+											</div>
+										</fieldset>
+										<fieldset name="pickup" data-vn-wizard-step>
+											<legend class="h5 mb-3">Pickup</legend>
+											<div class="row g-3">
+												<div class="col-12 col-sm-6" data-wizard-field>
+													<div class="d-flex align-items-baseline justify-content-between gap-2">
+														<label for="form-wizard-side-origin" class="form-label mb-1"
+															>City</label
+														>
+														<span
+															id="form-wizard-side-origin-need"
+															class="small text-danger-emphasis"
+															data-wizard-need="Enter a city"
+														></span>
+													</div>
+													<input
+														id="form-wizard-side-origin"
+														class="form-control lh-lg py-2 py-md-1"
+														type="text"
+														name="origin"
+														autocomplete="off"
+														aria-describedby="form-wizard-side-origin-need"
+														required
+													/>
+												</div>
+												<div class="col-12 col-sm-6" data-wizard-field>
+													<div class="d-flex align-items-baseline justify-content-between gap-2">
+														<label for="form-wizard-side-date" class="form-label mb-1">Date</label>
+														<span
+															id="form-wizard-side-date-need"
+															class="small text-danger-emphasis"
+															data-wizard-need="Choose a date"
+														></span>
+													</div>
+													<input
+														id="form-wizard-side-date"
+														class="form-control font-monospace lh-lg py-2 py-md-1"
+														type="date"
+														name="date"
+														value="2027-01-14"
+														autocomplete="off"
+														aria-describedby="form-wizard-side-date-need"
+														required
+													/>
+												</div>
+											</div>
+											<div class="d-flex gap-2 mt-3">
+												<button
+													type="button"
+													class="btn btn-body lh-lg py-2 py-md-1"
+													commandfor="form-wizard-side"
+													command="--previous"
+												>
+													Back
+												</button>
+												<button
+													type="button"
+													class="btn btn-body lh-lg py-2 py-md-1 ms-auto"
+													commandfor="form-wizard-side"
+													command="--next"
+												>
+													Next
+												</button>
+											</div>
+										</fieldset>
+										<fieldset name="delivery" data-vn-wizard-step>
+											<legend class="h5 mb-3">Delivery</legend>
+											<div class="row g-3">
+												<div class="col-12 col-sm-6" data-wizard-field>
+													<div class="d-flex align-items-baseline justify-content-between gap-2">
+														<label for="form-wizard-side-destination" class="form-label mb-1"
+															>City</label
+														>
+														<span
+															id="form-wizard-side-destination-need"
+															class="small text-danger-emphasis"
+															data-wizard-need="Enter a city"
+														></span>
+													</div>
+													<input
+														id="form-wizard-side-destination"
+														class="form-control lh-lg py-2 py-md-1"
+														type="text"
+														name="destination"
+														value="Bergen"
+														autocomplete="off"
+														aria-describedby="form-wizard-side-destination-need"
+														required
+													/>
+												</div>
+												<div class="col-12 col-sm-6">
+													<label for="form-wizard-side-service" class="form-label mb-1"
+														>Service</label
+													>
+													<select
+														id="form-wizard-side-service"
+														class="form-select lh-lg py-2 py-md-1"
+														name="service"
+														autocomplete="off"
+													>
+														<option value="standard" selected>Standard</option>
+														<option value="express">Express</option>
+													</select>
+												</div>
+											</div>
+											<div class="d-flex gap-2 mt-3">
+												<button
+													type="button"
+													class="btn btn-body lh-lg py-2 py-md-1"
+													commandfor="form-wizard-side"
+													command="--previous"
+												>
+													Back
+												</button>
+												<button
+													type="button"
+													class="btn btn-body lh-lg py-2 py-md-1 ms-auto"
+													commandfor="form-wizard-side"
+													command="--next"
+												>
+													Next
+												</button>
+											</div>
+										</fieldset>
+										<fieldset name="review" data-vn-wizard-step>
+											<legend class="h5 mb-3">Review</legend>
+											<dl class="vstack gap-2 mb-0">
+												<div class="d-flex align-items-center gap-2">
+													<dt class="w-25">Parcel</dt>
+													<dd class="flex-fill min-w-0 text-break mb-0">
+														<span data-wizard-answer="contents">Empty crates</span>,
+														<span class="font-monospace" data-wizard-answer="weight">0</span> kg
+													</dd>
+													<dd class="mb-0">
+														<button
+															type="button"
+															class="btn btn-body lh-lg py-2 py-md-1"
+															aria-label="Edit parcel"
+															data-wizard-edit="parcel"
+														>
+															Edit
+														</button>
+													</dd>
+												</div>
+												<div class="d-flex align-items-center gap-2">
+													<dt class="w-25">Pickup</dt>
+													<dd class="flex-fill min-w-0 text-break mb-0">
+														<span data-wizard-answer="origin">No city</span>,
+														<span class="font-monospace" data-wizard-answer="date">2027-01-14</span>
+													</dd>
+													<dd class="mb-0">
+														<button
+															type="button"
+															class="btn btn-body lh-lg py-2 py-md-1"
+															aria-label="Edit pickup"
+															data-wizard-edit="pickup"
+														>
+															Edit
+														</button>
+													</dd>
+												</div>
+												<div class="d-flex align-items-center gap-2">
+													<dt class="w-25">Delivery</dt>
+													<dd class="flex-fill min-w-0 text-break mb-0">
+														<span data-wizard-answer="destination">Bergen</span>,
+														<span data-wizard-answer="service">Standard</span>
+													</dd>
+													<dd class="mb-0">
+														<button
+															type="button"
+															class="btn btn-body lh-lg py-2 py-md-1"
+															aria-label="Edit delivery"
+															data-wizard-edit="delivery"
+														>
+															Edit
+														</button>
+													</dd>
+												</div>
+											</dl>
+											<div class="d-flex gap-2 mt-3">
+												<button
+													type="button"
+													class="btn btn-body lh-lg py-2 py-md-1"
+													commandfor="form-wizard-side"
+													command="--previous"
+												>
+													Back
+												</button>
+												<button type="submit" class="btn btn-primary lh-lg py-2 py-md-1 ms-auto">
+													Book
+												</button>
+											</div>
+										</fieldset>
+									</div>
+								</div>
+							</div>
+						</form>
+					</div>
+					<div class="tab-pane">
+						<div class="vstack align-items-start gap-3">
+							<h3
+								class="d-flex align-items-center gap-2 h6 rounded-2 px-2 py-1 bg-success-subtle text-success-emphasis mb-0"
+								tabindex="-1"
+								data-wizard-result
+							>
+								<span class="status-dot status-dot-success flex-shrink-0" aria-hidden="true"></span>
+								Booked
+							</h3>
+							<p class="mb-0">
+								Northline Freight collects load
+								<span class="font-monospace">NL-4112</span>.
+							</p>
+							<button type="button" class="btn btn-body lh-lg py-2 py-md-1" data-wizard-restart>
+								Restart
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-wizard-side-title" class="d-block fw-semibold">Steps down the side</span>
+				<code class="text-body-secondary"
+					>list-group-numbered list-group-horizontal flex-column steps aria-current="step"</code
+				>
+				<span class="d-block text-body-secondary"
+					>The markers stand beside the fields from <code class="text-body-secondary">lg</code>. On
+					a narrower screen the line names the step without them.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="form-wizard-checkout-title">
+			<div class="card-body">
+				<div class="tab-content level">
+					<div class="tab-pane active">
+						<form
+							id="form-wizard-checkout"
+							class="vstack gap-3"
+							aria-label="Checkout"
+							data-vn-wizard
+						>
+							<ol
+								class="list-group list-group-numbered list-group-horizontal-md steps d-none d-md-flex"
+								aria-label="Checkout steps"
+								data-vn-wizard-markers
+							>
+								<li class="list-group-item" aria-current="step">
+									<button
+										type="button"
+										class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+										disabled
+									>
+										Contact
+									</button>
+								</li>
+								<li class="list-group-item">
+									<button
+										type="button"
+										class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+										disabled
+									>
+										Address
+									</button>
+								</li>
+								<li class="list-group-item">
+									<button
+										type="button"
+										class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+										disabled
+									>
+										Payment
+									</button>
+								</li>
+							</ol>
+							<div
+								class="d-flex align-items-center gap-2 rounded-2 px-2 py-1 text-secondary-emphasis"
+								data-tone="secondary"
+							>
+								<span
+									class="status-dot status-dot-secondary flex-shrink-0"
+									aria-hidden="true"
+								></span>
+								<span role="status" data-vn-wizard-status>Step 1 of 3: Contact</span>
+							</div>
+							<fieldset name="contact" data-vn-wizard-step>
+								<legend class="h5 mb-3">Contact</legend>
+								<div class="row g-3">
+									<div class="col-12 col-sm-6" data-wizard-field>
+										<div class="d-flex align-items-baseline justify-content-between gap-2">
+											<label for="form-wizard-checkout-email" class="form-label mb-1">Email</label>
+											<span
+												id="form-wizard-checkout-email-need"
+												class="small text-danger-emphasis"
+												data-wizard-need="Enter an email"
+											></span>
+										</div>
+										<input
+											id="form-wizard-checkout-email"
+											class="form-control lh-lg py-2 py-md-1"
+											type="email"
+											name="email"
+											value="mara.lind@harbor.example"
+											autocomplete="email"
+											aria-describedby="form-wizard-checkout-email-need"
+											required
+										/>
+									</div>
+									<div class="col-12 col-sm-6" data-wizard-field>
+										<div class="d-flex align-items-baseline justify-content-between gap-2">
+											<label for="form-wizard-checkout-phone" class="form-label mb-1">Phone</label>
+											<span
+												id="form-wizard-checkout-phone-need"
+												class="small text-danger-emphasis"
+												data-wizard-need="Enter a phone number"
+											></span>
+										</div>
+										<input
+											id="form-wizard-checkout-phone"
+											class="form-control font-monospace lh-lg py-2 py-md-1"
+											type="tel"
+											name="phone"
+											value="+47 555 01 42"
+											autocomplete="tel"
+											aria-describedby="form-wizard-checkout-phone-need"
+											required
+										/>
+									</div>
+								</div>
+								<div class="d-flex gap-2 mt-3">
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1 ms-auto"
+										commandfor="form-wizard-checkout"
+										command="--next"
+									>
+										Next
+									</button>
+								</div>
+							</fieldset>
+							<fieldset name="address" data-vn-wizard-step>
+								<legend class="h5 mb-3">Address</legend>
+								<div class="row g-3">
+									<div class="col-12 col-sm-6" data-wizard-field>
+										<div class="d-flex align-items-baseline justify-content-between gap-2">
+											<label for="form-wizard-checkout-name" class="form-label mb-1">Name</label>
+											<span
+												id="form-wizard-checkout-name-need"
+												class="small text-danger-emphasis"
+												data-wizard-need="Enter a name"
+											></span>
+										</div>
+										<input
+											id="form-wizard-checkout-name"
+											class="form-control lh-lg py-2 py-md-1"
+											type="text"
+											name="name"
+											value="Mara Lind"
+											autocomplete="name"
+											aria-describedby="form-wizard-checkout-name-need"
+											required
+										/>
+									</div>
+									<div class="col-12 col-sm-6" data-wizard-field>
+										<div class="d-flex align-items-baseline justify-content-between gap-2">
+											<label for="form-wizard-checkout-street" class="form-label mb-1"
+												>Street</label
+											>
+											<span
+												id="form-wizard-checkout-street-need"
+												class="small text-danger-emphasis"
+												data-wizard-need="Enter a street"
+											></span>
+										</div>
+										<input
+											id="form-wizard-checkout-street"
+											class="form-control lh-lg py-2 py-md-1"
+											type="text"
+											name="street"
+											value="12 Quay Street"
+											autocomplete="address-line1"
+											aria-describedby="form-wizard-checkout-street-need"
+											required
+										/>
+									</div>
+									<div class="col-12 col-sm-4" data-wizard-field>
+										<div class="d-flex align-items-baseline justify-content-between gap-2">
+											<label for="form-wizard-checkout-postcode" class="form-label mb-1"
+												>Postcode</label
+											>
+											<span
+												id="form-wizard-checkout-postcode-need"
+												class="small text-danger-emphasis"
+												data-wizard-need="Enter it"
+											></span>
+										</div>
+										<input
+											id="form-wizard-checkout-postcode"
+											class="form-control font-monospace lh-lg py-2 py-md-1"
+											type="text"
+											name="postcode"
+											value="0150"
+											autocomplete="postal-code"
+											aria-describedby="form-wizard-checkout-postcode-need"
+											required
+										/>
+									</div>
+									<div class="col-12 col-sm-4" data-wizard-field>
+										<div class="d-flex align-items-baseline justify-content-between gap-2">
+											<label for="form-wizard-checkout-city" class="form-label mb-1">City</label>
+											<span
+												id="form-wizard-checkout-city-need"
+												class="small text-danger-emphasis"
+												data-wizard-need="Enter a city"
+											></span>
+										</div>
+										<input
+											id="form-wizard-checkout-city"
+											class="form-control lh-lg py-2 py-md-1"
+											type="text"
+											name="city"
+											autocomplete="address-level2"
+											aria-describedby="form-wizard-checkout-city-need"
+											required
+										/>
+									</div>
+									<div class="col-12 col-sm-4">
+										<label for="form-wizard-checkout-country" class="form-label mb-1"
+											>Country</label
+										>
+										<select
+											id="form-wizard-checkout-country"
+											class="form-select lh-lg py-2 py-md-1"
+											name="country"
+											autocomplete="country"
+										>
+											<option value="DE">Germany</option>
+											<option value="NO" selected>Norway</option>
+											<option value="PL">Poland</option>
+											<option value="SE">Sweden</option>
+										</select>
+									</div>
+								</div>
+								<div class="d-flex gap-2 mt-3">
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1"
+										commandfor="form-wizard-checkout"
+										command="--previous"
+									>
+										Back
+									</button>
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1 ms-auto"
+										commandfor="form-wizard-checkout"
+										command="--next"
+									>
+										Next
+									</button>
+								</div>
+							</fieldset>
+							<fieldset name="payment" data-vn-wizard-step>
+								<legend class="h5 mb-3">Payment</legend>
+								<div class="row g-3">
+									<div class="col-12" data-wizard-field>
+										<div class="d-flex align-items-baseline justify-content-between gap-2">
+											<label for="form-wizard-checkout-card" class="form-label mb-1">Card</label>
+											<span
+												id="form-wizard-checkout-card-need"
+												class="small text-danger-emphasis"
+												data-wizard-need="Enter 16 digits"
+											></span>
+										</div>
+										<input
+											id="form-wizard-checkout-card"
+											class="form-control font-monospace lh-lg py-2 py-md-1"
+											type="text"
+											name="card"
+											value="4111 1111 1111 1111"
+											inputmode="numeric"
+											pattern="(\d{4} ?){3}\d{4}"
+											autocomplete="cc-number"
+											aria-describedby="form-wizard-checkout-card-need"
+											required
+										/>
+									</div>
+									<div class="col-12 col-sm-6" data-wizard-field>
+										<div class="d-flex align-items-baseline justify-content-between gap-2">
+											<label for="form-wizard-checkout-expires" class="form-label mb-1"
+												>Expires</label
+											>
+											<span
+												id="form-wizard-checkout-expires-need"
+												class="small text-danger-emphasis"
+												data-wizard-need="Enter MM/YY"
+											></span>
+										</div>
+										<input
+											id="form-wizard-checkout-expires"
+											class="form-control font-monospace lh-lg py-2 py-md-1"
+											type="text"
+											name="expires"
+											value="09/28"
+											inputmode="numeric"
+											pattern="(0[1-9]|1[0-2])/\d{2}"
+											autocomplete="cc-exp"
+											aria-describedby="form-wizard-checkout-expires-need"
+											required
+										/>
+									</div>
+									<div class="col-12 col-sm-6" data-wizard-field>
+										<div class="d-flex align-items-baseline justify-content-between gap-2">
+											<label for="form-wizard-checkout-code" class="form-label mb-1">Code</label>
+											<span
+												id="form-wizard-checkout-code-need"
+												class="small text-danger-emphasis"
+												data-wizard-need="Enter 3 digits"
+											></span>
+										</div>
+										<input
+											id="form-wizard-checkout-code"
+											class="form-control font-monospace lh-lg py-2 py-md-1"
+											type="text"
+											name="code"
+											inputmode="numeric"
+											pattern="\d{3}"
+											maxlength="3"
+											autocomplete="cc-csc"
+											aria-describedby="form-wizard-checkout-code-need"
+											required
+										/>
+									</div>
+								</div>
+								<p
+									class="d-flex justify-content-between gap-2 border-top fw-semibold pt-2 mt-3 mb-0"
+								>
+									<span>Total</span> <span class="font-monospace">€100.56</span>
+								</p>
+								<div class="d-flex gap-2 mt-3">
+									<button
+										type="button"
+										class="btn btn-body lh-lg py-2 py-md-1"
+										commandfor="form-wizard-checkout"
+										command="--previous"
+									>
+										Back
+									</button>
+									<button type="submit" class="btn btn-primary lh-lg py-2 py-md-1 ms-auto">
+										Pay
+									</button>
+								</div>
+							</fieldset>
+						</form>
+					</div>
+					<div class="tab-pane">
+						<div class="vstack align-items-start gap-3">
+							<h3
+								class="d-flex align-items-center gap-2 h6 rounded-2 px-2 py-1 bg-success-subtle text-success-emphasis mb-0"
+								tabindex="-1"
+								data-wizard-result
+							>
+								<span class="status-dot status-dot-success flex-shrink-0" aria-hidden="true"></span>
+								Paid
+							</h3>
+							<p class="mb-0">
+								Order <span class="font-monospace">NF-2048</span>. This sample charges no card.
+							</p>
+							<button type="button" class="btn btn-body lh-lg py-2 py-md-1" data-wizard-restart>
+								Restart
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-wizard-checkout-title" class="d-block fw-semibold"
+					>Checkout in three steps</span
+				>
+				<code class="text-body-secondary">steps form-label form-control form-select level</code>
+				<span class="d-block text-body-secondary"
+					>The fields and their autofill tokens are those of the one-page checkout. Enter moves to
+					the next step, and pays in the last one.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="form-wizard-attributes-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-wizard</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Marks the form that shows in steps.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-wizard-step</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks a fieldset as a step. Its legend names the step and takes the focus after a move.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-wizard-markers</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks the list of markers, with one button in each item and one item for each step.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-wizard-status</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks the line that says the step, or the count of refused fields.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">hidden</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Written on every step but the one that shows. Without a script every step shows, and the
+						form submits as one page.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">formnovalidate</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Lets a submit button send the form from any step, unchecked.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-wizard-attributes-title" class="d-block fw-semibold">Wizard attributes</span>
+				<span class="d-block text-body-secondary"
+					>The markers and the line are optional. The form and its steps are not.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="form-wizard-methods-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">createVeneerWizard</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Takes the form, and the options describe and on.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">describe</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Words the line and the word of a finished marker, from the reason, the label, the
+						position, the total, and the count.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">on</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Holds a handler for the move event, the change event, or both.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">show(step)</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Moves to a step and reports whether it shows. A move forward stops at the first step
+						that holds a refused field.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">destroy()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Shows every step again and keeps the answers.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">step</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">Reads the step that shows.</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-wizard-methods-title" class="d-block fw-semibold">Options and methods</span>
+				<span class="d-block text-body-secondary"
+					>A review is a step of the page: fill it on the change event, and call show from its Edit
+					buttons.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="form-wizard-events-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">--next</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Checks the step that shows and moves to the one after it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--previous</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Moves to the step before it and checks nothing.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">move.vn.wizard</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Asks before each move, with the step it leaves and the step it enters. Prevent it to
+						stay.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.wizard</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reports each move after the step shows, with the same two steps.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">invalid</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires on each field that a check refuses, as the browser reports it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">submit</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Fires one time, in the last step, after every step holds.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-wizard-events-title" class="d-block fw-semibold">Commands and events</span>
+				<span class="d-block text-body-secondary"
+					>A button sends a command to the form its
+					<code class="text-body-secondary">commandfor</code> attribute names. A refused check
+					reports no move.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="form-wizard-classes-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">steps</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Draws the markers on a numbered list group with a horizontal class.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">aria-current="step"</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Written on the marker of the step that shows. Each marker before it ends in a check.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">visually-hidden</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Holds the word Completed in the button of a finished marker, for a screen reader.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">disabled</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Written on the button of the current marker and of each later one, so a marker leads
+						back alone.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">was-validated</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Written on a refused step and removed when it is left. With a live form engine, each
+						refused field shows its own feedback instead.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-wizard-classes-title" class="d-block fw-semibold">Classes and states</span>
+				<span class="d-block text-body-secondary"
+					>The engine writes each state and restores the markup when it ends.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#steps-timeline">Steps and timeline</a>,
+	<a href="#questionnaire">Questionnaire</a>, <a href="#validation">Validation</a>,
+	<a href="#form-state">Form state</a>, and <a href="#cart">Cart</a>.
+</p>

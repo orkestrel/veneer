@@ -41,6 +41,7 @@ import {
 	createBootstrapToast,
 	createBootstrapTooltip,
 	createVeneer,
+	createVeneerWizard,
 } from '@src/browser'
 import {
 	BROWSER_PROOFS,
@@ -332,6 +333,18 @@ import {
 	readPlacementGeometry,
 	readPressed,
 	readRowKeys,
+	findCalendarDay,
+	readCalendarDays,
+	nameCalendarValue,
+	findBookingParts,
+	findWizardButton,
+	findWizardField,
+	findWizardStep,
+	observeWizard,
+	readBlockGaps,
+	readWizard,
+	scanCardSpecimen,
+	walkWizard,
 	readScrollOffsets,
 	readShowcaseRings,
 	readPickerOutline,
@@ -3262,6 +3275,120 @@ describe('browser setup', () => {
 			expect(readRowKeys(root, '[data-mark]')).toEqual([])
 			expect(readRowKeys(root)).toEqual(['WK-102', 'WK-101', 'WK-103'])
 			expect(readRowKeys(document.createElement('div'))).toEqual([])
+		})
+
+		it('finds the button of a day, reads the days of a grid in order, and names a choice by the day pressed', () => {
+			const root = render(
+				'<time datetime="2027-03-01">1</time><table><tbody><tr><td><button><time datetime="2027-03-01">1</time></button></td><td><button class="active"><time datetime="2027-03-02">2</time></button></td></tr></tbody></table>',
+			)
+			teardown.add(() => root.remove())
+			expect(readCalendarDays(root)).toEqual(['2027-03-01', '2027-03-02'])
+			expect(readCalendarDays(root, '.active')).toEqual(['2027-03-02'])
+			expect(findCalendarDay(root, '2027-03-02')).toBe(root.querySelector('.active'))
+			expect(() => findCalendarDay(root, '2027-03-03')).toThrow(Error)
+			expect(
+				[
+					undefined,
+					{ start: '2027-03-08', end: '2027-03-08' },
+					{ start: '2027-03-10', end: '2027-03-10' },
+					{ start: '2027-03-08', end: '2027-03-10' },
+					{ start: '2027-03-08', end: '2027-03-12' },
+				].map((value) => nameCalendarValue(value, '2027-03-08')),
+			).toEqual(['nothing', 'the day', 'the former day', 'the range', '2027-03-08 to 2027-03-12'])
+		})
+
+		it('finds the parts of a form in steps, reads what it shows, and records a move and a refusal', () => {
+			const root = render(
+				'<form><ol data-vn-wizard-markers><li><button>Parcel</button></li><li><button>Pickup</button></li><li><button>Terms</button></li></ol><p role="status" data-vn-wizard-status></p><fieldset name="parcel" data-vn-wizard-step><legend>Parcel</legend><input name="weight" aria-label="Weight" value="120" required><button type="button">Next</button></fieldset><fieldset name="pickup" data-vn-wizard-step><legend>Pickup</legend><input type="radio" name="slot" value="morning" aria-label="Morning" required><button type="button" aria-label="Edit parcel">Edit</button></fieldset><fieldset name="terms" data-vn-wizard-step><legend>Terms</legend><input type="checkbox" name="accepted" aria-label="Accepted"></fieldset></form>',
+			)
+			teardown.add(() => root.remove())
+			const { form, parcel, pickup, terms, weight, morning, accepted } = findBookingParts(root)
+			const wizard = createVeneerWizard(form)
+			teardown.add(() => wizard.destroy())
+			expect([parcel, pickup, terms]).toEqual([...form.querySelectorAll('fieldset')])
+			expect([weight, morning, accepted]).toEqual([...form.querySelectorAll('input')])
+			expect([findWizardStep(form), findWizardField(form, 'weight')]).toEqual([parcel, weight])
+			expect(findWizardButton(form, 'Next').parentElement).toBe(parcel)
+			expect(() => findWizardButton(form, 'Edit parcel')).toThrow(Error)
+			expect(() => findWizardStep(form, 'customs')).toThrow(Error)
+			expect(observeWizard(wizard, () => wizard.show(pickup))).toEqual({
+				to: 'pickup',
+				emits: 'move change',
+			})
+			expect(readWizard(form)).toEqual({
+				shown: ['pickup'],
+				line: 'Step 2 of 3: Pickup',
+				current: 1,
+				open: ['Parcel Completed'],
+			})
+			expect(findWizardButton(form, 'Edit parcel').parentElement).toBe(pickup)
+			expect(observeWizard(wizard, () => wizard.show(terms))).toEqual({
+				to: 'pickup',
+				emits: 'nothing',
+			})
+			expect(observeWizard(wizard, () => wizard.destroy())).toEqual({
+				to: 'destroyed',
+				emits: 'nothing',
+			})
+		})
+
+		it('reads the gaps of a block, and names each part of a card specimen that a planted fault spoils', () => {
+			const root = render(
+				'<figure><div class="card-body" style="width: 300px; background: rgb(255 255 255)"><div class="vstack" style="display: flex; flex-direction: column; gap: 8px"><p style="margin: 0; color: rgb(0 0 0)">Parcel</p><button style="width: 60px; height: 60px; color: rgb(0 0 0); background: rgb(255 255 255)">Next</button></div></div></figure>',
+			)
+			teardown.add(() => root.remove())
+			const figure = requireValue(root.querySelector('figure'))
+			const stack = requireValue(root.querySelector<HTMLElement>('.vstack'))
+			const words = requireValue(root.querySelector<HTMLElement>('p'))
+			const button = requireValue(root.querySelector<HTMLElement>('button'))
+			expect(readBlockGaps(stack)).toEqual([8])
+			expect(scanCardSpecimen(figure)).toEqual([])
+			stack.style.gap = '2px'
+			words.style.color = 'rgb(200 200 200)'
+			button.style.width = '320px'
+			expect(scanCardSpecimen(figure).map((finding) => finding.split(' ')[0])).toEqual([
+				'gaps',
+				'text',
+				'outside:',
+			])
+		})
+
+		it('walks a form in steps through a refusal to its result and back, and names a refusal that moves a part', async () => {
+			const root = render(
+				'<figure><div class="card-body" style="background: rgb(255 255 255); color: rgb(0 0 0)"><form><div data-tone="secondary"><span role="status" data-vn-wizard-status></span></div><fieldset name="parcel" data-vn-wizard-step><legend>Parcel</legend><input name="weight" aria-label="Weight" required><button type="button" class="ms-auto">Next</button></fieldset><fieldset name="pickup" data-vn-wizard-step><legend>Pickup</legend><button class="ms-auto">Book</button></fieldset></form><button type="button" data-wizard-restart>Restart</button></div></figure>',
+			)
+			teardown.add(() => root.remove())
+			const figure = requireValue(root.querySelector('figure'))
+			const form = requireValue(root.querySelector('form'))
+			const wizard = createVeneerWizard(form)
+			teardown.add(() => wizard.destroy())
+			const [parcel, pickup] = form.querySelectorAll('fieldset')
+			form.addEventListener('submit', (event) => event.preventDefault())
+			requireValue(parcel?.querySelector('button')).addEventListener('click', () =>
+				wizard.show(requireValue(pickup)),
+			)
+			requireValue(root.querySelector('[data-wizard-restart]')).addEventListener('click', () => {
+				form.reset()
+				wizard.show(requireValue(parcel))
+			})
+			const steady = await walkWizard(figure, new Map([['weight', '120']]))
+			expect(steady.lines).toEqual([
+				'Step 1 of 2: Parcel (secondary)',
+				'Parcel: 1 field needs attention. (secondary)',
+				'Step 2 of 2: Pickup (secondary)',
+			])
+			expect(steady.findings.filter((finding) => finding.includes('moves'))).toEqual([])
+			// Control: a refusal that pads its step moves the field.
+			form.addEventListener(
+				'invalid',
+				() => {
+					requireValue(parcel).style.paddingTop = '10px'
+				},
+				true,
+			)
+			const moved = await walkWizard(figure, new Map([['weight', '120']]))
+			expect(moved.findings).toContain('the refusal of the step parcel moves a part')
+			await expect(walkWizard(figure, new Map())).rejects.toThrow(Error)
 		})
 
 		it('reads the width a select lacks to show its widest option, and restores the style it found', () => {

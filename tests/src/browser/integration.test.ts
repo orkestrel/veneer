@@ -24,6 +24,7 @@ import type {
 	VeneerListboxInterface,
 	VeneerMenuInterface,
 	VeneerPaletteInterface,
+	VeneerPasswordInterface,
 	VeneerResizerInterface,
 	VeneerSplitterInterface,
 	VeneerTableInterface,
@@ -31,9 +32,11 @@ import type {
 	VeneerTimerEventMap,
 	VeneerTimerInterface,
 	VeneerTimerOptions,
+	VeneerCalendarInterface,
 	VeneerToasterInterface,
 	VeneerToasterSeverity,
 	VeneerTreeInterface,
+	VeneerWizardInterface,
 } from '@src/browser'
 import { attempt } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
@@ -65,6 +68,7 @@ import {
 import {
 	BOOTSTRAP_DROPDOWN_HOVER_DELAY,
 	VENEER_AUTOCOMPLETE_EVENTS,
+	VENEER_CALENDAR_EVENTS,
 	VENEER_COMBOBOX_EVENTS,
 	VENEER_CONFIRM_DURATION,
 	VENEER_CONFIRM_EVENTS,
@@ -72,6 +76,8 @@ import {
 	VENEER_INTAKE_EVENTS,
 	VENEER_LISTBOX_SETTLE,
 	VENEER_PALETTE_EVENTS,
+	VENEER_PASSWORD_EVENTS,
+	VENEER_PASSWORD_RULES,
 	VENEER_RESIZER_EVENTS,
 	VENEER_SPLITTER_EVENTS,
 	VENEER_TABLE_EVENTS,
@@ -80,12 +86,14 @@ import {
 	VENEER_TIMER_EVENTS,
 	VENEER_TREE_EVENTS,
 	VENEER_TREE_SETTLE,
+	VENEER_WIZARD_EVENTS,
 	VeneerListbox,
 	VeneerRegistry,
 	VeneerTree,
 	createVeneerAttach,
 	createVeneerAutocomplete,
 	createVeneerAutocompletePlugin,
+	createVeneerCalendar,
 	createVeneerCombobox,
 	createVeneerConfirm,
 	createVeneerCopier,
@@ -96,6 +104,7 @@ import {
 	createVeneerMenuPlugin,
 	createVeneerPalette,
 	createVeneerPalettePlugin,
+	createVeneerPassword,
 	createVeneerResizer,
 	createVeneerSplitter,
 	createVeneerTable,
@@ -104,6 +113,7 @@ import {
 	createVeneerTimer,
 	createVeneerToaster,
 	createVeneerTreePlugin,
+	createVeneerWizard,
 	describeListboxCount,
 	readListboxAnatomy,
 	createBootstrapAlert,
@@ -140,6 +150,10 @@ import {
 	dispatchFilesDrop,
 	dispatchIntakeSelection,
 	dragMouse,
+	findCalendarDay,
+	findWizardStep,
+	observeWizard,
+	nameCalendarValue,
 	pressMouse,
 	readCDPField,
 	readListboxOptions,
@@ -165,6 +179,7 @@ import 'bootstrap/dist/css/bootstrap.css'
 import guide from '../../../guides/veneer.md?raw'
 import attachMatrix from '../../fixtures/matrices/attach.md?raw'
 import autocompleteMatrix from '../../fixtures/matrices/autocomplete.md?raw'
+import calendarMatrix from '../../fixtures/matrices/calendar.md?raw'
 import closerMatrix from '../../fixtures/matrices/closer.md?raw'
 import comboboxMatrix from '../../fixtures/matrices/combobox.md?raw'
 import collapseMatrix from '../../fixtures/matrices/collapse.md?raw'
@@ -177,6 +192,7 @@ import formMatrix from '../../fixtures/matrices/form.md?raw'
 import intakeMatrix from '../../fixtures/matrices/intake.md?raw'
 import menuMatrix from '../../fixtures/matrices/menu.md?raw'
 import paletteMatrix from '../../fixtures/matrices/palette.md?raw'
+import passwordMatrix from '../../fixtures/matrices/password.md?raw'
 import resizerMatrix from '../../fixtures/matrices/resizer.md?raw'
 import splitterMatrix from '../../fixtures/matrices/splitter.md?raw'
 import tableMatrix from '../../fixtures/matrices/table.md?raw'
@@ -186,6 +202,7 @@ import timerMatrix from '../../fixtures/matrices/timer.md?raw'
 import tipMatrix from '../../fixtures/matrices/tip.md?raw'
 import toasterMatrix from '../../fixtures/matrices/toaster.md?raw'
 import treeMatrix from '../../fixtures/matrices/tree.md?raw'
+import wizardMatrix from '../../fixtures/matrices/wizard.md?raw'
 
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'integration')
 
@@ -1808,6 +1825,161 @@ const TIMER_REACHED: Readonly<Record<string, readonly string[]>> = {
 	up: ['resting', 'running', 'paused', 'destroyed'],
 	down: ['resting', 'running', 'paused', 'ended', 'destroyed'],
 	until: ['running', 'ended', 'destroyed'],
+}
+
+const PASSWORD_ACCOUNT = 'dana.keller'
+
+const PASSWORD_TEXTS: Readonly<Record<string, string>> = {
+	blank: '',
+	lower: 'freight',
+	upper: 'NORTH',
+	digit: '4207',
+	symbol: '-/+',
+	space: '   ',
+	long: 'northlinefreight',
+	other: PASSWORD_ACCOUNT,
+	recased: 'Dana.Keller',
+}
+
+const PASSWORD_MARKUP = `<form><input id="password-account" value="${PASSWORD_ACCOUNT}"><div id="password-host" data-vn-password data-vn-password-duration="60"><span data-vn-password-caps hidden>Caps Lock is on</span><input type="password" name="password" minlength="12"><button type="button" command="--reveal" commandfor="password-host">Show password</button>${VENEER_PASSWORD_RULES.map((rule) => `<p data-vn-password-rule="${rule}" data-vn-password-field="password-account">${rule}</p>`).join('')}</div></form>`
+
+const PASSWORD_VIEWS: Readonly<Record<string, (password: VeneerPasswordInterface) => unknown>> = {
+	hidden: () => undefined,
+	revealed: (password) => password.reveal(),
+	destroyed: (password) => password.destroy(),
+}
+
+const PASSWORD_STEPS: Readonly<Record<string, (password: VeneerPasswordInterface) => unknown>> = {
+	press: ({ element }) => element.querySelector('button')?.click(),
+	reveal: (password) => password.reveal(),
+	conceal: (password) => password.conceal(),
+	wait: ({ input }) => {
+		input.focus()
+		input.blur()
+		return waitForDelay(120)
+	},
+	return: ({ input }) => {
+		input.focus()
+		input.blur()
+		input.focus()
+		return waitForDelay(120)
+	},
+	submit: ({ input }) => input.form?.requestSubmit(),
+	read: ({ input }) => new FormData(input.form ?? undefined),
+	destroy: (password) => password.destroy(),
+}
+
+const PASSWORD_SIGNALS: Readonly<Record<string, (input: HTMLInputElement) => unknown>> = {
+	with: (input) => input.dispatchEvent(new KeyboardEvent('keydown', { modifierCapsLock: true })),
+	without: (input) => input.dispatchEvent(new KeyboardEvent('keyup', { modifierCapsLock: false })),
+	leave: (input) => input.dispatchEvent(new FocusEvent('blur')),
+}
+
+// Each entry holds the text, then the rules the page requires; the case takes the match rule out.
+const PASSWORD_REQUIRED: Readonly<Record<string, readonly [string, readonly string[]]>> = {
+	nothing: ['Freight-Lane-42', ['length', 'digit']],
+	optional: ['freight', ['lower']],
+	required: ['Freight-42', ['length']],
+	both: ['freight', ['length', 'lower']],
+}
+
+// The 15th is refused, so a range from the 10th to the 17th runs across it.
+const CALENDAR_DAYS: Readonly<Record<string, string>> = {
+	same: '2027-03-10',
+	earlier: '2027-03-08',
+	later: '2027-03-12',
+	across: '2027-03-17',
+	refused: '2027-03-15',
+}
+
+// A press after teardown finds no button, as a person does.
+const CALENDAR_STEPS: Readonly<Record<string, (calendar: VeneerCalendarInterface) => unknown>> = {
+	...Object.fromEntries(
+		Object.entries(CALENDAR_DAYS).map(([name, day]) => [
+			name,
+			({ element }: VeneerCalendarInterface) =>
+				element.querySelector(`time[datetime="${day}"]`)?.closest('button')?.click(),
+		]),
+	),
+	clear: (calendar) => calendar.clear(),
+	destroy: (calendar) => calendar.destroy(),
+}
+
+// A second press on the same day closes a range of one day, and a calendar of single days opens none.
+const CALENDAR_STATES: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+	day: { empty: [], chosen: ['same'], destroyed: ['destroy'] },
+	range: { empty: [], open: ['same'], chosen: ['same', 'same'], destroyed: ['destroy'] },
+}
+
+const CALENDAR_HANDLERS: Readonly<
+	Record<string, (calendar: VeneerCalendarInterface, event: Event) => unknown>
+> = {
+	prevents: (_calendar, event) => event.preventDefault(),
+	clears: (calendar) => calendar.clear(),
+	destroys: (calendar) => calendar.destroy(),
+}
+
+const CALENDAR_MOVES: Readonly<
+	Record<
+		string,
+		Readonly<
+			Record<string, (root: HTMLElement, calendar: VeneerCalendarInterface) => Promise<unknown>>
+		>
+	>
+> = {
+	command: {
+		same: () => pressKeys('{Enter}'),
+		another: () => pressKeys('{Tab}{Enter}'),
+	},
+	key: {
+		// The 15th has a day after it in every month.
+		same: async (_root, calendar) => {
+			calendar.select(`${calendar.month}-15`)
+			await pressKeys('{Tab}{Tab}{ArrowRight}')
+		},
+		another: () => pressKeys('{Tab}{Tab}{PageDown}'),
+	},
+	press: {
+		same: (root) =>
+			userEvent.click(requireValue(root.querySelector('td > :not(.calendar-day-outside)'))),
+		another: (root) =>
+			userEvent.click(requireValue([...root.querySelectorAll('.calendar-day-outside')].at(-1))),
+	},
+	call: {
+		same: async (_root, calendar) => calendar.select(`${calendar.month}-15`),
+		another: async (_root, calendar) => calendar.select('2020-01-15'),
+	},
+}
+
+const WIZARD_MARKUP = `
+	<form id="wizard-form">
+		<ol data-vn-wizard-markers><li><button type="button">First</button></li><li><button type="button">Middle</button></li><li><button type="button">Last</button></li></ol>
+		${['first', 'middle', 'last']
+			.map(
+				(name) =>
+					`<fieldset name="${name}" data-vn-wizard-step><legend>${name}</legend><input name="${name}-field" aria-label="${name}" value="Answer" required></fieldset>`,
+			)
+			.join('')}
+		<button type="button" commandfor="wizard-form" command="--previous" data-press="back">Back</button>
+		<button type="button" commandfor="wizard-form" command="--next" data-press="next">Next</button>
+		<button type="submit" data-press="submit">Send</button>
+	</form>
+`
+
+const WIZARD_HANDLERS: Readonly<
+	Record<string, (wizard: VeneerWizardInterface, event: Event) => unknown>
+> = {
+	prevents: (_wizard, event) => event.preventDefault(),
+	shows: (wizard) => wizard.show(findWizardStep(wizard.element, 'last')),
+	destroys: (wizard) => wizard.destroy(),
+}
+
+// Each place a press starts from, and how a wizard gets there.
+const WIZARD_PLACES: Readonly<Record<string, (wizard: VeneerWizardInterface) => unknown>> = {
+	first: (wizard) => wizard.show(findWizardStep(wizard.element, 'first')),
+	middle: (wizard) => wizard.show(findWizardStep(wizard.element, 'middle')),
+	last: (wizard) => wizard.show(findWizardStep(wizard.element, 'last')),
+	destroyed: (wizard) => wizard.destroy(),
 }
 
 const MENU_MARKUP =
@@ -8632,6 +8804,474 @@ describe('decision matrix parity', () => {
 			),
 		)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('marks each rule as password.md rules for every kind of text', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('password', passwordMatrix),
+			(row) => row.section === 'Rules',
+		)
+		const root = render(PASSWORD_MARKUP)
+		const password = createVeneerPassword(requireValue(root.querySelector<HTMLElement>('div')))
+		try {
+			const cases = buildMatrixSubjects({
+				rule: VENEER_PASSWORD_RULES,
+				text: Object.keys(PASSWORD_TEXTS),
+			}).map((subject): MatrixCase => {
+				password.input.value = requireValue(PASSWORD_TEXTS[String(subject.text)])
+				password.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+				const mark = requireValue(
+					root.querySelector(`[${ATTRIBUTE_NAMES.veneer.password.rule}="${subject.rule}"]`),
+				)
+				return {
+					subject,
+					observed: {
+						mark: mark.classList.contains(CLASS_NAMES.bootstrap.components.is.valid)
+							? 'met'
+							: 'unmet',
+					},
+				}
+			})
+			expect(cases).toHaveLength(63)
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(matrix, 'password-9', 'mark', 'unmet'), cases),
+			).not.toStrictEqual([])
+		} finally {
+			password.destroy()
+			root.remove()
+		}
+	})
+
+	it('shows and hides the text, and reports the state, that password.md rules for each press, call, and event', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('password', passwordMatrix),
+			(row) => row.section === 'Text in view',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			from: Object.keys(PASSWORD_VIEWS),
+			event: Object.keys(PASSWORD_STEPS),
+		})) {
+			const root = render(PASSWORD_MARKUP)
+			const events = createRecorder<readonly [Event]>()
+			root.addEventListener('submit', (event) => event.preventDefault())
+			root.addEventListener(VENEER_PASSWORD_EVENTS.state, events.handler)
+			const password = createVeneerPassword(requireValue(root.querySelector<HTMLElement>('div')))
+			try {
+				await requireValue(PASSWORD_VIEWS[String(subject.from)])(password)
+				events.clear()
+				await requireValue(PASSWORD_STEPS[String(subject.event)])(password)
+				const view = password.input.type === 'text' ? 'revealed' : 'hidden'
+				cases.push({
+					subject,
+					observed: {
+						to: password.destroyed ? 'destroyed' : view,
+						emits: events.calls.map(([{ type }]) => type.split('.')[0]).join(' ') || 'nothing',
+					},
+				})
+				expect(password.input.type).toBe(view === 'revealed' ? 'text' : 'password')
+			} finally {
+				password.destroy()
+				root.remove()
+			}
+		}
+		expect(cases).toHaveLength(24)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('shows the Caps Lock hint, and reports the state, that password.md rules for each key event and leave', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('password', passwordMatrix),
+			(row) => row.section === 'Caps Lock',
+		)
+		const cases = buildMatrixSubjects({
+			lock: ['off', 'on'],
+			signal: Object.keys(PASSWORD_SIGNALS),
+		}).map((subject): MatrixCase => {
+			const root = render(PASSWORD_MARKUP)
+			const events = createRecorder<readonly [Event]>()
+			root.addEventListener(VENEER_PASSWORD_EVENTS.state, events.handler)
+			const password = createVeneerPassword(requireValue(root.querySelector<HTMLElement>('div')))
+			try {
+				PASSWORD_SIGNALS[subject.lock === 'on' ? 'with' : 'without']?.(password.input)
+				events.clear()
+				PASSWORD_SIGNALS[String(subject.signal)]?.(password.input)
+				return {
+					subject,
+					observed: {
+						hint: requireValue(root.querySelector('span')).hidden ? 'hidden' : 'shown',
+						reports: events.calls.map(([{ type }]) => type.split('.')[0]).join(' ') || 'nothing',
+					},
+				}
+			} finally {
+				password.destroy()
+				root.remove()
+			}
+		})
+		expect(cases).toHaveLength(6)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('holds a form back as password.md rules for the unmet rules of a page', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('password', passwordMatrix),
+			(row) => row.section === 'Validity',
+		)
+		const cases = Object.entries(PASSWORD_REQUIRED).map(([missing, [text, rules]]): MatrixCase => {
+			const root = render(PASSWORD_MARKUP)
+			// One text cannot match another field and differ from it.
+			root.querySelector(`[${ATTRIBUTE_NAMES.veneer.password.rule}="match"]`)?.remove()
+			for (const rule of rules)
+				root
+					.querySelector(`[${ATTRIBUTE_NAMES.veneer.password.rule}="${rule}"]`)
+					?.setAttribute(ATTRIBUTE_NAMES.veneer.password.required, '')
+			requireValue(root.querySelector<HTMLInputElement>('[type="password"]')).value = text
+			const password = createVeneerPassword(requireValue(root.querySelector<HTMLElement>('div')))
+			try {
+				return {
+					subject: { missing },
+					observed: { form: password.input.validity.customError ? 'held' : 'free' },
+				}
+			} finally {
+				password.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('holds the choice, and reports the events, that calendar.md rules for each press and call', () => {
+		const matrix = parseMatrix('calendar', calendarMatrix)
+		const choices: MatrixCase[] = []
+		const reports: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			takes: Object.keys(CALENDAR_STATES),
+			from: ['empty', 'open', 'chosen', 'destroyed'],
+			event: Object.keys(CALENDAR_STEPS),
+		}).filter(({ takes, from }) => CALENDAR_STATES[String(takes)]?.[String(from)] !== undefined)) {
+			const host = document.createElement('div')
+			document.body.append(host)
+			const events = createRecorder<readonly [Event]>()
+			for (const name of [VENEER_CALENDAR_EVENTS.select, VENEER_CALENDAR_EVENTS.change])
+				host.addEventListener(name, events.handler)
+			const calendar = createVeneerCalendar(host, {
+				month: '2027-03',
+				range: subject.takes === 'range',
+				refuse: (day) => day === CALENDAR_DAYS.refused,
+			})
+			try {
+				for (const step of requireValue(
+					CALENDAR_STATES[String(subject.takes)]?.[String(subject.from)],
+				))
+					requireValue(CALENDAR_STEPS[step])(calendar)
+				const event = String(subject.event)
+				events.clear()
+				requireValue(CALENDAR_STEPS[event])(calendar)
+				reports.push({
+					subject,
+					observed: {
+						emits: events.calls.map(([{ type }]) => type.split('.')[0]).join(' ') || 'nothing',
+					},
+				})
+				const { destroyed } = calendar
+				const value = nameCalendarValue(calendar.value, CALENDAR_DAYS[event])
+				// A press on the 11th replaces a choice that is complete, and closes or misses a range that is open.
+				calendar.select('2027-03-11')
+				const next = nameCalendarValue(calendar.value, '2027-03-11')
+				const live = value === 'nothing' ? 'empty' : next === 'the day' ? 'chosen' : 'open'
+				choices.push({ subject, observed: { to: destroyed ? 'destroyed' : live, value } })
+			} finally {
+				calendar.destroy()
+				host.remove()
+			}
+		}
+		const kept = filterMatrixRows(matrix, (row) => row.section === 'Choices')
+		const notices = filterMatrixRows(matrix, (row) => row.section === 'Events')
+		expect(choices).toHaveLength(49)
+		expect([...scanMatrixCases(kept, choices), ...scanMatrixCases(notices, reports)]).toStrictEqual(
+			[],
+		)
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(kept, 'calendar-5', 'to', 'chosen'), choices),
+		).not.toStrictEqual([])
+	})
+
+	it('answers a select handler as calendar.md rules when it prevents, clears, or destroys', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('calendar', calendarMatrix),
+			(row) => row.section === 'Handlers of select',
+		)
+		const cases = buildMatrixSubjects({ handler: Object.keys(CALENDAR_HANDLERS) }).map(
+			(subject): MatrixCase => {
+				const host = document.createElement('div')
+				const calendar = createVeneerCalendar(host, { month: '2027-03' })
+				calendar.select(requireValue(CALENDAR_DAYS.same))
+				const events = createRecorder<readonly [Event]>()
+				for (const name of [VENEER_CALENDAR_EVENTS.select, VENEER_CALENDAR_EVENTS.change])
+					host.addEventListener(name, events.handler)
+				host.addEventListener(VENEER_CALENDAR_EVENTS.select, (event) =>
+					CALENDAR_HANDLERS[String(subject.handler)]?.(calendar, event),
+				)
+				try {
+					expect(calendar.select(requireValue(CALENDAR_DAYS.later))).toBe(false)
+					return {
+						subject,
+						observed: {
+							keeps: nameCalendarValue(calendar.value, CALENDAR_DAYS.later),
+							reports: events.calls.map(([{ type }]) => type.split('.')[0]).join(' '),
+						},
+					}
+				} finally {
+					calendar.destroy()
+				}
+			},
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('moves the view and the focus as calendar.md rules for a command, a key, a press, and a call', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('calendar', calendarMatrix),
+			(row) => row.section === 'Views',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			moves: Object.keys(CALENDAR_MOVES),
+			month: ['same', 'another'],
+		})) {
+			const root = render(
+				'<button type="button" commandfor="calendar-views" command="--today">Today</button><button type="button" commandfor="calendar-views" command="--next">Next month</button><div id="calendar-views"></div>',
+			)
+			const button = requireValue(root.querySelector('button'))
+			const views = createRecorder<readonly [Event]>()
+			const calendar = createVeneerCalendar(
+				requireValue(root.querySelector<HTMLElement>('#calendar-views')),
+				{ on: { view: views.handler } },
+			)
+			try {
+				button.focus()
+				await CALENDAR_MOVES[String(subject.moves)]?.[String(subject.month)]?.(root, calendar)
+				const { activeElement } = document
+				cases.push({
+					subject,
+					observed: {
+						view: views.calls.map(([{ type }]) => type.split('.')[0]).join(' ') || 'nothing',
+						focus: activeElement?.matches('td > [tabindex="0"]')
+							? 'the day'
+							: root.contains(activeElement)
+								? 'the button'
+								: 'nowhere',
+					},
+				})
+			} finally {
+				calendar.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'calendar-28', 'focus', 'the day'), cases),
+		).not.toStrictEqual([])
+	})
+
+	it('refuses the days calendar.md rules at each limit and in the list of a page', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('calendar', calendarMatrix),
+			(row) => row.section === 'Refusals',
+		)
+		const host = document.createElement('div')
+		host.setAttribute(ATTRIBUTE_NAMES.veneer.calendar.refuse, '2027-03-10')
+		const calendar = createVeneerCalendar(host, {
+			month: '2027-03',
+			min: '2027-03-05',
+			max: '2027-03-20',
+		})
+		const days = new Map([
+			['before', '2027-03-04'],
+			['earliest', '2027-03-05'],
+			['latest', '2027-03-20'],
+			['after', '2027-03-21'],
+			['listed', '2027-03-10'],
+			['free', '2027-03-12'],
+		])
+		try {
+			const cases = buildMatrixSubjects({ day: [...days.keys()] }).map((subject): MatrixCase => {
+				const day = requireValue(days.get(String(subject.day)))
+				const answer = calendar.select(day) ? 'takes' : 'refuses'
+				expect(findCalendarDay(host, day).getAttribute('aria-disabled')).toBe(
+					answer === 'takes' ? null : 'true',
+				)
+				return { subject, observed: { answer } }
+			})
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		} finally {
+			calendar.destroy()
+		}
+	})
+
+	it('shows the step, and reports the events, that wizard.md rules for each press, jump, and move handler', () => {
+		const matrix = parseMatrix('wizard', wizardMatrix)
+		const moves: MatrixCase[] = []
+		const jumps: MatrixCase[] = []
+		const handled: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			from: Object.keys(WIZARD_PLACES),
+			event: ['next', 'back', 'marker', 'submit', 'destroy'],
+			fields: ['valid', 'refused'],
+		})) {
+			const root = render(WIZARD_MARKUP)
+			const form = requireValue(root.querySelector('form'))
+			form.addEventListener('submit', (event) => event.preventDefault())
+			const wizard = createVeneerWizard(form)
+			try {
+				WIZARD_PLACES[String(subject.from)]?.(wizard)
+				const field = requireValue(wizard.step.querySelector('input'))
+				field.value = subject.fields === 'valid' ? field.value : ''
+				const press = form.querySelector<HTMLElement>(
+					subject.event === 'marker' ? 'li button' : `[data-press="${subject.event}"]`,
+				)
+				moves.push({
+					subject,
+					observed: observeWizard(wizard, () =>
+						press === null ? wizard.destroy() : press.click(),
+					),
+				})
+			} finally {
+				wizard.destroy()
+				root.remove()
+			}
+		}
+		for (const subject of buildMatrixSubjects({
+			from: ['first'],
+			event: ['jump'],
+			fields: ['valid', 'refused'],
+			way: ['clear', 'open'],
+		})) {
+			const root = render(WIZARD_MARKUP)
+			const form = requireValue(root.querySelector('form'))
+			const wizard = createVeneerWizard(form)
+			const [first, middle] = form.querySelectorAll('input')
+			requireValue(first).value = subject.fields === 'valid' ? 'Answer' : ''
+			requireValue(middle).value = subject.way === 'clear' ? 'Answer' : ''
+			try {
+				jumps.push({
+					subject,
+					observed: observeWizard(wizard, () => wizard.show(findWizardStep(form, 'last'))),
+				})
+			} finally {
+				wizard.destroy()
+				root.remove()
+			}
+		}
+		for (const subject of buildMatrixSubjects({ handler: Object.keys(WIZARD_HANDLERS) })) {
+			const root = render(WIZARD_MARKUP)
+			const form = requireValue(root.querySelector('form'))
+			const wizard = createVeneerWizard(form)
+			try {
+				const { to: shows, emits: reports } = observeWizard(wizard, () => {
+					// The handler joins after the recorder, and hears the first proposal alone.
+					form.addEventListener(
+						VENEER_WIZARD_EVENTS.move,
+						(event) => WIZARD_HANDLERS[String(subject.handler)]?.(wizard, event),
+						{ once: true },
+					)
+					wizard.show(findWizardStep(form, 'middle'))
+				})
+				handled.push({ subject, observed: { shows, reports } })
+			} finally {
+				wizard.destroy()
+				root.remove()
+			}
+		}
+		const kept = filterMatrixRows(matrix, (row) => row.section === 'Moves')
+		expect(moves).toHaveLength(40)
+		expect([
+			...scanMatrixCases(kept, moves),
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Jumps'),
+				jumps,
+			),
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Handlers of move'),
+				handled,
+			),
+		]).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(kept, 'wizard-4', 'to', 'middle'), moves),
+		).not.toStrictEqual([])
+	})
+
+	it('marks a refused field, and opens and names each marker, as wizard.md rules', () => {
+		const matrix = parseMatrix('wizard', wizardMatrix)
+		const refusals = buildMatrixSubjects({ field: ['bound', 'native'] }).map(
+			(subject): MatrixCase => {
+				const root = render(WIZARD_MARKUP)
+				const form = requireValue(root.querySelector('form'))
+				const field = requireValue(form.querySelector('input'))
+				const model = createForm({
+					fields: [
+						{
+							name: subject.field === 'bound' ? field.name : 'other',
+							control: 'text',
+							rule: { required: true },
+						},
+					],
+				})
+				const adapter = createVeneerForm(form, model, { guard: false })
+				const wizard = createVeneerWizard(form)
+				try {
+					field.value = ''
+					wizard.show(findWizardStep(form, 'middle'))
+					expect([wizard.step.name, document.activeElement]).toStrictEqual(['first', field])
+					return {
+						subject,
+						observed: {
+							marks: [
+								...(field.classList.contains('is-invalid') ? ['the field'] : []),
+								...(wizard.step.classList.contains('was-validated') ? ['the step'] : []),
+							].join(' '),
+						},
+					}
+				} finally {
+					wizard.destroy()
+					adapter.destroy()
+					model.destroy()
+					root.remove()
+				}
+			},
+		)
+		const root = render(WIZARD_MARKUP)
+		const form = requireValue(root.querySelector('form'))
+		const wizard = createVeneerWizard(form)
+		wizard.show(findWizardStep(form, 'middle'))
+		const markers = [...form.querySelectorAll('li')]
+		const places = buildMatrixSubjects({ place: ['before', 'at', 'after'] }).map(
+			(subject, index): MatrixCase => {
+				const marker = requireValue(markers[index])
+				return {
+					subject,
+					observed: {
+						button: marker.querySelector('button')?.disabled === true ? 'held' : 'open',
+						holds:
+							marker.querySelector('.visually-hidden')?.textContent.trim() ??
+							(marker.getAttribute('aria-current') === 'step' ? 'current' : 'nothing'),
+					},
+				}
+			},
+		)
+		wizard.destroy()
+		root.remove()
+		expect([
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Refusals'),
+				refusals,
+			),
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Markers'),
+				places,
+			),
+		]).toStrictEqual([])
 	})
 
 	it('leaves the label confirm.md rules when a handler destroys the confirmation', () => {

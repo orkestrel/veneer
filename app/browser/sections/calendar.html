@@ -9,6 +9,267 @@
 	</symbol>
 </svg>
 <div class="row row-cols-1 row-cols-xl-2 g-4" data-calendar>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="calendar-one-title">
+			<div class="card-body vstack gap-3" data-calendar-day>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Pickup at Dock 4
+				</p>
+				<div class="d-flex flex-wrap justify-content-center gap-2">
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						commandfor="calendar-one"
+						command="--previous"
+					>
+						Previous
+					</button>
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						commandfor="calendar-one"
+						command="--today"
+					>
+						Today
+					</button>
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						commandfor="calendar-one"
+						command="--next"
+					>
+						Next
+					</button>
+				</div>
+				<div id="calendar-one" class="d-flex justify-content-center" data-vn-calendar></div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status"
+						>Choose a pickup day.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="calendar-one-title" class="d-block fw-semibold">One day</span>
+				<code class="text-body-secondary">data-vn-calendar commandfor command</code>
+				<span class="d-block text-body-secondary"
+					>Opens on the present month, with a border around the present day. The arrow keys move by
+					a day and by a week, Page Up and Page Down by a month, and Shift with them by a
+					year.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="calendar-range-title">
+			<div class="card-body vstack gap-3" data-calendar-range>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Hire of trailer 214
+				</p>
+				<div class="d-flex flex-wrap justify-content-center gap-2">
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						commandfor="calendar-range"
+						command="--previous"
+					>
+						Previous
+					</button>
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						commandfor="calendar-range"
+						command="--next"
+					>
+						Next
+					</button>
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						aria-disabled="true"
+						data-calendar-clear
+					>
+						Clear
+					</button>
+				</div>
+				<div
+					id="calendar-range"
+					class="d-flex justify-content-center"
+					lang="en-GB"
+					data-vn-calendar
+					data-vn-calendar-month="2027-03"
+					data-vn-calendar-min="2027-03-03"
+					data-vn-calendar-range
+					data-vn-calendar-refuse="2027-03-17 2027-03-24"
+				></div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status"
+						>Choose the first day.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="calendar-range-title" class="d-block fw-semibold">Range of days</span>
+				<code class="text-body-secondary"
+					>data-vn-calendar-range data-vn-calendar-min data-vn-calendar-refuse</code
+				>
+				<span class="d-block text-body-secondary"
+					>Two presses choose a range, in either order. The days before 2027-03-03, and 2027-03-17
+					and 2027-03-24, are not free, and no range runs across one.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="calendar-marks-title">
+			<div class="card-body vstack gap-3" data-calendar-marks>
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Loads at Dock 4
+				</p>
+				<div class="d-flex flex-wrap justify-content-center gap-2">
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						commandfor="calendar-marks"
+						command="--previous"
+					>
+						Previous
+					</button>
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						commandfor="calendar-marks"
+						command="--next"
+					>
+						Next
+					</button>
+				</div>
+				<div
+					id="calendar-marks"
+					class="d-flex justify-content-center"
+					lang="en-GB"
+					data-vn-calendar
+					data-vn-calendar-month="2027-03"
+					data-vn-calendar-marks="calendar-loads"
+				></div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+					data-tone="secondary"
+				>
+					<span
+						class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+						aria-hidden="true"
+					></span>
+					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status"
+						>Choose a day with a dot.</span
+					>
+				</div>
+				<div id="calendar-loads" class="tab-content level small">
+					<p class="tab-pane active text-body-secondary mb-0">
+						The loads of a day with a dot stand here.
+					</p>
+					<ul class="tab-pane list-group list-group-flush mb-0" aria-label="Loads on 2027-03-03">
+						<li class="list-group-item px-0">
+							<time class="font-monospace" datetime="2027-03-03T08:30">08:30</time> NL-4116 to
+							Rotterdam
+						</li>
+						<li class="list-group-item px-0">
+							<time class="font-monospace" datetime="2027-03-03T14:00">14:00</time> NL-4118 to Ghent
+						</li>
+					</ul>
+					<ul class="tab-pane list-group list-group-flush mb-0" aria-label="Loads on 2027-03-09">
+						<li class="list-group-item px-0">
+							<time class="font-monospace" datetime="2027-03-09T10:00">10:00</time> NL-4121 to
+							Antwerp
+						</li>
+					</ul>
+					<ul class="tab-pane list-group list-group-flush mb-0" aria-label="Loads on 2027-03-17">
+						<li class="list-group-item px-0">
+							<time class="font-monospace" datetime="2027-03-17T07:30">07:30</time> NL-4130 to
+							Bremen
+						</li>
+						<li class="list-group-item px-0">
+							<time class="font-monospace" datetime="2027-03-17T11:00">11:00</time> NL-4131 to
+							Rotterdam
+						</li>
+						<li class="list-group-item px-0">
+							<time class="font-monospace" datetime="2027-03-17T15:30">15:30</time> NL-4134 to Lille
+						</li>
+					</ul>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="calendar-marks-title" class="d-block fw-semibold">Marked days</span>
+				<code class="text-body-secondary">data-vn-calendar-marks data-vn-calendar-month</code>
+				<span class="d-block text-body-secondary"
+					>A dot stands on each day that a time element of the list names, and the spoken name of
+					the day holds the count. The room for the longest list is kept.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="calendar-german-title">
+			<div class="card-body vstack gap-3" lang="de">
+				<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+					Abholung in Bremen
+				</p>
+				<div class="d-flex flex-wrap justify-content-center gap-2">
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						commandfor="calendar-german"
+						command="--previous"
+					>
+						Zurück
+					</button>
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						commandfor="calendar-german"
+						command="--today"
+					>
+						Heute
+					</button>
+					<button
+						type="button"
+						class="btn btn-body lh-lg py-2 py-md-1"
+						commandfor="calendar-german"
+						command="--next"
+					>
+						Weiter
+					</button>
+				</div>
+				<div
+					id="calendar-german"
+					class="d-flex justify-content-center"
+					data-vn-calendar
+					data-vn-calendar-month="2027-03"
+				></div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="calendar-german-title" class="d-block fw-semibold">Month in German</span>
+				<code class="text-body-secondary">lang data-vn-calendar</code>
+				<span class="d-block text-body-secondary"
+					>The closest language writes the month, the weekdays, and the spoken day, and sets the
+					first day of the week. The page writes the words of the buttons.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="calendar-slots-title">
 			<div class="card-body vstack gap-3" data-calendar-slots>
@@ -425,11 +686,220 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="calendar-slots-title" class="d-block fw-semibold">Day and time slots</span>
-				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary">btn-check btn-group contrast-disabled</code>
 				<span class="d-block text-body-secondary"
 					>Choose a day to see its free and taken times. A time you chose stays when you change the
 					day, unless that day has it taken.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="calendar-week-title">
+			<div class="card-body d-flex justify-content-center">
+				<table class="calendar mb-0">
+					<caption>
+						2027-03
+					</caption>
+					<thead>
+						<tr>
+							<th scope="col">Sun</th>
+							<th scope="col">Mon</th>
+							<th scope="col">Tue</th>
+							<th scope="col">Wed</th>
+							<th scope="col">Thu</th>
+							<th scope="col">Fri</th>
+							<th scope="col">Sat</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td><span class="calendar-day calendar-day-outside">28</span></td>
+							<td><span class="calendar-day">1</span></td>
+							<td><span class="calendar-day calendar-day-marked">2</span></td>
+							<td><span class="calendar-day" aria-current="date">3</span></td>
+							<td><span class="calendar-day active">4</span></td>
+							<td><span class="calendar-day calendar-day-between">5</span></td>
+							<td><span class="calendar-day active">6</span></td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="calendar-week-title" class="d-block fw-semibold">Looks of a day</span>
+				<code class="text-body-secondary"
+					>calendar calendar-day calendar-day-outside calendar-day-marked active
+					calendar-day-between</code
+				>
+				<span class="d-block text-body-secondary"
+					>A week at rest, without the engine. From Sunday: a day of the month before, a plain day,
+					a day with a dot, the present day, and a range of three days.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="calendar-classes-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">calendar</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The table: seven columns of one width, and the month over them.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">calendar-day</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">The button of a day.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">calendar-day-between</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">A day between the ends of a range.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">calendar-day-outside</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">A day of the month before or after.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">calendar-day-marked</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">A day with a dot under its number.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">active</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The chosen day, or an end of the range.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">aria-current</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reads date on the present day, which stands in a border.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">aria-disabled</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Reads true on a day that is not free, which has a line through it. The keys still reach
+						it.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="calendar-classes-title" class="d-block fw-semibold">Classes and states</span>
+				<span class="d-block text-body-secondary"
+					>The engine writes each class and state on the buttons it draws.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="calendar-attributes-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-calendar</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks the element that takes the month. The engine draws the table.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-calendar-month</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The month to open on, as YYYY-MM. Without it, the present month.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-calendar-min</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The earliest day a person can choose, as YYYY-MM-DD.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-calendar-max</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The latest day a person can choose, as YYYY-MM-DD.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-calendar-range</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Takes a range in two presses. Without it, one press takes one day.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-calendar-refuse</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The days that are not free, with a space between two.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-calendar-marks</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The id of an element. A dot marks each day that a time element in it names.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">lang</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						The closest language sets the words, the digits, and the first day of the week.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="calendar-attributes-title" class="d-block fw-semibold">Calendar attributes</span>
+				<span class="d-block text-body-secondary"
+					>The engine writes no field. A page puts the choice where it needs it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="calendar-methods-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">createVeneerCalendar</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Takes month, min, max, range, refuse, marks, describe, and on. Each option wins over its
+						attribute.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">refuse</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A function that takes a day and returns true when it is not free.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">marks</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">A map from a day to its count.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">describe</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A function that words the count for the spoken name of a day.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">select(day)</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Chooses a day as a press does, and returns false when it is not free.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">clear()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Drops the choice.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">refresh()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Counts the marks again, and reads the language and the present day again.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">destroy()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Removes the table.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">value</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reads the start and the end of the choice. One day has equal ends.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">month</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">Reads the month in view.</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="calendar-methods-title" class="d-block fw-semibold">Options and methods</span>
+				<span class="d-block text-body-secondary"
+					>Each day is text in the form YYYY-MM-DD, with no time and no zone.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="calendar-events-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">--previous</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Shows the month before.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--today</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Shows the present month.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--next</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Shows the month after.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">select.vn.calendar</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Proposes a choice. A page that prevents it keeps the choice as it is.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.calendar</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reports the choice that changed, with no value after a clear.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">view.vn.calendar</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Reports the month that came into view.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="calendar-events-title" class="d-block fw-semibold">Commands and events</span>
+				<span class="d-block text-body-secondary"
+					>A button sends a command to the element its
+					<code class="text-body-secondary">commandfor</code> attribute names. Each event bubbles
+					from that element.</span
 				>
 			</figcaption>
 		</figure>

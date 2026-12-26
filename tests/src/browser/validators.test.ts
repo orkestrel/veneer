@@ -10,6 +10,7 @@ import {
 	isRealmElement,
 	isRealmKeyboardEvent,
 	isBrowserRecord,
+	isCalendarDay,
 	isFloatingPlacement,
 	isCloseRequestWatcher,
 	isFloatingSide,
@@ -955,6 +956,27 @@ describe('browser input guards', () => {
 		expect(isInputAllowlist({ a: ['href'] })).toBe(true)
 		expect(isInputAllowlist({ a: [() => 'href'] })).toBe(false)
 		expect(isInputAllowlist({ a: 'href' })).toBe(false)
+	})
+	it('accepts a day that exists as YYYY-MM-DD, and refuses every other form', () => {
+		expect(['0000-01-01', '2027-03-31', '2028-02-29', '9999-12-31'].map(isCalendarDay)).toEqual(
+			Array.from({ length: 4 }, () => true),
+		)
+		expect(
+			[
+				'2027-02-29',
+				'2027-02-30',
+				'2027-13-01',
+				'2027-00-10',
+				'2027-3-1',
+				'2027-03-01T00:00',
+				' 2027-03-01',
+				'2027-03',
+				'',
+				20_270_301,
+				new Date(),
+				null,
+			].filter(isCalendarDay),
+		).toStrictEqual([])
 	})
 	it('reads visibility, disabled states, and anchor tags from real DOM', () => {
 		const details = build('details')

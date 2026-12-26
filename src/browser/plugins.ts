@@ -19,6 +19,9 @@ import type {
 	VeneerTreeInterface,
 	VeneerTimeInterface,
 	VeneerTimerInterface,
+	VeneerPasswordInterface,
+	VeneerCalendarInterface,
+	VeneerWizardInterface,
 	VeneerTaggerInterface,
 	VeneerSplitterInterface,
 	VeneerResizerInterface,
@@ -44,6 +47,9 @@ import type {
 	VeneerModeOptions,
 	VeneerTimeOptions,
 	VeneerTimerOptions,
+	VeneerPasswordOptions,
+	VeneerCalendarOptions,
+	VeneerWizardOptions,
 	VeneerWakeOptions,
 	VeneerTableDocumentHandler,
 	VeneerTableOptions,
@@ -111,6 +117,8 @@ import {
 	readTaggerMarkup,
 	readTimeMarkup,
 	readTimerMarkup,
+	readPasswordMarkup,
+	readCalendarMarkup,
 	readDragMarkup,
 } from './helpers.js'
 import { parseDatum } from './parsers.js'
@@ -118,6 +126,9 @@ import { VeneerForm } from './VeneerForm.js'
 import { VeneerTable } from './VeneerTable.js'
 import { VeneerTime } from './VeneerTime.js'
 import { VeneerTimer } from './VeneerTimer.js'
+import { VeneerPassword } from './VeneerPassword.js'
+import { VeneerCalendar } from './VeneerCalendar.js'
+import { VeneerWizard } from './VeneerWizard.js'
 import {
 	isBrowserButton,
 	isBrowserElement,
@@ -1016,6 +1027,78 @@ export function createVeneerTimerPlugin(
 		create: (element, context) =>
 			new VeneerTimer(element, context, { ...options, ...readTimerMarkup(element) }),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.timer.host}]` },
+	})
+}
+
+/**
+ * Creates the password plugin without registering components or listeners.
+ * @param options - Duration, words, and initial hooks shared by hosts this plugin creates; a host's own attribute overrides the duration.
+ * @returns The frozen password plugin.
+ * @example
+ * createVeneerPasswordPlugin()
+ */
+export function createVeneerPasswordPlugin(
+	options: VeneerPasswordOptions = {},
+): PluginInterface<VeneerPasswordInterface> {
+	return buildPlugin<VeneerPasswordInterface>({
+		name: 'password',
+		is: (value): value is VeneerPassword => isInstance(value, VeneerPassword),
+		create: (element, context) =>
+			new VeneerPassword(element, context, { ...options, ...readPasswordMarkup(element) }),
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.password.host}]` },
+	})
+}
+
+/**
+ * Creates the calendar plugin without registering components or listeners.
+ * @param options - Month, limits, range, refusals, marks, words, and initial hooks shared by hosts this plugin creates; a host's own attributes override each leaf.
+ * @returns The frozen calendar plugin.
+ * @example
+ * createVeneerCalendarPlugin()
+ */
+export function createVeneerCalendarPlugin(
+	options: VeneerCalendarOptions = {},
+): PluginInterface<VeneerCalendarInterface> {
+	return buildPlugin<VeneerCalendarInterface>({
+		name: 'calendar',
+		is: (value): value is VeneerCalendar => isInstance(value, VeneerCalendar),
+		create: (element, context) => {
+			const { marks, ...shared } = options
+			const { marks: counted, ...markup } = readCalendarMarkup(element)
+			// The engine counts the marks of the attribute itself, so a refresh reads them again.
+			return new VeneerCalendar(element, context, {
+				...shared,
+				...markup,
+				...(marks === undefined || counted !== undefined ? {} : { marks }),
+			})
+		},
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.calendar.host}]` },
+	})
+}
+
+/**
+ * Creates the wizard plugin without registering components or listeners.
+ * @param options - Wording and initial hooks shared by hosts this plugin creates.
+ * @returns The frozen wizard plugin.
+ * @example
+ * createVeneerWizardPlugin()
+ */
+export function createVeneerWizardPlugin(
+	options: VeneerWizardOptions = {},
+): PluginInterface<VeneerWizardInterface> {
+	// The wizard looks a live form up and never creates one, so this resolver never runs.
+	const forms = createVeneerFormPlugin(() => {
+		throw new VeneerError('The wizard creates no form', { code: 'FORM_DOCUMENT' })
+	})
+	return buildPlugin<VeneerWizardInterface>({
+		name: 'wizard',
+		is: (value): value is VeneerWizard => isInstance(value, VeneerWizard),
+		create: (element, context, registry) => {
+			if (!isBrowserForm(element))
+				throw new VeneerError('The wizard host must be a native form', { code: 'WIZARD_ANATOMY' })
+			return new VeneerWizard(element, context, registry.context(forms), options)
+		},
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.wizard.host}]` },
 	})
 }
 

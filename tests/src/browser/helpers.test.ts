@@ -161,6 +161,11 @@ import {
 	readTaggerMarkup,
 	readTimeMarkup,
 	readTimerMarkup,
+	readPasswordMarkup,
+	describePasswordNotice,
+	readCalendarMarkup,
+	describeCalendarCount,
+	describeWizardNotice,
 	computeTimeReading,
 	renderTimerDuration,
 	readListboxAnatomy,
@@ -4369,6 +4374,87 @@ describe('listbox leaves', () => {
 		} finally {
 			root.remove()
 		}
+	})
+
+	it('reads the password duration, and leaves out one that is no number', () => {
+		const host = document.createElement('div')
+		expect(readPasswordMarkup(host)).toStrictEqual({})
+		host.setAttribute('data-vn-password-duration', '8000')
+		expect(readPasswordMarkup(host)).toStrictEqual({ duration: 8000 })
+		host.setAttribute('data-vn-password-duration', 'a while')
+		expect(readPasswordMarkup(host)).toStrictEqual({})
+	})
+
+	it('words a met rule, an unmet rule, and the count of the met rules', () => {
+		expect(describePasswordNotice({ reason: 'met', count: 2, total: 6 })).toBe('Met')
+		expect(describePasswordNotice({ reason: 'unmet', count: 2, total: 6 })).toBe('Not met')
+		expect(describePasswordNotice({ reason: 'level', count: 2, total: 6 })).toBe('2 of 6 rules met')
+		expect(describePasswordNotice({ reason: 'level', count: 0, total: 1 })).toBe('0 of 1 rule met')
+	})
+
+	it('reads the calendar markup leaves, counts the marked days of a list, and refuses a day or an id that names nothing with CALENDAR_OPTIONS', () => {
+		const root = render(
+			'<ul id="calendar-loads"><li><time datetime="2027-03-03">3</time></li><li><time datetime="2027-03-03T14:00">14:00</time></li><li><time datetime="08:00">08:00</time></li><li><time>2027-03-05</time></li></ul><div data-host></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-host]'))
+		try {
+			expect(readCalendarMarkup(host)).toStrictEqual({})
+			for (const [name, value] of Object.entries({
+				month: '2027-03',
+				min: '2027-03-02',
+				max: 'Friday',
+				range: 'false',
+				refuse: ' 2027-03-10  2027-03-11 ',
+				marks: 'calendar-loads',
+			}))
+				host.setAttribute(`data-vn-calendar-${name}`, value)
+			const { refuse, ...leaves } = readCalendarMarkup(host)
+			expect(leaves).toStrictEqual({
+				month: '2027-03',
+				min: '2027-03-02',
+				max: 'Friday',
+				range: true,
+				marks: new Map([['2027-03-03', 2]]),
+			})
+			expect(
+				['2027-03-09', '2027-03-10', '2027-03-11', '2027-03-12'].map((day) => refuse?.(day)),
+			).toStrictEqual([false, true, true, false])
+			host.setAttribute('data-vn-calendar-refuse', '2027-02-30')
+			expect(() => readCalendarMarkup(host)).toThrow(
+				expect.objectContaining({ code: 'CALENDAR_OPTIONS' }),
+			)
+			host.setAttribute('data-vn-calendar-refuse', '')
+			expect(readCalendarMarkup(host).refuse?.('')).toBe(false)
+			host.setAttribute('data-vn-calendar-marks', 'calendar-nowhere')
+			expect(() => readCalendarMarkup(host)).toThrow(
+				expect.objectContaining({ code: 'CALENDAR_OPTIONS' }),
+			)
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('describes a count of entries in the singular and the plural', () => {
+		expect([0, 1, 2].map(describeCalendarCount)).toStrictEqual([
+			'0 entries',
+			'1 entry',
+			'2 entries',
+		])
+	})
+
+	it('describes a step with its place, a refusal with its count, and a finished step by one word', () => {
+		const notice = { label: 'Pickup', position: 2, total: 4, count: 0 }
+		expect([
+			describeWizardNotice({ ...notice, reason: 'step' }),
+			describeWizardNotice({ ...notice, reason: 'refusal', count: 1 }),
+			describeWizardNotice({ ...notice, reason: 'refusal', count: 3 }),
+			describeWizardNotice({ ...notice, reason: 'completed' }),
+		]).toStrictEqual([
+			'Step 2 of 4: Pickup',
+			'Pickup: 1 field needs attention.',
+			'Pickup: 3 fields need attention.',
+			'Completed',
+		])
 	})
 
 	it.for([

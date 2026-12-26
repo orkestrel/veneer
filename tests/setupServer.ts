@@ -615,6 +615,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 export const MATRIX_SCOPES = Object.freeze([
 	'attach',
 	'autocomplete',
+	'calendar',
 	'closer',
 	'collapse',
 	'combobox',
@@ -627,6 +628,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'listbox',
 	'menu',
 	'palette',
+	'password',
 	'resizer',
 	'splitter',
 	'table',
@@ -636,6 +638,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'tip',
 	'toaster',
 	'tree',
+	'wizard',
 ] as const)
 
 /** Names the directory holding the part catalogs the reconciliation matrices rule on. */

@@ -1,16 +1,26 @@
-import type { ComponentInterface } from '@src/browser'
-import { writeState } from '../helpers.js'
+import type {
+	ComponentInterface,
+	VeneerCalendarInterface,
+	VeneerCalendarOptions,
+} from '@src/browser'
+import { createVeneerCalendar, isCalendarDay } from '@src/browser'
+import { showPane, writeState } from '../helpers.js'
 
-/** Shows the free and the taken times of the chosen day, and says the day and the time a person picks; nothing starts on load. */
+/** Says the day, the range, and the loads a person picks in a month, and the free and the taken times of a day; nothing starts on load. */
 export class Calendar implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 
-	/** Binds every strip of days inside the host.
+	/** Binds every month and every strip of days inside the host.
 	 * @param element - The element that holds the specimens.
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
+		for (const day of element.querySelectorAll<HTMLElement>('[data-calendar-day]')) this.#day(day)
+		for (const range of element.querySelectorAll<HTMLElement>('[data-calendar-range]'))
+			this.#range(range)
+		for (const marks of element.querySelectorAll<HTMLElement>('[data-calendar-marks]'))
+			this.#marks(marks)
 		for (const slots of element.querySelectorAll<HTMLElement>('[data-calendar-slots]'))
 			this.#bind(slots)
 	}
@@ -25,9 +35,104 @@ export class Calendar implements ComponentInterface {
 		return this.#lifetime.signal.aborted
 	}
 
-	/** Releases every listener, and leaves each specimen as it stands. */
+	/** Releases every calendar and listener, and leaves each line as it stands. */
 	destroy(): void {
 		this.#lifetime.abort()
+	}
+
+	#build(
+		specimen: HTMLElement,
+		options: VeneerCalendarOptions,
+	): VeneerCalendarInterface | undefined {
+		const host = specimen.querySelector<HTMLElement>('[data-vn-calendar]')
+		if (!host) return undefined
+		const calendar = createVeneerCalendar(host, options)
+		this.#lifetime.signal.addEventListener('abort', () => calendar.destroy(), { once: true })
+		return calendar
+	}
+
+	#day(specimen: HTMLElement): void {
+		const line = specimen.querySelector<HTMLElement>('[data-tone]')
+		if (!line) return
+		this.#build(specimen, {
+			on: {
+				change: ({ detail }) => {
+					if (detail.value) writeState(line, `Pickup on ${detail.value.start}.`, 'success')
+				},
+			},
+		})
+	}
+
+	// A press that changes nothing reports no event, so the line reads each press after the engine.
+	#range(specimen: HTMLElement): void {
+		const line = specimen.querySelector<HTMLElement>('[data-tone]')
+		const clear = specimen.querySelector<HTMLElement>('[data-calendar-clear]')
+		const calendar = this.#build(specimen, {})
+		if (!line || !clear || !calendar) return
+		const settings = { signal: this.#lifetime.signal }
+		calendar.element.addEventListener(
+			'click',
+			({ target }) => {
+				const button = target instanceof Element ? target.closest('button') : null
+				const day = button?.querySelector('time')?.dateTime
+				const { value } = calendar
+				// The attribute holds the first day of a range that waits for its last one.
+				const first = specimen.dataset.calendarRange ?? ''
+				if (!isCalendarDay(day)) return
+				if (value && (value.start === day || value.end === day)) {
+					const count = (Date.parse(value.end) - Date.parse(value.start)) / 86_400_000 + 1
+					specimen.dataset.calendarRange = first === '' ? day : ''
+					clear.ariaDisabled = 'false'
+					if (first === '') writeState(line, `From ${day}. Choose the last day.`, 'secondary')
+					else if (count === 1) writeState(line, `${day}, 1 day.`, 'success')
+					else writeState(line, `${value.start} to ${value.end}, ${count} days.`, 'success')
+				} else if (button?.ariaDisabled === 'true')
+					writeState(line, `${day} is not free.`, 'warning')
+				else
+					writeState(
+						line,
+						`A day ${day < first ? 'after' : 'before'} ${day} is not free.`,
+						'warning',
+					)
+			},
+			settings,
+		)
+		clear.addEventListener(
+			'click',
+			() => {
+				specimen.dataset.calendarRange = ''
+				calendar.clear()
+				clear.ariaDisabled = 'true'
+				writeState(line, 'Choose the first day.', 'secondary')
+			},
+			settings,
+		)
+	}
+
+	#marks(specimen: HTMLElement): void {
+		const line = specimen.querySelector<HTMLElement>('[data-tone]')
+		const level = specimen.querySelector('.level')
+		if (!line || !level) return
+		this.#build(specimen, {
+			describe: (count) => this.#count(count),
+			on: {
+				change: ({ detail }) => {
+					const day = detail.value?.start
+					if (day === undefined) return
+					// The first pane holds no load, and stands for every day without one.
+					const index = [...level.children].findIndex((pane) =>
+						pane.querySelector(`time[datetime^="${day}"]`),
+					)
+					const count = level.children[index]?.querySelectorAll('time').length ?? 0
+					showPane(level, Math.max(index, 0))
+					writeState(line, `${this.#count(count)} on ${day}.`, 'secondary')
+				},
+			},
+		})
+	}
+
+	#count(count: number): string {
+		return `${count === 0 ? 'No' : count} ${count === 1 ? 'load' : 'loads'}`
 	}
 
 	// A day is a radio that lists its taken times, and every other radio is a time.

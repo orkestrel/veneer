@@ -65,6 +65,10 @@ import type {
 	VeneerTimeOptions,
 	VeneerTimeReading,
 	VeneerTimerOptions,
+	VeneerPasswordNotice,
+	VeneerPasswordOptions,
+	VeneerCalendarOptions,
+	VeneerWizardNotice,
 	VeneerTreeAnnouncement,
 	VeneerTreeCommand,
 	VeneerTreeEntry,
@@ -112,6 +116,7 @@ import {
 	isRealmDOMException,
 	isBrowserRecord,
 	isBrowserTemplate,
+	isCalendarDay,
 	isFloatingPlacement,
 	isInputAllowlist,
 } from './validators.js'
@@ -2909,6 +2914,108 @@ export function readTimerMarkup(element: HTMLElement): VeneerTimerOptions {
 						.map((mark) => parseMarkupNumber(mark) ?? NaN),
 				}),
 		...(next === null ? {} : { next }),
+	}
+}
+
+/**
+ * Reads the password leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Password host.
+ * @returns Only the declared leaves: `duration` when `data-vn-password-duration` holds a valid number.
+ * @remarks
+ * The duration reads through {@link parseMarkupNumber}.
+ * @example
+ * readPasswordMarkup(host) // { duration: 8000 }
+ */
+export function readPasswordMarkup(element: HTMLElement): VeneerPasswordOptions {
+	const duration = parseMarkupNumber(element.getAttribute(ATTRIBUTE_NAMES.veneer.password.duration))
+	return duration === undefined ? {} : { duration }
+}
+
+/**
+ * Describes the state of a password rule, or the count of met rules, in English.
+ * @param notice - Word to write, with the count of met rules and of all rules.
+ * @returns The word of one rule, or the sentence of the level.
+ * @example
+ * describePasswordNotice({ reason: 'level', count: 3, total: 6 }) // '3 of 6 rules met'
+ */
+export function describePasswordNotice(notice: VeneerPasswordNotice): string {
+	switch (notice.reason) {
+		case 'met':
+			return 'Met'
+		case 'unmet':
+			return 'Not met'
+		case 'level':
+			return `${notice.count} of ${notice.total} ${notice.total === 1 ? 'rule' : 'rules'} met`
+	}
+}
+
+/**
+ * Reads the calendar leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Calendar host.
+ * @returns Only the declared leaves; the `data-vn-calendar-range` presence only turns the range on.
+ * @throws Thrown when the id of the marks names no element, or a refused day is no date: VeneerError with code CALENDAR_OPTIONS.
+ * @remarks
+ * A mark counts each `time` element whose `datetime` starts with a day; a time of day alone counts for none.
+ * @example
+ * readCalendarMarkup(host).month // '2027-03'
+ */
+export function readCalendarMarkup(element: HTMLElement): VeneerCalendarOptions {
+	const names = ATTRIBUTE_NAMES.veneer.calendar
+	const month = element.getAttribute(names.month)
+	const min = element.getAttribute(names.min)
+	const max = element.getAttribute(names.max)
+	const refuse = element.getAttribute(names.refuse)
+	const refused = new Set(refuse?.split(/\s+/u).filter(Boolean))
+	const id = element.getAttribute(names.marks)
+	const list = id === null ? null : element.ownerDocument.getElementById(id)
+	if ((id !== null && list === null) || ![...refused].every(isCalendarDay))
+		throw new VeneerError(
+			'The marks of a calendar must be the id of an element, and each refused day a date',
+			{ code: 'CALENDAR_OPTIONS', context: { marks: id, refuse } },
+		)
+	const marks = new Map<string, number>()
+	for (const time of list?.querySelectorAll('time[datetime]') ?? []) {
+		const day = time.getAttribute('datetime')?.slice(0, 10)
+		if (isCalendarDay(day)) marks.set(day, (marks.get(day) ?? 0) + 1)
+	}
+	return {
+		...(month === null ? {} : { month }),
+		...(min === null ? {} : { min }),
+		...(max === null ? {} : { max }),
+		...(element.hasAttribute(names.range) ? { range: true } : {}),
+		...(refuse === null ? {} : { refuse: refused.has.bind(refused) }),
+		...(list === null ? {} : { marks }),
+	}
+}
+
+/**
+ * Describes the count of entries of a marked day in English.
+ * @param count - Entries of the day.
+ * @returns The count and its noun.
+ * @example
+ * describeCalendarCount(2) // '2 entries'
+ */
+export function describeCalendarCount(count: number): string {
+	return `${count} ${count === 1 ? 'entry' : 'entries'}`
+}
+
+/**
+ * Describes the step a wizard shows, a move it refuses, or a finished marker in English.
+ * @param notice - Occasion with the step's label, its position, and the count of refused fields.
+ * @returns The status sentence, or the word a finished marker adds to its name.
+ * @example
+ * describeWizardNotice({ reason: 'step', label: 'Pickup', position: 2, total: 4, count: 0 }) // 'Step 2 of 4: Pickup'
+ */
+export function describeWizardNotice(notice: VeneerWizardNotice): string {
+	switch (notice.reason) {
+		case 'step':
+			return `Step ${notice.position} of ${notice.total}: ${notice.label}`
+		case 'refusal':
+			return notice.count === 1
+				? `${notice.label}: 1 field needs attention.`
+				: `${notice.label}: ${notice.count} fields need attention.`
+		case 'completed':
+			return 'Completed'
 	}
 }
 

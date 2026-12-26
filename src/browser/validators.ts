@@ -532,3 +532,16 @@ export const isFloatingSide: Guard<'auto' | FloatingSide> = literalOf(
 export function isFloatingPlacement(value: unknown): value is FloatingPlacement {
 	return isString(value) && /^(?:auto|(?:top|right|bottom|left)(?:-start|-end)?)$/u.test(value)
 }
+
+/**
+ * Checks whether a value names a day of the Gregorian calendar as `YYYY-MM-DD`.
+ * @param value - Untrusted day.
+ * @returns True if the value has that form and the day exists; false otherwise.
+ * @example
+ * isCalendarDay('2027-02-30') // false
+ */
+export function isCalendarDay(value: unknown): value is string {
+	if (!isString(value) || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) return false
+	const date = new Date(`${value}T00:00:00Z`)
+	return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value)
+}

@@ -27,7 +27,8 @@ import { Preferences } from './Preferences.js'
  * while armed. The status states what the second press loses, from the same render that writes every
  * other status, so no later render overwrites it. A Reload replaces the draft with what the device
  * holds, so the fields are `inert` while it reads. A Retry and a recovery keep the draft, and a save
- * takes a copy of it, so the fields take input through each.
+ * takes a copy of it, so the fields take input through each. The switch over a channel's column
+ * answers for each message under it and reads the draft back, so it is mixed while they differ.
  */
 export class Settings {
 	#element: HTMLElement
@@ -131,6 +132,9 @@ export class Settings {
 			},
 			{ signal: this.#listeners.signal },
 		)
+		fields.addEventListener('change', (event) => this.#spread(event), {
+			signal: this.#listeners.signal,
+		})
 		content.addEventListener(
 			'click',
 			(event) => {
@@ -338,6 +342,47 @@ export class Settings {
 		this.#render()
 	}
 
+	// Answers for every message of a channel from the switch over its column, in the schema's order.
+	#spread(event: Event): void {
+		const column = event.target
+		if (!(column instanceof HTMLInputElement) || this.#document === undefined) return
+		const channel = column.dataset.settingsColumn
+		if (channel === undefined) return
+		const { messages } = this.#document.values
+		const boxes = this.#content.querySelectorAll<HTMLInputElement>('input[name="messages"]')
+		this.#document.fill(
+			'messages',
+			Array.from(boxes, (box) => box.value).filter((value) =>
+				value.endsWith(`-${channel}`)
+					? column.checked
+					: Array.isArray(messages) && messages.includes(value),
+			),
+		)
+	}
+
+	// Reads each column back from the draft: on, off, or mixed. A locked switch counts as it stands.
+	#total(): void {
+		const messages = this.#document?.values.messages
+		for (const column of this.#content.querySelectorAll<HTMLInputElement>(
+			'input[data-settings-column]',
+		)) {
+			const cells = Array.from(
+				column.closest('table')?.querySelectorAll<HTMLTableRowElement>('tbody > tr') ?? [],
+				(row) => row.cells.item(column.closest('th')?.cellIndex ?? 0)?.querySelector('input'),
+			)
+			const on = cells.filter((cell) =>
+				cell?.name === 'messages'
+					? Array.isArray(messages) && messages.includes(cell.value)
+					: cell?.checked === true,
+			).length
+			column.checked = on === cells.length
+			column.indeterminate = on > 0 && on < cells.length
+			const word = column.nextElementSibling
+			if (word !== null)
+				word.textContent = column.indeterminate ? 'Mixed' : column.checked ? 'On' : 'Off'
+		}
+	}
+
 	async #recover(): Promise<void> {
 		if (this.#state !== 'invalid' || this.#destroyed) return
 		this.#state = 'loading'
@@ -371,6 +416,7 @@ export class Settings {
 			element.classList.toggle('btn-danger', armed)
 			element.classList.toggle('btn-body', !armed)
 		}
+		this.#total()
 		// Nothing is left to save once the saved record matches the draft.
 		const clean = this.#record !== undefined && !dirty
 		this.#spinner.hidden = !pending

@@ -34,6 +34,13 @@ import type {
 	VeneerTimeOptions,
 	VeneerTimerEventMap,
 	VeneerTimerOptions,
+	VeneerPasswordEventMap,
+	VeneerPasswordOptions,
+	VeneerPasswordRule,
+	VeneerCalendarEventMap,
+	VeneerCalendarOptions,
+	VeneerWizardEventMap,
+	VeneerWizardOptions,
 	VeneerWakeEventMap,
 	VeneerWakeOptions,
 	VeneerIntakeEventMap,
@@ -570,6 +577,46 @@ export const VENEER_TIMER_EVENTS: Readonly<Record<keyof VeneerTimerEventMap, str
 
 /** Supplies timer options that count up, with no marks and no initial hooks. */
 export const VENEER_TIMER_DEFAULTS: VeneerTimerOptions = Object.freeze({})
+
+/** Maps password hooks to their wire events. */
+export const VENEER_PASSWORD_EVENTS: Readonly<Record<keyof VeneerPasswordEventMap, string>> =
+	Object.freeze({ state: 'state.vn.password' })
+
+/** Supplies password options that hide revealed text 5 s after the focus leaves, with no initial hooks. */
+export const VENEER_PASSWORD_DEFAULTS: VeneerPasswordOptions &
+	Required<Pick<VeneerPasswordOptions, 'duration'>> = Object.freeze({ duration: 5000 })
+
+/** Lists the rules a password field can state. */
+export const VENEER_PASSWORD_RULES: readonly VeneerPasswordRule[] = Object.freeze([
+	'length',
+	'lower',
+	'upper',
+	'digit',
+	'symbol',
+	'differ',
+	'match',
+])
+
+/** Maps calendar hooks to their wire events. */
+export const VENEER_CALENDAR_EVENTS: Readonly<Record<keyof VeneerCalendarEventMap, string>> =
+	Object.freeze({
+		select: 'select.vn.calendar',
+		change: 'change.vn.calendar',
+		view: 'view.vn.calendar',
+	})
+
+/** Supplies calendar options that choose one day, with no limits, no marks, and no initial hooks. */
+export const VENEER_CALENDAR_DEFAULTS: VeneerCalendarOptions = Object.freeze({ range: false })
+
+/** Maps wizard hooks to their wire events. */
+export const VENEER_WIZARD_EVENTS: Readonly<Record<keyof VeneerWizardEventMap, string>> =
+	Object.freeze({
+		move: 'move.vn.wizard',
+		change: 'change.vn.wizard',
+	})
+
+/** Supplies wizard options with no initial hooks. */
+export const VENEER_WIZARD_DEFAULTS: VeneerWizardOptions = Object.freeze({})
 
 /** Lists the units a timer shows, largest first, with the milliseconds of each and the count at which it turns over. */
 export const VENEER_TIMER_UNITS: ReadonlyArray<

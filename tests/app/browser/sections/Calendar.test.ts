@@ -3,13 +3,15 @@ import {
 	pressKeys,
 	readAccessibilityNode,
 	readClasses,
+	readColorContrast,
 	readContrast,
 	readRing,
 	readStyle,
 	render,
 	sendTouch,
 } from '@orkestrel/test/browser'
-import { CLASS_NAMES } from '@src/core'
+import { VENEER_CALENDAR_EVENTS } from '@src/browser'
+import { ATTRIBUTE_NAMES, CLASS_NAMES } from '@src/core'
 import { Calendar, collectNames } from '@app/browser'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -20,6 +22,8 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterShowcaseRegion,
+	findCalendarDay,
+	readCalendarDays,
 	readLineBoxes,
 	readOffsetBoxes,
 	resetShowcase,
@@ -34,6 +38,7 @@ const LOOKS = [
 	['One Half', 'light', true],
 	['One Half', 'dark', true],
 ] as const
+const MONTHS = ['One day', 'Range of days', 'Marked days', 'Month in German'] as const
 const SLOTS = 'Day and time slots'
 const TIMES = [
 	'08:00',
@@ -263,6 +268,279 @@ describe('Calendar', () => {
 		}, 60_000)
 	})
 
+	describe.each(LOOKS)('month in the %s pack and %s mode', (_pack, mode, packed) => {
+		beforeAll(async () => {
+			await page.viewport(1280, 844)
+			await buildShowcase()
+			await applyPack(packed)
+			await applyTheme(mode)
+			await enterShowcaseRegion('Calendar')
+		}, 120_000)
+
+		afterAll(async () => {
+			localStorage.removeItem(PACK_STORAGE)
+			await resetShowcase(VIEWPORT)
+		})
+
+		it('keeps the looks of a day in their frame at 390 px and 1280 px, with every number over 4.5:1 and the dot over 3:1', async () => {
+			const root = document.documentElement
+			const figure = resolveSpecimen('Looks of a day')
+			const table = requireValue(figure.querySelector('table'))
+			for (const width of [390, 1280]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				expect(root.scrollWidth).toBe(root.clientWidth)
+				expect(table.offsetWidth).toBe(308)
+				expect(
+					[...table.querySelectorAll('caption, th, td > *')].filter(
+						(element) => readContrast(element) < 4.5,
+					),
+				).toStrictEqual([])
+			}
+			const day = requireValue(table.querySelector('.calendar-day-marked'))
+			expect(
+				readColorContrast(day, readStyle(day, 'background-color', '::after')),
+			).toBeGreaterThanOrEqual(3)
+		}, 60_000)
+
+		it.each(MONTHS)(
+			'keeps the specimen %s inside its frame at 390 px and 1280 px, with targets of 44 px on the phone, and every text over 4.5:1 after a choice',
+			async (title) => {
+				const root = document.documentElement
+				const figure = resolveSpecimen(title)
+				const body = requireValue(figure.querySelector('.card-body'))
+				const host = requireValue(figure.querySelector('[data-vn-calendar]'))
+				for (const width of [390, 1280]) {
+					await page.viewport(width, 844)
+					await waitForPaint()
+					expect(root.scrollWidth).toBe(root.clientWidth)
+					const frame = body.getBoundingClientRect()
+					expect(
+						readLineBoxes(body).filter((box) => box.right > frame.right || box.left < frame.left),
+					).toStrictEqual([])
+				}
+				await page.viewport(390, 844)
+				await waitForPaint()
+				const targets = [...host.querySelectorAll('td'), ...body.querySelectorAll('.btn')].map(
+					(target) => target.getBoundingClientRect(),
+				)
+				expect(targets.length).toBeGreaterThanOrEqual(44)
+				expect(targets.filter((box) => Math.min(box.width, box.height) < 44)).toStrictEqual([])
+				expect(figure.querySelectorAll('.btn-primary').length).toBeLessThan(2)
+				host
+					.querySelectorAll<HTMLElement>('td > :not(.calendar-day-outside, [aria-disabled="true"])')
+					.forEach((day, index) => index < 2 && day.click())
+				expect(readCalendarDays(host, '.active').length).toBeGreaterThan(0)
+				const texts = [...figure.querySelectorAll('*')].filter(
+					(element) =>
+						element.checkVisibility({ visibilityProperty: true }) &&
+						[...element.childNodes].some((node) => node instanceof Text && node.data.trim() !== ''),
+				)
+				expect(texts.some((element) => element.closest('td') !== null)).toBe(true)
+				expect(
+					texts
+						.filter((element) => readContrast(element) < 4.5)
+						.map((element) => element.outerHTML),
+				).toStrictEqual([])
+			},
+			60_000,
+		)
+	})
+
+	it('shows one week with each class of a day beside its plain day', () => {
+		const host = document.createElement('div')
+		host.innerHTML = calendar
+		const week = requireValue(host.querySelector('[aria-labelledby="calendar-week-title"] table'))
+		const { base, day } = CLASS_NAMES.veneer.components.calendar
+		expect(week.classList.contains(base)).toBe(true)
+		expect([...week.querySelectorAll('td > *')].map((cell) => cell.className)).toStrictEqual([
+			`${day.base} ${day.outside}`,
+			day.base,
+			`${day.base} ${day.marked}`,
+			day.base,
+			`${day.base} active`,
+			`${day.base} ${day.between}`,
+			`${day.base} active`,
+		])
+		expect(week.querySelector('[aria-current="date"]')?.textContent).toBe('3')
+		// 2027-02-28 is a Sunday.
+		expect(week.querySelector('th')?.textContent).toBe('Sun')
+		expect(new Date(Date.UTC(2027, 1, 28)).getUTCDay()).toBe(0)
+		expect(week.querySelectorAll('button')).toHaveLength(0)
+	})
+
+	describe('months', () => {
+		beforeAll(async () => {
+			await page.viewport(390, 844)
+			await buildShowcase()
+			await enterShowcaseRegion('Calendar')
+		}, 120_000)
+
+		afterAll(() => resetShowcase(VIEWPORT))
+
+		it('opens on the present month, moves by its three buttons, and names the day the keys choose, with every control in its place', async () => {
+			const figure = resolveSpecimen('One day')
+			const host = requireValue(figure.querySelector('[data-vn-calendar]'))
+			const line = requireValue(figure.querySelector('[role="status"]'))
+			const [previous, today, next] = figure.querySelectorAll('button')
+			const present = new Date().toLocaleDateString('sv-SE')
+			const held = [...figure.querySelectorAll('.card-body, .btn, table, [data-tone], figcaption')]
+			const rest = readOffsetBoxes(held, figure)
+			expect(line.textContent).toBe('Choose a pickup day.')
+			expect(readCalendarDays(host, '[aria-current="date"]')).toStrictEqual([present])
+			const first = host.querySelector('caption')?.textContent
+			for (const button of [next, next, previous, today]) {
+				await userEvent.click(requireValue(button))
+				expect(document.activeElement).toBe(button)
+				expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
+			}
+			expect(host.querySelector('caption')?.textContent).toBe(first)
+			await pressKeys('{Tab}{Tab}')
+			expect(document.activeElement).toBe(findCalendarDay(host, present))
+			await pressKeys('{PageDown}{PageUp}{Home}{Enter}')
+			const [chosen] = readCalendarDays(host, '.active')
+			expect(document.activeElement).toBe(findCalendarDay(host, requireValue(chosen)))
+			expect(line.textContent).toBe(`Pickup on ${chosen}.`)
+			expect(line.closest<HTMLElement>('[data-tone]')?.dataset.tone).toBe('success')
+			expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
+		}, 60_000)
+
+		it('counts the days of a range, says why a day or a span is refused and keeps the choice, and drops it at Clear', async () => {
+			const figure = resolveSpecimen('Range of days')
+			const host = requireValue(figure.querySelector('[data-vn-calendar]'))
+			const line = requireValue(figure.querySelector('[role="status"]'))
+			const clear = requireValue(figure.querySelector<HTMLElement>('[data-calendar-clear]'))
+			const held = [...figure.querySelectorAll('.card-body, .btn, table, [data-tone], figcaption')]
+			const rest = readOffsetBoxes(held, figure)
+			expect([line.textContent, clear.ariaDisabled]).toStrictEqual([
+				'Choose the first day.',
+				'true',
+			])
+			clear.click()
+			expect(line.textContent).toBe('Choose the first day.')
+			const readings: unknown[] = []
+			for (const day of [
+				'2027-03-02',
+				'2027-03-08',
+				'2027-03-17',
+				'2027-03-19',
+				'2027-03-12',
+				'2027-03-17',
+				'2027-03-22',
+				'2027-03-22',
+			]) {
+				findCalendarDay(host, day).click()
+				readings.push([
+					line.textContent,
+					line.closest<HTMLElement>('[data-tone]')?.dataset.tone,
+					readCalendarDays(host, '.active').join(' '),
+				])
+				expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
+			}
+			expect(readings).toStrictEqual([
+				['2027-03-02 is not free.', 'warning', ''],
+				['From 2027-03-08. Choose the last day.', 'secondary', '2027-03-08'],
+				['2027-03-17 is not free.', 'warning', '2027-03-08'],
+				['A day before 2027-03-19 is not free.', 'warning', '2027-03-08'],
+				['2027-03-08 to 2027-03-12, 5 days.', 'success', '2027-03-08 2027-03-12'],
+				['2027-03-17 is not free.', 'warning', '2027-03-08 2027-03-12'],
+				['From 2027-03-22. Choose the last day.', 'secondary', '2027-03-22'],
+				['2027-03-22, 1 day.', 'success', '2027-03-22'],
+			])
+			expect(clear.ariaDisabled).toBe('false')
+			clear.focus()
+			await pressKeys('{Enter}')
+			expect([line.textContent, clear.ariaDisabled, document.activeElement]).toStrictEqual([
+				'Choose the first day.',
+				'true',
+				clear,
+			])
+			expect(readCalendarDays(host, '.active')).toStrictEqual([])
+		}, 60_000)
+
+		it('marks each day that has loads, lists the loads of the chosen day in one place, and says a day without any', async () => {
+			const figure = resolveSpecimen('Marked days')
+			const host = requireValue(figure.querySelector('[data-vn-calendar]'))
+			const line = requireValue(figure.querySelector('[role="status"]'))
+			const list = requireValue(figure.querySelector('.level'))
+			const held = [
+				...figure.querySelectorAll('.card-body, .btn, table, [data-tone], .level, figcaption'),
+			]
+			const rest = readOffsetBoxes(held, figure)
+			const marked = readCalendarDays(host, '.calendar-day-marked')
+			expect(marked).toStrictEqual(['2027-03-03', '2027-03-09', '2027-03-17'])
+			const day = await readAccessibilityNode(findCalendarDay(host, '2027-03-03'))
+			expect(day.name).toBe('Wednesday, 3 March 2027, 2 loads')
+			const readings: unknown[] = []
+			for (const step of [...marked, '2027-03-10']) {
+				findCalendarDay(host, step).click()
+				const shown = [...list.children].filter((pane) =>
+					pane.checkVisibility({ visibilityProperty: true }),
+				)
+				readings.push([
+					line.textContent,
+					shown.length,
+					...shown.flatMap((pane) =>
+						[...pane.querySelectorAll('time')].map((time) => time.dateTime.slice(0, 10)),
+					),
+				])
+				expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
+			}
+			expect(readings).toStrictEqual([
+				['2 loads on 2027-03-03.', 1, '2027-03-03', '2027-03-03'],
+				['1 load on 2027-03-09.', 1, '2027-03-09'],
+				['3 loads on 2027-03-17.', 1, '2027-03-17', '2027-03-17', '2027-03-17'],
+				['No loads on 2027-03-10.', 1],
+			])
+		}, 60_000)
+
+		it('writes the month, the weekdays, and each day in German, from Monday, with German buttons', async () => {
+			const figure = resolveSpecimen('Month in German')
+			const host = requireValue(figure.querySelector('[data-vn-calendar]'))
+			expect(host.querySelector('caption')?.textContent).toBe('März 2027')
+			expect(
+				[...host.querySelectorAll('th')].map((cell) => cell.textContent.replace('.', '')),
+			).toStrictEqual(['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'])
+			const day = await readAccessibilityNode(findCalendarDay(host, '2027-03-03'))
+			expect(day.name).toBe('Mittwoch, 3. März 2027')
+			const buttons = [...figure.querySelectorAll<HTMLElement>('.btn')]
+			expect(buttons.map((button) => button.innerText.trim())).toStrictEqual([
+				'Zurück',
+				'Heute',
+				'Weiter',
+			])
+			requireValue(buttons[2]).click()
+			await waitForCondition(
+				'the next month shows',
+				() => host.querySelector('caption')?.textContent === 'April 2027',
+			)
+		})
+	})
+
+	it('lists every attribute, class, command, event, and option of the engine by its name', () => {
+		const host = document.createElement('div')
+		host.innerHTML = calendar
+		const names = [...host.querySelectorAll('dt')].map((name) => name.textContent)
+		expect(
+			[
+				...Object.values(ATTRIBUTE_NAMES.veneer.calendar),
+				...collectNames(CLASS_NAMES.veneer.components.calendar),
+				...Object.values(VENEER_CALENDAR_EVENTS),
+				'--previous',
+				'--today',
+				'--next',
+				'createVeneerCalendar',
+				'select(day)',
+				'clear()',
+				'refresh()',
+				'destroy()',
+				'value',
+				'month',
+			].filter((name) => !names.includes(name)),
+		).toStrictEqual([])
+		expect(new Set(names).size).toBe(names.length)
+	})
+
 	it('carries no style attribute and only registry classes in the section', () => {
 		const host = document.createElement('div')
 		host.innerHTML = calendar
@@ -279,16 +557,22 @@ describe('Calendar', () => {
 			const before = host.innerHTML
 			const specimen = new Calendar(host)
 			expect([specimen.element, specimen.destroyed]).toStrictEqual([host, false])
-			expect(host.innerHTML).toBe(before)
+			// The engine draws a month for each specimen the section drives, and nothing else changes.
+			expect(host.querySelectorAll('[data-vn-calendar] > table')).toHaveLength(3)
+			const drawn = host.cloneNode(true)
+			const rest = requireValue(drawn instanceof HTMLElement ? drawn : undefined)
+			for (const table of rest.querySelectorAll('[data-vn-calendar] > table')) table.remove()
+			expect(rest.innerHTML).toBe(before)
 			const labels = [...host.querySelectorAll('label')]
-			const line = requireValue(host.querySelector('[role="status"]'))
+			const line = requireValue(host.querySelector('[data-calendar-slots] [role="status"]'))
 			requireValue(labels[0]).click()
 			expect(line.textContent).toBe('Choose a time on 2027-03-01. 6 are free.')
 			specimen.destroy()
 			specimen.destroy()
 			expect(specimen.destroyed).toBe(true)
+			expect(host.querySelectorAll('[data-vn-calendar] > table')).toHaveLength(0)
 			const after = host.innerHTML
-			for (const label of labels) label.click()
+			for (const label of [...labels, ...host.querySelectorAll('button')]) label.click()
 			expect(host.innerHTML).toBe(after)
 		} finally {
 			fixture.remove()

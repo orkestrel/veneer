@@ -8,6 +8,7 @@ import type {
 import type { FormInterface } from '@orkestrel/form'
 import type { Owner, Section } from '../app/browser/types.js'
 import type { createSection } from '../app/browser/factories.js'
+import type { VeneerCalendarRange } from '@src/browser'
 import {
 	createBootstrapButton,
 	createBootstrapCarousel,
@@ -27,6 +28,7 @@ import type {
 	FloatingPlacement,
 	BootstrapPlacementOptions,
 	VeneerTaggerOptions,
+	VeneerWizardInterface,
 } from '../src/browser/types.js'
 import type { JourneyVariant, RecorderInterface, WaitOptions } from '@orkestrel/test'
 import type {
@@ -129,6 +131,7 @@ import {
 	BootstrapTab,
 	BootstrapToast,
 	BootstrapTip,
+	VENEER_WIZARD_EVENTS,
 	VeneerRegistry,
 	createBootstrapAlertPlugin,
 	createBootstrapAlert,
@@ -5368,6 +5371,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'button-group',
 				'calendar',
 				'card',
+				'cart',
 				'charts',
 				'clear-button',
 				'clipboard-copy',
@@ -5464,6 +5468,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'focus-management',
 				'form-layout',
 				'form-state',
+				'form-wizard',
 				'fullscreen',
 				'grid',
 				'gutters',
@@ -5485,6 +5490,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'overflow',
 				'overview',
 				'page-sections',
+				'password-fields',
 				'placeholders',
 				'popovers',
 				'position-helpers',
@@ -9218,6 +9224,408 @@ export async function buildContendedWorkspace(): Promise<WorkspaceInterface> {
 	workspace.write(DOCUMENT_SEEDS)
 	workspace.emitter.once('write', (file) => workspace.write(file.path, CONTENDED_TEXT))
 	return workspace
+}
+
+/**
+ * Finds the button of a day in a calendar.
+ * @param host - The calendar host.
+ * @param day - The day, as `YYYY-MM-DD`.
+ * @returns The button whose `time` holds the day.
+ * @throws Thrown when the month in view draws no such day.
+ * @example
+ * ```ts
+ * findCalendarDay(host, '2027-03-03').click()
+ * ```
+ */
+export function findCalendarDay(host: ParentNode, day: string): HTMLButtonElement {
+	return requireValue(
+		host.querySelector<HTMLButtonElement>(`table button:has(time[datetime="${day}"])`),
+	)
+}
+
+/**
+ * Reads the days a calendar draws, in the order of the grid.
+ * @param host - The calendar host.
+ * @param mark - A selector that keeps only the buttons it matches. Default: every day.
+ * @returns The `datetime` of each day.
+ * @example
+ * ```ts
+ * readCalendarDays(host, '.active') // ['2027-03-08', '2027-03-12']
+ * ```
+ */
+export function readCalendarDays(host: ParentNode, mark = '*'): readonly string[] {
+	return [...host.querySelectorAll('table button')]
+		.filter((button) => button.matches(mark))
+		.map((button) => button.querySelector('time')?.getAttribute('datetime') ?? '')
+}
+
+/**
+ * Names the choice a calendar holds after a press in a fixture whose former choice is one day.
+ * @param value - The choice, absent when none is.
+ * @param day - The day pressed, absent for a call that names none.
+ * @param former - The one day chosen before the press.
+ * @returns `nothing`, `the day` pressed, `the former day`, `the range` between those two, or the ends
+ * of any other choice.
+ * @example
+ * ```ts
+ * nameCalendarValue({ start: '2027-03-08', end: '2027-03-10' }, '2027-03-08') // 'the range'
+ * ```
+ */
+export function nameCalendarValue(
+	value: VeneerCalendarRange | undefined,
+	day: string | undefined,
+	former = '2027-03-10',
+): string {
+	if (value === undefined) return 'nothing'
+	const { start, end } = value
+	if (start === day && end === day) return 'the day'
+	if (start === former && end === former) return 'the former day'
+	return [start, end].sort().join() === [day, former].sort().join()
+		? 'the range'
+		: `${start} to ${end}`
+}
+
+/**
+ * Finds a step of a form in steps by its name.
+ * @param form - The form that holds the step.
+ * @param name - The `name` of the step's `fieldset`. Default: the first step that shows.
+ * @returns The `fieldset` of the step.
+ * @throws Thrown when the form holds no such step.
+ * @example
+ * ```ts
+ * findWizardStep(form, 'pickup').hidden // true before the move to it
+ * ```
+ */
+export function findWizardStep(form: HTMLFormElement, name?: string): HTMLFieldSetElement {
+	return requireValue(
+		form.querySelector<HTMLFieldSetElement>(
+			name === undefined ? 'fieldset:not([hidden])' : `fieldset[name="${name}"]`,
+		),
+	)
+}
+
+/**
+ * Finds the parts of the booking form that the wizard cases drive.
+ * @param root - The subtree that holds the form.
+ * @returns The form, its three steps in order, and the fields that a case answers or empties.
+ * @throws Thrown when the subtree holds no such form.
+ * @example
+ * ```ts
+ * findBookingParts(root).weight.value = '' // the check of the first step refuses it
+ * ```
+ */
+export function findBookingParts(root: ParentNode): Readonly<{
+	form: HTMLFormElement
+	parcel: HTMLFieldSetElement
+	pickup: HTMLFieldSetElement
+	terms: HTMLFieldSetElement
+	weight: HTMLInputElement
+	morning: HTMLInputElement
+	accepted: HTMLInputElement
+}> {
+	const form = requireValue(root.querySelector('form'))
+	return {
+		form,
+		parcel: findWizardStep(form, 'parcel'),
+		pickup: findWizardStep(form, 'pickup'),
+		terms: findWizardStep(form, 'terms'),
+		weight: findWizardField(form, 'weight'),
+		morning: requireValue(form.querySelector<HTMLInputElement>('[value="morning"]')),
+		accepted: findWizardField(form, 'accepted'),
+	}
+}
+
+/**
+ * Finds a field of a form by its name.
+ * @param form - The form that holds the field.
+ * @param name - The `name` of the field.
+ * @returns The first `input` of that name.
+ * @throws Thrown when the form holds no such field.
+ * @example
+ * ```ts
+ * findWizardField(form, 'weight').value // '120'
+ * ```
+ */
+export function findWizardField(form: HTMLFormElement, name: string): HTMLInputElement {
+	return requireValue(form.querySelector<HTMLInputElement>(`input[name="${name}"]`))
+}
+
+/**
+ * Finds a button of the step that shows by the name a person hears.
+ * @param form - The form in steps.
+ * @param name - The `aria-label` of the button, or its text where it has none.
+ * @returns The button of that name.
+ * @throws Thrown when the step that shows holds no such button.
+ * @example
+ * ```ts
+ * findWizardButton(form, 'Next').click()
+ * ```
+ */
+export function findWizardButton(form: HTMLFormElement, name: string): HTMLButtonElement {
+	return requireValue(
+		[...findWizardStep(form).querySelectorAll('button')].find(
+			(button) => (button.ariaLabel ?? button.innerText) === name,
+		),
+	)
+}
+
+/**
+ * Reads what a person meets in a form in steps.
+ * @param form - The form in steps.
+ * @returns The names of the steps that show, the text of the status line, the position of the current
+ * marker, and the text of each marker whose button takes a press.
+ * @example
+ * ```ts
+ * readWizard(form) // { shown: ['pickup'], line: 'Step 2 of 3: Pickup', current: 1, open: ['Parcel Completed'] }
+ * ```
+ */
+export function readWizard(form: HTMLFormElement): Readonly<{
+	shown: readonly string[]
+	line: string | undefined
+	current: number
+	open: readonly string[]
+}> {
+	const markers = [...form.querySelectorAll('li')]
+	return {
+		shown: [...form.querySelectorAll('fieldset')]
+			.filter((step) => !step.hidden)
+			.map(({ name }) => name),
+		line: form.querySelector('[role="status"]')?.textContent,
+		current: markers.findIndex((marker) => marker.getAttribute('aria-current') === 'step'),
+		open: markers
+			.filter((marker) => marker.querySelector('button')?.disabled === false)
+			.map((marker) => marker.textContent.replaceAll(/\s+/gu, ' ').trim()),
+	}
+}
+
+/**
+ * Records where a wizard stands, and which events it reports, after a case acts on it.
+ * @param wizard - The wizard the case acts on.
+ * @param execute - The press or the call.
+ * @returns The name of the step that shows, or `destroyed`, and the events in order, the native
+ * `submit` among them, or `nothing`.
+ * @example
+ * ```ts
+ * observeWizard(wizard, () => next.click()) // { to: 'middle', emits: 'move change' }
+ * ```
+ */
+export function observeWizard(
+	wizard: VeneerWizardInterface,
+	execute: () => unknown,
+): Readonly<{ to: string; emits: string }> {
+	const events = createRecorder<readonly [Event]>()
+	const listening = new AbortController()
+	for (const name of [...Object.values(VENEER_WIZARD_EVENTS), 'submit'])
+		wizard.element.addEventListener(name, events.handler, { signal: listening.signal })
+	execute()
+	listening.abort()
+	return {
+		to: wizard.destroyed ? 'destroyed' : wizard.step.name,
+		emits: events.calls.map(([{ type }]) => type.split('.')[0]).join(' ') || 'nothing',
+	}
+}
+
+/**
+ * Writes a silent WAV file that the browser can load and seek.
+ * @param seconds - The length of the sound.
+ * @returns The file as a data URL. Two lengths give two URLs.
+ * @example
+ * ```ts
+ * audio.src = buildSilence(20)
+ * ```
+ */
+export function buildSilence(seconds: number): string {
+	// Chromium refuses a sample rate under 3000.
+	const rate = 4000
+	const length = rate * seconds
+	const bytes = new Uint8Array(44 + length).fill(128, 44)
+	const view = new DataView(bytes.buffer)
+	bytes.set(new TextEncoder().encode('RIFF'))
+	bytes.set(new TextEncoder().encode('WAVEfmt '), 8)
+	bytes.set(new TextEncoder().encode('data'), 36)
+	for (const [at, value] of [
+		[4, 36 + length],
+		[16, 16],
+		[20, 0x10001],
+		[24, rate],
+		[28, rate],
+		[32, 0x80001],
+		[40, length],
+	] as const)
+		view.setUint32(at, value, true)
+	return `data:audio/wav;base64,${bytes.toBase64()}`
+}
+
+/**
+ * Records a clip of a fifth of a second from a canvas.
+ * @returns The object URL of the clip, which the caller revokes.
+ * @example
+ * ```ts
+ * video.src = await recordClip()
+ * ```
+ */
+export async function recordClip(): Promise<string> {
+	const canvas = document.createElement('canvas')
+	canvas.width = 160
+	canvas.height = 90
+	const pen = requireValue(canvas.getContext('2d'))
+	const chunks = createRecorder<readonly [BlobEvent]>()
+	const recorder = new MediaRecorder(canvas.captureStream(), { mimeType: 'video/webm' })
+	recorder.addEventListener('dataavailable', chunks.handler)
+	recorder.start()
+	for (const color of ['black', 'navy', 'teal', 'olive']) {
+		pen.fillStyle = color
+		pen.fillRect(0, 0, 160, 90)
+		await waitForDelay(50)
+	}
+	recorder.stop()
+	await waitForCondition('the recorder writes the clip', () => chunks.count > 0)
+	return URL.createObjectURL(new Blob(chunks.calls.map(([{ data }]) => data)))
+}
+
+/**
+ * Renders markup in the page that frames the test page. The platform opens a window for an element only there.
+ * @param markup - The markup to render.
+ * @returns The added element, which the caller removes, and the window of its page.
+ * @example
+ * ```ts
+ * const { root, view } = renderAlone('<section>Northline Freight</section>')
+ * ```
+ */
+export function renderAlone(markup: string): Readonly<{ root: HTMLElement; view: Window }> {
+	const view = window.top ?? window
+	const root = view.document.createElement('div')
+	root.innerHTML = markup
+	view.document.body.append(root)
+	return { root, view }
+}
+
+/**
+ * Reads the free space between each two neighbors of a block.
+ * @param block - The element whose drawn children to read. A child `row` stands wider than its columns,
+ * so the parts inside its columns give its box.
+ * @returns The larger of the gap down and the gap across for each two children, in pixels; a negative
+ * number for two that overlap.
+ * @example
+ * ```ts
+ * readBlockGaps(actions) // [8]
+ * ```
+ */
+export function readBlockGaps(block: Element): readonly number[] {
+	const boxes = [...block.children]
+		.map((child) =>
+			(child.matches('.row') ? [...child.querySelectorAll(':scope > * > *')] : [child])
+				.filter((part) => part.checkVisibility({ visibilityProperty: true }))
+				.map((part) => part.getBoundingClientRect()),
+		)
+		.filter((parts) => parts.length > 0)
+	return boxes.slice(1).map((parts, index) => {
+		const last = requireValue(boxes[index])
+		return Math.max(
+			Math.min(...parts.map(({ top }) => top)) - Math.max(...last.map(({ bottom }) => bottom)),
+			Math.min(...parts.map(({ left }) => left)) - Math.max(...last.map(({ right }) => right)),
+		)
+	})
+}
+
+/**
+ * Names each part of a card specimen that a person cannot read, reach, or tell from its neighbor.
+ * @param figure - The figure whose `card-body` holds the specimen.
+ * @returns One finding for each part that leaves the frame, stands closer than 4 px to its neighbor in a
+ * `d-flex`, `vstack`, or `fieldset`, holds text under 4.5:1, is a status dot under 3:1, or is a control
+ * smaller than 44 px under 768 px of width, and one when the page scrolls sideways.
+ * @example
+ * ```ts
+ * scanCardSpecimen(resolveSpecimen('Booking in four steps')) // []
+ * ```
+ */
+export function scanCardSpecimen(figure: HTMLElement): readonly string[] {
+	const frame = requireValue(figure.querySelector('.card-body')).getBoundingClientRect()
+	const parts = [...figure.querySelectorAll('.card-body *')].filter(
+		(part) =>
+			part.checkVisibility({ visibilityProperty: true }) &&
+			part.closest('.visually-hidden') === null,
+	)
+	const { scrollWidth, clientWidth } = document.documentElement
+	return [
+		...(scrollWidth === clientWidth ? [] : ['the page scrolls sideways']),
+		...parts.flatMap((part) => {
+			const box = part.getBoundingClientRect()
+			const boxes = [...(part.matches('.row') ? [] : [box]), ...readLineBoxes(part)]
+			const texts = [...part.childNodes].filter(
+				(node) => node instanceof Text && node.data.trim() !== '',
+			)
+			return [
+				...(boxes.some(({ left, right }) => right > frame.right || left < frame.left)
+					? ['outside']
+					: []),
+				...(part.matches('.d-flex:not(ol), .vstack, fieldset') &&
+				readBlockGaps(part).some((space) => space < 4)
+					? [`gaps of ${readBlockGaps(part).join(' ')}`]
+					: []),
+				...(texts.length > 0 && readContrast(part) < 4.5 ? [`text at ${readContrast(part)}`] : []),
+				...(part.matches('.status-dot') && readMarkContrast(part) < 3
+					? [`mark at ${readMarkContrast(part)}`]
+					: []),
+				...(innerWidth < 768 &&
+				part.matches('button, input, select') &&
+				Math.min(box.height, box.width) < 44
+					? [`target of ${box.width} by ${box.height}`]
+					: []),
+			].map((finding) => `${finding}: ${part.outerHTML.slice(0, 160)}`)
+		}),
+	]
+}
+
+/**
+ * Walks a form in steps from its first step to its result and back, as a person who leaves an answer
+ * open: each step with an open answer is refused, answered, and then left.
+ * @param figure - The figure of a form in steps whose forward button carries `ms-auto`.
+ * @param answers - The answer of each open field, by its name.
+ * @returns The findings of `scanCardSpecimen` in every state, with one for each refusal that moves a
+ * part, and each line that stood with its tone, both without repeats.
+ * @throws Thrown when an open field has no answer.
+ * @example
+ * ```ts
+ * await walkWizard(figure, new Map([['weight', '120']])) // { findings: [], lines: ['Step 1 of 4: Parcel (secondary)', …] }
+ * ```
+ */
+export async function walkWizard(
+	figure: HTMLElement,
+	answers: ReadonlyMap<string, string>,
+): Promise<Readonly<{ findings: readonly string[]; lines: readonly string[] }>> {
+	const form = requireValue(figure.querySelector('form'))
+	const line = requireValue(form.querySelector<HTMLElement>('[data-tone]'))
+	const findings: string[] = []
+	const lines = [`${readWizard(form).line} (${line.dataset.tone})`]
+	for (const step of form.querySelectorAll('fieldset')) {
+		await waitForPaint()
+		findings.push(...scanCardSpecimen(figure))
+		const forward = requireValue(step.querySelector<HTMLElement>('button.ms-auto'))
+		const held = [...form.querySelectorAll('*')].filter(
+			// The words of a refusal change the width of their own text box alone.
+			(part) => part.checkVisibility() && !part.matches('[data-wizard-need], [role="status"]'),
+		)
+		const rest = readOffsetBoxes(held, figure).join()
+		for (const field of [...step.querySelectorAll('input')].filter(({ value }) => value === '')) {
+			forward.click()
+			await waitForPaint()
+			lines.push(`${readWizard(form).line} (${line.dataset.tone})`)
+			findings.push(...scanCardSpecimen(figure))
+			if (readOffsetBoxes(held, figure).join() !== rest)
+				findings.push(`the refusal of the step ${step.name} moves a part`)
+			await userEvent.fill(field, requireValue(answers.get(field.name)))
+			await waitForPaint()
+			findings.push(...scanCardSpecimen(figure))
+		}
+		forward.click()
+		lines.push(`${readWizard(form).line} (${line.dataset.tone})`)
+	}
+	await waitForPaint()
+	findings.push(...scanCardSpecimen(figure))
+	requireValue(figure.querySelector<HTMLElement>('[data-wizard-restart]')).click()
+	await waitForPaint()
+	return { findings: [...new Set(findings)], lines: [...new Set(lines)] }
 }
 
 /**

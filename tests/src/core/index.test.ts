@@ -502,7 +502,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(203)
+		expect(leaves).toHaveLength(209)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['avatar', 'base'], 'avatar'],
 			[['avatar', 'group'], 'avatar-group'],
@@ -526,6 +526,11 @@ describe('src core entry', () => {
 			[['bento', 'base'], 'bento'],
 			[['bento', 'tall'], 'bento-tall'],
 			[['bento', 'wide'], 'bento-wide'],
+			[['calendar', 'base'], 'calendar'],
+			[['calendar', 'day', 'base'], 'calendar-day'],
+			[['calendar', 'day', 'between'], 'calendar-day-between'],
+			[['calendar', 'day', 'marked'], 'calendar-day-marked'],
+			[['calendar', 'day', 'outside'], 'calendar-day-outside'],
 			[['gap', 'rule'], 'gap-rule'],
 			[['sticky', 'raised'], 'sticky-raised'],
 			[['keycap'], 'keycap'],
@@ -559,6 +564,7 @@ describe('src core entry', () => {
 			[['form', 'control', 'code'], 'form-control-code'],
 			[['form', 'control', 'flush'], 'form-control-flush'],
 			[['form', 'rating'], 'form-rating'],
+			[['form', 'rule'], 'form-rule'],
 			[['form', 'swatch'], 'form-swatch'],
 			[['list', 'group', 'rows'], 'list-group-rows'],
 			[['list', 'group', 'subgrid'], 'list-group-subgrid'],
@@ -646,6 +652,9 @@ describe('src core entry', () => {
 			'attach',
 			'time',
 			'timer',
+			'password',
+			'calendar',
+			'wizard',
 			'form',
 			'table',
 			'autocomplete',
@@ -781,13 +790,39 @@ describe('src core entry', () => {
 			word: 'data-vn-timer-word',
 			progress: 'data-vn-timer-progress',
 		})
+		expect(ATTRIBUTE_NAMES.veneer.password).toStrictEqual({
+			host: 'data-vn-password',
+			duration: 'data-vn-password-duration',
+			rule: 'data-vn-password-rule',
+			field: 'data-vn-password-field',
+			required: 'data-vn-password-required',
+			word: 'data-vn-password-word',
+			meter: 'data-vn-password-meter',
+			level: 'data-vn-password-level',
+			caps: 'data-vn-password-caps',
+		})
+		expect(ATTRIBUTE_NAMES.veneer.calendar).toStrictEqual({
+			host: 'data-vn-calendar',
+			month: 'data-vn-calendar-month',
+			min: 'data-vn-calendar-min',
+			max: 'data-vn-calendar-max',
+			range: 'data-vn-calendar-range',
+			refuse: 'data-vn-calendar-refuse',
+			marks: 'data-vn-calendar-marks',
+		})
+		expect(ATTRIBUTE_NAMES.veneer.wizard).toStrictEqual({
+			host: 'data-vn-wizard',
+			step: 'data-vn-wizard-step',
+			markers: 'data-vn-wizard-markers',
+			status: 'data-vn-wizard-status',
+		})
 		expect(ATTRIBUTE_NAMES.bootstrap.tip).toStrictEqual({
 			persistent: 'data-bs-persistent',
 			close: 'data-bs-auto-close',
 			padding: 'data-bs-padding',
 			role: 'data-bs-role',
 		})
-		expect(leaves).toHaveLength(127)
+		expect(leaves).toHaveLength(147)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			format: 'data-vn-format',
 			copied: 'data-vn-copied',

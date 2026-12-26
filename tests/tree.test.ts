@@ -2576,6 +2576,118 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(dropMatrixRow(parents, 'tree-79'), shares, 'marks')).toHaveLength(3)
 	})
 
+	it('proves calendar.md choices, events, handlers, views, refusals, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'calendar')
+		const choices = filterMatrixRows(matrix, (row) => row.section === 'Choices')
+		const events = filterMatrixRows(matrix, (row) => row.section === 'Events')
+		const handlers = filterMatrixRows(matrix, (row) => row.section === 'Handlers of select')
+		const views = filterMatrixRows(matrix, (row) => row.section === 'Views')
+		const refusals = filterMatrixRows(matrix, (row) => row.section === 'Refusals')
+		const presses = buildMatrixSubjects({
+			takes: ['day', 'range'],
+			from: ['empty', 'open', 'chosen', 'destroyed'],
+			event: ['same', 'earlier', 'later', 'across', 'refused', 'clear', 'destroy'],
+		}).filter(({ takes, from }) => takes !== 'day' || from !== 'open')
+		const answers = buildMatrixSubjects({ handler: ['prevents', 'clears', 'destroys'] })
+		const moves = buildMatrixSubjects({
+			moves: ['command', 'key', 'press', 'call'],
+			month: ['same', 'another'],
+		})
+		const days = buildMatrixSubjects({
+			day: ['before', 'earliest', 'latest', 'after', 'listed', 'free'],
+		})
+		expect(presses).toHaveLength(49)
+		for (const key of ['to', 'value'])
+			expect(scanMatrixSilent(choices, presses, key)).toStrictEqual([])
+		expect(scanMatrixSilent(events, presses, 'emits')).toStrictEqual([])
+		for (const key of ['keeps', 'reports'])
+			expect(scanMatrixSilent(handlers, answers, key)).toStrictEqual([])
+		for (const key of ['view', 'focus'])
+			expect(scanMatrixSilent(views, moves, key)).toStrictEqual([])
+		expect(scanMatrixSilent(refusals, days, 'answer')).toStrictEqual([])
+		expect(scanMatrixIdle(choices, presses)).toStrictEqual([])
+		expect(scanMatrixIdle(events, presses)).toStrictEqual([])
+		expect(scanMatrixIdle(handlers, answers)).toStrictEqual([])
+		expect(scanMatrixIdle(views, moves)).toStrictEqual([])
+		expect(scanMatrixIdle(refusals, days)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(choices, 'calendar-5'), presses, 'to')).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(events, 'calendar-17'), presses, 'emits')).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(views, 'calendar-29'), moves, 'focus')).toHaveLength(4)
+		expect(scanMatrixSilent(dropMatrixRow(refusals, 'calendar-32'), days, 'answer')).toHaveLength(1)
+	})
+
+	it('proves password.md rules, views, hints, holds, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'password')
+		const rules = filterMatrixRows(matrix, (row) => row.section === 'Rules')
+		const views = filterMatrixRows(matrix, (row) => row.section === 'Text in view')
+		const hints = filterMatrixRows(matrix, (row) => row.section === 'Caps Lock')
+		const holds = filterMatrixRows(matrix, (row) => row.section === 'Validity')
+		const texts = buildMatrixSubjects({
+			rule: ['length', 'lower', 'upper', 'digit', 'symbol', 'differ', 'match'],
+			text: ['blank', 'lower', 'upper', 'digit', 'symbol', 'space', 'long', 'other', 'recased'],
+		})
+		const steps = buildMatrixSubjects({
+			from: ['hidden', 'revealed', 'destroyed'],
+			event: ['press', 'reveal', 'conceal', 'wait', 'return', 'submit', 'read', 'destroy'],
+		})
+		const keys = buildMatrixSubjects({ lock: ['off', 'on'], signal: ['with', 'without', 'leave'] })
+		const unmet = buildMatrixSubjects({ missing: ['nothing', 'optional', 'required', 'both'] })
+		expect([texts.length, steps.length]).toStrictEqual([63, 24])
+		expect(scanMatrixSilent(rules, texts, 'mark')).toStrictEqual([])
+		for (const key of ['to', 'emits']) expect(scanMatrixSilent(views, steps, key)).toStrictEqual([])
+		for (const key of ['hint', 'reports'])
+			expect(scanMatrixSilent(hints, keys, key)).toStrictEqual([])
+		expect(scanMatrixSilent(holds, unmet, 'form')).toStrictEqual([])
+		expect(scanMatrixIdle(rules, texts)).toStrictEqual([])
+		expect(scanMatrixIdle(views, steps)).toStrictEqual([])
+		expect(scanMatrixIdle(hints, keys)).toStrictEqual([])
+		expect(scanMatrixIdle(holds, unmet)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(rules, 'password-11'), texts, 'mark')).toHaveLength(3)
+		expect(scanMatrixSilent(dropMatrixRow(views, 'password-20'), steps, 'to')).toHaveLength(8)
+		expect(scanMatrixSilent(dropMatrixRow(hints, 'password-23'), keys, 'hint')).toHaveLength(2)
+		expect(scanMatrixSilent(dropMatrixRow(holds, 'password-25'), unmet, 'form')).toHaveLength(2)
+	})
+
+	it('proves wizard.md moves, jumps, handlers, refusals, markers, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'wizard')
+		const moves = filterMatrixRows(matrix, (row) => row.section === 'Moves')
+		const jumps = filterMatrixRows(matrix, (row) => row.section === 'Jumps')
+		const handlers = filterMatrixRows(matrix, (row) => row.section === 'Handlers of move')
+		const refusals = filterMatrixRows(matrix, (row) => row.section === 'Refusals')
+		const markers = filterMatrixRows(matrix, (row) => row.section === 'Markers')
+		const presses = buildMatrixSubjects({
+			from: ['first', 'middle', 'last', 'destroyed'],
+			event: ['next', 'back', 'marker', 'submit', 'destroy'],
+			fields: ['valid', 'refused'],
+		})
+		const calls = buildMatrixSubjects({
+			from: ['first'],
+			event: ['jump'],
+			fields: ['valid', 'refused'],
+			way: ['clear', 'open'],
+		})
+		const answers = buildMatrixSubjects({ handler: ['prevents', 'shows', 'destroys'] })
+		const fields = buildMatrixSubjects({ field: ['bound', 'native'] })
+		const places = buildMatrixSubjects({ place: ['before', 'at', 'after'] })
+		for (const key of ['to', 'emits']) {
+			expect(scanMatrixSilent(moves, presses, key)).toStrictEqual([])
+			expect(scanMatrixSilent(jumps, calls, key)).toStrictEqual([])
+		}
+		for (const key of ['shows', 'reports'])
+			expect(scanMatrixSilent(handlers, answers, key)).toStrictEqual([])
+		expect(scanMatrixSilent(refusals, fields, 'marks')).toStrictEqual([])
+		for (const key of ['button', 'holds'])
+			expect(scanMatrixSilent(markers, places, key)).toStrictEqual([])
+		expect(scanMatrixIdle(moves, presses)).toStrictEqual([])
+		expect(scanMatrixIdle(jumps, calls)).toStrictEqual([])
+		expect(scanMatrixIdle(handlers, answers)).toStrictEqual([])
+		expect(scanMatrixIdle(refusals, fields)).toStrictEqual([])
+		expect(scanMatrixIdle(markers, places)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(moves, 'wizard-1'), presses, 'to')).toHaveLength(2)
+		expect(scanMatrixSilent(dropMatrixRow(jumps, 'wizard-18'), calls, 'emits')).toHaveLength(2)
+		expect(scanMatrixSilent(dropMatrixRow(markers, 'wizard-26'), places, 'button')).toHaveLength(1)
+	})
+
 	it('proves time.md and timer.md texts, transitions, events, marks, hidden pages, and planted faults', () => {
 		const time = readMatrix(MATRIX_ROOT, 'time')
 		const matrix = readMatrix(MATRIX_ROOT, 'timer')
