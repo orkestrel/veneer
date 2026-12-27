@@ -133,6 +133,7 @@
 | Set a note apart in running text                         | `callout callout-KEY`                                   | class     | `classes.md` § Components                                                  |
 | Show who or what a row is about                          | `avatar`, `avatar-group`, `avatar-ring`                 | class     | `classes.md` § Components                                                  |
 | Show a count or a short label                            | `badge`                                                 | bootstrap | Components § Badge                                                         |
+| Show a figure with its trend                             | `card`, `font-tabular`, `badge bg-KEY-subtle`           | class     | `patterns.md` § Show a figure with its trend                               |
 | Show a state as a mark                                   | `status-dot status-dot-KEY`                             | class     | `paint.md` § Ink a mark                                                    |
 | Mark a thing that no role describes                      | `bg-purple-subtle`                                      | class     | `paint.md` § Ink a mark                                                    |
 | Show where a page stands                                 | `breadcrumb`, `breadcrumb-chevron`                      | bootstrap | Components § Breadcrumb                                                    |
@@ -272,6 +273,7 @@
 | Edit rows in place                               | `createVeneerTable`, `form-control-flush`                | engine | `patterns.md` § Edit rows in place        |
 | Browse files beside a preview                    | `createVeneerSplitter`, `createVeneerIntake`             | engine | `patterns.md` § Compose a screen          |
 | Write and keep documents                         | `createVeneerForm`, `modal`                              | engine | `patterns.md` § Compose a screen          |
+| Show the figures and the work of a day           | `offcanvas-lg`, `createVeneerTable`, `timeline`          | engine | `patterns.md` § Compose a screen          |
 | Show a list, a reader, and folders in one window | `flex-lg-nowrap svh-lg-75`, `offcanvas-lg`               | class  | `layout.md` § Hold a window at one height |
 | Open a record beside its list                    | `createVeneerTable`, `offcanvas-end`, `createVeneerForm` | engine | `patterns.md` § Compose a screen          |
 | Present a product                                | `navbar`, `card-subgrid`, `accordion`                    | class  | `patterns.md` § Compose a screen          |

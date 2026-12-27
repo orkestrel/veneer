@@ -252,6 +252,7 @@ import {
 	readTokens,
 	readTopOffset,
 	readTreeLines,
+	readTrend,
 	readWrapReading,
 	replaceTipHtml,
 	resolveColor,
@@ -7617,6 +7618,36 @@ describe('page readers', () => {
 		try {
 			expect(collectRepeatedNames(root)).toStrictEqual(['link "Intake"'])
 			expect(collectSpills(requireValue(root.firstElementChild))).toStrictEqual(['Compose'])
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('reads the word, the icon, and the role of a badge, and refuses a badge with no hidden icon', () => {
+		const icon = '<svg class="bi bi-dash" aria-hidden="true"></svg>'
+		const root = render(
+			[
+				'<p style="background: white; color: black">',
+				`<span class="badge text-secondary-emphasis">${icon}No change</span>`,
+				`<span class="badge text-danger-emphasis" style="color: #ddd">${icon}Up 3</span>`,
+				'<span class="badge text-success-emphasis">Up 4%</span>',
+				'</p>',
+			].join(''),
+		)
+		try {
+			const [held, rose, bare] = [...root.querySelectorAll('.badge')]
+			expect(readTrend(requireValue(held))).toStrictEqual({
+				word: 'No change',
+				icon: 'dash',
+				role: 'secondary',
+				readable: 'yes',
+			})
+			expect(readTrend(requireValue(rose))).toMatchObject({
+				word: 'Up',
+				role: 'danger',
+				readable: 'no',
+			})
+			expect(() => readTrend(requireValue(bare))).toThrow('Value is required')
 		} finally {
 			root.remove()
 		}

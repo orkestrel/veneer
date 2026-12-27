@@ -1,11 +1,12 @@
 import archive from 'bootstrap-icons/icons/archive.svg?raw'
-import codeSlash from 'bootstrap-icons/icons/code-slash.svg?raw'
 import arrowClockwise from 'bootstrap-icons/icons/arrow-clockwise.svg?raw'
 import arrowDown from 'bootstrap-icons/icons/arrow-down.svg?raw'
+import arrowDownRight from 'bootstrap-icons/icons/arrow-down-right.svg?raw'
 import arrowLeft from 'bootstrap-icons/icons/arrow-left.svg?raw'
 import arrowLeftRight from 'bootstrap-icons/icons/arrow-left-right.svg?raw'
 import arrowRight from 'bootstrap-icons/icons/arrow-right.svg?raw'
 import arrowUp from 'bootstrap-icons/icons/arrow-up.svg?raw'
+import arrowUpRight from 'bootstrap-icons/icons/arrow-up-right.svg?raw'
 import arrowsFullscreen from 'bootstrap-icons/icons/arrows-fullscreen.svg?raw'
 import bell from 'bootstrap-icons/icons/bell.svg?raw'
 import boxArrowInRight from 'bootstrap-icons/icons/box-arrow-in-right.svg?raw'
@@ -25,8 +26,10 @@ import chevronUp from 'bootstrap-icons/icons/chevron-up.svg?raw'
 import circleHalf from 'bootstrap-icons/icons/circle-half.svg?raw'
 import clockHistory from 'bootstrap-icons/icons/clock-history.svg?raw'
 import clipboard from 'bootstrap-icons/icons/clipboard.svg?raw'
+import codeSlash from 'bootstrap-icons/icons/code-slash.svg?raw'
 import copy from 'bootstrap-icons/icons/copy.svg?raw'
 import cpu from 'bootstrap-icons/icons/cpu.svg?raw'
+import dash from 'bootstrap-icons/icons/dash.svg?raw'
 import dashLg from 'bootstrap-icons/icons/dash-lg.svg?raw'
 import deviceSsd from 'bootstrap-icons/icons/device-ssd.svg?raw'
 import diagram3 from 'bootstrap-icons/icons/diagram-3.svg?raw'
@@ -117,12 +120,13 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 		Object.entries({
 			archive,
 			'arrow-clockwise': arrowClockwise,
-			'code-slash': codeSlash,
 			'arrow-down': arrowDown,
+			'arrow-down-right': arrowDownRight,
 			'arrow-left': arrowLeft,
 			'arrow-left-right': arrowLeftRight,
 			'arrow-right': arrowRight,
 			'arrow-up': arrowUp,
+			'arrow-up-right': arrowUpRight,
 			'arrows-fullscreen': arrowsFullscreen,
 			bell,
 			'box-arrow-in-right': boxArrowInRight,
@@ -142,8 +146,10 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'circle-half': circleHalf,
 			'clock-history': clockHistory,
 			clipboard,
+			'code-slash': codeSlash,
 			copy,
 			cpu,
+			dash,
 			'dash-lg': dashLg,
 			'device-ssd': deviceSsd,
 			'diagram-3': diagram3,

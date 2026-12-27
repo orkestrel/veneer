@@ -466,15 +466,19 @@ export class Dispatch {
 		const delta = metrics.changes[key]
 		const size = Math.abs(delta)
 		const unit =
-			key === 'punctuality'
-				? ` ${size === 1 ? 'point' : 'points'}`
-				: key === 'exceptions'
-					? ''
-					: '%'
+			key === 'punctuality' ? ` ${size === 1 ? 'pt' : 'pts'}` : key === 'exceptions' ? '' : '%'
 		// Fewer exceptions is the good direction; every other metric improves as it rises.
 		const better = key === 'exceptions' ? delta < 0 : delta > 0
-		badge.textContent = delta === 0 ? 'No change' : `${delta > 0 ? 'Up' : 'Down'} ${size}${unit}`
+		// The word and the arrow carry the direction, and the color carries the judgment.
+		badge.replaceChildren(
+			createIcon(
+				this.#owner,
+				delta === 0 ? 'dash' : delta > 0 ? 'arrow-up-right' : 'arrow-down-right',
+			),
+			delta === 0 ? 'No change' : `${delta > 0 ? 'Up' : 'Down'} ${size}${unit}`,
+		)
 		this.#paint(badge, delta === 0 ? 'secondary' : better ? 'success' : 'danger')
+		badge.classList.add('d-inline-flex', 'align-items-center', 'gap-1')
 	}
 
 	#chart(): void {

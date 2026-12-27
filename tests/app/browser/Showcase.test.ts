@@ -66,10 +66,14 @@ import { collectFigures } from '../../../app/browser/helpers.js'
 import {
 	CONTENTS_QUERIES,
 	CONTENTS_WIDTHS,
+	FIGURE_SAMPLES,
+	FIGURE_WIDTHS,
 	PAGE_WIDTHS,
 	collectContentsRows,
 	enterPage,
+	readFigureSet,
 	readPageFit,
+	readTrend,
 	driveContents,
 	driveContentsSearch,
 	readContents,
@@ -2381,4 +2385,63 @@ describe('pages.md', () => {
 		},
 		90_000,
 	)
+
+	it.each(['light', 'dark'])(
+		'says the direction of a change in a word and an icon, and its judgment in a color, in %s mode as pages.md rules',
+		async (mode) => {
+			await page.viewport(1280, 860)
+			await buildShowcase()
+			await applyTheme(mode)
+			await enterPage('Dispatch')
+			const table = filterMatrixRows(matrix, (row) => row.section === 'Figure')
+			const subjects = buildMatrixSubjects({ change: Object.keys(FIGURE_SAMPLES), mode: [mode] })
+			const cases: MatrixCase[] = []
+			for (const subject of subjects) {
+				const { period, figure } = requireValue(FIGURE_SAMPLES[String(subject.change)])
+				await page.getByRole('combobox', { name: 'Period', exact: true }).selectOptions(period)
+				const badge = requireValue(document.querySelector(`[data-dispatch-change="${figure}"]`))
+				cases.push({ subject, observed: readTrend(badge) })
+			}
+			expect(scanMatrixCases(table, cases)).toStrictEqual([])
+			expect(scanMatrixIdle(table, subjects)).toStrictEqual([])
+			// Control: a planted outcome is a finding.
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(table, 'pages-9', 'role', 'danger'), cases),
+			).not.toHaveLength(0)
+		},
+		90_000,
+	)
+
+	it('stands two figures in a row on a phone and four from xl, and keeps an odd last one its width, as pages.md rules', async () => {
+		await page.viewport(1280, 860)
+		await buildShowcase()
+		await enterPage('Dispatch')
+		const set = requireValue(document.querySelector('[data-dispatch-metrics]'))
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Set')
+		const cases: MatrixCase[] = []
+		for (const count of [4, 3, 2]) {
+			while (set.children.length > count) set.lastElementChild?.remove()
+			for (const width of FIGURE_WIDTHS) {
+				await page.viewport(width, 860)
+				await waitForPaint()
+				cases.push({
+					subject: { count: String(count), screen: `${width} px` },
+					observed: readFigureSet(set, 'Down 12 pts'),
+				})
+			}
+		}
+		expect(scanMatrix(matrix)).toStrictEqual([])
+		expect(scanMatrixCases(table, cases)).toStrictEqual([])
+		expect(
+			scanMatrixUnlisted(
+				table,
+				'screen',
+				FIGURE_WIDTHS.map((width) => `${width} px`),
+			),
+		).toStrictEqual([])
+		// Control: the longer unit passes the edge of its card on the narrowest phone.
+		await page.viewport(320, 860)
+		await waitForPaint()
+		expect(readFigureSet(set, 'Down 12 points')).toMatchObject({ whole: 'no' })
+	}, 90_000)
 })

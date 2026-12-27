@@ -13270,6 +13270,20 @@ export async function driveSpecimens(
 /** Lists the widths in px that the One list table of `pages.md` rules on. */
 export const PAGE_WIDTHS: readonly number[] = Object.freeze([320, 768, 1280])
 
+/** Lists the widths in px that the Set table of `pages.md` rules on. */
+export const FIGURE_WIDTHS: readonly number[] = Object.freeze([320, 390, 768, 1280])
+
+/** Maps each `change` that `pages.md` rules on to the period and the figure of Dispatch that show it. */
+export const FIGURE_SAMPLES: Readonly<
+	Record<string, Readonly<{ period: string; figure: string }>>
+> = Object.freeze({
+	'up better': Object.freeze({ period: 'today', figure: 'shipments' }),
+	'up worse': Object.freeze({ period: 'week', figure: 'exceptions' }),
+	'down better': Object.freeze({ period: 'today', figure: 'exceptions' }),
+	'down worse': Object.freeze({ period: 'week', figure: 'punctuality' }),
+	zero: Object.freeze({ period: 'month', figure: 'punctuality' }),
+})
+
 /**
  * Collects each role and accessible name that two shown elements share.
  * @param root - Holds the elements.
@@ -13343,6 +13357,75 @@ export function readPageFit(): Readonly<{
 				: region.scrollWidth > region.clientWidth
 					? 'scrolls'
 					: 'fits',
+	})
+}
+
+/**
+ * Reads what the badge of one figure with its trend says.
+ * @param figure - The badge.
+ * @returns The first word, or `No change`; the name of the icon that a screen reader skips; the role
+ * of the color; and `yes` when the words reach 4.5:1 on that color.
+ * @throws Thrown when the badge holds no hidden icon.
+ * @example
+ * ```ts
+ * await enterPage('Dispatch')
+ * readTrend(document.querySelector('[data-dispatch-change="shipments"]'))
+ * // { word: 'Up', icon: 'arrow-up-right', role: 'success', readable: 'yes' }
+ * ```
+ */
+export function readTrend(figure: Element): Readonly<{
+	word: string
+	icon: string
+	role: string
+	readable: string
+}> {
+	const icon = requireValue(figure.querySelector('svg[aria-hidden="true"]'))
+	const words = readText(figure)
+	return Object.freeze({
+		word: words === 'No change' ? words : requireValue(words.split(' ')[0]),
+		icon: requireValue(/ bi-(\S+)/u.exec(icon.classList.value)?.[1]),
+		role: requireValue(/ text-(\w+)-emphasis/u.exec(figure.classList.value)?.[1]),
+		readable: readPaintedContrast(figure) >= 4.5 ? 'yes' : 'no',
+	})
+}
+
+/**
+ * Reads how a set of figures with their trends stands in its row.
+ * @param set - The row, with one `col` for each figure.
+ * @param words - The words put in each badge before the reading, the longest that a figure takes.
+ * @returns `four` where a full row holds four figures and `two` otherwise, and `yes` when each name, number, and badge
+ * stands in one line inside its card, and each card is as wide as the first one.
+ * @throws Thrown when the set holds no figure, or a badge holds no words.
+ * @example
+ * ```ts
+ * readFigureSet(document.querySelector('[data-dispatch-metrics]'), 'Down 12 pts')
+ * // { columns: 'four', whole: 'yes' }
+ * ```
+ */
+export function readFigureSet(
+	set: Element,
+	words: string,
+): Readonly<{ columns: string; whole: string }> {
+	const columns = [...set.children]
+	const widths = columns.map((column) => column.getBoundingClientRect().width)
+	const width = requireValue(widths[0])
+	for (const badge of set.querySelectorAll('.badge'))
+		requireValue(badge.lastChild).textContent = words
+	const cut = columns.flatMap((column) => {
+		const body = requireValue(column.querySelector('.card-body'))
+		const room =
+			body.getBoundingClientRect().right - Number.parseFloat(readStyle(body, 'padding-right'))
+		return [...body.querySelectorAll('h3, p, button, .badge')].filter(
+			(part) =>
+				part.getBoundingClientRect().right > Math.ceil(room) ||
+				(!part.matches('button') &&
+					part.scrollWidth > Math.ceil(part.getBoundingClientRect().width)) ||
+				(part.matches('h3, .badge') && readLineBoxes(part).length !== 1),
+		)
+	})
+	return Object.freeze({
+		columns: Math.round(set.getBoundingClientRect().width / width) === 4 ? 'four' : 'two',
+		whole: cut.length === 0 && widths.every((each) => Math.abs(each - width) < 1) ? 'yes' : 'no',
 	})
 }
 

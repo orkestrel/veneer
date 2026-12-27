@@ -157,6 +157,44 @@ export function bindRates(
 - Write every day of the product in one form, by one `Intl.DateTimeFormat`. Refuse `04/05/2027`.
 - Name the zone beside a moment.
 
+## Show a figure with its trend
+
+```html
+<div class="row row-cols-2 row-cols-xl-4 g-2">
+	<div class="col">
+		<div class="card h-100">
+			<div class="card-body p-2 p-sm-3">
+				<h3 class="h6 fw-normal text-body-secondary mb-0">Shipments</h3>
+				<p class="fs-2 lh-sm fw-semibold font-tabular mb-1">128</p>
+				<p class="lh-1 mb-0">
+					<span
+						class="badge bg-success-subtle text-success-emphasis d-inline-flex align-items-center gap-1"
+					>
+						<svg class="bi" width="1em" height="1em" fill="currentColor" aria-hidden="true">
+							<use href="#arrow-up-right" />
+						</svg>
+						Up 4%
+					</span>
+				</p>
+			</div>
+		</div>
+	</div>
+</div>
+```
+
+| Change  | Icon               | Words         | Color                            |
+| ------- | ------------------ | ------------- | -------------------------------- |
+| It rose | `arrow-up-right`   | `Up 4%`       | `success` better, `danger` worse |
+| It fell | `arrow-down-right` | `Down 12 pts` | `success` better, `danger` worse |
+| It held | `dash`             | `No change`   | `secondary`                      |
+
+- Write one `col` for each figure. Leave an odd last one at half the width.
+- Carry the direction by the word and the icon, and the judgment by the color. Write `success` on a fall that is better: `Down 2` on exceptions.
+- Refuse an empty badge: write `No change`.
+- Keep the words of the badge in one line of a `col` at 320 px: `pts` for points.
+- Leave the badge out where the figure has no earlier value.
+- Write the compared period one time, beside the heading of the set: `vs. yesterday`.
+
 ## Compose a screen
 
 | Screen                   | Parts                                                                                                                                                                                                                                                                                                                                              | Rule                                                                                                                                                                                                          |
@@ -166,6 +204,7 @@ export function bindRates(
 | Records                  | A search and a filter with `Clear`; a strip in `border rounded-3 bg-body` with `data-table-page`, the count, and the bulk buttons; `createVeneerTable`; `createVeneerResizer`; `pagination`                                                                                                                                                        | Scroll the table alone sideways: `text-nowrap` on its cells, and show a line of `small text-body-secondary` over it, `Swipe for more columns.`, while its `scrollWidth` passes its `clientWidth`              |
 | Files                    | A `card` as the host of `createVeneerIntake`; `drop-zone` around the input; `createVeneerSplitter` over the list and the details; `active` on the open file                                                                                                                                                                                        | Stack the list over the details by `screen.md` § Stack on a phone                                                                                                                                             |
 | Workspace of documents   | A list with a search; one draft under `createVeneerForm`; a `modal` for a name; `createVeneerConfirm` on `Remove`                                                                                                                                                                                                                                  | Put the list before the draft, each at its own height                                                                                                                                                         |
+| Dispatch                 | `offcanvas-lg offcanvas-start` with the views as `nav-pills`; the figures by § Show a figure with its trend; `createVeneerTable`; a `timeline` of events; `createVeneerConfirm` on `Resolve`; `createVeneerToaster` with `Undo`                                                                                                                    | Write the compared period one time, beside the heading, and rewrite the figures in place when the period changes                                                                                              |
 | Mail                     | Folders in `offcanvas-lg offcanvas-start`; the list; the reader in `offcanvas-lg offcanvas-end`; a `modal` with `createVeneerTagger` for a message; `createVeneerToaster` with `Undo`                                                                                                                                                              | Keep the list in the page, open the reader over it, and return the focus to the message                                                                                                                       |
 | Accounts                 | Stages as `nav-pills`; `createVeneerTable`; the record in `offcanvas offcanvas-end` with `nav-tabs`; a `modal` with `createVeneerForm` to edit                                                                                                                                                                                                     | Show the one table at every width by the rule of Records, and put the filters in `offcanvas-lg`                                                                                                               |
 | Launch of a product      | `navbar navbar-expand-lg`; a claim beside a picture; `row-cols-fit` with `card-subgrid` for the plans; `carousel` with no `data-bs-ride`; `accordion`                                                                                                                                                                                              | Put the claim and one `btn btn-primary` before the picture, and close the menu after a press on a link in it                                                                                                  |

@@ -619,7 +619,7 @@ export const DISPATCH_METRICS: Readonly<Record<DispatchPeriod, DispatchMetrics>>
 		parcels: 50960,
 		changes: Object.freeze({
 			shipments: 14,
-			punctuality: 1,
+			punctuality: 0,
 			exceptions: -6,
 			parcels: 16,
 		}),

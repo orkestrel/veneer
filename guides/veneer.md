@@ -11104,7 +11104,8 @@ from `lg`. Accounts, Records, and Prices hold their range, page size, and pager 
 Article keeps its brand, Related reading, and Contents in one row at every width.
 Below `sm` the Views button of Dispatch and the Folders button of Mail show their icon alone, so each
 bar stays inside its page at 320 px. Every page shows each of its parts in one element at every width,
-and `tests/fixtures/matrices/pages.md` rules on the pages at 320, 768, and 1280 px. The
+and `tests/fixtures/matrices/pages.md` rules on the pages at 320, 768, and 1280 px, on a figure with
+its trend, and on a set of figures. The
 `shows each part of a page once, and scrolls the table region alone, at %i px as pages.md rules`
 cases read them; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 The page proof is `keeps the brand and Related reading in one row and the footnotes inside their lines at %i px`.
@@ -11881,9 +11882,15 @@ The `svh-lg-75` window holds its height from `lg`, with one scrolling pane under
 sideways scrolling. Below `lg` its table alone scrolls sideways under a hint. The `caption-top`
 class keeps the hidden caption from adding vertical overflow to that table region.
 Overview states the compared period once beside its heading and reprices its metric cards when
-Period changes.
-Its info buttons keep their tooltips, and `row-cols-2 row-cols-xl-4` keeps the cards inside the
-narrow frame. Each route is one row of a `chart-bar`, its percentage, and an On target, Watch, or
+Period changes. Each card holds a name, a number, and a badge that is never empty: a word and an icon
+give the direction, `arrow-up-right`, `arrow-down-right`, or `dash` for `No change`, and the color
+gives the judgment, so a fall in exceptions takes the success paint. The
+`says the direction of a change in a word and an icon, and its judgment in a color, in %s mode as pages.md rules`
+cases read each kind of change. Its info buttons keep their tooltips, and `row-cols-2 row-cols-xl-4` with
+`p-2 p-sm-3` keeps the names and the badges inside their cards at 320 px, as the
+`stands two figures in a row on a phone and four from xl, and keeps an odd last one its width, as pages.md rules`
+case reads. The hero of Launch shows its three figures in the same cards, with no badge, because they compare
+no periods. Each route is one row of a `chart-bar`, its percentage, and an On target, Watch, or
 Behind badge. Activity is a `timeline` with relative times.
 Shipments searches tracking numbers and destinations, filters by status, sorts Destination, Ships, and ETA, and retains selection across pages.
 The table keeps its headers on one line and its Parcels gutter; below `lg`, cells stay on one line
@@ -13465,7 +13472,7 @@ and the case that proves it in the default pack and One Half, light and dark:
 | Verdict card            | `bg-KEY-subtle text-KEY-emphasis` on the `card-header`, a `status-dot`, and the verdict in a `badge`                                      | `gives each verdict by tint, glyph, and word over its figures and reasons, and holds the card`                                              |
 | Profile card            | A `dl` in `row row-cols-3` for the counts, with `tel:` and `mailto:` links as buttons                                                     | `follows a person, moves the follower count by one, and offers a call and an email as real links`                                           |
 | Task card               | Each `avatar` centered by `position-absolute top-50 start-50 translate-middle` in a `position-relative p-3` slot narrower than the avatar | `counts the checks of a task, turns the due tag to Done at the last one, and overlaps the initials without cutting them`                    |
-| Stat tiles              | `row row-cols-2 row-cols-lg-4`, with the figure, the change, and a native `progress` of both periods in a `tab-content level`             | `swaps every stat tile between two periods, each with its figure, its change in a glyph and a word, and its usage bar`                      |
+| Stat tiles              | `row row-cols-2 row-cols-xl-4`, with the figure, the change, and a native `progress` of both periods in a `tab-content level`             | `swaps every stat tile between two periods, each with its figure, its change in a glyph and a word, and its usage bar`                      |
 | Fluid grid              | `row-cols-fit`; § Fluid row columns states the class                                                                                      | `fits one column on a phone and more on a wider page, and stretches two lanes over the whole row`                                           |
 | Aligned cards           | `card-subgrid` in a `row-cols-fit` row; § Aligned cards states the class                                                                  | `lines up the headers, texts, and footers of three cards on a wide page while the switch is on, and lets each stand apart while it is off`  |
 | Product cards           | The price in `ins`, the struck one in `del`, and `btn-check` and `form-swatch` radio groups over one Add button                           | `adds the chosen size and color by key, pointer, and touch, says each on its card, saves it for later, and holds every box and the focus`   |

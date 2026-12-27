@@ -439,7 +439,7 @@ describe('Cards', () => {
 				const pane = requireValue(tile.querySelector('.tab-pane.active'))
 				const change = requireValue(pane.querySelector<HTMLElement>('.badge'))
 				return [
-					requireValue(pane.querySelector<HTMLElement>('.fs-3')).innerText.trim(),
+					requireValue(pane.querySelector<HTMLElement>('.fs-2')).innerText.trim(),
 					change.innerText.trim(),
 					change.querySelectorAll('svg').length,
 					requireValue(pane.querySelector('progress')).position,
@@ -457,7 +457,7 @@ describe('Cards', () => {
 			expect(document.activeElement).toBe(month)
 			expect(
 				tiles.map((tile) =>
-					tile.querySelector<HTMLElement>('.tab-pane.active > .fs-3')?.innerText.trim(),
+					tile.querySelector<HTMLElement>('.tab-pane.active > .fs-2')?.innerText.trim(),
 				),
 			).toStrictEqual(['534', '95%', '17', '46'])
 			await waitForPaint()
