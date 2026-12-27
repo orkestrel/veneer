@@ -63,6 +63,8 @@ import {
 } from './sections/index.js'
 import type { Owner } from './types.js'
 import type { BootstrapCarouselInterface, PluginInterface } from '@src/browser'
+import { createHTML, renderHTML } from '@orkestrel/html'
+import { MARKDOWN_ATTRIBUTES, MARKDOWN_ELEMENTS } from '@orkestrel/markdown'
 import {
 	createVeneer,
 	createVeneerConfirmPlugin,
@@ -207,7 +209,15 @@ export class Reference {
 		createVeneerPopoutPlugin(),
 		createVeneerRovePlugin(),
 		createVeneerOverflowPlugin(),
-		createVeneerEditorPlugin(),
+		createVeneerEditorPlugin({
+			sanitize: (html) =>
+				renderHTML(
+					createHTML(html).sanitize({
+						elements: MARKDOWN_ELEMENTS,
+						attributes: MARKDOWN_ATTRIBUTES,
+					}).document,
+				),
+		}),
 		createVeneerWakePlugin(),
 		createVeneerTreePlugin(),
 		createVeneerSplitterPlugin(),

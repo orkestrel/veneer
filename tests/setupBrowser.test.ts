@@ -265,16 +265,23 @@ import {
 	DRAFT_LINES,
 	EDITOR_PROMPT,
 	EDIT_ADDRESSES,
+	EDIT_FORMS,
 	EDIT_MODES,
+	EDIT_PROMPTS,
 	LAW_NODES,
 	LAW_PARENTS,
 	buildDraft,
 	buildLaw,
 	computePick,
+	driveCommand,
+	driveKeys,
+	driveWalk,
 	driveDraft,
 	driveEdit,
 	driveRange,
 	parseDraft,
+	openPrompt,
+	pasteMarkup,
 	pasteText,
 	readFormat,
 	readHolds,
@@ -7912,9 +7919,15 @@ describe('editing helpers', () => {
 		expect(new Set(draws).size).toBe(8)
 		expect(Math.max(...draws)).toBe(7)
 		expect(buildDraft(4)).toBe(buildDraft(4))
-		const text = [...Array(80).keys()].map(buildDraft).join('')
+		const text = [...Array(80).keys()].map((seed) => buildDraft(seed)).join('')
 		for (const part of ['<p>', '<h2>', '<ul>', '<ol>', '<blockquote>', '<pre>', ...DRAFT_LINES])
 			expect(text).toContain(part)
+		const others = [...Array(80).keys()].map((seed) => buildDraft(seed, 11)).join('')
+		for (const part of ['<ol start="3">', 'class="language-ts"', '</p><p>'])
+			expect([text, others].map((entry) => entry.includes(part))).toStrictEqual([
+				part === '</p><p>',
+				true,
+			])
 	})
 
 	it('changes a range of a parsed document, and reads what holds a text or an empty region', () => {
@@ -7949,6 +7962,16 @@ describe('editing helpers', () => {
 					observed: { does: 'refuse', undo: 'nothing', button: 'rests' },
 				},
 			])
+			expect(await driveCommand(editor, '--ordered', '<p>Seal</p>', 2)).toStrictEqual({
+				button: 'off',
+				after: '<ol><li>Seal</li></ol>',
+				undo: 'exact',
+			})
+			expect(await driveCommand(editor, '--unlink', '<p>Seal</p>', 0, 4)).toStrictEqual({
+				button: 'rests',
+				after: '<p>Seal</p>',
+				undo: 'nothing',
+			})
 			const seed = [...Array(40).keys()].find((entry) => driveDraft(editor, entry).ran) ?? 0
 			expect(driveDraft(editor, seed).faults).toStrictEqual([])
 			// Control: a listener that changes the text after the command breaks a promise of the walk.
@@ -7956,10 +7979,62 @@ describe('editing helpers', () => {
 				once: true,
 			})
 			expect(driveDraft(editor, seed).faults.join()).toContain(' text ')
+			expect(await driveKeys(editor, '<ul><li>Seal</li></ul>', [0, 0, 2], '{Enter}')).toStrictEqual(
+				{ after: '<ul><li>Se</li><li>al</li></ul>', undo: 'exact' },
+			)
+			expect(
+				await driveKeys(editor, '<p>Seal</p>', [0, undefined, 0], '{ArrowRight}'),
+			).toStrictEqual({ after: '<p>Seal</p>', undo: 'exact' })
+			expect(await driveWalk(editor, 27, 12)).toStrictEqual([])
+			// Control: a listener that puts a box into the text breaks two promises of the walk.
+			editor.element.addEventListener(
+				VENEER_EDITOR_EVENTS.change,
+				() => region.append(document.createElement('input')),
+				{ once: true },
+			)
+			expect((await driveWalk(editor, 27, 12))[0]).toContain('27 box')
 		} finally {
 			editor.destroy()
 			root.remove()
 		}
+	})
+
+	it('opens the prompt of an editor over a word and in a link, and names each form and prompt that a table rules on', async () => {
+		for (const [linked, address] of [
+			[false, ''],
+			[true, 'https://example.org/'],
+		] as const) {
+			const { root, scope, region, opener, field, read } = await openPrompt(linked)
+			try {
+				expect([field().value, read(), region.textContent, opener.id]).toStrictEqual([
+					address,
+					'clean',
+					'Read the plan now',
+					'edit-prompt',
+				])
+			} finally {
+				scope.destroy()
+				root.remove()
+				document.querySelector('.popover')?.remove()
+			}
+		}
+		expect(Object.keys(EDIT_FORMS)).toStrictEqual([
+			'required',
+			'free',
+			'failed',
+			'marked',
+			'repaired',
+			'reset',
+			'locked',
+		])
+		expect(Object.keys(EDIT_PROMPTS)).toStrictEqual([
+			'selection',
+			'caret',
+			'closed',
+			'command',
+			'link',
+			'destroyed',
+		])
 	})
 
 	it('hands the text of a clipboard to a paste listener, and reports a paste that no listener took', () => {
@@ -7972,7 +8047,8 @@ describe('editing helpers', () => {
 				texts.push(event.clipboardData?.getData('text/plain') ?? '')
 			})
 			expect(pasteText(region, 'Late\nload')).toBe(false)
-			expect(texts).toStrictEqual(['Late\nload'])
+			expect(pasteMarkup(region, '<p>Late</p>', 'Late')).toBe(false)
+			expect(texts).toStrictEqual(['Late\nload', 'Late'])
 		} finally {
 			region.remove()
 		}
@@ -8001,6 +8077,7 @@ describe('editing helpers', () => {
 			'mail',
 			'phone',
 			'place',
+			'path',
 			'script',
 			'document',
 			'split',

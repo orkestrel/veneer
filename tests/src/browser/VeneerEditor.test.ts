@@ -22,6 +22,7 @@ import {
 	requireValue,
 	scanMatrixCases,
 	waitForCondition,
+	waitForDelay,
 } from '@orkestrel/test'
 import { pressKeys, render, waitForFrame } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
@@ -31,15 +32,24 @@ import {
 	EDITOR_MARKUP,
 	EDITOR_PROMPT,
 	EDIT_ADDRESSES,
+	EDIT_FORMS,
 	EDIT_MODES,
+	EDIT_PROMPTS,
 	LAW_NODES,
 	LAW_PARENTS,
 	buildLaw,
+	driveCommand,
 	driveDraft,
 	driveEdit,
 	driveFormat,
+	driveKeys,
+	driveWalk,
+	openPrompt,
+	parseDraft,
+	pasteMarkup,
 	pasteText,
 	readLaw,
+	readHighlightText,
 	renderEditor,
 	selectText,
 } from '../../setupBrowser.js'
@@ -104,6 +114,564 @@ const RUNS: Readonly<Record<string, readonly [string, string]>> = {
 	lines: ['a{Enter}b', '<p>One</p>'],
 	moved: ['ab{ArrowLeft}{ArrowRight}cd', '<p>Oneab</p>'],
 	corrected: ['ab{Backspace}cd', '<p>Oneab</p>'],
+}
+// The box of a task as the browser serializes it, open and checked, with the space behind it.
+const OPEN = '<input type="checkbox" disabled=""> '
+const DONE = '<input type="checkbox" checked="" disabled=""> '
+// The command, the boxes of the selected lines, the list that the command names, the markup, the selection, the markup after it, and its outcome.
+const TASKS: ReadonlyArray<
+	readonly [string, string, string, string, readonly [number, number], string, string]
+> = [
+	['task', 'absent', '', '<p>Load</p>', [2, 2], `<ul><li>${OPEN}Load</li></ul>`, 'boxed'],
+	[
+		'task',
+		'absent',
+		'',
+		'<h2>Load</h2><p>End</p>',
+		[0, 4],
+		`<ul><li>${OPEN}Load</li></ul><p>End</p>`,
+		'boxed',
+	],
+	[
+		'task',
+		'absent',
+		'',
+		'<ol start="3"><li>Load</li><li>Seal</li></ol>',
+		[1, 1],
+		`<ol start="3"><li>${OPEN}Load</li><li>Seal</li></ol>`,
+		'boxed',
+	],
+	[
+		'task',
+		'absent',
+		'',
+		'<ul><li>Load<ul><li>Seal</li></ul></li></ul>',
+		[5, 5],
+		`<ul><li>Load<ul><li>${OPEN}Seal</li></ul></li></ul>`,
+		'boxed',
+	],
+	[
+		'task',
+		'absent',
+		'',
+		'<ul><li><br></li></ul>',
+		[0, 0],
+		`<ul><li>${OPEN}<br></li></ul>`,
+		'boxed',
+	],
+	[
+		'task',
+		'absent',
+		'',
+		`<ul><li>${DONE}Load</li></ul><p>Seal</p>`,
+		[7, 7],
+		`<ul><li>${DONE}Load</li><li>${OPEN}Seal</li></ul>`,
+		'boxed',
+	],
+	[
+		'task',
+		'part',
+		'',
+		`<p>Top</p><ul><li>${DONE}Load</li><li>Seal</li></ul>`,
+		[1, 11],
+		`<ul><li>${OPEN}Top</li><li>${DONE}Load</li><li>${OPEN}Seal</li></ul>`,
+		'boxed',
+	],
+	[
+		'task',
+		'open',
+		'',
+		`<ul><li>${OPEN}Load</li><li>${DONE}Seal</li></ul>`,
+		[3, 3],
+		`<ul><li>Load</li><li>${DONE}Seal</li></ul>`,
+		'free',
+	],
+	[
+		'task',
+		'checked',
+		'',
+		`<ol><li>${DONE}<b>Load</b> it</li></ol>`,
+		[3, 3],
+		'<ol><li><b>Load</b> it</li></ol>',
+		'free',
+	],
+	[
+		'task',
+		'open',
+		'',
+		`<p>Top</p><ul><li>${OPEN}<br></li></ul>`,
+		[4, 4],
+		'<p>Top</p><ul><li><br></li></ul>',
+		'free',
+	],
+	[
+		'task',
+		'both',
+		'',
+		`<ul><li>${OPEN}Load</li><li>${DONE}Seal</li></ul>`,
+		[3, 8],
+		'<ul><li>Load</li><li>Seal</li></ul>',
+		'free',
+	],
+	[
+		'check',
+		'open',
+		'',
+		`<ul><li>${OPEN}Load</li><li>${OPEN}Seal</li></ul>`,
+		[3, 3],
+		`<ul><li>${DONE}Load</li><li>${OPEN}Seal</li></ul>`,
+		'done',
+	],
+	[
+		'check',
+		'both',
+		'',
+		`<ul><li>${OPEN}Load</li><li>${DONE}Seal</li></ul>`,
+		[3, 8],
+		`<ul><li>${DONE}Load</li><li>${DONE}Seal</li></ul>`,
+		'done',
+	],
+	[
+		'check',
+		'part',
+		'',
+		`<p>Top</p><ol start="3"><li>${OPEN}Load</li><li>Seal</li></ol><blockquote><p>End</p></blockquote>`,
+		[1, 13],
+		`<p>Top</p><ol start="3"><li>${DONE}Load</li><li>Seal</li></ol><blockquote><p>End</p></blockquote>`,
+		'done',
+	],
+	[
+		'check',
+		'checked',
+		'',
+		`<ul><li>${DONE}Load<ul><li>${DONE}Seal</li></ul></li></ul>`,
+		[3, 8],
+		`<ul><li>${OPEN}Load<ul><li>${OPEN}Seal</li></ul></li></ul>`,
+		'open',
+	],
+	['check', 'absent', '', '<ul><li>Load</li></ul>', [1, 1], '<ul><li>Load</li></ul>', 'rests'],
+	['check', 'closed', '', '<pre>Load</pre>', [1, 1], '<pre>Load</pre>', 'rests'],
+	['task', 'closed', '', '<pre>Load</pre>', [1, 1], '<pre>Load</pre>', 'rests'],
+	[
+		'task',
+		'closed',
+		'',
+		'<blockquote>Load</blockquote>',
+		[1, 1],
+		'<blockquote>Load</blockquote>',
+		'rests',
+	],
+	[
+		'task',
+		'closed',
+		'',
+		'<blockquote><p>Load</p></blockquote>',
+		[1, 1],
+		'<blockquote><p>Load</p></blockquote>',
+		'rests',
+	],
+	[
+		'list',
+		'open',
+		'same',
+		`<ul><li>${OPEN}Load</li><li>${DONE}Seal</li></ul>`,
+		[3, 3],
+		`<p>Load</p><ul><li>${DONE}Seal</li></ul>`,
+		'paragraph',
+	],
+	[
+		'ordered',
+		'checked',
+		'same',
+		`<ol><li>${DONE}Load</li></ol>`,
+		[3, 3],
+		'<p>Load</p>',
+		'paragraph',
+	],
+	[
+		'ordered',
+		'checked',
+		'other',
+		`<ul><li>${DONE}Load</li></ul>`,
+		[3, 3],
+		`<ol><li>${DONE}Load</li></ol>`,
+		'kept',
+	],
+	[
+		'list',
+		'open',
+		'other',
+		`<ol><li>${OPEN}Load</li></ol>`,
+		[3, 3],
+		`<ul><li>${OPEN}Load</li></ul>`,
+		'kept',
+	],
+]
+// The places in front of the first word: at the start of the item, between the box and the space, and on both sides of the space.
+const FRONTS = [
+	[0, undefined, 0],
+	[0, undefined, 1],
+	[0, 1, 0],
+	[0, 1, 1],
+] as const
+const LONE = `<ul><li>${DONE}Load it</li></ul><p>End</p>`
+const BLANK = `<ul><li>${OPEN}Load</li><li>${OPEN}<br></li></ul>`
+// The key, the caret, the markup, the place of the caret, the markup after the key, and its outcome.
+const TASK_KEYS: ReadonlyArray<
+	readonly [string, string, string, readonly [number, number | undefined, number], string, string]
+> = [
+	[
+		'enter',
+		'middle',
+		LONE,
+		[0, 1, 5],
+		`<ul><li>${DONE}Load</li><li>${OPEN}it</li></ul><p>End</p>`,
+		'pair',
+	],
+	[
+		'enter',
+		'middle',
+		LONE,
+		[0, 1, 3],
+		`<ul><li>${DONE}Lo</li><li>${OPEN}ad it</li></ul><p>End</p>`,
+		'pair',
+	],
+	[
+		'enter',
+		'middle',
+		`<ol><li>${OPEN}<b>Load it</b><ul><li>Deep</li></ul></li></ol>`,
+		[0, 2, 1],
+		`<ol><li>${OPEN}<b>Load it</b></li><li>${OPEN}<b><br></b><ul><li>Deep</li></ul></li></ol>`,
+		'pair',
+	],
+	[
+		'enter',
+		'end',
+		LONE,
+		[0, 1, 8],
+		`<ul><li>${DONE}Load it</li><li>${OPEN}<br></li></ul><p>End</p>`,
+		'pair',
+	],
+	...FRONTS.map(
+		(place) =>
+			[
+				'enter',
+				'front',
+				LONE,
+				place,
+				`<ul><li>${OPEN}<br></li><li>${DONE}Load it</li></ul><p>End</p>`,
+				'lead',
+			] as const,
+	),
+	['enter', 'blank', BLANK, [1, 1, 1], `<ul><li>${OPEN}Load</li></ul><p><br></p>`, 'paragraph'],
+	[
+		'enter',
+		'blank',
+		`<ol><li>${OPEN}<br></li></ol>`,
+		[0, undefined, 1],
+		'<p><br></p>',
+		'paragraph',
+	],
+	...FRONTS.map(
+		(place) =>
+			['backspace', 'front', LONE, place, '<ul><li>Load it</li></ul><p>End</p>', 'plain'] as const,
+	),
+	['backspace', 'blank', BLANK, [1, 1, 1], `<ul><li>${OPEN}Load</li><li><br></li></ul>`, 'plain'],
+	['backspace', 'middle', LONE, [0, 1, 3], `<ul><li>${DONE}Lad it</li></ul><p>End</p>`, 'letter'],
+	['backspace', 'end', LONE, [0, 1, 8], `<ul><li>${DONE}Load i</li></ul><p>End</p>`, 'letter'],
+]
+const PAIR = `<ul><li>${OPEN}Load</li><li>${DONE}Seal</li></ul>`
+// What a change leaves of a box, the markup, the place of the caret, the keys, the markup after them, and its outcome.
+const REPAIRS: ReadonlyArray<
+	readonly [string, string, readonly [number, number | undefined, number], string, string, string]
+> = [
+	['behind', PAIR, [0, 1, 5], '{Delete}', `<ul><li>${OPEN}LoadSeal</li></ul>`, 'front'],
+	[
+		'behind',
+		`<ul><li>Load</li><li>${DONE}Seal</li></ul>`,
+		[0, 0, 4],
+		'{Delete}',
+		`<ul><li>${DONE}LoadSeal</li></ul>`,
+		'front',
+	],
+	[
+		'across',
+		PAIR,
+		[0, 1, 3],
+		'{Shift>}{ArrowDown}{Home}{/Shift}{Backspace}',
+		`<ul><li>${OPEN}LoSeal</li></ul>`,
+		'front',
+	],
+	[
+		'letter',
+		PAIR,
+		[1, undefined, 0],
+		'x',
+		`<ul><li>${OPEN}Load</li><li>${DONE}xSeal</li></ul>`,
+		'front',
+	],
+	[
+		'stray',
+		`<p>Top</p>${PAIR}`,
+		[0, 0, 3],
+		'{Delete}',
+		`<p>TopLoad</p><ul><li>${DONE}Seal</li></ul>`,
+		'gone',
+	],
+	[
+		'stray',
+		`<pre>Top</pre>${PAIR}`,
+		[0, 0, 3],
+		'{Delete}',
+		`<pre>TopLoad</pre><ul><li>${DONE}Seal</li></ul>`,
+		'gone',
+	],
+	[
+		'stray',
+		`<pre><code class="language-ts">Top</code></pre>${PAIR}`,
+		[0, 0, 1],
+		'{Delete}',
+		`<pre><code class="language-ts">Top</code>Load</pre><ul><li>${DONE}Seal</li></ul>`,
+		'gone',
+	],
+]
+// What a region holds under an open prompt.
+const PLAN = '<p>Read the plan now</p>'
+const PHRASE = '<p>Late <b>load</b><br>from <a href="/plan" class="btn">plan</a></p>'
+const WORDS = 'Late <strong>load</strong><br>from <a href="/plan">plan</a>'
+const PAGE = '<h3>Late</h3><ul><li><input type="checkbox" checked> Load</li><li>Seal</li></ul>'
+const LATE = `<h3>Late</h3><ul><li>${DONE}Load</li><li>Seal</li></ul>`
+const SEALED = '<blockquote><p>Seal</p></blockquote>'
+// The page, the spot, the markup, the selection, the markup after a paste whose text is `One` and `Two` on two lines, and its outcome.
+const PASTES: ReadonlyArray<
+	readonly [string, string, string, readonly [number, number], string, string]
+> = [
+	['phrase', 'line', '<p>Load it</p>', [5, 5], `<p>Load ${WORDS}it</p>`, 'words'],
+	['phrase', 'line', '<p>Load</p>', [4, 4], `<p>Load${WORDS}</p>`, 'words'],
+	['phrase', 'line', '<h2>Load</h2><p>it</p>', [0, 0], `<h2>${WORDS}Load</h2><p>it</p>`, 'words'],
+	['phrase', 'line', '<p>Load</p><p>Mid</p><p>Seal</p>', [2, 9], `<p>Lo${WORDS}al</p>`, 'words'],
+	[
+		'phrase',
+		'line',
+		'<p><strong>Load</strong></p>',
+		[2, 2],
+		'<p><strong>LoLate load<br>from <a href="/plan">plan</a>ad</strong></p>',
+		'words',
+	],
+	['phrase', 'whole', '<p>Load</p>', [0, 4], `<p>${WORDS}</p>`, 'words'],
+	['phrase', 'whole', '<pre>Load</pre><p>it</p>', [0, 6], `<p>${WORDS}</p>`, 'words'],
+	['phrase', 'empty', '<p><br></p>', [0, 0], `<p>${WORDS}</p>`, 'words'],
+	[
+		'phrase',
+		'item',
+		`<ul><li>${DONE}Load<ul><li>Seal</li></ul></li></ul>`,
+		[3, 3],
+		`<ul><li>${DONE}Lo${WORDS}ad<ul><li>Seal</li></ul></li></ul>`,
+		'words',
+	],
+	['phrase', 'quote', SEALED, [2, 2], `<blockquote><p>Se${WORDS}al</p></blockquote>`, 'words'],
+	['phrase', 'mixed', '<p>Load</p><ul><li>Seal</li></ul>', [2, 6], `<p>Lo${WORDS}al</p>`, 'words'],
+	['phrase', 'fence', '<pre>Seal</pre>', [2, 2], '<pre>SeOne\nTwoal</pre>', 'text'],
+	[
+		'phrase',
+		'code',
+		'<p><code>Seal</code></p>',
+		[1, 3],
+		'<p><code>SOne</code></p><p><code>Twol</code></p>',
+		'text',
+	],
+	['blocks', 'line', '<p>Load it</p>', [4, 5], `<p>Load</p>${LATE}<p>it</p>`, 'between'],
+	['blocks', 'line', '<h2>Load</h2><p>it</p>', [0, 0], `${LATE}<h2>Load</h2><p>it</p>`, 'between'],
+	[
+		'blocks',
+		'line',
+		`<p><strong>Load</strong></p>${SEALED}`,
+		[4, 4],
+		`<p><strong>Load</strong></p>${LATE}${SEALED}`,
+		'between',
+	],
+	[
+		'blocks',
+		'line',
+		'<h2><em>Load</em></h2><p>Mid</p><p>Seal</p><p>End</p>',
+		[2, 9],
+		`<h2><em>Lo</em></h2>${LATE}<p>al</p><p>End</p>`,
+		'between',
+	],
+	[
+		'blocks',
+		'line',
+		'<p>Load</p><p><br></p><p>End</p>',
+		[4, 4],
+		`<p>Load</p>${LATE}<p><br></p><p>End</p>`,
+		'between',
+	],
+	['blocks', 'whole', `<ul><li>Load</li></ul>${SEALED}`, [0, 8], LATE, 'over'],
+	[
+		'blocks',
+		'whole',
+		'<pre><code class="language-ts">Load</code></pre><p>it</p>',
+		[0, 6],
+		LATE,
+		'over',
+	],
+	['blocks', 'empty', '<h2><br></h2>', [0, 0], LATE, 'over'],
+	[
+		'blocks',
+		'item',
+		`<ul><li>${DONE}Load it</li></ul>`,
+		[5, 5],
+		`<ul><li>${DONE}LoadOne</li><li>${OPEN}Two it</li></ul>`,
+		'text',
+	],
+	[
+		'blocks',
+		'item',
+		'<ol start="3"><li>Load</li></ol>',
+		[4, 4],
+		'<ol start="3"><li>LoadOne</li><li>Two</li></ol>',
+		'text',
+	],
+	['blocks', 'quote', SEALED, [4, 4], '<blockquote><p>SealOne</p><p>Two</p></blockquote>', 'text'],
+	[
+		'blocks',
+		'mixed',
+		'<p>Load</p><ul><li>Seal</li></ul>',
+		[2, 6],
+		'<p>LoOne</p><p>Twoal</p>',
+		'text',
+	],
+	['blocks', 'fence', '<pre>Seal</pre>', [4, 4], '<pre>SealOne\nTwo</pre>', 'text'],
+	[
+		'blocks',
+		'code',
+		'<p><code>Seal</code></p>',
+		[1, 3],
+		'<p><code>SOne</code></p><p><code>Twol</code></p>',
+		'text',
+	],
+]
+// The markup that a page writes for a shape, the value after it takes the place of the document, and its outcome.
+const SHAPES: Readonly<Record<string, readonly [string, string, string]>> = {
+	weight: [
+		'<p>A <span style="font-weight:700">load</span></p><p>B</p>',
+		'<p>A <strong>load</strong></p><p>B</p>',
+		'format',
+	],
+	slant: [
+		'<p>A <span style="font-style:italic">load</span></p><p>B</p>',
+		'<p>A <em>load</em></p><p>B</p>',
+		'format',
+	],
+	task: [
+		'<ul class="contains-task-list"><li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled checked> Load</li></ul>',
+		'<ul><li><input type="checkbox" checked disabled> Load</li></ul>',
+		'format',
+	],
+	// Built from what a word processor writes for a check list.
+	checklist: [
+		'<ul><li role="checkbox" aria-checked="true"><img src="data:image/png;base64,AAAA" alt="checked"><p><span>Load</span></p></li><li role="checkbox" aria-checked="false"><p>Seal</p></li></ul>',
+		'<ul><li><input type="checkbox" checked disabled> Load</li><li><input type="checkbox" disabled> Seal</li></ul>',
+		'format',
+	],
+	language: [
+		'<pre class="shiki"><code class="language-ts" data-meta="dock.ts"><span style="color:red">const</span> berth</code></pre>',
+		'<pre><code class="language-ts" data-meta="dock.ts">const berth</code></pre>',
+		'format',
+	],
+	start: ['<ol start="3"><li>Load</li></ol>', '<ol start="3"><li>Load</li></ol>', 'format'],
+	wrapper: [
+		'<b style="font-weight:normal" id="page"><p>Load</p><p>Seal</p></b>',
+		'<p>Load</p><p>Seal</p>',
+		'words',
+	],
+	thin: [
+		'<p><span style="font-weight:400;font-style:normal">Load</span></p><h2 style="font-weight:700">Seal</h2>',
+		'<p>Load</p><h2>Seal</h2>',
+		'words',
+	],
+	table: ['<table><tr><td>Load</td><td>Seal</td></tr></table>', '<p>Load</p><p>Seal</p>', 'words'],
+	handler: ['<p onclick="window.ran=1">Load</p><p>Seal</p>', '<p>Load</p><p>Seal</p>', 'words'],
+	address: [
+		'<p><a href="javascript:window.ran=1">Load</a></p><p><a href=" java&#10;script:window.ran=1">Seal</a></p>',
+		'<p>Load</p><p>Seal</p>',
+		'words',
+	],
+	script: ['<p>Load</p><script>window.ran=1</script><p>Seal</p>', '<p>Load</p><p>Seal</p>', 'gone'],
+	picture: [
+		'<p>Load<img src="missing.png" onerror="window.ran=1"></p><p>Seal</p>',
+		'<p>Load</p><p>Seal</p>',
+		'gone',
+	],
+	sheet: [
+		'<style>p { color: red }</style><p>Load</p><p>Seal</p>',
+		'<p>Load</p><p>Seal</p>',
+		'gone',
+	],
+	blank: [
+		'<p>Load</p><br><p>&nbsp;</p><p>Seal</p><br class="Apple-interchange-newline">',
+		'<p>Load</p><p>Seal</p>',
+		'gone',
+	],
+}
+const BOXES: Readonly<Record<string, string>> = {
+	item: '<ul><li><input type="checkbox" checked disabled class="btn"> Load</li></ul>',
+	paragraph: '<ul><li><p><input type="checkbox" checked> Load</p></li></ul>',
+	label: '<ul><li><label><input checked type="checkbox">Load</label></li></ul>',
+	behind: '<ul><li>Load<input type="checkbox" checked></li></ul>',
+	twice: '<ul><li><input type="checkbox" checked> <input type="checkbox"> Load</li></ul>',
+	spaced: '<ul><li><input type="checkbox" checked>&nbsp; Load</li></ul>',
+	bare: '<ul><li><input type="checkbox" checked> <br></li><li>Load</li></ul>',
+	aside: '<p><input type="checkbox" checked> Load</p>',
+	radio: '<ul><li><input type="radio" checked> Load</li></ul>',
+}
+// What stands around a quote, and the documents whose lines no one quote holds.
+const QUOTES: ReadonlyArray<readonly [string, string]> = [
+	['', ''],
+	['', '<p>After</p>'],
+	['<p>Before</p>', '<ul><li>After</li></ul>'],
+	['<ol start="3"><li>Before</li></ol>', ''],
+	['<blockquote><p>Before</p></blockquote>', '<blockquote>After</blockquote>'],
+	['<pre>Before</pre>', '<pre>After</pre>'],
+]
+const SPANS: Readonly<Record<string, readonly [string, number, number]>> = {
+	pair: ['<blockquote><p>Load</p></blockquote><blockquote><p>Seal</p></blockquote>', 2, 6],
+	edge: ['<blockquote><p>Load</p></blockquote><p>Seal</p>', 2, 6],
+}
+// The characters of each selection in and beside a list that starts at 3.
+const COUNTS: Readonly<Record<string, readonly [number, number]>> = {
+	before: [1, 1],
+	first: [5, 5],
+	later: [9, 9],
+	all: [5, 14],
+	behind: [17, 17],
+}
+const STARTS: Readonly<Record<string, string>> = {
+	three: '<ol start="3">',
+	zero: '<ol start="0">',
+	one: '<ol start="1">',
+	negative: '<ol start="-2">',
+	fraction: '<ol start="1.5">',
+	word: '<ol start="two">',
+	long: '<ol start="1234567890">',
+	unordered: '<ul start="3">',
+}
+const TOKENS: Readonly<Record<string, string>> = {
+	language: ' class="language-ts"',
+	several: ' class="wide language-ts  language-js"',
+	foreign: ' class="language-"',
+	absent: '',
+}
+const METAS: Readonly<Record<string, string>> = {
+	word: ' data-meta=" title=&quot;a&quot; "',
+	blank: ' data-meta=" "',
+	absent: '',
+}
+const CARRIERS: Readonly<Record<string, (attributes: string) => string>> = {
+	fence: (attributes) => `<pre><code${attributes}>Load\nSeal</code></pre>`,
+	tail: (attributes) => `<pre><code${attributes}>Load</code>\nSeal</pre>`,
+	block: (attributes) => `<pre${attributes}><code>Load\nSeal</code></pre>`,
+	phrase: (attributes) => `<p><code${attributes}>Load</code></p>`,
 }
 // What brings the control of an editor to each path of the Control table.
 const PATHS: Readonly<
@@ -173,22 +741,370 @@ describe('VeneerEditor', () => {
 	)
 
 	it(
-		'keeps the text, the selection, and the markup law of 244 generated documents, and takes one Undo and one Redo for each command',
+		'keeps the text, the selection, and the markup law of 964 generated documents, and takes one Undo and one Redo for each command',
 		{ timeout: 90_000 },
 		() => {
 			const { root, editor } = renderEditor()
 			// The last seeds hold a space beside a mark, a mark across code, and a mark that leaves a part of its text.
 			const seeds = [...Array(240).keys(), 1002, 1580, 1731, 1907]
 			try {
-				const drafts = seeds.map((seed) => driveDraft(editor, seed))
+				const drafts = [
+					...seeds.map((seed) => driveDraft(editor, seed)),
+					// The kinds past the eighth are a list with a start, a fence with a language, and a quote of two paragraphs.
+					...seeds.slice(0, 240).map((seed) => driveDraft(editor, seed, 11)),
+					// The last two kinds are lists of tasks, and the commands draw on the two of a box.
+					...[...Array(480).keys()].map((seed) =>
+						driveDraft(editor, seed + 300, 13, VENEER_EDITOR_COMMANDS.slice(0, 12)),
+					),
+				]
+				expect(drafts).toHaveLength(964)
 				expect(drafts.flatMap(({ faults }) => faults)).toStrictEqual([])
-				expect(drafts.filter(({ ran }) => ran).length).toBeGreaterThan(90)
+				expect(drafts.filter(({ ran }) => ran).length).toBeGreaterThan(400)
 			} finally {
 				editor.destroy()
 				root.remove()
 			}
 		},
 	)
+
+	it('takes a quote that holds paragraphs off whole, and one Undo returns it, as editor.md rules', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Quotes')
+		const { root, editor, region } = renderEditor()
+		const cases: MatrixCase[] = []
+		try {
+			for (const [before, after] of QUOTES)
+				for (const quote of [
+					'<p>Load</p>',
+					'<p>Load</p><p>Seal</p>',
+					'<p>Load <strong>it</strong></p><p>Seal<br>Tide</p><p><br></p>',
+				]) {
+					const markup = `${before}<blockquote>${quote}</blockquote>${after}`
+					const at = parseDraft(before).textContent?.length ?? 0
+					const size = parseDraft(quote).textContent?.length ?? 0
+					// A caret in the first paragraph, and a selection that reaches the second one.
+					for (const end of new Set([at + 1, at + Math.min(9, size)])) {
+						const taken = await driveCommand(editor, '--quote', markup, at + 1, end)
+						const free =
+							JSON.stringify(taken) ===
+							JSON.stringify({ button: 'on', after: `${before}${quote}${after}`, undo: 'exact' })
+						cases.push({
+							subject: { command: 'quote', spans: 'inside' },
+							observed: { quoted: free ? 'free' : JSON.stringify(taken) },
+						})
+					}
+				}
+			for (const [spans, [markup, start, end]] of Object.entries(SPANS)) {
+				const { button, after } = await driveCommand(editor, '--quote', markup, start, end)
+				cases.push({
+					subject: { command: 'quote', spans },
+					observed: { quoted: after === markup && button === 'rests' ? 'held' : after },
+				})
+			}
+			for (const command of ['heading', 'fence', 'list', 'ordered'] as const) {
+				const markup = '<blockquote><p>Load</p><p>Seal</p></blockquote>'
+				const { button, after } = await driveCommand(editor, `--${command}`, markup, 1)
+				cases.push({
+					subject: { command, spans: 'inside' },
+					observed: { quoted: after === markup && button === 'rests' ? 'held' : after },
+				})
+			}
+			expect(region.innerHTML).toBe('<blockquote><p>Load</p><p>Seal</p></blockquote>')
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+		expect(scanMatrixCases(table, cases).map(({ id, detail }) => `${id} ${detail}`)).toStrictEqual(
+			[],
+		)
+		// Control: the same cases contradict a table with one planted outcome.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'editor-92', 'quoted', 'free'), cases),
+		).toHaveLength(2)
+	})
+
+	it('keeps the start of an ordered list through a list command while its first line stays in it', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Numbers')
+		const { root, editor } = renderEditor()
+		const cases: MatrixCase[] = []
+		try {
+			for (const subject of buildMatrixSubjects({
+				command: ['list', 'ordered'],
+				line: Object.keys(COUNTS),
+			})) {
+				const { after, undo } = await driveCommand(
+					editor,
+					subject.command === 'list' ? '--list' : '--ordered',
+					'<p>Top</p><ol start="3"><li>Load</li><li>Seal</li><li>Tide</li></ol><p>End</p>',
+					...requireValue(COUNTS[String(subject.line)]),
+				)
+				expect(undo).toBe('exact')
+				cases.push({
+					subject,
+					observed: { counts: after.includes('<ol start="3"><li>Load') ? 'kept' : 'gone' },
+				})
+			}
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+		expect(scanMatrixCases(table, cases).map(({ id, detail }) => `${id} ${detail}`)).toStrictEqual(
+			[],
+		)
+		// Control: the same cases contradict a table with one planted outcome.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'editor-97', 'counts', 'kept'), cases),
+		).toHaveLength(1)
+	})
+
+	it('writes a list whose last item, and a quote whose last paragraph, ends in a line break, and one Undo returns the markup before', async () => {
+		const { root, editor } = renderEditor()
+		try {
+			for (const [command, markup, end, result] of [
+				[
+					'--ordered',
+					'<p>Top</p><ul><li>Load</li><li>Seal<br><br></li></ul>',
+					11,
+					'<ol><li>Top</li><li>Load</li><li>Seal<br><br></li></ol>',
+				],
+				[
+					'--ordered',
+					'<h2>Top<br><br></h2><ul><li>Load</li></ul>',
+					7,
+					'<ol><li>Top<br><br></li><li>Load</li></ol>',
+				],
+				[
+					'--quote',
+					'<blockquote><p>Top</p><p>Seal<br><br></p></blockquote><p>End</p>',
+					7,
+					'<p>Top</p><p>Seal<br><br></p><p>End</p>',
+				],
+			] as const)
+				expect(await driveCommand(editor, command, markup, 0, end)).toMatchObject({
+					after: result,
+					undo: 'exact',
+				})
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		['task', 'editor-105'],
+		['check', 'editor-107'],
+		['list', 'editor-112'],
+	] as const)(
+		'moves the boxes of the selected lines with the %s command as editor.md rules, with one Undo each',
+		async (name, planted) => {
+			const table = filterMatrixRows(matrix, (row) => row.section === 'Tasks')
+			const { root, editor } = renderEditor()
+			const cases: MatrixCase[] = []
+			try {
+				for (const [command, boxes, turn, markup, [start, end], result, tasks] of TASKS.filter(
+					([entry]) => entry === name || (name === 'list' && entry === 'ordered'),
+				)) {
+					const { after, button, undo } = await driveCommand(
+						editor,
+						requireValue(VENEER_EDITOR_COMMANDS.find((entry) => entry === `--${command}`)),
+						markup,
+						start,
+						end,
+					)
+					const state = tasks === 'rests' ? ['rests', 'nothing'] : ['on off', 'exact']
+					expect([state[0]?.includes(button), undo]).toStrictEqual([true, state[1]])
+					cases.push({
+						subject: { command, boxes, turn },
+						observed: { tasks: after === result ? tasks : after },
+					})
+				}
+			} finally {
+				editor.destroy()
+				root.remove()
+			}
+			expect(
+				scanMatrixCases(table, cases).map(({ id, detail }) => `${id} ${detail}`),
+			).toStrictEqual([])
+			// Control: the same cases contradict a table with one planted outcome.
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(table, planted, 'tasks', 'rests'), cases),
+			).not.toHaveLength(0)
+		},
+	)
+
+	it('gives the item after a split task item an open box, returns a task item without words to a paragraph at Enter, and takes the box off at Backspace before the first word, as editor.md rules', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Task keys')
+		const { root, editor, control } = renderEditor()
+		const cases: MatrixCase[] = []
+		try {
+			for (const [key, caret, markup, place, result, makes] of TASK_KEYS) {
+				const { after, undo } = await driveKeys(
+					editor,
+					markup,
+					place,
+					key === 'enter' ? '{Enter}' : '{Backspace}',
+				)
+				expect([markup, place, undo]).toStrictEqual([markup, place, 'exact'])
+				expect(control.value).toBe(editor.value)
+				cases.push({
+					subject: { key, caret },
+					observed: { makes: after === result ? makes : after },
+				})
+			}
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+		expect(scanMatrixCases(table, cases).map(({ id, detail }) => `${id} ${detail}`)).toStrictEqual(
+			[],
+		)
+		// Control: the same cases contradict a table with one planted outcome.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'editor-114', 'makes', 'pair'), cases),
+		).toHaveLength(4)
+	})
+
+	it('keeps one box in front of each task item after a deletion joins two items and after a letter in front of a box, as editor.md rules', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Repairs')
+		const { root, editor, region } = renderEditor()
+		const cases: MatrixCase[] = []
+		try {
+			for (const [joint, markup, place, keys, result, mends] of REPAIRS) {
+				const { after, undo } = await driveKeys(editor, markup, place, keys)
+				expect([joint, undo]).toStrictEqual([joint, 'exact'])
+				cases.push({ subject: { joint }, observed: { mends: after === result ? mends : after } })
+			}
+			// The engine changes nothing during a composition, and repairs the box after it.
+			region.dispatchEvent(new CompositionEvent('compositionstart'))
+			const composed = await driveKeys(editor, PAIR, [0, undefined, 0], 'x')
+			expect(composed.after).toContain('<li>x<input')
+			region.innerHTML = PAIR
+			document.getSelection()?.collapse(region.querySelector('li'), 0)
+			await userEvent.keyboard('x')
+			region.dispatchEvent(new CompositionEvent('compositionend'))
+			const mended = `<ul><li>${OPEN}xLoad</li><li>${DONE}Seal</li></ul>`
+			cases.push({
+				subject: { joint: 'composed' },
+				observed: { mends: region.innerHTML === mended ? 'front' : region.innerHTML },
+			})
+			expect(editor.apply('--undo')).toBe(true)
+			expect(region.innerHTML).toBe(PAIR)
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+		expect(scanMatrixCases(table, cases).map(({ id, detail }) => `${id} ${detail}`)).toStrictEqual(
+			[],
+		)
+		// Control: the same cases contradict a table with one planted outcome.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'editor-119', 'mends', 'front'), cases),
+		).toHaveLength(3)
+	})
+
+	it('keeps one box in front of each task, the value in the control, and the way back through walks of keys and commands', async () => {
+		const { root, editor } = renderEditor()
+		const faults: string[] = []
+		try {
+			// The named seeds hold a doubled box, a box inside a mark, and an Undo right after a write of the document.
+			for (const seed of [...Array(24).keys(), 27, 104, 147, 171, 183, 315])
+				faults.push(...(await driveWalk(editor, seed, 12)))
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+		expect(faults).toStrictEqual([])
+	})
+
+	it('keeps the document that a refresh wrote at an Undo of the keyboard', async () => {
+		const { root, editor, region, control } = renderEditor()
+		try {
+			region.focus()
+			// The step of a command removes whole blocks, which the browser puts back beside any others.
+			expect(editor.apply('--ordered')).toBe(true)
+			const start = region.innerHTML
+			requireValue(control).value = '<p>Seal</p>'
+			editor.refresh()
+			expect(region.innerHTML).not.toBe(start)
+			await pressKeys('{Control>}z{/Control}')
+			expect(region.innerHTML).toBe('<p>Seal</p>')
+			expect(editor.value).toBe('<p>Seal</p>')
+			await pressKeys('{Control>}{Shift>}z{/Shift}{/Control}')
+			expect(region.innerHTML).toBe('<p>Seal</p>')
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
+
+	it('checks the item of a pressed box in one step, and leaves a locked region as it stands, as editor.md rules', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Presses')
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			target: ['box', 'words'],
+			mode: ['open', 'locked', 'readonly', 'disabled'],
+		})) {
+			const { root, editor, region } = renderEditor()
+			try {
+				// The rule of the editor sheet, which lets a press through a disabled box.
+				const rule = document.createElement('style')
+				rule.textContent = 'li > input { pointer-events: none }'
+				root.append(rule)
+				region.innerHTML = PAIR
+				EDIT_MODES[String(subject.mode)]?.(editor)
+				await waitForFrame()
+				const box = requireValue(region.querySelector('input')).getBoundingClientRect()
+				const list = requireValue(region.querySelector('ul')).getBoundingClientRect()
+				await userEvent.click(requireValue(region.querySelector('ul')), {
+					position: {
+						x: (subject.target === 'box' ? box.left + box.width / 2 : box.right + 12) - list.left,
+						y: box.top + box.height / 2 - list.top,
+					},
+				})
+				const pressed = region.innerHTML === `<ul><li>${DONE}Load</li><li>${DONE}Seal</li></ul>`
+				cases.push({
+					subject,
+					observed: { presses: pressed ? 'yes' : region.innerHTML === PAIR ? 'no' : 'other' },
+				})
+				const seat = readEditorSeat(region, requireValue(document.getSelection()).getRangeAt(0))
+				expect(pressed ? seat?.start : { line: 0, offset: 4 }).toStrictEqual({ line: 0, offset: 4 })
+				expect(editor.apply('--undo')).toBe(pressed)
+				expect(region.innerHTML).toBe(PAIR)
+			} finally {
+				editor.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(table, cases)).toStrictEqual([])
+		// Control: the same cases contradict a table with one planted outcome.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'editor-121', 'presses', 'yes'), cases),
+		).toHaveLength(3)
+	})
+
+	it('marks the words of two task items, takes the mark off again, and leaves each box outside of it', async () => {
+		const { root, editor } = renderEditor()
+		try {
+			const plain = `<ul><li>${OPEN}Load</li><li>${DONE}Seal it</li></ul>`
+			const marked = `<ul><li>${OPEN}<b>Load</b></li><li>${DONE}<b>Seal it</b></li></ul>`
+			for (const [markup, button, after] of [
+				[plain, 'off', marked],
+				[marked, 'on', plain],
+			] as const)
+				expect(await driveCommand(editor, '--bold', markup, 0, 13)).toStrictEqual({
+					button,
+					after,
+					undo: 'exact',
+				})
+			expect(await driveCommand(editor, '--code', plain, 0, 5)).toStrictEqual({
+				button: 'off',
+				after: `<ul><li>${OPEN}<code>Load</code></li><li>${DONE}Seal it</li></ul>`,
+				undo: 'exact',
+			})
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
 
 	it('refuses bold on a heading that reads as bold by its own weight and on code, and slants and formats them as editor.md rules', async () => {
 		const table = filterMatrixRows(matrix, (row) => row.section === 'Formats')
@@ -238,7 +1154,7 @@ describe('VeneerEditor', () => {
 				await waitForFrame()
 				EDIT_MODES[place]?.(editor)
 				await waitForFrame()
-				pasteText(region, 'Late\nload')
+				pasteMarkup(region, '<p>Late</p><p>load</p>', 'Late\nload')
 				const pastes = new Map<string, string>([
 					[after, 'yes'],
 					[markup, 'no'],
@@ -254,6 +1170,117 @@ describe('VeneerEditor', () => {
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(table, 'editor-73', 'pastes', 'yes'), cases),
 		).toHaveLength(4)
+	})
+
+	it.each([
+		['the words of a phrase and the blocks of a page', false, 'editor-126'],
+		['text alone in a fence, in code, in an item, and in a quote', true, 'editor-128'],
+	] as const)(
+		'writes %s in one step at a paste, and one Undo returns the markup before, as editor.md rules',
+		async (_title, plain, planted) => {
+			const table = filterMatrixRows(matrix, (row) => row.section === 'Pages')
+			const { root, editor, region, control } = renderEditor()
+			const cases: MatrixCase[] = []
+			try {
+				for (const [page, spot, markup, [start, end], result, lands] of PASTES.filter(
+					([, , , , , outcome]) => (outcome === 'text') === plain,
+				)) {
+					region.innerHTML = markup
+					region.focus()
+					selectText(region, start, end)
+					await waitForFrame()
+					pasteMarkup(region, page === 'phrase' ? PHRASE : PAGE, 'One\r\nTwo')
+					const after = region.innerHTML.replaceAll(/(?<=<pre>.*)<br>/gu, '\n')
+					const kept = region.innerHTML
+					expect(control.value).toBe(editor.value)
+					expect([editor.apply('--undo'), region.innerHTML]).toStrictEqual([true, markup])
+					expect([editor.apply('--redo'), region.innerHTML]).toStrictEqual([true, kept])
+					cases.push({
+						subject: { page, spot },
+						observed: { lands: after === result ? lands : after },
+					})
+				}
+				// The next letter stands behind the last pasted word.
+				region.innerHTML = '<p>Load it</p>'
+				selectText(region, 5, 5)
+				await waitForFrame()
+				pasteMarkup(region, plain ? '' : PAGE, 'One')
+				await userEvent.keyboard('x')
+				expect(region.innerHTML).toBe(
+					plain ? '<p>Load Onexit</p>' : `<p>Load </p>${LATE.replace('Seal', 'Sealx')}<p>it</p>`,
+				)
+			} finally {
+				editor.destroy()
+				root.remove()
+			}
+			expect(scanMatrixCases(table, cases)).toStrictEqual([])
+			// Control: the same cases contradict a table with one planted outcome.
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(table, planted, 'lands', 'words'), cases),
+			).not.toHaveLength(0)
+		},
+	)
+
+	it.each([
+		['no script, handler, or unsafe address', ['handler', 'address', 'script', 'picture', 'sheet']],
+		[
+			'the weight and the slant in the styles, and no wrapper of normal weight',
+			['weight', 'slant', 'wrapper', 'thin'],
+		],
+		[
+			'the tasks, the numbers, and the language, and no table and no blank line',
+			['task', 'checklist', 'language', 'start', 'table', 'blank'],
+		],
+	] as const)('keeps %s of a pasted page, as editor.md rules', async (_title, shapes) => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Shapes')
+		const { root, editor, region } = renderEditor()
+		try {
+			const cases = shapes.map((shape): MatrixCase => {
+				const [page, result, keeps] = requireValue(SHAPES[shape])
+				region.innerHTML = '<p><br></p>'
+				region.focus()
+				document.getSelection()?.collapse(region.firstChild, 0)
+				pasteMarkup(region, page)
+				return {
+					subject: { shape },
+					observed: { keeps: editor.value === result ? keeps : editor.value },
+				}
+			})
+			await waitForFrame()
+			expect('ran' in window).toBe(false)
+			expect(scanMatrixCases(table, cases)).toStrictEqual([])
+			// Control: the same cases contradict a table with one planted outcome.
+			const planted = shapes.some((shape) => shape === 'script') ? 'editor-132' : 'editor-131'
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(table, planted, 'keeps', 'format'), cases),
+			).not.toHaveLength(0)
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
+
+	it('passes a pasted page through the transform of the page before the markup law', () => {
+		const heard: string[] = []
+		const { root, editor, region } = renderEditor('<p>Seal</p>', {
+			sanitize: (html) => {
+				heard.push(html)
+				return html.replace('reefers', '<b>crates</b><script>stop()</script>')
+			},
+		})
+		try {
+			region.focus()
+			selectText(region, 4, 4)
+			pasteMarkup(region, '<p style="font-weight:700"> the reefers</p>')
+			expect(heard).toStrictEqual([
+				'<p>Seal</p>',
+				'<p style="font-weight:700"><b> the reefers</b></p>',
+			])
+			expect(editor.value).toBe('<p>Seal<strong> the crates</strong></p>')
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
 	})
 
 	it('locks the region with its control and with a disabled fieldset around it, and opens it again, as editor.md rules', async () => {
@@ -323,7 +1350,7 @@ describe('VeneerEditor', () => {
 				selectText(region, 3, 3)
 				await waitForFrame()
 				await step(editor, control)
-				await Promise.resolve()
+				await waitForDelay(0)
 				const kind = ['reset', 'write'].includes(path) ? 'lawful' : 'region'
 				cases.push({
 					subject: { path },
@@ -555,6 +1582,7 @@ describe('VeneerEditor', () => {
 			'mail true',
 			'phone true',
 			'place true',
+			'path true',
 			'script false',
 			'document false',
 			'split false',
@@ -576,7 +1604,9 @@ describe('VeneerEditor', () => {
 					const linked = command === '--unlink' || command === '--link'
 					region.innerHTML = linked
 						? '<p><a href="https://example.org/">Seal</a></p>'
-						: '<p>Seal</p>'
+						: command === '--check'
+							? `<ul><li>${OPEN}Seal</li></ul>`
+							: '<p>Seal</p>'
 					region.focus()
 					selectText(region, 0, 4)
 					// The history holds a step in each direction.
@@ -693,6 +1723,7 @@ describe('VeneerEditor', () => {
 				['{Control>}{Shift>}8{/Shift}{/Control}', '<ul><li>Seal</li></ul>'],
 				['{Control>}{Shift>}7{/Shift}{/Control}', '<ol><li>Seal</li></ol>'],
 				['{Control>}{Shift>}.{/Shift}{/Control}', '<blockquote>Seal</blockquote>'],
+				['{Control>}{Shift>}9{/Shift}{/Control}', `<ul><li>${OPEN}Seal</li></ul>`],
 			] as const) {
 				region.innerHTML = '<p>Seal</p>'
 				region.focus()
@@ -700,7 +1731,15 @@ describe('VeneerEditor', () => {
 				await pressKeys(keys)
 				expect(region.innerHTML).toBe(markup)
 			}
-			expect(seen).toStrictEqual(['--bold', '--italic', '--code', '--list', '--ordered', '--quote'])
+			expect(seen).toStrictEqual([
+				'--bold',
+				'--italic',
+				'--code',
+				'--list',
+				'--ordered',
+				'--quote',
+				'--task',
+			])
 		} finally {
 			editor.destroy()
 			root.remove()
@@ -759,12 +1798,12 @@ describe('VeneerEditor', () => {
 			await userEvent.keyboard('s')
 			form.addEventListener('reset', (event) => event.preventDefault(), { once: true })
 			form.reset()
-			await Promise.resolve()
+			await waitForDelay(0)
 			expect([region.innerHTML, control.value]).toStrictEqual(['<p>Ones</p>', '<p>Ones</p>'])
 			form.reset()
 			// The reset stands in the control, and a read before the region follows keeps it.
 			expect(new FormData(form).get('note')).toBe('<p>One</p>')
-			await Promise.resolve()
+			await waitForDelay(0)
 			expect(region.innerHTML).toBe('<p>One</p>')
 			region.dispatchEvent(new CompositionEvent('compositionstart'))
 			control.value = '<h2>Two</h2>'
@@ -773,6 +1812,27 @@ describe('VeneerEditor', () => {
 			region.dispatchEvent(new CompositionEvent('compositionend'))
 			expect([region.innerHTML, editor.value]).toStrictEqual(['<h2>Two</h2>', '<h2>Two</h2>'])
 			expect(changes).toStrictEqual(['<p>Ones</p>', '<p>One</p>', '<h2>Two</h2>'])
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns the saved words at a press of the Reset button of its form, whose reset follows the event', async () => {
+		const { root, editor, region, form, control } = renderEditor('<p>One</p>')
+		const reset = document.createElement('button')
+		reset.type = 'reset'
+		reset.textContent = 'Reset'
+		form.append(reset)
+		try {
+			region.focus()
+			selectText(region, 3, 3)
+			await userEvent.keyboard('s')
+			expect(region.innerHTML).toBe('<p>Ones</p>')
+			await userEvent.click(reset)
+			await waitForDelay(0)
+			expect([region.innerHTML, control.value]).toStrictEqual(['<p>One</p>', '<p>One</p>'])
+			expect(editor.value).toBe('<p>One</p>')
 		} finally {
 			editor.destroy()
 			root.remove()
@@ -848,6 +1908,190 @@ describe('VeneerEditor', () => {
 		}
 	})
 
+	it('says required and invalid on the region as its control does, and takes the focus as the first invalid control of its form, as editor.md rules', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'States')
+		const cases: MatrixCase[] = []
+		for (const [form, step] of Object.entries(EDIT_FORMS)) {
+			const parts = renderEditor()
+			const { root, editor, region, control } = parts
+			try {
+				parts.form.addEventListener('submit', (event) => event.preventDefault())
+				control.required = true
+				await waitForFrame()
+				await step(parts)
+				await waitForFrame()
+				const says = [region.ariaRequired, region.ariaInvalid, region.className].join()
+				cases.push({
+					subject: { form },
+					observed: {
+						tells:
+							new Map([
+								['true,,', 'required'],
+								['true,true,is-invalid', 'invalid'],
+								[',true,is-invalid', 'wrong'],
+								[',,', 'nothing'],
+							]).get(says) ?? says,
+					},
+				})
+			} finally {
+				editor.destroy()
+				expect([region.ariaRequired, region.ariaInvalid, region.className]).toStrictEqual([
+					null,
+					null,
+					'',
+				])
+				root.remove()
+			}
+		}
+		const root = render(EDITOR_MARKUP)
+		const bare = createVeneerEditor(requireValue(root.querySelector<HTMLElement>('#edit-host')))
+		cases.push({
+			subject: { form: 'bare' },
+			observed: {
+				tells: bare.region.matches('[aria-required], [aria-invalid]') ? 'other' : 'nothing',
+			},
+		})
+		bare.destroy()
+		root.remove()
+		expect(scanMatrixCases(table, cases)).toStrictEqual([])
+		// Control: the same cases contradict a table with one planted outcome.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'editor-134', 'tells', 'required'), cases),
+		).toHaveLength(1)
+	})
+
+	it.each([
+		['takes the focus from', 'later', 'beforeend'],
+		['leaves the focus to', 'earlier', 'afterbegin'],
+	] as const)(
+		'is invalid after a check of its form, and %s a control that fails %s',
+		async (_title, _place, place) => {
+			const { root, editor, region, control, form } = renderEditor()
+			try {
+				const fields = `<input required form="edit-form" aria-label="Berth">`
+				root.insertAdjacentHTML(place, `${fields}<button form="edit-form">Send</button>`)
+				control.required = true
+				await userEvent.click(requireValue(root.querySelector('button[form]')))
+				await expect
+					.poll(() => document.activeElement)
+					.toBe(place === 'beforeend' ? region : root.querySelector('input'))
+				await waitForFrame()
+				expect(document.activeElement).toBe(
+					place === 'beforeend' ? region : root.querySelector('input'),
+				)
+				expect([region.ariaInvalid, form.matches(':invalid')]).toStrictEqual(['true', true])
+			} finally {
+				editor.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('marks the field of a prompt whose address it refuses, and clears the mark at the next letter, as editor.md rules', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Fields')
+		const { root, scope, region, opener, field, read } = await openPrompt()
+		const cases: MatrixCase[] = []
+		try {
+			await userEvent.fill(field(), 'javascript:stop()')
+			await userEvent.keyboard('{Enter}')
+			cases.push({ subject: { entry: 'refused' }, observed: { field: read() } })
+			expect([region.innerHTML, document.activeElement]).toStrictEqual([PLAN, field()])
+			await userEvent.keyboard('x')
+			cases.push({ subject: { entry: 'letter' }, observed: { field: read() } })
+			await userEvent.keyboard('{Enter}')
+			expect(read()).toBe('marked')
+			await userEvent.click(opener)
+			await expect.poll(() => document.querySelector('.popover')).toBeNull()
+			await userEvent.click(opener)
+			cases.push({ subject: { entry: 'closed' }, observed: { field: read() } })
+			const button = requireValue(
+				document.querySelector<HTMLButtonElement>('.popover [command="--link"]'),
+			)
+			button.value = 'blob:x'
+			button.click()
+			cases.push({ subject: { entry: 'value' }, observed: { field: read() } })
+			button.value = ''
+			const held = field()
+			await userEvent.fill(held, '')
+			await userEvent.keyboard('{Enter}')
+			expect(read()).toBe('marked')
+			held.value = '/plan'
+			await userEvent.keyboard('{Enter}')
+			cases.push({
+				subject: { entry: 'linked' },
+				observed: { field: held.matches('[aria-invalid], .is-invalid') ? 'marked' : 'clean' },
+			})
+			expect(region.querySelector('a')?.getAttribute('href')).toBe('/plan')
+		} finally {
+			scope.destroy()
+			root.remove()
+			document.querySelector('.popover')?.remove()
+		}
+		expect(scanMatrixCases(table, cases)).toStrictEqual([])
+		// Control: the same cases contradict a table with one planted outcome.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'editor-138', 'field', 'marked'), cases),
+		).toHaveLength(4)
+	})
+
+	it('links the selection to an address without a scheme from the prompt', async () => {
+		const { root, scope, region, field } = await openPrompt()
+		try {
+			await userEvent.fill(field(), '/plan?berth=4')
+			await userEvent.keyboard('{Enter}')
+			expect(region.innerHTML).toBe('<p>Read the <a href="/plan?berth=4">plan</a> now</p>')
+		} finally {
+			scope.destroy()
+			root.remove()
+			document.querySelector('.popover')?.remove()
+		}
+	})
+
+	it('paints the text that the address takes while the prompt is open, and removes the paint as it closes, as editor.md rules', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Paints')
+		const cases: MatrixCase[] = []
+		for (const [prompt, step] of Object.entries(EDIT_PROMPTS)) {
+			const linked = prompt === 'caret'
+			const parts = await openPrompt(linked)
+			try {
+				await step(parts)
+				await expect
+					.poll(() => readHighlightText('vn-selection').join())
+					.toBe(prompt === 'selection' || prompt === 'caret' ? 'plan' : '')
+				const text = readHighlightText('vn-selection').join()
+				cases.push({
+					subject: { prompt },
+					observed: { paints: text === '' ? 'nothing' : linked ? 'whole' : 'words' },
+				})
+				expect(CSS.highlights.has('vn-selection')).toBe(text !== '')
+			} finally {
+				parts.scope.destroy()
+				parts.root.remove()
+				document.querySelector('.popover')?.remove()
+			}
+		}
+		expect(scanMatrixCases(table, cases)).toStrictEqual([])
+		// Control: the same cases contradict a table with one planted outcome.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'editor-139', 'paints', 'whole'), cases),
+		).toHaveLength(1)
+	})
+
+	it('leaves the paint of another editor as its own prompt closes', async () => {
+		const parts = await openPrompt()
+		const range = document.createRange()
+		range.selectNodeContents(parts.opener)
+		try {
+			CSS.highlights.get('vn-selection')?.add(range)
+			parts.scope.destroy()
+			expect(readHighlightText('vn-selection')).toStrictEqual(['Link to'])
+		} finally {
+			CSS.highlights.delete('vn-selection')
+			parts.root.remove()
+			document.querySelector('.popover')?.remove()
+		}
+	})
+
 	it('holds the paragraph separator of the page while the focus stands in the region, and returns every projection at teardown', async () => {
 		const { root, editor, region, press, control } = renderEditor('<p>One</p>')
 		const bold = press('--bold')
@@ -919,6 +2163,95 @@ describe('VeneerEditor', () => {
 		).toHaveLength(1)
 	})
 
+	it('keeps the focus in the region through a press on its own button of a toolbar, and gives it to a pressed button of another host', async () => {
+		const { root, editor, region, press } = renderEditor('<p>One</p>')
+		const other = document.createElement('button')
+		other.type = 'button'
+		other.textContent = 'Show the plan'
+		other.setAttribute('command', '--show')
+		other.setAttribute('commandfor', 'edit-plan')
+		const plan = document.createElement('div')
+		plan.id = 'edit-plan'
+		root.append(plan)
+		press('--bold').after(other)
+		try {
+			region.focus()
+			selectText(region, 0, 3)
+			await userEvent.click(press('--bold'))
+			expect(document.activeElement).toBe(region)
+			expect(region.innerHTML).toBe('<p><b>One</b></p>')
+			await userEvent.click(other)
+			expect(document.activeElement).toBe(other)
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
+
+	it('reads no button again for a selection and a key outside of the region, after the selection left it', async () => {
+		const { root, editor, region, press } = renderEditor('<p>One</p>')
+		const words = document.createElement('p')
+		words.textContent = 'Seal the trailer'
+		root.append(words)
+		const text = requireValue(words.firstChild)
+		const writes = createRecorder<readonly [MutationRecord[], MutationObserver]>()
+		const observer = new MutationObserver(writes.handler)
+		observer.observe(press('--bold'), { attributes: true })
+		try {
+			region.focus()
+			selectText(region, 0, 3)
+			await waitForFrame()
+			document.getSelection()?.setBaseAndExtent(text, 0, text, 4)
+			// Control: the move out of the region writes the state of the buttons.
+			await waitForCondition('the move writes the buttons', () => writes.count > 0)
+			await waitForFrame()
+			const left = writes.count
+			document.getSelection()?.setBaseAndExtent(text, 5, text, 8)
+			await waitForFrame()
+			expect(writes.count).toBe(left)
+			region.setAttribute('contenteditable', 'false')
+			region.tabIndex = 0
+			await waitForFrame()
+			const locked = writes.count
+			region.focus()
+			await userEvent.keyboard('{Shift}')
+			await waitForFrame()
+			expect(document.activeElement).toBe(region)
+			expect(writes.count).toBe(locked)
+			region.setAttribute('contenteditable', 'true')
+			await waitForFrame()
+			const open = writes.count
+			region.focus()
+			selectText(region, 0, 3)
+			await waitForFrame()
+			expect(writes.count).toBeGreaterThan(open)
+		} finally {
+			observer.disconnect()
+			editor.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		['a level outside of 1 to 6', { level: 7 }],
+		['a transform that is no function', { sanitize: 'strip' }],
+		['hooks that are no record', { on: 'change' }],
+		['a key that no option has', { depth: 2 }],
+	])('refuses %s before it takes the host', (_, options) => {
+		const host = document.createElement('div')
+		host.innerHTML = '<div contenteditable="true" data-vn-editor-region><p>One</p></div>'
+		const markup = host.outerHTML
+		const refused = attempt(() => Reflect.apply(createVeneerEditor, undefined, [host, options]))
+		expect(!refused.success && isVeneerError(refused.error) && refused.error.code).toBe(
+			'EDITOR_OPTIONS',
+		)
+		expect(host.outerHTML).toBe(markup)
+		// Control: the same host takes a call without the fault.
+		const editor = createVeneerEditor(host, { level: 6 })
+		expect(editor.value).toBe('<p>One</p>')
+		editor.destroy()
+	})
+
 	it('refuses a host without a region and a control that is no textarea', () => {
 		const host = document.createElement('div')
 		const codes = ['', '<div data-vn-editor-region></div><input data-vn-editor-control>'].map(
@@ -933,6 +2266,73 @@ describe('VeneerEditor', () => {
 })
 
 describe('renderEditorMarkup', () => {
+	it('writes a task item as a disabled checkbox, checked before disabled, under the markup law, as editor.md rules', () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Boxes')
+		const cases = Object.entries(BOXES).map(([source, markup]) => {
+			const value = renderEditorMarkup(parseDraft(markup))
+			// A second pass of the law changes nothing.
+			expect(renderEditorMarkup(parseDraft(value))).toBe(value)
+			const front = '<ul><li><input type="checkbox" checked disabled> Load</li></ul>'
+			return {
+				subject: { source },
+				observed: { box: value === front ? 'front' : value.includes('<input') ? value : 'gone' },
+			}
+		})
+		expect(scanMatrixCases(table, cases)).toStrictEqual([])
+		// Control: the same cases contradict a table with one planted outcome.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'editor-124', 'box', 'front'), cases),
+		).toHaveLength(3)
+		expect(
+			renderEditorMarkup(parseDraft(`<ul><li>${OPEN}Load<ol><li>${DONE}Seal</li></ol></li></ul>`)),
+		).toBe(
+			'<ul><li><input type="checkbox" disabled> Load<ol><li><input type="checkbox" checked disabled> Seal</li></ol></li></ul>',
+		)
+	})
+
+	it('keeps the start of an ordered list and the language and meta of a fence under the markup law, as editor.md rules', () => {
+		const starts = filterMatrixRows(matrix, (row) => row.section === 'List starts')
+		const languages = filterMatrixRows(matrix, (row) => row.section === 'Languages')
+		const lists = Object.entries(STARTS).map(([start, tag]) => {
+			const value = renderEditorMarkup(parseDraft(`${tag}<li>Load</li></ol>`))
+			// A second pass of the law changes nothing.
+			expect(renderEditorMarkup(parseDraft(value))).toBe(value)
+			return { subject: { start }, observed: { numbers: value.startsWith(tag) ? 'yes' : 'no' } }
+		})
+		const fences = buildMatrixSubjects({
+			carrier: Object.keys(CARRIERS),
+			token: Object.keys(TOKENS),
+			meta: Object.keys(METAS),
+		}).map((subject) => {
+			const [carrier, token, meta] = [subject.carrier, subject.token, subject.meta].map(String)
+			const attributes = `${TOKENS[token ?? '']}${METAS[meta ?? '']}`
+			const value = renderEditorMarkup(
+				parseDraft(requireValue(CARRIERS[carrier ?? ''])(attributes)),
+			)
+			expect(renderEditorMarkup(parseDraft(value))).toBe(value)
+			const writes = new Map([
+				[
+					'<pre><code class="language-ts" data-meta="title=&quot;a&quot;">Load\nSeal</code></pre>',
+					'both',
+				],
+				['<pre><code class="language-ts">Load\nSeal</code></pre>', 'language'],
+				['<pre><code>Load\nSeal</code></pre>', 'nothing'],
+				['<pre>Load\nSeal</pre>', 'nothing'],
+				['<p><code>Load</code></p>', 'nothing'],
+			]).get(value)
+			return { subject, observed: { writes: writes ?? value } }
+		})
+		expect(scanMatrixCases(starts, lists)).toStrictEqual([])
+		expect(scanMatrixCases(languages, fences)).toStrictEqual([])
+		// Control: the same cases contradict each table with one planted outcome.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(starts, 'editor-99', 'numbers', 'yes'), lists),
+		).toHaveLength(1)
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(languages, 'editor-101', 'writes', 'language'), fences),
+		).toHaveLength(4)
+	})
+
 	it('keeps, renames, unwraps, wraps, lifts, and drops each element as editor.md rules, and changes nothing at a second pass', () => {
 		const table = filterMatrixRows(matrix, (row) => row.section === 'Law')
 		const cases: MatrixCase[] = []

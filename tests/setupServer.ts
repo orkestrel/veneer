@@ -234,6 +234,30 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		]),
 	}),
 	Object.freeze({
+		name: 'history',
+		subjects: Object.freeze(['src/browser/VeneerEditor.ts']),
+		deadlock: false,
+		invariants: Object.freeze(['takesWholeSteps', 'keepsEachBox', 'keepsTheWrite']),
+		states: 74,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'takesWholeSteps',
+				from: '	if (state.at === 1) state.first = 2\n	else state.second = 2\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'keepsEachBox',
+				from: '	state.composing = false\n	mend()\n',
+				to: '	state.composing = false\n',
+			}),
+			Object.freeze({
+				target: 'keepsTheWrite',
+				from: '	if (state.at === 0) return\n	if (state.depth',
+				to: '	if (state.depth',
+			}),
+		]),
+	}),
+	Object.freeze({
 		name: 'modal',
 		subjects: Object.freeze([
 			'src/browser/bootstrap/BootstrapModal.ts',

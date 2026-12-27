@@ -6,6 +6,7 @@ import {
 	replaceMatrixOutcome,
 	requireValue,
 	scanMatrixCases,
+	waitForCondition,
 } from '@orkestrel/test'
 import {
 	isRendered,
@@ -16,8 +17,15 @@ import {
 	readStyle,
 	render,
 } from '@orkestrel/test/browser'
-import { createVeneerEditor } from '@src/browser'
+import { createVeneerEditor, renderEditorMarkup } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
+import { parseDocument } from '@orkestrel/html'
+import {
+	htmlToMarkdown,
+	parseMarkdown,
+	renderMarkdown,
+	renderMarkdownHTML,
+} from '@orkestrel/markdown'
 import { RichText, buildElement, collectNames } from '@app/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -30,6 +38,8 @@ import {
 	buildShowcase,
 	driveFormat,
 	enterShowcaseRegion,
+	parseDraft,
+	readHighlightText,
 	readMarks,
 	readOffsetBoxes,
 	readPaintedContrast,
@@ -149,7 +159,16 @@ describe('RichText', () => {
 			['editor', []],
 			[
 				'browser',
-				['editor-3', 'editor-4', 'editor-5', 'editor-6', 'editor-66', 'editor-7', 'editor-8'],
+				[
+					'editor-3',
+					'editor-4',
+					'editor-5',
+					'editor-6',
+					'editor-66',
+					'editor-7',
+					'editor-8',
+					'editor-90',
+				],
 			],
 		] as const)(
 			'formats, refuses, and undoes as editor.md rules through the %s, where the browser alone breaks each row that the editor adds',
@@ -167,7 +186,7 @@ describe('RichText', () => {
 			},
 		)
 
-		it('takes the text of a paste and no markup, which one undo takes out, as editor.md rules', async () => {
+		it('takes the words and the marks of a paste and no style, which one undo takes out, as editor.md rules', async () => {
 			const table = filterMatrixRows(matrix, (row) => row.section === 'Paste')
 			const region = requireValue(
 				resolveSpecimen('Editing surface').querySelector<HTMLElement>('[contenteditable]'),
@@ -191,7 +210,7 @@ describe('RichText', () => {
 						arrives:
 							new Map([
 								[before, 'nothing'],
-								['<p>Seal Late &lt;b&gt;load&lt;/b&gt; trailer</p>', 'text'],
+								['<p>Seal Late <strong>load</strong> trailer</p>', 'marked'],
 								['<p>Seal Late</p><p>load trailer</p>', 'blocks'],
 							]).get(after) ?? after,
 						return: region.innerHTML === before ? (undone ? 'exact' : 'nothing') : region.innerHTML,
@@ -204,6 +223,21 @@ describe('RichText', () => {
 			expect(
 				scanMatrixCases(replaceMatrixOutcome(table, 'editor-12', 'arrives', 'blocks'), cases),
 			).not.toHaveLength(0)
+		})
+
+		it('passes a paste through the sanitizer of the page, which drops the words of an element it refuses', () => {
+			const region = requireValue(
+				resolveSpecimen('Editing surface').querySelector<HTMLElement>('[contenteditable]'),
+			)
+			region.innerHTML = '<p>Seal the trailer</p>'
+			region.focus()
+			selectText(region, 5, 8)
+			const clipboardData = new DataTransfer()
+			clipboardData.setData('text/html', '<b>one</b><button>Open</button>')
+			region.dispatchEvent(
+				new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }),
+			)
+			expect(region.innerHTML).toBe('<p>Seal <strong>one</strong> trailer</p>')
 		})
 
 		it('shows the hint of a region that a person cleared and hides it at the first word, as editor.md rules', () => {
@@ -258,7 +292,9 @@ describe('RichText', () => {
 				[
 					'#### Crane 2',
 					'The crane **stops at 23:00** for its inspection.',
-					'- Load the reefers first.\n- Keep the ramp clear.',
+					'- [x] Charge the scanner\n- [ ] Clear the ramp',
+					'3. Load the reefers first.\n4. Send the plan to the crane.',
+					'```ts crane.ts\nawait crane.send(plan)\n```',
 					'Call the foreman when the *wind* rises.',
 				].join('\n\n'),
 			)
@@ -272,6 +308,9 @@ describe('RichText', () => {
 				['syntax-attribute', '**stops at 23:00**'],
 				['syntax-punctuation', '- '],
 				['syntax-punctuation', '- '],
+				['syntax-punctuation', '3. '],
+				['syntax-punctuation', '4. '],
+				['syntax-string', '```ts crane.ts\nawait crane.send(plan)\n```'],
 				['syntax-attribute', '*wind*'],
 			])
 			region.innerHTML = '<p>Seal the trailer</p>'
@@ -353,6 +392,8 @@ describe('RichText', () => {
 				'h4',
 				'p',
 				'ul',
+				'ol',
+				'pre',
 				'blockquote',
 			])
 		})
@@ -450,6 +491,198 @@ describe('RichText', () => {
 			},
 		)
 
+		it('shows the icon alone of each button in the row, and its icon and word in the More menu, under one name', async () => {
+			const figure = resolveSpecimen('Editing surface')
+			const toolbar = requireValue(figure.querySelector('[role="toolbar"]'))
+			const buttons = [...toolbar.querySelectorAll<HTMLElement>('[command]')]
+			const names = buttons.map(({ ariaLabel }) => ariaLabel)
+			expect(names).toStrictEqual([
+				'Undo',
+				'Redo',
+				'Link',
+				'Bold',
+				'Italic',
+				'Code',
+				'Heading',
+				'Quote',
+				'Fence',
+				'List',
+				'Numbered',
+				'Task',
+				'Check',
+			])
+			const more = page.elementLocator(figure).getByRole('button', { name: 'More', exact: true })
+			await userEvent.click(more)
+			await waitForPaint()
+			const folded = buttons.filter((button) => button.closest('.dropdown-menu') !== null)
+			expect(folded.length).toBeGreaterThan(0)
+			expect(folded.length).toBeLessThan(buttons.length)
+			for (const [index, button] of buttons.entries()) {
+				const word = requireValue(button.querySelector('span'))
+				expect(
+					requireValue(button.querySelector('svg')).getBoundingClientRect().width,
+				).toBeGreaterThan(0)
+				expect(word.offsetWidth > 1).toBe(folded.includes(button))
+				expect([word.textContent, (await readAccessibilityNode(button)).name]).toStrictEqual([
+					names[index],
+					names[index],
+				])
+			}
+			await pressKeys('{Escape}')
+			// Each button has room in a wider row, and takes its icon alone again.
+			await page.viewport(768, 844)
+			await waitForCondition(
+				'every button returns to the row',
+				() => toolbar.querySelector('.dropdown-menu > [command]') === null,
+			)
+			expect(toolbar.querySelector('[data-vn-overflow-more]')?.hasAttribute('hidden')).toBe(true)
+			for (const button of folded)
+				expect(requireValue(button.querySelector('span')).offsetWidth).toBe(1)
+		})
+
+		it('returns the same value from the Markdown of a document with task items, a start, a language, and a quote', () => {
+			const region = requireValue(
+				resolveSpecimen('Editing surface').querySelector<HTMLElement>('[contenteditable]'),
+			)
+			region.insertAdjacentHTML(
+				'beforeend',
+				'<blockquote><p>Hold the gate.</p><p>Call the <a href="/crew?gate=4">crew</a>.</p></blockquote>',
+			)
+			const value = renderEditorMarkup(region)
+			const markdown = renderMarkdown(htmlToMarkdown(parseDocument(value)))
+			expect(markdown).toContain('- [x] Charge the scanner\n- [ ] Clear the ramp')
+			expect(markdown).toContain('3. Load the reefers first.')
+			expect(markdown).toContain('```ts crane.ts\n')
+			expect(markdown).toContain('> Hold the gate.')
+			expect(renderEditorMarkup(parseDraft(renderMarkdownHTML(parseMarkdown(markdown))))).toBe(
+				value,
+			)
+		})
+
+		it('checks a task at a press on its box, and shows the check in the Markdown', async () => {
+			const figure = resolveSpecimen('Editing surface')
+			const source = requireValue(figure.querySelector('[data-rich-text-source]'))
+			const region = requireValue(figure.querySelector<HTMLElement>('[contenteditable]'))
+			const box = requireValue(region.querySelectorAll('input')[1])
+			region.scrollIntoView({ behavior: 'instant', block: 'center' })
+			const { height, left, top, width } = box.getBoundingClientRect()
+			const outer = region.getBoundingClientRect()
+			await userEvent.click(region, {
+				position: { x: left + width / 2 - outer.left, y: top + height / 2 - outer.top },
+			})
+			await waitForPaint()
+			expect(source.textContent).toContain('- [x] Clear the ramp')
+			requireValue(figure.querySelector<HTMLElement>('[command="--undo"]')).click()
+			expect(source.textContent).toContain('- [ ] Clear the ramp')
+		})
+
+		it('links the selection to a relative address from the prompt, and shows the selected text while the field holds the focus', async () => {
+			const figure = resolveSpecimen('Editing surface')
+			const region = requireValue(figure.querySelector<HTMLElement>('[contenteditable]'))
+			const link = page.elementLocator(figure).getByRole('button', { name: 'Link', exact: true })
+			region.innerHTML = '<p>Read the plan</p>'
+			region.scrollIntoView({ behavior: 'instant', block: 'center' })
+			region.focus()
+			selectText(region, 9, 13)
+			await waitForPaint()
+			await userEvent.click(link)
+			await waitForPaint()
+			const prompt = requireValue(figure.querySelector('.popover'))
+			const field = requireValue(prompt.querySelector('input'))
+			const refusal = requireValue(prompt.querySelector('.invalid-feedback'))
+			expect(document.activeElement).toBe(field)
+			expect(readHighlightText('vn-selection')).toStrictEqual(['plan'])
+			await userEvent.keyboard('javascript:stop(){Enter}')
+			await waitForPaint()
+			expect([field.ariaInvalid, isRendered(refusal), prompt.isConnected]).toStrictEqual([
+				'true',
+				true,
+				true,
+			])
+			expect(prompt.scrollWidth).toBeLessThanOrEqual(prompt.clientWidth)
+			await userEvent.clear(field)
+			await userEvent.keyboard('/plan?berth=4')
+			expect([field.ariaInvalid, isRendered(refusal)]).toStrictEqual([null, false])
+			await userEvent.keyboard('{Enter}')
+			await waitForPaint()
+			expect(region.innerHTML).toBe('<p>Read the <a href="/plan?berth=4">plan</a></p>')
+			expect(document.activeElement).toBe(region)
+			expect(readHighlightText('vn-selection')).toStrictEqual([])
+		})
+
+		it('blocks a submit of an empty required note, and moves the focus into the region', async () => {
+			const figure = resolveSpecimen('Note in a form')
+			const scope = page.elementLocator(figure)
+			const region = requireValue(figure.querySelector<HTMLElement>('[contenteditable]'))
+			const refusal = requireValue(figure.querySelector('.invalid-feedback'))
+			const state = requireValue(figure.querySelector('output'))
+			const save = scope.getByRole('button', { name: 'Save', exact: true })
+			expect(region.innerHTML).toBe('<p>Gate 4 opens at <strong>21:40</strong>.</p>')
+			expect([region.ariaRequired, isRendered(refusal)]).toStrictEqual(['true', false])
+			await userEvent.click(region)
+			await pressKeys('{Control>}a{/Control}{Backspace}')
+			await userEvent.click(save)
+			await expect.element(scope.getByRole('textbox')).toHaveFocus()
+			expect([region.ariaInvalid, isRendered(refusal), state.textContent]).toStrictEqual([
+				'true',
+				true,
+				'Unsaved changes',
+			])
+			await userEvent.keyboard('Gate 5 opens late')
+			expect([region.ariaInvalid, isRendered(refusal)]).toStrictEqual([null, false])
+			await userEvent.click(save)
+			expect(state.textContent).toMatch(/^Saved at \d\d:\d\d$/u)
+			expect(new FormData(requireValue(figure.querySelector('form'))).get('note')).toBe(
+				'<p>Gate 5 opens late</p>',
+			)
+		})
+
+		it('returns the saved note at the second press of Reset, and says so at the first one', async () => {
+			const figure = resolveSpecimen('Note in a form')
+			const region = requireValue(figure.querySelector<HTMLElement>('[contenteditable]'))
+			const state = requireValue(figure.querySelector('output'))
+			const reset = requireValue(figure.querySelector<HTMLElement>('[type="reset"]'))
+			const saved = region.innerHTML
+			await userEvent.click(region)
+			await userEvent.keyboard('Late')
+			expect(state.textContent).toBe('Unsaved changes')
+			await userEvent.click(reset)
+			expect([state.textContent, region.textContent?.includes('Late')]).toStrictEqual([
+				'Press Reset again to return the note to its last saved words.',
+				true,
+			])
+			// The second click of a double click confirms nothing, so the key presses the button that holds the focus.
+			await pressKeys('{Enter}')
+			await waitForPaint()
+			expect([state.textContent, region.innerHTML]).toStrictEqual(['All changes saved', saved])
+		})
+
+		it.each([320, 390, 768, 1280])(
+			'keeps the editor, its prompt, and its form inside the page at %i px',
+			async (width) => {
+				const figures = ['Editing surface', 'Empty region', 'Note in a form'].map((name) =>
+					resolveSpecimen(name),
+				)
+				await page.viewport(width, 844)
+				const scope = page.elementLocator(requireValue(figures[0]))
+				const region = requireValue(figures[0]?.querySelector<HTMLElement>('[contenteditable]'))
+				region.focus()
+				selectText(requireValue(region.children[1]), 0, 9)
+				await userEvent.click(scope.getByRole('button', { name: 'Link', exact: true }))
+				await waitForPaint()
+				const prompt = requireValue(figures[0]?.querySelector('.popover')).getBoundingClientRect()
+				// The prompt stands under the row or over it, and covers no button of it.
+				const row = requireValue(figures[0]?.querySelector('[role="toolbar"]'))
+				const { bottom, top } = row.getBoundingClientRect()
+				expect(prompt.top >= bottom - 8 || prompt.bottom <= top + 8).toBe(true)
+				expect(prompt.left).toBeGreaterThanOrEqual(0)
+				expect(prompt.right).toBeLessThanOrEqual(innerWidth)
+				for (const figure of figures)
+					expect(figure.scrollWidth).toBeLessThanOrEqual(figure.clientWidth)
+				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			},
+		)
+
 		it.each(LOOKS)(
 			'stands every control in one row of one height, no wider than the region, and reads clearly in the %s pack and %s mode',
 			async (_pack, mode, custom) => {
@@ -507,12 +740,12 @@ describe('RichText', () => {
 		}
 	})
 
-	it('refuses a host without a region or a place for its Markdown', () => {
+	it('refuses a host without a region, and one without its Markdown and a form', () => {
 		const host = document.createElement('div')
 		for (const part of ['', '<div data-vn-editor-region></div>', '<i data-rich-text-source></i>']) {
 			host.innerHTML = part
 			expect(() => new RichText(host)).toThrow(
-				'Rich text fragment lacks its region or its Markdown',
+				'Rich text fragment lacks its region, or its Markdown and its form',
 			)
 		}
 	})
@@ -523,7 +756,9 @@ describe('RichText', () => {
 		try {
 			for (const figure of host.querySelectorAll<HTMLElement>('[data-rich-text]')) {
 				const editor = new RichText(figure)
-				expect([...readClasses(figure)].filter((name) => !names.has(name))).toStrictEqual([])
+				// The class of a fence names its language, as Markdown writes it, and paints nothing.
+				const written = [...readClasses(figure)].filter((name) => !name.startsWith('language-'))
+				expect(written.filter((name) => !names.has(name))).toStrictEqual([])
 				editor.destroy()
 			}
 		} finally {

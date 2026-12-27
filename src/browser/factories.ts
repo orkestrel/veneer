@@ -861,6 +861,7 @@ export function createVeneerPlayer(
  * @param options - Heading level, transform of a control's markup, and initial hooks, applied when configuring the lifetime.
  * @returns The host's live editor.
  * @throws Thrown for a host without a region, or with a control that is no `textarea`: VeneerError with code EDITOR_ANATOMY.
+ * @throws Thrown for a level outside 1 to 6, a transform that is no function, or hooks that are no record: VeneerError with code EDITOR_OPTIONS.
  * @example
  * const host = document.createElement('div')
  * host.innerHTML = '<div contenteditable="true" data-vn-editor-region></div>'

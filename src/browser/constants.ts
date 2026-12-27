@@ -845,6 +845,8 @@ export const VENEER_EDITOR_COMMANDS: readonly VeneerEditorCommand[] = Object.fre
 	'--fence',
 	'--list',
 	'--ordered',
+	'--task',
+	'--check',
 	'--undo',
 	'--redo',
 ])

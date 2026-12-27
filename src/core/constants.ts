@@ -5272,6 +5272,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
  */
 export const HIGHLIGHT_NAMES = /* @__PURE__ */ Object.freeze({
 	match: 'vn-match' as const,
+	selection: 'vn-selection' as const,
 })
 
 /**
@@ -5610,6 +5611,7 @@ export const VENEER_ERROR_CODES = /* @__PURE__ */ Object.freeze([
 	'OVERFLOW_ANATOMY',
 	'OVERFLOW_OPTIONS',
 	'EDITOR_ANATOMY',
+	'EDITOR_OPTIONS',
 	'COMBOBOX_CONTROL',
 	'COMBOBOX_MARKER',
 	'COMBOBOX_PRESENTATION',

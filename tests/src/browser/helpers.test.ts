@@ -214,11 +214,16 @@ import {
 	buildEditorQuotes,
 	buildEditorRange,
 	cleanEditorLine,
+	cleanEditorPaste,
 	collectEditorLines,
 	collectEditorNodes,
 	computeEditorLines,
 	fillEditorMarkup,
 	findEditorMark,
+	writeEditorBox,
+	readEditorWords,
+	matchesEditorMark,
+	findEditorBox,
 	VENEER_EDITOR_SCHEMES,
 	isEditorAddress,
 	isEditorBlock,
@@ -227,6 +232,7 @@ import {
 	readEditorLines,
 	readEditorMarkup,
 	readEditorSeat,
+	readEditorStart,
 	renderEditorLines,
 	renderEditorMarkup,
 	wrapEditorNodes,
@@ -2111,9 +2117,10 @@ describe('editor helpers', () => {
 	it('builds a fence with its text alone, and keeps a code element that holds all of it', () => {
 		const fences = [
 			'<pre>Load<br><b>Seal</b><script>stop()</script></pre>',
-			'<pre><code class="language-ts">Load</code></pre>',
+			'<pre><code class="btn">Load</code></pre>',
 			'<pre>Load <code>Seal</code></pre>',
 			'<pre>\n\nLoad</pre>',
+			'<pre>Load <code class="wide language-ts" data-meta=" dock.ts ">Seal</code></pre>',
 		].map((markup) => {
 			const source = requireValue(parseDraft(markup).firstElementChild)
 			const before = source.outerHTML
@@ -2126,7 +2133,25 @@ describe('editor helpers', () => {
 			'<pre><code>Load</code></pre>',
 			'<pre>Load Seal</pre>',
 			'<pre><code>\nLoad</code></pre>',
+			'<pre><code class="language-ts" data-meta="dock.ts">Load Seal</code></pre>',
 		])
+	})
+
+	it('reads the number that an ordered list starts at, and none for a bullet, for 1, and for a text that Markdown cannot write', () => {
+		const starts = ['3', '0', '007', '999999999', '1', '01', '', '-2', '1.5', '1234567890'].map(
+			(start) => {
+				const list = document.createElement('ol')
+				list.setAttribute('start', start)
+				return readEditorStart(list)
+			},
+		)
+		expect(starts.slice(0, 4)).toStrictEqual([3, 0, 7, 999999999])
+		expect(new Set(starts.slice(4))).toStrictEqual(new Set([undefined]))
+		expect(
+			['<ul start="3"></ul>', '<ol></ol>'].map((markup) =>
+				readEditorStart(requireValue(parseDraft(markup).firstElementChild)),
+			),
+		).toStrictEqual([undefined, undefined])
 	})
 
 	it('marks the runs of an element under its lawful name, and leaves a link without a safe address', () => {
@@ -2157,6 +2182,10 @@ describe('editor helpers', () => {
 				'<p>Load</p><p>Seal</p>',
 			],
 			['<p><br></p><h2></h2>', ''],
+			[
+				'<p> <br></p><ul><li> <br><ul><li>Load</li></ul></li></ul>',
+				'<p></p><ul><li><ul><li>Load</li></ul></li></ul>',
+			],
 			['<p>Load<br></p><p></p><p>Se<br>al<br></p>', '<p>Load</p><p></p><p>Se<br>al</p>'],
 			[
 				'<ul><li>Load<br><ul><li>Seal<br></li></ul></li></ul>',
@@ -2345,6 +2374,30 @@ describe('editor helpers', () => {
 				'<ol><li>One<ol><li>Two<ol><li>Three</li></ol></li></ol></li><li>Four</li></ol>',
 			],
 			['<ol><li><br></li></ol>', [0], 'ol', '<p><br></p>'],
+			[
+				'<ol start="03"><li>One</li><li>Two</li></ol>',
+				[1],
+				'ul',
+				'<ol start="3"><li>One</li></ol><ul><li>Two</li></ul>',
+			],
+			[
+				'<ol start="3"><li>One</li><li>Two</li></ol>',
+				[0],
+				'ul',
+				'<ul><li>One</li></ul><ol><li>Two</li></ol>',
+			],
+			[
+				'<p>One</p><ol start="3"><li>Two</li></ol>',
+				[0, 1],
+				'ol',
+				'<ol><li>One</li><li>Two</li></ol>',
+			],
+			[
+				'<ul><li>One<ol start="0"><li>Two</li></ol></li></ul>',
+				[0],
+				'ul',
+				'<p>One</p><ol start="0"><li>Two</li></ol>',
+			],
 		] as const) {
 			const root = parseDraft(markup)
 			const lines = collectEditorLines(root)
@@ -2354,15 +2407,67 @@ describe('editor helpers', () => {
 		}
 	})
 
+	it('finds the box of an item alone, writes one box in front of its words, and leaves the lists inside it', () => {
+		const root = parseDraft(
+			'<ul><li><p><input type="checkbox" checked> Load</p><ul><li><input type="checkbox"> Seal</li></ul></li><li>Sign <input type="radio"></li></ul><p><input type="checkbox"> End</p>',
+		)
+		const [first, second, third] = root.querySelectorAll('li')
+		const [task, nested, plain] = [first, second, third].map((line) => requireValue(line))
+		const stray = requireValue(root.lastElementChild)
+		expect(
+			[task, nested, plain, stray].map((line) =>
+				findEditorBox(requireValue(line))?.hasAttribute('checked'),
+			),
+		).toStrictEqual([true, false, undefined, undefined])
+		expect(readEditorWords(requireValue(plain))).toBe('Sign ')
+		writeEditorBox(requireValue(plain), true)
+		writeEditorBox(requireValue(nested))
+		writeEditorBox(stray)
+		expect([plain, nested, stray].map((line) => line?.innerHTML)).toStrictEqual([
+			'<input type="checkbox" checked="" disabled=""> Sign ',
+			'Seal',
+			'End',
+		])
+	})
+
+	it('reads whether every word of a range stands in a mark, and holds none for a range without words', () => {
+		const root = parseDraft('<p><b>Load</b> <strong>it</strong> all</p>')
+		const range = document.createRange()
+		range.setStart(root, 0)
+		range.setEndAfter(requireValue(root.querySelector('strong')))
+		expect([
+			matchesEditorMark(range, 'b, strong'),
+			matchesEditorMark(range, 'strong'),
+		]).toStrictEqual([true, false])
+		range.collapse(true)
+		expect(matchesEditorMark(range, 'b, strong')).toBe(false)
+		range.selectNodeContents(requireValue(root.querySelector('b')?.firstChild))
+		expect(matchesEditorMark(range, 'b, strong')).toBe(true)
+	})
+
+	it('turns the styles of a pasted page into marks, and takes out the lines without words', () => {
+		const root = parseDraft(
+			'Top<br>Low<br><p style="font-weight:bold;font-style:italic">Load</p><br><h2 style="font-weight:700">Seal<br></h2><p> </p><ul><li role="checkbox" aria-checked="false">Sign</li></ul><br>',
+		)
+		cleanEditorPaste(root)
+		expect(root.innerHTML).toBe(
+			'Top<br>Low<br><p style="font-weight:bold;font-style:italic"><i><b>Load</b></i></p><h2 style="font-weight:700">Seal<br></h2><ul><li role="checkbox" aria-checked="false"><input type="checkbox"> Sign</li></ul>',
+		)
+	})
+
 	it('fills an empty line with a break that a caret can stand at, and an empty document with a paragraph', () => {
 		expect([
 			fillEditorMarkup(''),
 			fillEditorMarkup('<p></p><ul><li><ul><li>One</li></ul></li></ul><pre></pre>'),
 			fillEditorMarkup('<p>Load</p>'),
+			fillEditorMarkup('<ul><li><ol start="3"><li></li></ol></li></ul>'),
+			fillEditorMarkup('<pre><code class="language-ts"></code></pre><pre><code></code></pre>'),
 		]).toStrictEqual([
 			'<p><br></p>',
 			'<p><br></p><ul><li><br><ul><li>One</li></ul></li></ul><pre><br></pre>',
 			'<p>Load</p>',
+			'<ul><li><br><ol start="3"><li><br></li></ol></li></ul>',
+			'<pre><code class="language-ts"><br></code></pre><pre><code><br></code></pre>',
 		])
 	})
 })

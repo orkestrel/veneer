@@ -8,11 +8,17 @@ import type {
 import type { FormInterface } from '@orkestrel/form'
 import type { Owner, Section } from '../app/browser/types.js'
 import type { createScreen, createSection } from '../app/browser/factories.js'
-import type { VeneerCalendarRange, VeneerEditorInterface, VeneerEditorOptions } from '@src/browser'
+import type {
+	VeneerCalendarRange,
+	VeneerEditorCommand,
+	VeneerEditorInterface,
+	VeneerEditorOptions,
+} from '@src/browser'
 import {
 	VENEER_EDITOR_COMMANDS,
 	VENEER_EDITOR_EVENTS,
 	createVeneerEditor,
+	createVeneerEditorPlugin,
 	createBootstrapButton,
 	createBootstrapCarousel,
 	createBootstrapCollapse,
@@ -1795,7 +1801,7 @@ export function collectContrastSubjects(): readonly Element[] {
 			)
 			subjects.push(
 				...intro.querySelectorAll(
-					':scope > p, :scope > h1, :scope > h2, :scope > div > p, :scope > div > span',
+					':scope > p, :scope > h1, :scope > h2, :scope > div > p, :scope > div > div > span',
 				),
 			)
 		}
@@ -14393,6 +14399,26 @@ export function pasteText(region: Element, text: string): boolean {
 }
 
 /**
+ * Pastes a page into an editable region, as another page or a word processor hands it to the clipboard.
+ * @param region - The region that holds the focus.
+ * @param html - The markup of the clipboard.
+ * @param text - The plain text beside it. Default: none.
+ * @returns True where the page left the paste to the browser, which inserts nothing for a scripted event.
+ * @example
+ * ```ts
+ * pasteMarkup(editor.region, '<p>Late <b>load</b></p>', 'Late load')
+ * ```
+ */
+export function pasteMarkup(region: Element, html: string, text = ''): boolean {
+	const clipboardData = new DataTransfer()
+	clipboardData.setData('text/html', html)
+	if (text !== '') clipboardData.setData('text/plain', text)
+	return region.dispatchEvent(
+		new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }),
+	)
+}
+
+/**
  * Reads which characters of a text stand in a mark.
  * @param root - Holds the text.
  * @param selector - The elements that mark a text.
@@ -14517,6 +14543,8 @@ export const EDITOR_MARKUP = `
 				'fence',
 				'list',
 				'ordered',
+				'task',
+				'check',
 				'undo',
 				'redo',
 			]
@@ -14553,6 +14581,7 @@ export const EDIT_ADDRESSES: Readonly<Record<string, string>> = Object.freeze({
 	mail: 'mailto:crew@example.test',
 	phone: 'tel:+431234567',
 	place: '#berth',
+	path: '/plan?berth=4',
 	script: 'javascript:stop()',
 	document: 'DATA:text/html,Seal',
 	split: 'java\tscript:stop()',
@@ -14621,6 +14650,97 @@ export function renderEditor(
 			requireValue(host.querySelector<HTMLButtonElement>(`[command="${command}"]`)),
 	}
 }
+
+/**
+ * Opens the prompt of {@link EDITOR_PROMPT} over the word `plan` of a sentence.
+ * @param linked - If true, the word is a link and holds a caret; if false, the word is selected. Default: false.
+ * @returns The mounted root, its scope, the region, the button of the prompt, `field`, which finds the open field, and `read`, which reads whether it is marked.
+ * @example
+ * ```ts
+ * const { field, scope } = await openPrompt()
+ * ```
+ */
+export async function openPrompt(linked = false): Promise<{
+	readonly root: HTMLElement
+	readonly scope: ReturnType<typeof createVeneer>
+	readonly region: HTMLElement
+	readonly opener: HTMLElement
+	readonly field: () => HTMLInputElement
+	readonly read: () => string
+}> {
+	const root = render(EDITOR_MARKUP + EDITOR_PROMPT)
+	const scope = createVeneer(root, {
+		plugins: [createBootstrapPopoverPlugin({ boot: true }), createVeneerEditorPlugin()],
+	})
+	const region = requireValue(root.querySelector<HTMLElement>('[data-vn-editor-region]'))
+	const opener = requireValue(root.querySelector<HTMLElement>('#edit-prompt'))
+	// The button of the fixture that carries an address stands in front of the opener.
+	root.querySelector('[value]')?.remove()
+	region.innerHTML = linked
+		? '<p>Read the <a href="https://example.org/">plan</a> now</p>'
+		: '<p>Read the plan now</p>'
+	region.focus()
+	selectText(region, linked ? 10 : 9, linked ? 10 : 13)
+	await waitForFrame()
+	await userEvent.click(opener)
+	await waitForCondition(
+		'the prompt opens',
+		() => document.activeElement?.matches('.popover input') === true,
+	)
+	return {
+		root,
+		scope,
+		region,
+		opener,
+		field: () => requireValue(document.querySelector<HTMLInputElement>('.popover input')),
+		read: () =>
+			document.querySelector('.popover input[aria-invalid="true"].is-invalid') === null
+				? 'clean'
+				: 'marked',
+	}
+}
+
+/** Maps each `form` that `editor.md` rules on, except an editor without a control, to the step that brings a required control there. */
+export const EDIT_FORMS: Readonly<
+	Record<string, (parts: ReturnType<typeof renderEditor>) => Promise<void> | void>
+> = Object.freeze({
+	required: () => {},
+	free: ({ control }) => control.removeAttribute('required'),
+	failed: ({ form }) => form.requestSubmit(),
+	marked: ({ control }) => {
+		control.removeAttribute('required')
+		control.setAttribute('aria-invalid', 'true')
+		control.classList.add('is-invalid')
+	},
+	repaired: async ({ form, region }) => {
+		form.requestSubmit()
+		await waitForCondition('the region takes the focus', () => document.activeElement === region)
+		await userEvent.keyboard('x')
+	},
+	reset: ({ form }) => {
+		form.requestSubmit()
+		form.reset()
+	},
+	locked: ({ control, form }) => {
+		control.disabled = true
+		form.requestSubmit()
+	},
+})
+
+/** Maps each `prompt` that `editor.md` rules on to the step that brings an open prompt there. */
+export const EDIT_PROMPTS: Readonly<
+	Record<string, (parts: Awaited<ReturnType<typeof openPrompt>>) => Promise<void> | void>
+> = Object.freeze({
+	selection: () => {},
+	caret: () => {},
+	closed: ({ opener }) => userEvent.click(opener),
+	command: ({ root }) => root.querySelector<HTMLElement>('[command="--bold"]')?.click(),
+	link: async ({ field }) => {
+		await userEvent.fill(field(), '/plan')
+		await userEvent.keyboard('{Enter}')
+	},
+	destroyed: ({ scope }) => scope.destroy(),
+})
 
 /** Maps each command that keeps the text to the elements that hold its format, and to the ones it takes the place of. */
 export const EDIT_TARGETS: Readonly<Record<string, readonly [string, string]>> = Object.freeze({
@@ -14727,19 +14847,22 @@ export function driveRange(
 /**
  * Builds a document of an editor under its markup law from a seed.
  * @param seed - Any integer.
+ * @param kinds - Count of the kinds of block, which adds a list with a start, a fence with a language, a quote of two paragraphs, and two lists of tasks to the first eight.
  * @returns One to five blocks: paragraphs, headings, quotes, fences, and lists of up to three depths.
  * @example
  * ```ts
  * buildDraft(4) // '<p>Check the seal</p><ul><li>Seal</li></ul>'
  * ```
  */
-export function buildDraft(seed: number): string {
+export function buildDraft(seed: number, kinds = 8): string {
 	return Array.from({ length: 1 + computePick(seed, 5) }, (_, index) => {
 		const at = seed * 31 + index * 101
 		const [inner = '', first = '', second = '', deep = '', other = '', last = ''] = [
 			0, 13, 17, 19, 23, 29,
 		].map((step) => DRAFT_LINES[computePick(at + step, DRAFT_LINES.length)])
 		const tag = computePick(at + 7, 2) === 0 ? 'ul' : 'ol'
+		const box = '<input type="checkbox" disabled=""> '
+		const done = '<input type="checkbox" checked="" disabled=""> '
 		const nested =
 			computePick(at + 11, 3) === 0
 				? ''
@@ -14754,7 +14877,12 @@ export function buildDraft(seed: number): string {
 				`<ol><li>${other}</li><li>${inner}${nested}</li><li>${last}</li></ol>`,
 				`<blockquote><p>${inner}</p></blockquote>`,
 				'<pre>const berth = 4</pre>',
-			][computePick(at + 3, 8)],
+				`<ol start="3"><li>${inner}</li><li>${other}${nested}</li></ol>`,
+				'<pre><code class="language-ts" data-meta="dock.ts">const berth = 4</code></pre>',
+				`<blockquote><p>${inner}</p><p>${other}</p></blockquote>`,
+				`<ul><li>${box}${inner}</li><li>${done}${other}</li></ul>`,
+				`<ul><li>${done}${first}${nested}</li><li>${other}</li><li>${box}${last}</li></ul>`,
+			][computePick(at + 3, kinds)],
 		)
 	}).join('')
 }
@@ -14763,6 +14891,8 @@ export function buildDraft(seed: number): string {
  * Sets a generated document in an editor with a generated selection, and runs a command, one Undo, and one Redo.
  * @param editor - The live editor that {@link EDITOR_MARKUP} holds.
  * @param seed - Fixes the document, the selection, and the command.
+ * @param kinds - Count of the kinds of block that {@link buildDraft} draws from.
+ * @param commands - The commands to draw from. Default: each one of a mark, a block, and a plain list.
  * @returns Whether the command ran, and one text for each promise that did not hold.
  * @example
  * ```ts
@@ -14772,18 +14902,20 @@ export function buildDraft(seed: number): string {
 export function driveDraft(
 	editor: VeneerEditorInterface,
 	seed: number,
+	kinds?: number,
+	commands = VENEER_EDITOR_COMMANDS.slice(0, 10),
 ): { readonly ran: boolean; readonly faults: readonly string[] } {
 	const { element, region } = editor
 	const selection = requireValue(document.getSelection())
 	const link = requireValue(element.querySelector<HTMLButtonElement>('[command="--link"]'))
-	region.innerHTML = buildDraft(seed)
+	region.innerHTML = buildDraft(seed, kinds)
 	region.focus({ preventScroll: true })
 	const text = region.textContent ?? ''
 	const start = computePick(seed + 1, text.length + 1)
 	selectText(region, start, start + computePick(seed + 2, text.length + 1 - start))
 	const seat = readEditorSeat(region, selection.getRangeAt(0))
 	const before = region.innerHTML
-	const command = requireValue(VENEER_EDITOR_COMMANDS.slice(0, 10)[computePick(seed + 3, 10)])
+	const command = requireValue(commands[computePick(seed + 3, commands.length)])
 	const ran = editor.apply(command, link)
 	const after = region.innerHTML
 	const held = readEditorSeat(region, selection.getRangeAt(0))
@@ -14792,6 +14924,9 @@ export function driveDraft(
 		.replaceAll(/<(\/?)b>/gu, '<$1strong>')
 		.replaceAll(/<(\/?)i>/gu, '<$1em>')
 		.replaceAll(/<blockquote>(?!<p>)(.*?)<\/blockquote>/gu, '<blockquote><p>$1</p></blockquote>')
+		.replaceAll(/<input[^>]*>/gu, (box) => box.replaceAll('=""', ''))
+		// A task without words loses its box in the value.
+		.replaceAll(/<input[^>]*> <br>/gu, '<br>')
 		.replaceAll(/<pre>.*?<\/pre>/gsu, (fence) => fence.replaceAll('<br>', '\n'))
 		.replaceAll(/<(strong|em)> <\/\1>/gu, ' ')
 		.replaceAll(/(<(?:p|h2|li)>)(?:<(?:strong|em)>)+<br>(?:<\/(?:strong|em)>)+/gu, '$1<br>')
@@ -14814,6 +14949,175 @@ export function driveDraft(
 				: [`${seed} ${command} ${name} ${JSON.stringify(seat)}\n${before}\n${after}\n${lawful}`],
 		),
 	}
+}
+
+/**
+ * Sets a document and a selection in an editor, presses the button of a command, and then Undo and Redo one time each.
+ * @param editor - The live editor that {@link EDITOR_MARKUP} holds.
+ * @param command - The command to press.
+ * @param markup - The content of the region.
+ * @param start - First character of the selection, counted over every text node.
+ * @param end - Place after the last character. Default: the start, for a caret.
+ * @returns The state of the button before the press, the markup after it, and `exact` where one Undo returns the markup before and one Redo the markup after.
+ * @example
+ * ```ts
+ * await driveCommand(editor, '--quote', '<blockquote><p>Seal</p></blockquote>', 2) // { button: 'on', after: '<p>Seal</p>', undo: 'exact' }
+ * ```
+ */
+export async function driveCommand(
+	{ element, region }: VeneerEditorInterface,
+	command: VeneerEditorCommand,
+	markup: string,
+	start: number,
+	end = start,
+): Promise<{ readonly button: string; readonly after: string; readonly undo: string }> {
+	const button = requireValue(
+		element.querySelector<HTMLButtonElement>(`[role="toolbar"] [command="${command}"]`),
+	)
+	region.innerHTML = markup
+	document.getSelection()?.removeAllRanges()
+	await waitForFrame()
+	region.focus({ preventScroll: true })
+	selectText(region, start, end)
+	await waitForFrame()
+	const { ariaDisabled, ariaPressed } = button
+	const before = region.innerHTML
+	button.click()
+	const after = region.innerHTML
+	const steps = ['--undo', '--redo'].map((name) => {
+		if (after !== before)
+			requireValue(element.querySelector<HTMLElement>(`[command="${name}"]`)).click()
+		return region.innerHTML
+	})
+	return {
+		button: ariaDisabled === 'true' ? 'rests' : ariaPressed === 'true' ? 'on' : 'off',
+		after,
+		undo:
+			after === before
+				? 'nothing'
+				: steps[0] === before && steps[1] === after
+					? 'exact'
+					: steps.join('\n'),
+	}
+}
+
+/**
+ * Sets a document in an editor with a caret in one of its items, presses keys, and takes one step back and forth.
+ * @param editor - The live editor that {@link EDITOR_MARKUP} holds.
+ * @param markup - The content of the region.
+ * @param place - The caret: the count of the items before its item, the child of the item that holds it, and the offset there; without a child the offset counts the children.
+ * @param keys - Keys to press, as `pressKeys` reads them.
+ * @returns The markup after the keys, and `exact` where one Undo returns the markup before and one Redo the markup after.
+ * @example
+ * ```ts
+ * await driveKeys(editor, '<ul><li>Seal</li></ul>', [0, 0, 2], '{Enter}') // { after: '<ul><li>Se</li><li>al</li></ul>', undo: 'exact' }
+ * ```
+ */
+export async function driveKeys(
+	{ element, region }: VeneerEditorInterface,
+	markup: string,
+	[item, child, offset]: readonly [number, number | undefined, number],
+	keys: string,
+): Promise<{ readonly after: string; readonly undo: string }> {
+	region.innerHTML = markup
+	region.focus({ preventScroll: true })
+	const line = requireValue(region.querySelectorAll('li, p, pre')[item])
+	document
+		.getSelection()
+		?.collapse(child === undefined ? line : requireValue(line.childNodes[child]), offset)
+	await waitForFrame()
+	await pressKeys(keys)
+	const after = region.innerHTML
+	const steps = ['--undo', '--redo'].map((name) => {
+		requireValue(element.querySelector<HTMLElement>(`[command="${name}"]`)).click()
+		return region.innerHTML
+	})
+	return {
+		after,
+		undo: steps[0] === markup && steps[1] === after ? 'exact' : steps.join('\n'),
+	}
+}
+
+/** Lists what {@link driveWalk} draws from: the keys that part, join, and move through items, and the commands of a list. */
+export const WALK_STEPS: readonly string[] = Object.freeze([
+	'{Enter}',
+	'{Enter}',
+	'{Backspace}',
+	'{Backspace}',
+	'{Delete}',
+	'x',
+	' ',
+	'{Home}',
+	'{End}',
+	'{ArrowLeft}',
+	'{ArrowRight}',
+	'{ArrowUp}',
+	'{ArrowDown}',
+	'{Shift>}{ArrowRight}{/Shift}',
+	'{Shift>}{ArrowDown}{/Shift}',
+	'{Control>}{Backspace}{/Control}',
+	'{Control>}z{/Control}',
+	'--task',
+	'--check',
+	'--list',
+])
+
+/**
+ * Walks a generated document of an editor with keys and commands, then takes every step back and forth.
+ * @param editor - The live editor that {@link EDITOR_MARKUP} holds.
+ * @param seed - Fixes the document, the first caret, and the steps.
+ * @param count - Count of the steps.
+ * @returns One text for each promise that did not hold: a box that opens no item, a value that the control or a second pass of the law lacks, and an end that Undo and Redo miss.
+ * @example
+ * ```ts
+ * await driveWalk(editor, 4, 12) // []
+ * ```
+ */
+export async function driveWalk(
+	editor: VeneerEditorInterface,
+	seed: number,
+	count: number,
+): Promise<readonly string[]> {
+	const { control, element, region } = editor
+	const buttons = [...element.querySelectorAll<HTMLElement>('[command]')]
+	requireValue(control).value = renderEditorMarkup(parseDraft(buildDraft(seed, 13)))
+	editor.refresh()
+	const start = region.innerHTML
+	region.focus({ preventScroll: true })
+	const at = computePick(seed + 1, (region.textContent ?? '').length + 1)
+	selectText(region, at, at)
+	await waitForFrame()
+	const trail: string[] = []
+	const faults: string[] = []
+	for (const index of Array(count).keys()) {
+		const step = requireValue(WALK_STEPS[computePick(seed * 97 + index * 13, WALK_STEPS.length)])
+		const before = region.innerHTML
+		if (step.startsWith('--'))
+			buttons.find((button) => button.getAttribute('command') === step)?.click()
+		else await pressKeys(step)
+		trail.push(`${step} ${region.innerHTML === before ? '=' : region.innerHTML}`)
+		const strays = [...region.querySelectorAll('input')].filter(
+			(box) => box.parentElement?.localName !== 'li' || box.parentElement.firstChild !== box,
+		)
+		const value = renderEditorMarkup(region)
+		faults.push(
+			...(strays.length > 0 ? ['box'] : []),
+			...(control?.value === value ? [] : ['control']),
+			...(renderEditorMarkup(parseDraft(value)) === value ? [] : ['law']),
+		)
+	}
+	const end = region.innerHTML
+	for (const _ of trail)
+		buttons.find((button) => button.getAttribute('command') === '--undo')?.click()
+	if (region.innerHTML !== start) faults.push(`undo ${region.innerHTML}`)
+	const back = region.innerHTML
+	for (const _ of trail)
+		buttons.find((button) => button.getAttribute('command') === '--redo')?.click()
+	// An Undo of the walk that no change followed leaves a step to take again.
+	const changed = trail.findLast((entry) => !entry.endsWith(' ='))
+	if (region.innerHTML !== end && changed?.startsWith('{Control>}z') !== true)
+		faults.push(`redo ${region.innerHTML} from ${back}`)
+	return faults.length === 0 ? [] : [`${seed} ${faults.join(' ')}`, start, ...trail]
 }
 
 /**
@@ -15012,7 +15316,10 @@ export async function driveFormat(
 	const targets = ['#', '.'].map((state) =>
 		Object.hasOwn(FORMAT_MARKS, name)
 			? `${held.slice(0, start)}${state.repeat(typed ? 1 : end - start)}${held.slice(end)}`
-			: held.replace(empty ? /^[#.]/u : /^[#.](?= Seal)/mu, state),
+			: held
+					.replace(empty ? /^[#.]/u : /^[#.](?= Seal)/mu, state)
+					// A quote that leaves holds its paragraph no more.
+					.replace(state === '.' ? /\d+$/u : /$^/u, '0'),
 	)
 	const does = ['apply', 'remove'][targets.indexOf(readFormat(region, name))] ?? after
 	const back = document.querySelector<HTMLButtonElement>(

@@ -324,7 +324,7 @@ describe('src core entry', () => {
 			'--vn-toaster-size',
 			'--vn-tree-indent',
 		])
-		expect(HIGHLIGHT_NAMES).toStrictEqual({ match: 'vn-match' })
+		expect(HIGHLIGHT_NAMES).toStrictEqual({ match: 'vn-match', selection: 'vn-selection' })
 		expectTypeOf(HIGHLIGHT_NAMES.match).toEqualTypeOf<'vn-match'>()
 		expectTypeOf(
 			TOKEN_NAMES.veneer.btn.primary.hover.bg,

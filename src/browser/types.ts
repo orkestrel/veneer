@@ -4721,6 +4721,8 @@ export type VeneerEditorCommand =
 	| '--fence'
 	| '--list'
 	| '--ordered'
+	| '--task'
+	| '--check'
 	| '--undo'
 	| '--redo'
 
@@ -4741,6 +4743,10 @@ export interface VeneerEditorLine {
 	readonly html: string
 	/** Reports whether the selection touches the line. */
 	readonly selected: boolean
+	/** Holds the number of the first item, on the line that opens an ordered list. Absent for a list that starts at 1. */
+	readonly start?: number
+	/** Reports whether the box that opens the item is checked. Absent for a line without a box. */
+	readonly checked?: boolean
 }
 
 /**
@@ -4839,7 +4845,7 @@ export interface VeneerEditorInterface extends VeneerComponentInterface {
 	readonly region: HTMLElement
 	/** Returns the `textarea` that carries the value in a form; absent on a host without one. */
 	readonly control: HTMLTextAreaElement | undefined
-	/** Returns the markup of the region under the markup law: `p`, `h1` to `h6`, `ul`, `ol`, `blockquote`, `pre`, `strong`, `em`, `code`, `br`, and `a` with its `href`; an empty string for a region without text. */
+	/** Returns the markup of the region under the markup law: `p`, `h1` to `h6`, `ul`, `ol` with its `start`, `li` with a disabled checkbox in front of the words of a task, `blockquote`, `pre` with the language class and the `data-meta` of its `code`, `strong`, `em`, `code`, `br`, and `a` with its `href`; an empty string for a region without text. */
 	readonly value: string
 	/** Returns a fresh snapshot of the commands whose format holds the whole selection; empty while the selection stands outside the region. */
 	readonly formats: ReadonlySet<VeneerEditorCommand>
@@ -4885,7 +4891,7 @@ export interface VeneerEditorEventMap {
 export interface VeneerEditorOptions {
 	/** Names the level that `--heading` writes. Booted by a plugin: default 2, the plugin option, then the host's `data-vn-editor-level`. A factory call that passes options: default 2, that attribute, then this option. */
 	readonly level?: 1 | 2 | 3 | 4 | 5 | 6
-	/** Transforms the markup of the control before the markup law reads it. Default: none. */
+	/** Transforms the markup of the control and of a paste before the markup law reads it. Default: none. */
 	readonly sanitize?: (html: string) => string
 	/** Supplies hooks for this component lifetime. Only command is cancelable. Default: none. */
 	readonly on?: ComponentHooks<VeneerEditorEventMap>

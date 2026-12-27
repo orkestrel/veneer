@@ -97,7 +97,9 @@ const TIMER_FOLLOWER = '[data-vn-timer-next]'
 const CAPS_HINT = '[data-vn-password-caps]'
 // The More part of a row that folds ships hidden, because its menu holds nothing until an item folds.
 const MORE_PART = '[data-vn-overflow] > [data-vn-overflow-more]'
-const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT}, ${WITHHELD_OPTION}, ${CAPS_HINT}, ${MORE_PART})`
+// The control of an editor ships hidden, because its region shows and edits the value that it submits.
+const EDITOR_CONTROL = '[data-vn-editor] > textarea[data-vn-editor-control]'
+const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT}, ${WITHHELD_OPTION}, ${CAPS_HINT}, ${MORE_PART}, ${EDITOR_CONTROL})`
 // The Combobox hosts each section holds: one for each specimen of the Combobox section, and the
 // Clear button's combobox figure.
 const COMBOBOX_SECTIONS: ReadonlyMap<string, number> = new Map([

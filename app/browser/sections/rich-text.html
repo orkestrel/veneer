@@ -140,7 +140,7 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col d-flex">
+	<div class="col-xl-12 d-flex">
 		<figure
 			id="rich-text-editor"
 			class="card flex-fill mb-0"
@@ -160,13 +160,14 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 					>
 						<button
 							type="button"
-							class="btn btn-body lh-lg px-2 py-2 py-md-1"
+							class="btn btn-body btn-icon d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
 							aria-label="Undo"
 							title="Undo"
 							command="--undo"
 							commandfor="rich-text-note-editor"
 						>
 							<svg
+								class="flex-shrink-0"
 								width="1.25em"
 								height="1.25em"
 								viewBox="0 0 16 16"
@@ -180,18 +181,19 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 								/>
 								<path
 									d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466"
-								/>
-							</svg>
+								/></svg
+							><span>Undo</span>
 						</button>
 						<button
 							type="button"
-							class="btn btn-body lh-lg px-2 py-2 py-md-1"
+							class="btn btn-body btn-icon d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
 							aria-label="Redo"
 							title="Redo"
 							command="--redo"
 							commandfor="rich-text-note-editor"
 						>
 							<svg
+								class="flex-shrink-0"
 								width="1.25em"
 								height="1.25em"
 								viewBox="0 0 16 16"
@@ -205,12 +207,12 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 								/>
 								<path
 									d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"
-								/>
-							</svg>
+								/></svg
+							><span>Redo</span>
 						</button>
 						<button
 							type="button"
-							class="btn btn-body lh-lg px-2 py-2 py-md-1"
+							class="btn btn-body btn-icon d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
 							aria-label="Link"
 							title="Link"
 							aria-pressed="false"
@@ -218,6 +220,7 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 							commandfor="rich-text-note-editor"
 							data-bs-toggle="popover"
 							data-bs-placement="bottom"
+							data-bs-fallback-placements='["top"]'
 							data-bs-container="#rich-text-note-body"
 							data-bs-auto-close="outside"
 							data-bs-role="dialog"
@@ -225,6 +228,7 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 							data-vn-popover="rich-text-link"
 						>
 							<svg
+								class="flex-shrink-0"
 								width="1.25em"
 								height="1.25em"
 								viewBox="0 0 16 16"
@@ -237,12 +241,12 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 								/>
 								<path
 									d="M6.586 4.672A3 3 0 0 0 7.414 9.5l.775-.776a2 2 0 0 1-.896-3.346L9.12 3.55a2 2 0 1 1 2.83 2.83l-.793.792c.112.42.155.855.128 1.287l1.372-1.372a3 3 0 1 0-4.243-4.243z"
-								/>
-							</svg>
+								/></svg
+							><span>Link</span>
 						</button>
 						<button
 							type="button"
-							class="btn btn-body lh-lg px-2 py-2 py-md-1"
+							class="btn btn-body btn-icon d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
 							aria-label="Bold"
 							title="Bold"
 							aria-pressed="false"
@@ -250,6 +254,7 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 							commandfor="rich-text-note-editor"
 						>
 							<svg
+								class="flex-shrink-0"
 								width="1.25em"
 								height="1.25em"
 								viewBox="0 0 16 16"
@@ -259,12 +264,12 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 							>
 								<path
 									d="M8.21 13c2.106 0 3.412-1.087 3.412-2.823 0-1.306-.984-2.283-2.324-2.386v-.055a2.176 2.176 0 0 0 1.852-2.14c0-1.51-1.162-2.46-3.014-2.46H3.843V13zM5.908 4.674h1.696c.963 0 1.517.451 1.517 1.244 0 .834-.629 1.32-1.73 1.32H5.908V4.673zm0 6.788V8.598h1.73c1.217 0 1.88.492 1.88 1.415 0 .943-.643 1.449-1.832 1.449H5.907z"
-								/>
-							</svg>
+								/></svg
+							><span>Bold</span>
 						</button>
 						<button
 							type="button"
-							class="btn btn-body lh-lg px-2 py-2 py-md-1"
+							class="btn btn-body btn-icon d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
 							aria-label="Italic"
 							title="Italic"
 							aria-pressed="false"
@@ -272,6 +277,7 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 							commandfor="rich-text-note-editor"
 						>
 							<svg
+								class="flex-shrink-0"
 								width="1.25em"
 								height="1.25em"
 								viewBox="0 0 16 16"
@@ -281,12 +287,109 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 							>
 								<path
 									d="M7.991 11.674 9.53 4.455c.123-.595.246-.71 1.347-.807l.11-.52H7.211l-.11.52c1.06.096 1.128.212 1.005.807L6.57 11.674c-.123.595-.246.71-1.346.806l-.11.52h3.774l.11-.52c-1.06-.095-1.129-.211-1.006-.806z"
-								/>
-							</svg>
+								/></svg
+							><span>Italic</span>
 						</button>
 						<button
 							type="button"
-							class="btn btn-body d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+							class="btn btn-body btn-icon d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+							aria-label="Code"
+							title="Code"
+							aria-pressed="false"
+							command="--code"
+							commandfor="rich-text-note-editor"
+						>
+							<svg
+								class="flex-shrink-0"
+								width="1.25em"
+								height="1.25em"
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<path
+									d="M5.854 4.854a.5.5 0 1 0-.708-.708l-3.5 3.5a.5.5 0 0 0 0 .708l3.5 3.5a.5.5 0 0 0 .708-.708L2.707 8zm4.292 0a.5.5 0 0 1 .708-.708l3.5 3.5a.5.5 0 0 1 0 .708l-3.5 3.5a.5.5 0 0 1-.708-.708L13.293 8z"
+								/></svg
+							><span>Code</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-body btn-icon d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+							aria-label="Heading"
+							title="Heading"
+							aria-pressed="false"
+							command="--heading"
+							commandfor="rich-text-note-editor"
+						>
+							<svg
+								class="flex-shrink-0"
+								width="1.25em"
+								height="1.25em"
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<path
+									d="M13.007 3H15v10h-1.29v-2.051H8.854v-1.18C10.1 7.513 11.586 5.256 13.007 3m-2.82 6.777h3.524v-5.62h-.074a95 95 0 0 0-3.45 5.554zM7.495 13V3.201H6.174v4.15H1.32V3.2H0V13h1.32V8.513h4.854V13z"
+								/></svg
+							><span>Heading</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-body btn-icon d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+							aria-label="Quote"
+							title="Quote"
+							aria-pressed="false"
+							command="--quote"
+							commandfor="rich-text-note-editor"
+						>
+							<svg
+								class="flex-shrink-0"
+								width="1.25em"
+								height="1.25em"
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<path
+									d="M12 12a1 1 0 0 0 1-1V8.558a1 1 0 0 0-1-1h-1.388q0-.527.062-1.054.093-.558.31-.992t.559-.683q.34-.279.868-.279V3q-.868 0-1.52.372a3.3 3.3 0 0 0-1.085.992 4.9 4.9 0 0 0-.62 1.458A7.7 7.7 0 0 0 9 7.558V11a1 1 0 0 0 1 1zm-6 0a1 1 0 0 0 1-1V8.558a1 1 0 0 0-1-1H4.612q0-.527.062-1.054.094-.558.31-.992.217-.434.559-.683.34-.279.868-.279V3q-.868 0-1.52.372a3.3 3.3 0 0 0-1.085.992 4.9 4.9 0 0 0-.62 1.458A7.7 7.7 0 0 0 3 7.558V11a1 1 0 0 0 1 1z"
+								/></svg
+							><span>Quote</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-body btn-icon d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+							aria-label="Fence"
+							title="Fence"
+							aria-pressed="false"
+							command="--fence"
+							commandfor="rich-text-note-editor"
+						>
+							<svg
+								class="flex-shrink-0"
+								width="1.25em"
+								height="1.25em"
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<path
+									d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2z"
+								/>
+								<path
+									d="M6.854 4.646a.5.5 0 0 1 0 .708L4.207 8l2.647 2.646a.5.5 0 0 1-.708.708l-3-3a.5.5 0 0 1 0-.708l3-3a.5.5 0 0 1 .708 0m2.292 0a.5.5 0 0 0 0 .708L11.793 8l-2.647 2.646a.5.5 0 0 0 .708.708l3-3a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708 0"
+								/></svg
+							><span>Fence</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-body btn-icon d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+							aria-label="List"
+							title="List"
 							aria-pressed="false"
 							command="--list"
 							commandfor="rich-text-note-editor"
@@ -304,11 +407,13 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 									fill-rule="evenodd"
 									d="M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m-3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2"
 								/></svg
-							>List
+							><span>List</span>
 						</button>
 						<button
 							type="button"
-							class="btn btn-body d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+							class="btn btn-body btn-icon d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+							aria-label="Numbered"
+							title="Numbered"
 							aria-pressed="false"
 							command="--ordered"
 							commandfor="rich-text-note-editor"
@@ -329,13 +434,15 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 								<path
 									d="M1.713 11.865v-.474H2c.217 0 .363-.137.363-.317 0-.185-.158-.31-.361-.31-.223 0-.367.152-.373.31h-.59c.016-.467.373-.787.986-.787.588-.002.954.291.957.703a.595.595 0 0 1-.492.594v.033a.615.615 0 0 1 .569.631c.003.533-.502.8-1.051.8-.656 0-1-.37-1.008-.794h.582c.008.178.186.306.422.309.254 0 .424-.145.422-.35-.002-.195-.155-.348-.414-.348h-.3zm-.004-4.699h-.604v-.035c0-.408.295-.844.958-.844.583 0 .96.326.96.756 0 .389-.257.617-.476.848l-.537.572v.03h1.054V9H1.143v-.395l.957-.99c.138-.142.293-.304.293-.508 0-.18-.147-.32-.342-.32a.33.33 0 0 0-.342.338zM2.564 5h-.635V2.924h-.031l-.598.42v-.567l.629-.443h.635z"
 								/></svg
-							>Numbered
+							><span>Numbered</span>
 						</button>
 						<button
 							type="button"
-							class="btn btn-body d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+							class="btn btn-body btn-icon d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+							aria-label="Task"
+							title="Task"
 							aria-pressed="false"
-							command="--code"
+							command="--task"
 							commandfor="rich-text-note-editor"
 						>
 							<svg
@@ -348,15 +455,18 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 								fill="currentColor"
 							>
 								<path
-									d="M5.854 4.854a.5.5 0 1 0-.708-.708l-3.5 3.5a.5.5 0 0 0 0 .708l3.5 3.5a.5.5 0 0 0 .708-.708L2.707 8zm4.292 0a.5.5 0 0 1 .708-.708l3.5 3.5a.5.5 0 0 1 0 .708l-3.5 3.5a.5.5 0 0 1-.708-.708L13.293 8z"
+									fill-rule="evenodd"
+									d="M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M3.854 2.146a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 1 1 .708-.708L2 3.293l1.146-1.147a.5.5 0 0 1 .708 0m0 4a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 1 1 .708-.708L2 7.293l1.146-1.147a.5.5 0 0 1 .708 0m0 4a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 0 1 .708-.708l.146.147 1.146-1.147a.5.5 0 0 1 .708 0"
 								/></svg
-							>Code
+							><span>Task</span>
 						</button>
 						<button
 							type="button"
-							class="btn btn-body d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+							class="btn btn-body btn-icon d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+							aria-label="Check"
+							title="Check"
 							aria-pressed="false"
-							command="--heading"
+							command="--check"
 							commandfor="rich-text-note-editor"
 						>
 							<svg
@@ -369,59 +479,17 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 								fill="currentColor"
 							>
 								<path
-									d="M13.007 3H15v10h-1.29v-2.051H8.854v-1.18C10.1 7.513 11.586 5.256 13.007 3m-2.82 6.777h3.524v-5.62h-.074a95 95 0 0 0-3.45 5.554zM7.495 13V3.201H6.174v4.15H1.32V3.2H0V13h1.32V8.513h4.854V13z"
-								/></svg
-							>Heading
-						</button>
-						<button
-							type="button"
-							class="btn btn-body d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
-							aria-pressed="false"
-							command="--quote"
-							commandfor="rich-text-note-editor"
-						>
-							<svg
-								class="flex-shrink-0"
-								width="1.25em"
-								height="1.25em"
-								viewBox="0 0 16 16"
-								aria-hidden="true"
-								focusable="false"
-								fill="currentColor"
-							>
-								<path
-									d="M12 12a1 1 0 0 0 1-1V8.558a1 1 0 0 0-1-1h-1.388q0-.527.062-1.054.093-.558.31-.992t.559-.683q.34-.279.868-.279V3q-.868 0-1.52.372a3.3 3.3 0 0 0-1.085.992 4.9 4.9 0 0 0-.62 1.458A7.7 7.7 0 0 0 9 7.558V11a1 1 0 0 0 1 1zm-6 0a1 1 0 0 0 1-1V8.558a1 1 0 0 0-1-1H4.612q0-.527.062-1.054.094-.558.31-.992.217-.434.559-.683.34-.279.868-.279V3q-.868 0-1.52.372a3.3 3.3 0 0 0-1.085.992 4.9 4.9 0 0 0-.62 1.458A7.7 7.7 0 0 0 3 7.558V11a1 1 0 0 0 1 1z"
-								/></svg
-							>Quote
-						</button>
-						<button
-							type="button"
-							class="btn btn-body d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
-							aria-pressed="false"
-							command="--fence"
-							commandfor="rich-text-note-editor"
-						>
-							<svg
-								class="flex-shrink-0"
-								width="1.25em"
-								height="1.25em"
-								viewBox="0 0 16 16"
-								aria-hidden="true"
-								focusable="false"
-								fill="currentColor"
-							>
-								<path
-									d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2z"
+									d="M3 14.5A1.5 1.5 0 0 1 1.5 13V3A1.5 1.5 0 0 1 3 1.5h8a.5.5 0 0 1 0 1H3a.5.5 0 0 0-.5.5v10a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V8a.5.5 0 0 1 1 0v5a1.5 1.5 0 0 1-1.5 1.5z"
 								/>
 								<path
-									d="M6.854 4.646a.5.5 0 0 1 0 .708L4.207 8l2.647 2.646a.5.5 0 0 1-.708.708l-3-3a.5.5 0 0 1 0-.708l3-3a.5.5 0 0 1 .708 0m2.292 0a.5.5 0 0 0 0 .708L11.793 8l-2.647 2.646a.5.5 0 0 0 .708.708l3-3a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708 0"
+									d="m8.354 10.354 7-7a.5.5 0 0 0-.708-.708L8 9.293 5.354 6.646a.5.5 0 1 0-.708.708l3 3a.5.5 0 0 0 .708 0"
 								/></svg
-							>Fence
+							><span>Check</span>
 						</button>
 						<div class="dropdown" data-vn-overflow-more hidden>
 							<button
 								type="button"
-								class="btn btn-body lh-lg px-2 py-2 py-md-1"
+								class="btn btn-body btn-icon d-inline-flex align-items-center lh-lg py-2 py-md-1"
 								aria-label="More"
 								title="More"
 								data-bs-toggle="dropdown"
@@ -456,9 +524,14 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 						<h4>Crane 2</h4>
 						<p>The crane <strong>stops at 23:00</strong> for its inspection.</p>
 						<ul>
-							<li>Load the reefers first.</li>
-							<li>Keep the ramp clear.</li>
+							<li><input type="checkbox" checked disabled /> Charge the scanner</li>
+							<li><input type="checkbox" disabled /> Clear the ramp</li>
 						</ul>
+						<ol start="3">
+							<li>Load the reefers first.</li>
+							<li>Send the plan to the crane.</li>
+						</ol>
+						<pre><code class="language-ts" data-meta="crane.ts">await crane.send(plan)</code></pre>
 						<p>Call the foreman when the <em>wind</em> rises.</p>
 					</div>
 					<div class="card-footer">
@@ -473,64 +546,69 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 				<template data-vn-popover="rich-text-link">
 					<div class="popover" aria-label="Link">
 						<div class="popover-arrow"></div>
-						<form class="popover-body d-flex gap-1 p-2">
-							<input
-								class="form-control min-w-0"
-								type="url"
-								required
-								autocomplete="off"
-								autofocus
-								aria-label="Address"
-								placeholder="https://"
-							/>
-							<button
-								type="submit"
-								class="btn btn-body"
-								aria-label="Link the text"
-								title="Link the text"
-								command="--link"
-								commandfor="rich-text-note-editor"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
+						<form class="popover-body p-2" novalidate>
+							<div class="input-group has-validation">
+								<input
+									class="form-control"
+									type="url"
+									autocomplete="off"
+									autofocus
+									aria-label="Address"
+									aria-describedby="rich-text-link-refusal"
+									placeholder="https://"
+								/>
+								<button
+									type="submit"
+									class="btn btn-body"
+									aria-label="Link the text"
+									title="Link the text"
+									command="--link"
+									commandfor="rich-text-note-editor"
 								>
-									<path
-										d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
-									/>
-								</svg>
-							</button>
-							<button
-								type="button"
-								class="btn btn-body"
-								aria-label="Remove the link"
-								title="Remove the link"
-								command="--unlink"
-								commandfor="rich-text-note-editor"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
+									<svg
+										width="1.25em"
+										height="1.25em"
+										viewBox="0 0 16 16"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+									>
+										<path
+											d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
+										/>
+									</svg>
+								</button>
+								<button
+									type="button"
+									class="btn btn-body"
+									aria-label="Remove the link"
+									title="Remove the link"
+									command="--unlink"
+									commandfor="rich-text-note-editor"
 								>
-									<path
-										d="M4.715 6.542 3.343 7.914a3 3 0 1 0 4.243 4.243l1.828-1.829A3 3 0 0 0 8.586 5.5L8 6.086a1 1 0 0 0-.154.199 2 2 0 0 1 .861 3.337L6.88 11.45a2 2 0 1 1-2.83-2.83l.793-.792a4 4 0 0 1-.128-1.287z"
-									/>
-									<path
-										d="M6.586 4.672A3 3 0 0 0 7.414 9.5l.775-.776a2 2 0 0 1-.896-3.346L9.12 3.55a2 2 0 1 1 2.83 2.83l-.793.792c.112.42.155.855.128 1.287l1.372-1.372a3 3 0 1 0-4.243-4.243z"
-									/>
-									<path
-										d="M1.146 1.146a.5.5 0 0 1 .708 0l13 13a.5.5 0 0 1-.708.708l-13-13a.5.5 0 0 1 0-.708"
-									/>
-								</svg>
-							</button>
+									<svg
+										width="1.25em"
+										height="1.25em"
+										viewBox="0 0 16 16"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+									>
+										<path
+											d="M4.715 6.542 3.343 7.914a3 3 0 1 0 4.243 4.243l1.828-1.829A3 3 0 0 0 8.586 5.5L8 6.086a1 1 0 0 0-.154.199 2 2 0 0 1 .861 3.337L6.88 11.45a2 2 0 1 1-2.83-2.83l.793-.792a4 4 0 0 1-.128-1.287z"
+										/>
+										<path
+											d="M6.586 4.672A3 3 0 0 0 7.414 9.5l.775-.776a2 2 0 0 1-.896-3.346L9.12 3.55a2 2 0 1 1 2.83 2.83l-.793.792c.112.42.155.855.128 1.287l1.372-1.372a3 3 0 1 0-4.243-4.243z"
+										/>
+										<path
+											d="M1.146 1.146a.5.5 0 0 1 .708 0l13 13a.5.5 0 0 1-.708.708l-13-13a.5.5 0 0 1 0-.708"
+										/>
+									</svg>
+								</button>
+								<div id="rich-text-link-refusal" class="invalid-feedback">
+									Enter an address, such as /plan.
+								</div>
+							</div>
 						</form>
 					</div>
 				</template>
@@ -543,8 +621,8 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 				>
 				<span class="d-block text-body-secondary"
 					>A person writes in the look of the finished document, and one Undo takes each command
-					back. Heading, Quote, and Fence act on one block, so they rest while the selection crosses
-					two or stands in a list.</span
+					back. A press on a box checks its task. The buttons without room fold into More with their
+					words.</span
 				>
 			</figcaption>
 		</figure>
@@ -555,11 +633,11 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 			class="card flex-fill mb-0"
 			aria-labelledby="rich-text-empty-title"
 		>
-			<div class="card-body" data-vn-editor>
+			<div class="card-body vstack" data-vn-editor>
 				<p id="rich-text-reply" class="form-label">Reply</p>
 				<div
 					id="rich-text-reply-region"
-					class="form-control prose min-lh-3"
+					class="form-control prose flex-fill min-lh-3"
 					contenteditable="true"
 					role="textbox"
 					aria-multiline="true"
@@ -579,6 +657,66 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 				<span class="d-block text-body-secondary"
 					>The region shows its hint in the secondary color until the first word, and again after
 					the last one leaves.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="rich-text-form"
+			class="card flex-fill mb-0"
+			aria-labelledby="rich-text-form-title"
+			data-rich-text
+		>
+			<div class="card-body vstack">
+				<form class="vstack gap-3" aria-label="Gate note">
+					<div class="vstack" data-vn-editor>
+						<p id="rich-text-gate" class="form-label">Gate note (required)</p>
+						<div
+							id="rich-text-gate-region"
+							class="form-control prose flex-fill min-lh-3"
+							contenteditable="true"
+							role="textbox"
+							aria-multiline="true"
+							aria-labelledby="rich-text-gate"
+							aria-describedby="rich-text-gate-refusal"
+							aria-placeholder="Write to the gate crew"
+							data-vn-editor-region
+						></div>
+						<textarea name="note" hidden required autocomplete="off" data-vn-editor-control>
+&lt;p&gt;Gate 4 opens at &lt;strong&gt;21:40&lt;/strong&gt;.&lt;/p&gt;</textarea>
+						<div id="rich-text-gate-refusal" class="invalid-feedback">
+							Write a note before you save it.
+						</div>
+					</div>
+					<div class="d-flex flex-wrap align-items-center gap-2">
+						<button type="submit" class="btn btn-primary">Save</button>
+						<button type="reset" class="btn btn-body" data-vn-confirm>Reset</button>
+						<div
+							class="d-flex align-items-start gap-2 rounded-2 small text-secondary-emphasis px-2 py-1"
+							data-tone="secondary"
+						>
+							<span
+								class="status-dot status-dot-secondary flex-shrink-0 mt-1"
+								aria-hidden="true"
+							></span>
+							<output
+								class="d-block flex-grow-1 min-w-0 min-lh-1"
+								aria-live="polite"
+								aria-atomic="true"
+								aria-label="Save status"
+								>All changes saved</output
+							>
+						</div>
+					</div>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="rich-text-form-title" class="d-block fw-semibold">Note in a form</span>
+				<code class="text-body-secondary">data-vn-editor-control invalid-feedback</code>
+				<span class="d-block text-body-secondary"
+					>A hidden textarea brings the note in and sends it as HTML. An empty note blocks Save, and
+					the focus moves to the region.</span
 				>
 			</figcaption>
 		</figure>

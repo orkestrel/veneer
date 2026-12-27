@@ -335,8 +335,8 @@ describe('styles entry', () => {
 		const names = Object.values(HIGHLIGHT_NAMES).sort()
 		const readings = [
 			sheet,
-			sheet.replaceAll('::highlight(vn-match)', '::highlight(vn-planted)'),
-			sheet.replace(/[^{}]*::highlight\(vn-match\)\s*\{[^}]*\}/gu, ''),
+			sheet.replaceAll('::highlight(vn-selection)', '::highlight(vn-planted)'),
+			sheet.replace(/[^{}]*::highlight\([^)]+\)\s*\{[^}]*\}/gu, ''),
 		].map((text) => {
 			const adopted = adoptSheet(text)
 			try {
@@ -357,7 +357,7 @@ describe('styles entry', () => {
 		expect(readings[0]).toEqual(names.map((name) => `composables:${name}`))
 		expect(readings[1]).not.toEqual(readings[0])
 		expect(readings[2]).toEqual([])
-		expect(names).toEqual(['vn-match'])
+		expect(names).toEqual(['vn-match', 'vn-selection'])
 	})
 
 	it('writes every engine attribute the built styles sheet selects through its registry leaf, beside planted controls', () => {

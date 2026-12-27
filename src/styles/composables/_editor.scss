@@ -1,0 +1,17 @@
+@layer composables {
+	// A disabled checkbox reports no press, so the press goes to the item, where the engine reads it.
+	[data-vn-editor-region] :where(li) > input[type='checkbox'] {
+		pointer-events: none;
+	}
+
+	// A region grows as a textarea does, so its glyph stands at the first line.
+	[data-vn-editor-region].form-control.is-invalid {
+		background-position: top calc(0.375em + 0.1875rem) right calc(0.375em + 0.1875rem);
+	}
+
+	// The field of a prompt takes the focus, and the browser paints no selection outside of it.
+	[data-vn-editor-region] ::highlight(vn-selection) {
+		color: HighlightText;
+		background-color: Highlight;
+	}
+}

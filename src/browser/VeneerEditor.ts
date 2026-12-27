@@ -1,14 +1,23 @@
 import type {
 	ComponentContext,
 	VeneerEditorCommand,
+	VeneerEditorEventMap,
 	VeneerEditorFacts,
 	VeneerEditorInterface,
+	VeneerEditorLine,
 	VeneerEditorOptions,
 	VeneerEditorSeat,
 	VeneerEditorStep,
 } from './types.js'
-import { attempt } from '@orkestrel/contract'
-import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
+import {
+	attempt,
+	defaultOption,
+	literalOf,
+	optionalOption,
+	pickDefined,
+	resolveOptions,
+} from '@orkestrel/contract'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES, VeneerError } from '@src/core'
 import { VeneerMarkupPolicy } from './VeneerMarkupPolicy.js'
 import {
 	BOOTSTRAP_POPOVER_EVENTS,
@@ -20,23 +29,34 @@ import {
 import {
 	bindEventMap,
 	buildEditorRange,
+	buildVeneerError,
+	cleanEditorPaste,
 	cleanEditorLine,
 	collectEditorLines,
+	computeEditorChecks,
 	computeEditorLines,
+	computeEditorTasks,
 	emitVeneerEvent,
 	fillEditorMarkup,
+	findEditorBox,
 	findEditorMark,
 	matchesDisabledElement,
+	matchesEditorMark,
+	measureEditorLine,
 	isEditorAddress,
 	isEditorBlock,
 	readEditorLines,
 	readEditorMarkup,
 	readEditorSeat,
+	readEditorWords,
 	renderEditorLines,
 	renderEditorMarkup,
 	wrapEditorRange,
+	writeEditorBox,
 } from './helpers.js'
 import {
+	isComponentHandler,
+	isComponentHooks,
 	isHTMLButtonElement,
 	isHTMLElement,
 	isHTMLInputElement,
@@ -59,6 +79,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		['KeyK', '--link'],
 		['Shift+Digit8', '--list'],
 		['Shift+Digit7', '--ordered'],
+		['Shift+Digit9', '--task'],
 		['Shift+Period', '--quote'],
 	])
 	#element: HTMLElement
@@ -72,6 +93,15 @@ export class VeneerEditor implements VeneerEditorInterface {
 	#hold = new VeneerHold()
 	// The attributes of a region whose control a person cannot change.
 	#lock = new VeneerHold()
+	// What the control says of its state on the region, and the field of a prompt whose address the engine refused.
+	#says = new VeneerHold()
+	#flaw = new VeneerHold()
+	// The state that the region says, as one text.
+	#said = ''
+	// The control failed a check of its form and nothing repaired it since.
+	#refused = false
+	// The text that the address of an open prompt takes, painted while the field holds the focus.
+	#shade: Range | undefined
 	#mutations: MutationObserver | undefined
 	// The value that the last notice carried.
 	#value = ''
@@ -83,6 +113,8 @@ export class VeneerEditor implements VeneerEditorInterface {
 	#reset = false
 	#composing = false
 	#busy = false
+	// The first line of a task that a person parts, whose other parts take a box after the change.
+	#parting: number | undefined
 	// The last selection in the region, which a field of the page can take away.
 	#seat: VeneerEditorSeat | undefined
 	// The paragraph separator of the page, held while the focus stands in the region.
@@ -103,6 +135,8 @@ export class VeneerEditor implements VeneerEditorInterface {
 	// The part of the page outside the region that holds the last step, because a page has one history for all of its fields.
 	#other: Element | undefined
 	#states: string[] = []
+	// The selection of the page stood in the region, or reached into it, at the last check.
+	#near = false
 
 	/**
 	 * Registers a host, writes its document under the markup law, and follows its buttons and its form.
@@ -110,6 +144,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 	 * @param context - Registry ownership for this component kind.
 	 * @param options - Heading level, transform of a control's markup, and initial hooks. The level resolves the host's markup, then this record, the last winning.
 	 * @throws Thrown for a host without a region, or with a control that is no `textarea`: VeneerError with code EDITOR_ANATOMY.
+	 * @throws Thrown for a level outside 1 to 6, a transform that is no function, or hooks that are no record: VeneerError with code EDITOR_OPTIONS.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -124,15 +159,23 @@ export class VeneerEditor implements VeneerEditorInterface {
 				'An editor requires a region part, and a control part must be a textarea',
 				{ code: 'EDITOR_ANATOMY' },
 			)
+		this.#options = resolveOptions(
+			{ ...readEditorMarkup(element), ...pickDefined(options) },
+			{
+				level: defaultOption(literalOf(1, 2, 3, 4, 5, 6), VENEER_EDITOR_DEFAULTS.level, {
+					limit: 'a heading level from 1 to 6',
+				}),
+				sanitize: optionalOption(isComponentHandler<NonNullable<VeneerEditorOptions['sanitize']>>, {
+					limit: 'a function',
+				}),
+				on: optionalOption(isComponentHooks<VeneerEditorEventMap>, { limit: 'a record of hooks' }),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerEditor', 'EDITOR_OPTIONS') },
+		)
 		this.#element = element
 		this.#region = region
 		this.#control = control ?? undefined
 		this.#context = context
-		this.#options = Object.freeze({
-			...VENEER_EDITOR_DEFAULTS,
-			...readEditorMarkup(element),
-			...options,
-		})
 		this.#policy = new VeneerMarkupPolicy(this.#realm)
 		context.own(this)
 		try {
@@ -143,6 +186,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 			this.#write(this.#value)
 			this.#listen()
 			this.#secure()
+			this.#say()
 			if (this.#page.activeElement === region) this.#open()
 			this.#project()
 		} catch (error) {
@@ -195,7 +239,10 @@ export class VeneerEditor implements VeneerEditorInterface {
 	apply(command: VeneerEditorCommand, trigger?: HTMLButtonElement): boolean {
 		if (this.destroyed || this.#busy || !this.#admits(command, this.#range())) return false
 		const address = command === '--link' ? this.#address(trigger) : ''
-		if (address === undefined) return false
+		if (address === undefined) {
+			this.#fault(trigger)
+			return false
+		}
 		const detail = trigger === undefined ? { command } : { command, trigger }
 		if (
 			emitVeneerEvent(this.#element, VENEER_EDITOR_EVENTS.command, detail, true).defaultPrevented ||
@@ -206,6 +253,8 @@ export class VeneerEditor implements VeneerEditorInterface {
 		if (!this.#admits(command, range)) return false
 		const seat = readEditorSeat(this.#region, range)
 		this.#busy = true
+		this.#fade()
+		if (command === '--link') this.#flaw.release()
 		try {
 			if (this.#page.activeElement !== this.#region) this.#region.focus({ preventScroll: true })
 			this.#select(range)
@@ -251,6 +300,9 @@ export class VeneerEditor implements VeneerEditorInterface {
 		this.#lifetime.abort()
 		this.#mutations?.disconnect()
 		this.#unbind?.()
+		this.#fade()
+		this.#flaw.release()
+		this.#says.release()
 		this.#lock.release()
 		this.#hold.release()
 		this.#context.release(this)
@@ -272,8 +324,15 @@ export class VeneerEditor implements VeneerEditorInterface {
 		region.addEventListener('input', (event) => this.#follow(event), settings)
 		region.addEventListener('keydown', (event) => this.#key(event), settings)
 		// A shortcut at a caret changes the format of the next word and moves no selection.
-		region.addEventListener('keyup', () => this.#project(), settings)
+		region.addEventListener(
+			'keyup',
+			() => {
+				if (this.#nears()) this.#project()
+			},
+			settings,
+		)
 		region.addEventListener('paste', (event) => this.#paste(event), settings)
+		region.addEventListener('click', (event) => this.#press(event), settings)
 		region.addEventListener('focusin', () => this.#open(), settings)
 		region.addEventListener(
 			'focusout',
@@ -295,18 +354,18 @@ export class VeneerEditor implements VeneerEditorInterface {
 			() => {
 				this.#composing = false
 				if (this.#waiting) this.refresh()
+				else if (this.#mend()) this.#settle()
 			},
 			settings,
 		)
 		this.#element.addEventListener('command', (event) => this.#command(event), settings)
 		this.#page.addEventListener('selectionchange', () => this.#move(), settings)
-		// A press on a button of the toolbar leaves the focus and the selection in the region.
+		// A press on a button of the host in a toolbar leaves the focus and the selection in the region.
 		this.#page.addEventListener(
 			'pointerdown',
 			(event) => {
 				const button = isRealmElement(event.target) ? event.target.closest('button') : null
-				const toolbar = button?.closest('[role="toolbar"]')
-				if (this.#buttons().some((entry) => toolbar?.contains(entry) === true))
+				if (button?.commandForElement === this.#element && button.closest('[role="toolbar"]'))
 					event.preventDefault()
 			},
 			settings,
@@ -321,20 +380,29 @@ export class VeneerEditor implements VeneerEditorInterface {
 			(event) => this.#prompt(event),
 			settings,
 		)
+		this.#page.addEventListener(
+			BOOTSTRAP_POPOVER_EVENTS.hidden,
+			(event) => {
+				if (this.#buttons('--link').some((button) => button === event.target)) this.#fade()
+			},
+			settings,
+		)
 		this.#mutations = new this.#realm.MutationObserver(() => {
 			this.#secure()
+			this.#say()
 			this.#project()
 		})
 		this.#mutations.observe(region, { attributes: true, attributeFilter: ['contenteditable'] })
 		const control = this.#control
 		if (control === undefined) return
+		control.addEventListener('invalid', (event) => this.#refuse(event), settings)
 		const fieldsets = [...this.#page.querySelectorAll('fieldset')].filter((fieldset) =>
 			fieldset.contains(control),
 		)
 		for (const target of [control, ...fieldsets])
 			this.#mutations.observe(target, {
 				attributes: true,
-				attributeFilter: ['disabled', 'readonly'],
+				attributeFilter: ['disabled', 'readonly', 'required', 'aria-invalid', 'class'],
 			})
 	}
 
@@ -360,6 +428,79 @@ export class VeneerEditor implements VeneerEditorInterface {
 		}
 	}
 
+	// Says on the region what its control says: required, and invalid after a check of the form or by its own mark. The marks of the page return as the control says neither.
+	#say(): void {
+		const control = this.#control
+		if (control === undefined) return
+		const invalid = CLASS_NAMES.bootstrap.components.is.invalid
+		if (control.validity.valid || !control.willValidate) this.#refused = false
+		const mark = this.#refused ? 'true' : control.getAttribute('aria-invalid')
+		const paints = this.#refused || control.classList.contains(invalid)
+		const said = [control.required, mark, paints].join()
+		if (said === this.#said) return
+		this.#said = said
+		this.#says.release()
+		for (const [name, value] of [
+			['aria-required', control.required ? 'true' : null],
+			['aria-invalid', mark],
+		] as const) {
+			if (value === null) continue
+			this.#says.attributes.acquire(this.#region, name)
+			this.#region.setAttribute(name, value)
+		}
+		if (!paints) return
+		this.#says.classes.acquire(this.#region, invalid)
+		this.#region.classList.add(invalid)
+	}
+
+	// Answers a check that the control fails, whose message the browser cannot show beside a hidden control.
+	#refuse(event: Event): void {
+		const control = this.#control
+		event.preventDefault()
+		this.#refused = true
+		this.#say()
+		const first = [...(control?.form?.elements ?? [])].find(
+			(entry) => entry.matches(':invalid') && !entry.matches('fieldset'),
+		)
+		if (first !== undefined && first !== control) return
+		// The browser moves the focus to a later control that fails after the event, and a task follows that.
+		this.#realm.setTimeout(() => {
+			if (!this.destroyed) this.#region.focus()
+		})
+	}
+
+	// Marks the field whose address no link takes, until its next letter.
+	#fault(trigger: HTMLButtonElement | undefined): void {
+		const field = this.#field(trigger)
+		if (field === undefined || trigger?.value.trim()) return
+		const invalid = CLASS_NAMES.bootstrap.components.is.invalid
+		this.#flaw.release()
+		this.#flaw.attributes.acquire(field, 'aria-invalid')
+		this.#flaw.classes.acquire(field, invalid)
+		field.setAttribute('aria-invalid', 'true')
+		field.classList.add(invalid)
+		const settings = { once: true, signal: this.#lifetime.signal }
+		field.addEventListener('input', () => this.#flaw.release(), settings)
+	}
+
+	// Paints the text that a link takes, in the one entry of the page that every editor shares.
+	#cast(range: Range): void {
+		this.#fade()
+		const registry = this.#realm.CSS.highlights
+		const highlight = registry.get(HIGHLIGHT_NAMES.selection) ?? new this.#realm.Highlight()
+		registry.set(HIGHLIGHT_NAMES.selection, highlight.add(range))
+		this.#shade = range
+	}
+
+	#fade(): void {
+		if (this.#shade === undefined) return
+		const registry = this.#realm.CSS.highlights
+		const highlight = registry.get(HIGHLIGHT_NAMES.selection)
+		highlight?.delete(this.#shade)
+		if (highlight?.size === 0) registry.delete(HIGHLIGHT_NAMES.selection)
+		this.#shade = undefined
+	}
+
 	// Holds the paragraph as the block that Enter opens, which is a setting of the whole page.
 	#open(): void {
 		if (this.#separator !== undefined) return
@@ -375,10 +516,11 @@ export class VeneerEditor implements VeneerEditorInterface {
 
 	// Reads the markup of a page through the option and the markup law, in a document that runs nothing.
 	#clean(html: string): string {
-		const source = this.#options.sanitize?.(html) ?? html
-		return renderEditorMarkup(
-			new DOMParser().parseFromString(this.#policy.trust(source), 'text/html').body,
-		)
+		return renderEditorMarkup(this.#parse(this.#options.sanitize?.(html) ?? html))
+	}
+
+	#parse(html: string): HTMLElement {
+		return new DOMParser().parseFromString(this.#policy.trust(html), 'text/html').body
 	}
 
 	// Writes a document into the region, whose history ends there.
@@ -386,7 +528,8 @@ export class VeneerEditor implements VeneerEditorInterface {
 		const markup = fillEditorMarkup(value)
 		if (this.#region.innerHTML !== markup) this.#region.innerHTML = this.#policy.trust(markup)
 		if (this.#control !== undefined && this.#control.value !== value) this.#control.value = value
-		this.#markup = markup
+		// The browser spells the box of a task otherwise than the value does.
+		this.#markup = this.#region.innerHTML
 		this.#steps = []
 		this.#at = 0
 		this.#typing = undefined
@@ -413,9 +556,14 @@ export class VeneerEditor implements VeneerEditorInterface {
 		this.#seat = range === undefined ? undefined : readEditorSeat(this.#region, range)
 		this.#mark()
 		this.#project()
-		if (value === this.#value) return
+		if (value === this.#value) {
+			this.#say()
+			return
+		}
 		this.#value = value
 		this.#sync()
+		if (this.destroyed) return
+		this.#say()
 		// A listener of the control can write the document again or destroy the editor.
 		if (this.#value === value && !this.destroyed)
 			emitVeneerEvent(this.#element, VENEER_EDITOR_EVENTS.change, { value }, false)
@@ -442,8 +590,13 @@ export class VeneerEditor implements VeneerEditorInterface {
 	#restore(event: Event): void {
 		if (this.#control === undefined || event.target !== this.#control.form) return
 		this.#reset = true
-		this.#realm.queueMicrotask(() => {
+		// A press of a Reset button runs the microtasks before the browser resets the control, and a task after it.
+		this.#realm.setTimeout(() => {
 			this.#reset = false
+			if (!event.defaultPrevented && !this.destroyed) {
+				this.#refused = false
+				this.#say()
+			}
 			if (!event.defaultPrevented) this.refresh()
 			else if (!this.destroyed) this.#sync()
 		})
@@ -469,9 +622,57 @@ export class VeneerEditor implements VeneerEditorInterface {
 	#guard(event: InputEvent): void {
 		this.#track()
 		if (this.#typing === undefined) this.#markup = this.#region.innerHTML
+		this.#parting = undefined
+		if (event.defaultPrevented) return
+		if (['insertParagraph', 'deleteContentBackward'].includes(event.inputType)) this.#part(event)
+		// The browser keeps the steps from before a write of the whole document, and one of them would change the document that stands.
+		const place = ['historyUndo', 'historyRedo'].indexOf(event.inputType)
+		if (place >= 0 && this.#steps[this.#at - 1 + place] === undefined && this.#other === undefined)
+			event.preventDefault()
 		if (!event.inputType.startsWith('format')) return
 		event.preventDefault()
 		if (!event.isComposing) this.#ask(`--${event.inputType.slice(6).toLowerCase()}`)
+	}
+
+	// Takes Enter in a task without words and Backspace in front of the first word, which the browser answers with a lost or a doubled box.
+	#part(event: InputEvent): void {
+		const range = this.#held()
+		const node = range?.startContainer
+		const item = (isRealmElement(node) ? node : node?.parentElement)?.closest('li')
+		if (range === undefined || !item || findEditorBox(item) === undefined) return
+		const enters = event.inputType === 'insertParagraph'
+		const start = readEditorSeat(this.#region, range)?.start
+		if (enters) this.#parting = start?.line
+		const front = range.collapsed && start?.offset === 0
+		if (!front || this.#composing || !event.cancelable) return
+		if (enters && readEditorWords(item).trim() !== '') {
+			// A caret in front of the box leaves the box, and its check, with the words.
+			this.#page.getSelection()?.collapse(item, 0)
+			return
+		}
+		event.preventDefault()
+		this.#parting = undefined
+		if (enters) this.apply(item.parentElement?.matches('ol') === true ? '--ordered' : '--list')
+		else this.apply('--task')
+	}
+
+	// Checks the task whose box a person pressed. The sheet lets the press through, because a disabled box reports none.
+	#press(event: MouseEvent): void {
+		if (event.defaultPrevented || !this.#editable()) return
+		const line = collectEditorLines(this.#region).findIndex((item) => {
+			const box = findEditorBox(item)?.getBoundingClientRect()
+			return (
+				box !== undefined &&
+				event.clientX >= box.left &&
+				event.clientX <= box.right &&
+				event.clientY >= box.top &&
+				event.clientY <= box.bottom
+			)
+		})
+		if (line < 0) return
+		const end = { line, offset: Infinity }
+		this.#select(buildEditorRange(this.#region, { start: end, end }))
+		this.apply('--check')
 	}
 
 	#key(event: KeyboardEvent): void {
@@ -488,27 +689,125 @@ export class VeneerEditor implements VeneerEditorInterface {
 		else if (prompt !== undefined && !matchesDisabledElement(prompt, true)) prompt.click()
 	}
 
+	// Takes the page of a clipboard under the markup law, and its text where the place holds no such markup.
 	#paste(event: ClipboardEvent): void {
 		event.preventDefault()
+		const range = this.#held()
+		if (this.#composing || !this.#editable() || range === undefined) return
 		const text = (event.clipboardData?.getData('text/plain') ?? '').replaceAll(/\r\n?/gu, '\n')
-		if (text === '' || this.#composing || !this.#editable() || this.#held() === undefined) return
-		const start = this.#region.innerHTML
+		const { coded, fenced, lines } = this.#read(range)
+		const page = this.#parse(event.clipboardData?.getData('text/html') ?? '')
+		cleanEditorPaste(page)
+		const whole = range.toString().trim() === this.#region.textContent?.trim()
+		// A selection of every word of several lines leaves none of them, whatever block they stand in.
+		const all = whole && lines.length > 1
+		const markup = (fenced || coded) && !all ? '' : this.#clean(page.innerHTML)
+		const blocks = markup === '' ? [] : [...this.#parse(fillEditorMarkup(markup)).children]
+		const [block] = blocks
+		const inline = !all && blocks.length === 1 && block?.matches('p, h1, h2, h3, h4, h5, h6')
+		const plain = [lines.at(0), lines.at(-1)].every(
+			(line) => line?.parentElement === this.#region && line.matches('p, h1, h2, h3, h4, h5, h6'),
+		)
+		const parts = blocks.length > 0 && !inline && (whole || plain)
+		if (text === '' && !inline && !parts) return
+		const seat = readEditorSeat(this.#region, range)
+		const [first] = lines
+		if (first !== undefined && findEditorBox(first) !== undefined && seat !== undefined) {
+			this.#parting = seat.start.line
+			// Words in front of a box stand behind it.
+			this.#select(buildEditorRange(this.#region, seat))
+		}
 		this.#busy = true
 		try {
-			this.#page.execCommand('insertText', false, text)
+			this.#states = [this.#region.innerHTML]
+			if (parts) this.#insert(blocks, range, whole)
+			else if (inline && block !== undefined) this.#phrase(range, block)
+			else this.#execute('insertText', text)
 		} finally {
 			this.#busy = false
 		}
-		this.#keep({ start, end: this.#region.innerHTML, size: 1, limit: 1 })
+		const [start = '', end = start] = [this.#states.at(0), this.#states.at(-1)]
+		const size = Math.max(1, this.#states.length - 1)
+		this.#keep({ start, end, size, limit: size, seat })
+		this.#mend()
 		this.#settle()
+	}
+
+	// Writes the words of a pasted line into the line of the selection. The browser puts the words behind a line break outside the block.
+	#phrase(range: Range, source: Element): void {
+		if (this.#lines(range).length > 1) this.#execute('delete')
+		const seat = readEditorSeat(this.#region, this.#held() ?? range)
+		if (seat === undefined) return
+		const line = seat.start.line
+		this.#rewrite(seat, (place) => {
+			const node = place.startContainer
+			const holder = (isRealmElement(node) ? node : node.parentElement)?.closest(
+				'p, h1, h2, h3, h4, h5, h6, li, blockquote',
+			)
+			const phrase = this.#page.createDocumentFragment()
+			phrase.append(...source.cloneNode(true).childNodes)
+			// A mark that holds the place holds the words too.
+			for (const kind of ['b, strong', 'i, em', 'a'])
+				if ((isRealmElement(node) ? node : node.parentElement)?.closest(kind))
+					for (const mark of phrase.querySelectorAll(kind)) mark.replaceWith(...mark.childNodes)
+			place.deleteContents()
+			// The line break of an empty line holds the caret alone.
+			if (holder && readEditorWords(holder).trim() === '') holder.querySelector('br')?.remove()
+			place.insertNode(phrase)
+			cleanEditorLine(place.startContainer)
+		})
+		const end = { line, offset: seat.start.offset + measureEditorLine(source) }
+		this.#select(buildEditorRange(this.#region, { start: end, end }))
+	}
+
+	// Writes the blocks of a paste over the whole document, or between the two parts of the lines around the selection.
+	#insert(blocks: readonly Element[], range: Range, whole: boolean): void {
+		const lines = this.#lines(range)
+		const [first, last] = [lines.at(0), lines.at(-1)]
+		const index = first === undefined ? 0 : collectEditorLines(this.#region).indexOf(first)
+		const children = [...this.#region.children]
+		const holder = this.#page.createElement('div')
+		const part = this.#page.createRange()
+		const sides = [first, last].map((line, side) => {
+			if (line === undefined || whole) return ''
+			part.selectNodeContents(line)
+			if (side === 0) part.setEnd(range.startContainer, range.startOffset)
+			else part.setStart(range.endContainer, range.endOffset)
+			const copy = line.cloneNode(false)
+			copy.appendChild(part.cloneContents())
+			holder.replaceChildren(copy)
+			const markup = copy.textContent?.trim() === '' ? '' : renderEditorMarkup(holder)
+			return markup === '' ? '' : fillEditorMarkup(markup)
+		})
+		holder.replaceChildren(...blocks)
+		const markup = `${sides[0]}${holder.innerHTML}${sides[1]}`
+		const count = collectEditorLines(holder).length
+		if (children.length === 0) this.#execute('insertHTML', markup)
+		else
+			this.#replace(
+				whole
+					? children
+					: children.slice(
+							children.findIndex((child) => child === first),
+							children.findIndex((child) => child === last) + 1,
+						),
+				markup,
+			)
+		const end = {
+			line: (whole ? 0 : index) + (sides[0] === '' ? 0 : 1) + count - 1,
+			offset: Infinity,
+		}
+		this.#select(buildEditorRange(this.#region, { start: end, end }))
 	}
 
 	// Follows a change of the browser, and takes the browser's steps of one step back or forth together.
 	#follow(event: Event): void {
 		if (this.#busy) return
 		const name = 'inputType' in event ? String(event.inputType) : ''
-		if (name !== 'historyUndo' && name !== 'historyRedo') this.#type(name)
-		else {
+		if (name !== 'historyUndo' && name !== 'historyRedo') {
+			this.#type(name)
+			this.#mend()
+		} else {
 			this.#busy = true
 			try {
 				this.#trace(name === 'historyUndo' ? 'undo' : 'redo', 1)
@@ -564,6 +863,55 @@ export class VeneerEditor implements VeneerEditorInterface {
 			: undefined
 	}
 
+	// Keeps one box in front of each task after a change of the browser, which a composition ends first. The change and its repair are one step.
+	#mend(): boolean {
+		const range = this.#held()
+		const last = this.#steps[this.#at - 1]
+		if (this.#composing || range === undefined || last === undefined) return false
+		const seat = readEditorSeat(this.#region, range)
+		const lines = collectEditorLines(this.#region)
+		const place = seat?.start.line ?? 0
+		const block = [...this.#region.children].find((entry) => entry.contains(range.startContainer))
+		const parts = this.#parting === undefined ? [] : lines.slice(this.#parting, place + 1)
+		this.#parting = undefined
+		const broken = lines.flatMap((line) => {
+			const boxes = line.querySelectorAll('input:not(:scope :is(ul, ol) input)')
+			const [box] = boxes
+			const whole =
+				box === undefined
+					? !parts.includes(line) || !line.matches('li')
+					: boxes.length === 1 && line.matches('li') && line.firstChild === box
+			return whole || block?.contains(line) !== true
+				? []
+				: [[line, line.matches('li') ? box?.hasAttribute('checked') === true : undefined] as const]
+		})
+		if (broken.length === 0 || seat === undefined) return false
+		this.#busy = true
+		try {
+			this.#states = [this.#region.innerHTML]
+			for (const [line, checked] of broken) {
+				const copy = line.cloneNode(true)
+				if (!isRealmElement(copy)) continue
+				writeEditorBox(copy, checked)
+				this.#page.getSelection()?.selectAllChildren(line)
+				// The browser writes inside a mark that holds a line break alone, and over one that holds a letter.
+				if (line.textContent === '' && line.firstElementChild?.matches('br') === false) {
+					this.#execute('insertHTML', 'x')
+					this.#page.getSelection()?.selectAllChildren(line)
+				}
+				this.#execute('insertHTML', copy.innerHTML)
+			}
+			this.#select(buildEditorRange(this.#region, seat))
+		} finally {
+			this.#busy = false
+		}
+		const limit = last.limit + this.#states.length - 1
+		const step = { ...last, end: this.#region.innerHTML, limit }
+		this.#steps = [...this.#steps.slice(0, this.#at - 1), step]
+		this.#typing = undefined
+		return true
+	}
+
 	// Ends the step of typing where the caret left the place behind its last letter.
 	#track(): void {
 		const selection = this.#page.getSelection()
@@ -597,11 +945,18 @@ export class VeneerEditor implements VeneerEditorInterface {
 	}
 
 	#move(): void {
-		if (this.#busy) return
+		if (this.#busy || !this.#nears()) return
 		this.#track()
 		const range = this.#held()
 		if (range !== undefined) this.#seat = readEditorSeat(this.#region, range)
 		this.#project()
+	}
+
+	// Checks whether the selection of the page stands in the region or reaches into it, or did at the last check, because no other move changes a button.
+	#nears(): boolean {
+		const near = this.#near
+		this.#near = this.#held() !== undefined || this.#crosses()
+		return near || this.#near
 	}
 
 	// Returns the selection of the page where both of its ends stand in the region.
@@ -702,8 +1057,11 @@ export class VeneerEditor implements VeneerEditorInterface {
 				return !fenced && (link !== undefined || !caret)
 			case '--unlink':
 				return link !== undefined
+			case '--check':
+				return lines.some((line) => findEditorBox(line) !== undefined)
 			case '--list':
 			case '--ordered':
+			case '--task':
 				return (
 					lines.length > 0 &&
 					lines.every(
@@ -713,16 +1071,36 @@ export class VeneerEditor implements VeneerEditorInterface {
 					)
 				)
 			default:
-				return lines.length === 1 && lines[0]?.parentElement === this.#region
+				return (
+					(lines.length === 1 && lines[0]?.parentElement === this.#region) ||
+					(command === '--quote' && this.#quote(lines) !== undefined)
+				)
 		}
+	}
+
+	// Returns the quote of the region that holds each line as a paragraph.
+	#quote(lines: readonly Element[]): Element | undefined {
+		const quote = lines[0]?.parentElement ?? undefined
+		return quote?.matches('blockquote') === true &&
+			quote.parentElement === this.#region &&
+			lines.every((line) => line.parentElement === quote)
+			? quote
+			: undefined
 	}
 
 	#holds(command: VeneerEditorCommand, { code, fenced, lines, link }: VeneerEditorFacts): boolean {
 		if (lines.length === 0) return false
+		const boxes = lines.flatMap((line) => findEditorBox(line) ?? [])
 		switch (command) {
 			case '--bold':
 			case '--italic':
-				return this.#page.queryCommandState(command.slice(2))
+				return boxes.length > 0
+					? this.#marks(command)
+					: this.#page.queryCommandState(command.slice(2))
+			case '--task':
+				return boxes.length === lines.length
+			case '--check':
+				return boxes.length > 0 && boxes.every((box) => box.hasAttribute('checked'))
 			case '--code':
 				return !fenced && code !== undefined
 			case '--link':
@@ -741,6 +1119,14 @@ export class VeneerEditor implements VeneerEditorInterface {
 		}
 	}
 
+	// Reads whether a mark holds the selected words of a task list, because the browser counts the space behind a box as a word without the mark.
+	#marks(command: VeneerEditorCommand): boolean {
+		const range = this.#held()
+		return range === undefined || range.collapsed
+			? this.#page.queryCommandState(command.slice(2))
+			: matchesEditorMark(range, command === '--bold' ? 'b, strong' : 'i, em')
+	}
+
 	#tag(command: VeneerEditorCommand): string {
 		if (command === '--heading') return `h${this.#options.level}`
 		if (command === '--quote') return 'blockquote'
@@ -750,11 +1136,14 @@ export class VeneerEditor implements VeneerEditorInterface {
 
 	// Reads the address that a button carries, or the field of its form; a script and an empty address name none.
 	#address(trigger: HTMLButtonElement | undefined): string | undefined {
-		const field = [...(trigger?.form?.elements ?? [])].find(
-			(entry) => isHTMLInputElement(entry) && entry.type === 'url',
-		)
-		const address = trigger?.value.trim() || (isHTMLInputElement(field) ? field.value.trim() : '')
+		const address = trigger?.value.trim() || (this.#field(trigger)?.value.trim() ?? '')
 		return isEditorAddress(address) ? address : undefined
+	}
+
+	#field(trigger: HTMLButtonElement | undefined): HTMLInputElement | undefined {
+		return [...(trigger?.form?.elements ?? [])].find(
+			(entry): entry is HTMLInputElement => isHTMLInputElement(entry) && entry.type === 'url',
+		)
 	}
 
 	#run(command: VeneerEditorCommand, address: string, range: Range): void {
@@ -765,15 +1154,19 @@ export class VeneerEditor implements VeneerEditorInterface {
 		}
 		const seat = readEditorSeat(this.#region, range)
 		const { code, lines, link } = this.#read(range)
+		const quote = command === '--quote' ? this.#quote(lines) : undefined
 		const [line] = lines
 		if (seat === undefined || line === undefined) return
 		const { start, end } = seat
 		switch (command) {
 			case '--bold':
 			case '--italic':
-				this.#execute(command.slice(2))
-				// The next word of a caret takes the format, and a write over its line would drop that.
-				if (start.line === end.line && start.offset === end.offset) return
+				if (start.line === end.line && start.offset === end.offset) {
+					this.#execute(command.slice(2))
+					// The next word of a caret takes the format, and a write over its line would drop that.
+					return
+				}
+				this.#paint(command, lines, seat)
 				this.#rewrite(seat, ({ startContainer }) => cleanEditorLine(startContainer))
 				break
 			case '--link':
@@ -789,10 +1182,13 @@ export class VeneerEditor implements VeneerEditorInterface {
 				break
 			case '--list':
 			case '--ordered':
-				this.#list(command === '--list' ? 'ul' : 'ol', lines)
+			case '--task':
+			case '--check':
+				this.#list(command, lines)
 				break
 			default:
-				this.#format(line, this.#tag(command))
+				if (quote === undefined) this.#format(line, this.#tag(command))
+				else this.#replace([quote], quote.innerHTML)
 		}
 		this.#select(buildEditorRange(this.#region, seat))
 	}
@@ -802,6 +1198,29 @@ export class VeneerEditor implements VeneerEditorInterface {
 		this.#page.execCommand(name, false, name === 'insertHTML' ? this.#policy.trust(value) : value)
 		const markup = this.#region.innerHTML
 		if (markup !== this.#states.at(-1)) this.#states.push(markup)
+	}
+
+	// Marks the selected words, or takes the mark off them. A selection over a box would put the box inside the mark, so each line of a task list takes its own.
+	#paint(command: VeneerEditorCommand, lines: readonly Element[], seat: VeneerEditorSeat): void {
+		const name = command.slice(2)
+		if (lines.every((line) => findEditorBox(line) === undefined)) {
+			// A selection can end in front of the box of the next line, and takes nothing of that line.
+			this.#select(buildEditorRange(this.#region, seat))
+			this.#execute(name)
+			return
+		}
+		const held = this.#marks(command)
+		const { start, end } = seat
+		for (const index of lines.keys()) {
+			const line = start.line + index
+			const range = buildEditorRange(this.#region, {
+				start: { line, offset: index === 0 ? start.offset : 0 },
+				end: { line, offset: line === end.line ? end.offset : Infinity },
+			})
+			if (range.toString().trim() === '') continue
+			this.#select(range)
+			if (this.#page.queryCommandState(name) === held) this.#execute(name)
+		}
 	}
 
 	// Changes the one block of a line. The browser formats one row of a block with line breaks, so the whole block is selected first.
@@ -889,25 +1308,36 @@ export class VeneerEditor implements VeneerEditorInterface {
 		}
 	}
 
-	// Lists the lines, or returns them to paragraphs, and joins a list of the same kind that stands beside them.
-	#list(tag: 'ul' | 'ol', lines: readonly Element[]): void {
+	#compute(
+		command: VeneerEditorCommand,
+		lines: readonly VeneerEditorLine[],
+	): readonly VeneerEditorLine[] {
+		if (command === '--task') return computeEditorTasks(lines)
+		if (command === '--check') return computeEditorChecks(lines)
+		return computeEditorLines(lines, command === '--list' ? 'ul' : 'ol')
+	}
+
+	// Lists the lines, returns them to paragraphs, or changes their boxes, and joins a list of the same kind that stands beside a line that went into a list.
+	#list(command: VeneerEditorCommand, lines: readonly Element[]): void {
 		const children = [...this.#region.children]
 		const touched = children.filter((entry) => lines.some((line) => entry.contains(line)))
 		const [first, last] = [touched.at(0), touched.at(-1)]
 		if (first === undefined || last === undefined) return
-		const result = computeEditorLines(readEditorLines(touched, lines), tag)
+		const source = readEditorLines(touched, lines)
+		const result = this.#compute(command, source)
 		const [before, after] = [first.previousElementSibling, last.nextElementSibling]
-		const opens = result.at(0)?.tag === tag && before?.matches(tag) === true
-		const closes = result.at(-1)?.tag === tag && after?.matches(tag) === true
+		const [opens, closes] = [[0, before] as const, [-1, after] as const].map(
+			([end, list]) =>
+				['ul', 'ol'].includes(result.at(end)?.tag ?? '') &&
+				source.at(end)?.tag !== result.at(end)?.tag &&
+				list?.localName === result.at(end)?.tag,
+		)
 		const blocks = [
 			...(opens && before !== null ? [before] : []),
 			...touched,
 			...(closes && after !== null ? [after] : []),
 		]
-		this.#replace(
-			blocks,
-			renderEditorLines(computeEditorLines(readEditorLines(blocks, lines), tag)),
-		)
+		this.#replace(blocks, renderEditorLines(this.#compute(command, readEditorLines(blocks, lines))))
 	}
 
 	// Writes markup over whole blocks. The browser nests a write inside a first block that is no paragraph, so that block turns into one first.
@@ -917,14 +1347,25 @@ export class VeneerEditor implements VeneerEditorInterface {
 		if (first === undefined || last === undefined || selection === null) return
 		const [lead, tail] = [first.previousSibling, last.nextSibling]
 		const range = this.#page.createRange()
-		const item = [...last.querySelectorAll('li')].at(-1)
-		// The browser keeps an empty last item, and a letter in it leaves with the write.
-		if (item?.textContent === '') {
-			selection.collapse(item, 0)
+		const line = [...last.querySelectorAll('li, p')].at(-1) ?? last
+		const quoted = first.matches('blockquote') && first.querySelector(':scope > p') !== null
+		// The browser keeps a last line that is empty or ends in a line break, and joins the block after such a heading or quote. A letter there leaves with the write.
+		const open = [
+			...(first !== last && first.matches('blockquote, h1, h2, h3, h4, h5, h6') && !quoted
+				? [first].filter(({ lastChild }) => lastChild?.nodeName === 'BR')
+				: []),
+			...[line].filter((end) => end.textContent === '' || end.lastChild?.nodeName === 'BR'),
+		]
+		for (const end of open) {
+			const blank = findEditorBox(end) !== undefined && readEditorWords(end).trim() === ''
+			// A letter behind the box of a task without words leaves the line break behind it, so the letter takes the place of both.
+			range.setStart(end, blank ? 0 : end.childNodes.length)
+			range.setEnd(end, end.childNodes.length)
+			this.#select(range)
 			this.#execute('insertHTML', 'x')
 		}
-		if (first.matches('ul, ol')) {
-			selection.collapse(first.querySelector('li') ?? first, 0)
+		if (quoted || first.matches('ul, ol')) {
+			selection.collapse(first.querySelector(quoted ? 'p' : 'li') ?? first, 0)
 			this.#execute('outdent')
 			const nodes = [...this.#region.childNodes]
 			const rest = nodes.slice(lead === null ? 0 : nodes.indexOf(lead) + 1)
@@ -1011,7 +1452,13 @@ export class VeneerEditor implements VeneerEditorInterface {
 		const [, panel] = this.#panels().find(([button]) => button === event.target) ?? []
 		const field = panel?.querySelector('input[type="url"]')
 		if (!isHTMLInputElement(field)) return
-		field.value = findEditorMark(this.#range(), 'a[href]')?.getAttribute('href') ?? ''
+		const range = this.#range()
+		const link = findEditorMark(range, 'a[href]')
+		this.#flaw.release()
+		field.value = link?.getAttribute('href') ?? ''
+		const text = range.cloneRange()
+		if (link !== undefined) text.selectNodeContents(link)
+		this.#cast(text)
 		this.#project()
 	}
 
