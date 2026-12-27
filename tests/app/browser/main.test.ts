@@ -55,7 +55,12 @@ describe('application browser entry', () => {
 			expect(document.getElementById('overview-title')?.hasAttribute('tabindex')).toBe(false)
 			// The sticky engine's banner height is the root's only inline declaration.
 			expect(Array.from(document.documentElement.style)).toEqual([TOKEN_NAMES.veneer.sticky.size])
-			expect(readShellSheets()).toEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
+			expect(readShellSheets()).toEqual([
+				'veneer-bootstrap',
+				'veneer-styles',
+				'veneer-themes',
+				'veneer-onehalf',
+			])
 			await enterPage('Launch')
 			await page.getByRole('button', { name: 'Next', exact: true }).click()
 			const launch = createBootstrapCarousel(requireValue(document.getElementById('launch-quotes')))

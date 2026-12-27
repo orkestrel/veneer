@@ -1748,6 +1748,8 @@ describe('shell', () => {
 				`the ${id} destination is active`,
 				() => document.activeElement?.id === `${id}-title`,
 			)
+			// A toolbar folds between the route change and the paint that shows it.
+			await waitForPaint()
 			const { scrollWidth } = document.documentElement
 			wide.push(...(scrollWidth > 320 ? [`${id} ${scrollWidth}`] : []))
 		}
