@@ -520,10 +520,10 @@ Rules:
 <p class="form-text mb-0" id="recipients-hint">Press Enter to add an address.</p>
 ```
 
-| Part             | On                         | Written by | Meaning                                                        |
-| ---------------- | -------------------------- | ---------- | -------------------------------------------------------------- |
-| `data-vn-tokens` | An empty `ul`              | You        | Receives one `chip` with a remove button for each chosen value |
-| `data-vn-status` | An `output` after the host | Engine     | The visible status sentence, a refusal included                |
+| Part             | On                         | Written by | Meaning                                                                                       |
+| ---------------- | -------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
+| `data-vn-tokens` | An empty `ul`              | You        | Receives one `chip` with a remove button for each chosen value                                |
+| `data-vn-status` | An `output` after the host | Engine     | Says each change to a screen reader, and shows a refusal under the field until the next input |
 
 | Option     | Attribute                     | Default                | Effect                                                                                                                                                                         |
 | ---------- | ----------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

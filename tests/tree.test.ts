@@ -3053,7 +3053,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		})
 		const picks = buildMatrixSubjects({ by: ['key', 'press'], item: ['row', 'folded'] })
 		const lines = buildMatrixSubjects({
-			wears: ['none', 'd-inline', 'd-inline-block', 'd-inline-flex'],
+			wears: ['bare', 'd-inline', 'd-inline-block', 'd-inline-flex'],
 		})
 		const line = filterMatrixRows(matrix, (row) => row.section === 'Line')
 		for (const key of ['line', 'back']) expect(scanMatrixSilent(line, lines, key)).toStrictEqual([])

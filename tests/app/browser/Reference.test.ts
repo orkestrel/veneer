@@ -892,41 +892,43 @@ describe('mount.md', () => {
 
 	it('resolves every token of Tokens to one text with its screen alone and with every screen filled, and again after a change of mode and pack', async () => {
 		await buildShowcase()
-		const root = mount(createShell(document, 'light'))
-		const reference = new Reference(root)
-		const twin = mount(createShell(document, 'light'))
-		const alone = new Reference(twin)
-		try {
-			expect(SECTIONS.filter(({ id }) => !reference.mount(id))).toStrictEqual([])
-			expect(alone.mount('tokens')).toBe(true)
-			const readings = new Set<string>()
-			for (const [mode, pack] of [
-				['light', 'default'],
-				['dark', 'default'],
-				['dark', 'one-half'],
-			] as const) {
-				document.documentElement.setAttribute('data-bs-theme', mode)
-				document.documentElement.setAttribute('data-vn-theme', pack)
-				await waitForPaint()
-				const [all, one] = [root, twin].map((host) =>
-					Array.from(
-						host.querySelectorAll<HTMLElement>('#tokens [data-workbench-read]'),
-						(reading) => `${reading.dataset.workbenchRead ?? ''} ${reading.textContent}`,
-					),
-				)
-				expect(one?.length).toBeGreaterThan(100)
-				expect(all).toStrictEqual(one)
-				expect(one?.filter((text) => text.endsWith('Not resolved on this page'))).toStrictEqual([])
-				readings.add(one?.join() ?? '')
+		const passes = []
+		// One page at a time, because each engine requires a unique document id for the parts it names.
+		for (const ids of [['tokens'], SECTIONS.map(({ id }) => id)]) {
+			const root = mount(createShell(document, 'light'))
+			const reference = new Reference(root)
+			try {
+				expect(ids.filter((id) => !reference.mount(id))).toStrictEqual([])
+				const readings: Array<readonly string[]> = []
+				for (const [mode, pack] of [
+					['light', 'default'],
+					['dark', 'default'],
+					['dark', 'one-half'],
+				] as const) {
+					document.documentElement.setAttribute('data-bs-theme', mode)
+					document.documentElement.setAttribute('data-vn-theme', pack)
+					await waitForPaint()
+					readings.push(
+						Array.from(
+							root.querySelectorAll<HTMLElement>('#tokens [data-workbench-read]'),
+							(reading) => `${reading.dataset.workbenchRead ?? ''} ${reading.textContent}`,
+						),
+					)
+				}
+				passes.push(readings)
+			} finally {
+				reference.destroy()
+				root.remove()
 			}
-			// Control: each look resolves the tokens to other values.
-			expect(readings.size).toBe(3)
-		} finally {
-			alone.destroy()
-			reference.destroy()
-			twin.remove()
-			root.remove()
 		}
+		const [alone, filled] = passes
+		expect(filled).toStrictEqual(alone)
+		expect(
+			alone?.flat().filter((text) => text.endsWith('Not resolved on this page')),
+		).toStrictEqual([])
+		expect(alone?.every((texts) => texts.length > 100)).toBe(true)
+		// Control: each look resolves the tokens to other values.
+		expect(new Set(alone?.map((texts) => texts.join())).size).toBe(3)
 	}, 120_000)
 
 	it('names the screen of every id that a built screen holds, and holds no id on two screens or on the shell', () => {

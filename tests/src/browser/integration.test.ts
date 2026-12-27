@@ -12332,7 +12332,7 @@ describe('browser composition', () => {
 	it('gives each folded item a line of the menu, and its classes back, as overflow.md rules', async () => {
 		const observed: MatrixCase[] = []
 		for (const subject of buildMatrixSubjects({
-			wears: ['none', 'd-inline', 'd-inline-block', 'd-inline-flex'],
+			wears: ['bare', 'd-inline', 'd-inline-block', 'd-inline-flex'],
 		})) {
 			const root = render(OVERFLOW_BUTTONS)
 			const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))

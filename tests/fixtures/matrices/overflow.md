@@ -23,7 +23,7 @@ How many items of a row `VeneerOverflow` folds behind its More button at each wi
 | focus  | outcome   | kept, more for the button, or last for the last item of the row                                                            |
 | item   | condition | row or folded, where the item of the page that is current stands, or the tab that is asked for                             |
 | says   | condition | how the page marks the item: active for the class, page for `aria-current="page"`, or denied for `aria-current="false"`    |
-| wears  | condition | the display class of the item in the row: none, `d-inline`, `d-inline-block`, or `d-inline-flex`                           |
+| wears  | condition | the display class of the item in the row: bare for none, `d-inline`, `d-inline-block`, or `d-inline-flex`                  |
 | line   | outcome   | full where a folded item takes a line of the menu alone, or shared                                                         |
 | back   | outcome   | authored where the item carries its own classes again in the row, or changed                                               |
 | mark   | outcome   | the mark of the button: plain, or current where it carries `active` and `aria-current`                                     |
@@ -79,7 +79,7 @@ How many items of a row `VeneerOverflow` folds behind its More button at each wi
 
 | id          | wears          | line | back     | why                                                                             | state | today |
 | ----------- | -------------- | ---- | -------- | ------------------------------------------------------------------------------- | ----- | ----- |
-| overflow-20 | none           | full | authored | An item takes a line of the menu as a `dropdown-item`.                          | holds |       |
+| overflow-20 | bare           | full | authored | An item takes a line of the menu as a `dropdown-item`.                          | holds |       |
 | overflow-21 | d-inline       | full | authored | The menu takes the class off, because it would put two items on one line.       | holds |       |
 | overflow-22 | d-inline-block | full | authored | The menu takes the class off, because it would put two items on one line.       | holds |       |
 | overflow-23 | d-inline-flex  | full | authored | The menu writes `d-flex` in its place, so the icon and the word keep their gap. | holds |       |

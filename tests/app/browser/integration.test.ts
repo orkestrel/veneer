@@ -4402,7 +4402,9 @@ describe('showcase journeys', () => {
 				REGISTRY.filter(
 					(token) =>
 						referenceComplete &&
-						!collectNames(CLASS_NAMES.veneer.modifiers).includes(token) &&
+						![...collectNames(CLASS_NAMES.veneer.modifiers), ...SUMMONED_CLASS_NAMES].includes(
+							token,
+						) &&
 						!census.has(token),
 				),
 				[],

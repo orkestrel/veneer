@@ -74,7 +74,15 @@ describe('Article', () => {
 			await page.getByRole('button', { name: '1, footnote', exact: true }).click()
 			expect(footnotes.elements().map((heading) => heading.textContent)).toEqual(['Footnote 1'])
 			await run()
-			// A persistent popover waits 100 ms before a click on its own trigger closes it.
+			await waitForCondition(
+				'the footnotes of the act stay open alone',
+				() =>
+					footnotes
+						.elements()
+						.map((heading) => heading.textContent)
+						.join() === open.join(),
+			)
+			// A persistent popover waits 100 ms before a click closes it, so the result holds past that.
 			await waitForDelay(150)
 			await waitForAnimations(document.body)
 			expect(footnotes.elements().map((heading) => heading.textContent)).toEqual(open)
