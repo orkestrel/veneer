@@ -2,11 +2,11 @@
 
 ## Read a card
 
-- Paste the fence, then replace its ids, names, and words. Import what `Create` names from `@orkestrel/veneer/browser`.
+- Paste the fence, then replace its ids, names, and words. Add each symbol of the `Symbols` row to the frame: `screen.md` § Draw an icon.
+- Import what `Create` names from `@orkestrel/veneer/browser`.
 - Write a part whose `Written by` cell reads `You`. Only read a part whose cell reads `Engine`.
 - Set an option by its `Attribute` on the host. Pass it to the factory or the plugin when that cell reads `none`.
-- Key a listener of `on` by the first word of its event, as in `on: { change: (event) => {} }`, and read `event.detail`. Call `preventDefault()` only where `Cancelable` reads `Yes`.
-- Run a `command` from a `button` whose `commandfor` holds the host's `id`: `scope.md` § Invoke commands.
+- Listen by `scope.md` § Listen to events. Run a `command` by `scope.md` § Invoke commands.
 - Expect `element`, `destroyed`, and `destroy()` on every controller: no card lists them. Expect each field to keep its value after `destroy()`.
 
 ## VeneerAttach
@@ -19,10 +19,28 @@
 | Host      | `data-vn-attach` beside `data-vn-intake="INPUT_ID"` on a `div` that wraps the input and the list |
 
 ```html
-<div class="drop-zone rounded-3 p-3" data-vn-attach data-vn-intake="permits">
-	<label class="form-label" for="permits">Attach permits</label>
-	<input class="form-control mb-3" id="permits" name="permits" type="file" multiple />
-	<ul class="list-group" data-vn-files aria-label="Attached permits"></ul>
+<div class="drop-zone rounded-3 p-3" data-vn-attach data-vn-intake="permits" data-vn-limit="5">
+	<div class="d-flex align-items-center gap-2 mb-2">
+		<label class="form-label mb-0" for="permits">Permits</label>
+		<output
+			class="flex-grow-1 text-end small min-lh-1"
+			for="permits"
+			aria-label="Permits result"
+		></output>
+	</div>
+	<input
+		class="form-control"
+		id="permits"
+		name="permits"
+		type="file"
+		accept=".pdf,application/pdf"
+		multiple
+		aria-describedby="permits-hint"
+	/>
+	<p class="form-text mb-0" id="permits-hint">
+		PDF, 5 files at most. <span class="d-none d-lg-inline">Drop them here or choose them.</span>
+	</p>
+	<ul class="list-group mt-2" data-vn-files aria-label="Attached permits"></ul>
 </div>
 ```
 
@@ -36,15 +54,15 @@
 | `describe` | none            | `describeAttachFile` | Name of a remove button, from `(file)` |
 | `on`       | none            | none                 | Listeners `change`, `error`            |
 
-| Member                    | Returns                 | Effect                                           |
-| ------------------------- | ----------------------- | ------------------------------------------------ |
-| `files`                   | `readonly File[]`       | The files that the form posts, in order          |
-| `remove(file)`, `clear()` | `boolean`               | Removes one entry of `files`; removes every file |
-| `intake`                  | `VeneerIntakeInterface` | The intake of the host                           |
+| Member                    | Returns                 | Effect                                                                                                       |
+| ------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `files`                   | `readonly File[]`       | The files that the form posts, in order                                                                      |
+| `remove(file)`, `clear()` | `boolean`               | Removes one entry of `files`; removes every file; `false`, with the list kept, while the input is `disabled` |
+| `intake`                  | `VeneerIntakeInterface` | The intake of the host                                                                                       |
 
 | Event              | Cancelable | Detail                     | Fires                                                                           |
 | ------------------ | ---------- | -------------------------- | ------------------------------------------------------------------------------- |
-| `change.vn.attach` | No         | `{ files }`                | After the list changed, a form reset included                                   |
+| `change.vn.attach` | No         | `{ files }`                | After the list changed                                                          |
 | `error.vn.attach`  | No         | `{ reason, files, error }` | After a refusal that kept the list; `reason` is `limit`, `multiple`, or `write` |
 
 | Code             | Thrown when                                                                               |
@@ -52,12 +70,16 @@
 | `ATTACH_ANATOMY` | The host lacks `data-vn-attach`, `data-vn-intake`, or one empty `ul` with `data-vn-files` |
 | `ATTACH_LIMIT`   | `limit` is no whole number from `1`                                                       |
 
-Teardown: `destroy()` removes the rows, and the intake that it started.
+After:
+
+- Form reset: the list is empty, and `change` fires.
+- `destroy()`: the rows are gone, and the intake that it started has ended.
 
 Rules:
 
 - Give the input a `name` and `multiple`, and the form `method="post" enctype="multipart/form-data"`. Read `new FormData(form)` where your script sends it.
-- Set the types, the size, and the count of one pick by § VeneerIntake: its attributes, events, and codes hold on this host, with no plugin of its own. Write the refusals of `refuse.vn.intake` and `error.vn.attach` in a `role="status"` line.
+- Set the types, the size, and the count of one pick by § VeneerIntake: its attributes, events, and codes hold on this host, with no plugin of its own.
+- Write the refusals of `refuse.vn.intake` and `error.vn.attach` in the `output`.
 
 ## VeneerForm
 
@@ -69,11 +91,26 @@ Rules:
 | Host      | `data-vn-form` on a `form`                                                                                                    |
 
 ```html
-<form data-vn-form>
-	<label class="form-label" for="vessel">Vessel</label>
-	<input class="form-control" id="vessel" name="vessel" type="text" autocomplete="off" />
-	<div id="vessel-feedback"></div>
-	<button type="submit" class="btn btn-primary mt-3">Save</button>
+<form class="card shadow-sm" data-vn-form aria-label="Vessel">
+	<div class="card-body">
+		<label class="form-label" for="vessel">Vessel (required)</label>
+		<input
+			class="form-control"
+			id="vessel"
+			name="vessel"
+			type="text"
+			placeholder="Baltic Wind"
+			autocomplete="off"
+		/>
+		<div id="vessel-feedback"></div>
+	</div>
+	<div class="card-footer d-flex align-items-center gap-2">
+		<button class="btn btn-primary" type="submit">Save</button>
+		<output
+			class="d-flex align-items-center flex-grow-1 min-w-0 min-lh-2 small"
+			aria-label="Save result"
+		></output>
+	</div>
 </form>
 ```
 
@@ -104,7 +141,10 @@ Rules:
 | `FORM_BINDING`  | `binding` is read before the factory returns    |
 | `FORM_DOCUMENT` | The factory names another model for a live form |
 
-Teardown: `destroy()` removes the messages and the marks and keeps the model: call `model.destroy()` after it.
+After:
+
+- Form reset: the fields hold the saved values, and the messages are gone.
+- `destroy()`: the messages and the marks are gone, and the model stays: call `model.destroy()` after it.
 
 Rules:
 
@@ -126,8 +166,25 @@ Rules:
 
 ```html
 <div class="drop-zone rounded-3 p-3" data-vn-intake="papers" data-vn-size="5242880">
-	<label class="form-label" for="papers">Add papers</label>
-	<input class="form-control" id="papers" type="file" accept=".pdf,application/pdf" multiple />
+	<div class="d-flex align-items-center gap-2 mb-2">
+		<label class="form-label mb-0" for="papers">Papers</label>
+		<output
+			class="flex-grow-1 text-end small min-lh-1"
+			for="papers"
+			aria-label="Papers result"
+		></output>
+	</div>
+	<input
+		class="form-control"
+		id="papers"
+		type="file"
+		accept=".pdf,application/pdf"
+		multiple
+		aria-describedby="papers-hint"
+	/>
+	<p class="form-text mb-0" id="papers-hint">
+		PDF, up to 5 MiB each. <span class="d-none d-lg-inline">Drop them here or choose them.</span>
+	</p>
 </div>
 ```
 
@@ -157,13 +214,15 @@ Rules:
 | `INTAKE_LIMIT` | `size` is no whole number from `0`, or `count` none from `1`                                                                               |
 | `INTAKE_OWNER` | Another live intake owns the input, or the factory names another input for a live host                                                     |
 
-Teardown: `destroy()` removes `data-vn-over`.
+After:
+
+- `destroy()`: `data-vn-over` is gone.
 
 Rules:
 
 - Take the files from `accept.vn.intake` and send them yourself: the engine empties the input and keeps no file.
 - List extensions and types in `accept`, as in `.png,image/png`. Refuse a wildcard other than `image/*`, `audio/*`, and `video/*`.
-- Write one sentence for each `reason` in a `role="status"` line: `format`, `size`, `count`, or `payload`, an entry that cannot be read. Name `files[index]` only where no `payload` issue has an `index`.
+- Write one sentence for each `reason` in the `output`: `format`, `size`, `count`, or `payload`, an entry that cannot be read. Name `files[index]` only where no `payload` issue has an `index`.
 - Write `webkitdirectory` on the input for folders. An input without it refuses a dropped folder.
 - Write `disabled` on the input to refuse files, or `aria-disabled="true"` on the host to refuse drops alone.
 
@@ -175,15 +234,47 @@ Rules:
 | Refuse    | A word for strength; a script that switches `type`; a block on paste         |
 | Create    | `createVeneerPassword(host, options)`; `createVeneerPasswordPlugin(options)` |
 | Host      | `data-vn-password` on a `div` that wraps one `input` with `type="password"`  |
+| Symbols   | `eye`                                                                        |
 
 ```html
-<div id="secret" data-vn-password>
-	<label class="form-label" for="pass">New password</label>
-	<input class="form-control" id="pass" name="password" type="password" minlength="12" />
-	<button type="button" class="btn btn-body" commandfor="secret" command="--reveal">
-		Show password
-	</button>
-	<p class="form-rule" id="pass-rule" data-vn-password-rule="length">12 characters or more</p>
+<div class="vstack gap-2" id="secret" data-vn-password>
+	<label for="pass">New password (required)</label>
+	<div class="input-group">
+		<input
+			class="form-control"
+			id="pass"
+			name="password"
+			type="password"
+			minlength="12"
+			autocomplete="new-password"
+			required
+			aria-describedby="pass-rules"
+		/>
+		<button
+			class="btn btn-body"
+			type="button"
+			commandfor="secret"
+			command="--reveal"
+			aria-label="Show password"
+			title="Show password"
+		>
+			<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+				<use href="#eye" />
+			</svg>
+		</button>
+	</div>
+	<ul class="row row-cols-1 row-cols-sm-2 g-2 list-unstyled small mb-0" id="pass-rules">
+		<li class="col">
+			<div class="form-rule" data-vn-password-rule="length" data-vn-password-required>
+				12 characters or more <span class="visually-hidden" data-vn-password-word>Not met</span>
+			</div>
+		</li>
+		<li class="col">
+			<div class="form-rule" data-vn-password-rule="digit" data-vn-password-required>
+				A digit <span class="visually-hidden" data-vn-password-word>Not met</span>
+			</div>
+		</li>
+	</ul>
 </div>
 ```
 
@@ -191,7 +282,7 @@ Rules:
 | --------------------------- | ---------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------- |
 | `data-vn-password-rule`     | A `form-rule`                            | You        | `length`, `lower`, `upper`, `digit`, `symbol`, `differ`, or `match`; `is-valid` marks a met one |
 | `data-vn-password-field`    | A `differ` or `match` rule               | You        | The id of the input that it compares                                                            |
-| `data-vn-password-required` | A rule                                   | You        | Holds the form back while the rule is unmet                                                     |
+| `data-vn-password-required` | A rule                                   | You        | While the rule is unmet, the browser refuses the submission and shows the rule's words          |
 | `data-vn-password-word`     | A `visually-hidden` element in each rule | You        | Receives the word of its state                                                                  |
 | `data-vn-password-meter`    | A `meter`                                | You        | Receives the count of met rules                                                                 |
 | `data-vn-password-level`    | An element with `role="status"`          | You        | Receives that count in words                                                                    |
@@ -218,11 +309,14 @@ Rules:
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PASSWORD_ANATOMY` | The host lacks one password input, a rule has another name, `differ` or `match` names no input, or `length` meets an input without `minlength` |
 
-Teardown: `destroy()` hides the text and restores the words, the marks, and the meter.
+After:
+
+- Form reset: the rules read the emptied field one task later, and shown text stays shown: call `conceal()`.
+- `destroy()`: the text is hidden, and the words, the marks, and the meter are the page's own.
 
 Rules:
 
-- Add `autocomplete="new-password"` to the input, and `aria-describedby` with the id of its rules. At a sign-in, leave out the rules and `minlength`, and write `autocomplete="current-password"`.
+- At a sign-in, leave out the rules, `aria-describedby`, and `minlength`, and write `autocomplete="current-password"`.
 - Keep the button's name `Show password` while the text shows: `aria-pressed` says the rest.
 - Put a second password in a host of its own, with a `match` rule that names the first input.
 - With `data-vn-password-required`, leave `novalidate` off the form. In a form of `VeneerForm`, leave that attribute out and write the rule in the model.
@@ -237,21 +331,79 @@ Rules:
 | Host      | `data-vn-wizard` on a `form`                                             |
 
 ```html
-<form id="book" data-vn-wizard>
-	<p role="status" data-vn-wizard-status>Step 1 of 2: Parcel</p>
-	<fieldset name="parcel" data-vn-wizard-step>
-		<legend class="h5">Parcel</legend>
-		<label class="form-label" for="weight">Weight in kg</label>
-		<input class="form-control" id="weight" name="weight" type="number" min="1" required />
-		<button type="button" class="btn btn-body" commandfor="book" command="--next">Next</button>
-	</fieldset>
-	<fieldset name="pickup" data-vn-wizard-step>
-		<legend class="h5">Pickup</legend>
-		<label class="form-label" for="city">City</label>
-		<input class="form-control" id="city" name="city" type="text" required />
-		<button type="button" class="btn btn-body" commandfor="book" command="--previous">Back</button>
-		<button type="submit" class="btn btn-primary">Book</button>
-	</fieldset>
+<form class="card shadow-sm" id="book" data-vn-wizard aria-label="Book a parcel">
+	<div class="card-body vstack gap-3">
+		<ol
+			class="list-group list-group-numbered list-group-horizontal-md steps d-none d-md-flex"
+			aria-label="Booking steps"
+			data-vn-wizard-markers
+		>
+			<li class="list-group-item" aria-current="step">
+				<button
+					class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+					type="button"
+					disabled
+				>
+					Parcel
+				</button>
+			</li>
+			<li class="list-group-item">
+				<button
+					class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+					type="button"
+					disabled
+				>
+					Pickup
+				</button>
+			</li>
+		</ol>
+		<p class="small text-body-secondary mb-0" role="status" data-vn-wizard-status>
+			Step 1 of 2: Parcel
+		</p>
+		<fieldset name="parcel" data-vn-wizard-step>
+			<legend class="h5 mb-3">Parcel</legend>
+			<label class="form-label" for="weight">Weight in kg (required)</label>
+			<input
+				class="form-control"
+				id="weight"
+				name="weight"
+				type="number"
+				min="1"
+				max="900"
+				placeholder="120"
+				autocomplete="off"
+				required
+				aria-describedby="weight-refusal"
+			/>
+			<p class="invalid-feedback mb-0" id="weight-refusal">Enter 1 to 900.</p>
+			<div class="d-flex gap-2 mt-3">
+				<button class="btn btn-body ms-auto" type="button" commandfor="book" command="--next">
+					Next
+				</button>
+			</div>
+		</fieldset>
+		<fieldset name="pickup" data-vn-wizard-step>
+			<legend class="h5 mb-3">Pickup</legend>
+			<label class="form-label" for="city">City (required)</label>
+			<input
+				class="form-control"
+				id="city"
+				name="city"
+				type="text"
+				placeholder="Rotterdam"
+				autocomplete="off"
+				required
+				aria-describedby="city-refusal"
+			/>
+			<p class="invalid-feedback mb-0" id="city-refusal">Enter a city.</p>
+			<div class="d-flex gap-2 mt-3">
+				<button class="btn btn-body" type="button" commandfor="book" command="--previous">
+					Back
+				</button>
+				<button class="btn btn-primary ms-auto" type="submit">Book</button>
+			</div>
+		</fieldset>
+	</div>
 </form>
 ```
 
@@ -260,6 +412,7 @@ Rules:
 | `data-vn-wizard-step`    | A `fieldset` that starts with its `legend`                | You        | One step                                                                    |
 | `data-vn-wizard-status`  | An element with `role="status"`                           | You        | Receives the step, or the count of refused fields                           |
 | `data-vn-wizard-markers` | A list with one item for each step and a `button` in each | You        | Receives `aria-current="step"`; the button of a finished step returns to it |
+| `was-validated`          | A refused step                                            | Engine     | Shows the `invalid-feedback` of each refused field                          |
 
 | Option     | Attribute | Default                | Effect                                                                                                          |
 | ---------- | --------- | ---------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -281,11 +434,15 @@ Rules:
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `WIZARD_ANATOMY` | The host is no `form` or holds no step, a step is no `fieldset` or lacks its `legend`, or the markers or their buttons differ in number from the steps |
 
-Teardown: `destroy()` shows every step and restores the status, the legends, and the markers.
+After:
+
+- Refused step: the first refused field has the focus. The check reads each field of the step, the `select` of a `VeneerCombobox` too.
+- Form reset: the step stays: call `show()` with the first `fieldset`.
+- `destroy()`: every step shows, and the status, the legends, and the markers are the page's own.
 
 Rules:
 
 - Put the submit button in the last step: Enter in an earlier step moves forward through it. Send the form from its own `submit` event, which fires after every step passes. After that button, add one with `formnovalidate` to save an unfinished form.
-- Draw the markers as `list-group list-group-numbered list-group-horizontal-md steps` on an `ol`, with `list-group-item` items and `stretched-link bg-transparent border-0 text-reset text-start p-0` on each `button` with `type="button"` and `disabled`.
 - Fill a review step on `change.vn.wizard`, and call `show(step)` from its Edit buttons. Read `event.detail.to.name`.
-- Put an `invalid-feedback` with its words after each required field, or add `data-vn-form` to the same form and take its messages from § VeneerForm.
+- To take the messages from § VeneerForm, add `data-vn-form` to the same form and leave out each `invalid-feedback`.
+- Phone: hide the markers under `md`, and keep the status line: `screen.md` § Mark the current step.

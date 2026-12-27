@@ -2,14 +2,14 @@
 
 ## Read a card
 
-- Paste the fence, then replace its ids, names, and words. Import what `Create` names from `@orkestrel/veneer/browser`.
+- Paste the fence, then replace its ids, names, and words. Add each symbol of the `Symbols` row to the frame: `screen.md` § Draw an icon.
+- Import what `Create` names from `@orkestrel/veneer/browser`.
 - Write a part whose `Written by` cell reads `You`. Only read a part whose cell reads `Engine`.
 - Set an option by its `Attribute` on the host. Pass it to the factory or the plugin when that cell reads `none`.
-- Key a listener of `on` by the first word of its event, as in `on: { change: (event) => {} }`, and read `event.detail`. Call `preventDefault()` only where `Cancelable` reads `Yes`.
-- Run a `command` from a `button` whose `commandfor` holds the host's `id`: `scope.md` § Invoke commands. Put the card's plugin in the scope for it: the factory alone answers no press.
-- Call `copy()` and `enter()` in the handler of a press. Write no `catch` for a member that returns a promise: a refusal arrives in the `error` or the `result` event.
-- Keep one label on a button with `aria-pressed`: the attribute tells the state.
-- Tell the refusal of an `error` event on a `role="status"` line of your own.
+- Listen by `scope.md` § Listen to events. Run a `command` by `scope.md` § Invoke commands, with the card's plugin in the scope: the factory alone answers no press.
+- Call `copy()`, `enter()`, and `acquire()` in the handler of a press. Write no `catch` for a member that returns a promise: a refusal arrives in the `error` or the `result` event.
+- Keep one label on a button with `aria-pressed`, and toggle its `active` class by the state: no sheet paints the attribute.
+- Write the refusal of an `error` event in the `output` of the fence.
 - Expect `element`, `destroyed`, and `destroy()` on every controller, and no error code of its own: no card lists them.
 
 ## VeneerCopier
@@ -20,21 +20,26 @@
 | Refuse    | Clipboard calls of your own; a tooltip as the only receipt                                                             |
 | Create    | `createVeneerCopier(host, options)`; `createVeneerCopierPlugin(options)`                                               |
 | Host      | The element whose `id` a `--copy` button names; an `input` or a `textarea` gives its value, any other element its text |
+| Symbols   | `copy`                                                                                                                 |
 
 ```html
-<code id="reference">NWF-55120-RT</code>
-<button
-	type="button"
-	class="btn btn-body"
-	id="copy"
-	commandfor="reference"
-	command="--copy"
-	aria-label="Copy reference"
-	title="Copy reference"
->
-	<svg aria-hidden="true" width="16" height="16" fill="currentColor"><use href="#copy-icon" /></svg>
-</button>
-<output class="visually-hidden" for="copy" aria-label="Copy status"></output>
+<div class="d-flex align-items-center gap-2">
+	<code class="me-auto" id="reference">NWF-55120-RT</code>
+	<button
+		class="btn btn-body btn-sm"
+		type="button"
+		id="copy-reference"
+		commandfor="reference"
+		command="--copy"
+		aria-label="Copy"
+		title="Copy"
+	>
+		<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+			<use href="#copy" />
+		</svg>
+	</button>
+	<output class="visually-hidden" for="copy-reference" aria-label="Copy result"></output>
+</div>
 ```
 
 | Part                               | On                        | Written by | Meaning                                                  |
@@ -63,12 +68,15 @@
 | `copy.vn.copier`   | Yes        | `{ text }`                | Before the write; prevented, the clipboard stays                                            |
 | `result.vn.copier` | No         | `{ text, format, error }` | After the write; `error` stands after a failure alone, `format` where that type was written |
 
-Teardown: `destroy()` restores the buttons and the role of each output, and drops a result still to come.
+After:
+
+- `destroy()`: the buttons and the role of each output are the page's own, and a result still to come is dropped.
 
 Rules:
 
-- Write the button as a copy icon with `aria-label` and `title`, and no visible word. Refuse a script that trades its icon or its class: the engine shows a spinner, a check on the success color, or an x on the danger color in the box of the icon.
+- Refuse a script that trades the icon or the class of the button: the engine draws a spinner, a check, or an x in the box of the icon.
 - Give the button `btn-body` or a `btn-KEY` or `btn-outline-KEY` class. Refuse `btn-link`: it takes no result color.
+- Give a button of another `role`, such as a palette `option`, an `output`: its label and its paint tell no result.
 - Keep the button and the `output` out of the host. Put the `output` after an `input-group`, not in it.
 - Write `data-vn-format="text/html"` on a `table`, `image/png` on an `img` with an `alt`, and `image/svg+xml` on the parent of an `svg` with an `aria-label`: the `alt` or the `aria-label` is the plain text.
 - Give an `img` of another origin `crossorigin="anonymous"`.
@@ -81,18 +89,30 @@ Rules:
 | Refuse    | `requestFullscreen()` in your script                                             |
 | Create    | `createVeneerFullscreen(host, options)`; `createVeneerFullscreenPlugin(options)` |
 | Host      | The element whose `id` a `--fullscreen` button names; no attribute of its own    |
+| Symbols   | `arrows-fullscreen`                                                              |
 
 ```html
-<section class="bg-body overflow-auto p-3" id="yard" aria-label="Yard map">
-	<button
-		type="button"
-		class="btn btn-body"
-		commandfor="yard"
-		command="--fullscreen"
-		aria-pressed="false"
-	>
-		Fullscreen
-	</button>
+<section class="card shadow-sm bg-body overflow-auto" id="yard" aria-labelledby="yard-title">
+	<div class="card-body">
+		<div class="d-flex align-items-center gap-2 mb-3">
+			<h2 class="h5 mb-0" id="yard-title">Yard</h2>
+			<output class="flex-grow-1 text-end small min-lh-1" aria-label="Fullscreen result"></output>
+			<button
+				class="btn btn-body btn-sm"
+				type="button"
+				commandfor="yard"
+				command="--fullscreen"
+				aria-label="Fullscreen"
+				title="Fullscreen"
+				aria-pressed="false"
+			>
+				<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+					<use href="#arrows-fullscreen" />
+				</svg>
+			</button>
+		</div>
+		<p class="mb-0">Dock 4 is free.</p>
+	</div>
 </section>
 ```
 
@@ -116,7 +136,9 @@ Rules:
 | `change.vn.fullscreen`                      | No         | `{ active }` | After the host entered or left, by the browser too                       |
 | `error.vn.fullscreen`                       | No         | `{ error }`  | After the browser refused                                                |
 
-Teardown: `destroy()` restores `aria-pressed` and leaves the host on the screen: call `exit()` before it.
+After:
+
+- `destroy()`: `aria-pressed` is the page's own, and the host still fills the screen: call `exit()` before it.
 
 Rules:
 
@@ -131,13 +153,47 @@ Rules:
 | Refuse    | A media query of your own; a write of `data-bs-theme` on the host; a part that stays in one mode: write `data-bs-theme` on it, no engine |
 | Create    | `createVeneerMode(host, options)`; `createVeneerModePlugin(options)`                                                                     |
 | Host      | `data-vn-mode` on `html` for the page, or on a part with a mode of its own                                                               |
+| Symbols   | `sun`, `moon-stars`, `circle-half`                                                                                                       |
 
 ```html
-<section class="bg-body text-body p-3" data-vn-mode="system">
-	<div class="btn-group" role="group" aria-label="Color mode">
-		<button type="button" class="btn btn-outline-secondary" value="light">Light</button>
-		<button type="button" class="btn btn-outline-secondary" value="dark">Dark</button>
-		<button type="button" class="btn btn-outline-secondary" value="system">System</button>
+<section class="bg-body text-body p-3" data-vn-mode="system" aria-label="Preview">
+	<div class="btn-group btn-group-sm" role="group" aria-label="Color mode">
+		<button
+			class="btn btn-body"
+			type="button"
+			value="light"
+			aria-label="Light"
+			title="Light"
+			aria-pressed="false"
+		>
+			<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+				<use href="#sun" />
+			</svg>
+		</button>
+		<button
+			class="btn btn-body"
+			type="button"
+			value="dark"
+			aria-label="Dark"
+			title="Dark"
+			aria-pressed="false"
+		>
+			<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+				<use href="#moon-stars" />
+			</svg>
+		</button>
+		<button
+			class="btn btn-body active"
+			type="button"
+			value="system"
+			aria-label="System"
+			title="System"
+			aria-pressed="true"
+		>
+			<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+				<use href="#circle-half" />
+			</svg>
+		</button>
 	</div>
 </section>
 ```
@@ -162,13 +218,16 @@ Rules:
 | ---------------- | ---------- | ------------------ | ------------------------------------------------------------- |
 | `change.vn.mode` | No         | `{ choice, mode }` | After the choice changed, or the device's mode under `system` |
 
-Teardown: `destroy()` restores the host's own `data-bs-theme`.
+After:
+
+- `destroy()`: `data-bs-theme` is the page's own.
 
 Rules:
 
-- For the page, call `createVeneerMode(document.documentElement, { choice })` in a script of the `head` with `type="module"` and `blocking="render"`. Take the plugin for a part alone.
+- For the page, call `createVeneerMode(document.documentElement, { choice })` in a script of the `head` with `type="module"` and `blocking="render"`, after the import map. Take the plugin for a part alone.
+- Reach that controller in another module by `createVeneerMode(document.documentElement)`.
 - Store `event.detail.choice` on `change`, and pass it as `choice` at the next load: the engine stores nothing.
-- Read a stored value or a button's `value` by `VENEER_MODE_CHOICES.find((choice) => choice === value) ?? 'system'`.
+- Read a stored value or a button's `value` by `VENEER_MODE_CHOICES.find((choice) => choice === value) ?? 'system'`, with the list from `@orkestrel/veneer/browser`.
 - Call `choose()` in the `click` of each button. Write `aria-pressed` and `active` on the buttons from `choice`, at the start and on `change`.
 
 ## VeneerSticky
@@ -194,26 +253,20 @@ Rules:
 | `sticky-below`, `sticky-lg-below` | A part that sticks           | You        | Sticks under the host, in the place of `sticky-top`; from `lg` up |
 | `--vn-sticky-size`                | The root                     | Engine     | The height of the host                                            |
 
-| Option | Attribute | Default | Effect |
-| ------ | --------- | ------- | ------ |
-| none   | none      | none    | none   |
-
 | Member | Returns               | Effect                                    |
 | ------ | --------------------- | ----------------------------------------- |
 | `size` | `number`              | The height of the host in pixels          |
 | `hold` | `VeneerHoldInterface` | The restoration owner of the root's token |
 
-| Event | Cancelable | Detail | Fires |
-| ----- | ---------- | ------ | ----- |
-| none  | none       | none   | none  |
+After:
 
-Teardown: `destroy()` restores the root's own `--vn-sticky-size`.
+- `destroy()`: `--vn-sticky-size` of the root is the page's own.
 
 Rules:
 
 - Call the factory in the entry module. Take the plugin, which waits for `load`, only for a page that no address with a `#` opens.
-- Write `sticky-lg-below` on a part that is a drawer under `lg`.
 - Add `overflow-y-auto` to a `sticky-below` part that can outgrow the window.
+- Phone: write `sticky-lg-below` on a part that is a drawer under `lg`.
 
 ## VeneerWake
 
@@ -223,18 +276,30 @@ Rules:
 | Refuse    | A lock with no switch; a `visibilitychange` handler that asks again     |
 | Create    | `createVeneerWake(host, options)`; `createVeneerWakePlugin(options)`    |
 | Host      | The element whose `id` a `--wake` button names; no attribute of its own |
+| Symbols   | `display`                                                               |
 
 ```html
-<section id="checklist" aria-label="Dispatch checklist">
-	<button
-		type="button"
-		class="btn btn-body"
-		commandfor="checklist"
-		command="--wake"
-		aria-pressed="false"
-	>
-		Keep screen on
-	</button>
+<section class="card shadow-sm" id="checklist" aria-labelledby="checklist-title">
+	<div class="card-body">
+		<div class="d-flex align-items-center gap-2 mb-3">
+			<h2 class="h5 mb-0" id="checklist-title">Checklist</h2>
+			<output class="flex-grow-1 text-end small min-lh-1" aria-label="Screen result"></output>
+			<button
+				class="btn btn-body btn-sm"
+				type="button"
+				commandfor="checklist"
+				command="--wake"
+				aria-label="Keep screen on"
+				title="Keep screen on"
+				aria-pressed="false"
+			>
+				<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+					<use href="#display" />
+				</svg>
+			</button>
+		</div>
+		<p class="mb-0">Count the parcels.</p>
+	</div>
 </section>
 ```
 
@@ -259,10 +324,12 @@ Rules:
 | `change.vn.wake`                     | No         | `{ active }` | After the lock began or ended, by the browser too                                  |
 | `error.vn.wake`                      | No         | `{ error }`  | After the browser refused; `pressed` reads `false`                                 |
 
-Teardown: `destroy()` ends the lock and restores `aria-pressed`.
+After:
+
+- `destroy()`: the lock has ended, and `aria-pressed` is the page's own.
 
 Rules:
 
 - Serve the page over HTTPS.
-- Tell on the status line whether the screen stays on, from `active` on `change`.
+- Write in the `output` whether the screen stays on, from `active` on `change`.
 - For a `form-switch`, await `toggle()` in its `change` listener, then write its `checked` from `pressed`.
