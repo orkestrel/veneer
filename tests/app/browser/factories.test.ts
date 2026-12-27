@@ -1479,7 +1479,7 @@ describe('page and overview composition', () => {
 			expect(toggle.firstElementChild?.classList.contains('bi-info-circle')).toBe(true)
 			expect(toggle.parentElement?.className).toBe('d-flex flex-shrink-0 align-items-center gap-2')
 			expect(toggle.parentElement?.parentElement?.className).toContain(
-				'd-flex flex-wrap column-gap-2',
+				'flex-lg-nowrap justify-content-lg-between',
 			)
 		}
 	})
