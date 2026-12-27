@@ -186,6 +186,8 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 - Write this frame on every screen of an application. Change only the `h1`, the content of `main`, and the link with `active` and `aria-current="page"`.
 - Write one `nav` with a title for each group of links, and put a count in a link with `ms-auto`.
 - Refuse a second sidebar or a second list of links for the phone.
+- Write `nav-` before each `id` of a group title, so that no field of a screen takes the same one.
+- For a banner over every screen, put it before the frame, write `sticky-offset` on the frame, and write `sticky-lg-below` in the place of `sticky-lg-top` on the sidebar. Keep `svh-lg-100`. `layout.md` § Clear a fixed banner gives the banner.
 
 ## Write a button
 
@@ -217,6 +219,12 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 ## Hint at the form of a value
 
 - On each field that takes free text, write a `placeholder` that holds a valid value, or a `form-text` hint named by `aria-describedby`. On a chip field, name the key that adds a value.
+
+## Say what a field refuses
+
+- Write a `div class="invalid-feedback"` under each field that a rule can refuse. After a refused submit, show the words of every refused field, and focus the first.
+- Take `engines-forms.md` § VeneerForm, which does both. Without it, and with no `data-vn-password-required`, write `novalidate` on the form, and add `was-validated` to it where `form.checkValidity()` is `false`.
+- Refuse one sentence beside the button in the place of the words under the fields.
 
 ## Stack on a phone
 

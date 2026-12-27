@@ -377,7 +377,8 @@ Rules:
 
 - Write the More part of a `ul` as `li class="nav-item dropdown"`, with `role="presentation"` on it and on its menu under a `tablist`. Leave `nav-item` out in a `nav`.
 - Find an item by its `id`, never by its place: the engine moves it into the menu and back.
-- Add `text-nowrap` to a row of buttons in a `d-flex`.
+- Add `text-nowrap` to a row of buttons in a `d-flex`, and give each button a word: the menu shows it as a line.
+- Write `data-vn-rove` beside it on a toolbar: the arrow keys reach More.
 
 ## VeneerRove
 

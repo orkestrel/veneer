@@ -136,7 +136,7 @@ export function bindRates(
 
 - Build `grid` from the saved rows, and `model` with one field for each cell that the reader edits. Name the field by the key of the row, and add the column where a row holds more fields: `R-12.rate`.
 - Let `model` hold the pending cells and `grid` the saved ones: an edit then outlasts a sort, a search, and a page.
-- In `submit`, store the rows of `extractChanges(receipt.values, model.baseline)`, the names of the changed fields. Then call `grid.rows.update(rows)`, and `model.accept(receipt)` last.
+- In `submit`, store the rows of `extractChanges(receipt.values, model.baseline)`, the names of the changed fields. Then call `grid.rows.update(rows)`, which takes one row or a list, and `model.accept(receipt)` last.
 - Draw the controls of a row in the first call of `row` alone. The engine writes their values.
 - Write `form-control-flush` beside `form-control` or `form-select`, and `min-w-max` on a select. Leave `data-vn-changed` to the engine, and count the changes in the `status` line.
 - Put the search outside the form, and the pager inside it.

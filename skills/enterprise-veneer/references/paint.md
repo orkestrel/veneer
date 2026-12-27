@@ -117,6 +117,8 @@ Take the bars from `enterprise-bootstrap` § Contrast bars and pattern rules, an
 <span role="status">Matching</span>
 ```
 
+- Keep the `status-dot` and its word in one `span`, as the first line does. In a `d-flex` row, a dot that is a child of the row stands over the line of its word.
+
 | Class                  | Draws                               | Take for            |
 | ---------------------- | ----------------------------------- | ------------------- |
 | `status-dot-primary`   | A disc with no sign                 | Scheduled, unread   |
