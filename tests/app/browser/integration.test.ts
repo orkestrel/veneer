@@ -78,6 +78,7 @@ import {
 	FRAGMENTS,
 	FULLSCREEN_STATUS,
 	GROUPS,
+	OWNERSHIP,
 	VERSIONS,
 	PACK_STORAGE,
 	PAGE_FRAGMENTS,
@@ -85,7 +86,8 @@ import {
 	SECTIONS,
 	TITLE,
 } from '../../../app/browser/constants.js'
-import { collectNames } from '../../../app/browser/helpers.js'
+import { createScreen } from '../../../app/browser/factories.js'
+import { collectFamilies, collectNames } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import { Preferences } from '../../../app/browser/Preferences.js'
 import {
@@ -132,6 +134,7 @@ import {
 	destroyShowcase,
 	enterPage,
 	enterShowcaseRegion,
+	fillScreens,
 	observeShowcaseStability,
 	openContents,
 	openGoTo,
@@ -167,6 +170,11 @@ const VARIANTS = inject('variants')
 const CAPTURE = inject('capture')
 const TAGS = inject('tags')
 const SELECTION = inject('request')
+// The families that `Reference.mount` hands to each screen.
+const SCREEN_FAMILIES = collectFamilies(
+	[...collectNames(CLASS_NAMES.bootstrap), ...collectNames(CLASS_NAMES.veneer.utilities)],
+	OWNERSHIP,
+)
 const RULES = buildCaptureRules(GROUPS, {
 	fragments: Object.keys(FRAGMENTS),
 	pages: Object.keys(PAGE_FRAGMENTS),
@@ -1037,6 +1045,12 @@ describe('showcase matrix', () => {
 		async () => {
 			await MOUNTS.matrix()
 			await applyPack(false)
+			// Every section with a Splitter host starts its engine; the others stand for the census alone.
+			for (const { title } of SECTIONS.filter(({ id }) =>
+				FRAGMENTS[id]?.includes('data-vn-splitter'),
+			))
+				await enterShowcaseRegion(title)
+			fillScreens(document.body, createScreen, SECTIONS, SCREEN_FAMILIES)
 			const variant = OWN
 			const theme = THEME
 			expect([innerWidth, innerHeight]).toEqual([variant.width, variant.height])
@@ -3273,6 +3287,25 @@ describe('showcase journeys', () => {
 		async () => {
 			await buildJourney(OWN, VARIANT === 'light-390')
 			expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(VARIANT !== 'light-390')
+			// Each section that the case drives starts its engines on its arrival; the others stand for
+			// the class reading alone.
+			for (const title of [
+				'JavaScript',
+				'Buttons',
+				'Carousel',
+				'Accordion',
+				'Dropdowns',
+				'Modal',
+				'Navs and tabs',
+				'List group',
+				'Toasts',
+				'Tooltips',
+				'Popovers',
+				'Offcanvas',
+				'Alerts',
+			])
+				await enterShowcaseRegion(title)
+			fillScreens(document.body, createScreen, SECTIONS, SCREEN_FAMILIES)
 			const engine = createVeneer(
 				requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
 			)
