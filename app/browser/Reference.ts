@@ -434,11 +434,11 @@ export class Reference {
 						describeColor(rule?.style.getPropertyValue(name).trim() ?? 'Not declared'),
 					),
 				)
-				const reading = buildElement(document, 'code', 'text-break', 'Not resolved on this page')
-				reading.dataset.workbenchRead = name
-				if (rule !== undefined) reading.dataset.workbenchProbe = rule.selectorText
+				const readout = buildElement(document, 'code', 'text-break', 'Not resolved on this page')
+				readout.dataset.workbenchRead = name
+				if (rule !== undefined) readout.dataset.workbenchProbe = rule.selectorText
 				const resolved = buildElement(document, 'td')
-				resolved.append(reading)
+				resolved.append(readout)
 				row.append(token, value, resolved)
 				body.append(row)
 			}
@@ -448,7 +448,7 @@ export class Reference {
 	// Records the first rule that declares each Veneer token, through every layer and condition.
 	#declare(rules: CSSRuleList, declared: Map<string, CSSStyleRule>): void {
 		for (const rule of rules) {
-			// A pseudo-element rule matches no element a reading could resolve on.
+			// A pseudo-element rule matches no element a readout could resolve on.
 			if (rule instanceof CSSStyleRule && !rule.selectorText.includes('::'))
 				for (const property of rule.style)
 					if (property.startsWith('--vn-') && !declared.has(property)) declared.set(property, rule)
@@ -456,22 +456,22 @@ export class Reference {
 		}
 	}
 
-	// Writes each reading's resolved value: the property named by `data-workbench-read` on the first
-	// element `data-workbench-probe` matches in the reading's section, on the root element, or in the
-	// page outside every other screen that `mount` fills, or on the reading itself. So a reading holds
-	// one value whichever screens stand filled. A color prints as hex, and a reading with no value keeps
+	// Writes each readout's resolved value: the property named by `data-workbench-read` on the first
+	// element `data-workbench-probe` matches in the readout's section, on the root element, or in the
+	// page outside every other screen that `mount` fills, or on the readout itself. So a readout holds
+	// one value whichever screens stand filled. A color prints as hex, and a readout with no value keeps
 	// the text it was authored with.
 	#read(scope: ParentNode): void {
 		const document = this.#root.ownerDocument
-		for (const reading of scope.querySelectorAll<HTMLElement>('[data-workbench-read]')) {
-			const absent = this.#absent.get(reading) ?? reading.textContent
-			this.#absent.set(reading, absent)
-			const selector = reading.dataset.workbenchProbe
-			const screen = reading.closest('[data-workbench-screen]')
+		for (const readout of scope.querySelectorAll<HTMLElement>('[data-workbench-read]')) {
+			const absent = this.#absent.get(readout) ?? readout.textContent
+			this.#absent.set(readout, absent)
+			const selector = readout.dataset.workbenchProbe
+			const screen = readout.closest('[data-workbench-screen]')
 			const probe =
 				selector === undefined
-					? reading
-					: (reading.closest('section')?.querySelector(selector) ??
+					? readout
+					: (readout.closest('section')?.querySelector(selector) ??
 						(document.documentElement.matches(selector)
 							? document.documentElement
 							: [...this.#root.querySelectorAll(selector)].find((element) => {
@@ -483,9 +483,9 @@ export class Reference {
 				probe === undefined
 					? ''
 					: getComputedStyle(probe)
-							.getPropertyValue(reading.dataset.workbenchRead ?? '')
+							.getPropertyValue(readout.dataset.workbenchRead ?? '')
 							.trim()
-			reading.textContent = value === '' ? absent : describeColor(value)
+			readout.textContent = value === '' ? absent : describeColor(value)
 		}
 	}
 }

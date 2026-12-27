@@ -39,6 +39,7 @@ tests, and showcase for each surface:
 - File intake: [File intake](veneer.md#file-intake), [Intake](../src/browser/VeneerIntake.ts), [proofs](../tests/src/browser/VeneerIntake.test.ts), [Browser](../showcase/browser.html).
 - Retained file selection: [Retained file selection](veneer.md#retained-file-selection), [Attach](../src/browser/VeneerAttach.ts), [proofs](../tests/src/browser/VeneerAttach.test.ts), [Browser](../showcase/browser.html).
 - Pane interaction: [Pane interaction](veneer.md#pane-interaction), [Splitter](../src/browser/VeneerSplitter.ts), [proofs](../tests/src/browser/VeneerSplitter.test.ts), [Browser](../showcase/browser.html).
+- Floater: [Floater](veneer.md#floater), [Floater](../src/browser/VeneerFloater.ts), [proofs](../tests/src/browser/VeneerFloater.test.ts), [Browser](../showcase/browser.html).
 - Files composition: [Working examples](veneer.md#working-examples), [Files](../app/browser/Files.ts), [Files proofs](../tests/app/browser/Files.test.ts) with [native chooser journeys](../tests/app/browser/integration.test.ts), [Browser](../showcase/browser.html).
 - Listbox: [Listbox](veneer.md#listbox), [Listbox](../src/browser/VeneerListbox.ts), [proofs](../tests/src/browser/VeneerListbox.test.ts), [Browser](../showcase/browser.html).
 - Autocomplete field: [Autocomplete field](veneer.md#autocomplete-field), [Autocomplete](../src/browser/VeneerAutocomplete.ts), [proofs](../tests/src/browser/VeneerAutocomplete.test.ts), [Browser](../showcase/browser.html).

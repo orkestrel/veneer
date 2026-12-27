@@ -3429,6 +3429,151 @@ keyboard and captured mouse input. Pointer cancellation and blur events are fixt
 lost capture, geometry changes, and disconnection use real browser operations. The document-hidden
 branch shares the same rollback path and awaits a genuine hidden-page transition proof.
 
+### Floater
+
+Use `createVeneerFloater(element, options)` with a `data-vn-floater` host that a person moves inside its bounds by a
+drag of its grip, a press on the grip, and the arrow keys. Bootstrap places and paints the host: `position-fixed`
+makes the window the bounds, and `position-absolute` in a `position-relative` box makes that box the bounds. A part
+that never moves takes Bootstrap's position utilities and no engine. The `createVeneerFloaterPlugin(options)` factory
+boots the same anatomy. This markup stands tools over a scan.
+
+```text
+<div class="position-relative">
+	<img class="img-fluid" src="SCAN" alt="Delivery note 4108" />
+	<div
+		class="position-absolute d-flex gap-1 p-1 bg-body border rounded-3 shadow-sm"
+		data-vn-floater
+		data-vn-place="bottom-end"
+		data-vn-places="top-end end bottom-end bottom"
+	>
+		<div class="btn-toolbar gap-1" role="toolbar" aria-label="Scan tools" data-vn-rove>
+			<div class="btn-group" role="group" aria-label="Zoom">
+				<button type="button" class="btn btn-body">Smaller</button>
+				<button type="button" class="btn btn-body">Larger</button>
+				<button type="button" class="btn btn-body">Fit</button>
+			</div>
+		</div>
+		<button type="button" class="btn btn-body" data-vn-grip aria-label="Move scan tools">Move</button>
+	</div>
+</div>
+```
+
+`SCAN` is the address of the picture. The grip is one native `button` with `data-vn-grip` in the host, named by
+`aria-label`, by `aria-labelledby`, or by its own text. Put the grip outside the toolbar, because the arrow keys of a
+`data-vn-rove` or `focusgroup` toolbar belong to that toolbar, and write it last, so that Tab reaches the tools first;
+for the toolbar's own keys, see [Arrow keys in a group](#arrow-keys-in-a-group). A host without exactly one such
+button, a grip inside such a group, and a host whose computed `position` is `static` throw `FLOATER_ANATOMY`, and a
+grip without a name throws `FLOATER_NAME`. The constructor reads no geometry, so a hidden host can be constructed.
+
+The author has two more duties, and the engine checks neither. A host that carries `top-0`, `bottom-0`, `start-0`,
+`end-0`, or `translate-middle` is an authoring fault: those utilities override the place that the sheet computes, and
+the engine reads no class. Give the host `border`, because the sheet paints nothing and forced colors drop the shadow
+of `shadow-sm`.
+
+The following table gives the options; `place` and `point` name the rest that the host starts at.
+
+| Option   | Attribute                             | Default                                     | Meaning                                                                        |
+| -------- | ------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------ |
+| `place`  | `data-vn-place`                       | `'bottom-end'`                              | A named place of `VeneerFloaterPlace`; it must appear in `places`              |
+| `point`  | `data-vn-inline`, `data-vn-block`     | None                                        | A free rest of two fractions from 0 to 1; requires `free` and no `place`       |
+| `places` | `data-vn-places`, separated by spaces | The edge places, clockwise from `top-start` | The places that a release, a press, and an arrow key can reach, in press order |
+| `free`   | `data-vn-free`, by presence           | `false`                                     | A release keeps its point in place of the nearest listed place                 |
+| `step`   | `data-vn-step`                        | `5`                                         | The percentage of the free room that one arrow key moves a free host           |
+| `on`     | None                                  | None                                        | Hooks for the events of the later table                                        |
+
+On the boot path each leaf resolves from the default, then the plugin's option, then the host's markup. A factory call
+that passes options rebuilds the floater from the default, the host's markup, and its own options alone. A rest from a
+higher layer replaces the rest of a lower layer, so a point in the markup replaces a place of the plugin. An unknown
+place, an empty `places`, a `place` outside `places`, a `point` without `free`, a `place` beside a `point` in one
+layer, and a `step` outside 0 < step <= 100 throw `FLOATER_OPTIONS`. The
+`boots via plugin with markup over plugin precedence and restores owned projections on destroy` and
+`refuses invalid anatomy, unnamed grips, and invalid options with the codes floater.md rules` cases read both; see the
+[floater proofs](../tests/src/browser/VeneerFloater.test.ts). The
+`merges layered floater options while keeping single-layer conflicts for validation` case reads the layers; see the
+[engine leaf proofs](../tests/src/browser/helpers.test.ts).
+
+At rest the host carries `data-vn-place` or the pair `data-vn-inline` and `data-vn-block`, never both. During a
+pointer gesture the host also carries `data-vn-captured`, the pair follows the pointer, and `data-vn-place` keeps the
+rest that the gesture left, so a toolbar keeps its shape under the pointer. The engine reads these attributes at
+construction alone; change the rest afterward through `move(to)`. While the host rests at `start` or `end` and a
+direct child has `role="toolbar"`, the engine writes `aria-orientation="vertical"` on that toolbar and exchanges
+`btn-group` for `btn-group-vertical` on its direct children, and the sheet turns the flex direction of the host and
+the toolbar. A `data-vn-rove` toolbar then answers ArrowUp and ArrowDown, and a host without a toolbar never turns.
+The `turns a direct toolbar at start and end and keeps it unchanged without one or during capture as floater.md rules`
+and `updates VeneerRove arrow axis when the floater writes aria-orientation on a toolbar after boot` cases read the
+turn.
+
+The `place` property reports the named rest and is `undefined` at a point, `point` reports the fractions of either,
+and `captured` reports a pointer gesture. `move(to)` takes a place or a point and returns whether a change committed.
+A place outside `places`, a point without `free`, the rest that the host holds, and a call during a gesture return
+`false`; a value that is neither a place nor a point of two fractions from 0 to 1 throws `FLOATER_PLACE`. A call
+writes attributes alone, so a hidden host and a disabled grip do not refuse it.
+
+The host dispatches the bubbling events of the following table.
+
+| Event               | Detail                  | Behavior                                                                                               |
+| ------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| `start.vn.floater`  | `from`                  | Fires before a pointer gesture. Cancelable; prevention refuses the gesture.                            |
+| `move.vn.floater`   | `from`, `to`, `by`      | Fires before each change of the rest, and for no pointer frame. Cancelable; prevention keeps the rest. |
+| `change.vn.floater` | `from`, `to`, `by`      | Reports a committed rest after the attributes are written. Not cancelable.                             |
+| `end.vn.floater`    | `from`, `to`, `aborted` | Follows the cleanup of a pointer gesture. Not cancelable.                                              |
+
+A pointer drag reports start, one move and one change at its release, then end, as the
+`completes a real %s drag across the bounds and reports ordered events` case reads by mouse, pen, and touch. A press,
+a key, and a call report move and change alone. `from` and `to` hold a place or a point, and `by` is `pointer`,
+`keyboard`, or `api`.
+
+On the grip, Enter and Space are a press. A press sends the host to the next place of `places` and from the last to
+the first, sends a host at a point or at an unlisted place to the first, and keeps a host whose list holds one place.
+An unmodified, non-composing arrow key sends a snap host to the listed place that lies the way the arrow points, the
+one least off the arrow's line and then the nearest. The same key moves a free host by `step` percent of the free
+room, held from 0 to 1. An arrow follows the screen, so ArrowLeft moves toward the end edge in RTL. Home returns the
+rest that the host was constructed with. The engine prevents the default of each arrow key and of Home that the grip
+takes, also where nothing moves, so the page does not scroll. End and modified keys pass through. Escape acts during a
+pointer gesture alone: it returns the host and claims the key, and with no gesture it passes to the layer around the
+host. A hidden host and a disabled grip take no press, no key, and no gesture.
+
+A primary-button press on the grip captures one pointer. The engine writes `data-vn-captured`, which ends the glide,
+reads the free room one time from the host at the fractions 0 and 1, and reads no layout for a pointer move; the
+`measures free room after data-vn-captured ends the glide and reads no layout during pointermove` case pins the order.
+The host follows after the pointer leaves a click boundary of `VENEER_FLOATER_SLOP` CSS pixels, and a release inside
+that boundary is a press. A release rests a snap host at the listed place nearest in fractions of the free room, the
+earlier in `places` on a tie, and a free host at the point under it. The click that follows a travelled gesture moves
+nothing more, and a double click moves the host two places at most and focuses no other control. Escape, pointer
+cancellation, lost capture, window blur, a window resize, a hidden host, the removal of the host or of the grip, and a
+prevented `move.vn.floater` return the host to the rest it left, with `aborted: true` and no change event. A Bootstrap
+modal that opens mid-drag does the same, as the `ends an active gesture when a Bootstrap modal opens mid-drag` case
+pins. A grip that turns disabled mid-drag still commits its release, and teardown sends no end.
+
+The `surfaces/_floater.scss` partial keys every rule on `[data-vn-floater]` and adds no class. It places the host from
+two fractions of the free room, 0 at the start or top edge and 1 at the end or bottom edge: `data-vn-place` selects a
+pair, and typed `attr()` reads a free pair from `data-vn-inline` and `data-vn-block`. The inset is a percentage of the
+bounds and the translation a percentage of the host, so a host keeps its edge through a resize of its bounds with no
+script, RTL mirrors the inline axis, and the engine writes no pixel coordinate. The host takes the width of its
+content through `inline-size: max-content`, capped at its bounds less the gap at each side, and keeps that size at
+every point. `--vn-floater-gap`, `1rem` by default, is the distance from each edge. `--vn-floater-top`,
+`--vn-floater-bottom`, `--vn-floater-start`, and `--vn-floater-end`, each `0px` by default, keep further room clear at
+one edge, such as the height of a `fixed-top` bar. A `position-fixed` host adds the distances of
+[Phone insets](#phone-insets) to each edge, the taller of the keyboard and the home bar at the bottom, and takes
+z-index 1030. The host glides to a rest over 0.2 s on its insets and its translation, and reduced motion and
+`data-vn-captured` turn the glide off. The grip takes `touch-action: none`, a `grab` cursor where the device hovers,
+and a 44 CSS pixel minimum under a coarse pointer; during a gesture the root and the grip show `grabbing` and select
+no text. The `ATTRIBUTE_NAMES.veneer.floater` and `TOKEN_NAMES.veneer.floater` groups name the attributes and the
+properties. The `places all nine grid places and two free points within 0.6 px across LTR, RTL, absolute, fixed, and two widths`,
+`keeps one size of its content at every point in %s`, `keeps a resting edge across container resizes with no script`,
+`applies author edge tokens, fixed z-index, and safe-area plus keyboard insets on fixed hosts alone`,
+`caps inline and block size at the free room so a wide toolbar wraps inside 320 px`, and
+`glides on insets and translate with motion on, and stops under reduced motion or capture` cases read each; see the
+[floater geometry proofs](../tests/src/styles/surfaces/floater.test.ts).
+
+The engine stores nothing. To keep a rest between visits, store `detail.to` of `change.vn.floater` and hand it to
+`move(to)` at the next visit. `destroy()` restores the authored place, point, toolbar attribute, and group classes,
+as the `gives a turned toolbar its authored groups back as the floater ends` case reads. An open Bootstrap dropdown in
+the host follows its toggle through a move, as the
+`keeps an open Bootstrap dropdown aligned with its toggle through a keyboard move of the floater` case reads. The
+`tests/fixtures/matrices/floater.md` file rules each state, gesture ending, release, key, press, turn,
+and refusal, and the [floater proofs](../tests/src/browser/VeneerFloater.test.ts) read it section by section.
+
 ### Column widths
 
 Use `createVeneerResizer(table, options)` with a `table[data-vn-resizer]` whose last header row holds the
@@ -11315,7 +11460,10 @@ the icon of an alert is. On a solid `text-bg-KEY` fill of its own color, use the
 which reads `currentColor`, in place of `status-dot-primary` and `status-dot-light`, which hold no sign.
 Forced colors paints the shape in `CanvasText` and the sign in `Canvas`. Give the mark adjacent visible words and `aria-hidden="true"`,
 or use `role="img"` and an `aria-label` when it stands alone. The Status dots reference shows every
-key beside its word and three marks that stand alone with a name.
+key beside its word, three marks that stand alone with a name, and a rail of marks where each list
+row starts with one `status-dot`, its word, its sentence, and its time, with no timeline ring; the
+`opens each row of the rail of marks with one status dot, its word, its sentence, and its time, with no timeline ring`
+case proves the rail in the [badge and avatar proofs](../tests/app/browser/sections/Badge.test.ts).
 
 Add `status-dot-live` to a mark that stands for something in progress, such as a vehicle on the road. It
 draws a disc of half the size in a pale ring of the same color. The ring pulses three times in 4.5 seconds
@@ -13142,7 +13290,11 @@ editable. The Register tab validates a Name, a Work email no session account use
 least 12 characters, and a matching confirmation, then adds the account to the session directory and
 returns to Sign in with the email filled and a success alert.
 
-The Sign in tab shows one view at a time. The footer opens Steps, Phone, and Link, and Forgot
+The Sign in tab shows one view at a time. The Sign in footer, the Register footer, and the
+height-holding copy separate the submit button from the other routes with `or` centered between two
+horizontal rules, as the
+`separates the submit button from the other routes with an or rule in every copy and reads each pane height at %i px`
+case reads. The footer opens Steps, Phone, and Link, and Forgot
 password opens the reset request; each view moves the focus to its heading, states what it asks for
 in the status, and offers Back, which returns the focus to the button that opened it. Steps takes
 the address under a floating label, then the password beside a read-only address with Change. Phone
@@ -15577,6 +15729,17 @@ viewport. The
 `points the arrow of a pinned note at its button, names the speaker, keeps the focus on the button, and moves nothing`
 case proves it.
 
+#### Agent thread
+
+Fold earlier turns into an `ol.accordion.accordion-flush` where each button names its speaker (`You`,
+`Agent`, or `Tool`) and one truncated line, and keep the last turn open. A tool turn opens to Sent
+and Received `pre.overflow-auto` blocks. Stand a `tab-content level` confirmation after the list: the
+first pane is a `form.card` with `Sailing`, `Approve`, and `Decline`, and the second pane is a
+receipt with `Undo`. Approve appends a tool turn and an agent turn, Decline appends an agent turn,
+and Undo removes the added turns and returns the form. The
+`folds earlier turns, opens tool payloads that scroll inside themselves, approves or declines the change into a receipt, and undoes both at 390 px and 1280 px`
+case proves it.
+
 ### Notification and task patterns
 
 The Notification center and Task list references each compose stock classes, `status-dot`, and `level`
@@ -15989,16 +16152,16 @@ bordered `bg-body` frame that stands for the page. The `Blocks` class in
 field, and does nothing on load. No specimen carries a `style` attribute. The following table gives the
 technique of each pattern and the case that proves it in the default pack and One Half, light and dark:
 
-| Pattern                  | Technique                                                                                                                     | Case                                                                                                                                                       |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hero                     | `display-5` on one heading, `btn-lg` actions, and a `row` whose `col-md-*` columns stack under `md`                           | `opens each hero with one display heading and one primary action, and puts its picture or its phone under the words at 390 px and beside them at 1280 px`  |
-| Sign-up field            | `checkValidity` on submit, `is-invalid` and `aria-invalid` on the field, and one status line it names with `aria-describedby` | `checks the address of the sign-up hero on submit, keeps the focus in the field, and says the answer in one line that holds its height`                    |
-| Picture rows             | The picture first in the markup, with `order-md-2` on it and `order-md-1` on the text of every other row                      | `stands each picture over its text at 390 px and swaps the sides of every other row at 1280 px, with the picture first in the markup of both`              |
-| Numbered steps           | One `ol` in `row-cols-md-3`, with each drawn number in an `avatar` that carries `aria-hidden="true"`                          | `numbers the steps of one ordered list, one under another at 390 px and side by side at 1280 px`                                                           |
-| Large figures            | A `dl` in `row-cols-2`, with one `div` around each `dt`, its figure, and its source                                           | `reads the strip %s as four terms with one large figure and its unit each, two in a row at 390 px and %i at 1280 px`                                       |
-| Linked features          | One `stretched-link` in the title of each `card`                                                                              | `takes a press anywhere on a feature through its one link, and rings the link that has the focus`                                                          |
-| Tiles of different sizes | § Tiles of different sizes states the classes, in a wide and a narrow pane                                                    | `stacks the tiles of the specimen %s in one column at 390 px and spans them over %i columns at 1280 px, in the order of the markup and with no empty cell` |
-| Customer quotes          | A `figure` with a `blockquote` and a `figcaption`, in `row-cols-md-3` or in `columns-xl-3` with `break-inside-avoid`          | `names each quote by its words, its customer, and its score, in one column at 390 px and in three at 1280 px, with no quote of the wall split`             |
+| Pattern                  | Technique                                                                                                                     | Case                                                                                                                                                                                                                                                                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hero                     | `display-5` on one heading, `btn-lg` actions, and a `row` whose `col-md-*` or `col-lg-*` columns stack under their breakpoint | `opens each hero with one display heading and one primary action, and puts its picture or its phone under the words at 390 px and beside them at 1280 px`, `frames a browser window with an address, two figure cards, and three route bars beside the hero, with no control inside it, at 320 px, 390 px, and 1280 px` |
+| Sign-up field            | `checkValidity` on submit, `is-invalid` and `aria-invalid` on the field, and one status line it names with `aria-describedby` | `checks the address of the sign-up hero on submit, keeps the focus in the field, and says the answer in one line that holds its height`                                                                                                                                                                                 |
+| Picture rows             | The picture first in the markup, with `order-md-2` on it and `order-md-1` on the text of every other row                      | `stands each picture over its text at 390 px and swaps the sides of every other row at 1280 px, with the picture first in the markup of both`                                                                                                                                                                           |
+| Numbered steps           | One `ol` in `row-cols-md-3`, with each drawn number in an `avatar` that carries `aria-hidden="true"`                          | `numbers the steps of one ordered list, one under another at 390 px and side by side at 1280 px`                                                                                                                                                                                                                        |
+| Large figures            | A `dl` in `row-cols-2`, with one `div` around each `dt`, its figure, and its source                                           | `reads the strip %s as four terms with one large figure and its unit each, two in a row at 390 px and %i at 1280 px`                                                                                                                                                                                                    |
+| Linked features          | One `stretched-link` in the title of each `card`                                                                              | `takes a press anywhere on a feature through its one link, and rings the link that has the focus`                                                                                                                                                                                                                       |
+| Tiles of different sizes | § Tiles of different sizes states the classes, in a wide and a narrow pane                                                    | `stacks the tiles of the specimen %s in one column at 390 px and spans them over %i columns at 1280 px, in the order of the markup and with no empty cell`                                                                                                                                                              |
+| Customer quotes          | A `figure` with a `blockquote` and a `figcaption`, in `row-cols-md-3` or in `columns-xl-3` with `break-inside-avoid`          | `names each quote by its words, its customer, and its score, in one column at 390 px and in three at 1280 px, with no quote of the wall split`                                                                                                                                                                          |
 
 Write each quote as one paragraph with no quotation marks, and set its star score with the `rating` class
 of § Star ratings. Write each customer name as text, so it takes the ink of the color mode. The

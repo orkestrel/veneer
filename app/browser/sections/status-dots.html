@@ -142,6 +142,85 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="status-dots-rail"
+			class="card flex-fill mb-0"
+			aria-labelledby="status-dots-rail-title"
+		>
+			<div class="card-body">
+				<ol class="list-group list-group-flush" aria-label="Shipment activity">
+					<li class="list-group-item d-flex align-items-start gap-2 px-0">
+						<span
+							class="status-dot status-dot-success flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<div class="min-w-0">
+							<p class="mb-0">
+								<span class="fw-semibold">Delivered</span>
+								<span class="font-monospace">HL-24071</span> signed at Gdańsk dock 4.
+							</p>
+							<time class="small font-monospace text-body-secondary" datetime="2027-01-19T14:20"
+								>14:20</time
+							>
+						</div>
+					</li>
+					<li class="list-group-item d-flex align-items-start gap-2 px-0">
+						<span
+							class="status-dot status-dot-warning flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<div class="min-w-0">
+							<p class="mb-0">
+								<span class="fw-semibold">Delayed</span>
+								<span class="font-monospace">HL-24072</span> held by fog outside Rotterdam.
+							</p>
+							<time class="small font-monospace text-body-secondary" datetime="2027-01-19T13:05"
+								>13:05</time
+							>
+						</div>
+					</li>
+					<li class="list-group-item d-flex align-items-start gap-2 px-0">
+						<span class="status-dot status-dot-info flex-shrink-0 mt-1" aria-hidden="true"></span>
+						<div class="min-w-0">
+							<p class="mb-0">
+								<span class="fw-semibold">Received</span>
+								<span class="font-monospace">HL-24073</span> cleared gate 2 in Hamburg.
+							</p>
+							<time class="small font-monospace text-body-secondary" datetime="2027-01-19T11:40"
+								>11:40</time
+							>
+						</div>
+					</li>
+					<li class="list-group-item d-flex align-items-start gap-2 px-0">
+						<span
+							class="status-dot status-dot-primary flex-shrink-0 mt-1"
+							aria-hidden="true"
+						></span>
+						<div class="min-w-0">
+							<p class="mb-0">
+								<span class="fw-semibold">Departed</span>
+								<span class="font-monospace">HL-24074</span> left Antwerp for Oslo.
+							</p>
+							<time class="small font-monospace text-body-secondary" datetime="2027-01-19T09:15"
+								>09:15</time
+							>
+						</div>
+					</li>
+				</ol>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="status-dots-rail-title" class="d-block fw-semibold">Rail of marks</span>
+				<code class="text-body-secondary"
+					>list-group list-group-flush status-dot status-dot-{key}</code
+				>
+				<span class="d-block text-body-secondary"
+					>Each row opens with one status mark, its word, its sentence, and its time, with no
+					timeline ring beside it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a class="link-body-emphasis" href="#badge">Badge</a>,

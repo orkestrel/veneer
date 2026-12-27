@@ -41,7 +41,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import {
 	DRAG_AXIS_CASES,
 	DRAG_CLEANUP_CASES,
-	DRAG_CROSS_ENDINGS,
+	DRAG_CROSS_ENDS,
 	DRAG_SCROLL_CASES,
 	DRAG_TOUCH_ACTIONS,
 	DRAG_TOUCH_ITEMS,
@@ -1714,7 +1714,7 @@ describe('VeneerDrag', () => {
 		}
 	})
 
-	it.each(DRAG_CROSS_ENDINGS)(
+	it.each(DRAG_CROSS_ENDS)(
 		'ends a touch crossing by %s and clears the target host',
 		async (ending) => {
 			const { root, source, target, item, grip } = renderTouchGroup()

@@ -59,13 +59,13 @@ describe('Placement population', () => {
 						[
 							{
 								label: 'anchor-stylesheet',
-								readings: readAnchorStylesheet(expectedReference, expectedFollower),
+								results: readAnchorStylesheet(expectedReference, expectedFollower),
 							},
 						],
 						[
 							{
 								label: 'anchor-stylesheet',
-								readings: readAnchorStylesheet(reference, follower, generated),
+								results: readAnchorStylesheet(reference, follower, generated),
 							},
 						],
 						author === 'stylesheet'
@@ -522,7 +522,7 @@ describe('Placement controls', () => {
 					[
 						{
 							label: 'config-popover-flip',
-							readings: [
+							results: [
 								{
 									path: 'floating',
 									property: 'box',
@@ -534,7 +534,7 @@ describe('Placement controls', () => {
 					[
 						{
 							label: 'config-popover-flip',
-							readings: [
+							results: [
 								{
 									path: 'floating',
 									property: 'box',
@@ -660,7 +660,7 @@ describe('Placement controls', () => {
 				[
 					{
 						label: 'anchor-placement',
-						readings: [
+						results: [
 							{
 								path: 'floating',
 								property: 'style',
@@ -672,7 +672,7 @@ describe('Placement controls', () => {
 				[
 					{
 						label: 'anchor-placement',
-						readings: [
+						results: [
 							{
 								path: 'floating',
 								property: 'style',
@@ -691,7 +691,7 @@ describe('Placement controls', () => {
 				[
 					{
 						label: 'inline-arrow',
-						readings: [
+						results: [
 							{
 								path: 'arrow',
 								property: 'style',
@@ -703,7 +703,7 @@ describe('Placement controls', () => {
 				[
 					{
 						label: 'inline-arrow',
-						readings: [
+						results: [
 							{
 								path: 'arrow',
 								property: 'style',
@@ -759,7 +759,7 @@ describe('Placement controls', () => {
 				[
 					{
 						label: 'placement-restore',
-						readings: [
+						results: [
 							{
 								path: 'floating',
 								property: 'teardown',
@@ -771,7 +771,7 @@ describe('Placement controls', () => {
 				[
 					{
 						label: 'placement-restore',
-						readings: [
+						results: [
 							{
 								path: 'floating',
 								property: 'teardown',
@@ -1159,7 +1159,7 @@ describe('Placement controls', () => {
 				[
 					{
 						label: 'popper-visibility-attributes',
-						readings: [
+						results: [
 							{
 								path: 'floating',
 								property: 'data-popper-reference-hidden,data-popper-escaped',
@@ -1172,7 +1172,7 @@ describe('Placement controls', () => {
 				[
 					{
 						label: 'popper-visibility-attributes',
-						readings: [
+						results: [
 							{
 								path: 'floating',
 								property: 'data-popper-reference-hidden,data-popper-escaped',
@@ -1213,7 +1213,7 @@ describe('Placement controls', () => {
 					return [
 						{
 							label: 'dropdown:fixed-clip',
-							readings: [
+							results: [
 								{ path: '$', property: 'scroll', value: String(scroller.scrollTop) },
 								{ path: '$', property: 'show', value: String(menu.classList.contains('show')) },
 								{
@@ -1247,7 +1247,7 @@ describe('Placement controls', () => {
 					[actual, transformed ? 'html' : 'dropdown-item'],
 					[expected, 'html'],
 				] as const)
-					expect(requireValue(transcript)[0]?.readings).toEqual([
+					expect(requireValue(transcript)[0]?.results).toEqual([
 						{ path: '$', property: 'scroll', value: '80' },
 						{ path: '$', property: 'show', value: 'true' },
 						{ path: '$', property: 'center', value: 'false' },

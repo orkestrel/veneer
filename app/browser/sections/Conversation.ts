@@ -10,6 +10,8 @@ export class Conversation implements VeneerComponentInterface {
 	readonly #timers = new Map<HTMLElement, number>()
 	// Numbers the folded exchanges after the two that the markup holds.
 	#serial = 2
+	// Numbers the agent thread turns after the three that the markup holds.
+	#turns = 3
 	#dated: VeneerTimeInterface | undefined
 
 	/** Binds every specimen inside the host.
@@ -23,6 +25,7 @@ export class Conversation implements VeneerComponentInterface {
 		this.#work()
 		this.#chat()
 		this.#comments()
+		this.#agent()
 	}
 
 	/** Returns the element that holds the conversation specimens. */
@@ -582,5 +585,87 @@ export class Conversation implements VeneerComponentInterface {
 			`${voted ? 'Vote added' : 'Vote removed'}. ${count} ${count === 1 ? 'vote' : 'votes'}.`,
 			voted ? 'success' : 'secondary',
 		)
+	}
+
+	#agent(): void {
+		const host = this.#part(this.#element, '[data-conversation-agent]')
+		const list = this.#part(host, '[data-conversation-turns]')
+		const anchor = this.#part(list, '[data-conversation-anchor]')
+		const level = this.#part(host, '[data-conversation-confirm]')
+		const form = this.#part<HTMLFormElement>(level, '[data-conversation-approve]')
+		const proposal = this.#part(form, '[data-conversation-proposal]')
+		const departure = this.#part<HTMLSelectElement>(form, '[data-conversation-departure]')
+		const approve = this.#part(form, '[type="submit"]')
+		const decline = this.#part(form, '[data-conversation-decline]')
+		const line = this.#part(level, '[data-conversation-state]')
+		const undo = this.#part(level, '[data-conversation-undo]')
+		this.#listen(departure, 'change', () => {
+			const [date = '2027-01-22', port = 'Antwerp'] = departure.value.split('|')
+			proposal.textContent = `Move HL-24072 to the sailing of ${date} from ${port}. The customer gets a message.`
+		})
+		this.#listen(form, 'submit', (event) => {
+			event.preventDefault()
+			const [date = '2027-01-22', port = 'Antwerp'] = departure.value.split('|')
+			this.#toggleTurn(anchor, false)
+			const tool = this.#clone(host, 'agent-tool')
+			this.#wireTurn(tool)
+			this.#part(tool, '[data-conversation-call]').textContent = 'reschedule_shipment'
+			this.#part(tool, '[data-conversation-sent]').textContent = JSON.stringify({
+				shipment: 'HL-24072',
+				departure: date,
+				port,
+			})
+			this.#part(tool, '[data-conversation-received]').textContent = JSON.stringify({
+				status: 'booked',
+				departure: date,
+				notified: true,
+			})
+			const summary = `Done. HL-24072 sails on ${date}.`
+			const reply = this.#clone(host, 'agent-turn')
+			this.#wireTurn(reply)
+			this.#part(reply, '[data-conversation-summary]').textContent = summary
+			this.#part(reply, '[data-conversation-words]').textContent =
+				`${summary} The customer message from ${port} is queued.`
+			list.append(tool, reply)
+			this.#swap(level, 1)
+			this.#state(line, 'Approved.', 'success')
+			undo.focus()
+		})
+		this.#listen(decline, 'click', () => {
+			this.#toggleTurn(anchor, false)
+			const reply = this.#clone(host, 'agent-turn')
+			this.#wireTurn(reply)
+			this.#part(reply, '[data-conversation-summary]').textContent = 'No change made.'
+			this.#part(reply, '[data-conversation-words]').textContent =
+				'No change made. HL-24072 stays on its current schedule.'
+			list.append(reply)
+			this.#swap(level, 1)
+			this.#state(line, 'Declined.', 'secondary')
+			undo.focus()
+		})
+		this.#listen(undo, 'click', () => {
+			for (const added of list.querySelectorAll('[data-conversation-added]')) added.remove()
+			this.#toggleTurn(anchor, true)
+			this.#swap(level, 0)
+			this.#state(line, 'Waiting for approval.', 'secondary')
+			approve.focus()
+		})
+	}
+
+	#wireTurn(item: Element): void {
+		const toggle = this.#part(item, 'button')
+		const panel = this.#part(item, '.accordion-collapse')
+		this.#turns += 1
+		panel.id = `conversation-agent-${this.#turns}`
+		toggle.dataset.bsTarget = `#${panel.id}`
+		toggle.setAttribute('aria-controls', panel.id)
+	}
+
+	#toggleTurn(item: Element, open: boolean): void {
+		const toggle = this.#part(item, 'button')
+		const panel = this.#part(item, '.accordion-collapse')
+		toggle.classList.toggle('collapsed', !open)
+		toggle.setAttribute('aria-expanded', String(open))
+		panel.classList.toggle('show', open)
 	}
 }

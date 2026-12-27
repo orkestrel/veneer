@@ -73,8 +73,8 @@ export class Access {
 	readonly #observer: MutationObserver
 	readonly #directory = new Map<string, AccessAccount>()
 	#create: VeneerFormInterface | undefined
-	#checking: AbortController | undefined
-	#creating: AbortController | undefined
+	#request: AbortController | undefined
+	#creation: AbortController | undefined
 	#call: AbortController | undefined
 	#view: AccessView = 'sign-in'
 	// The account signed in, locked, or asked for its password again.
@@ -183,7 +183,7 @@ export class Access {
 		register.addEventListener(
 			'click',
 			(event) => {
-				if (this.#creating !== undefined) event.preventDefault()
+				if (this.#creation !== undefined) event.preventDefault()
 			},
 			{ signal },
 		)
@@ -231,7 +231,7 @@ export class Access {
 		const form = this.#forms.get('sign-in')?.document
 		if (
 			this.#destroyed ||
-			this.#checking !== undefined ||
+			this.#request !== undefined ||
 			this.#entry.hidden ||
 			form?.status !== 'editing'
 		)
@@ -256,8 +256,8 @@ export class Access {
 		if (this.#destroyed) return
 		this.#destroyed = true
 		this.#observer.disconnect()
-		this.#checking?.abort()
-		this.#creating?.abort()
+		this.#request?.abort()
+		this.#creation?.abort()
 		this.#call?.abort()
 		this.#lifetime.abort()
 		this.#dialog.dispose()
@@ -303,7 +303,7 @@ export class Access {
 		if (button === null) return
 		if (button.type === 'submit') {
 			// Preventing the click cancels the submission it would start, Enter in a field included.
-			if (this.#checking !== undefined && button !== this.#register) event.preventDefault()
+			if (this.#request !== undefined && button !== this.#register) event.preventDefault()
 			return
 		}
 		if (button.hasAttribute('data-sign-in-signout')) {
@@ -393,8 +393,8 @@ export class Access {
 	// Shows one view of the Sign in tab, drops what still runs for the last one, and empties its
 	// password. A session that runs or is locked takes the two tabs away.
 	#show(view: AccessView): void {
-		this.#checking?.abort()
-		this.#checking = undefined
+		this.#request?.abort()
+		this.#request = undefined
 		this.#call?.abort()
 		const last = this.#view
 		this.#view = view
@@ -667,7 +667,7 @@ export class Access {
 			return
 		}
 		const check = new AbortController()
-		this.#checking = check
+		this.#request = check
 		check.signal.addEventListener(
 			'abort',
 			() => {
@@ -689,14 +689,14 @@ export class Access {
 		)
 		if (digest === undefined) {
 			if (check.signal.aborted) return
-			this.#checking = undefined
+			this.#request = undefined
 			this.#busy(button, false)
 			if (form.pending === receipt) form.abort(receipt)
 			this.#announce('This browser could not check the password. Try again.', 'danger')
 			return
 		}
-		if (check.signal.aborted || this.#checking !== check) return
-		this.#checking = undefined
+		if (check.signal.aborted || this.#request !== check) return
+		this.#request = undefined
 		this.#busy(button, false)
 		// An unknown account still pays for a full derivation and comparison, so timing tells nothing.
 		const matches = this.#match(digest, account?.digest ?? ACCESS_ACCOUNT.digest)
@@ -771,7 +771,7 @@ export class Access {
 			return
 		}
 		const enrollment = new AbortController()
-		this.#creating = enrollment
+		this.#creation = enrollment
 		enrollment.signal.addEventListener(
 			'abort',
 			() => {
@@ -792,21 +792,21 @@ export class Access {
 		)
 		if (digest === undefined) {
 			if (enrollment.signal.aborted) return
-			this.#creating = undefined
+			this.#creation = undefined
 			this.#busy(this.#register, false)
 			if (form.pending === receipt) form.abort(receipt)
 			this.#announce('This browser could not protect the password. Try again.', 'danger')
 			return
 		}
-		if (enrollment.signal.aborted || this.#creating !== enrollment) return
-		this.#creating = undefined
+		if (enrollment.signal.aborted || this.#creation !== enrollment) return
+		this.#creation = undefined
 		this.#busy(this.#register, false)
 		if (form.pending !== receipt || !form.accept(receipt)) return
 		this.#directory.set(email, { name, email: address, digest })
 		this.#create?.destroy()
 		form.destroy()
 		this.#create = this.#compose('create')
-		if (this.#checking === undefined) this.#idle()
+		if (this.#request === undefined) this.#idle()
 		this.#forms.get('sign-in')?.document.fill('email', address)
 		const tab = this.#stage.querySelector<HTMLElement>('#sign-in-tab')
 		if (tab !== null)
@@ -833,10 +833,10 @@ export class Access {
 	}
 
 	#depart(): void {
-		this.#checking?.abort()
-		this.#checking = undefined
-		this.#creating?.abort()
-		this.#creating = undefined
+		this.#request?.abort()
+		this.#request = undefined
+		this.#creation?.abort()
+		this.#creation = undefined
 		if (this.#call !== undefined) {
 			this.#call.abort()
 			this.#announce(ACCESS_FORMS['sign-in'].lead)

@@ -88,13 +88,13 @@ body { min-height: 2600px; padding-right: 3px }
 					[
 						{
 							label: 'locked',
-							readings: [...readLockStyles(oracle.document), ...requireValue(expectedExtras)],
+							results: [...readLockStyles(oracle.document), ...requireValue(expectedExtras)],
 						},
 					],
 					[
 						{
 							label: 'locked',
-							readings: [...readLockStyles(engine.document), ...requireValue(actualExtras)],
+							results: [...readLockStyles(engine.document), ...requireValue(actualExtras)],
 						},
 					],
 					[],
@@ -196,14 +196,14 @@ body { min-height: 2600px; margin: 0 }
 			expect(width).toBe(scrollbar.call('getWidth'))
 			scrollbar.call('hide')
 			lock.acquire()
-			const expected = [{ label: 'locked', readings: readLockStyles(oracle.document) }]
-			const actual = [{ label: 'locked', readings: readLockStyles(engine.document) }]
+			const expected = [{ label: 'locked', results: readLockStyles(oracle.document) }]
+			const actual = [{ label: 'locked', results: readLockStyles(engine.document) }]
 			expect(engine.root.style.paddingRight).toBe(`${7 + width}px`)
 			expect(engine.root.hasAttribute('data-bs-padding-right')).toBe(false)
 			scrollbar.call('reset')
 			lock.release()
-			expected.push({ label: 'released', readings: readLockStyles(oracle.document) })
-			actual.push({ label: 'released', readings: readLockStyles(engine.document) })
+			expected.push({ label: 'released', results: readLockStyles(oracle.document) })
+			actual.push({ label: 'released', results: readLockStyles(engine.document) })
 			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(engine.root.style.paddingRight).toBe('')
 			expect(engine.window.getComputedStyle(engine.root).paddingRight).toBe('7px')
@@ -232,8 +232,8 @@ body { min-height: 2600px; margin: 0 }
 			lock.acquire()
 			expect(
 				compareTranscripts(
-					[{ label: 'locked', readings: readLockStyles(oracle.document) }],
-					[{ label: 'locked', readings: readLockStyles(engine.document) }],
+					[{ label: 'locked', results: readLockStyles(oracle.document) }],
+					[{ label: 'locked', results: readLockStyles(engine.document) }],
 					[],
 				),
 			).toEqual({ differences: [], unused: [] })
@@ -286,7 +286,7 @@ body { min-height: 2600px; margin: 0 }
 					[
 						{
 							label: 'lock-priority',
-							readings: [
+							results: [
 								{
 									path: 'body',
 									property: 'padding-right.priority',
@@ -298,7 +298,7 @@ body { min-height: 2600px; margin: 0 }
 					[
 						{
 							label: 'lock-priority',
-							readings: [
+							results: [
 								{
 									path: 'body',
 									property: 'padding-right.priority',
@@ -421,7 +421,7 @@ body { min-height: 2600px; margin: 0 }
 						[
 							{
 								label: 'overlapping-locks',
-								readings: [
+								results: [
 									{
 										path: 'body',
 										property: 'compensation',
@@ -436,7 +436,7 @@ body { min-height: 2600px; margin: 0 }
 						[
 							{
 								label: 'overlapping-locks',
-								readings: [
+								results: [
 									{
 										path: 'body',
 										property: 'compensation',
@@ -497,7 +497,7 @@ body { min-height: 2600px; margin: 0 }
 						[
 							{
 								label: 'saved-attributes',
-								readings: [
+								results: [
 									{
 										path: 'body',
 										property: 'data-bs-overflow',
@@ -511,7 +511,7 @@ body { min-height: 2600px; margin: 0 }
 						[
 							{
 								label: 'saved-attributes',
-								readings: [
+								results: [
 									{
 										path: 'body',
 										property: 'data-bs-overflow',

@@ -848,10 +848,10 @@ export function readCaseString(
 	const character = source[end]
 	if (character === quote) return { start, end: end + 1, text: source.slice(start, end + 1), title }
 	if (quote === '`' && source.startsWith('${', end)) {
-		const closing = scanCaseGroup(source, end + 1)
-		return closing === undefined
+		const close = scanCaseGroup(source, end + 1)
+		return close === undefined
 			? readCaseRemainder(source, start)
-			: readCaseString(source, start, quote, closing, `${title}\${...}`)
+			: readCaseString(source, start, quote, close, `${title}\${...}`)
 	}
 	if (character === '\\') {
 		const escape =
@@ -930,15 +930,15 @@ export function readCaseToken(source: string, offset: number, previous = ''): Ca
  * scanCaseGroup('(false)', 0) // 7
  */
 export function scanCaseGroup(source: string, offset: number): number | undefined {
-	const opening = source[offset]
-	if (opening === undefined || !'([{<'.includes(opening)) return undefined
-	return new CaseScanner(source, offset + 1, opening).closeGroup(opening)
+	const open = source[offset]
+	if (open === undefined || !'([{<'.includes(open)) return undefined
+	return new CaseScanner(source, offset + 1, open).closeGroup(open)
 }
 
 /** Walks the tokens of a source in order, carrying the offset and the preceding token the next read needs. */
 export class CaseScanner {
 	readonly #source: string
-	readonly #pending: string[] = []
+	readonly #queue: string[] = []
 	#offset: number
 	#previous: string
 
@@ -969,19 +969,18 @@ export class CaseScanner {
 
 	/**
 	 * Reads to the bracket that closes an already-opened group.
-	 * @param opening - The opening bracket the scanner already stands after.
+	 * @param open - The opening bracket the scanner already stands after.
 	 * @returns Offset after the matching close, or undefined for malformed groups.
 	 */
-	closeGroup(opening: string): number | undefined {
-		this.#pending.push(opening)
+	closeGroup(open: string): number | undefined {
+		this.#queue.push(open)
 		for (const token of this.tokens()) {
 			if (token.text === '') return undefined
-			if ('([{'.includes(token.text) || (opening === '<' && token.text === '<'))
-				this.#pending.push(token.text)
-			else if (')]}'.includes(token.text) || (opening === '<' && token.text === '>')) {
-				if ('([{<'.indexOf(this.#pending.pop() ?? '') !== ')]}>'.indexOf(token.text))
-					return undefined
-				if (this.#pending.length === 0) return token.end
+			if ('([{'.includes(token.text) || (open === '<' && token.text === '<'))
+				this.#queue.push(token.text)
+			else if (')]}'.includes(token.text) || (open === '<' && token.text === '>')) {
+				if ('([{<'.indexOf(this.#queue.pop() ?? '') !== ')]}>'.indexOf(token.text)) return undefined
+				if (this.#queue.length === 0) return token.end
 			}
 		}
 		return undefined
@@ -1013,12 +1012,10 @@ export function readCaseRegistrations(source: string): {
 					readCaseToken(source, first.end, '.').text,
 				))
 		const argument = next.text === '(' ? readCaseToken(source, next.end, '(') : undefined
-		const following =
+		const after =
 			argument === undefined ? undefined : readCaseToken(source, argument.end, argument.text)
 		const title =
-			argument?.title !== undefined &&
-			following !== undefined &&
-			[',', ')'].includes(following.text)
+			argument?.title !== undefined && after !== undefined && [',', ')'].includes(after.text)
 				? {
 						title: argument.title,
 						line: source.slice(0, argument.start).split(/\r\n|[\r\n\u2028\u2029]/u).length,
@@ -1979,15 +1976,15 @@ export const isInventoryRecord: Guard<InventoryRecord> = whereOf(
 		for (const region of value.regions) {
 			if (region.lastLine < region.firstLine || region.lastLine > value.lines) return false
 		}
-		const pending: unknown[] = [...value.nodes]
+		const queue: unknown[] = [...value.nodes]
 		const seen = new Set<unknown>()
-		while (pending.length > 0) {
-			const node = pending.pop()
+		while (queue.length > 0) {
+			const node = queue.pop()
 			if (seen.has(node)) return false
 			seen.add(node)
 			const children = readInventoryChildren(node, value.lines)
 			if (children === undefined) return false
-			for (const child of children) pending.push(child)
+			for (const child of children) queue.push(child)
 		}
 		return true
 	},
@@ -2005,18 +2002,18 @@ export const isInventoryRecord: Guard<InventoryRecord> = whereOf(
 export function collectInventoryRules(
 	record: InventoryRecord,
 ): ReadonlyArray<{ readonly rule: InventoryRule; readonly context: readonly string[] }> {
-	const pending: Array<{ readonly node: InventoryNode; readonly context: readonly string[] }> =
+	const queue: Array<{ readonly node: InventoryNode; readonly context: readonly string[] }> =
 		record.nodes.map((node) => ({ node, context: [] })).reverse()
 	const rules: Array<{ readonly rule: InventoryRule; readonly context: readonly string[] }> = []
-	while (pending.length > 0) {
-		const { node, context } = requireValue(pending.pop())
+	while (queue.length > 0) {
+		const { node, context } = requireValue(queue.pop())
 		if (node.kind === 'rule') rules.push({ rule: node, context })
 		else if (node.kind === 'group' || node.kind === 'keyframes') {
 			const children = node.kind === 'group' ? node.nodes : node.frames
 			const header =
 				node.kind === 'group' ? `@${node.name} ${node.params}` : `@keyframes ${node.name}`
 			for (const child of [...children].reverse())
-				pending.push({ node: child, context: [...context, header] })
+				queue.push({ node: child, context: [...context, header] })
 		}
 	}
 	return rules
@@ -2181,14 +2178,14 @@ export function scanBootstrapSources(sources: Readonly<Record<string, string>>):
  * ```
  */
 export function collectLeaves(tree: unknown): ReadonlyArray<readonly [readonly string[], string]> {
-	const pending: Array<[readonly string[], unknown]> = [[[], tree]]
+	const queue: Array<[readonly string[], unknown]> = [[[], tree]]
 	const leaves: Array<readonly [readonly string[], string]> = []
-	while (pending.length > 0) {
-		const [path, value] = requireValue(pending.pop())
+	while (queue.length > 0) {
+		const [path, value] = requireValue(queue.pop())
 		if (isString(value)) leaves.push([path, value])
 		else if (isRecord(value)) {
 			for (const [key, child] of Object.entries(value).reverse()) {
-				pending.push([[...path, key], child])
+				queue.push([[...path, key], child])
 			}
 		} else throw new Error('The registry contains a value that is not a token or group')
 	}
@@ -2358,10 +2355,10 @@ export function collectPaths(
  */
 export function collectEngineLiterals(expression: string, source: string): readonly string[] {
 	const names = new Set<string>()
-	const pending = [expression]
+	const queue = [expression]
 	const seen = new Set<string>()
-	while (pending.length > 0) {
-		const current = requireValue(pending.pop())
+	while (queue.length > 0) {
+		const current = requireValue(queue.pop())
 		if (seen.has(current)) continue
 		seen.add(current)
 		for (const literal of current.matchAll(/'([\w-]+)'/gu)) names.add(requireValue(literal[1]))
@@ -2372,7 +2369,7 @@ export function collectEngineLiterals(expression: string, source: string): reado
 				declaration !== undefined &&
 				(name.startsWith('CLASS_NAME_') || declaration.includes('?'))
 			)
-				pending.push(declaration.replace(/\s*\/\/.*$/u, ''))
+				queue.push(declaration.replace(/\s*\/\/.*$/u, ''))
 		}
 	}
 	return [...names].sort()
@@ -2443,10 +2440,10 @@ export function scanEngineEvidence(
 			/\bclassList\.(?:add|remove|toggle)\(`bs-\$\{this\.constructor\.NAME\}-auto`\)/u.test(source)
 		) {
 			const owner = /\bclass (\w+) extends /u.exec(source)?.[1]
-			const pending = owner === undefined ? [] : [owner]
+			const queue = owner === undefined ? [] : [owner]
 			const seen = new Set<string>()
-			while (pending.length > 0) {
-				const parent = requireValue(pending.pop())
+			while (queue.length > 0) {
+				const parent = requireValue(queue.pop())
 				if (seen.has(parent)) continue
 				seen.add(parent)
 				for (const plugin of Object.values(sources)) {
@@ -2463,7 +2460,7 @@ export function scanEngineEvidence(
 				for (const plugin of Object.values(sources)) {
 					const declaration = /\bclass (\w+) extends (\w+)/u.exec(plugin)
 					if (declaration?.[2] === parent && declaration[1] !== undefined)
-						pending.push(declaration[1])
+						queue.push(declaration[1])
 				}
 			}
 		}
@@ -2680,11 +2677,9 @@ export function readGuideRows(
 		(line) => /^#{1,6}\s/u.test(line.trim()) && line.trim().replace(/^#{1,6}\s+/u, '') === section,
 	)
 	if (heading < 0) throw new Error(`Missing ${section} heading`)
-	const remaining = lines.slice(heading + 1)
-	const end = remaining.findIndex((line) => /^#{1,6}\s/u.test(line.trim()))
-	const table = (end < 0 ? remaining : remaining.slice(0, end)).filter((line) =>
-		line.trim().startsWith('|'),
-	)
+	const rest = lines.slice(heading + 1)
+	const end = rest.findIndex((line) => /^#{1,6}\s/u.test(line.trim()))
+	const table = (end < 0 ? rest : rest.slice(0, end)).filter((line) => line.trim().startsWith('|'))
 	if (table.some((line) => !line.trim().endsWith('|')))
 		throw new Error(`Unterminated row in the ${label}`)
 	const cells = table.map((line) =>
@@ -2953,7 +2948,7 @@ export function checkInventoryBindings(
 	return {
 		mismatches: flat
 			.filter((node) => {
-				const opening =
+				const open =
 					node.kind === 'comment' || node.kind === 'statement'
 						? requireValue(node.text.split(/\r\n|\n/u)[0])
 						: node.kind === 'rule'
@@ -2963,7 +2958,7 @@ export function checkInventoryBindings(
 								: '@keyframes'
 				return !requireValue(lines[node.line - 1])
 					.trim()
-					.startsWith(opening)
+					.startsWith(open)
 			})
 			.map((node) => node.line),
 		comments: flat.filter((node) => node.kind === 'comment').length,

@@ -50,7 +50,7 @@ describe('Alert', () => {
 			})
 			expect(fixture.errors.calls[0]?.[0]).toContain('defaultPrevented')
 			expect(
-				actual[0]?.readings
+				actual[0]?.results
 					.filter((reading) => reading.property.endsWith('.name'))
 					.map((reading) => reading.value),
 			).toEqual(['close.bs.alert', 'closed.bs.alert'])
@@ -62,7 +62,7 @@ describe('Alert', () => {
 			)
 			expect(result.rows).toHaveLength(1)
 			expect(result.comparison).toEqual({ differences: [], unused: [] })
-			expect(result.missing.differences).toHaveLength(1)
+			expect(result.absent.differences).toHaveLength(1)
 			expect(result.orphan.unused).toHaveLength(1)
 			expect(result.wrong.differences.length).toBeGreaterThan(0)
 			expect(result.wrong.unused).toHaveLength(1)
@@ -97,7 +97,7 @@ describe('Alert', () => {
 			expect(fixture.expectedHost.isConnected).toBe(false)
 			expect(fixture.host.isConnected).toBe(false)
 			expect(
-				actual[0]?.readings
+				actual[0]?.results
 					.filter((reading) => reading.property.endsWith('.name'))
 					.map((reading) => reading.value),
 			).toEqual(['close.bs.alert', 'close.bs.alert', 'closed.bs.alert'])
@@ -109,7 +109,7 @@ describe('Alert', () => {
 			)
 			expect(result.rows).toHaveLength(1)
 			expect(result.comparison).toEqual({ differences: [], unused: [] })
-			expect(result.missing.differences).toHaveLength(1)
+			expect(result.absent.differences).toHaveLength(1)
 			expect(result.orphan.unused).toHaveLength(1)
 			expect(result.wrong.differences.length).toBeGreaterThan(0)
 			expect(result.wrong.unused).toHaveLength(1)
@@ -146,7 +146,7 @@ describe('Alert', () => {
 			expect(fixture.expectedHost.classList.contains('show')).toBe(true)
 			expect(fixture.host.classList.contains('show')).toBe(true)
 			expect(
-				actual[0]?.readings
+				actual[0]?.results
 					.filter((reading) => reading.property.endsWith('.name'))
 					.map((reading) => reading.value),
 			).toEqual(['close.bs.alert'])
@@ -158,7 +158,7 @@ describe('Alert', () => {
 			)
 			expect(result.rows).toHaveLength(1)
 			expect(result.comparison).toEqual({ differences: [], unused: [] })
-			expect(result.missing.differences).toHaveLength(1)
+			expect(result.absent.differences).toHaveLength(1)
 			expect(result.orphan.unused).toHaveLength(1)
 			expect(result.wrong.differences.length).toBeGreaterThan(0)
 			expect(result.wrong.unused).toHaveLength(1)
@@ -185,10 +185,8 @@ describe('Alert', () => {
 			})
 			expect(fixture.errors.calls[0]?.[0]).toContain('defaultPrevented')
 			expect(fixture.host.classList.contains('show')).toBe(true)
-			expect(actual[0]?.readings.filter((reading) => reading.property.endsWith('.name'))).toEqual(
-				[],
-			)
-			expect(actual[0]?.readings).toContainEqual({
+			expect(actual[0]?.results.filter((reading) => reading.property.endsWith('.name'))).toEqual([])
+			expect(actual[0]?.results).toContainEqual({
 				path: '$',
 				property: 'prevented',
 				value: 'false',
@@ -201,7 +199,7 @@ describe('Alert', () => {
 			)
 			expect(result.rows).toHaveLength(1)
 			expect(result.comparison).toEqual({ differences: [], unused: [] })
-			expect(result.missing.differences).toHaveLength(1)
+			expect(result.absent.differences).toHaveLength(1)
 			expect(result.orphan.unused).toHaveLength(1)
 			expect(result.wrong.differences.length).toBeGreaterThan(0)
 			expect(result.wrong.unused).toHaveLength(1)
@@ -216,7 +214,7 @@ describe('Alert', () => {
 				{ action: 'click', selector: 'button', until: 'closed.bs.alert' },
 			])
 			expect(result.comparison).toEqual({ differences: [], unused: [] })
-			expect(result.actual[0]?.readings).toContainEqual({
+			expect(result.actual[0]?.results).toContainEqual({
 				path: '$/div[1]',
 				property: 'events[1].name',
 				value: 'closed.bs.alert',
@@ -232,7 +230,7 @@ describe('Alert', () => {
 	it('matches a prevented close', async () => {
 		const result = await compareAlert(ledger, true, [{ action: 'click', selector: 'button' }], true)
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
-		expect(result.actual[0]?.readings).toContainEqual({
+		expect(result.actual[0]?.results).toContainEqual({
 			path: '$/div[1]',
 			property: 'events[0].defaultPrevented',
 			value: 'true',
@@ -276,7 +274,7 @@ describe('Alert', () => {
 				const actual = await runSteps({ root, call() {} }, steps)
 				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 				for (const transcript of [expected, actual])
-					expect(transcript[0]?.readings).toContainEqual({
+					expect(transcript[0]?.results).toContainEqual({
 						path: '$',
 						property: 'prevented',
 						value: String(prevents),
@@ -354,7 +352,7 @@ describe('Alert', () => {
 				const actual = await runSteps({ root, call() {} }, steps)
 				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 				for (const transcript of [expected, actual])
-					expect(transcript[0]?.readings).toContainEqual({
+					expect(transcript[0]?.results).toContainEqual({
 						path: '$',
 						property: 'prevented',
 						value: String(prevents),
@@ -461,7 +459,7 @@ describe('Alert', () => {
 			expect(fixture.element.classList.contains('show')).toBe(false)
 			expect(removed.count).toBe(0)
 			expect(
-				transcript[0]?.readings
+				transcript[0]?.results
 					.filter((reading) => reading.property.endsWith('.name'))
 					.map((reading) => reading.value),
 			).toEqual(['close.bs.alert'])
@@ -508,13 +506,13 @@ describe('Alert', () => {
 			const bootstrap = [
 				{
 					label: 'alert-destroy',
-					readings: [{ path: '$', property: 'errors', value: String(errors.count) }],
+					results: [{ path: '$', property: 'errors', value: String(errors.count) }],
 				},
 			]
 			const engine = [
 				{
 					label: 'alert-destroy',
-					readings: [{ path: '$', property: 'errors', value: String(engineErrors.count) }],
+					results: [{ path: '$', property: 'errors', value: String(engineErrors.count) }],
 				},
 			]
 			expect(ledger.compare(bootstrap, engine, rows)).toEqual({ differences: [], unused: [] })
@@ -556,7 +554,7 @@ describe('Alert', () => {
 			const expected = [
 				{
 					label: 'alert-reduced',
-					readings: [
+					results: [
 						{ path: '$', property: 'synthetic-transitionend', value: String(synthetic.count) },
 					],
 				},
@@ -564,7 +562,7 @@ describe('Alert', () => {
 			const actual = [
 				{
 					label: 'alert-reduced',
-					readings: [
+					results: [
 						{ path: '$', property: 'synthetic-transitionend', value: String(actualEvents.count) },
 					],
 				},

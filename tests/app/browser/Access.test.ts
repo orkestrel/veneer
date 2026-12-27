@@ -1022,4 +1022,70 @@ describe('Access', () => {
 				page.getByRole('textbox', { name: 'Email (required)', exact: true }).element(),
 		).toBe(true)
 	})
+
+	it.each([
+		[390, false],
+		[1280, true],
+	] as const)(
+		'separates the submit button from the other routes with an or rule in every copy and reads each pane height at %i px',
+		async (width, leveled) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterPage('Sign in')
+			const stage = requireValue(document.querySelector<HTMLElement>('#sign-in'))
+			const frame = requireValue(stage.querySelector<HTMLElement>('[data-workbench-frame]'))
+			const content = requireValue(stage.querySelector<HTMLElement>('[data-sign-in-content]'))
+			for (const selector of [
+				'[data-sign-in-form]',
+				'[data-sign-in-create]',
+				'[data-sign-in-sizer]',
+			]) {
+				const footer = requireValue(stage.querySelector(`${selector} .card-footer`))
+				const rule = requireValue(footer.children[1])
+				const ways = requireValue(footer.children[2])
+				expect([...rule.classList]).toStrictEqual(['d-flex', 'align-items-center', 'gap-3', 'my-3'])
+				expect(rule.children).toHaveLength(3)
+				expect(rule.children[0]?.localName).toBe('hr')
+				expect(rule.children[0]?.hasAttribute('aria-hidden')).toBe(false)
+				expect(rule.children[1]?.textContent).toBe('or')
+				expect(rule.children[2]?.localName).toBe('hr')
+				expect(rule.children[2]?.getAttribute('aria-hidden')).toBe('true')
+				expect(ways.classList.contains('mt-2')).toBe(false)
+			}
+			expect(content.classList.contains('level')).toBe(leveled)
+			const frames = [Math.round(frame.getBoundingClientRect().height)]
+			const panes = [
+				Math.round(
+					requireValue(stage.querySelector('#sign-in-pane')).getBoundingClientRect().height,
+				),
+			]
+			for (const way of ['Steps', 'Phone', 'Link', 'Forgot password?']) {
+				await page.getByRole('button', { name: way, exact: true }).click()
+				await waitForPaint()
+				frames.push(Math.round(frame.getBoundingClientRect().height))
+				panes.push(
+					Math.round(
+						requireValue(stage.querySelector('#sign-in-pane')).getBoundingClientRect().height,
+					),
+				)
+				await page.getByRole('button', { name: 'Back', exact: true }).click()
+				await waitForPaint()
+			}
+			await page.getByRole('tab', { name: 'Register', exact: true }).click()
+			await waitForAnimations(stage)
+			await waitForCondition('Register is reachable after the tab transition', () =>
+				page.getByRole('button', { name: 'Register', exact: true }).elements().some(isReachable),
+			)
+			frames.push(Math.round(frame.getBoundingClientRect().height))
+			panes.push(
+				Math.round(
+					requireValue(stage.querySelector('#sign-in-create')).getBoundingClientRect().height,
+				),
+			)
+			expect(new Set(frames).size === 1, `frames ${frames.join()}`).toBe(leveled)
+			expect(new Set(panes).size === 1, `panes ${panes.join()}`).toBe(leveled)
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
+		},
+		60_000,
+	)
 })

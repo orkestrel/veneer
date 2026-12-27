@@ -385,12 +385,12 @@ describe('sizing utilities', () => {
 		const recipe = requireValue(
 			/### Viewport heights[\s\S]*?```text\r?\n([\s\S]*?)\r?\n```/u.exec(guide)?.[1],
 		)
-		const wrapping = recipe.replace('flex-lg-nowrap ', '')
-		expect(wrapping).not.toBe(recipe)
+		const wrapped = recipe.replace('flex-lg-nowrap ', '')
+		expect(wrapped).not.toBe(recipe)
 		const tall = '<div style="block-size: 3000px"></div>'
 		try {
 			await page.viewport(1280, 800)
-			const [held, grown] = [recipe, wrapping].map((markup) => {
+			const [held, grown] = [recipe, wrapped].map((markup) => {
 				const fixture = render(markup)
 				try {
 					const row = requireValue(fixture.firstElementChild)

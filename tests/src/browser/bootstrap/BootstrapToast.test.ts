@@ -59,17 +59,17 @@ describe('Toast', () => {
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
 		expect(
 			result.actual
-				.flatMap((checkpoint) => checkpoint.readings)
+				.flatMap((checkpoint) => checkpoint.results)
 				.filter((reading) => reading.property.endsWith('.name')),
 		).toEqual([{ path: '$/div[1]', property: 'events[0].name', value: 'show.bs.toast' }])
-		expect(result.actual[0]?.readings).toContainEqual({
+		expect(result.actual[0]?.results).toContainEqual({
 			path: '$/div[1]',
 			property: 'events[0].defaultPrevented',
 			value: 'true',
 		})
 		expect(
 			result.actual
-				.flatMap((checkpoint) => checkpoint.readings)
+				.flatMap((checkpoint) => checkpoint.results)
 				.filter((reading) => reading.property.startsWith('writes')),
 		).toEqual([])
 	})
@@ -93,16 +93,16 @@ describe('Toast', () => {
 		)
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
 		for (const index of [1, 3]) {
-			expect(result.actual[index]?.readings).toContainEqual({
+			expect(result.actual[index]?.results).toContainEqual({
 				path: '$/div[1]',
 				property: 'class',
 				value: '["show","toast"]',
 			})
 			expect(
-				result.actual[index]?.readings.filter((reading) => reading.property.endsWith('.name')),
+				result.actual[index]?.results.filter((reading) => reading.property.endsWith('.name')),
 			).toEqual([])
 		}
-		expect(result.actual[4]?.readings).toContainEqual({
+		expect(result.actual[4]?.results).toContainEqual({
 			path: '$/div[1]',
 			property: 'events[1].name',
 			value: 'hidden.bs.toast',
@@ -122,13 +122,13 @@ describe('Toast', () => {
 			true,
 		)
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
-		expect(result.actual[2]?.readings).toContainEqual({
+		expect(result.actual[2]?.results).toContainEqual({
 			path: '$/div[1]',
 			property: 'class',
 			value: '["show","toast"]',
 		})
 		expect(
-			result.actual[2]?.readings.filter((reading) => reading.property.endsWith('.name')),
+			result.actual[2]?.results.filter((reading) => reading.property.endsWith('.name')),
 		).toEqual([])
 	})
 	it.each(['both leave', 'focus leaves', 'pointer leaves'])(
@@ -154,15 +154,15 @@ describe('Toast', () => {
 			]
 			const result = await compareToast(ledger, steps, false, true)
 			expect(result.comparison).toEqual({ differences: [], unused: [] })
-			expect(result.actual[4]?.readings).toContainEqual({
+			expect(result.actual[4]?.results).toContainEqual({
 				path: '$/div[1]',
 				property: 'class',
 				value: '["show","toast"]',
 			})
 			expect(
-				result.actual[4]?.readings.filter((reading) => reading.property.endsWith('.name')),
+				result.actual[4]?.results.filter((reading) => reading.property.endsWith('.name')),
 			).toEqual([])
-			expect(result.actual[6]?.readings).toContainEqual({
+			expect(result.actual[6]?.results).toContainEqual({
 				path: '$/div[1]',
 				property: 'events[1].name',
 				value: 'hidden.bs.toast',
@@ -175,7 +175,7 @@ describe('Toast', () => {
 		])
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
 		expect(
-			result.actual[0]?.readings.filter(
+			result.actual[0]?.results.filter(
 				(reading) => reading.property.startsWith('events') || reading.property.startsWith('writes'),
 			),
 		).toEqual([])
@@ -187,13 +187,13 @@ describe('Toast', () => {
 			'default',
 		)
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
-		expect(result.actual[0]?.readings).toContainEqual({
+		expect(result.actual[0]?.results).toContainEqual({
 			path: '$/div[1]',
 			property: 'class',
 			value: '["fade","show","toast"]',
 		})
 		expect(
-			result.actual[0]?.readings.some(
+			result.actual[0]?.results.some(
 				(reading) => reading.property.startsWith('writes') && reading.value?.includes('showing'),
 			),
 		).toBe(true)
@@ -218,22 +218,22 @@ describe('Toast', () => {
 			const actual = await runSteps({ root, call() {} }, steps)
 			const bootstrap = expected.map((checkpoint) => ({
 				label: 'toast:orphan-dismiss',
-				readings: [
-					...checkpoint.readings,
+				results: [
+					...checkpoint.results,
 					{ path: '$', property: 'errors', value: String(bootstrapErrors.count) },
 				],
 			}))
 			const engine = actual.map((checkpoint) => ({
 				label: 'toast:orphan-dismiss',
-				readings: [
-					...checkpoint.readings,
+				results: [
+					...checkpoint.results,
 					{ path: '$', property: 'errors', value: String(engineErrors.count) },
 				],
 			}))
 			const rows = ledger.rows.filter((row) => row.scenario === 'toast:orphan-dismiss')
 			expect(bootstrapErrors.count).toBe(1)
 			expect(engineErrors.count).toBe(0)
-			expect(actual[0]?.readings).toContainEqual({
+			expect(actual[0]?.results).toContainEqual({
 				path: '$',
 				property: 'prevented',
 				value: 'false',
@@ -280,7 +280,7 @@ describe('Toast', () => {
 				true,
 			)
 			expect(result.comparison).toEqual({ differences: [], unused: [] })
-			expect(result.actual[1]?.readings).toContainEqual({
+			expect(result.actual[1]?.results).toContainEqual({
 				path: '$/div[1]',
 				property: 'events[1].name',
 				value: 'hidden.bs.toast',
@@ -310,7 +310,7 @@ describe('Toast', () => {
 		)
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
 		for (const index of [2, 4])
-			expect(result.actual[index]?.readings).toContainEqual({
+			expect(result.actual[index]?.results).toContainEqual({
 				path: '$/div[1]',
 				property: 'class',
 				value: '["show","toast"]',
@@ -338,12 +338,12 @@ describe('Toast', () => {
 			]
 			const result = await compareToast(ledger, steps, false, true)
 			expect(result.comparison).toEqual({ differences: [], unused: [] })
-			expect(result.actual[2]?.readings).toContainEqual({
+			expect(result.actual[2]?.results).toContainEqual({
 				path: '$/div[1]',
 				property: 'class',
 				value: '["show","toast"]',
 			})
-			expect(result.actual[internal ? 4 : 2]?.readings).toContainEqual({
+			expect(result.actual[internal ? 4 : 2]?.results).toContainEqual({
 				path: '$/div[1]',
 				property: 'class',
 				value: '["show","toast"]',
@@ -373,7 +373,7 @@ describe('Toast', () => {
 			true,
 		)
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
-		expect(result.actual[1]?.readings).toContainEqual({
+		expect(result.actual[1]?.results).toContainEqual({
 			path: '$/div[1]',
 			property: 'events[0].defaultPrevented',
 			value: 'true',
@@ -451,7 +451,7 @@ describe('Toast', () => {
 				const actual = await runSteps({ root, call() {} }, steps)
 				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 				for (const transcript of [expected, actual])
-					expect(transcript[0]?.readings).toContainEqual({
+					expect(transcript[0]?.results).toContainEqual({
 						path: '$',
 						property: 'prevented',
 						value: String(prevents),
@@ -519,7 +519,7 @@ describe('Toast', () => {
 					[1, '["fade","show","toast"]'],
 					[3, '["fade","hide","toast"]'],
 				] as const)
-					expect(transcript[index]?.readings).toContainEqual({
+					expect(transcript[index]?.results).toContainEqual({
 						path: '$/div[1]',
 						property: 'class',
 						value: classes,
@@ -544,7 +544,7 @@ describe('Toast', () => {
 		)
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
 		expect(
-			result.actual[2]?.readings.filter((reading) => reading.property.endsWith('.name')),
+			result.actual[2]?.results.filter((reading) => reading.property.endsWith('.name')),
 		).toEqual([])
 	})
 	it('reddens an extra engine class write', async () => {
@@ -628,7 +628,7 @@ describe('Toast', () => {
 			})
 			expect(toast.isShown()).toBe(false)
 			expect(
-				transcript[0]?.readings.filter((reading) => reading.property.startsWith('writes')),
+				transcript[0]?.results.filter((reading) => reading.property.startsWith('writes')),
 			).toEqual([])
 		} finally {
 			toast.dispose()
@@ -850,7 +850,7 @@ describe('Toast', () => {
 				const bootstrap = [
 					{
 						label: 'toast:overlay-dismiss',
-						readings: [
+						results: [
 							{
 								path: '$',
 								property: 'shown',
@@ -862,7 +862,7 @@ describe('Toast', () => {
 				const engine = [
 					{
 						label: 'toast:overlay-dismiss',
-						readings: [{ path: '$', property: 'shown', value: String(opted.isShown()) }],
+						results: [{ path: '$', property: 'shown', value: String(opted.isShown()) }],
 					},
 				]
 				const rows = ledger.rows.filter((row) => row.scenario === 'toast:overlay-dismiss')
@@ -901,7 +901,7 @@ describe('Toast', () => {
 				readings.handler(String(surface.ownerDocument.activeElement?.id === 'origin'))
 			}
 			const [bootstrap, engine] = readings.calls.map(([value]) => [
-				{ label: 'toast:focus-return', readings: [{ path: '$', property: 'returned', value }] },
+				{ label: 'toast:focus-return', results: [{ path: '$', property: 'returned', value }] },
 			])
 			const rows = ledger.rows.filter((row) => row.scenario === 'toast:focus-return')
 			expect(readings.calls).toStrictEqual([['false'], ['true']])

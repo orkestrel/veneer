@@ -239,7 +239,7 @@ describe('Popover oracle', () => {
 						requireValue(after).map((checkpoint) => ({
 							...checkpoint,
 							readings: [
-								...checkpoint.readings,
+								...checkpoint.results,
 								{ path: '$', property: 'undeclared', value: 'mutation' },
 							],
 						})),
@@ -841,7 +841,7 @@ describe('Tip departures', () => {
 				})
 				transcripts.push({
 					label: scenario,
-					readings: readings.map(([property, value]) => ({
+					results: readings.map(([property, value]) => ({
 						path: '$',
 						property: requireValue(property),
 						value,

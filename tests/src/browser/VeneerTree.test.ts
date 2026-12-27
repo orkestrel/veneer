@@ -1237,7 +1237,7 @@ describe('Tree', () => {
 	})
 
 	it('reads the layout of an untouched row one time for an arrow key, and projects the branches a star opens one time', () => {
-		const { root, host, rows, readings } = renderTreeResults()
+		const { root, host, rows, results } = renderTreeResults()
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
@@ -1245,15 +1245,15 @@ describe('Tree', () => {
 		)
 		try {
 			expect(tree.activate(requireValue(rows[0]))).toBe(true)
-			readings.clear()
+			results.clear()
 			rows[0]?.dispatchEvent(createKeyboardEvent('keydown', { key: 'ArrowDown' }))
 			expect(document.activeElement).toBe(rows[2])
-			expect(readings.count).toBe(1)
-			readings.clear()
+			expect(results.count).toBe(1)
+			results.clear()
 			rows[2]?.dispatchEvent(createKeyboardEvent('keydown', { key: '*' }))
 			expect([rows[1], rows[3], rows[5]].map((row) => row?.hidden)).toEqual([false, false, false])
 			// The key reads the visible rows, the star asks the branch, and one projection reads the rows again.
-			expect(readings.count).toBe(3)
+			expect(results.count).toBe(3)
 		} finally {
 			tree.destroy()
 			root.remove()

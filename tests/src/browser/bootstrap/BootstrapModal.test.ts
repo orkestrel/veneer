@@ -133,7 +133,7 @@ describe('modal', () => {
 					transcripts.push([
 						{
 							label: 'modal:authored-focus',
-							readings: [
+							results: [
 								{
 									path: '$',
 									property: 'roles',
@@ -342,7 +342,7 @@ describe('modal', () => {
 					transcripts.push([
 						{
 							label: 'modal:backdrop-reentry',
-							readings: [
+							results: [
 								{
 									path: '$',
 									property: 'events',
@@ -898,12 +898,12 @@ describe('modal', () => {
 			]) {
 				const checkpoint = requireValue(actual[0])
 				const reading = requireValue(
-					checkpoint.readings.find((candidate) => candidate.property.includes(instrument)),
+					checkpoint.results.find((candidate) => candidate.property.includes(instrument)),
 				)
 				const control = [
 					{
 						...checkpoint,
-						readings: checkpoint.readings.map((candidate) =>
+						readings: checkpoint.results.map((candidate) =>
 							candidate === reading ? { ...candidate, value: 'incorrect' } : candidate,
 						),
 					},
@@ -1265,7 +1265,7 @@ describe('modal', () => {
 					transcripts.push([
 						{
 							label,
-							readings: [
+							results: [
 								{
 									path: '$',
 									property: 'events',

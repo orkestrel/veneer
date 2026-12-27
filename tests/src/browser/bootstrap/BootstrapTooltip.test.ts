@@ -469,7 +469,7 @@ describe('tip engine audit', () => {
 					transcripts.push([
 						{
 							label: `tip-persistent:${profile}`,
-							readings: [
+							results: [
 								{ path: '$', property: 'hover', value: String(hover) },
 								{
 									path: '$',
@@ -1022,7 +1022,7 @@ describe('tip engine audit', () => {
 					transcripts.push([
 						{
 							label: scenario,
-							readings: [...observations].map(([property, value]) => ({
+							results: [...observations].map(([property, value]) => ({
 								path: '$',
 								property,
 								value: JSON.stringify(value),
@@ -1191,8 +1191,8 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 				const label = `tip-hover-description:${profile}`
 				expect(
 					ledger.compare(
-						[{ label, readings: [{ path: 'host', property: 'hide', value: readings[0] }] }],
-						[{ label, readings: [{ path: 'host', property: 'hide', value: readings[1] }] }],
+						[{ label, results: [{ path: 'host', property: 'hide', value: readings[0] }] }],
+						[{ label, results: [{ path: 'host', property: 'hide', value: readings[1] }] }],
 						hovered
 							? ledger.rows.filter(
 									(row) =>
@@ -2655,13 +2655,13 @@ describe('Tip coexistence oracle', () => {
 									[
 										{
 											label,
-											readings: [{ path: 'host', property: 'description', value: reference }],
+											results: [{ path: 'host', property: 'description', value: reference }],
 										},
 									],
 									[
 										{
 											label,
-											readings: [
+											results: [
 												{
 													path: 'host',
 													property: 'description',
@@ -2709,7 +2709,7 @@ describe('Tip coexistence oracle', () => {
 					[
 						{
 							label: 'tip-description',
-							readings: [
+							results: [
 								{ path: 'host', property: 'show', value: expected },
 								{
 									path: 'host',
@@ -2722,7 +2722,7 @@ describe('Tip coexistence oracle', () => {
 					[
 						{
 							label: 'tip-description',
-							readings: [
+							results: [
 								{ path: 'host', property: 'show', value: actual },
 								{
 									path: 'host',
@@ -2798,7 +2798,7 @@ describe('Tip coexistence oracle', () => {
 					[
 						{
 							label: 'floating-direction:tooltip',
-							readings: [
+							results: [
 								{
 									path: 'panel',
 									property: 'placement',
@@ -2812,7 +2812,7 @@ describe('Tip coexistence oracle', () => {
 					[
 						{
 							label: 'floating-direction:tooltip',
-							readings: [{ path: 'panel', property: 'placement', value: tip.placement }],
+							results: [{ path: 'panel', property: 'placement', value: tip.placement }],
 						},
 					],
 					ledger.rows.filter((row) => row.scenario === 'floating-direction:tooltip'),
@@ -2988,7 +2988,7 @@ describe('Tip coexistence oracle', () => {
 					[
 						{
 							label: 'registry-plugins:tips',
-							readings: [
+							results: [
 								{ path: 'host', property: 'panels', value: JSON.stringify(expected) },
 								{
 									path: 'host',
@@ -3001,7 +3001,7 @@ describe('Tip coexistence oracle', () => {
 					[
 						{
 							label: 'registry-plugins:tips',
-							readings: [
+							results: [
 								{ path: 'host', property: 'panels', value: JSON.stringify(actual) },
 								{ path: 'host', property: 'errors', value: '[]' },
 							],
@@ -3485,7 +3485,7 @@ describe('Tooltip oracle', () => {
 					requireValue(after).map((checkpoint) => ({
 						...checkpoint,
 						readings: [
-							...checkpoint.readings,
+							...checkpoint.results,
 							{ path: '$', property: 'undeclared', value: 'mutation' },
 						],
 					})),
@@ -4639,7 +4639,7 @@ describe('Tip option and trigger oracle', () => {
 					requireValue(after).map((checkpoint) => ({
 						...checkpoint,
 						readings: [
-							...checkpoint.readings,
+							...checkpoint.results,
 							{ path: '$', property: 'undeclared', value: 'mutation' },
 						],
 					})),

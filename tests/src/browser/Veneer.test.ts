@@ -2303,7 +2303,7 @@ describe('engine oracle departures', () => {
 						[
 							{
 								label: 'registry-plugins',
-								readings: [
+								results: [
 									{
 										path: 'element',
 										property: 'registered-plugins',
@@ -2315,7 +2315,7 @@ describe('engine oracle departures', () => {
 						[
 							{
 								label: 'registry-plugins',
-								readings: [
+								results: [
 									{
 										path: 'element',
 										property: 'registered-plugins',
@@ -2382,7 +2382,7 @@ describe('engine oracle departures', () => {
 				const [expected, actual] = [oracle.root, root].map((container) => [
 					{
 						label: 'tip-boot',
-						readings: [...container.querySelectorAll('button')].flatMap((host) =>
+						results: [...container.querySelectorAll('button')].flatMap((host) =>
 							['title', 'data-bs-original-title'].map((property) => ({
 								path: requireValue(host.getAttribute('data-bs-toggle')),
 								property,

@@ -760,7 +760,7 @@ describe('Scrollspy oracle', () => {
 			}
 			expect(
 				actual.flatMap((entry) =>
-					entry.readings.filter((reading) => reading.property.includes('events[')),
+					entry.results.filter((reading) => reading.property.includes('events[')),
 				),
 			).toEqual([])
 			expect(component.isDisposed()).toBe(true)
@@ -920,7 +920,7 @@ describe('Scrollspy oracle', () => {
 			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(actual).toHaveLength(13)
 			const related = actual.flatMap((entry) =>
-				entry.readings
+				entry.results
 					.filter((reading) => reading.property.endsWith('.relatedTarget'))
 					.map((reading) => reading.value),
 			)
@@ -939,7 +939,7 @@ describe('Scrollspy oracle', () => {
 				expect(fixture.navigation.querySelector(`#${id}`)?.classList.contains('active')).toBe(false)
 			const corrupted = actual.map((entry) => ({
 				...entry,
-				readings: entry.readings.map((reading) =>
+				readings: entry.results.map((reading) =>
 					reading.property.endsWith('.relatedTarget')
 						? { ...reading, value: 'wrong-link' }
 						: reading,
@@ -1071,14 +1071,14 @@ describe('Scrollspy oracle', () => {
 					nested ? 'first-link' : scenario === 'encoded' ? 'last-link' : 'second-link',
 				)
 				for (const transcript of [expected, actual])
-					expect(transcript[0]?.readings).toContainEqual({
+					expect(transcript[0]?.results).toContainEqual({
 						path: '$',
 						property: 'prevented',
 						value: String(!nested),
 					})
 				// The transcript records a scroll only where it moved, so a nested click leaves none.
 				expect(
-					actual[0]?.readings.some(
+					actual[0]?.results.some(
 						(reading) =>
 							reading.property === 'scroll' &&
 							reading.value === `${viewport ? 1200 : scenario === 'encoded' ? 800 : 400},0`,
@@ -1092,7 +1092,7 @@ describe('Scrollspy oracle', () => {
 				for (const property of nested ? ['prevented'] : ['prevented', 'scroll']) {
 					const corrupted = actual.map((entry) => ({
 						...entry,
-						readings: entry.readings.filter((reading) => reading.property !== property),
+						readings: entry.results.filter((reading) => reading.property !== property),
 					}))
 					expect(ledger.compare(expected, corrupted, []).differences.length).toBeGreaterThan(0)
 				}
@@ -1180,7 +1180,7 @@ describe('Scrollspy oracle', () => {
 				const [expected, actual] = outcomes.map((outcome) => [
 					{
 						label: 'scrollspy:hash',
-						readings: [{ path: '$', property: 'errors', value: String(Number(!outcome.success)) }],
+						results: [{ path: '$', property: 'errors', value: String(Number(!outcome.success)) }],
 					},
 				])
 				const rows = ledger.rows.filter((row) => row.scenario === 'scrollspy:hash')

@@ -572,7 +572,7 @@ describe('touch workaround ownership', () => {
 					return [
 						{
 							label,
-							readings: [
+							results: [
 								{
 									path: '$',
 									property: 'retained',
@@ -3158,13 +3158,13 @@ describe('Bootstrap input projection', () => {
 					[
 						{
 							label: 'mistyped-input',
-							readings: [{ path: 'toast', property: 'delay', value: error }],
+							results: [{ path: 'toast', property: 'delay', value: error }],
 						},
 					],
 					[
 						{
 							label: 'mistyped-input',
-							readings: [
+							results: [
 								{
 									path: 'toast',
 									property: 'delay',
@@ -3398,7 +3398,7 @@ describe('Bootstrap input projection', () => {
 					[
 						{
 							label: 'popper-callbacks',
-							readings: [
+							results: [
 								{
 									path: 'position.config',
 									property: 'callbacks',
@@ -3410,7 +3410,7 @@ describe('Bootstrap input projection', () => {
 					[
 						{
 							label: 'popper-callbacks',
-							readings: [
+							results: [
 								{
 									path: 'position.config',
 									property: 'callbacks',
@@ -3546,7 +3546,7 @@ describe('component events', () => {
 			checkpoint('event')
 		})
 		expect(observed.count).toBe(1)
-		expect(transcript[0]?.readings).toContainEqual({
+		expect(transcript[0]?.results).toContainEqual({
 			path: '$/div[1]',
 			property: 'events[0].defaultPrevented',
 			value: 'true',
@@ -3715,7 +3715,7 @@ describe('transition completion', () => {
 					[
 						{
 							label: 'transition-wait',
-							readings: [
+							results: [
 								{
 									path: 'element',
 									property: 'synthetic-transitionend',
@@ -3729,7 +3729,7 @@ describe('transition completion', () => {
 					[
 						{
 							label: 'transition-wait',
-							readings: [
+							results: [
 								{
 									path: 'element',
 									property: 'synthetic-transitionend',
@@ -3776,13 +3776,13 @@ describe('transition completion', () => {
 				[
 					{
 						label: 'transition-abort',
-						readings: [{ path: 'element', property: 'pending-wait', value: 'Pending callback' }],
+						results: [{ path: 'element', property: 'pending-wait', value: 'Pending callback' }],
 					},
 				],
 				[
 					{
 						label: 'transition-abort',
-						readings: [
+						results: [
 							{
 								path: 'element',
 								property: 'pending-wait',
@@ -4180,7 +4180,7 @@ describe('F1 helper oracle', () => {
 				const expected = [
 					{
 						label,
-						readings: [
+						results: [
 							{
 								path: '$',
 								property: 'completion',
@@ -4192,7 +4192,7 @@ describe('F1 helper oracle', () => {
 				const actual = [
 					{
 						label,
-						readings: [
+						results: [
 							{
 								path: '$',
 								property: 'completion',
@@ -4294,11 +4294,11 @@ describe('F1 helper oracle', () => {
 			const expected = [
 				{
 					label,
-					readings: [{ path: '$', property: 'errors', value: String(bootstrapErrors.count) }],
+					results: [{ path: '$', property: 'errors', value: String(bootstrapErrors.count) }],
 				},
 			]
 			const actual = [
-				{ label, readings: [{ path: '$', property: 'errors', value: String(engineErrors.count) }] },
+				{ label, results: [{ path: '$', property: 'errors', value: String(engineErrors.count) }] },
 			]
 			const rows = ledger.rows.filter((row) => row.scenario === label)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
@@ -4340,7 +4340,7 @@ describe('F1 helper oracle', () => {
 			const expected = [
 				{
 					label,
-					readings: [
+					results: [
 						{ path: '$', property: 'errors', value: String(errors) },
 						{ path: '$', property: 'constructed', value: String(errors === 0) },
 						{
@@ -4354,7 +4354,7 @@ describe('F1 helper oracle', () => {
 			const actual = [
 				{
 					label,
-					readings: [
+					results: [
 						{ path: '$', property: 'errors', value: '0' },
 						{ path: '$', property: 'constructed', value: String(!component.isDisposed()) },
 						{ path: 'panel', property: 'shown', value: String(host.classList.contains('show')) },

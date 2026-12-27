@@ -315,11 +315,11 @@ export class Tables implements VeneerComponentInterface {
 		)
 	}
 
-	#stand(host: HTMLElement, reload: HTMLElement, waiting: boolean): void {
-		reload.setAttribute('aria-disabled', String(waiting))
-		host.querySelector('table')?.setAttribute('aria-busy', String(waiting))
+	#stand(host: HTMLElement, reload: HTMLElement, busy: boolean): void {
+		reload.setAttribute('aria-disabled', String(busy))
+		host.querySelector('table')?.setAttribute('aria-busy', String(busy))
 		for (const body of host.querySelectorAll<HTMLElement>('[data-tables-rows]'))
-			body.classList.toggle('d-none', (body.dataset.tablesRows === 'waiting') !== waiting)
+			body.classList.toggle('d-none', (body.dataset.tablesRows === 'busy') !== busy)
 	}
 
 	#price(): void {

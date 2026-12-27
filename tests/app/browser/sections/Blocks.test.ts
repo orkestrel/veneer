@@ -41,6 +41,7 @@ const SPECIMENS = [
 	['Heroes', 'Hero with sign-up'],
 	['Heroes', 'Hero beside a picture'],
 	['Heroes', 'Hero beside a phone'],
+	['Heroes', 'Hero beside a browser window'],
 	['Page sections', 'Picture rows'],
 	['Page sections', 'Numbered steps'],
 	['Page sections', 'Large figures'],
@@ -153,6 +154,38 @@ describe('Blocks specimens', () => {
 				expect(side.left).toBeGreaterThanOrEqual(text.right)
 				expect((side.top + side.bottom) / 2).toBeCloseTo((text.top + text.bottom) / 2, 0)
 			}
+		})
+
+		it('frames a browser window with an address, two figure cards, and three route bars beside the hero, with no control inside it, at 320 px, 390 px, and 1280 px', async () => {
+			await enterShowcaseRegion('Heroes')
+			const figure = resolveSpecimen('Hero beside a browser window')
+			const words = requireValue(figure.querySelector('h2')?.parentElement)
+			const media = requireValue(words.nextElementSibling)
+			const windowCard = requireValue(figure.querySelector<HTMLElement>('[data-heroes-window]'))
+			const address = requireValue(windowCard.querySelector<HTMLElement>('.text-truncate'))
+			expect(windowCard.querySelectorAll('button, a, input, select, textarea')).toHaveLength(0)
+			expect(readStyle(windowCard, 'transform')).toBe('none')
+			expect(windowCard.querySelectorAll('.card-header svg')).toHaveLength(3)
+			expect(address.textContent).toBe('harborline.example/dispatch')
+			expect(windowCard.querySelectorAll('.card-body .card')).toHaveLength(2)
+			expect(
+				[...windowCard.querySelectorAll<HTMLElement>('.chart-bar')].map(
+					(bar) => bar.dataset.vnShare,
+				),
+			).toStrictEqual(['96', '91', '84'])
+			for (const width of [320, 390]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
+				expect(
+					media.getBoundingClientRect().top - words.getBoundingClientRect().bottom,
+				).toBeGreaterThanOrEqual(0)
+			}
+			await page.viewport(1280, 844)
+			await waitForPaint()
+			const [text, side] = [words.getBoundingClientRect(), media.getBoundingClientRect()]
+			expect(side.left).toBeGreaterThanOrEqual(text.right)
+			expect((side.top + side.bottom) / 2).toBeCloseTo((text.top + text.bottom) / 2, 0)
 		})
 
 		it('stands each picture over its text at 390 px and swaps the sides of every other row at 1280 px, with the picture first in the markup of both', async () => {
@@ -324,6 +357,7 @@ describe('Blocks specimens', () => {
 			['Heroes', 'Centered hero', 'Book', 'Page: Bookings'],
 			['Heroes', 'Hero beside a picture', 'Prices', 'Page: Prices'],
 			['Heroes', 'Hero beside a phone', 'Track', 'Page: Tracking'],
+			['Heroes', 'Hero beside a browser window', 'Open', 'Page: Dispatch'],
 			['Page sections', 'Linked features', 'Tracking', 'Page: Tracking'],
 			['Page sections', 'Closing call to action', 'Book', 'Page: Bookings'],
 			['Testimonials', 'Large quote', 'Story', 'Page: Quayside Foods'],

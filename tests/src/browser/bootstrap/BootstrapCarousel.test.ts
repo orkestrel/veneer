@@ -418,7 +418,7 @@ describe('Carousel oracle', () => {
 			const rows = ledger.rows.filter((row) => row.scenario === 'carousel-destroy-touch')
 			expect(rows).toHaveLength(4)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
-			expect(expected[0]?.readings).toContainEqual({
+			expect(expected[0]?.results).toContainEqual({
 				path: '$',
 				property: 'dragstart-prevented',
 				value: 'false',
@@ -549,12 +549,12 @@ describe('Carousel oracle', () => {
 				]) {
 					const checkpoint = requireValue(result.actual[0])
 					const reading = requireValue(
-						checkpoint.readings.find((candidate) => candidate.property === instrument),
+						checkpoint.results.find((candidate) => candidate.property === instrument),
 					)
 					const control = [
 						{
 							...checkpoint,
-							readings: checkpoint.readings.map((candidate) =>
+							readings: checkpoint.results.map((candidate) =>
 								candidate === reading ? { ...candidate, value: 'incorrect' } : candidate,
 							),
 						},
@@ -636,7 +636,7 @@ describe('Carousel oracle', () => {
 			const [expected, actual] = slides.map(({ count }) => [
 				{
 					label: 'carousel:interval',
-					readings: [{ path: '$', property: 'slid', value: String(count > 1) }],
+					results: [{ path: '$', property: 'slid', value: String(count > 1) }],
 				},
 			])
 			const rows = ledger.rows.filter((row) => row.scenario === 'carousel:interval')
@@ -667,7 +667,7 @@ describe('Carousel oracle', () => {
 		])
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
 		expect(result.events).toHaveLength(0)
-		expect(result.actual[0]?.readings).toContainEqual({
+		expect(result.actual[0]?.results).toContainEqual({
 			path: '$',
 			property: 'prevented',
 			value: 'false',
@@ -1092,7 +1092,7 @@ describe('Carousel oracle', () => {
 				const items = Array.from(root.querySelectorAll('.carousel-item'))
 				const value = String(items.findIndex((item) => item.classList.contains('active')))
 				transcripts.push([
-					{ label: 'carousel:index', readings: [{ path: '$', property: 'index', value }] },
+					{ label: 'carousel:index', results: [{ path: '$', property: 'index', value }] },
 				])
 			}
 			const rows = ledger.rows.filter((row) => row.scenario === 'carousel:index')

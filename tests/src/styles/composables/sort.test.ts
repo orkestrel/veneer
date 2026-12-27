@@ -180,8 +180,8 @@ describe('sort composables', () => {
 			[true, true],
 			[true, true],
 		])
-		const wrapping = adoptSheet('[data-vn-table] th > button { white-space: normal }')
-		teardown.add(() => wrapping.release())
+		const sheet = adoptSheet('[data-vn-table] th > button { white-space: normal }')
+		teardown.add(() => sheet.release())
 		expect(button.getBoundingClientRect().height).toBeGreaterThan(rest.height)
 	})
 })

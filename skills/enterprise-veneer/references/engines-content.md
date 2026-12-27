@@ -417,6 +417,139 @@ Rules:
 - Store `event.detail.to` of `change.vn.splitter`, and pass it as `size`. Restore a stored `0` by `collapse()`: `size` refuses it.
 - Phone: leave `data-vn-splitter` out of the markup, and start the engine by `screen.md` § Stack on a phone. The engine never stacks the panes by itself, and `data-vn-vertical` stacks them at every width.
 
+## VeneerFloater
+
+| Field     | Value                                                                                                                                                                                                                                          |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Take when | A toolbar or a small panel stands over the work, and the reader moves it off what it covers                                                                                                                                                    |
+| Refuse    | A pointer handler of your own; `top-0`, `bottom-0`, `start-0`, `end-0`, and `translate-middle` on the host; a part that never moves: take `position-fixed bottom-0 end-0`; a part that opens and closes: take `modal`, `offcanvas`, or `toast` |
+| Create    | `createVeneerFloater(host, options)`; `createVeneerFloaterPlugin(options)`                                                                                                                                                                     |
+| Host      | `data-vn-floater` on a `position-absolute` element in a `position-relative` box, or on a `position-fixed` element for the window                                                                                                               |
+| Symbols   | `zoom-out`, `zoom-in`, `aspect-ratio`, `arrows-move`                                                                                                                                                                                           |
+
+```html
+<div class="position-relative">
+	<img class="img-fluid" src="note-4108.png" alt="Delivery note 4108" />
+	<div
+		class="position-absolute d-flex gap-1 p-1 bg-body border rounded-3 shadow-sm"
+		id="tools"
+		data-vn-floater
+		data-vn-place="bottom-end"
+		data-vn-places="top-end end bottom-end bottom"
+	>
+		<div class="btn-toolbar gap-1" role="toolbar" aria-label="Scan tools">
+			<div class="btn-group" role="group" aria-label="Zoom">
+				<button class="btn btn-body" type="button" aria-label="Smaller" title="Smaller">
+					<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+						<use href="#zoom-out" />
+					</svg>
+				</button>
+				<button class="btn btn-body" type="button" aria-label="Larger" title="Larger">
+					<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+						<use href="#zoom-in" />
+					</svg>
+				</button>
+				<button class="btn btn-body" type="button" aria-label="Fit" title="Fit">
+					<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+						<use href="#aspect-ratio" />
+					</svg>
+				</button>
+			</div>
+		</div>
+		<button
+			class="btn btn-body"
+			type="button"
+			aria-label="Move tools"
+			title="Move tools"
+			data-vn-grip
+		>
+			<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+				<use href="#arrows-move" />
+			</svg>
+		</button>
+	</div>
+</div>
+```
+
+```ts
+import {
+	createVeneerFloater,
+	isFloaterPlace,
+	isFloaterPoint,
+	isHTMLElement,
+} from '@orkestrel/veneer/browser'
+
+const host = document.querySelector('#tools')
+if (!isHTMLElement(host)) throw new Error('The page lacks #tools')
+const floater = createVeneerFloater(host, {
+	on: { change: (event) => localStorage.setItem('tools', JSON.stringify(event.detail.to)) },
+})
+const stored: unknown = JSON.parse(localStorage.getItem('tools') ?? 'null')
+if (isFloaterPlace(stored) || isFloaterPoint(stored)) floater.move(stored)
+```
+
+| Part                                                                                | On                                                     | Written by | Meaning                                                                                                                                                                       |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-grip`                                                                      | One `button` in the host                               | You        | The control that moves the host; needs `aria-label`, `aria-labelledby`, or text; `disabled`, or `aria-disabled="true"` here or on the host, refuses each drag, press, and key |
+| `role="toolbar"`                                                                    | A direct child of the host                             | You        | The bar that stands upright at `start` and `end`                                                                                                                              |
+| `--vn-floater-gap`                                                                  | The host                                               | You        | Distance from each edge of the bounds; `1rem` by default                                                                                                                      |
+| `--vn-floater-top`, `--vn-floater-bottom`, `--vn-floater-start`, `--vn-floater-end` | The host                                               | You        | Room to keep clear at one edge beyond the gap; `0px` by default                                                                                                               |
+| `data-vn-place`, or `data-vn-inline` and `data-vn-block`                            | The host                                               | Engine     | The rest: one of the two, never both. In a drag the pair holds the pointer, and `data-vn-place` keeps the rest that the drag left                                             |
+| `data-vn-captured`                                                                  | The host                                               | Engine     | A drag runs                                                                                                                                                                   |
+| `aria-orientation="vertical"`                                                       | The toolbar                                            | Engine     | The host rests at `start` or `end`                                                                                                                                            |
+| `btn-group-vertical`                                                                | Each `btn-group` that is a direct child of the toolbar | Engine     | Takes the place of `btn-group` while the host rests at `start` or `end`                                                                                                       |
+
+| Option   | Attribute                             | Default                                             | Effect                                                                                                                                                   |
+| -------- | ------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `place`  | `data-vn-place`                       | `'bottom-end'`                                      | Rest at first: `top-start`, `top`, `top-end`, `start`, `center`, `end`, `bottom-start`, `bottom`, or `bottom-end`; must stand in `places`                |
+| `point`  | `data-vn-inline`, `data-vn-block`     | none                                                | Rest at first as two fractions from `0` to `1`, from the start edge and from the top; needs `free`, and no `place`; the option takes `{ inline, block }` |
+| `places` | `data-vn-places`, separated by spaces | Each place but `center`, clockwise from `top-start` | Places that a release, a press, and an arrow key reach, in the order of the press; the option takes a list                                               |
+| `free`   | `data-vn-free`, by presence           | `false`                                             | A release keeps its point; without it, the host goes to the nearest place of `places`                                                                    |
+| `step`   | `data-vn-step`                        | `5`                                                 | Percent of the room that an arrow key moves with `free`, over `0` and up to `100`                                                                        |
+| `on`     | none                                  | none                                                | Listeners `start`, `move`, `change`, `end`                                                                                                               |
+
+| Member     | Returns                           | Effect                                                                                                                                                                                                            |
+| ---------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `move(to)` | `boolean`                         | Rests the host at a place name or at `{ inline, block }`, on a hidden host and beside a disabled grip too. `false` for a place outside `places`, a point without `free`, the rest it holds, and while a drag runs |
+| `place`    | `VeneerFloaterPlace \| undefined` | The named rest; `undefined` at a point                                                                                                                                                                            |
+| `point`    | `VeneerFloaterPoint`              | The fractions of the rest, of a named place too                                                                                                                                                                   |
+| `captured` | `boolean`                         | A drag runs                                                                                                                                                                                                       |
+
+| Event               | Cancelable | Detail                  | Fires                                                                                                                                                                                                              |
+| ------------------- | ---------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `start.vn.floater`  | Yes        | `{ from }`              | Before a drag by pointer; prevented, none starts                                                                                                                                                                   |
+| `move.vn.floater`   | Yes        | `{ from, to, by }`      | Before each change of the rest, one for a whole drag; `from` and `to` read as a place name or `{ inline, block }`, and `by` reads `pointer`, `keyboard`, or `api`; prevented, the host stays, and a drag goes back |
+| `change.vn.floater` | No         | `{ from, to, by }`      | After each change                                                                                                                                                                                                  |
+| `end.vn.floater`    | No         | `{ from, to, aborted }` | After a drag; `aborted` reads `true` where the host went back                                                                                                                                                      |
+
+| Code              | Thrown when                                                                                                                                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FLOATER_ANATOMY` | The host lacks `data-vn-floater`, holds no `button` with `data-vn-grip` or more than one, holds the grip in a `data-vn-rove` or `focusgroup` part, or has `position: static`                                                                                        |
+| `FLOATER_NAME`    | The grip has no `aria-label`, no `aria-labelledby` that names text, and no text outside an `aria-hidden` part                                                                                                                                                       |
+| `FLOATER_OPTIONS` | `place` or a name of `places` is no place, `places` is empty, `place` stands outside `places`, `point` comes without `free` or beside `place`, a fraction stands outside `0` to `1`, `step` is not over `0` and up to `100`, or an option stands in no `Option` row |
+| `FLOATER_PLACE`   | `move()` receives neither a place name nor `{ inline, block }` of two fractions from `0` to `1`                                                                                                                                                                     |
+
+After:
+
+- `destroy()`: the place, the point, the toolbar, and its groups are as you wrote them, and a drag that runs ends with no `end.vn.floater`.
+
+Rules:
+
+- Put the grip outside the toolbar, and last in the host: its arrow keys then move the host, and Tab reaches the tools first.
+- Where a page holds more than one floater, name each grip by what it moves, as `Move tools`.
+- Write `bg-body border` on the host: the sheet paints nothing, and forced colors drop the shadow.
+- Choose a first place that covers no control, and leave out of `data-vn-places` each place that covers one.
+- Beside a bar at an edge of the bounds, set its height as `--vn-floater-top`, `--vn-floater-bottom`, `--vn-floater-start`, or `--vn-floater-end` on the host, by `paint.md` § Set a token.
+- On a `position-fixed` host, add no space for the edges of a phone: the sheet adds `--vn-inset-*` to each gap.
+- Hold the content to the width of a phone, with an icon alone on each tool: the host is as wide as its content, up to its bounds less the gap at each side.
+- Write the tools in `btn-group` parts that are direct children of the toolbar: the engine stands no other part upright.
+- For one Tab stop on the tools, write `data-vn-rove` on the toolbar by `engines-components.md` § VeneerRove: its keys turn to Up and Down at `start` and `end`.
+- Name these keys in the help of the page, and bind none of them on the grip: Enter and Space go to the next place of `places`; an arrow key goes to the place that way, or by `step` with `free`; Home goes to the first rest; Escape ends a drag where it began.
+- With `free`, list in `data-vn-places` the places that a press visits: a press with no drag takes the host from its point to the first of them.
+- After the engine starts, change the rest by `move()`, never by an attribute: the engine reads the attributes at its start alone.
+- Store `event.detail.to` of `change.vn.floater`, as the script does. At the next visit, check it with `isFloaterPlace` and `isFloaterPoint`, then pass it to `move()`: `move()` answers `false` to a rest that the markup no longer admits.
+- Refuse a status line for a move: the host keeps its name and its place in the Tab order.
+
 ## VeneerTable
 
 | Field     | Value                                                                                                                             |

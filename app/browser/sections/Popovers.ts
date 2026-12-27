@@ -133,10 +133,10 @@ export class Popovers implements VeneerComponentInterface {
 	#quote(): void {
 		const trigger = this.#trigger('quote')
 		const name = trigger?.getAttribute('data-vn-popover')
-		const waiting = this.#element
+		const authored = this.#element
 			.querySelector<HTMLTemplateElement>(`template[data-vn-popover="${name}"]`)
 			?.content.querySelector('.popover-body')?.innerHTML
-		if (!trigger || waiting === undefined) return
+		if (!trigger || authored === undefined) return
 		this.#listen(trigger, BOOTSTRAP_POPOVER_EVENTS.inserted, () => {
 			this.#work = new AbortController()
 			delayAnswer(AbortSignal.any([this.#lifetime.signal, this.#work.signal]), () =>
@@ -147,7 +147,7 @@ export class Popovers implements VeneerComponentInterface {
 		})
 		this.#listen(trigger, BOOTSTRAP_POPOVER_EVENTS.hide, () => this.#work?.abort())
 		this.#listen(trigger, BOOTSTRAP_POPOVER_EVENTS.hidden, () =>
-			this.#popover(trigger).setContent({ '.popover-body': waiting }),
+			this.#popover(trigger).setContent({ '.popover-body': authored }),
 		)
 	}
 

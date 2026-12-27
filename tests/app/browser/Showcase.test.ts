@@ -2031,7 +2031,7 @@ describe('contents.md', () => {
 					subject: { ...look, row: 'opened', pointer: 'rest' },
 					observed: await readContentsLook('opened', 'rest'),
 				})
-				await typeContents('matching')
+				await typeContents('matched')
 				cases.push({
 					subject: { ...look, row: 'count', pointer: 'rest' },
 					observed: await readContentsLook('count', 'rest'),

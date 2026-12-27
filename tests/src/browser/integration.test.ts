@@ -12279,7 +12279,7 @@ describe('browser composition', () => {
 					[
 						{
 							label: 'touch-ownership',
-							readings: expected.map((value, index) => ({
+							results: expected.map((value, index) => ({
 								path: 'host',
 								property: String(index),
 								value,
@@ -12289,7 +12289,7 @@ describe('browser composition', () => {
 					[
 						{
 							label: 'touch-ownership',
-							readings: actual.map((value, index) => ({
+							results: actual.map((value, index) => ({
 								path: 'host',
 								property: String(index),
 								value,

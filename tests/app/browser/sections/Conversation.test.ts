@@ -55,6 +55,7 @@ const HELD = new Map([
 	],
 	['Comments', '[data-conversation-vote], [data-conversation-answer-to]'],
 	['Pinned note', '.card, .card-body, button, figcaption'],
+	['Agent thread', '[data-conversation-agent] > .card > .card-header'],
 ])
 
 describe('Conversation', () => {
@@ -583,6 +584,127 @@ describe('Conversation', () => {
 				expect(document.activeElement).toBe(button)
 				expect([...requireValue(boxes.get('Pinned note'))]).toHaveLength(1)
 			})
+
+			it('folds earlier turns, opens tool payloads that scroll inside themselves, approves or declines the change into a receipt, and undoes both at 390 px and 1280 px', async () => {
+				const figure = resolveSpecimen('Agent thread')
+				const turns = requireValue(figure.querySelector('[data-conversation-turns]'))
+				const confirm = requireValue(
+					figure.querySelector<HTMLElement>('[data-conversation-confirm]'),
+				)
+				const form = requireValue(
+					figure.querySelector<HTMLFormElement>('[data-conversation-approve]'),
+				)
+				const proposal = requireValue(form.querySelector('[data-conversation-proposal]'))
+				const departure = requireValue(
+					form.querySelector<HTMLSelectElement>('[data-conversation-departure]'),
+				)
+				const approve = requireValue(form.querySelector<HTMLElement>('[type="submit"]'))
+				const decline = requireValue(form.querySelector<HTMLElement>('[data-conversation-decline]'))
+				const line = requireValue(figure.querySelector<HTMLElement>('[data-conversation-state]'))
+				const undo = requireValue(figure.querySelector<HTMLElement>('[data-conversation-undo]'))
+				const confirmBox = [confirm.offsetWidth, confirm.offsetHeight]
+				const initial = [...turns.querySelectorAll<HTMLElement>(':scope > .accordion-item')]
+				expect(initial).toHaveLength(3)
+				expect(
+					initial.map((item) => item.querySelector('button')?.getAttribute('aria-expanded')),
+				).toStrictEqual(['false', 'false', 'true'])
+				expect(initial[2]?.querySelector('.accordion-collapse')?.classList.contains('show')).toBe(
+					true,
+				)
+				expect(proposal.textContent.replace(/\s+/gu, ' ').trim()).toBe(
+					'Move HL-24072 to the sailing of 2027-01-22 from Antwerp. The customer gets a message.',
+				)
+				expect(readStyle(undo, 'visibility')).toBe('hidden')
+
+				const toolToggle = requireValue(initial[1]?.querySelector<HTMLElement>('button'))
+				expect(toolToggle.querySelectorAll('.status-dot-success')).toHaveLength(1)
+				expect(toolToggle.querySelector('.font-monospace')?.textContent).toBe('find_sailings')
+				expect(toolToggle.querySelector('.badge')?.textContent).toBe('Done')
+				toolToggle.focus()
+				await pressKeys('{Enter}')
+				const toolPanel = requireValue(
+					document.getElementById(requireValue(toolToggle.getAttribute('aria-controls'))),
+				)
+				await waitForCondition(
+					'the tool turn opens',
+					() => toolPanel.classList.contains('show'),
+					COMPONENT_WAIT,
+				)
+				await waitForPaint()
+				const blocks = [...toolPanel.querySelectorAll<HTMLElement>('pre.overflow-auto')]
+				expect(blocks).toHaveLength(2)
+				expect(requireValue(blocks[1]).scrollWidth).toBeGreaterThan(
+					requireValue(blocks[1]).clientWidth,
+				)
+				expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
+
+				approve.focus()
+				await pressKeys('{Enter}')
+				await waitForPaint()
+				const approved = [...turns.querySelectorAll<HTMLElement>(':scope > .accordion-item')]
+				expect(approved).toHaveLength(5)
+				expect(approved[3]?.querySelector('.font-monospace')?.textContent).toBe(
+					'reschedule_shipment',
+				)
+				expect(approved[3]?.querySelectorAll('.status-dot-success')).toHaveLength(1)
+				expect(approved[3]?.querySelector('.badge')?.textContent).toBe('Done')
+				expect(approved[4]?.querySelector('[data-conversation-summary]')?.textContent).toBe(
+					'Done. HL-24072 sails on 2027-01-22.',
+				)
+				expect(approved[4]?.querySelector('button')?.getAttribute('aria-expanded')).toBe('true')
+				expect(line.querySelector('[role="status"]')?.textContent).toBe('Approved.')
+				expect(line.querySelectorAll('.status-dot-success')).toHaveLength(1)
+				expect(readPaintedContrast(line)).toBeGreaterThan(4.5)
+				expect(document.activeElement).toBe(undo)
+				expect([confirm.offsetWidth, confirm.offsetHeight]).toStrictEqual(confirmBox)
+
+				await pressKeys('{Enter}')
+				await waitForPaint()
+				expect(turns.querySelectorAll(':scope > .accordion-item')).toHaveLength(3)
+				expect(initial[2]?.querySelector('button')?.getAttribute('aria-expanded')).toBe('true')
+				expect(document.activeElement).toBe(approve)
+				expect([confirm.offsetWidth, confirm.offsetHeight]).toStrictEqual(confirmBox)
+
+				decline.focus()
+				await pressKeys('{Enter}')
+				await waitForPaint()
+				const declined = [...turns.querySelectorAll<HTMLElement>(':scope > .accordion-item')]
+				expect(declined).toHaveLength(4)
+				expect(declined[3]?.querySelector('[data-conversation-summary]')?.textContent).toBe(
+					'No change made.',
+				)
+				expect(declined[3]?.querySelector('button')?.getAttribute('aria-expanded')).toBe('true')
+				expect(line.querySelector('[role="status"]')?.textContent).toBe('Declined.')
+				expect(line.querySelectorAll('.status-dot-secondary')).toHaveLength(1)
+				expect(readPaintedContrast(line)).toBeGreaterThan(4.5)
+				expect(document.activeElement).toBe(undo)
+				expect([confirm.offsetWidth, confirm.offsetHeight]).toStrictEqual(confirmBox)
+
+				await pressKeys('{Enter}')
+				await waitForPaint()
+				expect(turns.querySelectorAll(':scope > .accordion-item')).toHaveLength(3)
+				expect(document.activeElement).toBe(approve)
+				expect([confirm.offsetWidth, confirm.offsetHeight]).toStrictEqual(confirmBox)
+
+				departure.value = '2027-01-25|Antwerp'
+				departure.dispatchEvent(new Event('change', { bubbles: true }))
+				expect(proposal.textContent.replace(/\s+/gu, ' ').trim()).toBe(
+					'Move HL-24072 to the sailing of 2027-01-25 from Antwerp. The customer gets a message.',
+				)
+				approve.focus()
+				await pressKeys('{Enter}')
+				await waitForPaint()
+				expect(
+					turns.lastElementChild?.querySelector('[data-conversation-summary]')?.textContent,
+				).toBe('Done. HL-24072 sails on 2027-01-25.')
+				await pressKeys('{Enter}')
+				await waitForPaint()
+				expect([...requireValue(boxes.get('Agent thread'))]).toHaveLength(1)
+
+				await page.viewport(1280, 844)
+				await waitForPaint()
+				expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
+			}, 30_000)
 		},
 	)
 
@@ -593,8 +715,8 @@ describe('Conversation', () => {
 			template.content,
 			...[...template.content.querySelectorAll('template')].map((nested) => nested.content),
 		]
-		expect(roots).toHaveLength(7)
-		expect(template.content.querySelectorAll('figure')).toHaveLength(6)
+		expect(roots).toHaveLength(9)
+		expect(template.content.querySelectorAll('figure')).toHaveLength(7)
 		const registry = new Set(collectNames(CLASS_NAMES))
 		for (const root of roots) {
 			expect(root.querySelectorAll('[style]')).toHaveLength(0)

@@ -467,7 +467,7 @@ export const CAPTURE_FOREIGN_STATES: readonly string[] = Object.freeze([
 export const CAPTURE_CASE_VARIANTS: readonly string[] = Object.freeze(['light-390', 'dark-390'])
 
 /** Supplies a malformed foreign-state declaration to exercise defensive selector parking. */
-export const CAPTURE_PARKING_CASES = Object.freeze([
+export const CAPTURE_PARK_CASES = Object.freeze([
 	Object.freeze({
 		name: 'Fixture parked',
 		mode: 'skip',
@@ -736,14 +736,14 @@ export const CONSTRUCTION_CLEANUP_CASES = Object.freeze([false, true])
  * @param element - Valid host whose authored markup is compared after the failure.
  * @param plugin - The engine's real registry guard.
  * @param construct - Real constructor; an error argument asks its hook getter to throw.
- * @param throwing - If true, throws from release after unregistering; if false, releases normally.
+ * @param throws - If true, throws from release after unregistering; if false, releases normally.
  * @returns Observable failure, release, restoration, and recovery results.
  */
 export function exerciseConstructionRollback<T extends ComponentContract>(
 	element: HTMLElement,
 	plugin: PluginInterface<T>,
 	construct: (context: ComponentContext<T>, failure?: Error) => T,
-	throwing: boolean,
+	throws: boolean,
 ) {
 	const registry = new VeneerRegistry(element.ownerDocument)
 	const context = registry.context(plugin)
@@ -764,7 +764,7 @@ export function exerciseConstructionRollback<T extends ComponentContract>(
 					release: (component) => {
 						context.release(component)
 						released.handler(matchesDestroyedComponent(component))
-						if (throwing) throw cleanup
+						if (throws) throw cleanup
 					},
 				},
 				failure,
@@ -1054,7 +1054,7 @@ export async function moveTouchDrag(element: Element, point: ProtocolPoint): Pro
 }
 
 /** Supplies the ways a crossing releases its source capture. */
-export const DRAG_CROSS_ENDINGS = Object.freeze([
+export const DRAG_CROSS_ENDS = Object.freeze([
 	'touchCancel',
 	'Escape',
 	'capture',
@@ -1139,7 +1139,7 @@ export const DRAG_POINTER_EVENTS = Object.freeze([
 ])
 
 /** Supplies the endings whose document listener cleanup the drag proof measures. */
-export const DRAG_POINTER_ENDINGS = Object.freeze(['release', 'Escape', 'destroy'])
+export const DRAG_POINTER_ENDS = Object.freeze(['release', 'Escape', 'destroy'])
 
 /** Reads document pointer listener counts through the browser debugger.
  * @param element - Connected host used to locate its document in the tester frame.
@@ -1159,8 +1159,8 @@ export async function readDragListeners(element: HTMLElement): Promise<readonly 
 		const objectId = readCDPField(owner, ['result', 'objectId'])
 		if (typeof objectId !== 'string') throw new Error('Missing document object')
 		try {
-			const reading = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
-			return DRAG_POINTER_EVENTS.map((name) => countCDPListeners(reading, name))
+			const value = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+			return DRAG_POINTER_EVENTS.map((name) => countCDPListeners(value, name))
 		} finally {
 			await sendProtocol('Runtime.releaseObject', { objectId })
 		}
@@ -2338,7 +2338,7 @@ export const PACK_SCREENS: readonly PackScreen[] = Object.freeze([
 ])
 
 /** Declares canonical workflow names and their exact contiguous journal subsequences. */
-export const WORKING_EXAMPLES = Object.freeze([
+export const LIVE_EXAMPLES = Object.freeze([
 	Object.freeze({
 		id: 'settings',
 		name: 'showcase transport rejects invalid Settings preferences and restores its saved device values',
@@ -4859,7 +4859,7 @@ export function readFocusRing(control: Element, worn?: Element): RingResult {
  *
  * @example
  * ```ts
- * const readings = await readFocusWalk(renderContrastLook(CONTRAST_LOOKS[0], '', FOCUS_CONTROLS))
+ * const results = await readFocusWalk(renderContrastLook(CONTRAST_LOOKS[0], '', FOCUS_CONTROLS))
  * ```
  */
 export async function readFocusWalk(
@@ -4869,57 +4869,57 @@ export async function readFocusWalk(
 	if (start === null) throw new Error('The root holds no start element')
 	start.focus()
 	if (document.activeElement !== start) throw new Error('The start element cannot take focus')
-	const readings: RingResult[] = []
+	const results: RingResult[] = []
 	await walkFocus((focused) => {
 		if (focused === start) return false
 		if (!root.contains(focused) || focused.hasAttribute('data-end')) return true
 		const label = focused.matches('.btn-check') ? focused.nextElementSibling : null
-		readings.push(readFocusRing(focused, label instanceof HTMLElement ? label : undefined))
+		results.push(readFocusRing(focused, label instanceof HTMLElement ? label : undefined))
 		return false
 	})
 	// The walk also returns on a revisit, which leaves focus on a stop inside the root.
 	const landed = document.activeElement
 	if (landed instanceof HTMLElement && root.contains(landed) && !landed.hasAttribute('data-end'))
 		throw new Error('The focus walk did not end')
-	return readings
+	return results
 }
 
 /**
- * Collects the readings that show no focus at all: a control that does not match `:focus-visible`,
+ * Collects the results that show no focus at all: a control that does not match `:focus-visible`,
  * or one that paints neither an outline nor a shadow.
  *
- * @param readings - Ring readings taken after a keyboard focus.
- * @returns Each reading that is not visible, or whose outline is `none`, `hidden`, or zero wide while
+ * @param results - Ring results taken after a keyboard focus.
+ * @returns Each result that is not visible, or whose outline is `none`, `hidden`, or zero wide while
  * its `box-shadow` is `none`. The browser's own `auto` outline counts as shown at any resolved width,
- * and `collectBrowserOutlines` is the reading that refuses it.
+ * and `collectBrowserOutlines` is the check that refuses it.
  *
  * @remarks
  * The pack's ring is a shadow on a component and the floor's outline elsewhere, translucent in the
- * default pack, so this reading asks only that focus shows, not that it reaches a contrast bar.
+ * default pack, so this check asks only that focus shows, not that it reaches a contrast bar.
  *
  * @example
  * ```ts
  * collectBareFocus(await readShowcaseRings()).map(({ name, label }) => `${name} ${label}`)
  * ```
  */
-export function collectBareFocus(readings: readonly RingResult[]): readonly RingResult[] {
+export function collectBareFocus(results: readonly RingResult[]): readonly RingResult[] {
 	return Object.freeze(
-		readings.filter(
-			(reading) =>
-				!reading.visible ||
-				(reading.style !== 'auto' &&
-					(reading.style === 'none' || reading.style === 'hidden' || reading.width === 0) &&
-					reading.shadow === 'none'),
+		results.filter(
+			(result) =>
+				!result.visible ||
+				(result.style !== 'auto' &&
+					(result.style === 'none' || result.style === 'hidden' || result.width === 0) &&
+					result.shadow === 'none'),
 		),
 	)
 }
 
 /**
- * Collects the readings that draw the heavy ring: one solid outline, of any width, in the control's
+ * Collects the results that draw the heavy ring: one solid outline, of any width, in the control's
  * own emphasis color, near black on the light body and near white on the dark one.
  *
- * @param readings - Ring readings taken after a keyboard focus.
- * @returns Each visible reading whose outline is
+ * @param results - Ring results taken after a keyboard focus.
+ * @returns Each visible result whose outline is
  * solid, wider than 0, and the color of its `--bs-emphasis-color`.
  *
  * @remarks
@@ -4931,15 +4931,15 @@ export function collectBareFocus(readings: readonly RingResult[]): readonly Ring
  * collectHeavyRings(await readShowcaseRings()) // []
  * ```
  */
-export function collectHeavyRings(readings: readonly RingResult[]): readonly RingResult[] {
+export function collectHeavyRings(results: readonly RingResult[]): readonly RingResult[] {
 	return Object.freeze(
-		readings.filter(
-			(reading) =>
-				reading.visible &&
-				reading.style === 'solid' &&
-				reading.width > 0 &&
-				reading.emphasis !== '' &&
-				matchesColor(reading.color, reading.emphasis),
+		results.filter(
+			(result) =>
+				result.visible &&
+				result.style === 'solid' &&
+				result.width > 0 &&
+				result.emphasis !== '' &&
+				matchesColor(result.color, result.emphasis),
 		),
 	)
 }
@@ -4948,11 +4948,11 @@ export function collectHeavyRings(readings: readonly RingResult[]): readonly Rin
 const RING_SHADOW_PATTERN = /([a-z-]+\([^)]*\)) 0px 0px 0px ([0-9.]+)px/gu
 
 /**
- * Collects the readings that draw a near-black ring: an outline, or a shadow of a spread with no
+ * Collects the results that draw a near-black ring: an outline, or a shadow of a spread with no
  * offset and no blur, over half opaque and under 3:1 against black.
  *
- * @param readings - Ring readings taken after a keyboard focus.
- * @returns Each visible reading that paints such a ring.
+ * @param results - Ring results taken after a keyboard focus.
+ * @returns Each visible result that paints such a ring.
  *
  * @remarks
  * No Veneer sheet draws one in the One Half pack. The default pack keeps Bootstrap's own marks, so a
@@ -4963,14 +4963,14 @@ const RING_SHADOW_PATTERN = /([a-z-]+\([^)]*\)) 0px 0px 0px ([0-9.]+)px/gu
  * collectDarkRings(await readShowcaseRings()) // []
  * ```
  */
-export function collectDarkRings(readings: readonly RingResult[]): readonly RingResult[] {
+export function collectDarkRings(results: readonly RingResult[]): readonly RingResult[] {
 	return Object.freeze(
-		readings.filter((reading) => {
-			if (!reading.visible) return false
-			const outlined = reading.style !== 'none' && reading.style !== 'hidden' && reading.width > 0
+		results.filter((result) => {
+			if (!result.visible) return false
+			const outlined = result.style !== 'none' && result.style !== 'hidden' && result.width > 0
 			const colors = [
-				...(outlined ? [reading.color] : []),
-				...Array.from(reading.shadow.matchAll(RING_SHADOW_PATTERN), ([, color, spread]) =>
+				...(outlined ? [result.color] : []),
+				...Array.from(result.shadow.matchAll(RING_SHADOW_PATTERN), ([, color, spread]) =>
 					Number(spread) > 0 ? color : undefined,
 				),
 			]
@@ -5198,8 +5198,8 @@ export function matchesRingShadow(shadow: string, scope: Element, inset = false)
  * collectBrowserOutlines(await readShowcaseRings()) // []
  * ```
  */
-export function collectBrowserOutlines(readings: readonly RingResult[]): readonly RingResult[] {
-	return Object.freeze(readings.filter((reading) => reading.visible && reading.style === 'auto'))
+export function collectBrowserOutlines(results: readonly RingResult[]): readonly RingResult[] {
+	return Object.freeze(results.filter((result) => result.visible && result.style === 'auto'))
 }
 
 // The browser's own outline a proof of its absence plants as its control, unlayered so it wins over
@@ -5253,14 +5253,14 @@ export async function readShowcaseTargets(): Promise<readonly RingResult[]> {
 	const first = document.querySelector<HTMLElement>('button, a[href], input, select, textarea')
 	if (first !== null) first.focus({ preventScroll: true })
 	await pressKeys('{Tab}')
-	const readings: RingResult[] = []
+	const results: RingResult[] = []
 	for (const target of targets) {
 		target.focus({ preventScroll: true })
 		if (document.activeElement !== target)
 			throw new Error(`The target ${readName(target)} did not take focus`)
-		readings.push(readFocusRing(target))
+		results.push(readFocusRing(target))
 	}
-	return Object.freeze(readings)
+	return Object.freeze(results)
 }
 
 /**
@@ -5280,8 +5280,8 @@ export async function readShowcaseTargets(): Promise<readonly RingResult[]> {
  *
  * @example
  * ```ts
- * const readings = await readShowcaseRings()
- * readings.filter(({ ratio }) => ratio === undefined || ratio < 3)
+ * const results = await readShowcaseRings()
+ * results.filter(({ ratio }) => ratio === undefined || ratio < 3)
  * ```
  */
 export async function readShowcaseRings(
@@ -5293,7 +5293,7 @@ export async function readShowcaseRings(
 	const first = requireValue(controls[0])
 	first.focus({ preventScroll: true })
 	await pressKeys('{Tab}')
-	const readings: RingResult[] = []
+	const results: RingResult[] = []
 	for (const control of controls) {
 		control.focus({ preventScroll: true })
 		if (document.activeElement !== control)
@@ -5303,9 +5303,9 @@ export async function readShowcaseRings(
 			: control.matches('.tags-input')
 				? control.closest('.tags')
 				: null
-		readings.push(readFocusRing(control, worn ?? undefined))
+		results.push(readFocusRing(control, worn ?? undefined))
 	}
-	return Object.freeze(readings)
+	return Object.freeze(results)
 }
 
 /** Reads hit testing at each inline fragment after bringing its control into view.
@@ -5775,7 +5775,7 @@ export async function readOverlayHolds(
 			requireValue(root.querySelector<HTMLElement>('#hold-outside')).focus()
 			checkpoints.push({
 				label: `trap-owner:${reverse ? 'modal-first' : 'offcanvas-first'}:${family}:${method}`,
-				readings: [
+				results: [
 					{ path: '$', property: 'focus', value: focus },
 					{ path: '$', property: 'trap', value: document.activeElement?.id ?? '' },
 					{ path: 'body', property: 'overflow', value: document.body.style.overflow },
@@ -6002,7 +6002,7 @@ export async function compareOptionHandler(
 	teardown.add(() => root.remove())
 	teardown.add(() => oracle.destroy())
 	try {
-		const readings = []
+		const results = []
 		for (const scope of [oracle.root, root]) {
 			const host = requireValue(scope.querySelector<HTMLElement>('#host'))
 			const calls = createRecorder<readonly [string, unknown]>()
@@ -6040,7 +6040,7 @@ export async function compareOptionHandler(
 					(input) =>
 						isObject(input) && 'popper' in input && Reflect.get(input, 'placement') === side,
 				)
-			readings.push({
+			results.push({
 				calls: [...new Set(calls.calls.map(([call]) => call))].toSorted(),
 				panel: [
 					[...panel.classList].toSorted().join('.'),
@@ -6058,7 +6058,7 @@ export async function compareOptionHandler(
 					: undefined,
 			})
 		}
-		const [expected, actual] = readings
+		const [expected, actual] = results
 		return { expected: requireValue(expected), actual: requireValue(actual) }
 	} finally {
 		await teardown.destroy()
@@ -6139,7 +6139,7 @@ export async function compareOptionSteps(
 	const oracle = await createOracle({ plugin: subject.plugin, markup: root.innerHTML })
 	const name = `data-bs-${subject.option.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)}`
 	try {
-		const readings = [oracle.root, root].map((scope) => {
+		const results = [oracle.root, root].map((scope) => {
 			const host = requireValue(scope.querySelector<HTMLElement>('#host'))
 			host.setAttribute('data-bs-config', JSON.stringify({ [subject.option]: config }))
 			return [undefined, attribute, attribute].map((text, step) => {
@@ -6160,7 +6160,7 @@ export async function compareOptionSteps(
 				)
 			})
 		})
-		const [expected, actual] = readings
+		const [expected, actual] = results
 		return { expected: requireValue(expected), actual: requireValue(actual) }
 	} finally {
 		root.remove()
@@ -6340,10 +6340,10 @@ export async function readEventListeners(
 		try {
 			const before = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
 			target.addEventListener(key, () => {}, { signal: controller.signal })
-			const during = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+			const midway = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
 			controller.abort()
 			const after = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
-			const control = [before, during, after].map((reading) => countCDPListeners(reading, key))
+			const control = [before, midway, after].map((sample) => countCDPListeners(sample, key))
 			if (control.join(',') !== '0,1,0')
 				throw new Error(`Listener sentinel failed: ${control.join(',')}`)
 			return Object.freeze(types.map((type) => countCDPListeners(after, type)))
@@ -6663,13 +6663,13 @@ export function recordOwnerAct(
 }
 
 /** Makes one call from inside the first of two teardowns of a scope, and reads what the call left.
- * @param during - Teardown that runs: `stop` or `destroy`.
+ * @param midway - Teardown that runs: `stop` or `destroy`.
  * @param call - Call that the first component makes as it ends.
  * @returns How the call answered, who owns a component on the first host after the teardown, and whether the second component ended.
  * @throws Thrown when the teardown or the call has another name.
  */
 export function recordTeardownCall(
-	during: string,
+	midway: string,
 	call: string,
 ): { readonly reply: string; readonly leaves: string; readonly rest: string } {
 	const root = render('<button data-notice>First</button><button data-notice>Second</button>')
@@ -6709,9 +6709,9 @@ export function recordTeardownCall(
 	const scope = createVeneer(root, { plugins: [fixture.plugin] })
 	try {
 		const rest = requireValue(plain.component(fixture.plugin, requireValue(second)))
-		if (during === 'stop') scope.stop(root)
-		else if (during === 'destroy') scope.destroy()
-		else throw new Error(`Unknown teardown ${during}`)
+		if (midway === 'stop') scope.stop(root)
+		else if (midway === 'destroy') scope.destroy()
+		else throw new Error(`Unknown teardown ${midway}`)
 		const left = plain.component(fixture.plugin, host)
 		scope.destroy()
 		const owner = left === undefined ? 'nobody' : left.destroyed ? 'own' : 'manual'
@@ -7041,7 +7041,7 @@ export interface TranscriptResult {
 /** Carries ordered writes, events, state, and focus for one checkpoint. */
 export interface TranscriptCheckpoint {
 	readonly label: string
-	readonly readings: readonly TranscriptResult[]
+	readonly results: readonly TranscriptResult[]
 }
 
 /** Carries an unmatched observation or a departure with no witness. */
@@ -7876,7 +7876,7 @@ export class TranscriptRecorder {
 	checkpoint(label: string, extra: readonly TranscriptResult[] = []): void {
 		this.#collect(this.#observer.takeRecords())
 		this.#relationships()
-		const readings: TranscriptResult[] = []
+		const results: TranscriptResult[] = []
 		for (const [index, record] of this.#mutations.entries()) {
 			const path = this.#path(record.target)
 			const prefix = `writes[${index}]`
@@ -7889,7 +7889,7 @@ export class TranscriptRecorder {
 					)
 				const element = this.#element(record.target)
 				const value = next ? next.oldValue : element.getAttribute(name)
-				readings.push(
+				results.push(
 					{
 						path,
 						property: `${prefix}.${name}.before`,
@@ -7903,7 +7903,7 @@ export class TranscriptRecorder {
 					['removed', record.removedNodes],
 				] as const) {
 					for (const [position, node] of Array.from(nodes).entries()) {
-						readings.push({
+						results.push({
 							path: this.#path(node),
 							property: `${prefix}.${operation}[${position}]`,
 							value: JSON.stringify({
@@ -7932,11 +7932,11 @@ export class TranscriptRecorder {
 				to: 'to' in event ? String(event.to) : undefined,
 			}
 			for (const [property, value] of Object.entries(fields))
-				readings.push({ path: captured.path, property: `events[${index}].${property}`, value })
+				results.push({ path: captured.path, property: `events[${index}].${property}`, value })
 		}
 		for (const element of [this.#root, ...this.#root.querySelectorAll('*')]) {
 			const path = this.#path(element)
-			readings.push(
+			results.push(
 				{ path, property: 'tag', value: element.localName },
 				{ path, property: 'class', value: this.#attribute('class', element.getAttribute('class')) },
 			)
@@ -7944,14 +7944,14 @@ export class TranscriptRecorder {
 				left.name.localeCompare(right.name),
 			)) {
 				if (attribute.name !== 'class')
-					readings.push({
+					results.push({
 						path,
 						property: attribute.name,
 						value: this.#attribute(attribute.name, attribute.value),
 					})
 			}
 			if (element.scrollTop || element.scrollLeft)
-				readings.push({
+				results.push({
 					path,
 					property: 'scroll',
 					value: `${element.scrollTop},${element.scrollLeft}`,
@@ -7959,15 +7959,15 @@ export class TranscriptRecorder {
 		}
 		// Chromium clears focus from an element that stopped rendering in a later task, so the reading settles it.
 		const active = this.#root.ownerDocument.activeElement
-		readings.push({
+		results.push({
 			path: '$',
 			property: 'focus',
 			value: this.#path(
 				active && active.getClientRects().length === 0 ? this.#root.ownerDocument.body : active,
 			),
 		})
-		readings.push(...extra)
-		this.#checkpoints.push({ label, readings })
+		results.push(...extra)
+		this.#checkpoints.push({ label, results: results })
 		this.#mutations = []
 		this.#events = []
 	}
@@ -8398,7 +8398,7 @@ export const BOOTSTRAP_PLUGIN_SITES = [
 export const TIP_TRANSCRIPT_SAMPLE: readonly TranscriptCheckpoint[] = [
 	{
 		label: 'both',
-		readings: [
+		results: [
 			{ path: 'hint', property: 'writes[3].style.after', value: 'position: absolute' },
 			{ path: 'hint', property: 'writes[4].class.after', value: '["tooltip","show"]' },
 			{ path: 'hint', property: 'writes[5].data-popper-placement.after', value: 'top' },
@@ -8472,12 +8472,12 @@ export class DepartureLedger {
 	}
 }
 
-/** Renders presence separately from a recorded reading with no value.
- * @param reading - Observation, or undefined when the transcript omitted it.
+/** Renders presence separately from a recorded result with no value.
+ * @param result - Observation, or undefined when the transcript omitted it.
  * @returns The recorded value, `<unset>` for a valueless observation, or `<absent>` for omission.
  */
-export function renderTranscriptResult(reading: TranscriptResult | undefined): string {
-	return reading ? (reading.value ?? '<unset>') : '<absent>'
+export function renderTranscriptResult(result: TranscriptResult | undefined): string {
+	return result ? (result.value ?? '<unset>') : '<absent>'
 }
 
 /** Compares observations and requires every departure to witness both declared values.
@@ -8506,24 +8506,24 @@ export function compareTranscripts(
 				actual: right?.label,
 			})
 		const keys = new Set(
-			[...(left?.readings ?? []), ...(right?.readings ?? [])].map((reading) =>
-				JSON.stringify([reading.path, reading.property]),
+			[...(left?.results ?? []), ...(right?.results ?? [])].map((result) =>
+				JSON.stringify([result.path, result.property]),
 			),
 		)
 		for (const key of keys) {
-			const before = left?.readings.find(
-				(reading) => JSON.stringify([reading.path, reading.property]) === key,
+			const before = left?.results.find(
+				(result) => JSON.stringify([result.path, result.property]) === key,
 			)
-			const after = right?.readings.find(
-				(reading) => JSON.stringify([reading.path, reading.property]) === key,
+			const after = right?.results.find(
+				(result) => JSON.stringify([result.path, result.property]) === key,
 			)
 			if (before?.value === after?.value && Boolean(before) === Boolean(after)) continue
-			const reading = requireValue(before ?? after)
+			const result = requireValue(before ?? after)
 			const row = departures.find(
 				(departure) =>
 					!matched.has(departure) &&
 					departure.scenario === checkpoint &&
-					departure.path === `${reading.path}::${reading.property}` &&
+					departure.path === `${result.path}::${result.property}` &&
 					departure.bootstrap === renderTranscriptResult(before) &&
 					departure.engine === renderTranscriptResult(after),
 			)
@@ -8531,8 +8531,8 @@ export function compareTranscripts(
 			else
 				differences.push({
 					checkpoint,
-					path: reading.path,
-					property: reading.property,
+					path: result.path,
+					property: result.property,
 					expected: before?.value,
 					actual: after?.value,
 				})
@@ -8559,15 +8559,14 @@ export function readTipTranscript(
 ): readonly TranscriptCheckpoint[] {
 	return transcript.map((checkpoint) => {
 		const indices = new Map<string, number>()
-		const readings = checkpoint.readings.filter(
-			(reading) =>
-				reading.property !== 'style' && !/^writes\[\d+\]\.style\./u.test(reading.property),
+		const results = checkpoint.results.filter(
+			(result) => result.property !== 'style' && !/^writes\[\d+\]\.style\./u.test(result.property),
 		)
 		return {
 			...checkpoint,
-			readings: readings.map((reading) => ({
-				...reading,
-				property: reading.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
+			results: results.map((result) => ({
+				...result,
+				property: result.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
 					if (!indices.has(index)) indices.set(index, indices.size)
 					return `writes[${indices.get(index)}]`
 				}),
@@ -8585,22 +8584,22 @@ export function normalizeTipTranscript(
 ): readonly TranscriptCheckpoint[] {
 	return readTipTranscript(
 		transcript.map((checkpoint) => {
-			const readings = checkpoint.readings
+			const results = checkpoint.results
 			const writes = new Map<string, TranscriptResult[]>()
-			for (const reading of readings) {
-				const index = /^writes\[(\d+)\]/u.exec(reading.property)?.[1]
+			for (const result of results) {
+				const index = /^writes\[(\d+)\]/u.exec(result.property)?.[1]
 				if (index === undefined) continue
 				const group = writes.get(index)
-				if (group) group.push(reading)
-				else writes.set(index, [reading])
+				if (group) group.push(result)
+				else writes.set(index, [result])
 			}
 			const written = [...writes.values()]
 			const groups = written.filter((group, index) => {
-				const current = group.find((reading) =>
-					reading.property.endsWith('.data-popper-placement.after'),
+				const current = group.find((result) =>
+					result.property.endsWith('.data-popper-placement.after'),
 				)
-				const previous = written[index - 1]?.find((reading) =>
-					reading.property.endsWith('.data-popper-placement.after'),
+				const previous = written[index - 1]?.find((result) =>
+					result.property.endsWith('.data-popper-placement.after'),
 				)
 				return !(
 					current &&
@@ -8611,17 +8610,17 @@ export function normalizeTipTranscript(
 			})
 			const paths = new Set<string>()
 			for (const group of [...groups]) {
-				const side = group.find((reading) =>
-					reading.property.endsWith('.data-popper-placement.after'),
+				const side = group.find((result) =>
+					result.property.endsWith('.data-popper-placement.after'),
 				)
 				if (!side || paths.has(side.path)) continue
 				paths.add(side.path)
 				const show = groups.find((candidate) =>
 					candidate.some(
-						(reading) =>
-							reading.path === side.path &&
-							reading.property.endsWith('.class.after') &&
-							reading.value?.includes('"show"'),
+						(result) =>
+							result.path === side.path &&
+							result.property.endsWith('.class.after') &&
+							result.value?.includes('"show"'),
 					),
 				)
 				if (show && groups.indexOf(group) > groups.indexOf(show)) {
@@ -8631,9 +8630,9 @@ export function normalizeTipTranscript(
 			}
 			return {
 				...checkpoint,
-				readings: [
+				results: [
 					...groups.flat(),
-					...readings.filter((reading) => !/^writes\[/u.test(reading.property)),
+					...results.filter((result) => !/^writes\[/u.test(result.property)),
 				],
 			}
 		}),
@@ -8650,8 +8649,8 @@ export function dropTipPlacement(
 	return readTipTranscript(
 		transcript.map((checkpoint) => ({
 			...checkpoint,
-			readings: checkpoint.readings.filter(
-				(reading) => !/^writes\[\d+\]\.data-popper-placement\./u.test(reading.property),
+			results: checkpoint.results.filter(
+				(result) => !/^writes\[\d+\]\.data-popper-placement\./u.test(result.property),
 			),
 		})),
 	)
@@ -8699,10 +8698,9 @@ export function buildEnginePlugin(input: Partial<PluginInput<VeneerComponentInte
 	const plugin = buildPlugin<VeneerComponentInterface>({
 		name: input.name ?? 'notice',
 		is: (value): value is VeneerComponentInterface => isObject(value) && lifetimes.has(value),
-		create(element, registry, originating) {
+		create(element, registry, origin) {
 			creations.handler(element, registry)
-			const component =
-				input.create?.(element, registry, originating) ?? buildComponentLifetime(element)
+			const component = input.create?.(element, registry, origin) ?? buildComponentLifetime(element)
 			lifetimes.add(component)
 			registry.own(component)
 			return component
@@ -10354,11 +10352,11 @@ export function observeWizard(
 	execute: () => unknown,
 ): Readonly<{ to: string; emits: string }> {
 	const events = createRecorder<readonly [Event]>()
-	const listening = new AbortController()
+	const lifetime = new AbortController()
 	for (const name of [...Object.values(VENEER_WIZARD_EVENTS), 'submit'])
-		wizard.element.addEventListener(name, events.handler, { signal: listening.signal })
+		wizard.element.addEventListener(name, events.handler, { signal: lifetime.signal })
 	execute()
-	listening.abort()
+	lifetime.abort()
 	return {
 		to: wizard.destroyed ? 'destroyed' : wizard.step.name,
 		emits: events.calls.map(([{ type }]) => type.split('.')[0]).join(' ') || 'nothing',
@@ -10570,14 +10568,14 @@ export async function observePlayer(
 ): Promise<Readonly<{ plays: string; loads: string; emits: string }>> {
 	const { element, media } = player
 	const events = createRecorder<readonly [Event]>()
-	const listening = new AbortController()
+	const lifetime = new AbortController()
 	for (const name of Object.values(VENEER_PLAYER_EVENTS))
-		element.addEventListener(name, events.handler, { signal: listening.signal })
+		element.addEventListener(name, events.handler, { signal: lifetime.signal })
 	execute()
 	await waitForDelay(50)
 	await waitForCondition('the media settles', () => media.readyState > 1)
 	await waitForDelay(50)
-	listening.abort()
+	lifetime.abort()
 	return {
 		plays: player.active ? 'yes' : 'no',
 		loads: element.querySelector('[aria-current="true"]')?.getAttribute('data-name') ?? 'none',
@@ -11431,8 +11429,8 @@ export function readOwnedInks(
  */
 export async function readTabRings(count: number): Promise<readonly string[]> {
 	const rings: string[] = []
-	for await (const landing of stepFocus(count)) {
-		const focused = requireValue(landing)
+	for await (const stop of stepFocus(count)) {
+		const focused = requireValue(stop)
 		const spread = readStyle(focused, 'box-shadow').split(' ').at(-1) ?? ''
 		rings.push(`${readName(focused)} ${spread}`)
 	}
@@ -11624,7 +11622,7 @@ export function compareAlertErrors(
 	return {
 		rows,
 		comparison: ledger.compare(expected, actual, rows),
-		missing: ledger.compare(expected, actual, []),
+		absent: ledger.compare(expected, actual, []),
 		orphan: ledger.compare(actual, actual, rows),
 		wrong: ledger.compare(
 			expected,
@@ -11677,7 +11675,7 @@ export async function compareButton(
 					rows,
 				),
 			),
-			missing: ledger.compare(
+			absent: ledger.compare(
 				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
 				[{ ...requireValue(actual[0]), label: 'button-toggle' }],
 				rows.slice(1),
@@ -12186,10 +12184,10 @@ export class TreeRowProbe extends HTMLElement {
 /**
  * Renders a tree of the closed branches Guides, Reference, and Archive, each over one item, whose
  * last branch is a {@link TreeRowProbe}, and records each layout reading of that branch.
- * @returns The attached fixture and its readings; removing its root is the caller's.
+ * @returns The attached fixture and its results; removing its root is the caller's.
  */
 export function renderTreeResults(): TreeReorderFixture & {
-	readonly readings: RecorderInterface<readonly [Event]>
+	readonly results: RecorderInterface<readonly [Event]>
 } {
 	if (!customElements.get('vn-tree-row-probe'))
 		customElements.define('vn-tree-row-probe', TreeRowProbe)
@@ -12201,9 +12199,9 @@ export function renderTreeResults(): TreeReorderFixture & {
 		})
 		.join('')}</div>`
 	document.body.append(root)
-	const readings = createRecorder<readonly [Event]>()
-	root.addEventListener('reading', readings.handler)
-	return Object.freeze({ ...readTreeFixture(root), readings })
+	const results = createRecorder<readonly [Event]>()
+	root.addEventListener('reading', results.handler)
+	return Object.freeze({ ...readTreeFixture(root), results: results })
 }
 
 /**
@@ -12532,7 +12530,7 @@ export const SECTION_FORMS = Object.freeze({
 	description: 'span.d-block.text-body-secondary',
 	table: 'dl.row.small.mb-0',
 	name: 'dt.col-12.col-md-4.font-monospace.text-break',
-	meaning: 'dd.col-12.col-md-8.text-body-secondary',
+	sense: 'dd.col-12.col-md-8.text-body-secondary',
 	hint: 'p.d-flex.d-xl-none.align-items-center.gap-2.small.text-body-secondary.mb-2',
 	scroller: 'div.table-responsive',
 	grid: 'table.table.table-sm.align-middle.mb-0',
@@ -12595,15 +12593,15 @@ export function readSectionMarkup(
 }
 
 /**
- * Collects what one scan finds across the readings, each finding opened by its section's id.
+ * Collects what one scan finds across the results, each finding opened by its section's id.
  * @returns Every finding as `SECTION: ELEMENT: what stands, what the rule asks`, in registry order.
  */
 export function collectDepartures(
-	readings: readonly SectionResult[],
-	scan: (reading: SectionResult) => readonly string[],
+	results: readonly SectionResult[],
+	scan: (result: SectionResult) => readonly string[],
 ): readonly string[] {
-	return readings.flatMap((reading) =>
-		scan(reading).map((finding) => `${reading.section.id}: ${finding}`),
+	return results.flatMap((result) =>
+		scan(result).map((finding) => `${result.section.id}: ${finding}`),
 	)
 }
 
@@ -13109,10 +13107,9 @@ export function scanReferenceTables({ root }: SectionResult): readonly string[] 
 				...rows.flatMap((row) => {
 					const text = readPlainText(row).slice(0, 40)
 					const last = row === row.parentElement?.lastElementChild
-					const form = row.localName === 'dt' ? SECTION_FORMS.name : SECTION_FORMS.meaning
+					const form = row.localName === 'dt' ? SECTION_FORMS.name : SECTION_FORMS.sense
 					return [
-						...(matchesForm(row, form) ||
-						(last && matchesForm(row, `${SECTION_FORMS.meaning}.mb-0`))
+						...(matchesForm(row, form) || (last && matchesForm(row, `${SECTION_FORMS.sense}.mb-0`))
 							? []
 							: [`"${text}" stands as ${describeForm(row)}, the row is ${form}`]),
 						...[...row.children]
@@ -13222,7 +13219,7 @@ export const CONTENTS_WIDTHS: Readonly<Record<string, number>> = Object.freeze({
 /** Maps each `query` that `contents.md` rules on to the text it stands for. */
 export const CONTENTS_QUERIES: Readonly<Record<string, string>> = Object.freeze({
 	empty: '',
-	matching: 'ta',
+	matched: 'ta',
 	matchless: 'zzz',
 })
 
@@ -13504,7 +13501,7 @@ export async function typeContents(query: string): Promise<void> {
  * `COMPONENT_WAIT`.
  * @example
  * ```ts
- * await typeContents('matching')
+ * await typeContents('matched')
  * await driveContentsSearch('clear')
  * ```
  */
@@ -14652,8 +14649,8 @@ export const EDIT_MODES: Readonly<Record<string, (editor: VeneerEditorInterface)
 		readonly: ({ control }) => control?.setAttribute('readonly', ''),
 		disabled: ({ control }) => control?.setAttribute('disabled', ''),
 		fieldset: ({ control }) => control?.closest('fieldset')?.setAttribute('disabled', ''),
-		composing: ({ region }) => region.dispatchEvent(new CompositionEvent('compositionstart')),
-		crossing: ({ region }) =>
+		composed: ({ region }) => region.dispatchEvent(new CompositionEvent('compositionstart')),
+		crossed: ({ region }) =>
 			document
 				.getSelection()
 				?.setBaseAndExtent(document.body, 0, region.firstElementChild ?? region, 1),

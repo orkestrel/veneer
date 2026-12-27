@@ -249,9 +249,7 @@ describe('Tab oracle', () => {
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			expect(expectedErrors.count).toBe(1)
 			expect(actualErrors.count).toBe(0)
-			expect(actual[0]?.readings.filter((reading) => reading.property.endsWith('.name'))).toEqual(
-				[],
-			)
+			expect(actual[0]?.results.filter((reading) => reading.property.endsWith('.name'))).toEqual([])
 			for (const root of [expectedRoot, fixture.element]) {
 				const toggle = requireValue(root.querySelector('a'))
 				expect(toggle.className).toBe('nav-link')
@@ -478,7 +476,7 @@ describe('Tab oracle', () => {
 			])
 			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(fixture.element.querySelector('ul')?.getAttribute('role')).toBe('tablist')
-			expect(actual[0]?.readings).toContainEqual({
+			expect(actual[0]?.results).toContainEqual({
 				path: '$/ul[1]/li[1]/a[1]',
 				property: 'events[0].relatedTarget',
 				value: '<none>',
@@ -527,12 +525,12 @@ describe('Tab oracle', () => {
 			// Control: only the unrelated key reaches the ancestors, and only the handled keys are prevented.
 			expect(expectedPropagation).toEqual([['parent'], ['outer']])
 			for (const transcript of [expected, actual]) {
-				expect(transcript[0]?.readings).toContainEqual({
+				expect(transcript[0]?.results).toContainEqual({
 					path: '$',
 					property: 'prevented',
 					value: 'false',
 				})
-				expect(transcript[1]?.readings).toContainEqual({
+				expect(transcript[1]?.results).toContainEqual({
 					path: '$',
 					property: 'prevented',
 					value: 'true',
@@ -572,7 +570,7 @@ describe('Tab oracle', () => {
 			)
 			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(
-				actual[0]?.readings.some(
+				actual[0]?.results.some(
 					(reading) =>
 						reading.property === 'class' &&
 						reading.value === '["active","dropdown-toggle","nav-link"]',
@@ -609,7 +607,7 @@ describe('Tab oracle', () => {
 			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(fixture.element.querySelector('#first')?.classList.contains('active')).toBe(true)
 			expect(
-				actual[0]?.readings
+				actual[0]?.results
 					.filter((reading) => reading.property.endsWith('.name'))
 					.map((reading) => reading.value),
 			).toEqual(['hide.bs.tab', 'show.bs.tab'])
@@ -670,11 +668,11 @@ describe('Tab oracle', () => {
 			})
 			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(
-				actual[0]?.readings
+				actual[0]?.results
 					.filter((reading) => reading.property.endsWith('.name'))
 					.map((reading) => reading.value),
 			).toEqual(['hide.bs.tab', 'show.bs.tab', 'hidden.bs.tab', 'shown.bs.tab'])
-			expect(actual[0]?.readings).toContainEqual({
+			expect(actual[0]?.results).toContainEqual({
 				path: '$/div[1]/div[3]',
 				property: 'class',
 				value: '["active","fade","tab-pane"]',

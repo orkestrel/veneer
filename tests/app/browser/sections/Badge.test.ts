@@ -19,6 +19,7 @@ import { page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import avatars from '../../../../app/browser/sections/avatars.html?raw'
 import markup from '../../../../app/browser/sections/badge.html?raw'
+import statusDots from '../../../../app/browser/sections/status-dots.html?raw'
 import {
 	COMPONENT_WAIT,
 	applyPack,
@@ -47,6 +48,7 @@ const SPECIMENS = [
 	['Badge', 'Labels on product tiles'],
 	['Avatars', 'Stack with a count'],
 	['Avatars', 'Presence dots and story rings'],
+	['Status dots', 'Rail of marks'],
 ] as const
 // Names the elements whose boxes hold while the count changes.
 const HELD = '.card, .card-body, button, figcaption'
@@ -381,12 +383,40 @@ describe('Badge', () => {
 				expect(unseen).toBeGreaterThanOrEqual(3)
 				expect(seen).toBeLessThan(requireValue(unseen))
 			}, 60_000)
+
+			it('opens each row of the rail of marks with one status dot, its word, its sentence, and its time, with no timeline ring', async () => {
+				await enterShowcaseRegion('Status dots')
+				const figure = resolveSpecimen('Rail of marks')
+				const list = requireValue(figure.querySelector('ol.list-group'))
+				expect(list.classList.contains('timeline')).toBe(false)
+				const rows = [...list.querySelectorAll('li')]
+				expect(rows).toHaveLength(4)
+				expect(
+					rows.map((row) => [
+						row.querySelectorAll('.status-dot').length,
+						row.querySelector('.status-dot')?.getAttribute('aria-hidden'),
+						row.querySelector('.fw-semibold')?.textContent.trim(),
+						row.querySelector('time')?.hasAttribute('datetime'),
+					]),
+				).toStrictEqual([
+					[1, 'true', 'Delivered', true],
+					[1, 'true', 'Delayed', true],
+					[1, 'true', 'Received', true],
+					[1, 'true', 'Departed', true],
+				])
+				for (const row of rows) {
+					const dot = requireValue(row.querySelector('.status-dot')).getBoundingClientRect()
+					const word = requireValue(row.querySelector('.fw-semibold')).getBoundingClientRect()
+					expect(dot.right).toBeLessThanOrEqual(word.left)
+				}
+			}, 60_000)
 		},
 	)
 
 	it.each([
 		['badge', markup, 5],
 		['avatars', avatars, 2],
+		['status-dots', statusDots, 1],
 	] as const)(
 		'carries no style attribute and only registry and glyph classes in the added specimens of %s',
 		(_id, text, count) => {

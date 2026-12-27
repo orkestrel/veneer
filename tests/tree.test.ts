@@ -3889,7 +3889,10 @@ describe('declared names', () => {
 		const files: Readonly<Record<string, string>> = Object.fromEntries([
 			...Object.entries(source).filter(([path]) => !path.startsWith('src/bootstrap/')),
 			...Object.entries(setup).filter(
-				([path]) => /^tests\/setup[^/.]*\.ts$/u.test(path) && path !== 'tests/setupPolicy.ts',
+				([path]) =>
+					/^tests\/setup[^/.]*\.ts$/u.test(path) &&
+					path !== 'tests/setupPolicy.ts' &&
+					path !== 'tests/setupDistribution.ts',
 			),
 		])
 		const allowed = { words: PROGRESSIVE_WORDS, tokens: PROGRESSIVE_TOKENS }

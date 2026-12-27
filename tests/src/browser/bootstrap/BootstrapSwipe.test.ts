@@ -282,7 +282,7 @@ describe('Swipe', () => {
 				const [expected, actual] = [expectedCalls, actualCalls].map((recorder) => [
 					{
 						label: scenario,
-						readings: [
+						results: [
 							{ path: '$', property: 'calls', value: JSON.stringify(recorder.calls.flat()) },
 						],
 					},

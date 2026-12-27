@@ -162,18 +162,18 @@ export function buildControlComponents(): readonly string[] {
  */
 export function collectSheetClasses(sheet: CSSStyleSheet): readonly string[] {
 	const names = new Set<string>()
-	const pending: CSSRule[] = Array.from(sheet.cssRules)
-	while (pending.length > 0) {
-		const rule = requireValue(pending.pop())
+	const queue: CSSRule[] = Array.from(sheet.cssRules)
+	while (queue.length > 0) {
+		const rule = requireValue(queue.pop())
 		if (rule instanceof CSSStyleRule) {
 			for (const name of collectSelectorClasses(rule.selectorText)) names.add(name)
-			pending.push(...Array.from(rule.cssRules))
+			queue.push(...Array.from(rule.cssRules))
 		} else if (rule instanceof CSSGroupingRule) {
 			// A scope names its root and its limit in the prelude, outside every style rule.
 			if (rule instanceof CSSScopeRule)
 				for (const bound of [rule.start, rule.end])
 					if (bound) for (const name of collectSelectorClasses(bound)) names.add(name)
-			pending.push(...Array.from(rule.cssRules))
+			queue.push(...Array.from(rule.cssRules))
 		}
 	}
 	return [...names].sort()
@@ -328,14 +328,14 @@ export function collectSheetNames(sheet: CSSStyleSheet): readonly SheetName[] {
  * ```
  */
 export function collectSheetRootNames(sheet: CSSStyleSheet): readonly string[] {
-	const pending: CSSRule[] = Array.from(sheet.cssRules).reverse()
+	const queue: CSSRule[] = Array.from(sheet.cssRules).reverse()
 	const names = new Set<string>()
 	const roots: CSSStyleRule[] = []
-	while (pending.length > 0) {
-		const rule = requireValue(pending.pop())
+	while (queue.length > 0) {
+		const rule = requireValue(queue.pop())
 		if (rule instanceof CSSLayerBlockRule && rule.name === 'bootstrap') {
 			for (const child of Array.from(rule.cssRules).reverse()) {
-				if (child instanceof CSSStyleRule) pending.push(child)
+				if (child instanceof CSSStyleRule) queue.push(child)
 			}
 		} else if (rule instanceof CSSStyleRule && matchesBootstrapRoot(rule.selectorText)) {
 			roots.push(rule)
@@ -351,7 +351,7 @@ export interface SheetEntry {
 	readonly rule: CSSRule
 	readonly context: string
 	readonly layer: string | undefined
-	/** Carries the style rule's `selectorText`, the enclosing style rule's selector for a `CSSNestedDeclarations` entry, or `undefined` for a rule with no selector. */
+	/** Carries the style rule's `selectorText`, the outer style rule's selector for a `CSSNestedDeclarations` entry, or `undefined` for a rule with no selector. */
 	readonly selector: string | undefined
 }
 
@@ -397,10 +397,10 @@ export function readChromiumMajor(agent = navigator.userAgent): number {
 }
 
 /**
- * Scans CSSOM rules in source order with their enclosing layer and conditions.
+ * Scans CSSOM rules in source order with their outer layer and conditions.
  * @param sheet - The parsed sheet.
  * @returns Rules paired with their ancestor context and selector; an empty layer name denotes an anonymous layer.
- * @remarks Descends through grouping and style rules in source order. Nested declarations retain the enclosing style selector, conditions, and layer.
+ * @remarks Descends through grouping and style rules in source order. Nested declarations retain the outer style selector, conditions, and layer.
  * Omits style rules nested inside another style rule, directly or through grouping rules, and all their descendants: no reader resolves their relative selectors.
  * @example
  * ```ts
@@ -408,19 +408,19 @@ export function readChromiumMajor(agent = navigator.userAgent): number {
  * ```
  */
 export function scanSheetRules(sheet: CSSStyleSheet): readonly SheetEntry[] {
-	const pending: Array<Omit<SheetEntry, 'selector'> & { readonly enclosing: string | undefined }> =
+	const queue: Array<Omit<SheetEntry, 'selector'> & { readonly outer: string | undefined }> =
 		Array.from(sheet.cssRules, (rule) => ({
 			rule,
 			context: '',
 			layer: undefined,
-			enclosing: undefined,
+			outer: undefined,
 		})).reverse()
 	const entries: SheetEntry[] = []
-	while (pending.length > 0) {
-		const entry = requireValue(pending.pop())
+	while (queue.length > 0) {
+		const entry = requireValue(queue.pop())
 		const { rule } = entry
-		if (rule instanceof CSSStyleRule && entry.enclosing !== undefined) continue
-		const selector = rule instanceof CSSStyleRule ? rule.selectorText : entry.enclosing
+		if (rule instanceof CSSStyleRule && entry.outer !== undefined) continue
+		const selector = rule instanceof CSSStyleRule ? rule.selectorText : entry.outer
 		entries.push({
 			rule,
 			context: entry.context,
@@ -449,7 +449,7 @@ export function scanSheetRules(sheet: CSSStyleSheet): readonly SheetEntry[] {
 						.join(' and ')
 				: entry.context
 		for (const child of Array.from(rule.cssRules).reverse()) {
-			pending.push({ rule: child, context, layer, enclosing: selector })
+			queue.push({ rule: child, context, layer, outer: selector })
 		}
 	}
 	return entries
@@ -550,12 +550,12 @@ export function collectLayerClasses(
 	sheet: CSSStyleSheet,
 ): ReadonlyMap<string | undefined, readonly string[]> {
 	const layers = new Map<string | undefined, Set<string>>()
-	const pending: Array<{ rule: CSSRule; layer: string | undefined }> = Array.from(
+	const queue: Array<{ rule: CSSRule; layer: string | undefined }> = Array.from(
 		sheet.cssRules,
 		(rule) => ({ rule, layer: undefined }),
 	)
-	while (pending.length > 0) {
-		const { rule, layer } = requireValue(pending.pop())
+	while (queue.length > 0) {
+		const { rule, layer } = requireValue(queue.pop())
 		if (rule instanceof CSSStyleRule) {
 			const names = layers.get(layer) ?? new Set<string>()
 			for (const name of collectSelectorClasses(rule.selectorText)) names.add(name)
@@ -568,7 +568,7 @@ export function collectLayerClasses(
 						? rule.name
 						: `${layer}.${rule.name}`
 					: layer
-			pending.push(...Array.from(rule.cssRules, (child) => ({ rule: child, layer: nested })))
+			queue.push(...Array.from(rule.cssRules, (child) => ({ rule: child, layer: nested })))
 		}
 	}
 	return new Map([...layers].map(([layer, names]) => [layer, [...names].sort()]))

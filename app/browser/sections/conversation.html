@@ -55,6 +55,11 @@
 			d="M3 3.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M3 6a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9A.5.5 0 0 1 3 6m0 2.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"
 		/>
 	</symbol>
+	<symbol id="conversation-glyph-check-lg" viewBox="0 0 16 16">
+		<path
+			d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
+		/>
+	</symbol>
 </svg>
 <div class="row row-cols-1 row-cols-xl-2 g-4" data-conversation>
 	<div class="col-xl-12 d-flex">
@@ -1264,6 +1269,264 @@
 				<span class="d-block text-body-secondary"
 					>A note names its speaker, and the stock popover arrow points at the button that holds
 					it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="conversation-agent-thread"
+			class="flex-fill min-w-0 mb-0"
+			aria-labelledby="conversation-agent-thread-title"
+		>
+			<div class="bg-page border rounded-3 p-2 p-sm-3 vstack gap-3" data-conversation-agent>
+				<div class="card shadow-sm">
+					<div class="card-header">
+						<p
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0"
+							aria-hidden="true"
+						>
+							Shipment HL-24072
+						</p>
+					</div>
+					<ol
+						class="accordion accordion-flush list-unstyled mb-0"
+						aria-label="Agent thread"
+						data-conversation-turns
+					>
+						<li class="accordion-item">
+							<button
+								type="button"
+								class="accordion-button collapsed gap-2 px-3 py-2"
+								data-bs-toggle="collapse"
+								data-bs-target="#conversation-agent-1"
+								aria-expanded="false"
+								aria-controls="conversation-agent-1"
+							>
+								<span class="fw-semibold flex-shrink-0">You</span>
+								<span class="flex-grow-1 min-w-0 text-truncate"
+									>HL-24072 missed the feeder in Antwerp. Move it to the next sailing.</span
+								>
+							</button>
+							<div id="conversation-agent-1" class="accordion-collapse collapse">
+								<div class="accordion-body small text-break px-3 py-2">
+									HL-24072 missed the feeder in Antwerp. Move it to the next sailing and tell the
+									customer.
+								</div>
+							</div>
+						</li>
+						<li class="accordion-item">
+							<button
+								type="button"
+								class="accordion-button collapsed gap-2 px-3 py-2"
+								data-bs-toggle="collapse"
+								data-bs-target="#conversation-agent-2"
+								aria-expanded="false"
+								aria-controls="conversation-agent-2"
+							>
+								<span class="status-dot status-dot-success flex-shrink-0" aria-hidden="true"></span>
+								<span class="fw-semibold flex-shrink-0">Tool</span>
+								<span class="flex-grow-1 min-w-0 text-truncate font-monospace">find_sailings</span>
+								<span class="badge bg-success-subtle text-success-emphasis flex-shrink-0"
+									>Done</span
+								>
+							</button>
+							<div id="conversation-agent-2" class="accordion-collapse collapse">
+								<dl class="accordion-body row gx-2 gy-1 small bg-body-tertiary px-3 py-2 m-0">
+									<dt
+										class="col-sm-3 small text-uppercase fw-semibold font-monospace text-body-secondary"
+									>
+										Sent
+									</dt>
+									<dd class="col-sm-9 min-w-0 mb-2">
+										<pre
+											class="overflow-auto bg-body border rounded-2 p-2 mb-0"
+											tabindex="0"
+										><code>{"shipment":"HL-24072","port":"Antwerp","after":"2027-01-20"}</code></pre>
+									</dd>
+									<dt
+										class="col-sm-3 small text-uppercase fw-semibold font-monospace text-body-secondary"
+									>
+										Received
+									</dt>
+									<dd class="col-sm-9 min-w-0 mb-0">
+										<pre
+											class="overflow-auto bg-body border rounded-2 p-2 mb-0"
+											tabindex="0"
+										><code>{"sailings":[{"date":"2027-01-22","port":"Antwerp","vessel":"MV Skagen"},{"date":"2027-01-25","port":"Antwerp","vessel":"MV Kattegat"}]}</code></pre>
+									</dd>
+								</dl>
+							</div>
+						</li>
+						<li class="accordion-item" data-conversation-anchor>
+							<button
+								type="button"
+								class="accordion-button gap-2 px-3 py-2"
+								data-bs-toggle="collapse"
+								data-bs-target="#conversation-agent-3"
+								aria-expanded="true"
+								aria-controls="conversation-agent-3"
+							>
+								<span class="fw-semibold flex-shrink-0">Agent</span>
+								<span class="flex-grow-1 min-w-0 text-truncate"
+									>The next sailing from Antwerp leaves on 2027-01-22 on MV Skagen.</span
+								>
+							</button>
+							<div id="conversation-agent-3" class="accordion-collapse collapse show">
+								<div class="accordion-body small text-break px-3 py-2">
+									The next sailing from Antwerp leaves on
+									<span class="font-monospace">2027-01-22</span> on MV Skagen. Confirm the change in
+									the form that follows to book it and notify the customer.
+								</div>
+							</div>
+						</li>
+					</ol>
+				</div>
+				<div class="tab-content level" data-conversation-confirm>
+					<div class="tab-pane active">
+						<form class="card shadow-sm" novalidate data-conversation-approve>
+							<fieldset class="card-body">
+								<legend class="h6 mb-2">Confirm the change</legend>
+								<p class="small text-body-secondary mb-3" data-conversation-proposal>
+									Move HL-24072 to the sailing of 2027-01-22 from Antwerp. The customer gets a
+									message.
+								</p>
+								<label class="form-label" for="conversation-departure">Sailing</label>
+								<select
+									id="conversation-departure"
+									class="form-select"
+									autocomplete="off"
+									data-conversation-departure
+								>
+									<option value="2027-01-22|Antwerp" selected>2027-01-22 from Antwerp</option>
+									<option value="2027-01-25|Antwerp">2027-01-25 from Antwerp</option>
+									<option value="2027-01-29|Rotterdam">2027-01-29 from Rotterdam</option>
+								</select>
+							</fieldset>
+							<div class="card-footer d-grid gap-2 d-sm-flex justify-content-sm-end">
+								<button
+									type="submit"
+									class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2"
+								>
+									<svg
+										width="1em"
+										height="1em"
+										aria-hidden="true"
+										focusable="false"
+										fill="currentColor"
+									>
+										<use href="#conversation-glyph-check-lg" /></svg
+									>Approve
+								</button>
+								<button
+									type="button"
+									class="btn btn-body"
+									aria-label="Decline change"
+									data-conversation-decline
+								>
+									Decline
+								</button>
+							</div>
+						</form>
+					</div>
+					<div class="tab-pane">
+						<div class="card shadow-sm h-100">
+							<div class="card-body d-flex align-items-center">
+								<div
+									class="d-flex align-items-center gap-2 flex-grow-1 min-w-0 rounded-2 small text-secondary-emphasis px-2 py-1"
+									data-conversation-state="secondary"
+								>
+									<span
+										class="status-dot status-dot-secondary flex-shrink-0"
+										aria-hidden="true"
+									></span>
+									<span
+										class="d-block flex-grow-1 min-w-0 min-lh-1"
+										role="status"
+										aria-label="Change receipt"
+										>Waiting for approval.</span
+									>
+								</div>
+							</div>
+							<div class="card-footer d-grid gap-2 d-sm-flex justify-content-sm-end">
+								<button
+									type="button"
+									class="btn btn-body"
+									aria-label="Undo change"
+									data-conversation-undo
+								>
+									Undo
+								</button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<template data-conversation-agent-tool>
+					<li class="accordion-item" data-conversation-added>
+						<button
+							type="button"
+							class="accordion-button collapsed gap-2 px-3 py-2"
+							data-bs-toggle="collapse"
+							aria-expanded="false"
+						>
+							<span class="status-dot status-dot-success flex-shrink-0" aria-hidden="true"></span>
+							<span class="fw-semibold flex-shrink-0">Tool</span>
+							<span
+								class="flex-grow-1 min-w-0 text-truncate font-monospace"
+								data-conversation-call
+							></span>
+							<span class="badge bg-success-subtle text-success-emphasis flex-shrink-0">Done</span>
+						</button>
+						<div class="accordion-collapse collapse">
+							<dl class="accordion-body row gx-2 gy-1 small bg-body-tertiary px-3 py-2 m-0">
+								<dt
+									class="col-sm-3 small text-uppercase fw-semibold font-monospace text-body-secondary"
+								>
+									Sent
+								</dt>
+								<dd class="col-sm-9 min-w-0 mb-2">
+									<pre
+										class="overflow-auto bg-body border rounded-2 p-2 mb-0"
+										tabindex="0"
+									><code data-conversation-sent></code></pre>
+								</dd>
+								<dt
+									class="col-sm-3 small text-uppercase fw-semibold font-monospace text-body-secondary"
+								>
+									Received
+								</dt>
+								<dd class="col-sm-9 min-w-0 mb-0">
+									<pre
+										class="overflow-auto bg-body border rounded-2 p-2 mb-0"
+										tabindex="0"
+									><code data-conversation-received></code></pre>
+								</dd>
+							</dl>
+						</div>
+					</li>
+				</template>
+				<template data-conversation-agent-turn>
+					<li class="accordion-item" data-conversation-added>
+						<button
+							type="button"
+							class="accordion-button gap-2 px-3 py-2"
+							data-bs-toggle="collapse"
+							aria-expanded="true"
+						>
+							<span class="fw-semibold flex-shrink-0">Agent</span>
+							<span class="flex-grow-1 min-w-0 text-truncate" data-conversation-summary></span>
+						</button>
+						<div class="accordion-collapse collapse show">
+							<div class="accordion-body small text-break px-3 py-2" data-conversation-words></div>
+						</div>
+					</li>
+				</template>
+			</div>
+			<figcaption class="small mt-3 px-1">
+				<span id="conversation-agent-thread-title" class="d-block fw-semibold">Agent thread</span>
+				<span class="d-block text-body-secondary"
+					>Each turn folds to its speaker and one line, a tool turn opens to what it sent and
+					received, and the confirmation turns into a receipt with Undo.</span
 				>
 			</figcaption>
 		</figure>

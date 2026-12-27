@@ -1141,7 +1141,7 @@ describe('VeneerEditor', () => {
 
 	it('pastes the text of the clipboard into an open region alone as editor.md rules', async () => {
 		const table = filterMatrixRows(matrix, (row) => row.section === 'Paste places')
-		const modes = ['open', 'locked', 'readonly', 'disabled', 'fieldset', 'composing', 'crossing']
+		const modes = ['open', 'locked', 'readonly', 'disabled', 'fieldset', 'composed', 'crossed']
 		const cases: MatrixCase[] = []
 		for (const [place, markup, after] of [
 			['fence', '<pre>Seal</pre>', '<pre>Late\nload</pre>'],

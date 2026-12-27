@@ -36,13 +36,13 @@ describe('focus trap', () => {
 					[
 						{
 							label: 'activated',
-							readings: [{ path: '$', property: 'focus', value: expectedFocus }],
+							results: [{ path: '$', property: 'focus', value: expectedFocus }],
 						},
 					],
 					[
 						{
 							label: 'activated',
-							readings: [{ path: '$', property: 'focus', value: actualFocus }],
+							results: [{ path: '$', property: 'focus', value: actualFocus }],
 						},
 					],
 					[],
@@ -125,17 +125,17 @@ describe('focus trap', () => {
 			const comparison = compareTranscripts(
 				expected.map((checkpoint) => ({
 					...checkpoint,
-					readings: checkpoint.readings.filter((reading) => reading.property === 'focus'),
+					readings: checkpoint.results.filter((reading) => reading.property === 'focus'),
 				})),
 				actual.map((checkpoint) => ({
 					...checkpoint,
-					readings: checkpoint.readings.filter((reading) => reading.property === 'focus'),
+					readings: checkpoint.results.filter((reading) => reading.property === 'focus'),
 				})),
 				[],
 			)
 			expect(comparison.differences).toEqual([])
 			const focus = actual.map(
-				(checkpoint) => checkpoint.readings.find((reading) => reading.property === 'focus')?.value,
+				(checkpoint) => checkpoint.results.find((reading) => reading.property === 'focus')?.value,
 			)
 			expect(focus[1]).toBe(focus[0])
 			expect(focus[2]).not.toBe(focus[0])

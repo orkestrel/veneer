@@ -50,15 +50,16 @@
 
 ## Layout
 
-| Task                                    | Take                                                     | Layer     | Open                                        |
-| --------------------------------------- | -------------------------------------------------------- | --------- | ------------------------------------------- |
-| Change the layout with the screen width | `col-BREAKPOINT-N`, `d-BREAKPOINT-none`                  | bootstrap | Responsive § Bootstrap's responsive surface |
-| Hold the page to a readable width       | `container`, `container-BREAKPOINT`, `container-fluid`   | bootstrap | Bootstrap deep § Breakpoints & Layout       |
-| Fit cards to a pane                     | `pane`, `row-cols-pane-md-3`, `row-cols-fit`             | class     | `classes.md` § Components                   |
-| Lay parts side by side                  | `row`, `col`, `col-auto`, `col-N`, `order-N`, `offset-N` | bootstrap | Bootstrap deep § Breakpoints & Layout       |
-| Set the space between columns           | `g-N`, `gx-N`, `gy-N`                                    | bootstrap | Bootstrap deep § Breakpoints & Layout       |
-| Draw a line in each gap of a grid       | `gap-rule`                                               | class     | `classes.md` § Components                   |
-| Let the reader resize two panes         | `createVeneerSplitter`                                   | engine    | `engines-content.md` § VeneerSplitter       |
+| Task                                                   | Take                                                     | Layer     | Open                                        |
+| ------------------------------------------------------ | -------------------------------------------------------- | --------- | ------------------------------------------- |
+| Change the layout with the screen width                | `col-BREAKPOINT-N`, `d-BREAKPOINT-none`                  | bootstrap | Responsive § Bootstrap's responsive surface |
+| Hold the page to a readable width                      | `container`, `container-BREAKPOINT`, `container-fluid`   | bootstrap | Bootstrap deep § Breakpoints & Layout       |
+| Fit cards to a pane                                    | `pane`, `row-cols-pane-md-3`, `row-cols-fit`             | class     | `classes.md` § Components                   |
+| Lay parts side by side                                 | `row`, `col`, `col-auto`, `col-N`, `order-N`, `offset-N` | bootstrap | Bootstrap deep § Breakpoints & Layout       |
+| Set the space between columns                          | `g-N`, `gx-N`, `gy-N`                                    | bootstrap | Bootstrap deep § Breakpoints & Layout       |
+| Draw a line in each gap of a grid                      | `gap-rule`                                               | class     | `classes.md` § Components                   |
+| Let the reader resize two panes                        | `createVeneerSplitter`                                   | engine    | `engines-content.md` § VeneerSplitter       |
+| Let the reader move a toolbar or a panel over the work | `createVeneerFloater`                                    | engine    | `engines-content.md` § VeneerFloater        |
 
 ## Content
 

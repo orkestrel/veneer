@@ -191,7 +191,7 @@ describe('Collapse oracle', () => {
 			for (const transcript of [expected, actual])
 				for (const index of [0, 2, 4])
 					expect(
-						requireValue(transcript[index]).readings.filter((reading) =>
+						requireValue(transcript[index]).results.filter((reading) =>
 							/^(events|writes)\[/u.test(reading.property),
 						),
 					).toEqual([])
@@ -297,15 +297,13 @@ describe('Collapse oracle', () => {
 					[
 						{
 							label: 'horizontal-collapse-destroy',
-							readings: [{ path: 'panel', property: 'width', value: expected.style.width }],
+							results: [{ path: 'panel', property: 'width', value: expected.style.width }],
 						},
 					],
 					[
 						{
 							label: 'horizontal-collapse-destroy',
-							readings: [
-								{ path: 'panel', property: 'width', value: host.style.width || undefined },
-							],
+							results: [{ path: 'panel', property: 'width', value: host.style.width || undefined }],
 						},
 					],
 					ledger.rows.filter((row) => row.scenario === 'horizontal-collapse-destroy'),
@@ -678,7 +676,7 @@ describe('Collapse oracle', () => {
 					{ action: 'click', selector: 'a' },
 				])
 				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
-				expect(actual[0]?.readings).toContainEqual({
+				expect(actual[0]?.results).toContainEqual({
 					path: '$/div[1]/div[1]',
 					property: 'events[0].defaultPrevented',
 					value: 'true',
@@ -777,7 +775,7 @@ describe('Collapse oracle', () => {
 				)
 				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 				expect(
-					expected[0]?.readings.some(
+					expected[0]?.results.some(
 						(reading) =>
 							reading.property.endsWith('.style.after') &&
 							reading.value?.includes(horizontal ? '240px' : '48px'),
@@ -827,7 +825,7 @@ describe('Collapse oracle', () => {
 					[1, '["collapse","show"]'],
 					[3, '["collapse"]'],
 				] as const)
-					expect(transcript[index]?.readings).toContainEqual({
+					expect(transcript[index]?.results).toContainEqual({
 						path: '$/div[1]/div[1]',
 						property: 'class',
 						value: classes,

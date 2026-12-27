@@ -197,7 +197,7 @@ describe('Dropdown oracle', () => {
 				transcripts.push([
 					{
 						label: 'dropdown:return-focus',
-						readings: [
+						results: [
 							{
 								path: '$',
 								property: 'returned',
@@ -382,8 +382,8 @@ describe('Dropdown oracle', () => {
 						: scenario === 'virtual-reference'
 							? 'position'
 							: 'placement'
-				const expected = [{ label, readings: [{ path: '$', property, value: expectedValue }] }]
-				const actual = [{ label, readings: [{ path: '$', property, value: actualValue }] }]
+				const expected = [{ label, results: [{ path: '$', property, value: expectedValue }] }]
+				const actual = [{ label, results: [{ path: '$', property, value: actualValue }] }]
 				const rows = ledger.rows.filter((row) => row.scenario === label)
 				expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 				for (const row of rows) {
@@ -564,7 +564,7 @@ describe('Dropdown oracle', () => {
 			)
 			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(
-				requireValue(actual[0]).readings.filter((reading) =>
+				requireValue(actual[0]).results.filter((reading) =>
 					/^(events|writes)\[/u.test(reading.property),
 				),
 			).toEqual([])
@@ -889,7 +889,7 @@ describe('Dropdown oracle', () => {
 					[
 						{
 							label: 'floating-direction:dropdown',
-							readings: [
+							results: [
 								{
 									path: 'panel',
 									property: 'placement',
@@ -904,7 +904,7 @@ describe('Dropdown oracle', () => {
 					[
 						{
 							label: 'floating-direction:dropdown',
-							readings: [{ path: 'panel', property: 'placement', value: dropdown.placement }],
+							results: [{ path: 'panel', property: 'placement', value: dropdown.placement }],
 						},
 					],
 					ledger.rows.filter((row) => row.scenario === 'floating-direction:dropdown'),
@@ -1054,7 +1054,7 @@ describe('Dropdown oracle', () => {
 					[2, 'true'],
 					[3, 'false'],
 				] as const)
-					expect(transcript[index]?.readings).toContainEqual({
+					expect(transcript[index]?.results).toContainEqual({
 						path: '$/button[1]',
 						property: 'aria-expanded',
 						value: expanded,
@@ -1118,7 +1118,7 @@ describe('Dropdown oracle', () => {
 			const expected = [
 				{
 					label: 'dropdown:focus-destroy',
-					readings: [
+					results: [
 						{
 							path: '$',
 							property: 'errors',
@@ -1131,7 +1131,7 @@ describe('Dropdown oracle', () => {
 			const actual = [
 				{
 					label: 'dropdown:focus-destroy',
-					readings: [
+					results: [
 						{ path: '$', property: 'errors', value: 'returns after destroy(), no event, no write' },
 					],
 				},
@@ -1329,7 +1329,7 @@ describe('Dropdown oracle', () => {
 				const opened: TranscriptCheckpoint[] = [
 					{
 						label: 'dropdown:placement',
-						readings: [
+						results: [
 							{
 								path: 'reference',
 								property: 'anchor',
@@ -1352,7 +1352,7 @@ describe('Dropdown oracle', () => {
 				destroy()
 				opened.push({
 					label: 'dropdown:restore',
-					readings: [
+					results: [
 						{ path: 'floating', property: 'position', value: menu.style.position || undefined },
 						{ path: 'floating', property: 'top', value: menu.style.top || undefined },
 						{
@@ -1402,7 +1402,7 @@ describe('Dropdown oracle', () => {
 					actual.map((checkpoint) => ({
 						...checkpoint,
 						readings: [
-							...checkpoint.readings,
+							...checkpoint.results,
 							{ path: '$', property: 'undeclared', value: 'mutation' },
 						],
 					})),
@@ -1475,7 +1475,7 @@ describe('Dropdown oracle', () => {
 				const [expected, actual] = transcripts.map((transcript) =>
 					transcript.map((checkpoint) => ({
 						...checkpoint,
-						readings: checkpoint.readings
+						readings: checkpoint.results
 							.filter(
 								(reading) =>
 									reading.property !== 'style' &&
@@ -1493,7 +1493,7 @@ describe('Dropdown oracle', () => {
 				})
 				const [expectedWrites, actualWrites] = transcripts.map((transcript) =>
 					requireValue(transcript[0])
-						.readings.filter((reading) => /^writes\[\d+\]\.(?!style\.)/u.test(reading.property))
+						.results.filter((reading) => /^writes\[\d+\]\.(?!style\.)/u.test(reading.property))
 						.map((reading) => ({
 							...reading,
 							property: reading.property.replace(/^writes\[\d+\]\./u, ''),
@@ -1739,7 +1739,7 @@ describe('Dropdown oracle', () => {
 				expect(oracle.document.activeElement?.id).toBe('toggle')
 				expect(
 					requireValue(expected[1])
-						.readings.filter((reading) => /^events\[\d+\]\.name$/u.test(reading.property))
+						.results.filter((reading) => /^events\[\d+\]\.name$/u.test(reading.property))
 						.map((reading) => reading.value),
 				).toEqual(['hide.bs.dropdown', 'hidden.bs.dropdown'])
 				oracle.destroy()
@@ -1810,7 +1810,7 @@ describe('Dropdown oracle', () => {
 			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			const planted = actual.map((checkpoint) => ({
 				...checkpoint,
-				readings: [...checkpoint.readings, { path: '$', property: 'data-planted', value: 'wrong' }],
+				readings: [...checkpoint.results, { path: '$', property: 'data-planted', value: 'wrong' }],
 			}))
 			expect(ledger.compare(expected, planted, []).differences.length).toBeGreaterThan(0)
 		} finally {
@@ -1869,7 +1869,7 @@ describe('Dropdown oracle', () => {
 					expectedRoot.querySelector('.dropdown-menu')?.getAttribute('data-popper-placement'),
 				)
 				const before = requireValue(expected[0])
-					.readings.filter((reading) =>
+					.results.filter((reading) =>
 						/^writes\[\d+\]\.data-popper-placement\.(before|after)$/u.test(reading.property),
 					)
 					.map((reading) => ({
@@ -1878,7 +1878,7 @@ describe('Dropdown oracle', () => {
 						value: reading.value,
 					}))
 				const after = requireValue(actual[0])
-					.readings.filter((reading) =>
+					.results.filter((reading) =>
 						/^writes\[\d+\]\.data-popper-placement\.(before|after)$/u.test(reading.property),
 					)
 					.map((reading) => ({
@@ -1889,7 +1889,7 @@ describe('Dropdown oracle', () => {
 				expect(after).toEqual(before)
 				const [expectedWrites, actualWrites] = [expected, actual].map((transcript) =>
 					requireValue(transcript[0])
-						.readings.filter((reading) => /^writes\[\d+\]\.(?!style\.)/u.test(reading.property))
+						.results.filter((reading) => /^writes\[\d+\]\.(?!style\.)/u.test(reading.property))
 						.map((reading) => ({
 							...reading,
 							property: reading.property.replace(/^writes\[\d+\]\./u, ''),
@@ -1903,7 +1903,7 @@ describe('Dropdown oracle', () => {
 					expect(after.map((reading) => ({ ...reading, value: 'wrong-side' }))).toEqual(before),
 				).toThrow(/expected/u)
 				const [expectedState, actualState] = [expected, actual].map((transcript) =>
-					requireValue(transcript[0]).readings.filter(
+					requireValue(transcript[0]).results.filter(
 						(reading) => !reading.property.startsWith('writes[') && reading.property !== 'style',
 					),
 				)
@@ -1967,7 +1967,7 @@ describe('Dropdown oracle', () => {
 						element.classList.remove('show')
 					return { path: '$', property: act, value: open.join(',') }
 				})
-				return [{ label: 'dropdown:submenu', readings }]
+				return [{ label: 'dropdown:submenu', results: readings }]
 			})
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
@@ -1998,7 +1998,7 @@ describe('Dropdown oracle', () => {
 				return [
 					{
 						label: 'dropdown:locked',
-						readings: [
+						results: [
 							{
 								path: '$',
 								property: 'click',
@@ -2299,7 +2299,7 @@ describe('Dropdown oracle', () => {
 						value: requireValue(toggle.getAttribute('aria-expanded')),
 					})
 				}
-				transcripts.push([{ label: 'dropdown:panel', readings }])
+				transcripts.push([{ label: 'dropdown:panel', results: readings }])
 			}
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
@@ -2352,7 +2352,7 @@ describe('Dropdown oracle', () => {
 					await waitForCondition(`the ${home} is wide`, () => sized.count === 2)
 					realm.removeEventListener('resize', sized.handler)
 				}
-				transcripts.push([{ label: 'dropdown:resize', readings }])
+				transcripts.push([{ label: 'dropdown:resize', results: readings }])
 			}
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])

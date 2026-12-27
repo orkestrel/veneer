@@ -109,7 +109,7 @@ import {
 	PACK_LABEL,
 	REFUSED_CONTROLS,
 	THEME_LABELS,
-	WORKING_EXAMPLES,
+	LIVE_EXAMPLES,
 	buildPackedScreens,
 	createRecordedPortfolio,
 	deriveCaptureOwners,
@@ -595,7 +595,7 @@ describe('showcase transport', () => {
 			const steps = JOURNAL.steps.slice(start)
 			expect(steps).not.toHaveLength(0)
 			expect(steps.map(({ action, trigger }) => [action, trigger])).toEqual(
-				requireValue(WORKING_EXAMPLES.find((entry) => entry.id === 'settings')).steps,
+				requireValue(LIVE_EXAMPLES.find((entry) => entry.id === 'settings')).steps,
 			)
 			for (const step of steps) expect(step.result.trim()).not.toBe('')
 			workingContributions.set('settings', steps)
@@ -4346,13 +4346,13 @@ describe('showcase journeys', () => {
 			)
 			const packedComplete = packedPassed.length === packed.length
 			const workingCases = cases.filter(({ name }) =>
-				WORKING_EXAMPLES.some((entry) => entry.name === name),
+				LIVE_EXAMPLES.some((entry) => entry.name === name),
 			)
 			expect(
 				workingCases.map(({ name }) => name).sort(),
 				'Collected working-example registrations',
-			).toEqual(WORKING_EXAMPLES.map(({ name }) => name).sort())
-			const workingPassed = WORKING_EXAMPLES.filter(
+			).toEqual(LIVE_EXAMPLES.map(({ name }) => name).sort())
+			const workingPassed = LIVE_EXAMPLES.filter(
 				(entry) => cases.find(({ name }) => name === entry.name)?.result?.state === 'pass',
 			)
 			expect([...workingContributions.keys()].sort(), 'Working-example contributors').toEqual(
@@ -4361,7 +4361,7 @@ describe('showcase journeys', () => {
 			const workingSteps = workingPassed.flatMap(({ id }) =>
 				requireValue(workingContributions.get(id)),
 			)
-			const workingComplete = workingPassed.length === WORKING_EXAMPLES.length
+			const workingComplete = workingPassed.length === LIVE_EXAMPLES.length
 			assert.deepEqual(
 				workingSteps.map(({ action, trigger }) => [action, trigger]),
 				workingPassed.flatMap(({ steps }) => steps),

@@ -92,7 +92,7 @@ import {
 	DRAG_COMMAND_STAGES,
 	DRAG_GROUP_REFUSALS,
 	DRAG_HOST_CASES,
-	DRAG_POINTER_ENDINGS,
+	DRAG_POINTER_ENDS,
 	DRAG_TRANSFER_AXES,
 	DepartureLedger,
 	countCDPListeners,
@@ -554,7 +554,7 @@ describe('plugin factories', () => {
 				).toEqual({ differences: [], unused: [] })
 				// Control: both realms reached the toggle route, and only an anchor or area took the click prevention.
 				for (const transcript of transcripts) {
-					const readings = requireValue(transcript[0]).readings
+					const readings = requireValue(transcript[0]).results
 					expect(readings).toContainEqual({
 						path: '$',
 						property: 'prevented',
@@ -654,7 +654,7 @@ describe('plugin factories', () => {
 				).toEqual({ differences: [], unused: [] })
 				// Control: a refused toggle dispatches no show event in either realm, and an accepted one dispatches it.
 				for (const transcript of transcripts) {
-					const readings = requireValue(transcript[0]).readings
+					const readings = requireValue(transcript[0]).results
 					expect(readings).toContainEqual({
 						path: '$',
 						property: 'prevented',
@@ -768,7 +768,7 @@ describe('plugin factories', () => {
 				})
 				// Control: a refused trigger leaves the panel shown in both realms, and an accepted one hides it.
 				for (const transcript of [expected, actual])
-					expect(transcript[1]?.readings).toContainEqual({
+					expect(transcript[1]?.results).toContainEqual({
 						path: '$',
 						property: 'prevented',
 						value: String(prevents),
@@ -821,7 +821,7 @@ describe('plugin factories', () => {
 					}),
 				)
 			}
-			expect(requireValue(transcripts[0])[0]?.readings).toEqual(
+			expect(requireValue(transcripts[0])[0]?.results).toEqual(
 				expect.arrayContaining([
 					{ path: '$', property: 'prevented', value: 'false' },
 					{ path: '$', property: 'errors', value: '1' },
@@ -1281,7 +1281,7 @@ describe('plugin factories', () => {
 		}
 	})
 
-	it.each(DRAG_POINTER_ENDINGS)(
+	it.each(DRAG_POINTER_ENDS)(
 		'adds four document pointer listeners for a touch session and removes them when it ends by %s',
 		async (ending) => {
 			const root = renderTouchList()

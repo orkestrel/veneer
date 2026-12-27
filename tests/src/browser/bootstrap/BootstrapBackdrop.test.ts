@@ -47,13 +47,13 @@ describe('backdrop', () => {
 					[
 						{
 							label: 'hidden',
-							readings: [{ path: 'wrapper', property: 'children', value: expectedRoot.innerHTML }],
+							results: [{ path: 'wrapper', property: 'children', value: expectedRoot.innerHTML }],
 						},
 					],
 					[
 						{
 							label: 'hidden',
-							readings: [{ path: 'wrapper', property: 'children', value: actualRoot.innerHTML }],
+							results: [{ path: 'wrapper', property: 'children', value: actualRoot.innerHTML }],
 						},
 					],
 					[],
@@ -83,7 +83,7 @@ describe('backdrop', () => {
 				checkpoint('shown')
 			})
 			expect(
-				transcript[0]?.readings.some(
+				transcript[0]?.results.some(
 					(reading) =>
 						reading.property === 'class' && reading.value === '["modal-backdrop","show"]',
 				),
@@ -139,7 +139,7 @@ describe('backdrop', () => {
 			const [expectedRows, actualRows] = [expectedRoot, actualRoot].map((root) => [
 				{
 					label: 'transition-abort',
-					readings: [
+					results: [
 						{
 							path: 'wrapper',
 							property: 'backdrop',
@@ -149,8 +149,8 @@ describe('backdrop', () => {
 				},
 			])
 			if (!expectedRows || !actualRows) throw new Error('Missing wrapper readings')
-			expect(expectedRows[0]?.readings[0]?.value).toBe('Removed')
-			expect(actualRows[0]?.readings[0]?.value).toBe('Retained')
+			expect(expectedRows[0]?.results[0]?.value).toBe('Removed')
+			expect(actualRows[0]?.results[0]?.value).toBe('Retained')
 			const departures = ledger.rows.filter((row) => row.scenario === 'transition-abort')
 			expect(departures).toHaveLength(1)
 			expect(ledger.compare(expectedRows, actualRows, departures)).toEqual({

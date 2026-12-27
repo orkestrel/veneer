@@ -152,7 +152,7 @@ describe('Button', () => {
 					: [{ differences: [], unused: [] }],
 			)
 			expect(result.events).toBe(scenario === 'repeat' ? 2 : 1)
-			expect(result.missing.differences).toHaveLength(1)
+			expect(result.absent.differences).toHaveLength(1)
 			expect(result.orphan.unused).toHaveLength(8)
 			expect(result.wrong.unused).toHaveLength(1)
 			expect(result.wrong.differences).toHaveLength(2)
@@ -232,7 +232,7 @@ describe('Button', () => {
 			const bootstrap = [
 				{
 					label: 'button-destroyed',
-					readings: [
+					results: [
 						...readButtonResults(expectedHost),
 						{ path: '$', property: 'errors', value: String(bootstrapErrors.length) },
 					],
@@ -241,7 +241,7 @@ describe('Button', () => {
 			const engine = [
 				{
 					label: 'button-destroyed',
-					readings: [
+					results: [
 						...readButtonResults(fixture.element),
 						{ path: '$', property: 'errors', value: String(engineErrors.length) },
 					],

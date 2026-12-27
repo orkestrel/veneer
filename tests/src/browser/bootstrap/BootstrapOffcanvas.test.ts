@@ -76,7 +76,7 @@ describe('Offcanvas authored focus', () => {
 				transcripts.push([
 					{
 						label: 'offcanvas:authored-focus',
-						readings: [
+						results: [
 							{
 								path: '$',
 								property: 'roles',
@@ -456,7 +456,7 @@ describe('offcanvas', () => {
 							await waitForDelay(400)
 							checkpoints.push({
 								label,
-								readings: [
+								results: [
 									{
 										path: '$',
 										property: 'events',
@@ -543,7 +543,7 @@ describe('offcanvas', () => {
 					transcripts.push([
 						{
 							label: 'offcanvas:instance-less',
-							readings: [
+							results: [
 								{ path: '$', property: 'errors', value: String(errors.count) },
 								{
 									path: '$',
@@ -699,10 +699,10 @@ describe('offcanvas', () => {
 						row.scenario.includes(reverse ? 'modal-first' : 'offcanvas-first'),
 				)
 				expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
-				expect(actual[2]?.readings.find((reading) => reading.property === 'trap')?.value).toBe(
+				expect(actual[2]?.results.find((reading) => reading.property === 'trap')?.value).toBe(
 					reverse ? 'hold-opener' : 'hold-inside',
 				)
-				expect(actual[3]?.readings.find((reading) => reading.property === 'trap')?.value).toBe(
+				expect(actual[3]?.results.find((reading) => reading.property === 'trap')?.value).toBe(
 					'hold-outside',
 				)
 			} finally {
@@ -990,7 +990,7 @@ describe('offcanvas', () => {
 				}
 				const checkpoint = requireValue(actual[0])
 				const reading = requireValue(
-					checkpoint.readings.find(
+					checkpoint.results.find(
 						(candidate) =>
 							candidate.property === (scenario === 'never shown' ? 'class' : 'events[0].name'),
 					),
@@ -1001,7 +1001,7 @@ describe('offcanvas', () => {
 						[
 							{
 								...checkpoint,
-								readings: checkpoint.readings.map((candidate) =>
+								results: checkpoint.results.map((candidate) =>
 									candidate === reading ? { ...candidate, value: 'incorrect' } : candidate,
 								),
 							},
@@ -1013,11 +1013,11 @@ describe('offcanvas', () => {
 				expect(scenario !== 'data API' || document.activeElement === opener).toBe(true)
 				expect(
 					scenario === 'never shown' &&
-						checkpoint.readings.some((candidate) => candidate.property.startsWith('events[')),
+						checkpoint.results.some((candidate) => candidate.property.startsWith('events[')),
 				).toBe(false)
 				expect(
 					scenario !== 'checkbox trigger' ||
-						checkpoint.readings.some(
+						checkpoint.results.some(
 							(candidate) => candidate.property === 'checked' && candidate.value === 'true',
 						),
 				).toBe(true)

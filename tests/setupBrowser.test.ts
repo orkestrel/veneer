@@ -560,13 +560,13 @@ describe('browser setup', () => {
 			const ledger = new DepartureLedger([row], 'BootstrapAlert')
 			const result = capture.compareAlertErrors(
 				ledger,
-				[{ label: 'helper-alert', readings: [{ path: '$', property: 'errors', value: '0' }] }],
-				[{ label: 'helper-alert', readings: [{ path: '$', property: 'errors', value: '2' }] }],
+				[{ label: 'helper-alert', results: [{ path: '$', property: 'errors', value: '0' }] }],
+				[{ label: 'helper-alert', results: [{ path: '$', property: 'errors', value: '2' }] }],
 				ledger.rows,
 			)
 			expect(result.rows).toEqual([row])
 			expect(result.comparison).toEqual({ differences: [], unused: [] })
-			expect(result.missing.differences).toHaveLength(1)
+			expect(result.absent.differences).toHaveLength(1)
 			expect(result.orphan.unused).toEqual([row])
 			expect(result.wrong.differences).toHaveLength(2)
 			expect(result.wrong.unused).toHaveLength(1)
@@ -836,7 +836,7 @@ describe('browser setup', () => {
 			for (const variant of capture.CAPTURE_CASE_VARIANTS) {
 				expect(() =>
 					requireCaptureCases(
-						capture.CAPTURE_PARKING_CASES.map((entry) => ({
+						capture.CAPTURE_PARK_CASES.map((entry) => ({
 							...entry,
 							meta: { ...entry.meta, variant },
 						})),
@@ -845,20 +845,20 @@ describe('browser setup', () => {
 					),
 				).toThrow(/Fixture parked.*shell:overview.*mail-screen/u)
 			}
-			expect(() => requireCaptureCases(capture.CAPTURE_PARKING_CASES, rules)).not.toThrow()
+			expect(() => requireCaptureCases(capture.CAPTURE_PARK_CASES, rules)).not.toThrow()
 			expect(() =>
-				requireCaptureCases(capture.CAPTURE_PARKING_CASES, rules, { selector: 'all' }),
+				requireCaptureCases(capture.CAPTURE_PARK_CASES, rules, { selector: 'all' }),
 			).not.toThrow()
 		})
 		it('checks the exact requested full name alone', () => {
 			expect(() =>
-				requireCaptureCases(capture.CAPTURE_PARKING_CASES, rules, {
+				requireCaptureCases(capture.CAPTURE_PARK_CASES, rules, {
 					selector: 'pages:mail',
 					case: 'Fixture mail',
 				}),
 			).not.toThrow()
 			expect(() =>
-				requireCaptureCases(capture.CAPTURE_PARKING_CASES, rules, {
+				requireCaptureCases(capture.CAPTURE_PARK_CASES, rules, {
 					selector: 'pages:mail',
 					case: 'Fixture parked',
 				}),
@@ -1525,13 +1525,13 @@ describe('browser setup', () => {
 
 	describe('capture packed screens', () => {
 		it('keeps workflow names and the complete journal expectation independently declared', () => {
-			expect(capture.WORKING_EXAMPLES.map(({ id, name }) => [id, name])).toEqual([
+			expect(capture.LIVE_EXAMPLES.map(({ id, name }) => [id, name])).toEqual([
 				[
 					'settings',
 					'showcase transport rejects invalid Settings preferences and restores its saved device values',
 				],
 			])
-			expect(capture.WORKING_EXAMPLES.flatMap(({ steps }) => steps)).toEqual([
+			expect(capture.LIVE_EXAMPLES.flatMap(({ steps }) => steps)).toEqual([
 				['refuse', 'Save invalid workspace preferences'],
 				['observe', 'Settings invalid accessibility'],
 				['observe', 'Settings invalid focus order'],
@@ -1540,7 +1540,7 @@ describe('browser setup', () => {
 				['observe', 'Settings focus order'],
 				['restore', 'Workspace preferences after remount'],
 			])
-			for (const entry of capture.WORKING_EXAMPLES) expect(entry.steps).not.toHaveLength(0)
+			for (const entry of capture.LIVE_EXAMPLES) expect(entry.steps).not.toHaveLength(0)
 		})
 
 		it('keeps the declared picks and resolves their titles from the registry', () => {
@@ -4984,17 +4984,17 @@ describe('browser setup', () => {
 					'trap-owner:modal-first:modal:hide',
 					'trap-owner:modal-first:offcanvas:hide',
 				])
-				expect(transcript[0]?.readings).toContainEqual({
+				expect(transcript[0]?.results).toContainEqual({
 					path: '$',
 					property: 'trap',
 					value: 'hold-opener',
 				})
-				expect(transcript[1]?.readings).toContainEqual({
+				expect(transcript[1]?.results).toContainEqual({
 					path: 'body',
 					property: 'saved',
 					value: 'hidden',
 				})
-				expect(transcript[3]?.readings).toContainEqual({
+				expect(transcript[3]?.results).toContainEqual({
 					path: 'body',
 					property: 'overflow',
 					value: '',
@@ -5005,7 +5005,7 @@ describe('browser setup', () => {
 		})
 		it('keeps raw placement order, normalizes each panel, and drops only placement writes', () => {
 			const raw = readTipTranscript(TIP_TRANSCRIPT_SAMPLE)
-			expect(raw[0]?.readings.map((reading) => reading.value)).toEqual([
+			expect(raw[0]?.results.map((reading) => reading.value)).toEqual([
 				'["tooltip","show"]',
 				'top',
 				'top',
@@ -5018,14 +5018,14 @@ describe('browser setup', () => {
 			])
 			const normalized = normalizeTipTranscript(readTipTranscript(TIP_TRANSCRIPT_SAMPLE))
 			expect(
-				normalized[0]?.readings
+				normalized[0]?.results
 					.filter(
 						(reading) =>
 							reading.path === 'hint' && reading.property.endsWith('.data-popper-placement.after'),
 					)
 					.map((reading) => reading.value),
 			).toEqual(['top', 'bottom', 'top'])
-			expect(normalized[0]?.readings).toEqual([
+			expect(normalized[0]?.results).toEqual([
 				{ path: 'hint', property: 'writes[0].data-popper-placement.after', value: 'top' },
 				{ path: 'hint', property: 'writes[1].class.after', value: '["tooltip","show"]' },
 				{ path: 'detail', property: 'writes[2].data-popper-placement.after', value: 'right' },
@@ -5035,14 +5035,14 @@ describe('browser setup', () => {
 				{ path: 'hint', property: 'data-popper-placement', value: 'top' },
 				{ path: '$', property: 'events[0].name', value: 'shown.bs.tooltip' },
 			])
-			expect(dropTipPlacement(readTipTranscript(TIP_TRANSCRIPT_SAMPLE))[0]?.readings).toEqual([
+			expect(dropTipPlacement(readTipTranscript(TIP_TRANSCRIPT_SAMPLE))[0]?.results).toEqual([
 				{ path: 'hint', property: 'writes[0].class.after', value: '["tooltip","show"]' },
 				{ path: 'detail', property: 'writes[1].class.after', value: '["popover","show"]' },
 				{ path: 'hint', property: 'data-popper-placement', value: 'top' },
 				{ path: '$', property: 'events[0].name', value: 'shown.bs.tooltip' },
 			])
 			expect(readTipTranscript(TIP_TRANSCRIPT_SAMPLE)).toEqual(raw)
-			expect(TIP_TRANSCRIPT_SAMPLE[0]?.readings[0]?.property).toBe('writes[3].style.after')
+			expect(TIP_TRANSCRIPT_SAMPLE[0]?.results[0]?.property).toBe('writes[3].style.after')
 		})
 		it('consumes only owned rows from successful comparisons and keeps ledgers independent', ({
 			task,
@@ -5060,10 +5060,10 @@ describe('browser setup', () => {
 			const ledger = new DepartureLedger([row, cited, foreign], 'BootstrapTooltip')
 			const separate = new DepartureLedger([row], 'BootstrapTooltip')
 			const expected = [
-				{ label: 'ledger', readings: [{ path: '$', property: 'title', value: 'Before' }] },
+				{ label: 'ledger', results: [{ path: '$', property: 'title', value: 'Before' }] },
 			]
 			const actual = [
-				{ label: 'ledger', readings: [{ path: '$', property: 'title', value: 'After' }] },
+				{ label: 'ledger', results: [{ path: '$', property: 'title', value: 'After' }] },
 			]
 			expect(ledger.rows).toEqual([row, cited])
 			expect(ledger.unproven).toEqual([row, cited])
@@ -5101,49 +5101,49 @@ describe('browser setup', () => {
 				root.remove()
 			}
 		})
-		it('distinguishes a null node from an omitted reading when matching departures', async () => {
+		it('distinguishes a null node from an omitted result when matching departures', async () => {
 			const root = render('<button>Host</button>')
 			try {
 				const transcript = await recordTranscript(root, (checkpoint) => {
 					root.dispatchEvent(new MouseEvent('show.bs.tab', { relatedTarget: null }))
 					checkpoint('node')
 				})
-				const reading = requireValue(
-					transcript[0]?.readings.find((entry) => entry.property === 'events[0].relatedTarget'),
+				const result = requireValue(
+					transcript[0]?.results.find((entry) => entry.property === 'events[0].relatedTarget'),
 				)
-				expect(reading.value).toBe('<none>')
-				const expected = [{ label: 'node', readings: [reading] }]
-				const missing = [{ label: 'node', readings: [] }]
-				const actual = [{ label: 'node', readings: [{ ...reading, value: '$/button[1]' }] }]
+				expect(result.value).toBe('<none>')
+				const expected = [{ label: 'node', results: [result] }]
+				const absent = [{ label: 'node', results: [] }]
+				const actual = [{ label: 'node', results: [{ ...result, value: '$/button[1]' }] }]
 				const row = {
 					scenario: 'node',
-					path: `${reading.path}::${reading.property}`,
+					path: `${result.path}::${result.property}`,
 					bootstrap: '<none>',
 					engine: '$/button[1]',
 					reason: 'Null node control',
 					proof: 'setupBrowser.test.ts: distinguishes a null node',
 				}
 				expect(compareTranscripts(expected, actual, [row])).toEqual({ differences: [], unused: [] })
-				expect(compareTranscripts(missing, actual, [row]).differences).toHaveLength(2)
-				expect(compareTranscripts(missing, actual, [row]).unused).toEqual([row])
+				expect(compareTranscripts(absent, actual, [row]).differences).toHaveLength(2)
+				expect(compareTranscripts(absent, actual, [row]).unused).toEqual([row])
 			} finally {
 				root.remove()
 			}
 		})
-		it('distinguishes an omitted reading from a recorded valueless reading in either direction', () => {
-			const reading = { path: '$', property: 'writes[0].title.before', value: undefined }
+		it('distinguishes an omitted result from a recorded valueless result in either direction', () => {
+			const result = { path: '$', property: 'writes[0].title.before', value: undefined }
 			expect(renderTranscriptResult(undefined)).toBe('<absent>')
-			expect(renderTranscriptResult(reading)).toBe('<unset>')
-			expect(renderTranscriptResult({ ...reading, value: 'Title' })).toBe('Title')
-			const expected = [{ label: 'presence', readings: [] }]
-			const actual = [{ label: 'presence', readings: [reading] }]
+			expect(renderTranscriptResult(result)).toBe('<unset>')
+			expect(renderTranscriptResult({ ...result, value: 'Title' })).toBe('Title')
+			const expected = [{ label: 'presence', results: [] }]
+			const actual = [{ label: 'presence', results: [result] }]
 			const row = {
 				scenario: 'presence',
 				path: '$::writes[0].title.before',
 				bootstrap: '<absent>',
 				engine: '<unset>',
 				reason: 'Presence control',
-				proof: 'recorded valueless reading',
+				proof: 'recorded valueless result',
 			}
 			expect(compareTranscripts(expected, actual, [row])).toEqual({ differences: [], unused: [] })
 			expect(compareTranscripts(actual, expected, [row]).differences).toHaveLength(2)
@@ -5157,7 +5157,7 @@ describe('browser setup', () => {
 			const expected = [
 				{
 					label: 'both',
-					readings: [
+					results: [
 						{ path: '$/div[2]', property: 'style', value: 'position:fixed' },
 						{ path: '$/div[2]', property: 'writes[5].data-popper-placement.after', value: 'right' },
 						{ path: '$', property: 'events[0].name', value: 'shown.bs.popover' },
@@ -5165,14 +5165,14 @@ describe('browser setup', () => {
 				},
 			]
 			const normalized = readTipTranscript(expected)
-			expect(normalized[0]?.readings).toEqual([
+			expect(normalized[0]?.results).toEqual([
 				{ path: '$/div[2]', property: 'writes[0].data-popper-placement.after', value: 'right' },
 				{ path: '$', property: 'events[0].name', value: 'shown.bs.popover' },
 			])
 			const control = readTipTranscript([
 				{
 					label: 'both',
-					readings: [
+					results: [
 						{ path: '$/div[1]', property: 'writes[5].data-popper-placement.after', value: 'right' },
 					],
 				},
@@ -5359,7 +5359,7 @@ describe('browser setup', () => {
 						{ action: 'click', selector: 'button', until: 'closed.bs.alert' },
 					])
 					expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
-					expect(expected[0]?.readings).toEqual(
+					expect(expected[0]?.results).toEqual(
 						expect.arrayContaining([
 							expect.objectContaining({ property: 'events[0].name', value: 'close.bs.alert' }),
 							expect.objectContaining({ property: 'events[1].name', value: 'closed.bs.alert' }),
@@ -5431,13 +5431,13 @@ describe('browser setup', () => {
 						{ action: 'click', selector: 'button', until: 'hidden.bs.modal' },
 					])
 					expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
-					expect(expected[0]?.readings).toEqual(
+					expect(expected[0]?.results).toEqual(
 						expect.arrayContaining([
 							expect.objectContaining({ property: 'events[1].name', value: 'shown.bs.modal' }),
 							expect.objectContaining({ property: 'focus', value: '$/div[1]' }),
 						]),
 					)
-					expect(expected[1]?.readings).toEqual(
+					expect(expected[1]?.results).toEqual(
 						expect.arrayContaining([
 							expect.objectContaining({ property: 'events[1].name', value: 'hidden.bs.modal' }),
 						]),
@@ -5461,7 +5461,7 @@ describe('browser setup', () => {
 				checkpoint('extra')
 			})
 			expect(compareTranscripts(expected, actual, []).differences.length).toBeGreaterThan(0)
-			expect(actual[0]?.readings).toContainEqual({
+			expect(actual[0]?.results).toContainEqual({
 				path: '$',
 				property: 'writes[0].class.after',
 				value: '["planted"]',
@@ -5536,11 +5536,11 @@ describe('browser setup', () => {
 				checkpoint('events')
 			})
 			expect(
-				transcript[0]?.readings
+				transcript[0]?.results
 					.filter((reading) => reading.property.endsWith('.name'))
 					.map((reading) => reading.value),
 			).toEqual(ORACLE_EVENTS)
-			expect(transcript[0]?.readings).toEqual(
+			expect(transcript[0]?.results).toEqual(
 				expect.arrayContaining([
 					expect.objectContaining({ property: 'events[12].defaultPrevented', value: 'true' }),
 					expect.objectContaining({ property: 'events[0].relatedTarget', value: '$/button[1]' }),
@@ -5564,7 +5564,7 @@ describe('browser setup', () => {
 			tip.style.cssText = 'display: block; color: red'
 			const actual = await recordTranscript(root, (checkpoint) => checkpoint('ids'))
 			expect(compareTranscripts(expected, actual, []).differences).toEqual([])
-			expect(expected[0]?.readings).toContainEqual({
+			expect(expected[0]?.results).toContainEqual({
 				path: '$/div[1]',
 				property: 'id',
 				value: '@$/button[1]:aria-describedby[0]',
@@ -5606,17 +5606,17 @@ describe('browser setup', () => {
 					{ action: 'key', selector: '.modal', key: 'Escape', until: 'hidden.bs.modal' },
 				])
 				expect(transcript).toHaveLength(6)
-				expect(transcript[0]?.readings).toContainEqual({
+				expect(transcript[0]?.results).toContainEqual({
 					path: '$/div[1]',
 					property: 'events[0].relatedTarget',
 					value: '$',
 				})
-				expect(transcript[1]?.readings).toContainEqual({
+				expect(transcript[1]?.results).toContainEqual({
 					path: '$',
 					property: 'focus',
 					value: '$/div[1]/div[1]/div[1]/button[1]',
 				})
-				expect(transcript[5]?.readings).toEqual(
+				expect(transcript[5]?.results).toEqual(
 					expect.arrayContaining([
 						expect.objectContaining({ property: 'events[1].name', value: 'hidden.bs.modal' }),
 					]),
@@ -5638,7 +5638,7 @@ describe('browser setup', () => {
 					{ action: 'click', selector: 'a', host: '#alert', until: 'closed.bs.alert' },
 				])
 				expect(transcript).toHaveLength(1)
-				expect(transcript[0]?.readings).toContainEqual({
+				expect(transcript[0]?.results).toContainEqual({
 					path: '$/div[1]',
 					property: 'events[1].name',
 					value: 'closed.bs.alert',
@@ -5670,29 +5670,29 @@ describe('browser setup', () => {
 					{ action: 'focus', selector: 'button' },
 					{ action: 'click', selector: 'button' },
 				])
-				expect(transcript[0]?.readings).toContainEqual({
+				expect(transcript[0]?.results).toContainEqual({
 					path: '$',
 					property: 'prevented',
 					value: 'true',
 				})
-				expect(transcript[1]?.readings).toContainEqual({
+				expect(transcript[1]?.results).toContainEqual({
 					path: '$/div[1]',
 					property: 'scroll',
 					value: '120,0',
 				})
-				expect(transcript[2]?.readings).toContainEqual({
+				expect(transcript[2]?.results).toContainEqual({
 					path: '$',
 					property: 'focus',
 					value: '$/button[1]',
 				})
-				expect(transcript[3]?.readings).toContainEqual({
+				expect(transcript[3]?.results).toContainEqual({
 					path: '$',
 					property: 'prevented',
 					value: 'false',
 				})
 				field.style.display = 'none'
 				const settled = await recordTranscript(root, (checkpoint) => checkpoint('hidden'))
-				const focus = settled[0]?.readings.find((reading) => reading.property === 'focus')
+				const focus = settled[0]?.results.find((reading) => reading.property === 'focus')
 				expect(focus?.value).toMatch(/body\[1\]$/)
 			} finally {
 				root.remove()
@@ -5735,7 +5735,7 @@ describe('browser setup', () => {
 			root.classList.add('after')
 			await waitForDelay(0)
 			const transcript = await recordTranscript(root, (checkpoint) => checkpoint('fresh'))
-			expect(transcript[0]?.readings.some((reading) => reading.property.startsWith('writes'))).toBe(
+			expect(transcript[0]?.results.some((reading) => reading.property.startsWith('writes'))).toBe(
 				false,
 			)
 		})
@@ -7645,7 +7645,7 @@ describe('contents drivers', () => {
 	it('reads the rows a query leaves, a ring that a fill covers, and words out of their column', async () => {
 		await stageContents('rail', false)
 		const before = collectContentsRows()
-		await typeContents('matching')
+		await typeContents('matched')
 		expect(collectContentsRows()).not.toStrictEqual(before)
 		expect(readContentsSearch(before)).toMatchObject({ rows: 'matches', view: 'first' })
 		await driveContentsSearch('clear')

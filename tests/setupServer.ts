@@ -1767,12 +1767,12 @@ export function diffStatements(
 	readonly before: string
 	readonly after: string
 }> {
-	const preceding = collectStatements(before)
-	const following = collectStatements(after)
-	return Array.from({ length: Math.max(preceding.length, following.length) }, (_, index) => ({
+	const prior = collectStatements(before)
+	const later = collectStatements(after)
+	return Array.from({ length: Math.max(prior.length, later.length) }, (_, index) => ({
 		index,
-		before: preceding[index] ?? '',
-		after: following[index] ?? '',
+		before: prior[index] ?? '',
+		after: later[index] ?? '',
 	})).filter((pair) => pair.before !== pair.after)
 }
 
@@ -1845,11 +1845,11 @@ export function readBootstrapInventory(
 	) {
 		throw new Error('The Bootstrap inventory does not match the bundled source pin')
 	}
-	const pending: unknown[] = [record]
-	while (pending.length > 0) {
-		const value = pending.pop()
+	const queue: unknown[] = [record]
+	while (queue.length > 0) {
+		const value = queue.pop()
 		if (isArray(value) || isRecord(value)) {
-			for (const child of Object.values(value)) pending.push(child)
+			for (const child of Object.values(value)) queue.push(child)
 			Object.freeze(value)
 		}
 	}
@@ -2564,6 +2564,31 @@ export const PROGRESSIVE_TOKENS: readonly ProgressiveToken[] = Object.freeze([
 		word: 'lightning',
 		tokens: Object.freeze(['lightningCharge', 'lightning-charge']),
 		source: 'Bootstrap Icons lightning-charge.',
+	}),
+	Object.freeze({
+		word: 'clipping',
+		tokens: Object.freeze(['clippingParents']),
+		source: 'Popper 2 boundary, which Bootstrap documents.',
+	}),
+	Object.freeze({
+		word: 'pending',
+		tokens: Object.freeze(['numPendingTests']),
+		source: 'Vitest JSON report.',
+	}),
+	Object.freeze({
+		word: 'encoding',
+		tokens: Object.freeze(['setupServer.ts:encoding']),
+		source: 'Node child process option.',
+	}),
+	Object.freeze({
+		word: 'processing',
+		tokens: Object.freeze(['processingInstruction']),
+		source: 'Lezer grammar key.',
+	}),
+	Object.freeze({
+		word: 'typing',
+		tokens: Object.freeze(['setupStyles.ts:typing']),
+		source: 'highlight.js grammar key.',
 	}),
 ])
 
